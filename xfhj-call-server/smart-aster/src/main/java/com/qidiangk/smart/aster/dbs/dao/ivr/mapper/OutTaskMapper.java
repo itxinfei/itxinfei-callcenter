@@ -67,4 +67,17 @@ public interface OutTaskMapper extends JpowerBaseMapper<OutTaskDO> {
             """)
     int resetAutoStarted(@Param("id") Long id);
 
+    /**
+     * 调度器自动结束：只结束仍处于进行中的任务，避免覆盖人工暂停/结束的状态。
+     */
+    @NoSqlLog
+    @Update("""
+            UPDATE ivr_out_task
+               SET status = 2
+             WHERE id = #{id}
+               AND status = 1
+               AND delete_time = 0
+            """)
+    int finishRunning(@Param("id") Long id);
+
 }

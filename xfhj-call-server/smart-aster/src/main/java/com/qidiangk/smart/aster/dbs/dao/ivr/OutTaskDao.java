@@ -84,4 +84,11 @@ public class OutTaskDao extends JpowerServiceImpl<OutTaskMapper, OutTaskDO> {
         return getMapper().resetAutoStarted(id);
     }
 
+    /**
+     * 调度器自动结束仍处于进行中的任务。
+     */
+    public int finishRunning(Long id) {
+        return getMapper().finishRunning(id);
+    }
+
 }

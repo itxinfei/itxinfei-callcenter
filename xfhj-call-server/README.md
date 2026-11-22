@@ -52,10 +52,10 @@
 | `pojo/vo/outbound/*` | 外呼任务查询、分页、保存、统计、号码查询与导入、模板/线路下拉、任务计数 |
 | `service/IOutboundTaskService`、`impl/OutboundTaskServiceImpl` | 外呼任务增删改查、启停结束、号码池导入/删除/分页、进度统计、模板与线路校验 |
 | `service/support/OutboundScheduleMatcher` | 外呼时间窗判断：星期、工作日/周末独立时段、开始日期、手动启动覆盖 |
-| `service/support/OutboundTaskScheduler` | 外呼调度：定时拉起、Redis 锁与节奏、并发空位、取号占号、AMI Originate |
+| `service/support/OutboundTaskScheduler` | 外呼调度：定时拉起、Redis 锁与节奏、并发空位、取号占号、AMI Originate、无剩余工作时自动结束 |
 | `listener/OutboundTaskCallListener` | AMI 事件回写：Originate 成功/失败、挂机结果、`linkedId` 配对 |
-| `dbs/dao/ivr/OutTaskDao`、`OutTaskCallDao` | 定时候选、原子启动、取号、占号、并发计数 |
-| `dbs/dao/ivr/mapper/OutTaskMapper`、`OutTaskCallMapper` | 显式 SQL：标记启动、占号/回滚/完成、按 `linkedId` 查号 |
+| `dbs/dao/ivr/OutTaskDao`、`OutTaskCallDao` | 定时候选、原子启动、取号、占号、并发计数、剩余工作量判断 |
+| `dbs/dao/ivr/mapper/OutTaskMapper`、`OutTaskCallMapper` | 显式 SQL：标记启动、占号/回滚/完成、按 `linkedId` 查号、自动结束 |
 | `dbs/dao/cdr/CdrDao`、`mapper/CdrStatsMapper` | 通话分页、对话/转接查询、按天聚合统计（显式带租户） |
 | `service/ICallSeatService`、`impl/CallSeatServiceImpl` | 坐席增删改查、状态切换、分机绑定与下发、密码重置 |
 | `service/ICallSkillGroupService`、`impl/CallSkillGroupServiceImpl` | 技能组增删改查、启停、成员分配、队列与成员同步 |
@@ -104,9 +104,9 @@
 mvn -B -o -pl smart-boot -am -DskipTests package
 ```
 
-`BUILD SUCCESS`，生成 `smart-boot-exec.jar`，`javac [release 25]`，最近一次 2026-11-22 22:46。
+`BUILD SUCCESS`，生成 `smart-boot-exec.jar`，`javac [release 25]`，最近一次 2026-11-22 22:53。
 
-应用已在真实 MySQL 8.0、Redis 3.0.504 上启动，AMI 使用本地仿真器完成登录（识别为 Asterisk 22）。通过管理端 API 创建仿真中继、外呼任务、导入 2 个号码并启动，调度器真实下发 2 次 Originate，AMI 回写 `linked_id`、`count=1`、`call_result=1000`，Redis `call:variable:<paramsId>` 正常生成。**这不是运营商真实外线结果**，真实 Asterisk/PJSIP、SIP 注册、媒体质量仍未验证。定时任务状态机也已真实请求验证：启动 `status=1/autoStarted=true`，结束 `status=2`，重新导入号码后 `status=0/autoStarted=false`。
+应用已在真实 MySQL 8.0、Redis 3.0.504 上启动，AMI 使用本地仿真器完成登录（识别为 Asterisk 22）。通过管理端 API 创建仿真中继、外呼任务、导入 2 个号码并启动，调度器真实下发 2 次 Originate，AMI 回写 `linked_id`、`count=1`、`call_result=1000`，Redis `call:variable:<paramsId>` 正常生成。**这不是运营商真实外线结果**，真实 Asterisk/PJSIP、SIP 注册、媒体质量仍未验证。定时任务状态机也已真实请求验证：启动 `status=1/autoStarted=true`，结束 `status=2`，重新导入号码后 `status=0/autoStarted=false`；单号码任务拨完后自动结束为 `status=2`，存在待重呼号码时不会被误结束。
 
 `OutboundScheduleMatcher` 另跑了 20 条独立断言（工作日/周末独立时段、边界时间、定时候选、手动启动覆盖开始日期、跨天非法窗口、空窗口、空星期、无前导零时间），全部通过。断言脚本在临时工作区，不随仓库提交。
 
@@ -155,5 +155,5 @@ mvn -B -o -pl smart-boot -am -DskipTests package
 - **真实 PBX 未联调**：仿真 AMI 已跑通 Originate 与回写；真实 Asterisk/PJSIP、SIP 注册、运营商外线、`call.agi?type=2` 消费 Redis 参数仍未验证。
 - **`auto_started` 需执行增量 SQL**：`sql/xfhj-db-outbound-scheduler.sql` 只执行一次，含 `auto_started` 列与调度查询索引；不执行会导致定时候选查询报列不存在，号码量大时查询也会退化成全表扫描。当前已在真实库执行并确认 4 个索引存在。
 - **暂停后不自动恢复**：暂停后 `auto_started` 仍为 1，下一个时间窗不会自动恢复，这是为了避免用户主动暂停的任务被定时器重新拉起；是否需要“恢复后继续定时”产品口径未确认。已结束任务重新导入号码时会重置 `auto_started`，可再次参与定时启动。
-- **任务不会自动结束**：全部号码拨完后 `status` 仍为 1，需要人工 finish；是否自动结束未确认。
-- **配置未写入 `application.yml`**：`xfhj.outbound.enabled/fixed-delay-ms/initial-delay-ms` 当前靠代码默认值，部署时可按需覆盖。
+- **任务自动结束已实现**：调度器每轮检查，没有待拨、拨打中、待重呼号码时把进行中任务置为已结束，默认 `xfhj.outbound.auto-finish=true`；AMI 事件丢失导致号码停在拨打中时，仍需等 stale 回收后才会结束。
+- **配置未写入 `application.yml`**：`xfhj.outbound.enabled/fixed-delay-ms/initial-delay-ms/auto-finish` 当前靠代码默认值，部署时可按需覆盖。

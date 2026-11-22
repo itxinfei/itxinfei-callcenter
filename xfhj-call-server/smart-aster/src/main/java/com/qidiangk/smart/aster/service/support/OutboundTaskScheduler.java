@@ -91,6 +91,12 @@ public class OutboundTaskScheduler {
     private long staleMinutes;
 
     /**
+     * 所有号码处理完（没有待拨、拨打中、待重呼）后是否自动结束任务。
+     */
+    @Value("${xfhj.outbound.auto-finish:true}")
+    private boolean autoFinish;
+
+    /**
      * 占用回收是全局更新，不必每 5 秒扫一次，默认 60 秒一次。
      */
     private static final long STALE_SCAN_INTERVAL_MS = 60_000L;
@@ -229,6 +235,12 @@ public class OutboundTaskScheduler {
                     log.error("[OutboundScheduler] 外呼发起失败, task={}, call={}, phone={}",
                             task.getId(), call.getId(), call.getPhone(), exception);
                     break;
+                }
+            }
+            // 号码全部处理完（含重呼候选）后收尾，避免任务永远停在“进行中”
+            if (autoFinish && !outTaskCallDao.hasPendingWork(task)) {
+                if (outTaskDao.finishRunning(task.getId()) > 0) {
+                    log.info("[OutboundScheduler] 任务已自动结束, task={}", task.getId());
                 }
             }
         } catch (InterruptedException exception) {

@@ -72,6 +72,35 @@ public class OutTaskCallDao extends JpowerServiceImpl<OutTaskCallMapper, OutTask
     }
 
     /**
+     * 是否还有需要调度的工作：未拨打、拨打中，或满足重呼条件但还没到重呼时间的号码。
+     * <p>与 {@link #nextCallable} 的区别是不按重呼时间过滤，用于避免任务在等重呼窗口时被误判结束。
+     */
+    public boolean hasPendingWork(OutTaskDO task) {
+        boolean recall = Boolean.TRUE.equals(task.getIsReCall())
+                && task.getReCallStatus() != null && !task.getReCallStatus().isEmpty()
+                && task.getReCallNum() != null && task.getReCallNum() > 0;
+        QueryWrapper wrapper = Wrappers.getQueryWrapper()
+                .eq(OutTaskCallDO::getTaskId, task.getId())
+                .and(and -> {
+                    and.eq(OutTaskCallDO::getStatus, OutCallStatusEnum.UN_PLAYING.getValue())
+                            .or((java.util.function.Consumer<QueryWrapper>) or ->
+                                    or.eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYING.getValue()));
+                    if (recall) {
+                        List<Integer> results = task.getReCallStatus().stream()
+                                .filter(Fc::notNull)
+                                .toList();
+                        if (!results.isEmpty()) {
+                            and.or((java.util.function.Consumer<QueryWrapper>) or -> or
+                                    .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
+                                    .lt(OutTaskCallDO::getCount, task.getReCallNum())
+                                    .in(OutTaskCallDO::getCallResult, results));
+                        }
+                    }
+                });
+        return getMapper().selectCountByQuery(wrapper) > 0;
+    }
+
+    /**
      * 取下一条可拨号码：
      * <ol>
      *   <li>优先取未拨打号码；</li>
