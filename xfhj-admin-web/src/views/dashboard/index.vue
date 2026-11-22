@@ -67,8 +67,8 @@ const shortcuts = [
       <h3 class="section__title">接入说明</h3>
       <p>
         统计卡片暂未接后端，值为占位。管理端接口清单与字段映射见
-        <code>docs/requirements/02-管理端接口清单.md</code>，底座与模块边界见
-        <code>docs/requirements/01-前端脚手架说明.md</code>。
+        <code>docs/02-管理端接口清单.md</code>，底座与模块边界见
+        <code>docs/01-管理端前端脚手架.md</code>。
       </p>
     </div>
   </div>

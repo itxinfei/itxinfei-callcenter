@@ -16,7 +16,7 @@ const modules = computed(() => (route.meta.pending ? ['页面骨架待接入'] :
       <h2 class="placeholder__title">{{ title }} · 建设中</h2>
       <p class="placeholder__desc">
         该模块的页面骨架已就位，等待后端接口接入。当前清单见
-        <code>docs/requirements/02-管理端接口清单.md</code>。
+        <code>docs/02-管理端接口清单.md</code>。
       </p>
       <ul v-if="modules.length" class="placeholder__list">
         <li v-for="item in modules" :key="item">{{ item }}</li>

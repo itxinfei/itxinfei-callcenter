@@ -31,7 +31,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/dashboard/index.vue'),
         meta: { title: '工作台' }
       },
-      pending('/calling/agent', '坐席管理'),
+      {
+        path: 'calling/agent',
+        name: 'calling-agent',
+        component: () => import('@/views/calling/agent/index.vue'),
+        meta: { title: '坐席管理' }
+      },
       {
         path: 'calling/skill',
         name: 'calling-skill',

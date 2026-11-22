@@ -1,4 +1,4 @@
-# server-patch · 待并入 SmartCall 的代码
+# xfhj-call-server · 待并入 SmartCall 的服务端代码
 
 这里放「心飞呼叫」新增的服务端代码，目录结构与 `smart-aster` 完全一致，**不是可独立编译的工程**，需要拷进底座后编译。
 
@@ -10,7 +10,7 @@
 ## 并入步骤
 
 1. 把 `smart-aster/src/main/java/...` 下的包整体拷到 SmartCall 的 `smart-aster/src/main/java/`，包名不变。
-2. 在 `smartaster` 库执行 `sql/mysql_xfhj_call_center.sql`。
+2. 在 `smartaster` 库执行 `sql/xfhj-db-call-center.sql`。
 3. 直接编译：本批代码只用 Lambda 引用字段，没有依赖 MyBatis-Flex 生成的 `*TableDef`，不需要跑代码生成。
 4. 启动 `smart-boot`，访问 `http://127.0.0.1:9999/seat/page`、`/skill/page`。
 

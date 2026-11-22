@@ -1,4 +1,4 @@
-# 心飞呼叫（xfhj）
+# xfhj · 心飞呼叫
 
 AI 驱动的呼叫中心系统，覆盖呼入智能应答、IVR 编排、坐席管理、外呼任务与通话数据。
 
@@ -6,33 +6,37 @@ AI 驱动的呼叫中心系统，覆盖呼入智能应答、IVR 编排、坐席�
 
 ## 当前阶段
 
-需求落地：管理端骨架已可运行，服务端新增模块以待并入底座的方式提供。
+需求落地：管理端可运行，服务端新增模块以「可并入底座」的形式提供。
 
 ## 目录
 
 ```
 xfhj
-├── docs/requirements/    # 需求基线
-│   ├── 01-前端脚手架说明.md
+├── docs/                # 需求与规范
+│   ├── 00-命名规范.md
+│   ├── 01-管理端前端脚手架.md
 │   └── 02-管理端接口清单.md
-├── sql/                  # 呼叫中心业务表 DDL
-│   └── mysql_xfhj_call_center.sql
-├── web/                  # 管理端前端（Vue 3 + Vite）
-└── server-patch/         # 待并入 SmartCall 的服务端代码
-    └── smart-aster/
+├── sql/                 # 数据库脚本
+│   └── xfhj-db-call-center.sql
+├── xfhj-admin-web/      # 管理端前端（Vue 3 + Vite）
+└── xfhj-call-server/    # 呼叫服务端新增代码，待并入 SmartCall
+    ├── README.md
+    └── smart-aster/     # 与底座同名模块，保持可直接拷贝
 ```
+
+命名规则见 `docs/00-命名规范.md`。
 
 ## 本地启动
 
 前端：
 
 ```powershell
-cd D:\MyCode\xfhj\web
+cd D:\MyCode\xfhj\xfhj-admin-web
 npm install
 npm run dev        # http://localhost:3008，/api 代理到 127.0.0.1:9999
 ```
 
-服务端：先把 `server-patch/` 拷入 SmartCall 的 `smart-aster`，执行 `sql/mysql_xfhj_call_center.sql`，再启动 `smart-boot`。详见 `server-patch/README.md`。
+服务端：把 `xfhj-call-server/smart-aster` 并入 SmartCall 的 `smart-aster`，执行 `sql/xfhj-db-call-center.sql`，再启动 `smart-boot`。步骤与限制见 `xfhj-call-server/README.md`。
 
 ## 许可
 

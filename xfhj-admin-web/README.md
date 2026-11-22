@@ -1,4 +1,4 @@
-# 心飞呼叫 · 管理端（web）
+# xfhj-admin-web · 心飞呼叫管理端
 
 基于 openCallHub 前端工程骨架重建，业务页面按心飞呼叫的需求重写。
 
@@ -21,7 +21,7 @@ npm run dev
 $env:VITE_PROXY_TARGET = "http://127.0.0.1:9000"
 ```
 
-或在 `web/.env.local` 写入：
+或在 `xfhj-admin-web/.env.local` 写入：
 
 ```
 VITE_PROXY_TARGET=http://127.0.0.1:9000
@@ -37,7 +37,7 @@ src
 ├── router/      # 路由与登录守卫
 ├── styles/      # 设计变量与全局样式
 ├── utils/       # 请求、登录态
-└── views/       # 页面
+└── views/       # 页面，按业务域分目录
 ```
 
 ## 约定
@@ -45,3 +45,4 @@ src
 - 接口统一走 `src/utils/request.ts`，成功码兼容 `0` / `200`。
 - 颜色、圆角、间距只改 `src/styles/main.less` 里的 `--xf-*` 变量。
 - 规划中但未接后端的模块统一挂 `/views/placeholder`，接入后替换。
+- 目录与文件命名见 `../docs/00-命名规范.md`。
