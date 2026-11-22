@@ -1,0 +1,514 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons-vue'
+import {
+  TRUNK_CONNECT_OPTIONS,
+  TRUNK_TRANSPORT_OPTIONS,
+  TRUNK_TYPE_OPTIONS,
+  changeTrunkEnabled,
+  createTrunk,
+  pageTrunks,
+  removeTrunk,
+  syncTrunk,
+  updateTrunk,
+  type CallTrunk
+} from '@/apis/trunk'
+import { getErrorMessage } from '@/utils/error'
+
+const loading = ref(false)
+const list = ref<CallTrunk[]>([])
+const total = ref(0)
+const query = reactive({
+  name: '',
+  host: '',
+  trunkType: undefined as number | undefined,
+  connectType: undefined as number | undefined,
+  enabled: undefined as boolean | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const columns = [
+  { title: '中继名称', dataIndex: 'name', width: 180 },
+  { title: '用途', key: 'trunkType', width: 90 },
+  { title: '对接方式', key: 'connectType', width: 110 },
+  { title: '对端地址', key: 'host', width: 210 },
+  { title: '线路号码', dataIndex: 'lineNumber', width: 140 },
+  { title: '端点标识', key: 'endpoint', width: 150 },
+  { title: '启用', key: 'enabled', width: 90 },
+  { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
+]
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const res = await pageTrunks({ ...query })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchList()
+}
+
+function resetQuery() {
+  query.name = ''
+  query.host = ''
+  query.trunkType = undefined
+  query.connectType = undefined
+  query.enabled = undefined
+  query.pageNum = 1
+  fetchList()
+}
+
+function onTableChange(page: { current?: number; pageSize?: number }) {
+  query.pageNum = page.current ?? 1
+  query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+const formVisible = ref(false)
+const formLoading = ref(false)
+const editingId = ref<number | null>(null)
+const originalConnectType = ref<number | null>(null)
+const form = reactive<CallTrunk>({
+  name: '',
+  trunkType: 3,
+  connectType: 1,
+  host: '',
+  port: 5060,
+  transport: 'udp',
+  lineNumber: '',
+  authUsername: '',
+  authPassword: '',
+  fromUser: '',
+  fromDomain: '',
+  prefix: '',
+  addZero: false,
+  maxContacts: 1,
+  waitAnswerSeconds: 30,
+  description: '',
+  enabled: true
+})
+
+const isAuthMode = computed(() => form.connectType === 2)
+const canOutbound = computed(() => form.trunkType === 2 || form.trunkType === 3)
+
+function openCreate() {
+  editingId.value = null
+  originalConnectType.value = null
+  Object.assign(form, {
+    name: '',
+    trunkType: 3,
+    connectType: 1,
+    host: '',
+    port: 5060,
+    transport: 'udp',
+    lineNumber: '',
+    authUsername: '',
+    authPassword: '',
+    fromUser: '',
+    fromDomain: '',
+    prefix: '',
+    addZero: false,
+    maxContacts: 1,
+    waitAnswerSeconds: 30,
+    description: '',
+    enabled: true
+  })
+  formVisible.value = true
+}
+
+function openEdit(record: CallTrunk) {
+  editingId.value = record.id ?? null
+  originalConnectType.value = record.connectType ?? 1
+  Object.assign(form, {
+    name: record.name,
+    trunkType: record.trunkType ?? 3,
+    connectType: record.connectType ?? 1,
+    host: record.host,
+    port: record.port ?? 5060,
+    transport: record.transport ?? 'udp',
+    lineNumber: record.lineNumber ?? '',
+    authUsername: record.authUsername ?? '',
+    // 密码只写不读，编辑时留空沿用原密码
+    authPassword: '',
+    fromUser: record.fromUser ?? '',
+    fromDomain: record.fromDomain ?? '',
+    prefix: record.prefix ?? '',
+    addZero: record.addZero === true,
+    maxContacts: record.maxContacts ?? 1,
+    waitAnswerSeconds: record.waitAnswerSeconds ?? 30,
+    description: record.description ?? '',
+    enabled: record.enabled !== false
+  })
+  formVisible.value = true
+}
+
+function validateHost(): boolean {
+  const host = form.host.trim()
+  if (!host) {
+    message.warning('对端地址不能为空')
+    return false
+  }
+  const ipv4 = /^((25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)$/
+  if (form.connectType === 1) {
+    const cidr = /^((25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\/(3[0-2]|[12]?\d)$/
+    if (!ipv4.test(host) && !cidr.test(host)) {
+      message.warning('IP 对接的对端地址必须填 IPv4 或 IPv4/CIDR')
+      return false
+    }
+    if (canOutbound.value && host.includes('/')) {
+      message.warning('需要外呼的中继不能用 CIDR 网段，请填具体对端 IP')
+      return false
+    }
+    return true
+  }
+  if (host.includes('/')) {
+    message.warning('账号认证的对端地址不能是 CIDR')
+    return false
+  }
+  return true
+}
+
+async function submit() {
+  if (!form.name.trim()) {
+    message.warning('中继名称不能为空')
+    return
+  }
+  if (!validateHost()) return
+  if (!form.port || form.port < 1 || form.port > 65535) {
+    message.warning('端口需在 1-65535 之间')
+    return
+  }
+  if (isAuthMode.value) {
+    if (!form.authUsername?.trim()) {
+      message.warning('账号认证方式必须填写认证账号')
+      return
+    }
+    if (!editingId.value || originalConnectType.value !== 2) {
+      if (!form.authPassword) {
+        message.warning('新增账号认证中继必须填写认证密码')
+        return
+      }
+    }
+  }
+
+  formLoading.value = true
+  try {
+    if (editingId.value) {
+      await updateTrunk({ ...form, id: editingId.value })
+    } else {
+      await createTrunk({ ...form })
+    }
+    message.success(editingId.value ? '已更新并同步到 Asterisk' : '已新增并同步到 Asterisk')
+    formVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+async function toggle(record: CallTrunk, enabled: boolean) {
+  if (!record.id) return
+  try {
+    const res = await changeTrunkEnabled(record.id, enabled)
+    if (res.data === false) {
+      message.warning('切换未生效，已刷新列表')
+      await fetchList()
+      return
+    }
+    record.enabled = enabled
+    message.success(enabled ? '已启用并同步' : '已停用并回收端点')
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+async function resync(record: CallTrunk) {
+  if (!record.id) return
+  try {
+    await syncTrunk(record.id)
+    message.success('已重新下发到 Asterisk')
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function confirmRemove(record: CallTrunk) {
+  Modal.confirm({
+    title: '删除中继',
+    content: `确认删除「${record.name}」？Asterisk 端点会一并回收；被路由引用的中继不允许删除。`,
+    okType: 'danger',
+    onOk: async () => {
+      try {
+        await removeTrunk(record.id as number)
+        message.success('已删除')
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+function typeLabel(value?: number) {
+  return TRUNK_TYPE_OPTIONS.find((item) => item.value === value)?.label ?? '双向'
+}
+
+function connectLabel(value?: number) {
+  return TRUNK_CONNECT_OPTIONS.find((item) => item.value === value)?.label ?? 'IP 对接'
+}
+
+function transportLabel(value?: string) {
+  return TRUNK_TRANSPORT_OPTIONS.find((item) => item.value === value)?.label ?? value ?? 'UDP'
+}
+
+onMounted(fetchList)
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-input v-model:value="query.name" allow-clear placeholder="中继名称" style="width: 170px" />
+        <a-input v-model:value="query.host" allow-clear placeholder="对端地址" style="width: 170px" />
+        <a-select
+          v-model:value="query.trunkType"
+          allow-clear
+          placeholder="用途"
+          style="width: 120px"
+          :options="TRUNK_TYPE_OPTIONS"
+        />
+        <a-select
+          v-model:value="query.connectType"
+          allow-clear
+          placeholder="对接方式"
+          style="width: 130px"
+          :options="TRUNK_CONNECT_OPTIONS"
+        />
+        <a-select
+          v-model:value="query.enabled"
+          allow-clear
+          placeholder="是否启用"
+          style="width: 120px"
+          :options="[
+            { label: '启用', value: true },
+            { label: '停用', value: false }
+          ]"
+        />
+        <a-button type="primary" @click="search">查询</a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <div class="toolbar__right">
+          <a-button type="primary" @click="openCreate">
+            <PlusOutlined />
+            新建中继
+          </a-button>
+        </div>
+      </div>
+
+      <a-alert
+        type="info"
+        show-icon
+        closable
+        message="中继直接对应 Asterisk PJSIP 端点，端点标识为 trunk_<ID>，外呼拨号串为 PJSIP/被叫号码@trunk_<ID>。IP 对接按对端 IP/CIDR 识别；账号认证可承接对端注册并用于出局鉴权。停用即回收端点，删除前会检查是否仍被路由引用。"
+        style="margin-bottom: 16px"
+      />
+
+      <a-table
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        :pagination="pagination"
+        row-key="id"
+        size="middle"
+        :scroll="{ x: 1160 }"
+        @change="onTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'trunkType'">
+            <a-tag :color="record.trunkType === 1 ? 'blue' : record.trunkType === 2 ? 'orange' : 'purple'">
+              {{ typeLabel(record.trunkType) }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'connectType'">
+            <a-tag>{{ connectLabel(record.connectType) }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'host'">
+            {{ record.host }}:{{ record.port || 5060 }}
+            <span class="muted">/ {{ transportLabel(record.transport) }}</span>
+          </template>
+          <template v-else-if="column.key === 'endpoint'">
+            <a-typography-text code>{{ record.endpoint }}</a-typography-text>
+          </template>
+          <template v-else-if="column.key === 'enabled'">
+            <a-switch
+              :checked="record.enabled !== false"
+              checked-children="启用"
+              un-checked-children="停用"
+              size="small"
+              @change="(checked: boolean) => toggle(record, checked)"
+            />
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a @click="openEdit(record)">编辑</a>
+              <a @click="resync(record)">重推</a>
+              <a class="danger" @click="confirmRemove(record)">删除</a>
+            </a-space>
+          </template>
+        </template>
+        <template #emptyText>暂无中继</template>
+      </a-table>
+    </div>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId ? '编辑中继' : '新建中继'"
+      :confirm-loading="formLoading"
+      width="720px"
+      ok-text="保存并下发"
+      @ok="submit"
+    >
+      <a-form layout="vertical">
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="中继名称" required>
+              <a-input v-model:value="form.name" placeholder="如 电信主中继" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="6">
+            <a-form-item label="用途">
+              <a-select v-model:value="form.trunkType" :options="TRUNK_TYPE_OPTIONS" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="6">
+            <a-form-item label="对接方式">
+              <a-select v-model:value="form.connectType" :options="TRUNK_CONNECT_OPTIONS" />
+            </a-form-item>
+          </a-col>
+
+          <a-col :span="12">
+            <a-form-item :label="isAuthMode ? '对端地址（IP 或域名）' : '对端地址（IPv4 或 CIDR）'" required>
+              <a-input v-model:value="form.host" placeholder="如 202.96.1.10 或 sip.example.com" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="6">
+            <a-form-item label="端口">
+              <a-input-number v-model:value="form.port" :min="1" :max="65535" :precision="0" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="6">
+            <a-form-item label="传输协议">
+              <a-select v-model:value="form.transport" :options="TRUNK_TRANSPORT_OPTIONS" />
+            </a-form-item>
+          </a-col>
+
+          <a-col :span="12">
+            <a-form-item label="线路号码" extra="写入 endpoint.callerid，用作外呼显示号码">
+              <a-input v-model:value="form.lineNumber" placeholder="如 4008001234" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="被叫号码前缀" extra="外呼时自动加在号码前">
+              <a-input v-model:value="form.prefix" placeholder="如 0，没有可留空" />
+            </a-form-item>
+          </a-col>
+
+          <a-col v-if="isAuthMode" :span="12">
+            <a-form-item label="认证账号" required>
+              <a-input v-model:value="form.authUsername" placeholder="对端分配的 SIP 账号" />
+            </a-form-item>
+          </a-col>
+          <a-col v-if="isAuthMode" :span="12">
+            <a-form-item label="认证密码" :required="!editingId" extra="编辑时留空表示沿用原密码">
+              <a-input-password v-model:value="form.authPassword" placeholder="新增必填" />
+            </a-form-item>
+          </a-col>
+
+          <a-col :span="12">
+            <a-form-item label="出局 From 用户" extra="留空由对端决定">
+              <a-input v-model:value="form.fromUser" placeholder="可选" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="出局 From 域" extra="留空使用对端地址">
+              <a-input v-model:value="form.fromDomain" placeholder="可选" />
+            </a-form-item>
+          </a-col>
+
+          <a-col :span="6">
+            <a-form-item label="外地号码补 0">
+              <a-switch v-model:checked="form.addZero" />
+            </a-form-item>
+          </a-col>
+          <a-col v-if="isAuthMode" :span="6">
+            <a-form-item label="最大注册数">
+              <a-input-number v-model:value="form.maxContacts" :min="1" :max="10" :precision="0" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="6">
+            <a-form-item label="等待接听（秒）">
+              <a-input-number v-model:value="form.waitAnswerSeconds" :min="5" :max="120" :precision="0" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="6">
+            <a-form-item label="启用">
+              <a-switch v-model:checked="form.enabled" />
+            </a-form-item>
+          </a-col>
+
+          <a-col :span="24">
+            <a-form-item label="描述">
+              <a-textarea v-model:value="form.description" :rows="2" placeholder="运营商、合同或对接人信息" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+      </a-form>
+    </a-modal>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--xf-gap);
+  margin-bottom: 16px;
+
+  &__right {
+    margin-left: auto;
+  }
+}
+
+.danger {
+  color: #d4380d;
+}
+
+.muted {
+  color: var(--xf-text-secondary, #8c8c8c);
+}
+</style>

@@ -17,8 +17,8 @@ export const ROUTE_TARGET_OPTIONS = [
   { label: 'IVR 流程', value: 6 }
 ]
 
-/** 目标值需要选已有对象的类型，其余为自由文本 */
-export const ROUTE_TARGET_SELECT_TYPES = [1, 4, 5]
+/** 目标值需要选已有对象的类型：坐席、外呼中继、技能组、放音 */
+export const ROUTE_TARGET_SELECT_TYPES = [1, 2, 4, 5]
 
 export interface CallRoute {
   id?: number

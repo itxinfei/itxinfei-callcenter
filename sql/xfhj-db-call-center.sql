@@ -223,3 +223,37 @@ CREATE TABLE IF NOT EXISTS `call_route` (
   KEY `idx_route_match` (`type`, `enabled`, `level`),
   KEY `idx_route_schedule` (`schedule_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='号码路由';
+
+-- ---------------------------------------------------------------
+-- 线路中继
+-- ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `call_trunk` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `name` varchar(64) NOT NULL COMMENT '中继名称',
+  `trunk_type` tinyint NOT NULL DEFAULT 3 COMMENT '用途 1:呼入 2:呼出 3:双向',
+  `connect_type` tinyint NOT NULL DEFAULT 1 COMMENT '对接方式 1:IP对接 2:账号认证',
+  `host` varchar(128) NOT NULL COMMENT '对端地址：IP/CIDR 或域名',
+  `port` int NOT NULL DEFAULT 5060 COMMENT '对端端口',
+  `transport` varchar(8) NOT NULL DEFAULT 'udp' COMMENT '传输协议 udp/tcp/tls',
+  `line_number` varchar(32) DEFAULT NULL COMMENT '线路号码，写入 endpoint.callerid',
+  `auth_username` varchar(64) DEFAULT NULL COMMENT '认证账号，账号认证方式必填',
+  `auth_password` varchar(128) DEFAULT NULL COMMENT '认证密码，账号认证方式必填',
+  `from_user` varchar(64) DEFAULT NULL COMMENT '出局 From 用户',
+  `from_domain` varchar(128) DEFAULT NULL COMMENT '出局 From 域',
+  `prefix` varchar(16) DEFAULT NULL COMMENT '被叫号码前缀',
+  `add_zero` tinyint NOT NULL DEFAULT 0 COMMENT '外地号码是否补 0',
+  `max_contacts` int NOT NULL DEFAULT 1 COMMENT '最大注册联系人数',
+  `wait_answer_seconds` int NOT NULL DEFAULT 30 COMMENT '外呼等待接听秒数',
+  `description` varchar(255) DEFAULT NULL COMMENT '描述',
+  `enabled` tinyint NOT NULL DEFAULT 1 COMMENT '是否启用',
+  `tenant_code` varchar(6) NOT NULL DEFAULT '000000' COMMENT '租户编码',
+  `create_org` bigint DEFAULT NULL COMMENT '创建部门',
+  `create_user` bigint NOT NULL DEFAULT 1 COMMENT '创建人',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_user` bigint DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `delete_time` bigint NOT NULL DEFAULT 0 COMMENT '删除时间，0 为未删',
+  PRIMARY KEY (`id`),
+  KEY `idx_trunk_enabled` (`enabled`, `trunk_type`),
+  KEY `idx_trunk_host` (`host`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='线路中继';

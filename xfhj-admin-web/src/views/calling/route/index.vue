@@ -18,6 +18,7 @@ import { listSchedules, type CallSchedule } from '@/apis/schedule'
 import { pageSeats, type Seat } from '@/apis/seat'
 import { listSkillGroups, type SkillGroup } from '@/apis/skill'
 import { listVoiceFiles, type VoiceFile } from '@/apis/voice'
+import { listTrunks, type CallTrunk } from '@/apis/trunk'
 import { getErrorMessage } from '@/utils/error'
 
 const loading = ref(false)
@@ -37,6 +38,7 @@ const schedules = ref<CallSchedule[]>([])
 const seats = ref<Seat[]>([])
 const skills = ref<SkillGroup[]>([])
 const voices = ref<VoiceFile[]>([])
+const trunks = ref<CallTrunk[]>([])
 
 const columns = [
   { title: '路由名称', dataIndex: 'name', width: 180 },
@@ -74,16 +76,20 @@ async function fetchList() {
 
 async function fetchOptions() {
   try {
-    const [scheduleRes, skillRes, voiceRes, seatRes] = await Promise.all([
+    const [scheduleRes, skillRes, voiceRes, seatRes, trunkRes] = await Promise.all([
       listSchedules(),
       listSkillGroups(),
       listVoiceFiles(),
-      pageSeats({ pageNum: 1, pageSize: 200 })
+      pageSeats({ pageNum: 1, pageSize: 200 }),
+      listTrunks()
     ])
     schedules.value = scheduleRes.data ?? []
     skills.value = skillRes.data ?? []
     voices.value = voiceRes.data ?? []
     seats.value = seatRes.data?.list ?? []
+    trunks.value = (trunkRes.data ?? []).filter(
+      (item) => item.trunkType === 2 || item.trunkType === 3 || item.trunkType === undefined
+    )
   } catch (e) {
     message.error(getErrorMessage(e))
   }
@@ -138,6 +144,11 @@ const targetValueOptions = computed(() => {
       return skills.value.map((item) => ({ label: item.name, value: String(item.id) }))
     case 5:
       return voices.value.map((item) => ({ label: item.name, value: String(item.id) }))
+    case 2:
+      return trunks.value.map((item) => ({
+        label: `${item.name}（${item.endpoint}）`,
+        value: item.endpoint ?? ''
+      }))
     default:
       return []
   }
@@ -145,8 +156,6 @@ const targetValueOptions = computed(() => {
 
 const targetPlaceholder = computed(() => {
   switch (form.routeType) {
-    case 2:
-      return '中继名称，如 trunk-1'
     case 3:
       return 'SIP 地址，如 sip:1001@192.168.1.10'
     case 6:
@@ -203,6 +212,10 @@ async function submit() {
   }
   if (!form.routeValue?.trim()) {
     message.warning('路由目标值不能为空')
+    return
+  }
+  if (form.routeType === 2 && form.type !== 2) {
+    message.warning('外呼中继只能用于呼出路由，请把方向改成呼出')
     return
   }
 
@@ -309,6 +322,10 @@ function targetValueLabel(record: CallRoute) {
   if (record.routeType === 5) {
     const voice = voices.value.find((item) => String(item.id) === value)
     return voice ? voice.name : value
+  }
+  if (record.routeType === 2) {
+    const trunk = trunks.value.find((item) => item.endpoint === value)
+    return trunk ? `${trunk.name}（${value}）` : value
   }
   return value
 }

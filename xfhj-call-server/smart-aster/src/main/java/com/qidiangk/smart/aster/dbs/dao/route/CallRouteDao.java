@@ -52,4 +52,16 @@ public class CallRouteDao extends JpowerServiceImpl<CallRouteMapper, CallRouteDO
                 .orderBy(CallRouteDO::getLevel, false)
                 .orderBy(CallRouteDO::getId, true));
     }
+
+    /**
+     * 是否有路由把目标指向指定中继端点，用于阻止删除仍在用的中继
+     */
+    public boolean existsOutboundTarget(String endpoint) {
+        if (Fc.isBlank(endpoint)) {
+            return false;
+        }
+        return super.exists(Wrappers.getQueryWrapper()
+                .eq(CallRouteDO::getRouteType, CallRouteTargetEnum.OUTBOUND)
+                .eq(CallRouteDO::getRouteValue, endpoint));
+    }
 }

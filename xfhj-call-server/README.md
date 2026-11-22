@@ -22,13 +22,14 @@
 | --- | --- |
 | `constants/SeatStatusEnum`、`SeatTypeEnum` | 坐席状态、坐席类型 |
 | `constants/SkillStrategyEnum`、`FullBusyTypeEnum`、`OverflowTypeEnum` | 技能组策略与全忙/溢出处理 |
-| `constants/NumberTypeEnum`、`NumberPoolTypeEnum`、`VoicePurposeEnum`、`ScheduleTypeEnum`、`CallRouteDirectionEnum`、`CallRouteTargetEnum` | 号码类型、号码池取号策略、语音用途、日程类型、路由方向与目标类型 |
+| `constants/NumberTypeEnum`、`NumberPoolTypeEnum`、`VoicePurposeEnum`、`ScheduleTypeEnum`、`CallRouteDirectionEnum`、`CallRouteTargetEnum`、`TrunkTypeEnum`、`TrunkConnectTypeEnum` | 号码类型、号码池取号策略、语音用途、日程类型、路由方向与目标类型、中继用途与对接方式 |
 | `dbs/entity/seat/CallSeatDO` | 坐席实体，继承 `TenantEntity`，自带租户与审计字段 |
 | `dbs/entity/skill/CallSkillGroupDO`、`CallSeatSkillDO` | 技能组、坐席技能关系 |
 | `dbs/entity/number/CallNumberDO`、`CallNumberPoolDO`、`CallNumberPoolRelDO`、`CallNumberPoolCursorDO` | 号码、号码池、池-号码关系、取号游标 |
 | `dbs/entity/media/CallVoiceFileDO` | 语音文件元数据（名称、fileId、时长、格式、用途） |
 | `dbs/entity/schedule/CallScheduleDO` | 日程（日期区间、每日时段、周几、优先级） |
 | `dbs/entity/route/CallRouteDO` | 号码路由（正则号码、方向、优先级、日程、目标类型与目标值） |
+| `dbs/entity/trunk/CallTrunkDO` | 线路中继（用途、对接方式、对端地址、认证、线路号码、外呼参数） |
 | `dbs/dao/seat/mapper/CallSeatMapper`、`dbs/dao/skill/mapper/*`、`dbs/dao/number/mapper/*` | 继承 `JpowerBaseMapper` |
 | `dbs/dao/seat/CallSeatDao` | 坐席分页与工号查重 |
 | `dbs/dao/skill/CallSkillGroupDao`、`CallSeatSkillDao` | 技能组分页、名称查重、成员关系维护 |
@@ -36,16 +37,20 @@
 | `dbs/dao/media/CallVoiceFileDao` | 语音文件分页、名称查重、按用途取启用列表 |
 | `dbs/dao/schedule/CallScheduleDao` | 日程分页、名称查重、启用列表（按优先级倒序） |
 | `dbs/dao/route/CallRouteDao` | 路由分页、名称查重、按方向取启用路由（优先级倒序） |
+| `dbs/dao/trunk/CallTrunkDao`、`mapper/CallTrunkMapper` | 中继分页、名称/对端地址/认证账号查重、启用列表、全字段更新（支持清空可空字段） |
 | `pojo/vo/seat/SeatQueryVO` | 坐席查询条件 |
 | `pojo/vo/skill/*` | 技能组查询、坐席分配入参、成员出参 |
 | `pojo/vo/number/*` | 号码/池查询、号码分配入参、池成员出参 |
 | `pojo/vo/media/VoiceFileQueryVO` | 语音文件查询条件 |
 | `pojo/vo/schedule/ScheduleQueryVO` | 日程查询条件 |
 | `pojo/vo/route/RouteQueryVO` | 路由查询条件 |
+| `pojo/vo/trunk/TrunkQueryVO` | 中继查询条件 |
 | `service/ICallSeatService`、`impl/CallSeatServiceImpl` | 坐席增删改查、状态切换、分机绑定与下发、密码重置 |
 | `service/ICallSkillGroupService`、`impl/CallSkillGroupServiceImpl` | 技能组增删改查、启停、成员分配、队列与成员同步 |
 | `service/ICallRouteService`、`impl/CallRouteServiceImpl` | 路由增删改查、启停、正则与引用校验、按号码匹配 |
+| `service/ICallTrunkService`、`impl/CallTrunkServiceImpl` | 中继增删改查、启停、IP/账号规则校验、端点下发与重推 |
 | `service/support/ExtensionProvisioner` | 分机开通/回收：写 `ps_aors`、`ps_auths`、`ps_endpoints` |
+| `service/support/TrunkProvisioner` | 中继下发/回收：写 `ps_endpoints`、`ps_aors`、`ps_auths`、`ps_endpoint_id_ips` |
 | `service/support/QueueProvisioner` | 队列与成员同步：写 `queues`、`queue_members`，可选 AMI reload |
 | `service/support/ScheduleMatcher` | 日程命中判断：日期区间、ISO 周几、每日时段 |
 | `service/ICallNumberService`、`impl/CallNumberServiceImpl` | 号码增删改查、启停，删除时清理池内关系 |
@@ -58,6 +63,7 @@
 | `controller/VoiceFileController` | `/voice` 下 7 个接口 |
 | `controller/ScheduleController` | `/schedule` 下 7 个接口 |
 | `controller/RouteController` | `/route` 下 7 个接口（含匹配试算） |
+| `controller/TrunkController` | `/trunk` 下 8 个接口（含重推） |
 
 接口：
 
@@ -68,10 +74,11 @@
 - 语音文件：`GET /voice/page`、`GET /voice/list`（可按 `purpose` 过滤）、`GET /voice/{id}`、`POST /voice`、`PUT /voice`、`DELETE /voice/{id}`、`POST /voice/{id}/enabled`。
 - 日程：`GET /schedule/page`、`GET /schedule/list`、`GET /schedule/{id}`、`POST /schedule`、`PUT /schedule`、`DELETE /schedule/{id}`、`POST /schedule/{id}/enabled`。
 - 路由：`GET /route/page`、`GET /route/{id}`、`POST /route`、`PUT /route`、`DELETE /route/{id}`、`POST /route/{id}/enabled`、`GET /route/match`。
+- 中继：`GET /trunk/page`、`GET /trunk/list`、`GET /trunk/{id}`、`POST /trunk`、`PUT /trunk`、`DELETE /trunk/{id}`、`POST /trunk/{id}/enabled`、`POST /trunk/{id}/sync`。
 
 ## 编译验证
 
-已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（含分机下发、队列下发与路由，最近一次 2026-11-22 19:49，`javac [release 25]`）。拷贝件当前留在 `D:\MyCode\SmartCall` 中（均为未跟踪文件），底座自身源码未改动。
+已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（含分机下发、队列下发、路由与中继，最近一次 2026-11-22 20:12，`javac [release 25]`）。拷贝件当前留在 `D:\MyCode\SmartCall` 中（均为未跟踪文件），底座自身源码未改动。
 
 取号游标的 CAS 语句在真实 MySQL 8.0 上做过并发压测：8 线程 × 25 次，200 次取号无重复，5 个号码各 40 次，详见 `docs/03-技术栈基线.md`。但整条接口链路没有起应用跑过，租户列填充、MyBatis-Flex 更新拦截器在真实请求下的行为仍未验证。
 
@@ -85,13 +92,17 @@
 - 前端：拦截器统一抛 `ApiError`（不再 reject 裸对象）；三个页面共用 `getErrorMessage`；号码权重与坐席等级改为可编辑并在保存时保留原值；启用号码/坐席下拉改成分页拉全量；启停接口校验返回的 `boolean`。
 - 语音文件：名称去空格并查重；`fileId` 必须为正数；格式只在 wav/mp3/gsm/sln 白名单内并转小写；时长上限 1 小时（毫秒）；用途只接受 0–3。前端新增「语音文件」菜单页，支持按用途/启用状态筛选。
 - 日程：名称查重；优先级 0–10；周几只接受 1–7 且去重后按序落库；日期严格 `yyyy-MM-dd`；时间接受 `HH:mm`/`HH:mm:ss` 并统一成 `HH:mm:ss`；结束时间必须晚于开始时间，不支持跨天（跨天拆两条）。指定时间类型强制要求起止日期。前端新增「日程管理」页。
+- 中继：名称查重；IP 对接只接受 IPv4/CIDR 且地址唯一，需要外呼时禁用 CIDR；账号认证账号唯一、密码 4–80 位；被路由引用的中继禁止删除；自定义全字段更新，切换对接方式时能真正清空旧认证信息与线路号码，避免 `updateById` 忽略 null 留下脏数据。
+- 路由目标：外呼中继改为校验 `trunk_<ID>` 存在、支持外呼且未停用；前端路由页改成中继下拉，方向不匹配时直接拦下。
 
 ## 未完成、需要下一步补
 
 - **中继校验**：取号只挑池内启用的主叫显号，不校验该号码在对应中继上是否可用。
-- **路由目标**：坐席/技能组/放音已校验对象存在，外呼中继、SIP 地址、IVR 编码仍是自由文本，等中继与 IVR 模块落地后补强。
-- **路由执行**：`GET /route/match` 只回答「命中哪条」，真正把通话送去坐席/队列/放音需要在 AGI 侧接上路由解析，尚未接。
-- **跨库一致性**：分机与队列写的是 Asterisk realtime 库，业务库写失败时靠补偿删除收敛，没有 XA；失败路径未实测。
+- **路由目标**：坐席/技能组/放音/外呼中继已校验对象存在，SIP 地址与 IVR 编码仍是自由文本，等对应模块落地后补强。
+- **中继在线状态**：注册/在线状态需要 AMI 查询，当前只能看本地配置与端点是否下发成功。
+- **传输依赖**：UDP/TCP/TLS 只是写入端点，`transport-*` 必须已在 Asterisk 配置好，否则端点无法注册/呼叫。
+- **路由执行**：`GET /route/match` 只回答「命中哪条」，真正把通话送去坐席/队列/放音/中继需要在 AGI 侧接上路由解析，尚未接。
+- **跨库一致性**：分机、队列、中继写的是 Asterisk realtime 库，业务库写失败时靠补偿删除收敛，没有 XA；失败路径未实测。
 - **取号接口联调**：CAS 只在 SQL 层压测过，起应用后还要确认租户列自动填充、唯一键冲突重试在真实请求里按预期工作。
 - **实时状态**：坐席状态目前靠手动接口改，真实状态（签入/通话/小休）需要从 AMI 事件或队列事件回写，并推给前端（SSE/WebSocket）。
 - **权限码**：还没加 `@Function` / `@Menu` 注解，菜单与按钮权限待与 `tb_core_function` 对齐。

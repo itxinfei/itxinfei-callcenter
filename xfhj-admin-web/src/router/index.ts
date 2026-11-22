@@ -43,7 +43,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/calling/skill/index.vue'),
         meta: { title: '技能组' }
       },
-      pending('/calling/trunk', '线路管理'),
+      {
+        path: 'calling/trunk',
+        name: 'calling-trunk',
+        component: () => import('@/views/calling/trunk/index.vue'),
+        meta: { title: '线路管理' }
+      },
       {
         path: 'calling/number',
         name: 'calling-number',

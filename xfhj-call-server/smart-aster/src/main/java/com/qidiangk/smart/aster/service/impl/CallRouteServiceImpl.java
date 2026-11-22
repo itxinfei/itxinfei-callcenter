@@ -8,7 +8,9 @@ import com.qidiangk.smart.aster.dbs.dao.route.mapper.CallRouteMapper;
 import com.qidiangk.smart.aster.dbs.dao.schedule.CallScheduleDao;
 import com.qidiangk.smart.aster.dbs.dao.seat.CallSeatDao;
 import com.qidiangk.smart.aster.dbs.dao.skill.CallSkillGroupDao;
+import com.qidiangk.smart.aster.dbs.dao.trunk.CallTrunkDao;
 import com.qidiangk.smart.aster.dbs.entity.route.CallRouteDO;
+import com.qidiangk.smart.aster.dbs.entity.trunk.CallTrunkDO;
 import com.qidiangk.smart.aster.pojo.vo.route.RouteQueryVO;
 import com.qidiangk.smart.aster.service.ICallRouteService;
 import com.qidiangk.smart.aster.service.support.ScheduleMatcher;
@@ -50,6 +52,7 @@ public class CallRouteServiceImpl extends BaseServiceImpl<CallRouteMapper, CallR
     private final CallSeatDao callSeatDao;
     private final CallSkillGroupDao callSkillGroupDao;
     private final CallVoiceFileDao callVoiceFileDao;
+    private final CallTrunkDao callTrunkDao;
     private final ScheduleMatcher scheduleMatcher;
 
     @Override
@@ -180,9 +183,19 @@ public class CallRouteServiceImpl extends BaseServiceImpl<CallRouteMapper, CallR
                     "路由目标技能组不存在");
             case VOICE -> JpowerAssert.notNull(callVoiceFileDao.getById(targetId), JpowerError.Business,
                     "路由目标语音文件不存在");
-            case OUTBOUND -> JpowerAssert.isTrue(route.getType() == null
-                            || CallRouteDirectionEnum.OUTBOUND.equals(route.getType()), JpowerError.Business,
-                    "外呼中继只能用于呼出路由");
+            case OUTBOUND -> {
+                JpowerAssert.isTrue(CallRouteDirectionEnum.OUTBOUND.equals(route.getType()), JpowerError.Business,
+                        "外呼中继只能用于呼出路由");
+                JpowerAssert.isTrue(route.getRouteValue().matches("^trunk_[1-9]\\d*$"), JpowerError.Business,
+                        "外呼中继的目标值应为 trunk_<中继ID>");
+                Long trunkId = Long.valueOf(route.getRouteValue().substring("trunk_".length()));
+                CallTrunkDO trunk = callTrunkDao.getById(trunkId);
+                JpowerAssert.notNull(trunk, JpowerError.Business, "路由目标中继不存在");
+                JpowerAssert.isTrue(trunk.getTrunkType().canOutbound(), JpowerError.Business,
+                        "中继「" + trunk.getName() + "」不支持外呼");
+                JpowerAssert.isTrue(!Boolean.FALSE.equals(trunk.getEnabled()), JpowerError.Business,
+                        "中继「" + trunk.getName() + "」已停用，不能作为路由目标");
+            }
             default -> {
                 // SIP 地址与 IVR 编码是自由文本，格式校验等对应模块落地后再补
             }
