@@ -50,16 +50,16 @@
 
 ## 编译验证
 
-已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -o -pl smart-aster -am -DskipTests compile`，`smart-aster` 358 个源文件编译通过（`BUILD SUCCESS`）。验证后已把拷贝出的文件删除，SmartCall 工作区保持干净。
+已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`。验证后已把拷贝出的文件删除，SmartCall 工作区只剩 `pom.xml` 的版本升级。
 
-这只是编译级验证：没有连库跑接口，SQL 也没在真实 MySQL 上执行过。取号逻辑没有单元测试，随机/轮询的正确性只在代码层面保证。
+取号游标的 CAS 语句在真实 MySQL 8.0 上做过并发压测：8 线程 × 25 次，200 次取号无重复，5 个号码各 40 次，详见 `docs/03-技术栈基线.md`。但整条接口链路没有起应用跑过，租户列填充、MyBatis-Flex 更新拦截器在真实请求下的行为仍未验证。
 
 ## 未完成、需要下一步补
 
 - **分机开通**：`bindExtension` 目前只写业务表，还没同步 Asterisk 的 `ps_aors` / `ps_auths` / `ps_endpoints`。要接 `jpower-core-asterisk` 或用 AMI 下发。
 - **队列下发**：技能组只是字段上对应 `queues.name` / `strategy`，没有真正写 `queues.conf` 或经 AMI 建队列，也没同步 `queue_members`。
-- **取号并发**：轮询游标是「读—改—写」，并发取号时可能取到同一个号；要严格顺序需给游标加行锁或改用 Redis 原子操作。
 - **中继校验**：取号只挑池内启用的主叫显号，不校验该号码在对应中继上是否可用。
+- **取号接口联调**：CAS 只在 SQL 层压测过，起应用后还要确认租户列自动填充、唯一键冲突重试在真实请求里按预期工作。
 - **实时状态**：坐席状态目前靠手动接口改，真实状态（签入/通话/小休）需要从 AMI 事件或队列事件回写，并推给前端（SSE/WebSocket）。
 - **权限码**：还没加 `@Function` / `@Menu` 注解，菜单与按钮权限待与 `tb_core_function` 对齐。
 - **语音文件**：本批只落了 DDL，Service 与 Controller 还没写。

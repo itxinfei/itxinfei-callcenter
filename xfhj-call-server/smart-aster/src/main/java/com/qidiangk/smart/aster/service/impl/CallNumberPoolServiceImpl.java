@@ -18,6 +18,7 @@ import com.qidiangk.smart.aster.pojo.vo.number.NumberPoolRelVO;
 import com.qidiangk.smart.aster.service.ICallNumberPoolService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import top.jpower.core.dbs.service.impl.BaseServiceImpl;
@@ -42,6 +43,12 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMapper, CallNumberPoolDO> implements ICallNumberPoolService {
+
+    /**
+     * 轮询取号的重试上限。每次失败都基于最新游标重算，正常竞争一两轮就能取到；
+     * 连续失败说明并发异常，直接报错让调用方重试，不在数据库上忙等。
+     */
+    private static final int CURSOR_RETRY_TIMES = 5;
 
     private final CallNumberPoolDao callNumberPoolDao;
     private final CallNumberPoolRelDao callNumberPoolRelDao;
@@ -155,7 +162,6 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public NumberPoolNextVO next(Long poolId, Integer type) {
         CallNumberPoolDO pool = getById(poolId);
         JpowerAssert.notNull(pool, JpowerError.Business, "号码池不存在");
@@ -175,20 +181,7 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
 
         CallNumberDO picked;
         if (NumberPoolTypeEnum.ROUND_ROBIN.equals(pool.getType())) {
-            CallNumberPoolCursorDO cursor = callNumberPoolCursorDao.getByPool(poolId);
-            Long lastNumberId = Fc.isNull(cursor) || Fc.isNull(cursor.getLastNumberId()) ? -1L : cursor.getLastNumberId();
-            picked = numbers.stream()
-                    .filter(number -> number.getId() > lastNumberId)
-                    .findFirst()
-                    .orElse(numbers.get(0));
-            if (Fc.isNull(cursor)) {
-                callNumberPoolCursorDao.save(new CallNumberPoolCursorDO()
-                        .setPoolId(poolId)
-                        .setLastNumberId(picked.getId()));
-            } else {
-                cursor.setLastNumberId(picked.getId());
-                callNumberPoolCursorDao.updateById(cursor);
-            }
+            picked = nextByRoundRobin(poolId, numbers);
         } else {
             picked = weightedRandom(numbers, relations);
         }
@@ -200,6 +193,56 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
         vo.setPoolId(poolId);
         vo.setPoolType(Fc.isNull(pool.getType()) ? NumberPoolTypeEnum.RANDOM.getValue() : pool.getType().getValue());
         return vo;
+    }
+
+    /**
+     * 轮询取号：游标用条件更新（CAS）推进，只允许「读到的旧值仍等于当前值」时写入，
+     * 并发请求里只有一个能推进成功，其余重读游标后取下一个号码。
+     * <p>
+     * 不用事务包住整个过程：CAS 语句本身原子，重试必须看到其他请求已提交的游标值，
+     * 包在同一个事务里会读到旧快照，重试不会成功。
+     *
+     * @param poolId  号码池ID
+     * @param numbers 已按ID升序排列的可用号码
+     * @return 本次取到的号码
+     */
+    private CallNumberDO nextByRoundRobin(Long poolId, List<CallNumberDO> numbers) {
+        for (int attempt = 1; attempt <= CURSOR_RETRY_TIMES; attempt++) {
+            CallNumberPoolCursorDO cursor = callNumberPoolCursorDao.getByPool(poolId);
+            long expected = Fc.isNull(cursor) || Fc.isNull(cursor.getLastNumberId()) ? 0L : cursor.getLastNumberId();
+            CallNumberDO picked = pickAfter(numbers, expected);
+            if (picked.getId() == expected) {
+                // 池内只有一个号码，游标已经指向它，推进没有意义
+                return picked;
+            }
+            if (Fc.isNull(cursor)) {
+                try {
+                    callNumberPoolCursorDao.save(new CallNumberPoolCursorDO()
+                            .setPoolId(poolId)
+                            .setLastNumberId(picked.getId()));
+                    return picked;
+                } catch (DataIntegrityViolationException exception) {
+                    // 并发创建游标：唯一键冲突说明别的请求已经建好，重读后重试
+                    log.debug("号码池游标并发创建冲突，重试：poolId={}, attempt={}", poolId, attempt);
+                }
+            } else if (callNumberPoolCursorDao.claimLastNumber(poolId, expected, picked.getId())) {
+                return picked;
+            } else {
+                log.debug("号码池游标已被其他请求推进，重试：poolId={}, attempt={}", poolId, attempt);
+            }
+        }
+        JpowerAssert.isTrue(Boolean.FALSE, JpowerError.Business, "号码池取号繁忙，请稍后重试");
+        return null;
+    }
+
+    /**
+     * 取游标之后的第一个号码，没有则回绕到最小号码
+     */
+    private CallNumberDO pickAfter(List<CallNumberDO> numbers, long cursorValue) {
+        return numbers.stream()
+                .filter(number -> number.getId() > cursorValue)
+                .findFirst()
+                .orElse(numbers.get(0));
     }
 
     /**
