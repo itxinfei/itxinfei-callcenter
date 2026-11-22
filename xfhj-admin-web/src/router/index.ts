@@ -80,6 +80,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '通话记录' }
       },
       pending('/calling/outbound', '外呼任务'),
+      {
+        path: 'ivr/agent',
+        name: 'ivr-agent',
+        component: () => import('@/views/ivr/agent/index.vue'),
+        meta: { title: '智能体管理' }
+      },
       pending('/ivr/flow', 'IVR 流程管理'),
       pending('/ivr/model', '模型配置'),
       pending('/ivr/knowledge', '知识库'),

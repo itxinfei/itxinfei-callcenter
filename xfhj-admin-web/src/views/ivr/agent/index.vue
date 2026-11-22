@@ -1,0 +1,686 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import {
+  changeAgentStatus,
+  createAgent,
+  getAgent,
+  listAgentModels,
+  listAgentVoices,
+  pageAgents,
+  removeAgent,
+  updateAgent,
+  type AgentDetail,
+  type AgentModelOption,
+  type AgentPayload,
+  type AgentRow,
+  type AgentVoiceOption
+} from '@/apis/agent'
+import { getErrorMessage } from '@/utils/error'
+
+const loading = ref(false)
+const list = ref<AgentRow[]>([])
+const total = ref(0)
+const models = ref<AgentModelOption[]>([])
+const voices = ref<AgentVoiceOption[]>([])
+
+const query = reactive({
+  name: '',
+  provider: '',
+  status: undefined as boolean | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const columns = [
+  { title: '智能体名称', dataIndex: 'name', width: 180 },
+  { title: '厂商', dataIndex: 'provider', width: 110 },
+  { title: '模型', dataIndex: 'model', width: 180 },
+  { title: '音色', dataIndex: 'voice', width: 150 },
+  { title: '状态', key: 'status', width: 90 },
+  { title: '创建时间', dataIndex: 'createTime', width: 170 },
+  { title: '操作', key: 'action', width: 200, fixed: 'right' as const }
+]
+
+const providerOptions = computed(() =>
+  Array.from(new Set(models.value.map((item) => item.provider).filter(Boolean))).map((provider) => ({
+    label: provider,
+    value: provider
+  }))
+)
+
+const voiceOptions = computed(() =>
+  voices.value
+    .filter((item) => item.voiceId)
+    .map((item) => ({
+      label: item.name,
+      value: item.voiceId as string
+    }))
+)
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const res = await pageAgents({ ...query })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+async function loadModels() {
+  try {
+    const res = await listAgentModels()
+    models.value = res.data ?? []
+  } catch (e) {
+    models.value = []
+    message.error(getErrorMessage(e))
+  }
+}
+
+async function loadVoices(modelId?: string) {
+  if (!modelId) {
+    voices.value = []
+    return
+  }
+  try {
+    const res = await listAgentVoices(modelId)
+    voices.value = res.data ?? []
+  } catch (e) {
+    voices.value = []
+    message.error(getErrorMessage(e))
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchList()
+}
+
+function resetQuery() {
+  query.name = ''
+  query.provider = ''
+  query.status = undefined
+  query.pageNum = 1
+  fetchList()
+}
+
+function handleTableChange(page: { current?: number; pageSize?: number }) {
+  query.pageNum = page.current ?? 1
+  query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+/* ---------------------------- 新增 / 编辑 ---------------------------- */
+const formVisible = ref(false)
+const formLoading = ref(false)
+const editingId = ref<string | null>(null)
+const modelParamsText = ref('')
+
+const form = reactive({
+  name: '',
+  provider: '',
+  modelId: '',
+  description: '',
+  voice: undefined as string | undefined,
+  greeting: '',
+  instructions: '',
+  turnDetectionThreshold: 0.5 as number | null,
+  silenceDurationMs: 800 as number | null,
+  idleTimeoutMs: null as number | null,
+  idleHangupCount: null as number | null,
+  idleHangupText: '',
+  status: false
+})
+
+function resetForm() {
+  Object.assign(form, {
+    name: '',
+    provider: '',
+    modelId: '',
+    description: '',
+    voice: undefined,
+    greeting: '',
+    instructions: '',
+    turnDetectionThreshold: 0.5,
+    silenceDurationMs: 800,
+    idleTimeoutMs: null,
+    idleHangupCount: null,
+    idleHangupText: '',
+    status: false
+  })
+  modelParamsText.value = ''
+  voices.value = []
+}
+
+function openCreate() {
+  editingId.value = null
+  resetForm()
+  formVisible.value = true
+}
+
+async function openEdit(record: AgentRow) {
+  if (!record.id) return
+  formLoading.value = true
+  try {
+    const res = await getAgent(record.id)
+    const detail = res.data
+    if (!detail) return
+    editingId.value = detail.id
+    Object.assign(form, {
+      name: detail.name ?? '',
+      provider: detail.provider ?? '',
+      modelId: detail.modelId,
+      description: detail.description ?? '',
+      voice: detail.voice ?? undefined,
+      greeting: detail.greeting ?? '',
+      instructions: detail.instructions ?? '',
+      turnDetectionThreshold: detail.turnDetectionThreshold ?? 0.5,
+      silenceDurationMs: detail.silenceDurationMs ?? 800,
+      idleTimeoutMs: detail.idleTimeoutMs ?? null,
+      idleHangupCount: detail.idleHangupCount ?? null,
+      idleHangupText: detail.idleHangupText ?? '',
+      status: detail.status === true
+    })
+    modelParamsText.value =
+      detail.modelParams && Object.keys(detail.modelParams).length
+        ? JSON.stringify(detail.modelParams, null, 2)
+        : ''
+    await loadVoices(detail.modelId)
+    formVisible.value = true
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+async function handleModelChange(modelId: string) {
+  const model = models.value.find((item) => item.id === modelId)
+  form.provider = model?.provider ?? ''
+  form.voice = undefined
+  await loadVoices(modelId)
+}
+
+function buildPayload(): AgentPayload | null {
+  if (!form.name.trim()) {
+    message.warning('智能体名称不能为空')
+    return null
+  }
+  if (form.name.trim().length > 30) {
+    message.warning('智能体名称不能超过 30 个字符')
+    return null
+  }
+  if (!form.modelId) {
+    message.warning('请选择智能体模型')
+    return null
+  }
+  if (!form.provider) {
+    message.warning('所选模型没有厂商信息')
+    return null
+  }
+  if (form.instructions.length > 20000) {
+    message.warning('系统提示词不能超过 20000 个字符')
+    return null
+  }
+  if (form.idleHangupCount && form.idleTimeoutMs === null) {
+    message.warning('设置静默挂机次数前，请先设置静默引导超时')
+    return null
+  }
+
+  let modelParams: Record<string, unknown> | null = null
+  const text = modelParamsText.value.trim()
+  if (text) {
+    try {
+      const parsed = JSON.parse(text) as unknown
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        message.warning('模型参数必须是 JSON 对象，例如 {"turnDetectionType":"server_vad"}')
+        return null
+      }
+      modelParams = parsed as Record<string, unknown>
+    } catch {
+      message.warning('模型参数不是合法 JSON，请检查格式')
+      return null
+    }
+  }
+
+  return {
+    id: editingId.value ?? undefined,
+    name: form.name.trim(),
+    provider: form.provider,
+    modelId: form.modelId,
+    description: form.description.trim() || undefined,
+    voice: form.voice || undefined,
+    greeting: form.greeting.trim() || undefined,
+    instructions: form.instructions.trim() || undefined,
+    turnDetectionThreshold: form.turnDetectionThreshold ?? 0.5,
+    silenceDurationMs: form.silenceDurationMs ?? 800,
+    idleTimeoutMs: form.idleTimeoutMs,
+    idleHangupCount: form.idleHangupCount,
+    idleHangupText: form.idleHangupText.trim() || undefined,
+    modelParams,
+    status: form.status
+  }
+}
+
+async function submitForm() {
+  const payload = buildPayload()
+  if (!payload) return
+  formLoading.value = true
+  try {
+    if (editingId.value) {
+      await updateAgent(payload)
+    } else {
+      await createAgent(payload)
+    }
+    message.success(editingId.value ? '已更新，下次呼叫生效' : '已新增')
+    formVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+function confirmRemove(record: AgentRow) {
+  Modal.confirm({
+    title: '删除智能体',
+    content: `确认删除「${record.name}」？该智能体下的技能与知识库配置会一并删除。`,
+    okType: 'danger',
+    onOk: async () => {
+      if (!record.id) return
+      try {
+        await removeAgent(record.id)
+        message.success('已删除')
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+async function toggleStatus(record: AgentRow, status: boolean) {
+  if (!record.id) return
+  try {
+    const res = await changeAgentStatus(record.id, status)
+    if (res.data === false) {
+      message.warning('状态未变更')
+      return
+    }
+    record.status = status
+    message.success(status ? '已启用' : '已停用')
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+/* ---------------------------- 配置详情 ---------------------------- */
+const detailVisible = ref(false)
+const detailLoading = ref(false)
+const detail = ref<AgentDetail | null>(null)
+
+async function openDetail(record: AgentRow) {
+  if (!record.id) return
+  detailVisible.value = true
+  detailLoading.value = true
+  detail.value = null
+  try {
+    const res = await getAgent(record.id)
+    detail.value = res.data ?? null
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+function prettyParams(params?: Record<string, unknown> | null) {
+  if (!params || !Object.keys(params).length) return '—'
+  return JSON.stringify(params, null, 2)
+}
+
+onMounted(() => {
+  loadModels()
+  fetchList()
+})
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-input v-model:value="query.name" allow-clear placeholder="智能体名称" style="width: 180px" />
+        <a-select
+          v-model:value="query.provider"
+          allow-clear
+          placeholder="厂商"
+          style="width: 150px"
+          :options="providerOptions"
+        />
+        <a-select
+          v-model:value="query.status"
+          allow-clear
+          placeholder="状态"
+          style="width: 120px"
+          :options="[
+            { label: '启用', value: true },
+            { label: '停用', value: false }
+          ]"
+        />
+        <a-button type="primary" @click="search">查询</a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <div class="toolbar__right">
+          <a-button type="primary" @click="openCreate">
+            <PlusOutlined />
+            新建智能体
+          </a-button>
+        </div>
+      </div>
+
+      <a-alert
+        v-if="!models.length"
+        class="model-alert"
+        type="warning"
+        show-icon
+        message="还没有可用模型"
+        description="智能体必须绑定模型，请先在底座「模型配置」里维护模型与音色，再回来创建智能体。"
+      />
+
+      <a-table
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        :pagination="pagination"
+        row-key="id"
+        size="middle"
+        :scroll="{ x: 1080 }"
+        @change="handleTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'status'">
+            <a-tag :color="record.status ? 'green' : 'default'">
+              {{ record.status ? '启用' : '停用' }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a @click="openEdit(record)">编辑</a>
+              <a @click="openDetail(record)">配置</a>
+              <a-popconfirm
+                :title="record.status ? '停用后新呼叫不再使用该智能体，确认？' : '启用该智能体？'"
+                @confirm="toggleStatus(record, !record.status)"
+              >
+                <a>{{ record.status ? '停用' : '启用' }}</a>
+              </a-popconfirm>
+              <a class="danger" @click="confirmRemove(record)">删除</a>
+            </a-space>
+          </template>
+          <template v-else-if="column.dataIndex === 'model'">
+            {{ record.model || '—' }}
+          </template>
+          <template v-else-if="column.dataIndex === 'voice'">
+            {{ record.voice || '—' }}
+          </template>
+        </template>
+
+        <template #emptyText>
+          <div class="empty">
+            <p>还没有智能体</p>
+            <a-button type="link" @click="openCreate">创建第一个 AI 智能体</a-button>
+          </div>
+        </template>
+      </a-table>
+    </div>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId ? '编辑智能体' : '新建智能体'"
+      :confirm-loading="formLoading"
+      width="760px"
+      ok-text="保存"
+      :body-style="{ maxHeight: '70vh', overflowY: 'auto' }"
+      @ok="submitForm"
+    >
+      <a-form layout="vertical">
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="智能体名称" required>
+              <a-input v-model:value="form.name" :maxlength="30" placeholder="如 售后回访助手" show-count />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="启用" extra="停用后新呼叫不再装配该智能体">
+              <a-switch v-model:checked="form.status" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="模型" required>
+              <a-select
+                v-model:value="form.modelId"
+                placeholder="选择底座已配置的模型"
+                :options="models.map((item) => ({ label: `${item.name}（${item.model}）`, value: item.id }))"
+                @change="handleModelChange"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="厂商">
+              <a-input :value="form.provider" disabled placeholder="随模型自动带出" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="音色" extra="只列出该模型下已配置的音色">
+              <a-select
+                v-model:value="form.voice"
+                allow-clear
+                placeholder="不选则使用模型默认音色"
+                :options="voiceOptions"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="描述">
+              <a-input v-model:value="form.description" :maxlength="999" placeholder="这个智能体负责什么" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+
+        <a-form-item label="开场语" extra="留空则由模型先开口；支持 ${变量ID.label} 占位符">
+          <a-textarea
+            v-model:value="form.greeting"
+            :rows="2"
+            :maxlength="1999"
+            show-count
+            placeholder="您好，这里是心飞客服，请问有什么可以帮您？"
+          />
+        </a-form-item>
+
+        <a-form-item label="系统提示词" extra="角色、语气、业务边界和禁止事项都在这里约束，最多 20000 字符">
+          <a-textarea
+            v-model:value="form.instructions"
+            :rows="9"
+            :maxlength="20000"
+            show-count
+            placeholder="你是一名专业的客服坐席……"
+          />
+        </a-form-item>
+
+        <a-divider orientation="left">语音与断句</a-divider>
+        <a-row :gutter="16">
+          <a-col :span="8">
+            <a-form-item label="VAD 阈值" extra="[-1,1]，越低越灵敏">
+              <a-input-number
+                v-model:value="form.turnDetectionThreshold"
+                :min="-1"
+                :max="1"
+                :step="0.05"
+                style="width: 100%"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="断句静音（毫秒）" extra="[200,6000]">
+              <a-input-number
+                v-model:value="form.silenceDurationMs"
+                :min="200"
+                :max="6000"
+                :step="100"
+                style="width: 100%"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="静默引导（毫秒）" extra="留空则不提示，[5000,30000]">
+              <a-input-number
+                v-model:value="form.idleTimeoutMs"
+                :min="5000"
+                :max="30000"
+                :step="1000"
+                style="width: 100%"
+                placeholder="不启用"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="静默几次后挂机" extra="留空则不挂机，1-10 次">
+              <a-input-number
+                v-model:value="form.idleHangupCount"
+                :min="1"
+                :max="10"
+                style="width: 100%"
+                placeholder="不挂机"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="16">
+            <a-form-item label="静默挂机结束语" extra="留空由模型自动生成">
+              <a-input v-model:value="form.idleHangupText" :maxlength="999" placeholder="感谢您的来电，再见。" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+
+        <a-form-item label="模型特异参数" extra="JSON 对象，留空使用模型默认；填错会保存失败并提示">
+          <a-textarea
+            v-model:value="modelParamsText"
+            :rows="3"
+            placeholder='例如 {"turnDetectionType":"server_vad","maxHistoryTurns":10}'
+          />
+        </a-form-item>
+      </a-form>
+    </a-modal>
+
+    <a-drawer v-model:open="detailVisible" title="智能体配置" width="620px">
+      <a-spin :spinning="detailLoading">
+        <template v-if="detail">
+          <a-descriptions bordered :column="1" size="small">
+            <a-descriptions-item label="名称">{{ detail.name }}</a-descriptions-item>
+            <a-descriptions-item label="厂商 / 模型">{{ detail.provider }} / {{ detail.model || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="音色">{{ detail.voice || '模型默认' }}</a-descriptions-item>
+            <a-descriptions-item label="状态">
+              <a-tag :color="detail.status ? 'green' : 'default'">{{ detail.status ? '启用' : '停用' }}</a-tag>
+            </a-descriptions-item>
+            <a-descriptions-item label="开场语">{{ detail.greeting || '模型先开口' }}</a-descriptions-item>
+            <a-descriptions-item label="系统提示词">
+              <pre class="pre">{{ detail.instructions || '—' }}</pre>
+            </a-descriptions-item>
+            <a-descriptions-item label="断句参数">
+              VAD {{ detail.turnDetectionThreshold ?? 0.5 }}，静音 {{ detail.silenceDurationMs ?? 800 }}ms，
+              静默引导 {{ detail.idleTimeoutMs ?? '未启用' }}{{ detail.idleTimeoutMs ? 'ms' : '' }}
+            </a-descriptions-item>
+            <a-descriptions-item label="模型参数">
+              <pre class="pre">{{ prettyParams(detail.modelParams) }}</pre>
+            </a-descriptions-item>
+          </a-descriptions>
+
+          <div class="section-title">技能（{{ detail.skills?.length ?? 0 }}）</div>
+          <a-empty v-if="!detail.skills?.length" description="未配置技能" />
+          <a-list v-else size="small" bordered :data-source="detail.skills">
+            <template #renderItem="{ item }">
+              <a-list-item>
+                <a-list-item-meta :title="item.skillName" :description="item.description || '—'" />
+                <a-tag :color="item.enabled ? 'green' : 'default'">{{ item.enabled ? '启用' : '停用' }}</a-tag>
+              </a-list-item>
+            </template>
+          </a-list>
+
+          <div class="section-title">知识库（{{ detail.knowledges?.length ?? 0 }}）</div>
+          <a-empty v-if="!detail.knowledges?.length" description="未配置知识库" />
+          <a-list v-else size="small" bordered :data-source="detail.knowledges">
+            <template #renderItem="{ item }">
+              <a-list-item>
+                <a-list-item-meta :title="item.name" :description="`${item.code} · ${item.description || '—'}`" />
+                <a-tag :color="item.enabled ? 'green' : 'default'">{{ item.enabled ? '启用' : '停用' }}</a-tag>
+              </a-list-item>
+            </template>
+          </a-list>
+        </template>
+        <a-empty v-else-if="!detailLoading" description="未取到配置" />
+      </a-spin>
+    </a-drawer>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap);
+  margin-bottom: 16px;
+
+  &__right {
+    margin-left: auto;
+  }
+}
+
+.model-alert {
+  margin-bottom: 16px;
+}
+
+.danger {
+  color: #d4380d;
+}
+
+.empty {
+  padding: 24px 0;
+  color: var(--xf-text-3);
+
+  p {
+    margin-bottom: 4px;
+  }
+}
+
+.section-title {
+  margin: 20px 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--xf-text-1);
+}
+
+.pre {
+  margin: 0;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+</style>
