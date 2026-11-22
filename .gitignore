@@ -1,0 +1,42 @@
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+!.mvn/wrapper/maven-wrapper.jar
+.mvn/timing.properties
+
+# Node / 前端构建
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+pnpm-lock.yaml.bak
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# 系统
+Thumbs.db
+.DS_Store
+
+# 日志与运行时
+logs/
+*.log
+*.pid
+
+# 环境与密钥
+.env
+.env.*
+!.env.example
+application-local.yml
+*-local.yml
+
+# 上传与临时目录
+uploads/
+tmp/
