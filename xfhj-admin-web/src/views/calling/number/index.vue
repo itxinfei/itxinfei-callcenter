@@ -1,0 +1,665 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, ReloadOutlined, UnorderedListOutlined } from '@ant-design/icons-vue'
+import {
+  NUMBER_POOL_TYPE_OPTIONS,
+  NUMBER_TYPE_OPTIONS,
+  assignNumberPoolNumbers,
+  changeNumberEnabled,
+  changeNumberPoolEnabled,
+  createNumber,
+  createNumberPool,
+  listNumberPoolNumbers,
+  pageNumberPools,
+  pageNumbers,
+  removeNumber,
+  removeNumberPool,
+  removeNumberPoolNumber,
+  updateNumber,
+  updateNumberPool,
+  type CallNumber,
+  type NumberPool,
+  type NumberPoolRel
+} from '@/apis/number'
+
+const activeTab = ref('number')
+
+function extractMessage(e: unknown) {
+  const body = e as { message?: string; msg?: string }
+  return body?.message || body?.msg || '请求失败，确认后端服务是否已启动'
+}
+
+/* ================================ 号码 ================================ */
+const numberLoading = ref(false)
+const numbers = ref<CallNumber[]>([])
+const numberTotal = ref(0)
+const numberQuery = reactive({
+  phone: '',
+  type: undefined as number | undefined,
+  enabled: undefined as boolean | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const numberColumns = [
+  { title: '号码', dataIndex: 'phone', width: 180 },
+  { title: '类型', key: 'type', width: 130 },
+  { title: '归属地', dataIndex: 'area', width: 150 },
+  { title: '启用', key: 'enabled', width: 90 },
+  { title: '操作', key: 'action', width: 180, fixed: 'right' as const }
+]
+
+const numberPagination = computed(() => ({
+  current: numberQuery.pageNum,
+  pageSize: numberQuery.pageSize,
+  total: numberTotal.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+async function fetchNumbers() {
+  numberLoading.value = true
+  try {
+    const res = await pageNumbers({ ...numberQuery })
+    numbers.value = res.data?.list ?? []
+    numberTotal.value = res.data?.total ?? 0
+  } catch (e) {
+    numbers.value = []
+    numberTotal.value = 0
+    message.error(extractMessage(e))
+  } finally {
+    numberLoading.value = false
+  }
+}
+
+function searchNumbers() {
+  numberQuery.pageNum = 1
+  fetchNumbers()
+}
+
+function resetNumberQuery() {
+  numberQuery.phone = ''
+  numberQuery.type = undefined
+  numberQuery.enabled = undefined
+  numberQuery.pageNum = 1
+  fetchNumbers()
+}
+
+function onNumberTableChange(page: { current?: number; pageSize?: number }) {
+  numberQuery.pageNum = page.current ?? 1
+  numberQuery.pageSize = page.pageSize ?? 20
+  fetchNumbers()
+}
+
+const numberFormVisible = ref(false)
+const numberFormLoading = ref(false)
+const editingNumberId = ref<number | null>(null)
+const numberForm = reactive<CallNumber>({ phone: '', type: 1, area: '', enabled: true })
+
+function openNumberCreate() {
+  editingNumberId.value = null
+  Object.assign(numberForm, { phone: '', type: 1, area: '', enabled: true })
+  numberFormVisible.value = true
+}
+
+function openNumberEdit(record: CallNumber) {
+  editingNumberId.value = record.id ?? null
+  Object.assign(numberForm, {
+    phone: record.phone,
+    type: record.type ?? 1,
+    area: record.area ?? '',
+    enabled: record.enabled !== false
+  })
+  numberFormVisible.value = true
+}
+
+async function submitNumber() {
+  if (!numberForm.phone?.trim()) {
+    message.warning('号码不能为空')
+    return
+  }
+  numberFormLoading.value = true
+  try {
+    if (editingNumberId.value) {
+      await updateNumber({ ...numberForm, id: editingNumberId.value })
+    } else {
+      await createNumber({ ...numberForm })
+    }
+    message.success(editingNumberId.value ? '已更新' : '已新增')
+    numberFormVisible.value = false
+    fetchNumbers()
+  } catch (e) {
+    message.error(extractMessage(e))
+  } finally {
+    numberFormLoading.value = false
+  }
+}
+
+async function toggleNumber(record: CallNumber, enabled: boolean) {
+  try {
+    await changeNumberEnabled(record.id as number, enabled)
+    record.enabled = enabled
+    message.success(enabled ? '已启用' : '已停用')
+  } catch (e) {
+    message.error(extractMessage(e))
+  }
+}
+
+function confirmRemoveNumber(record: CallNumber) {
+  Modal.confirm({
+    title: '删除号码',
+    content: `确认删除「${record.phone}」？该号码会从所有号码池中移除。`,
+    okType: 'danger',
+    onOk: async () => {
+      try {
+        await removeNumber(record.id as number)
+        message.success('已删除')
+        fetchNumbers()
+      } catch (e) {
+        message.error(extractMessage(e))
+      }
+    }
+  })
+}
+
+/* =============================== 号码池 =============================== */
+const poolLoading = ref(false)
+const pools = ref<NumberPool[]>([])
+const poolTotal = ref(0)
+const poolQuery = reactive({
+  name: '',
+  type: undefined as number | undefined,
+  enabled: undefined as boolean | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const poolColumns = [
+  { title: '号码池名称', dataIndex: 'name', width: 200 },
+  { title: '取号策略', key: 'type', width: 120 },
+  { title: '描述', dataIndex: 'description' },
+  { title: '启用', key: 'enabled', width: 90 },
+  { title: '操作', key: 'action', width: 220, fixed: 'right' as const }
+]
+
+const poolPagination = computed(() => ({
+  current: poolQuery.pageNum,
+  pageSize: poolQuery.pageSize,
+  total: poolTotal.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+async function fetchPools() {
+  poolLoading.value = true
+  try {
+    const res = await pageNumberPools({ ...poolQuery })
+    pools.value = res.data?.list ?? []
+    poolTotal.value = res.data?.total ?? 0
+  } catch (e) {
+    pools.value = []
+    poolTotal.value = 0
+    message.error(extractMessage(e))
+  } finally {
+    poolLoading.value = false
+  }
+}
+
+function searchPools() {
+  poolQuery.pageNum = 1
+  fetchPools()
+}
+
+function resetPoolQuery() {
+  poolQuery.name = ''
+  poolQuery.type = undefined
+  poolQuery.enabled = undefined
+  poolQuery.pageNum = 1
+  fetchPools()
+}
+
+function onPoolTableChange(page: { current?: number; pageSize?: number }) {
+  poolQuery.pageNum = page.current ?? 1
+  poolQuery.pageSize = page.pageSize ?? 20
+  fetchPools()
+}
+
+const poolFormVisible = ref(false)
+const poolFormLoading = ref(false)
+const editingPoolId = ref<number | null>(null)
+const poolForm = reactive<NumberPool>({ name: '', type: 1, description: '', enabled: true })
+
+function openPoolCreate() {
+  editingPoolId.value = null
+  Object.assign(poolForm, { name: '', type: 1, description: '', enabled: true })
+  poolFormVisible.value = true
+}
+
+function openPoolEdit(record: NumberPool) {
+  editingPoolId.value = record.id ?? null
+  Object.assign(poolForm, {
+    name: record.name,
+    type: record.type ?? 1,
+    description: record.description ?? '',
+    enabled: record.enabled !== false
+  })
+  poolFormVisible.value = true
+}
+
+async function submitPool() {
+  if (!poolForm.name?.trim()) {
+    message.warning('号码池名称不能为空')
+    return
+  }
+  poolFormLoading.value = true
+  try {
+    if (editingPoolId.value) {
+      await updateNumberPool({ ...poolForm, id: editingPoolId.value })
+    } else {
+      await createNumberPool({ ...poolForm })
+    }
+    message.success(editingPoolId.value ? '已更新' : '已新增')
+    poolFormVisible.value = false
+    fetchPools()
+  } catch (e) {
+    message.error(extractMessage(e))
+  } finally {
+    poolFormLoading.value = false
+  }
+}
+
+async function togglePool(record: NumberPool, enabled: boolean) {
+  try {
+    await changeNumberPoolEnabled(record.id as number, enabled)
+    record.enabled = enabled
+    message.success(enabled ? '已启用' : '已停用')
+  } catch (e) {
+    message.error(extractMessage(e))
+  }
+}
+
+function confirmRemovePool(record: NumberPool) {
+  Modal.confirm({
+    title: '删除号码池',
+    content: `确认删除「${record.name}」？池内号码关系会一并清理。`,
+    okType: 'danger',
+    onOk: async () => {
+      try {
+        await removeNumberPool(record.id as number)
+        message.success('已删除')
+        fetchPools()
+      } catch (e) {
+        message.error(extractMessage(e))
+      }
+    }
+  })
+}
+
+/* ---------------------------- 号码池成员 ---------------------------- */
+const membersVisible = ref(false)
+const membersLoading = ref(false)
+const currentPool = ref<NumberPool | null>(null)
+const members = ref<NumberPoolRel[]>([])
+const options = ref<CallNumber[]>([])
+const selectedIds = ref<number[]>([])
+
+const memberColumns = [
+  { title: '号码', dataIndex: 'phone', width: 170 },
+  { title: '类型', key: 'type', width: 110 },
+  { title: '权重', dataIndex: 'weight', width: 80 },
+  { title: '操作', key: 'action', width: 80 }
+]
+
+async function openMembers(record: NumberPool) {
+  currentPool.value = record
+  membersVisible.value = true
+  selectedIds.value = []
+  await Promise.all([loadMembers(), loadNumberOptions()])
+}
+
+async function loadMembers() {
+  if (!currentPool.value?.id) return
+  membersLoading.value = true
+  try {
+    const res = await listNumberPoolNumbers(currentPool.value.id)
+    members.value = res.data ?? []
+    selectedIds.value = members.value.map((item) => item.numberId)
+  } catch (e) {
+    members.value = []
+    message.error(extractMessage(e))
+  } finally {
+    membersLoading.value = false
+  }
+}
+
+async function loadNumberOptions() {
+  try {
+    const res = await pageNumbers({ pageNum: 1, pageSize: 200, enabled: true })
+    options.value = res.data?.list ?? []
+  } catch (e) {
+    options.value = []
+  }
+}
+
+async function saveMembers() {
+  if (!currentPool.value?.id) return
+  try {
+    await assignNumberPoolNumbers(
+      currentPool.value.id,
+      selectedIds.value.map((numberId) => ({ numberId, weight: 1 }))
+    )
+    message.success('已保存号码分配')
+    await loadMembers()
+  } catch (e) {
+    message.error(extractMessage(e))
+  }
+}
+
+async function deleteMember(item: NumberPoolRel) {
+  if (!currentPool.value?.id) return
+  try {
+    await removeNumberPoolNumber(currentPool.value.id, item.numberId)
+    message.success('已移出号码池')
+    await loadMembers()
+  } catch (e) {
+    message.error(extractMessage(e))
+  }
+}
+
+function onTabChange(key: string | number) {
+  if (key === 'number') fetchNumbers()
+  if (key === 'pool') fetchPools()
+}
+
+onMounted(fetchNumbers)
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <a-tabs v-model:activeKey="activeTab" @change="onTabChange">
+        <a-tab-pane key="number" tab="号码">
+          <div class="toolbar">
+            <a-input v-model:value="numberQuery.phone" allow-clear placeholder="号码" style="width: 170px" />
+            <a-select
+              v-model:value="numberQuery.type"
+              allow-clear
+              placeholder="号码类型"
+              style="width: 140px"
+              :options="NUMBER_TYPE_OPTIONS"
+            />
+            <a-select
+              v-model:value="numberQuery.enabled"
+              allow-clear
+              placeholder="是否启用"
+              style="width: 130px"
+              :options="[
+                { label: '启用', value: true },
+                { label: '停用', value: false }
+              ]"
+            />
+            <a-button type="primary" @click="searchNumbers">查询</a-button>
+            <a-button @click="resetNumberQuery">
+              <ReloadOutlined />
+              重置
+            </a-button>
+            <div class="toolbar__right">
+              <a-button type="primary" @click="openNumberCreate">
+                <PlusOutlined />
+                新建号码
+              </a-button>
+            </div>
+          </div>
+
+          <a-table
+            :columns="numberColumns"
+            :data-source="numbers"
+            :loading="numberLoading"
+            :pagination="numberPagination"
+            row-key="id"
+            size="middle"
+            @change="onNumberTableChange"
+          >
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'type'">
+                {{ NUMBER_TYPE_OPTIONS.find((item) => item.value === record.type)?.label || '主叫显号' }}
+              </template>
+              <template v-else-if="column.key === 'enabled'">
+                <a-switch
+                  :checked="record.enabled !== false"
+                  checked-children="启用"
+                  un-checked-children="停用"
+                  size="small"
+                  @change="(checked: boolean) => toggleNumber(record, checked)"
+                />
+              </template>
+              <template v-else-if="column.key === 'action'">
+                <a-space>
+                  <a @click="openNumberEdit(record)">编辑</a>
+                  <a class="danger" @click="confirmRemoveNumber(record)">删除</a>
+                </a-space>
+              </template>
+            </template>
+            <template #emptyText>暂无号码</template>
+          </a-table>
+        </a-tab-pane>
+
+        <a-tab-pane key="pool" tab="号码池">
+          <div class="toolbar">
+            <a-input v-model:value="poolQuery.name" allow-clear placeholder="号码池名称" style="width: 180px" />
+            <a-select
+              v-model:value="poolQuery.type"
+              allow-clear
+              placeholder="取号策略"
+              style="width: 140px"
+              :options="NUMBER_POOL_TYPE_OPTIONS"
+            />
+            <a-select
+              v-model:value="poolQuery.enabled"
+              allow-clear
+              placeholder="是否启用"
+              style="width: 130px"
+              :options="[
+                { label: '启用', value: true },
+                { label: '停用', value: false }
+              ]"
+            />
+            <a-button type="primary" @click="searchPools">查询</a-button>
+            <a-button @click="resetPoolQuery">
+              <ReloadOutlined />
+              重置
+            </a-button>
+            <div class="toolbar__right">
+              <a-button type="primary" @click="openPoolCreate">
+                <PlusOutlined />
+                新建号码池
+              </a-button>
+            </div>
+          </div>
+
+          <a-table
+            :columns="poolColumns"
+            :data-source="pools"
+            :loading="poolLoading"
+            :pagination="poolPagination"
+            row-key="id"
+            size="middle"
+            @change="onPoolTableChange"
+          >
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'type'">
+                {{ NUMBER_POOL_TYPE_OPTIONS.find((item) => item.value === record.type)?.label || '随机' }}
+              </template>
+              <template v-else-if="column.key === 'enabled'">
+                <a-switch
+                  :checked="record.enabled !== false"
+                  checked-children="启用"
+                  un-checked-children="停用"
+                  size="small"
+                  @change="(checked: boolean) => togglePool(record, checked)"
+                />
+              </template>
+              <template v-else-if="column.key === 'action'">
+                <a-space>
+                  <a @click="openPoolEdit(record)">编辑</a>
+                  <a @click="openMembers(record)">
+                    <UnorderedListOutlined />
+                    号码
+                  </a>
+                  <a class="danger" @click="confirmRemovePool(record)">删除</a>
+                </a-space>
+              </template>
+            </template>
+            <template #emptyText>暂无号码池</template>
+          </a-table>
+        </a-tab-pane>
+      </a-tabs>
+    </div>
+
+    <a-modal
+      v-model:open="numberFormVisible"
+      :title="editingNumberId ? '编辑号码' : '新建号码'"
+      :confirm-loading="numberFormLoading"
+      width="520px"
+      ok-text="保存"
+      @ok="submitNumber"
+    >
+      <a-form layout="vertical">
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="号码" required>
+              <a-input v-model:value="numberForm.phone" placeholder="如 01088886666" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="号码类型">
+              <a-select v-model:value="numberForm.type" :options="NUMBER_TYPE_OPTIONS" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="归属地">
+              <a-input v-model:value="numberForm.area" placeholder="如 北京" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="启用">
+              <a-switch v-model:checked="numberForm.enabled" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+      </a-form>
+    </a-modal>
+
+    <a-modal
+      v-model:open="poolFormVisible"
+      :title="editingPoolId ? '编辑号码池' : '新建号码池'"
+      :confirm-loading="poolFormLoading"
+      width="520px"
+      ok-text="保存"
+      @ok="submitPool"
+    >
+      <a-form layout="vertical">
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="号码池名称" required>
+              <a-input v-model:value="poolForm.name" placeholder="如 北京外呼主叫池" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="取号策略">
+              <a-select v-model:value="poolForm.type" :options="NUMBER_POOL_TYPE_OPTIONS" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="描述">
+              <a-textarea v-model:value="poolForm.description" :rows="2" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="启用">
+              <a-switch v-model:checked="poolForm.enabled" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+      </a-form>
+    </a-modal>
+
+    <a-drawer
+      v-model:open="membersVisible"
+      :title="`号码分配 · ${currentPool?.name || ''}`"
+      width="560"
+    >
+      <div class="members">
+        <div class="members__hint">勾选即加入该池；保存后按覆盖式写入，取消勾选会被移出。</div>
+        <a-select
+          v-model:value="selectedIds"
+          mode="multiple"
+          allow-clear
+          placeholder="选择号码"
+          option-filter-prop="label"
+          style="width: 100%"
+          :options="
+            options.map((item) => ({
+              label: `${item.phone}${item.area ? ' · ' + item.area : ''}`,
+              value: item.id
+            }))
+          "
+        />
+        <div class="members__actions">
+          <a-button type="primary" @click="saveMembers">保存分配</a-button>
+          <a-button :loading="membersLoading" @click="loadMembers">刷新</a-button>
+        </div>
+
+        <a-table
+          :columns="memberColumns"
+          :data-source="members"
+          :loading="membersLoading"
+          :pagination="false"
+          row-key="numberId"
+          size="small"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'type'">
+              {{ NUMBER_TYPE_OPTIONS.find((item) => item.value === record.type)?.label || '主叫显号' }}
+            </template>
+            <template v-else-if="column.key === 'action'">
+              <a class="danger" @click="deleteMember(record)">移出</a>
+            </template>
+          </template>
+          <template #emptyText>该号码池还没有号码</template>
+        </a-table>
+      </div>
+    </a-drawer>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap);
+  margin-bottom: 16px;
+
+  &__right {
+    margin-left: auto;
+  }
+}
+
+.danger {
+  color: #d4380d;
+}
+
+.members__hint {
+  margin-bottom: 12px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--xf-text-3);
+}
+
+.members__actions {
+  display: flex;
+  gap: var(--xf-gap);
+  margin: 16px 0;
+}
+</style>
