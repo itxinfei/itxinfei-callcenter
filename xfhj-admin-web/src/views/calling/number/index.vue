@@ -11,6 +11,7 @@ import {
   createNumber,
   createNumberPool,
   listNumberPoolNumbers,
+  nextNumberFromPool,
   pageNumberPools,
   pageNumbers,
   removeNumber,
@@ -372,6 +373,17 @@ function onTabChange(key: string | number) {
   if (key === 'pool') fetchPools()
 }
 
+/** 按池策略取一个号，验证随机/轮询是否按预期轮转 */
+async function tryNextNumber() {
+  if (!currentPool.value?.id) return
+  try {
+    const res = await nextNumberFromPool(currentPool.value.id)
+    message.success(`取到号码：${res.data?.phone ?? '—'}`)
+  } catch (e) {
+    message.error(extractMessage(e))
+  }
+}
+
 onMounted(fetchNumbers)
 </script>
 
@@ -609,6 +621,7 @@ onMounted(fetchNumbers)
         <div class="members__actions">
           <a-button type="primary" @click="saveMembers">保存分配</a-button>
           <a-button :loading="membersLoading" @click="loadMembers">刷新</a-button>
+          <a-button @click="tryNextNumber">测试取号</a-button>
         </div>
 
         <a-table

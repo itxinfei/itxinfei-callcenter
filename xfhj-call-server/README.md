@@ -25,11 +25,11 @@
 | `constants/NumberTypeEnum`、`NumberPoolTypeEnum` | 号码类型、号码池取号策略 |
 | `dbs/entity/seat/CallSeatDO` | 坐席实体，继承 `TenantEntity`，自带租户与审计字段 |
 | `dbs/entity/skill/CallSkillGroupDO`、`CallSeatSkillDO` | 技能组、坐席技能关系 |
-| `dbs/entity/number/CallNumberDO`、`CallNumberPoolDO`、`CallNumberPoolRelDO` | 号码、号码池、池-号码关系 |
+| `dbs/entity/number/CallNumberDO`、`CallNumberPoolDO`、`CallNumberPoolRelDO`、`CallNumberPoolCursorDO` | 号码、号码池、池-号码关系、取号游标 |
 | `dbs/dao/seat/mapper/CallSeatMapper`、`dbs/dao/skill/mapper/*`、`dbs/dao/number/mapper/*` | 继承 `JpowerBaseMapper` |
 | `dbs/dao/seat/CallSeatDao` | 坐席分页与工号查重 |
 | `dbs/dao/skill/CallSkillGroupDao`、`CallSeatSkillDao` | 技能组分页、名称查重、成员关系维护 |
-| `dbs/dao/number/CallNumberDao`、`CallNumberPoolDao`、`CallNumberPoolRelDao` | 号码/池分页、唯一性校验、池成员维护 |
+| `dbs/dao/number/CallNumberDao`、`CallNumberPoolDao`、`CallNumberPoolRelDao`、`CallNumberPoolCursorDao` | 号码/池分页、唯一性校验、池成员与游标维护 |
 | `pojo/vo/seat/SeatQueryVO` | 坐席查询条件 |
 | `pojo/vo/skill/*` | 技能组查询、坐席分配入参、成员出参 |
 | `pojo/vo/number/*` | 号码/池查询、号码分配入参、池成员出参 |
@@ -46,19 +46,20 @@
 - 坐席：`GET /seat/page`、`GET /seat/{id}`、`POST /seat`、`PUT /seat`、`DELETE /seat/{id}`、`POST /seat/{id}/status`、`POST /seat/{id}/bind-extension`。
 - 技能组：`GET /skill/page`、`GET /skill/list`、`GET /skill/{id}`、`POST /skill`、`PUT /skill`、`DELETE /skill/{id}`、`POST /skill/{id}/enabled`、`GET /skill/{id}/seats`、`POST /skill/{id}/seats`、`DELETE /skill/{id}/seats/{seatId}`。
 - 号码：`GET /number/page`、`GET /number/{id}`、`POST /number`、`PUT /number`、`DELETE /number/{id}`、`POST /number/{id}/enabled`。
-- 号码池：`GET /number-pool/page`、`GET /number-pool/list`、`GET /number-pool/{id}`、`POST /number-pool`、`PUT /number-pool`、`DELETE /number-pool/{id}`、`POST /number-pool/{id}/enabled`、`GET /number-pool/{id}/numbers`、`POST /number-pool/{id}/numbers`、`DELETE /number-pool/{id}/numbers/{numberId}`。
+- 号码池：`GET /number-pool/page`、`GET /number-pool/list`、`GET /number-pool/{id}`、`POST /number-pool`、`PUT /number-pool`、`DELETE /number-pool/{id}`、`POST /number-pool/{id}/enabled`、`GET /number-pool/{id}/numbers`、`POST /number-pool/{id}/numbers`、`DELETE /number-pool/{id}/numbers/{numberId}`、`GET /number-pool/{id}/next`。
 
 ## 编译验证
 
-已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -o -pl smart-aster -am -DskipTests compile`，`smart-aster` 354 个源文件编译通过（`BUILD SUCCESS`）。验证后已把拷贝出的文件删除，SmartCall 工作区保持干净。
+已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -o -pl smart-aster -am -DskipTests compile`，`smart-aster` 358 个源文件编译通过（`BUILD SUCCESS`）。验证后已把拷贝出的文件删除，SmartCall 工作区保持干净。
 
-这只是编译级验证：没有连库跑接口，SQL 也没在真实 MySQL 上执行过。
+这只是编译级验证：没有连库跑接口，SQL 也没在真实 MySQL 上执行过。取号逻辑没有单元测试，随机/轮询的正确性只在代码层面保证。
 
 ## 未完成、需要下一步补
 
 - **分机开通**：`bindExtension` 目前只写业务表，还没同步 Asterisk 的 `ps_aors` / `ps_auths` / `ps_endpoints`。要接 `jpower-core-asterisk` 或用 AMI 下发。
 - **队列下发**：技能组只是字段上对应 `queues.name` / `strategy`，没有真正写 `queues.conf` 或经 AMI 建队列，也没同步 `queue_members`。
-- **取号逻辑**：号码池只有维护接口，`/number-pool/{id}/next` 的随机/轮询取号（含游标持久化）没实现，外呼时取不到外显号。
+- **取号并发**：轮询游标是「读—改—写」，并发取号时可能取到同一个号；要严格顺序需给游标加行锁或改用 Redis 原子操作。
+- **中继校验**：取号只挑池内启用的主叫显号，不校验该号码在对应中继上是否可用。
 - **实时状态**：坐席状态目前靠手动接口改，真实状态（签入/通话/小休）需要从 AMI 事件或队列事件回写，并推给前端（SSE/WebSocket）。
 - **权限码**：还没加 `@Function` / `@Menu` 注解，菜单与按钮权限待与 `tb_core_function` 对齐。
 - **语音文件**：本批只落了 DDL，Service 与 Controller 还没写。

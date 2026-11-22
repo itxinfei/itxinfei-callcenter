@@ -159,6 +159,24 @@ CREATE TABLE IF NOT EXISTS `call_number_pool_rel` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='号码池-号码关系';
 
 -- ---------------------------------------------------------------
+-- 号码池取号游标（轮询策略用，每池一行）
+-- ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `call_number_pool_cursor` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `pool_id` bigint NOT NULL COMMENT '号码池ID',
+  `last_number_id` bigint NOT NULL DEFAULT 0 COMMENT '上次取到的号码ID，轮询从这里往后取',
+  `tenant_code` varchar(6) NOT NULL DEFAULT '000000' COMMENT '租户编码',
+  `create_org` bigint DEFAULT NULL COMMENT '创建部门',
+  `create_user` bigint NOT NULL DEFAULT 1 COMMENT '创建人',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_user` bigint DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `delete_time` bigint NOT NULL DEFAULT 0 COMMENT '删除时间，0 为未删',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pool_cursor` (`pool_id`, `tenant_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='号码池取号游标';
+
+-- ---------------------------------------------------------------
 -- 语音文件
 -- ---------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `call_voice_file` (

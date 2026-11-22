@@ -1,6 +1,7 @@
 package com.qidiangk.smart.aster.controller;
 
 import com.qidiangk.smart.aster.dbs.entity.number.CallNumberPoolDO;
+import com.qidiangk.smart.aster.pojo.vo.number.NumberPoolNextVO;
 import com.qidiangk.smart.aster.pojo.vo.number.NumberPoolQueryVO;
 import com.qidiangk.smart.aster.pojo.vo.number.NumberPoolRelAssignVO;
 import com.qidiangk.smart.aster.pojo.vo.number.NumberPoolRelVO;
@@ -94,5 +95,13 @@ public class NumberPoolController extends BaseController {
     public R<Boolean> removeNumber(@Parameter(description = "号码池ID") @PathVariable("id") @NotNull Long id,
                                    @Parameter(description = "号码ID") @PathVariable("numberId") @NotNull Long numberId) {
         return R.status(callNumberPoolService.removeNumber(id, numberId));
+    }
+
+    @Operation(summary = "取下一个外显号码", description = "按池策略（随机/轮询）返回，轮询游标落库")
+    @GetMapping("/{id}/next")
+    public R<NumberPoolNextVO> next(@Parameter(description = "号码池ID") @PathVariable("id") @NotNull Long id,
+                                    @Parameter(description = "号码类型 1:主叫显号 2:被叫显号，缺省 1")
+                                    @RequestParam(value = "type", required = false) Integer type) {
+        return R.data(callNumberPoolService.next(id, type));
     }
 }

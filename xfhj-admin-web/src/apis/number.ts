@@ -59,6 +59,14 @@ export interface NumberPoolRelAssign {
   weight?: number
 }
 
+export interface NumberPoolNext {
+  numberId: number
+  phone: string
+  area?: string
+  poolId?: number
+  poolType?: number
+}
+
 /* ------------------------------- 号码 ------------------------------- */
 export function pageNumbers(params: NumberQuery) {
   return request.get<Pg<CallNumber>>('/number/page', params as Record<string, unknown>)
@@ -115,4 +123,9 @@ export function assignNumberPoolNumbers(id: number, numbers: NumberPoolRelAssign
 
 export function removeNumberPoolNumber(id: number, numberId: number) {
   return request.delete<boolean>(`/number-pool/${id}/numbers/${numberId}`)
+}
+
+/** 取下一个外显号码：GET /number-pool/{id}/next */
+export function nextNumberFromPool(id: number) {
+  return request.get<NumberPoolNext>(`/number-pool/${id}/next`)
 }

@@ -1,13 +1,17 @@
 package com.qidiangk.smart.aster.service.impl;
 
 import com.qidiangk.smart.aster.constants.NumberPoolTypeEnum;
+import com.qidiangk.smart.aster.constants.NumberTypeEnum;
 import com.qidiangk.smart.aster.dbs.dao.number.CallNumberDao;
+import com.qidiangk.smart.aster.dbs.dao.number.CallNumberPoolCursorDao;
 import com.qidiangk.smart.aster.dbs.dao.number.CallNumberPoolDao;
 import com.qidiangk.smart.aster.dbs.dao.number.CallNumberPoolRelDao;
 import com.qidiangk.smart.aster.dbs.dao.number.mapper.CallNumberPoolMapper;
 import com.qidiangk.smart.aster.dbs.entity.number.CallNumberDO;
+import com.qidiangk.smart.aster.dbs.entity.number.CallNumberPoolCursorDO;
 import com.qidiangk.smart.aster.dbs.entity.number.CallNumberPoolDO;
 import com.qidiangk.smart.aster.dbs.entity.number.CallNumberPoolRelDO;
+import com.qidiangk.smart.aster.pojo.vo.number.NumberPoolNextVO;
 import com.qidiangk.smart.aster.pojo.vo.number.NumberPoolQueryVO;
 import com.qidiangk.smart.aster.pojo.vo.number.NumberPoolRelAssignVO;
 import com.qidiangk.smart.aster.pojo.vo.number.NumberPoolRelVO;
@@ -26,6 +30,7 @@ import top.jpower.core.util.utils.Fc;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 /**
@@ -40,6 +45,7 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
 
     private final CallNumberPoolDao callNumberPoolDao;
     private final CallNumberPoolRelDao callNumberPoolRelDao;
+    private final CallNumberPoolCursorDao callNumberPoolCursorDao;
     private final CallNumberDao callNumberDao;
 
     @Override
@@ -74,6 +80,7 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
     public boolean delete(Long id) {
         JpowerAssert.notNull(getById(id), JpowerError.Business, "号码池不存在");
         callNumberPoolRelDao.removeByPool(id);
+        callNumberPoolCursorDao.removeByPool(id);
         return removeById(id);
     }
 
@@ -145,5 +152,78 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
         return callNumberPoolRelDao.remove(Wrappers.getQueryWrapper()
                 .eq(CallNumberPoolRelDO::getPoolId, poolId)
                 .eq(CallNumberPoolRelDO::getNumberId, numberId));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public NumberPoolNextVO next(Long poolId, Integer type) {
+        CallNumberPoolDO pool = getById(poolId);
+        JpowerAssert.notNull(pool, JpowerError.Business, "号码池不存在");
+        JpowerAssert.isTrue(Boolean.TRUE.equals(pool.getEnabled()), JpowerError.Business, "号码池已停用");
+
+        Integer numberType = Fc.isNull(type) ? NumberTypeEnum.CALLER.getValue() : type;
+        List<CallNumberPoolRelDO> relations = callNumberPoolRelDao.listByPool(poolId);
+        JpowerAssert.notTrue(relations.isEmpty(), JpowerError.Business, "号码池内没有号码");
+
+        List<Long> numberIds = relations.stream().map(CallNumberPoolRelDO::getNumberId).collect(Collectors.toList());
+        List<CallNumberDO> numbers = callNumberDao.list(Wrappers.getQueryWrapper()
+                .in(CallNumberDO::getId, numberIds)
+                .eq(CallNumberDO::getEnabled, Boolean.TRUE)
+                .eq(CallNumberDO::getType, numberType)
+                .orderBy(CallNumberDO::getId, true));
+        JpowerAssert.notTrue(numbers.isEmpty(), JpowerError.Business, "号码池内没有可用号码");
+
+        CallNumberDO picked;
+        if (NumberPoolTypeEnum.ROUND_ROBIN.equals(pool.getType())) {
+            CallNumberPoolCursorDO cursor = callNumberPoolCursorDao.getByPool(poolId);
+            Long lastNumberId = Fc.isNull(cursor) || Fc.isNull(cursor.getLastNumberId()) ? -1L : cursor.getLastNumberId();
+            picked = numbers.stream()
+                    .filter(number -> number.getId() > lastNumberId)
+                    .findFirst()
+                    .orElse(numbers.get(0));
+            if (Fc.isNull(cursor)) {
+                callNumberPoolCursorDao.save(new CallNumberPoolCursorDO()
+                        .setPoolId(poolId)
+                        .setLastNumberId(picked.getId()));
+            } else {
+                cursor.setLastNumberId(picked.getId());
+                callNumberPoolCursorDao.updateById(cursor);
+            }
+        } else {
+            picked = weightedRandom(numbers, relations);
+        }
+
+        NumberPoolNextVO vo = new NumberPoolNextVO();
+        vo.setNumberId(picked.getId());
+        vo.setPhone(picked.getPhone());
+        vo.setArea(picked.getArea());
+        vo.setPoolId(poolId);
+        vo.setPoolType(Fc.isNull(pool.getType()) ? NumberPoolTypeEnum.RANDOM.getValue() : pool.getType().getValue());
+        return vo;
+    }
+
+    /**
+     * 按权重随机取号，权重来自池-号码关系
+     */
+    private CallNumberDO weightedRandom(List<CallNumberDO> numbers, List<CallNumberPoolRelDO> relations) {
+        Map<Long, Integer> weightMap = relations.stream().collect(Collectors.toMap(
+                CallNumberPoolRelDO::getNumberId,
+                relation -> Fc.isNull(relation.getWeight()) ? 1 : Math.max(relation.getWeight(), 0),
+                (left, right) -> left));
+        int totalWeight = 0;
+        for (CallNumberDO number : numbers) {
+            totalWeight += weightMap.getOrDefault(number.getId(), 1);
+        }
+        if (totalWeight <= 0) {
+            return numbers.get(0);
+        }
+        int offset = ThreadLocalRandom.current().nextInt(totalWeight);
+        for (CallNumberDO number : numbers) {
+            offset -= weightMap.getOrDefault(number.getId(), 1);
+            if (offset < 0) {
+                return number;
+            }
+        }
+        return numbers.get(numbers.size() - 1);
     }
 }

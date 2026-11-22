@@ -1,6 +1,7 @@
 package com.qidiangk.smart.aster.service;
 
 import com.qidiangk.smart.aster.dbs.entity.number.CallNumberPoolDO;
+import com.qidiangk.smart.aster.pojo.vo.number.NumberPoolNextVO;
 import com.qidiangk.smart.aster.pojo.vo.number.NumberPoolQueryVO;
 import com.qidiangk.smart.aster.pojo.vo.number.NumberPoolRelAssignVO;
 import com.qidiangk.smart.aster.pojo.vo.number.NumberPoolRelVO;
@@ -42,4 +43,9 @@ public interface ICallNumberPoolService extends BaseService<CallNumberPoolDO> {
     boolean assignNumbers(Long poolId, List<NumberPoolRelAssignVO> numbers);
 
     boolean removeNumber(Long poolId, Long numberId);
+
+    /**
+     * 按池策略取下一个外显号码；type 为号码类型，缺省取主叫显号
+     */
+    NumberPoolNextVO next(Long poolId, Integer type);
 }
