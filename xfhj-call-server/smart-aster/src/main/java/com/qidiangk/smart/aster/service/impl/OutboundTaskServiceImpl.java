@@ -164,7 +164,11 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         fill(task, request, old);
         task.setStatus(old.getStatus());
         boolean scheduleChanged = old.getStartWay() != task.getStartWay()
-                || !Objects.equals(old.getStartDate(), task.getStartDate());
+                || !Objects.equals(old.getStartDate(), task.getStartDate())
+                || !Objects.equals(old.getTimes(), task.getTimes())
+                || !Objects.equals(old.getWeeks(), task.getWeeks())
+                || !Objects.equals(old.getIsWeekend(), task.getIsWeekend())
+                || !Objects.equals(old.getWeekendTimes(), task.getWeekendTimes());
         task.setAutoStarted(scheduleChanged ? Boolean.FALSE : Boolean.TRUE.equals(old.getAutoStarted()));
         return outboundTaskAdminMapper.updateAllFields(task,
                 join(task.getTimes()),

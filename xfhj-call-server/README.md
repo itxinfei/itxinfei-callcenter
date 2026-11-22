@@ -98,7 +98,7 @@
 
 ## 编译验证
 
-已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（含分机下发、队列下发、路由、中继、通话记录、AI 智能体、外呼管理端与调度器，最近一次 2026-11-22 21:54，430 个源文件，`javac [release 25]`）。拷贝件当前留在 `D:\MyCode\SmartCall` 中（均为未跟踪文件），底座自身源码未改动。
+已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（含分机下发、队列下发、路由、中继、通话记录、AI 智能体、外呼管理端与调度器，最近一次 2026-11-22 21:56，430 个源文件，`javac [release 25]`）。拷贝件当前留在 `D:\MyCode\SmartCall` 中（均为未跟踪文件），底座自身源码未改动。
 
 `OutboundScheduleMatcher` 另跑了 20 条独立断言（工作日/周末独立时段、边界时间、定时候选、手动启动覆盖开始日期、跨天非法窗口、空窗口、空星期、无前导零时间），全部通过。断言脚本在临时工作区，不随仓库提交。
 
