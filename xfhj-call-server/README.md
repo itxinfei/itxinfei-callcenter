@@ -106,7 +106,7 @@ mvn -B -o -pl smart-boot -am -DskipTests package
 
 `BUILD SUCCESS`，生成 `smart-boot-exec.jar`，`javac [release 25]`，最近一次 2026-11-22 22:53。
 
-应用已在真实 MySQL 8.0、Redis 3.0.504 上启动，AMI 使用本地仿真器完成登录（识别为 Asterisk 22）。通过管理端 API 创建仿真中继、外呼任务、导入 2 个号码并启动，调度器真实下发 2 次 Originate，AMI 回写 `linked_id`、`count=1`、`call_result=1000`，Redis `call:variable:<paramsId>` 正常生成。**这不是运营商真实外线结果**，真实 Asterisk/PJSIP、SIP 注册、媒体质量仍未验证。定时任务状态机也已真实请求验证：启动 `status=1/autoStarted=true`，结束 `status=2`，重新导入号码后 `status=0/autoStarted=false`；单号码任务拨完后自动结束为 `status=2`，存在待重呼号码时不会被误结束。
+应用已在真实 MySQL 8.0、Redis 3.0.504 上启动，AMI 使用本地仿真器完成登录（识别为 Asterisk 22）。通过管理端 API 创建仿真中继、外呼任务、导入 2 个号码并启动，调度器真实下发 2 次 Originate，AMI 回写 `linked_id`、`count=1`、`call_result=1000`，Redis `call:variable:<paramsId>` 正常生成。**这不是运营商真实外线结果**，真实 Asterisk/PJSIP、SIP 注册、媒体质量仍未验证。调度行为也已真实验收：`robot_num=2` 两个 Originate 间隔 22 ms；`rest_seconds=6` 两次下发间隔约 10.1 秒；时间窗外 12 秒 0 次下发；单号码拨完自动结束；存在待重呼号码时不会被误结束。定时任务状态机：启动 `status=1/autoStarted=true`，结束 `status=2`，重新导入号码后 `status=0/autoStarted=false`。
 
 `OutboundScheduleMatcher` 另跑了 20 条独立断言（工作日/周末独立时段、边界时间、定时候选、手动启动覆盖开始日期、跨天非法窗口、空窗口、空星期、无前导零时间），全部通过。断言脚本在临时工作区，不随仓库提交。
 
