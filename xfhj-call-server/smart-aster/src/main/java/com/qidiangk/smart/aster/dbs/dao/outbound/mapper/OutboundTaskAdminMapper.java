@@ -40,7 +40,8 @@ public interface OutboundTaskAdminMapper extends JpowerBaseMapper<OutTaskDO> {
                 re_call_num = #{task.reCallNum,jdbcType=INTEGER},
                 re_call_minutes = #{task.reCallMinutes,jdbcType=INTEGER},
                 is_duplicates = #{task.isDuplicates},
-                status = #{task.status.status}
+                status = #{task.status.status},
+                auto_started = #{task.autoStarted}
             WHERE id = #{task.id} AND delete_time = 0
             """)
     int updateAllFields(@Param("task") OutTaskDO task,

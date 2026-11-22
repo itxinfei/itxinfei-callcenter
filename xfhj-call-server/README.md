@@ -51,6 +51,11 @@
 | `dbs/dao/outbound/mapper/OutboundTaskAdminMapper`、`OutboundStatsMapper` | 外呼任务全字段更新（可清空周末/重呼/开始日期）、按任务聚合号码量 |
 | `pojo/vo/outbound/*` | 外呼任务查询、分页、保存、统计、号码查询与导入、模板/线路下拉、任务计数 |
 | `service/IOutboundTaskService`、`impl/OutboundTaskServiceImpl` | 外呼任务增删改查、启停结束、号码池导入/删除/分页、进度统计、模板与线路校验 |
+| `service/support/OutboundScheduleMatcher` | 外呼时间窗判断：星期、工作日/周末独立时段、开始日期、手动启动覆盖 |
+| `service/support/OutboundTaskScheduler` | 外呼调度：定时拉起、Redis 锁与节奏、并发空位、取号占号、AMI Originate |
+| `listener/OutboundTaskCallListener` | AMI 事件回写：Originate 成功/失败、挂机结果、`linkedId` 配对 |
+| `dbs/dao/ivr/OutTaskDao`、`OutTaskCallDao` | 定时候选、原子启动、取号、占号、并发计数 |
+| `dbs/dao/ivr/mapper/OutTaskMapper`、`OutTaskCallMapper` | 显式 SQL：标记启动、占号/回滚/完成、按 `linkedId` 查号 |
 | `dbs/dao/cdr/CdrDao`、`mapper/CdrStatsMapper` | 通话分页、对话/转接查询、按天聚合统计（显式带租户） |
 | `service/ICallSeatService`、`impl/CallSeatServiceImpl` | 坐席增删改查、状态切换、分机绑定与下发、密码重置 |
 | `service/ICallSkillGroupService`、`impl/CallSkillGroupServiceImpl` | 技能组增删改查、启停、成员分配、队列与成员同步 |
@@ -93,7 +98,11 @@
 
 ## 编译验证
 
-已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（含分机下发、队列下发、路由、中继、通话记录、AI 智能体与外呼任务，最近一次 2026-11-22 21:04，427 个源文件，`javac [release 25]`）。拷贝件当前留在 `D:\MyCode\SmartCall` 中（均为未跟踪文件），底座自身源码未改动。
+已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（含分机下发、队列下发、路由、中继、通话记录、AI 智能体、外呼管理端与调度器，最近一次 2026-11-22 21:54，430 个源文件，`javac [release 25]`）。拷贝件当前留在 `D:\MyCode\SmartCall` 中（均为未跟踪文件），底座自身源码未改动。
+
+`OutboundScheduleMatcher` 另跑了 20 条独立断言（工作日/周末独立时段、边界时间、定时候选、手动启动覆盖开始日期、跨天非法窗口、空窗口、空星期、无前导零时间），全部通过。断言脚本在临时工作区，不随仓库提交。
+
+外呼调度器与管理端接口都还没有起应用做真实请求；Originate 下发、AMI 回写、Redis 参数消费、`auto_started` 列变更均未联调。
 
 取号游标的 CAS 语句在真实 MySQL 8.0 上做过并发压测：8 线程 × 25 次，200 次取号无重复，5 个号码各 40 次，详见 `docs/03-技术栈基线.md`。但整条接口链路没有起应用跑过，租户列填充、MyBatis-Flex 更新拦截器在真实请求下的行为仍未验证。
 
@@ -129,4 +138,8 @@
 - **权限码**：还没加 `@Function` / `@Menu` 注解，菜单与按钮权限待与 `tb_core_function` 对齐。
 - **语音文件只在库里有元数据**：没有上传接口，音频本体仍走 SmartCall 已有的文件服务，`fileId` 指过去。前端也不做试听，因为拿不到稳定播放地址。等文件服务 API 确认后再补上传与试听。
 - **智能体仅完成基础管理**：技能、知识库、模型、音色、用户画像与变量都还没有管理接口；详情抽屉只读展示技能与知识库，复杂 JSON 表单一律未做。智能体分页、增改与状态切换尚未起应用做过真实请求验证。
-- **外呼没有调度器**：`/outbound/{id}/start` 只把任务置为进行中，没有进程按并发数、呼叫间隔、时间段、重呼规则真正拨号，也不回写 `callResult`、`count`、`linkedId`。定时启动只记日期，没有到点自动启动的定时器。外呼接口只验证到编译通过，未起应用做真实请求。
+- **占用回收已实现、未实测**：`status=2` 且 `call_time` 超过 `stale-minutes`（默认 60 分钟）的记录会置为已拨打、结果 9999 异常，释放并发位；阈值是否误伤长通话未验证。
+- **调度器未联调**：`start` 已能把任务置为进行中，调度器会按并发/间隔/时间窗取号并下发 Originate，AMI 事件负责回写；但没有起应用连 MySQL/Redis/AMI/Asterisk，真实拨号、回写与定时拉起均未验证。
+- **`auto_started` 需执行增量 SQL**：`sql/xfhj-db-outbound-scheduler.sql` 只执行一次；不执行会导致定时候选查询报列不存在。
+- **定时启动只拉一次**：暂停后 `auto_started` 仍为 1，下一个时间窗不会自动恢复；结束任务导入新号码也不会自动再启动。产品口径未确认。
+- **配置未写入 `application.yml`**：`xfhj.outbound.enabled/fixed-delay-ms/initial-delay-ms` 当前靠代码默认值，部署时可按需覆盖。

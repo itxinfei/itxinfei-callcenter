@@ -9,6 +9,7 @@ import com.qidiangk.smart.aster.constants.TaskStartWayEnum;
 import com.qidiangk.smart.aster.constants.TaskStatusEnum;
 import com.qidiangk.smart.aster.dbs.dao.ivr.CallRouteDao;
 import com.qidiangk.smart.aster.dbs.dao.ivr.OutTaskCallDao;
+import com.qidiangk.smart.aster.dbs.dao.ivr.OutTaskDao;
 import com.qidiangk.smart.aster.dbs.dao.ivr.mapper.OutTaskMapper;
 import com.qidiangk.smart.aster.dbs.dao.outbound.mapper.OutboundStatsMapper;
 import com.qidiangk.smart.aster.dbs.dao.outbound.mapper.OutboundTaskAdminMapper;
@@ -48,6 +49,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -66,6 +68,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     private static final int MAX_IMPORT_PHONES = 5000;
 
     private final OutTaskCallDao outTaskCallDao;
+    private final OutTaskDao outTaskDao;
     private final CallTrunkDao callTrunkDao;
     private final CallRouteDao callRouteDao;
     private final OutboundStatsMapper outboundStatsMapper;
@@ -145,6 +148,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         OutTaskDO task = new OutTaskDO();
         fill(task, request, null);
         task.setStatus(TaskStatusEnum.DISABLE);
+        task.setAutoStarted(Boolean.FALSE);
         return save(task);
     }
 
@@ -159,6 +163,9 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         OutTaskDO task = new OutTaskDO();
         fill(task, request, old);
         task.setStatus(old.getStatus());
+        boolean scheduleChanged = old.getStartWay() != task.getStartWay()
+                || !Objects.equals(old.getStartDate(), task.getStartDate());
+        task.setAutoStarted(scheduleChanged ? Boolean.FALSE : Boolean.TRUE.equals(old.getAutoStarted()));
         return outboundTaskAdminMapper.updateAllFields(task,
                 join(task.getTimes()),
                 join(task.getWeeks()),
@@ -195,7 +202,11 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         checkTrunk(task.getLineId());
         JpowerAssert.isTrue(hasCallable(task), JpowerError.Business,
                 "没有待拨打号码，也没有满足重呼条件的号码");
-        return changeStatus(id, TaskStatusEnum.ENABLE);
+        boolean started = changeStatus(id, TaskStatusEnum.ENABLE);
+        if (started) {
+            outTaskDao.markStarted(id);
+        }
+        return started;
     }
 
     @Override

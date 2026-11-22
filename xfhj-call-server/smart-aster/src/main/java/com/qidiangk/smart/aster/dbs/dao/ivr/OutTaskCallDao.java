@@ -1,0 +1,109 @@
+package com.qidiangk.smart.aster.dbs.dao.ivr;
+
+import com.mybatisflex.core.query.QueryWrapper;
+import com.mybatisflex.core.update.UpdateWrapper;
+import com.qidiangk.smart.aster.constants.CallHangStateEnum;
+import com.qidiangk.smart.aster.constants.OutCallStatusEnum;
+import com.qidiangk.smart.aster.dbs.entity.ivr.OutTaskCallDO;
+import com.qidiangk.smart.aster.dbs.entity.ivr.OutTaskDO;
+import org.springframework.stereotype.Repository;
+import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
+import com.qidiangk.smart.aster.dbs.dao.ivr.mapper.OutTaskCallMapper;
+import top.jpower.core.dbs.support.Wrappers;
+import top.jpower.core.util.utils.Fc;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
+
+/**
+ * @author mr.g
+ */
+@Repository
+public class OutTaskCallDao extends JpowerServiceImpl<OutTaskCallMapper, OutTaskCallDO> {
+
+    /**
+     * 占用待呼号码记录：仅当状态不是「拨打中」时置为「拨打中」，
+     * 由数据库单行更新的原子性保证同一记录只会被一个调度占用。
+     * <p>同时写入本次尝试时间，进程异常退出后可以据此识别长时间停留在「拨打中」的记录。
+     *
+     * @param id 号码记录ID
+     * @return true=占用成功；false=记录已处于拨打中
+     */
+    public boolean markPlaying(Long id) {
+        return getMapper().updateByQuery(UpdateWrapper.of(OutTaskCallDO.class)
+                        .set(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYING.getValue())
+                        .set(OutTaskCallDO::getCallTime, LocalDateTime.now(ZoneId.of("Asia/Shanghai")))
+                        .toEntity(),
+                Wrappers.getQueryWrapper()
+                        .eq(OutTaskCallDO::getId, id)
+                        .ne(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYING.getValue())) > 0;
+    }
+
+    /**
+     * 回滚占用状态：仅当记录仍处于「拨打中」时还原为占用前的状态，避免覆盖呼叫结束后写入的结果。
+     *
+     * @param id     号码记录ID
+     * @param status 占用前的状态，为空时兜底还原为「未拨打」
+     */
+    public void restoreStatus(Long id, Integer status) {
+        getMapper().updateByQuery(UpdateWrapper.of(OutTaskCallDO.class)
+                        .set(OutTaskCallDO::getStatus, Fc.toInt(status, OutCallStatusEnum.UN_PLAYING.getValue())).toEntity(),
+                Wrappers.getQueryWrapper()
+                        .eq(OutTaskCallDO::getId, id)
+                        .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYING.getValue()));
+    }
+
+    /**
+     * 当前拨打中的号码数量。
+     */
+    public int countPlaying(Long taskId) {
+        return getMapper().countPlaying(taskId);
+    }
+
+    /**
+     * 回收长时间未回写的「拨打中」记录，释放被占用的并发位。
+     *
+     * @param threshold 早于该时间的占用记录视为异常
+     * @return 实际回收条数
+     */
+    public int recoverStalePlaying(LocalDateTime threshold) {
+        return getMapper().recoverStalePlaying(threshold);
+    }
+
+    /**
+     * 取下一条可拨号码：
+     * <ol>
+     *   <li>优先取未拨打号码；</li>
+     *   <li>任务开启失败重呼时，再取结果命中重呼规则、次数未用完、且已超过重呼间隔的已拨打号码。</li>
+     * </ol>
+     * 这里不直接改状态，真正的抢占交给 {@link #markPlaying(Long)}。
+     */
+    public OutTaskCallDO nextCallable(OutTaskDO task, LocalDateTime now) {
+        boolean recall = Boolean.TRUE.equals(task.getIsReCall())
+                && task.getReCallStatus() != null && !task.getReCallStatus().isEmpty()
+                && task.getReCallNum() != null && task.getReCallNum() > 0;
+        QueryWrapper wrapper = Wrappers.getQueryWrapper()
+                .eq(OutTaskCallDO::getTaskId, task.getId())
+                .and(and -> {
+                    and.eq(OutTaskCallDO::getStatus, OutCallStatusEnum.UN_PLAYING.getValue());
+                    if (recall) {
+                        int minutes = Fc.toInt(task.getReCallMinutes(), 5);
+                        List<Integer> results = task.getReCallStatus().stream()
+                                .filter(Fc::notNull)
+                                .toList();
+                        if (!results.isEmpty()) {
+                            and.or((java.util.function.Consumer<QueryWrapper>) or -> or
+                                    .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
+                                    .lt(OutTaskCallDO::getCount, task.getReCallNum())
+                                    .ne(OutTaskCallDO::getCallResult, CallHangStateEnum.NORMALLY.getValue())
+                                    .in(OutTaskCallDO::getCallResult, results)
+                                    .le(OutTaskCallDO::getCallTime, now.minusMinutes(minutes)));
+                        }
+                    }
+                })
+                .orderBy(OutTaskCallDO::getId, true)
+                .limit(1);
+        return getMapper().selectOneByQuery(wrapper);
+    }
+}
