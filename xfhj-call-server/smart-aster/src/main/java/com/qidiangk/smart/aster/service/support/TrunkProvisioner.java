@@ -104,7 +104,7 @@ public class TrunkProvisioner {
                 .id(endpointId)
                 .contact(contact)
                 .maxContacts(resolveMaxContacts(trunk))
-                .removeExisting(TrunkConnectTypeEnum.AUTH.equals(trunk.getConnectType()))
+                .removeExisting(TrunkConnectTypeEnum.AUTH.equals(trunk.getConnectType()) ? "yes" : "no")
                 .qualifyFrequency(60)
                 .build();
         aorsDao.save(aor);

@@ -35,6 +35,21 @@ npm run dev
 VITE_PROXY_TARGET=http://127.0.0.1:9000
 ```
 
+## 接口前缀与认证
+
+SmartCall 单体启动后，控制器实际前缀不是根路径：
+
+| 用途 | 前端 baseURL | 后端实际前缀 |
+| --- | --- | --- |
+| 业务接口 | `/api/smart-aster` | `/smart-aster/*` |
+| 登录/刷新/登出 | `/api/smart-auth` | `/smart-auth/*` |
+
+认证头有两个，不能混：
+
+- 登录客户端识别码：`jpower-auth: Basic base64(clientCode:clientSecret)`，管理端默认 `admin:SCewmm`，来自 `tb_core_client`；生产通过 `VITE_JPOWER_CLIENT_CODE` / `VITE_JPOWER_CLIENT_SECRET` 覆盖，不要依赖默认值；
+- 业务 Token：`Authorization: jpower <accessToken>`，`jpower` 是响应里的 `tokenType`；
+- 原 `Authorization: Bearer <token>` 写法在 jpower 下不生效，会全部 401。
+
 ## 构建
 
 ```powershell

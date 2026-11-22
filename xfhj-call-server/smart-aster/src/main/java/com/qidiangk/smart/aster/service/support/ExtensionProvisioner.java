@@ -187,7 +187,7 @@ public class ExtensionProvisioner {
         AorsDO aor = AorsDO.builder()
                 .id(extension)
                 .maxContacts(1)
-                .removeExisting(Boolean.TRUE)
+                .removeExisting("yes")
                 .qualifyFrequency(60)
                 .build();
         aorsDao.save(aor);

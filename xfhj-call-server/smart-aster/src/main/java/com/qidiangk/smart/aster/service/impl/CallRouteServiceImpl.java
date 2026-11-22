@@ -4,7 +4,7 @@ import com.qidiangk.smart.aster.constants.CallRouteDirectionEnum;
 import com.qidiangk.smart.aster.constants.CallRouteTargetEnum;
 import com.qidiangk.smart.aster.dbs.dao.media.CallVoiceFileDao;
 import com.qidiangk.smart.aster.dbs.dao.route.CallRouteDao;
-import com.qidiangk.smart.aster.dbs.dao.route.mapper.CallRouteMapper;
+import com.qidiangk.smart.aster.dbs.dao.route.mapper.RouteMapper;
 import com.qidiangk.smart.aster.dbs.dao.schedule.CallScheduleDao;
 import com.qidiangk.smart.aster.dbs.dao.seat.CallSeatDao;
 import com.qidiangk.smart.aster.dbs.dao.skill.CallSkillGroupDao;
@@ -41,7 +41,7 @@ import java.util.regex.PatternSyntaxException;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class CallRouteServiceImpl extends BaseServiceImpl<CallRouteMapper, CallRouteDO>
+public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRouteDO>
         implements ICallRouteService {
 
     private static final int MAX_ROUTE_NUM_LENGTH = 128;

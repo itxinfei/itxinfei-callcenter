@@ -53,8 +53,9 @@ export class Request {
 
     this.instance.interceptors.request.use((config) => {
       const token = getToken()
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`
+      if (token && !config.headers.Authorization) {
+        // jpower 的 JwtUtil 只认 Authorization 里 "jpower " 前缀
+        config.headers.Authorization = `jpower ${token}`
       }
       return config
     })
@@ -109,4 +110,7 @@ export class Request {
   }
 }
 
-export default new Request()
+export default new Request({ baseURL: '/api/smart-aster' })
+
+/** 认证服务独立前缀：/smart-auth/auth/* */
+export const authRequest = new Request({ baseURL: '/api/smart-auth' })

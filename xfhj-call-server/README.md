@@ -96,13 +96,26 @@
 - 智能体：`GET /agent/page`、`GET /agent/model/list`、`GET /agent/voice/list`、`GET /agent/{id}`、`POST /agent`、`PUT /agent`、`DELETE /agent/{id}`、`POST /agent/{id}/status`。
 - 外呼任务：`GET /outbound/page`、`GET /outbound/route/list`、`GET /outbound/trunk/list`、`GET /outbound/{id}`、`POST /outbound`、`PUT /outbound`、`DELETE /outbound/{id}`、`POST /outbound/{id}/start`、`/pause`、`/finish`、`GET /outbound/{id}/stats`、`GET /outbound/{id}/phones`、`POST /outbound/{id}/phones`、`DELETE /outbound/{id}/phones/{phoneId}`。
 
-## 编译验证
+## 编译与联调验证
 
-已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（含分机下发、队列下发、路由、中继、通话记录、AI 智能体、外呼管理端与调度器，最近一次 2026-11-22 21:56，430 个源文件，`javac [release 25]`）。拷贝件当前留在 `D:\MyCode\SmartCall` 中（均为未跟踪文件），底座自身源码未改动。
+已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行：
+
+```powershell
+mvn -B -o -pl smart-boot -am -DskipTests package
+```
+
+`BUILD SUCCESS`，生成 `smart-boot-exec.jar`，`javac [release 25]`，最近一次 2026-11-22 22:37。
+
+应用已在真实 MySQL 8.0、Redis 3.0.504 上启动，AMI 使用本地仿真器完成登录（识别为 Asterisk 22）。通过管理端 API 创建仿真中继、外呼任务、导入 2 个号码并启动，调度器真实下发 2 次 Originate，AMI 回写 `linked_id`、`count=1`、`call_result=1000`，Redis `call:variable:<paramsId>` 正常生成。**这不是运营商真实外线结果**，真实 Asterisk/PJSIP、SIP 注册、媒体质量仍未验证。
 
 `OutboundScheduleMatcher` 另跑了 20 条独立断言（工作日/周末独立时段、边界时间、定时候选、手动启动覆盖开始日期、跨天非法窗口、空窗口、空星期、无前导零时间），全部通过。断言脚本在临时工作区，不随仓库提交。
 
-外呼调度器与管理端接口都还没有起应用做真实请求；Originate 下发、AMI 回写、Redis 参数消费、`auto_started` 列变更均未联调。
+联调中修掉的问题：
+
+- `dbs.dao.route.CallRouteDao` 与底座 `dbs.dao.ivr.CallRouteDao` 同名 Bean，路由侧改为 `@Repository("routeCallRouteDao")`；
+- 两个 `CallRouteMapper` 接口同名，路由侧改名 `RouteMapper`，DAO 与服务泛型同步；
+- `ps_aors.remove_existing` 是 Asterisk 枚举列，`AorsDO` 改为 `String`，线路下发写 `yes/no`；
+- 前端业务前缀 `/smart-aster`、认证前缀 `/smart-auth`、客户端头 `jpower-auth`、Token 头 `Authorization: jpower ...` 全部按真实协议修正，`npm run build` 与代理请求通过。
 
 取号游标的 CAS 语句在真实 MySQL 8.0 上做过并发压测：8 线程 × 25 次，200 次取号无重复，5 个号码各 40 次，详见 `docs/03-技术栈基线.md`。但整条接口链路没有起应用跑过，租户列填充、MyBatis-Flex 更新拦截器在真实请求下的行为仍未验证。
 
@@ -139,7 +152,8 @@
 - **语音文件只在库里有元数据**：没有上传接口，音频本体仍走 SmartCall 已有的文件服务，`fileId` 指过去。前端也不做试听，因为拿不到稳定播放地址。等文件服务 API 确认后再补上传与试听。
 - **智能体仅完成基础管理**：技能、知识库、模型、音色、用户画像与变量都还没有管理接口；详情抽屉只读展示技能与知识库，复杂 JSON 表单一律未做。智能体分页、增改与状态切换尚未起应用做过真实请求验证。
 - **占用回收已实现、未实测**：`status=2` 且 `call_time` 超过 `stale-minutes`（默认 60 分钟）的记录会置为已拨打、结果 9999 异常，释放并发位；阈值是否误伤长通话未验证。
-- **调度器未联调**：`start` 已能把任务置为进行中，调度器会按并发/间隔/时间窗取号并下发 Originate，AMI 事件负责回写；但没有起应用连 MySQL/Redis/AMI/Asterisk，真实拨号、回写与定时拉起均未验证。
-- **`auto_started` 需执行增量 SQL**：`sql/xfhj-db-outbound-scheduler.sql` 只执行一次，含 `auto_started` 列与调度查询索引；不执行会导致定时候选查询报列不存在，号码量大时查询也会退化成全表扫描。
+- **真实 PBX 未联调**：仿真 AMI 已跑通 Originate 与回写；真实 Asterisk/PJSIP、SIP 注册、运营商外线、`call.agi?type=2` 消费 Redis 参数仍未验证。
+- **`auto_started` 需执行增量 SQL**：`sql/xfhj-db-outbound-scheduler.sql` 只执行一次，含 `auto_started` 列与调度查询索引；不执行会导致定时候选查询报列不存在，号码量大时查询也会退化成全表扫描。当前已在真实库执行并确认 4 个索引存在。
 - **定时启动只拉一次**：暂停后 `auto_started` 仍为 1，下一个时间窗不会自动恢复；结束任务导入新号码也不会自动再启动。产品口径未确认。
+- **任务不会自动结束**：全部号码拨完后 `status` 仍为 1，需要人工 finish；是否自动结束未确认。
 - **配置未写入 `application.yml`**：`xfhj.outbound.enabled/fixed-delay-ms/initial-delay-ms` 当前靠代码默认值，部署时可按需覆盖。

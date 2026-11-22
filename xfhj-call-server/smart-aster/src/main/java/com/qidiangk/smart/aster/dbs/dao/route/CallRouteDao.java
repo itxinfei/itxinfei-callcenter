@@ -2,7 +2,7 @@ package com.qidiangk.smart.aster.dbs.dao.route;
 
 import com.qidiangk.smart.aster.constants.CallRouteDirectionEnum;
 import com.qidiangk.smart.aster.constants.CallRouteTargetEnum;
-import com.qidiangk.smart.aster.dbs.dao.route.mapper.CallRouteMapper;
+import com.qidiangk.smart.aster.dbs.dao.route.mapper.RouteMapper;
 import com.qidiangk.smart.aster.dbs.entity.route.CallRouteDO;
 import com.qidiangk.smart.aster.pojo.vo.route.RouteQueryVO;
 import org.springframework.stereotype.Repository;
@@ -19,8 +19,8 @@ import java.util.List;
  *
  * @author 心飞
  */
-@Repository
-public class CallRouteDao extends JpowerServiceImpl<CallRouteMapper, CallRouteDO> {
+@Repository("routeCallRouteDao")
+public class CallRouteDao extends JpowerServiceImpl<RouteMapper, CallRouteDO> {
 
     public Pg<CallRouteDO> page(RouteQueryVO query) {
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()

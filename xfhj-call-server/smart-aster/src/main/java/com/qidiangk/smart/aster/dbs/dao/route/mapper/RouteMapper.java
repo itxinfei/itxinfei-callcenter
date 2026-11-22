@@ -12,7 +12,7 @@ import top.jpower.core.dbs.dbs.dao.mapper.base.JpowerBaseMapper;
  * @author 心飞
  */
 @Mapper
-public interface CallRouteMapper extends JpowerBaseMapper<CallRouteDO> {
+public interface RouteMapper extends JpowerBaseMapper<CallRouteDO> {
 
     @NoSqlLog
     default long selectCountByQuery(QueryWrapper queryWrapper) {
