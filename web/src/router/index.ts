@@ -32,7 +32,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '工作台' }
       },
       pending('/calling/agent', '坐席管理'),
-      pending('/calling/skill', '技能组'),
+      {
+        path: 'calling/skill',
+        name: 'calling-skill',
+        component: () => import('@/views/calling/skill/index.vue'),
+        meta: { title: '技能组' }
+      },
       pending('/calling/trunk', '线路管理'),
       pending('/calling/number', '号码管理'),
       pending('/calling/route', '路由管理'),

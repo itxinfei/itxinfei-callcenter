@@ -1,0 +1,164 @@
+package com.qidiangk.smart.aster.service.impl;
+
+import com.qidiangk.smart.aster.constants.FullBusyTypeEnum;
+import com.qidiangk.smart.aster.constants.OverflowTypeEnum;
+import com.qidiangk.smart.aster.constants.SkillStrategyEnum;
+import com.qidiangk.smart.aster.dbs.dao.seat.CallSeatDao;
+import com.qidiangk.smart.aster.dbs.dao.skill.CallSeatSkillDao;
+import com.qidiangk.smart.aster.dbs.dao.skill.CallSkillGroupDao;
+import com.qidiangk.smart.aster.dbs.dao.skill.mapper.CallSkillGroupMapper;
+import com.qidiangk.smart.aster.dbs.entity.seat.CallSeatDO;
+import com.qidiangk.smart.aster.dbs.entity.skill.CallSeatSkillDO;
+import com.qidiangk.smart.aster.dbs.entity.skill.CallSkillGroupDO;
+import com.qidiangk.smart.aster.pojo.vo.skill.SeatSkillAssignVO;
+import com.qidiangk.smart.aster.pojo.vo.skill.SeatSkillVO;
+import com.qidiangk.smart.aster.pojo.vo.skill.SkillGroupQueryVO;
+import com.qidiangk.smart.aster.service.ICallSkillGroupService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import top.jpower.core.dbs.service.impl.BaseServiceImpl;
+import top.jpower.core.dbs.support.Wrappers;
+import top.jpower.core.exception.enums.JpowerError;
+import top.jpower.core.exception.throwable.JpowerAssert;
+import top.jpower.core.util.rsp.Pg;
+import top.jpower.core.util.utils.Fc;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * 技能组服务实现
+ *
+ * @author 心飞
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMapper, CallSkillGroupDO> implements ICallSkillGroupService {
+
+    private final CallSkillGroupDao callSkillGroupDao;
+    private final CallSeatSkillDao callSeatSkillDao;
+    private final CallSeatDao callSeatDao;
+
+    @Override
+    public Pg<CallSkillGroupDO> page(SkillGroupQueryVO query) {
+        return callSkillGroupDao.page(query);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean create(CallSkillGroupDO group) {
+        JpowerAssert.notTrue(callSkillGroupDao.existsName(group.getName(), null), JpowerError.Business, "技能组名称已存在");
+        if (Fc.isNull(group.getStrategyType())) {
+            group.setStrategyType(SkillStrategyEnum.RANDOM);
+        }
+        if (Fc.isNull(group.getFullBusyType())) {
+            group.setFullBusyType(FullBusyTypeEnum.QUEUE);
+        }
+        if (Fc.isNull(group.getOverflowType())) {
+            group.setOverflowType(OverflowTypeEnum.HANGUP);
+        }
+        if (Fc.isNull(group.getEnabled())) {
+            group.setEnabled(Boolean.TRUE);
+        }
+        if (!Fc.isNotBlank(group.getQueueName())) {
+            // 队列名缺省用随机后缀生成，保证与 Asterisk queues.name 一一对应且不撞名
+            group.setQueueName("xf_" + UUID.randomUUID().toString().replace("-", "").substring(0, 8));
+        }
+        return save(group);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateGroup(CallSkillGroupDO group) {
+        JpowerAssert.notNull(group.getId(), JpowerError.Business, "技能组ID不能为空");
+        JpowerAssert.notNull(getById(group.getId()), JpowerError.Business, "技能组不存在");
+        JpowerAssert.notTrue(callSkillGroupDao.existsName(group.getName(), group.getId()), JpowerError.Business, "技能组名称已存在");
+        return updateById(group);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean delete(Long id) {
+        JpowerAssert.notNull(getById(id), JpowerError.Business, "技能组不存在");
+        callSeatSkillDao.removeBySkill(id);
+        return removeById(id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean changeEnabled(Long id, Boolean enabled) {
+        JpowerAssert.notNull(enabled, JpowerError.Business, "启用状态不能为空");
+        CallSkillGroupDO group = getById(id);
+        JpowerAssert.notNull(group, JpowerError.Business, "技能组不存在");
+        group.setEnabled(enabled);
+        return updateById(group);
+    }
+
+    @Override
+    public List<CallSkillGroupDO> listEnabled() {
+        return callSkillGroupDao.listEnabled();
+    }
+
+    @Override
+    public List<SeatSkillVO> listSeats(Long groupId) {
+        List<CallSeatSkillDO> relations = callSeatSkillDao.listBySkill(groupId);
+        if (relations.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<Long> seatIds = relations.stream().map(CallSeatSkillDO::getSeatId).collect(Collectors.toList());
+        List<CallSeatDO> seats = callSeatDao.list(Wrappers.getQueryWrapper().in(CallSeatDO::getId, seatIds));
+        Map<Long, CallSeatDO> seatMap = seats.stream().collect(Collectors.toMap(CallSeatDO::getId, seat -> seat));
+        List<SeatSkillVO> result = new ArrayList<>(relations.size());
+        for (CallSeatSkillDO relation : relations) {
+            CallSeatDO seat = seatMap.get(relation.getSeatId());
+            if (Fc.isNull(seat)) {
+                // 坐席已被删除但关系残留，跳过而不报错，后续由清理任务处理
+                continue;
+            }
+            SeatSkillVO vo = new SeatSkillVO();
+            vo.setSeatId(seat.getId());
+            vo.setSeatNo(seat.getSeatNo());
+            vo.setName(seat.getName());
+            vo.setExtension(seat.getExtension());
+            vo.setLevel(relation.getLevel());
+            vo.setStatus(Fc.isNull(seat.getStatus()) ? null : seat.getStatus().getValue());
+            vo.setEnabled(relation.getEnabled());
+            result.add(vo);
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean assignSeats(Long groupId, List<SeatSkillAssignVO> seats) {
+        JpowerAssert.notNull(getById(groupId), JpowerError.Business, "技能组不存在");
+        callSeatSkillDao.removeBySkill(groupId);
+        if (Fc.isNull(seats) || seats.isEmpty()) {
+            return Boolean.TRUE;
+        }
+        for (SeatSkillAssignVO item : seats) {
+            JpowerAssert.notNull(callSeatDao.getById(item.getSeatId()), JpowerError.Business, "坐席不存在：" + item.getSeatId());
+            CallSeatSkillDO relation = new CallSeatSkillDO()
+                    .setSeatId(item.getSeatId())
+                    .setSkillId(groupId)
+                    .setLevel(Fc.isNull(item.getLevel()) ? 1 : item.getLevel())
+                    .setEnabled(Boolean.TRUE);
+            callSeatSkillDao.save(relation);
+        }
+        return Boolean.TRUE;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removeSeat(Long groupId, Long seatId) {
+        return callSeatSkillDao.remove(Wrappers.getQueryWrapper()
+                .eq(CallSeatSkillDO::getSkillId, groupId)
+                .eq(CallSeatSkillDO::getSeatId, seatId));
+    }
+}

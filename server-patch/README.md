@@ -12,25 +12,43 @@
 1. 把 `smart-aster/src/main/java/...` 下的包整体拷到 SmartCall 的 `smart-aster/src/main/java/`，包名不变。
 2. 在 `smartaster` 库执行 `sql/mysql_xfhj_call_center.sql`。
 3. 直接编译：本批代码只用 Lambda 引用字段，没有依赖 MyBatis-Flex 生成的 `*TableDef`，不需要跑代码生成。
-4. 启动 `smart-boot`，访问 `http://127.0.0.1:9999/seat/page`。
+4. 启动 `smart-boot`，访问 `http://127.0.0.1:9999/seat/page`、`/skill/page`。
+
+**注意命名冲突**：SmartCall 已有 `constants/QueueStrategyEnum`（Asterisk 队列策略，字符串枚举）。本补丁的策略枚举叫 `SkillStrategyEnum`（业务口径 0–4），通过 `asteriskStrategy()` 换算到已有的 `QueueStrategyEnum`。拷贝前先比对目标路径是否已存在同名文件，本补丁不应覆盖底座任何已有文件。
 
 ## 本批包含
 
 | 文件 | 说明 |
 | --- | --- |
 | `constants/SeatStatusEnum`、`SeatTypeEnum` | 坐席状态、坐席类型 |
+| `constants/SkillStrategyEnum`、`FullBusyTypeEnum`、`OverflowTypeEnum` | 技能组策略与全忙/溢出处理 |
 | `dbs/entity/seat/CallSeatDO` | 坐席实体，继承 `TenantEntity`，自带租户与审计字段 |
-| `dbs/dao/seat/mapper/CallSeatMapper` | 继承 `JpowerBaseMapper` |
-| `dbs/dao/seat/CallSeatDao` | 分页与工号查重 |
-| `pojo/vo/seat/SeatQueryVO` | 查询条件 |
-| `service/ICallSeatService`、`impl/CallSeatServiceImpl` | 增删改查、状态切换、分机绑定 |
+| `dbs/entity/skill/CallSkillGroupDO`、`CallSeatSkillDO` | 技能组、坐席技能关系 |
+| `dbs/dao/seat/mapper/CallSeatMapper`、`dbs/dao/skill/mapper/*` | 继承 `JpowerBaseMapper` |
+| `dbs/dao/seat/CallSeatDao` | 坐席分页与工号查重 |
+| `dbs/dao/skill/CallSkillGroupDao`、`CallSeatSkillDao` | 技能组分页、名称查重、成员关系维护 |
+| `pojo/vo/seat/SeatQueryVO` | 坐席查询条件 |
+| `pojo/vo/skill/*` | 技能组查询、坐席分配入参、成员出参 |
+| `service/ICallSeatService`、`impl/CallSeatServiceImpl` | 坐席增删改查、状态切换、分机绑定 |
+| `service/ICallSkillGroupService`、`impl/CallSkillGroupServiceImpl` | 技能组增删改查、启停、成员覆盖式分配 |
 | `controller/SeatController` | `/seat` 下 7 个接口 |
+| `controller/SkillGroupController` | `/skill` 下 9 个接口 |
 
-接口：`GET /seat/page`、`GET /seat/{id}`、`POST /seat`、`PUT /seat`、`DELETE /seat/{id}`、`POST /seat/{id}/status`、`POST /seat/{id}/bind-extension`。
+接口：
+
+- 坐席：`GET /seat/page`、`GET /seat/{id}`、`POST /seat`、`PUT /seat`、`DELETE /seat/{id}`、`POST /seat/{id}/status`、`POST /seat/{id}/bind-extension`。
+- 技能组：`GET /skill/page`、`GET /skill/list`、`GET /skill/{id}`、`POST /skill`、`PUT /skill`、`DELETE /skill/{id}`、`POST /skill/{id}/enabled`、`GET /skill/{id}/seats`、`POST /skill/{id}/seats`、`DELETE /skill/{id}/seats/{seatId}`。
+
+## 编译验证
+
+已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -o -pl smart-aster -am -DskipTests compile`，`smart-aster` 333 个源文件编译通过（`BUILD SUCCESS`）。验证后已把拷贝出的文件删除，SmartCall 工作区保持干净。
+
+这只是编译级验证：没有连库跑接口，SQL 也没在真实 MySQL 上执行过。
 
 ## 未完成、需要下一步补
 
 - **分机开通**：`bindExtension` 目前只写业务表，还没同步 Asterisk 的 `ps_aors` / `ps_auths` / `ps_endpoints`。要接 `jpower-core-asterisk` 或用 AMI 下发。
+- **队列下发**：技能组只是字段上对应 `queues.name` / `strategy`，没有真正写 `queues.conf` 或经 AMI 建队列，也没同步 `queue_members`。
 - **实时状态**：坐席状态目前靠手动接口改，真实状态（签入/通话/小休）需要从 AMI 事件或队列事件回写，并推给前端（SSE/WebSocket）。
 - **权限码**：还没加 `@Function` / `@Menu` 注解，菜单与按钮权限待与 `tb_core_function` 对齐。
-- **技能组、号码池、语音文件**：本批只落了 DDL，Service 与 Controller 还没写。
+- **号码池、语音文件**：本批只落了 DDL，Service 与 Controller 还没写。
