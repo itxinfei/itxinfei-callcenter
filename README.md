@@ -156,7 +156,7 @@ cmd /c "mysql -uroot -p smartaster < D:\MyCode\SmartCall\sql\mysql_create_core.s
 cmd /c "mysql -uroot -p smartaster < D:\MyCode\SmartCall\sql\mysql_smartaster.sql"
 cmd /c "mysql -uroot -p smartaster_asterisk < D:\MyCode\SmartCall\sql\mysql_asterisk.sql"
 cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\sql\xfhj-db-call-center.sql"
-# 只需执行一次：给底座 ivr_out_task 增加 auto_started 列
+# 只需执行一次：增加 auto_started 列与调度查询索引
 cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\sql\xfhj-db-outbound-scheduler.sql"
 ```
 

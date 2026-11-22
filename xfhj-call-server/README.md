@@ -140,6 +140,6 @@
 - **智能体仅完成基础管理**：技能、知识库、模型、音色、用户画像与变量都还没有管理接口；详情抽屉只读展示技能与知识库，复杂 JSON 表单一律未做。智能体分页、增改与状态切换尚未起应用做过真实请求验证。
 - **占用回收已实现、未实测**：`status=2` 且 `call_time` 超过 `stale-minutes`（默认 60 分钟）的记录会置为已拨打、结果 9999 异常，释放并发位；阈值是否误伤长通话未验证。
 - **调度器未联调**：`start` 已能把任务置为进行中，调度器会按并发/间隔/时间窗取号并下发 Originate，AMI 事件负责回写；但没有起应用连 MySQL/Redis/AMI/Asterisk，真实拨号、回写与定时拉起均未验证。
-- **`auto_started` 需执行增量 SQL**：`sql/xfhj-db-outbound-scheduler.sql` 只执行一次；不执行会导致定时候选查询报列不存在。
+- **`auto_started` 需执行增量 SQL**：`sql/xfhj-db-outbound-scheduler.sql` 只执行一次，含 `auto_started` 列与调度查询索引；不执行会导致定时候选查询报列不存在，号码量大时查询也会退化成全表扫描。
 - **定时启动只拉一次**：暂停后 `auto_started` 仍为 1，下一个时间窗不会自动恢复；结束任务导入新号码也不会自动再启动。产品口径未确认。
 - **配置未写入 `application.yml`**：`xfhj.outbound.enabled/fixed-delay-ms/initial-delay-ms` 当前靠代码默认值，部署时可按需覆盖。
