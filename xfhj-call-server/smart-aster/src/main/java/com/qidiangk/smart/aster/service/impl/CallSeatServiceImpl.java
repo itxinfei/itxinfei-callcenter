@@ -4,14 +4,15 @@ import com.qidiangk.smart.aster.constants.SeatStatusEnum;
 import com.qidiangk.smart.aster.dbs.dao.seat.CallSeatDao;
 import com.qidiangk.smart.aster.dbs.dao.seat.mapper.CallSeatMapper;
 import com.qidiangk.smart.aster.dbs.entity.seat.CallSeatDO;
+import com.qidiangk.smart.aster.pojo.vo.seat.ExtensionCredentialVO;
 import com.qidiangk.smart.aster.pojo.vo.seat.SeatQueryVO;
 import com.qidiangk.smart.aster.service.ICallSeatService;
+import com.qidiangk.smart.aster.service.support.ExtensionProvisioner;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import top.jpower.core.dbs.service.impl.BaseServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
 import top.jpower.core.exception.enums.JpowerError;
 import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.rsp.Pg;
@@ -35,6 +36,7 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     private static final int MAX_MAX_CONCURRENT = 10;
 
     private final CallSeatDao callSeatDao;
+    private final ExtensionProvisioner extensionProvisioner;
 
     @Override
     public Pg<CallSeatDO> page(SeatQueryVO query) {
@@ -52,17 +54,57 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
         if (Fc.isNull(seat.getEnabled())) {
             seat.setEnabled(Boolean.TRUE);
         }
-        return save(seat);
+
+        ExtensionCredentialVO credential = null;
+        if (Fc.isNotBlank(seat.getExtension())) {
+            credential = extensionProvisioner.provision(seat.getExtension(), seat.getName(), seat.getTenantCode());
+        }
+        try {
+            return save(seat);
+        } catch (RuntimeException exception) {
+            // 业务表没写成功时把刚开通的分机收回，避免 PBX 上留下无主端点
+            if (credential != null && !Boolean.TRUE.equals(credential.getReused())) {
+                extensionProvisioner.deprovision(seat.getExtension());
+            }
+            throw exception;
+        }
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateSeat(CallSeatDO seat) {
         JpowerAssert.notNull(seat.getId(), JpowerError.Business, "坐席ID不能为空");
-        JpowerAssert.notNull(getById(seat.getId()), JpowerError.Business, "坐席不存在");
+        CallSeatDO existing = getById(seat.getId());
+        JpowerAssert.notNull(existing, JpowerError.Business, "坐席不存在");
         JpowerAssert.notTrue(callSeatDao.existsSeatNo(seat.getSeatNo(), seat.getId()), JpowerError.Business, "工号已存在");
         normalizeAndCheck(seat, seat.getId(), false);
-        return updateById(seat);
+
+        String newExtension = seat.getExtension();
+        String oldExtension = existing.getExtension();
+        boolean extensionChanged = Fc.isNotBlank(newExtension) && !newExtension.equals(oldExtension);
+
+        // 编辑时留空表示不修改分机，沿用原值，避免 updateById 忽略 null 后出现「界面空了但库里有」
+        if (Fc.isBlank(newExtension)) {
+            seat.setExtension(oldExtension);
+        }
+
+        ExtensionCredentialVO credential = null;
+        if (extensionChanged) {
+            credential = extensionProvisioner.provision(newExtension, seat.getName(), seat.getTenantCode());
+        }
+        boolean updated;
+        try {
+            updated = updateById(seat);
+        } catch (RuntimeException exception) {
+            if (credential != null && !Boolean.TRUE.equals(credential.getReused())) {
+                extensionProvisioner.deprovision(newExtension);
+            }
+            throw exception;
+        }
+        if (updated && extensionChanged && Fc.isNotBlank(oldExtension)) {
+            extensionProvisioner.deprovision(oldExtension);
+        }
+        return updated;
     }
 
     /**
@@ -88,6 +130,18 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public boolean delete(Long id) {
+        CallSeatDO seat = getById(id);
+        JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
+        boolean removed = removeById(id);
+        if (removed && Fc.isNotBlank(seat.getExtension())) {
+            extensionProvisioner.deprovision(seat.getExtension());
+        }
+        return removed;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean changeStatus(Long id, SeatStatusEnum status) {
         JpowerAssert.notNull(status, JpowerError.Business, "状态不能为空");
         CallSeatDO seat = getById(id);
@@ -98,15 +152,47 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean bindExtension(Long id, String extension) {
+    public ExtensionCredentialVO bindExtension(Long id, String extension) {
         JpowerAssert.notEmpty(extension, JpowerError.Business, "分机号不能为空");
         String normalized = extension.trim();
         CallSeatDO seat = getById(id);
         JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
         JpowerAssert.notTrue(callSeatDao.existsExtension(normalized, id), JpowerError.Business,
                 "分机号已被其他坐席占用：" + normalized);
-        // TODO 分机落库需同步 Asterisk ps_aors / ps_auths / ps_endpoints，待接入 jpower-core-asterisk 后补齐
+
+        String oldExtension = seat.getExtension();
+        ExtensionCredentialVO credential = extensionProvisioner.provision(normalized, seat.getName(), seat.getTenantCode());
         seat.setExtension(normalized);
-        return updateById(seat);
+        boolean updated;
+        try {
+            updated = updateById(seat);
+        } catch (RuntimeException exception) {
+            if (!Boolean.TRUE.equals(credential.getReused())) {
+                extensionProvisioner.deprovision(normalized);
+            }
+            throw exception;
+        }
+        JpowerAssert.isTrue(updated, JpowerError.Business, "分机绑定失败");
+        if (!normalized.equals(oldExtension) && Fc.isNotBlank(oldExtension)) {
+            extensionProvisioner.deprovision(oldExtension);
+        }
+        return credential;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ExtensionCredentialVO resetExtensionPassword(Long id) {
+        CallSeatDO seat = getById(id);
+        JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
+        JpowerAssert.notEmpty(seat.getExtension(), JpowerError.Business, "坐席还没有绑定分机");
+        return extensionProvisioner.resetPassword(seat.getExtension());
+    }
+
+    @Override
+    public ExtensionCredentialVO getExtensionCredential(Long id) {
+        CallSeatDO seat = getById(id);
+        JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
+        JpowerAssert.notEmpty(seat.getExtension(), JpowerError.Business, "坐席还没有绑定分机");
+        return extensionProvisioner.getCredential(seat.getExtension());
     }
 }

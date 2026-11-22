@@ -95,4 +95,10 @@ public class SkillGroupController extends BaseController {
                                  @Parameter(description = "坐席ID") @PathVariable("seatId") @NotNull Long seatId) {
         return R.status(callSkillGroupService.removeSeat(id, seatId));
     }
+
+    @Operation(summary = "重推到 Asterisk", description = "重建 queues / queue_members 并发 AMI queue reload，PBX 恢复后可用")
+    @PostMapping("/{id}/sync")
+    public R<Boolean> sync(@Parameter(description = "技能组ID") @PathVariable("id") @NotNull Long id) {
+        return R.status(callSkillGroupService.syncToAsterisk(id));
+    }
 }

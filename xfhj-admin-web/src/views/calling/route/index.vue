@@ -1,0 +1,546 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, ReloadOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
+import {
+  ROUTE_DIRECTION_OPTIONS,
+  ROUTE_TARGET_OPTIONS,
+  ROUTE_TARGET_SELECT_TYPES,
+  changeRouteEnabled,
+  createRoute,
+  matchRoute,
+  pageRoutes,
+  removeRoute,
+  updateRoute,
+  type CallRoute
+} from '@/apis/route'
+import { listSchedules, type CallSchedule } from '@/apis/schedule'
+import { pageSeats, type Seat } from '@/apis/seat'
+import { listSkillGroups, type SkillGroup } from '@/apis/skill'
+import { listVoiceFiles, type VoiceFile } from '@/apis/voice'
+import { getErrorMessage } from '@/utils/error'
+
+const loading = ref(false)
+const list = ref<CallRoute[]>([])
+const total = ref(0)
+const query = reactive({
+  name: '',
+  routeNum: '',
+  type: undefined as number | undefined,
+  routeType: undefined as number | undefined,
+  enabled: undefined as boolean | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const schedules = ref<CallSchedule[]>([])
+const seats = ref<Seat[]>([])
+const skills = ref<SkillGroup[]>([])
+const voices = ref<VoiceFile[]>([])
+
+const columns = [
+  { title: '路由名称', dataIndex: 'name', width: 180 },
+  { title: '路由号码', key: 'routeNum', width: 200 },
+  { title: '方向', key: 'type', width: 90 },
+  { title: '目标', key: 'target', width: 220 },
+  { title: '生效日程', key: 'schedule', width: 160 },
+  { title: '优先级', dataIndex: 'level', width: 90 },
+  { title: '启用', key: 'enabled', width: 90 },
+  { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
+]
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const res = await pageRoutes({ ...query })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+async function fetchOptions() {
+  try {
+    const [scheduleRes, skillRes, voiceRes, seatRes] = await Promise.all([
+      listSchedules(),
+      listSkillGroups(),
+      listVoiceFiles(),
+      pageSeats({ pageNum: 1, pageSize: 200 })
+    ])
+    schedules.value = scheduleRes.data ?? []
+    skills.value = skillRes.data ?? []
+    voices.value = voiceRes.data ?? []
+    seats.value = seatRes.data?.list ?? []
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchList()
+}
+
+function resetQuery() {
+  query.name = ''
+  query.routeNum = ''
+  query.type = undefined
+  query.routeType = undefined
+  query.enabled = undefined
+  query.pageNum = 1
+  fetchList()
+}
+
+function onTableChange(page: { current?: number; pageSize?: number }) {
+  query.pageNum = page.current ?? 1
+  query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+const formVisible = ref(false)
+const formLoading = ref(false)
+const editingId = ref<number | null>(null)
+const form = reactive<CallRoute>({
+  name: '',
+  routeNum: '',
+  type: 1,
+  level: 5,
+  scheduleId: undefined,
+  routeType: 4,
+  routeValue: '',
+  description: '',
+  enabled: true
+})
+
+const needSelectTarget = computed(() => ROUTE_TARGET_SELECT_TYPES.includes(form.routeType ?? 4))
+
+const targetValueOptions = computed(() => {
+  switch (form.routeType) {
+    case 1:
+      return seats.value.map((item) => ({
+        label: `${item.name}（${item.extension || '未绑定分机'}）`,
+        value: String(item.id)
+      }))
+    case 4:
+      return skills.value.map((item) => ({ label: item.name, value: String(item.id) }))
+    case 5:
+      return voices.value.map((item) => ({ label: item.name, value: String(item.id) }))
+    default:
+      return []
+  }
+})
+
+const targetPlaceholder = computed(() => {
+  switch (form.routeType) {
+    case 2:
+      return '中继名称，如 trunk-1'
+    case 3:
+      return 'SIP 地址，如 sip:1001@192.168.1.10'
+    case 6:
+      return 'IVR 流程编码'
+    default:
+      return '请选择'
+  }
+})
+
+function onRouteTypeChange() {
+  form.routeValue = ''
+}
+
+function openCreate() {
+  editingId.value = null
+  Object.assign(form, {
+    name: '',
+    routeNum: '',
+    type: 1,
+    level: 5,
+    scheduleId: undefined,
+    routeType: 4,
+    routeValue: '',
+    description: '',
+    enabled: true
+  })
+  formVisible.value = true
+}
+
+function openEdit(record: CallRoute) {
+  editingId.value = record.id ?? null
+  Object.assign(form, {
+    name: record.name,
+    routeNum: record.routeNum,
+    type: record.type ?? 1,
+    level: record.level ?? 0,
+    scheduleId: record.scheduleId,
+    routeType: record.routeType ?? 4,
+    routeValue: record.routeValue,
+    description: record.description ?? '',
+    enabled: record.enabled !== false
+  })
+  formVisible.value = true
+}
+
+async function submit() {
+  if (!form.name?.trim()) {
+    message.warning('路由名称不能为空')
+    return
+  }
+  if (!form.routeNum?.trim()) {
+    message.warning('路由号码不能为空')
+    return
+  }
+  if (!form.routeValue?.trim()) {
+    message.warning('路由目标值不能为空')
+    return
+  }
+
+  formLoading.value = true
+  try {
+    if (editingId.value) {
+      await updateRoute({ ...form, id: editingId.value })
+    } else {
+      await createRoute({ ...form })
+    }
+    message.success(editingId.value ? '已更新' : '已新增')
+    formVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+async function toggle(record: CallRoute, enabled: boolean) {
+  if (!record.id) return
+  try {
+    const res = await changeRouteEnabled(record.id, enabled)
+    if (res.data === false) {
+      message.warning('切换未生效，已刷新列表')
+      await fetchList()
+      return
+    }
+    record.enabled = enabled
+    message.success(enabled ? '已启用' : '已停用')
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function confirmRemove(record: CallRoute) {
+  Modal.confirm({
+    title: '删除路由',
+    content: `确认删除「${record.name}」？该号码后续将走兜底路由。`,
+    okType: 'danger',
+    onOk: async () => {
+      try {
+        await removeRoute(record.id as number)
+        message.success('已删除')
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+/* 匹配试算 */
+const matchVisible = ref(false)
+const matchLoading = ref(false)
+const matchForm = reactive({ number: '', type: 1 })
+const matchResult = ref<CallRoute | null>(null)
+const matchDone = ref(false)
+
+function openMatch() {
+  matchForm.number = ''
+  matchForm.type = 1
+  matchResult.value = null
+  matchDone.value = false
+  matchVisible.value = true
+}
+
+async function runMatch() {
+  if (!matchForm.number.trim()) {
+    message.warning('请输入号码')
+    return
+  }
+  matchLoading.value = true
+  try {
+    const res = await matchRoute(matchForm.number.trim(), matchForm.type)
+    matchResult.value = res.data ?? null
+    matchDone.value = true
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    matchLoading.value = false
+  }
+}
+
+function directionLabel(value?: number) {
+  return ROUTE_DIRECTION_OPTIONS.find((item) => item.value === value)?.label ?? '呼入'
+}
+
+function targetTypeLabel(value?: number) {
+  return ROUTE_TARGET_OPTIONS.find((item) => item.value === value)?.label ?? '技能组'
+}
+
+function targetValueLabel(record: CallRoute) {
+  const value = record.routeValue
+  if (record.routeType === 1) {
+    const seat = seats.value.find((item) => String(item.id) === value)
+    return seat ? `${seat.name}（${value}）` : value
+  }
+  if (record.routeType === 4) {
+    const skill = skills.value.find((item) => String(item.id) === value)
+    return skill ? skill.name : value
+  }
+  if (record.routeType === 5) {
+    const voice = voices.value.find((item) => String(item.id) === value)
+    return voice ? voice.name : value
+  }
+  return value
+}
+
+function scheduleLabel(id?: number) {
+  if (!id) return '不限'
+  return schedules.value.find((item) => item.id === id)?.name ?? `#${id}`
+}
+
+onMounted(() => {
+  fetchList()
+  fetchOptions()
+})
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-input v-model:value="query.name" allow-clear placeholder="路由名称" style="width: 170px" />
+        <a-input v-model:value="query.routeNum" allow-clear placeholder="路由号码" style="width: 170px" />
+        <a-select
+          v-model:value="query.type"
+          allow-clear
+          placeholder="方向"
+          style="width: 120px"
+          :options="ROUTE_DIRECTION_OPTIONS"
+        />
+        <a-select
+          v-model:value="query.routeType"
+          allow-clear
+          placeholder="目标类型"
+          style="width: 140px"
+          :options="ROUTE_TARGET_OPTIONS"
+        />
+        <a-select
+          v-model:value="query.enabled"
+          allow-clear
+          placeholder="是否启用"
+          style="width: 120px"
+          :options="[
+            { label: '启用', value: true },
+            { label: '停用', value: false }
+          ]"
+        />
+        <a-button type="primary" @click="search">查询</a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <div class="toolbar__right">
+          <a-button @click="openMatch">
+            <ThunderboltOutlined />
+            匹配试算
+          </a-button>
+          <a-button type="primary" @click="openCreate">
+            <PlusOutlined />
+            新建路由
+          </a-button>
+        </div>
+      </div>
+
+      <a-alert
+        type="info"
+        show-icon
+        closable
+        message="路由号码支持正则（如 010.*、138[0-9]{8}），号码命中即视为匹配；同一方向下按优先级从高到低取第一条，日程不在生效时段会跳过。坐席、技能组、放音的目标值填对应对象ID，保存时会校验是否存在。"
+        style="margin-bottom: 16px"
+      />
+
+      <a-table
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        :pagination="pagination"
+        row-key="id"
+        size="middle"
+        :scroll="{ x: 1080 }"
+        @change="onTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'routeNum'">
+            <a-typography-text code>{{ record.routeNum }}</a-typography-text>
+          </template>
+          <template v-else-if="column.key === 'type'">
+            <a-tag :color="record.type === 2 ? 'orange' : 'blue'">{{ directionLabel(record.type) }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'target'">
+            <a-tag>{{ targetTypeLabel(record.routeType) }}</a-tag>
+            {{ targetValueLabel(record) }}
+          </template>
+          <template v-else-if="column.key === 'schedule'">
+            {{ scheduleLabel(record.scheduleId) }}
+          </template>
+          <template v-else-if="column.key === 'enabled'">
+            <a-switch
+              :checked="record.enabled !== false"
+              checked-children="启用"
+              un-checked-children="停用"
+              size="small"
+              @change="(checked: boolean) => toggle(record, checked)"
+            />
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a @click="openEdit(record)">编辑</a>
+              <a class="danger" @click="confirmRemove(record)">删除</a>
+            </a-space>
+          </template>
+        </template>
+        <template #emptyText>暂无路由</template>
+      </a-table>
+    </div>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId ? '编辑路由' : '新建路由'"
+      :confirm-loading="formLoading"
+      width="640px"
+      ok-text="保存"
+      @ok="submit"
+    >
+      <a-form layout="vertical">
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="路由名称" required>
+              <a-input v-model:value="form.name" placeholder="如 客服总机" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="路由号码（支持正则）" required>
+              <a-input v-model:value="form.routeNum" placeholder="如 400.* 或 138[0-9]{8}" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="方向">
+              <a-select v-model:value="form.type" :options="ROUTE_DIRECTION_OPTIONS" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="优先级" extra="0-10，越大越先匹配">
+              <a-input-number v-model:value="form.level" :min="0" :max="10" :precision="0" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="生效日程" extra="为空表示不限时间">
+              <a-select
+                v-model:value="form.scheduleId"
+                allow-clear
+                placeholder="不限"
+                :options="schedules.map((item) => ({ label: item.name, value: item.id }))"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="目标类型">
+              <a-select v-model:value="form.routeType" :options="ROUTE_TARGET_OPTIONS" @change="onRouteTypeChange" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="目标值" required>
+              <a-select
+                v-if="needSelectTarget"
+                v-model:value="form.routeValue"
+                show-search
+                option-filter-prop="label"
+                :placeholder="targetPlaceholder"
+                :options="targetValueOptions"
+              />
+              <a-input v-else v-model:value="form.routeValue" :placeholder="targetPlaceholder" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="描述">
+              <a-textarea v-model:value="form.description" :rows="2" placeholder="用途说明，便于交接" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="启用">
+              <a-switch v-model:checked="form.enabled" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+      </a-form>
+    </a-modal>
+
+    <a-modal v-model:open="matchVisible" title="匹配试算" :footer="null" width="520px">
+      <a-form layout="vertical">
+        <a-row :gutter="12">
+          <a-col :span="14">
+            <a-form-item label="号码">
+              <a-input v-model:value="matchForm.number" placeholder="输入主叫或被叫号码" @press-enter="runMatch" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="10">
+            <a-form-item label="方向">
+              <a-select v-model:value="matchForm.type" :options="ROUTE_DIRECTION_OPTIONS" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <a-button type="primary" block :loading="matchLoading" @click="runMatch">开始匹配</a-button>
+
+        <a-descriptions v-if="matchDone && matchResult" bordered size="small" :column="1" style="margin-top: 16px">
+          <a-descriptions-item label="命中路由">{{ matchResult.name }}</a-descriptions-item>
+          <a-descriptions-item label="路由号码">{{ matchResult.routeNum }}</a-descriptions-item>
+          <a-descriptions-item label="目标">
+            {{ targetTypeLabel(matchResult.routeType) }} / {{ targetValueLabel(matchResult) }}
+          </a-descriptions-item>
+          <a-descriptions-item label="日程">{{ scheduleLabel(matchResult.scheduleId) }}</a-descriptions-item>
+        </a-descriptions>
+        <a-empty v-else-if="matchDone" description="没有命中任何生效中的路由" style="margin-top: 16px" />
+      </a-form>
+    </a-modal>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--xf-gap);
+  margin-bottom: 16px;
+
+  &__right {
+    margin-left: auto;
+    display: flex;
+    gap: var(--xf-gap);
+  }
+}
+
+.danger {
+  color: #d4380d;
+}
+</style>

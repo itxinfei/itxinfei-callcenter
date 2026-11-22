@@ -42,4 +42,9 @@ public interface ICallSkillGroupService extends BaseService<CallSkillGroupDO> {
     boolean assignSeats(Long groupId, List<SeatSkillAssignVO> seats);
 
     boolean removeSeat(Long groupId, Long seatId);
+
+    /**
+     * 手动把技能组与成员重推到 Asterisk（queues / queue_members + AMI reload）
+     */
+    boolean syncToAsterisk(Long id);
 }

@@ -6,11 +6,14 @@ import {
   bindSeatExtension,
   changeSeatStatus,
   createSeat,
+  getSeatExtension,
   pageSeats,
   removeSeat,
+  resetSeatExtensionPassword,
   SEAT_STATUS_OPTIONS,
   SEAT_TYPE_OPTIONS,
   updateSeat,
+  type ExtensionCredential,
   type Seat
 } from '@/apis/seat'
 import { getErrorMessage } from '@/utils/error'
@@ -44,7 +47,7 @@ const columns = [
   { title: '状态', key: 'status', width: 110 },
   { title: '最大并发', dataIndex: 'maxConcurrent', width: 100 },
   { title: '启用', key: 'enabled', width: 90 },
-  { title: '操作', key: 'action', width: 250, fixed: 'right' as const }
+  { title: '操作', key: 'action', width: 330, fixed: 'right' as const }
 ]
 
 const pagination = computed(() => ({
@@ -179,6 +182,12 @@ const extLoading = ref(false)
 const extValue = ref('')
 const extSeat = ref<Seat | null>(null)
 
+/** 分机凭据：绑定成功或点「凭据」时展示 */
+const credentialVisible = ref(false)
+const credentialLoading = ref(false)
+const credential = ref<ExtensionCredential | null>(null)
+const credentialSeat = ref<Seat | null>(null)
+
 function openBindExtension(record: Seat) {
   extSeat.value = record
   extValue.value = record.extension ?? ''
@@ -186,25 +195,71 @@ function openBindExtension(record: Seat) {
 }
 
 async function submitExtension() {
-  if (!extValue.value?.trim()) {
+  const extension = extValue.value?.trim()
+  if (!extension) {
     message.warning('分机号不能为空')
     return
   }
   if (!extSeat.value?.id) return
   extLoading.value = true
   try {
-    const res = await bindSeatExtension(extSeat.value.id, extValue.value.trim())
-    if (res.data === false) {
-      message.warning('绑定未生效，请确认分机号是否被占用')
-      return
-    }
-    message.success('已绑定分机')
+    const res = await bindSeatExtension(extSeat.value.id, extension)
+    credential.value = res.data ?? null
+    credentialSeat.value = extSeat.value
+    message.success('已绑定分机并下发到 Asterisk')
     extVisible.value = false
+    credentialVisible.value = true
     fetchList()
   } catch (e) {
     message.error(getErrorMessage(e))
   } finally {
     extLoading.value = false
+  }
+}
+
+async function openCredential(record: Seat) {
+  if (!record.id) return
+  if (!record.extension) {
+    message.warning('该坐席还没有绑定分机')
+    return
+  }
+  credentialSeat.value = record
+  credentialLoading.value = true
+  credentialVisible.value = true
+  try {
+    const res = await getSeatExtension(record.id)
+    credential.value = res.data ?? null
+  } catch (e) {
+    credential.value = null
+    message.error(getErrorMessage(e))
+  } finally {
+    credentialLoading.value = false
+  }
+}
+
+async function resetPassword() {
+  const id = credentialSeat.value?.id
+  if (!id) return
+  credentialLoading.value = true
+  try {
+    const res = await resetSeatExtensionPassword(id)
+    credential.value = res.data ?? null
+    message.success('密码已重置，旧密码立即失效')
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    credentialLoading.value = false
+  }
+}
+
+async function copyCredential() {
+  if (!credential.value) return
+  const text = `分机：${credential.value.extension}\n用户名：${credential.value.username}\n密码：${credential.value.password}\n传输：${credential.value.transport ?? ''}\n上下文：${credential.value.context ?? ''}`
+  try {
+    await navigator.clipboard.writeText(text)
+    message.success('已复制注册信息')
+  } catch {
+    message.warning('浏览器未授权剪贴板，请手动选中复制')
   }
 }
 
@@ -304,6 +359,7 @@ onMounted(fetchList)
             <a-space>
               <a @click="openEdit(record)">编辑</a>
               <a @click="openBindExtension(record)">绑定分机</a>
+              <a v-if="record.extension" @click="openCredential(record)">凭据</a>
               <a @click="openChangeStatus(record)">状态</a>
               <a class="danger" @click="confirmRemove(record)">删除</a>
             </a-space>
@@ -360,7 +416,7 @@ onMounted(fetchList)
             </a-form-item>
           </a-col>
         </a-row>
-        <p class="tip">分机号只写业务表，尚未同步 Asterisk 的 ps_endpoints / ps_aors。</p>
+        <p class="tip">保存后会同步写入 Asterisk 的 ps_aors / ps_auths / ps_endpoints，分机号只能是 2-16 位数字。</p>
       </a-form>
     </a-modal>
 
@@ -372,7 +428,34 @@ onMounted(fetchList)
       @ok="submitExtension"
     >
       <p class="tip">坐席：{{ extSeat?.seatNo }} {{ extSeat?.name }}</p>
-      <a-input v-model:value="extValue" placeholder="分机号，如 1001" />
+      <p class="tip">保存后会写入 Asterisk 三张 realtime 表，并把注册密码返回给你。</p>
+      <a-input v-model:value="extValue" placeholder="分机号，如 1001（2-16 位数字）" />
+    </a-modal>
+
+    <a-modal
+      v-model:open="credentialVisible"
+      title="分机注册信息"
+      width="480px"
+      :footer="null"
+    >
+      <a-spin :spinning="credentialLoading">
+        <p class="tip">坐席：{{ credentialSeat?.seatNo }} {{ credentialSeat?.name }}</p>
+        <a-descriptions v-if="credential" bordered :column="1" size="small">
+          <a-descriptions-item label="分机号">{{ credential.extension }}</a-descriptions-item>
+          <a-descriptions-item label="用户名">{{ credential.username }}</a-descriptions-item>
+          <a-descriptions-item label="密码">
+            <span class="credential">{{ credential.password }}</span>
+          </a-descriptions-item>
+          <a-descriptions-item label="传输">{{ credential.transport || '—' }}</a-descriptions-item>
+          <a-descriptions-item label="上下文">{{ credential.context || '—' }}</a-descriptions-item>
+        </a-descriptions>
+        <p class="tip">密码只在绑定和重置时返回，请让坐席写入话机或软电话后妥善保存。</p>
+        <div class="credential__actions">
+          <a-button type="primary" @click="copyCredential">复制注册信息</a-button>
+          <a-button danger :loading="credentialLoading" @click="resetPassword">重置密码</a-button>
+          <a-button @click="credentialVisible = false">关闭</a-button>
+        </div>
+      </a-spin>
     </a-modal>
 
     <a-modal
@@ -414,8 +497,22 @@ onMounted(fetchList)
 }
 
 .tip {
+  margin-top: 8px;
   font-size: 12px;
   line-height: 1.8;
   color: var(--xf-text-3);
+}
+
+.credential {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.credential__actions {
+  display: flex;
+  gap: var(--xf-gap);
+  margin-top: 16px;
 }
 </style>

@@ -10,6 +10,7 @@ import {
   pageSkillGroups,
   removeSkillGroup,
   removeSkillSeat,
+  syncSkillGroupToAsterisk,
   updateSkillGroup,
   type SeatSkill,
   type SkillGroup
@@ -196,6 +197,20 @@ async function toggleEnabled(record: SkillGroup, enabled: boolean) {
   }
 }
 
+async function syncToAsterisk(record: SkillGroup) {
+  if (!record.id) return
+  try {
+    const res = await syncSkillGroupToAsterisk(record.id)
+    if (res.data === false) {
+      message.warning('重推未生效')
+      return
+    }
+    message.success('已重推到 Asterisk：queues / queue_members 已刷新')
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
 function confirmRemove(record: SkillGroup) {
   Modal.confirm({
     title: '删除技能组',
@@ -374,6 +389,7 @@ onMounted(fetchList)
                 <TeamOutlined />
                 坐席
               </a>
+              <a @click="syncToAsterisk(record)">重推队列</a>
               <a class="danger" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>

@@ -1,0 +1,55 @@
+package com.qidiangk.smart.aster.dbs.dao.route;
+
+import com.qidiangk.smart.aster.constants.CallRouteDirectionEnum;
+import com.qidiangk.smart.aster.constants.CallRouteTargetEnum;
+import com.qidiangk.smart.aster.dbs.dao.route.mapper.CallRouteMapper;
+import com.qidiangk.smart.aster.dbs.entity.route.CallRouteDO;
+import com.qidiangk.smart.aster.pojo.vo.route.RouteQueryVO;
+import org.springframework.stereotype.Repository;
+import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
+import top.jpower.core.dbs.page.PaginationContext;
+import top.jpower.core.dbs.support.Wrappers;
+import top.jpower.core.util.rsp.Pg;
+import top.jpower.core.util.utils.Fc;
+
+import java.util.List;
+
+/**
+ * 路由 DAO
+ *
+ * @author 心飞
+ */
+@Repository
+public class CallRouteDao extends JpowerServiceImpl<CallRouteMapper, CallRouteDO> {
+
+    public Pg<CallRouteDO> page(RouteQueryVO query) {
+        return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()
+                .like(CallRouteDO::getName, query.getName(), Fc.isNotBlank(query.getName()))
+                .like(CallRouteDO::getRouteNum, query.getRouteNum(), Fc.isNotBlank(query.getRouteNum()))
+                .eq(CallRouteDO::getType, CallRouteDirectionEnum.of(query.getType()), !Fc.isNull(query.getType()))
+                .eq(CallRouteDO::getRouteType, CallRouteTargetEnum.of(query.getRouteType()), !Fc.isNull(query.getRouteType()))
+                .eq(CallRouteDO::getEnabled, query.getEnabled(), !Fc.isNull(query.getEnabled()))
+                .orderBy(CallRouteDO::getLevel, false)
+                .orderBy(CallRouteDO::getCreateTime, false),
+                CallRouteDO.class);
+    }
+
+    public boolean existsName(String name, Long excludeId) {
+        var wrapper = Wrappers.getQueryWrapper().eq(CallRouteDO::getName, name);
+        if (!Fc.isNull(excludeId)) {
+            wrapper.ne(CallRouteDO::getId, excludeId);
+        }
+        return super.getOne(wrapper) != null;
+    }
+
+    /**
+     * 取某方向下启用的路由，按优先级从高到低；匹配与日程判断在 Service 层完成
+     */
+    public List<CallRouteDO> listActive(CallRouteDirectionEnum direction) {
+        return super.list(Wrappers.getQueryWrapper()
+                .eq(CallRouteDO::getType, direction)
+                .eq(CallRouteDO::getEnabled, Boolean.TRUE)
+                .orderBy(CallRouteDO::getLevel, false)
+                .orderBy(CallRouteDO::getId, true));
+    }
+}

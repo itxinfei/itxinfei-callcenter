@@ -38,6 +38,16 @@ export interface SeatQuery {
   pageSize?: number
 }
 
+/** 分机注册凭据：绑定或重置密码时返回，密码只在这两处出现 */
+export interface ExtensionCredential {
+  extension: string
+  username: string
+  password: string
+  transport?: string
+  context?: string
+  reused?: boolean
+}
+
 /** 坐席分页：GET /seat/page */
 export function pageSeats(params: SeatQuery) {
   return request.get<Pg<Seat>>('/seat/page', params as Record<string, unknown>)
@@ -68,8 +78,18 @@ export function changeSeatStatus(id: number, status: number) {
   return request.post<boolean>(`/seat/${id}/status`, undefined, { params: { status } })
 }
 
-/** 绑定分机：POST /seat/{id}/bind-extension?extension= */
+/** 绑定分机：POST /seat/{id}/bind-extension?extension= ，同时下发 Asterisk 端点 */
 export function bindSeatExtension(id: number, extension: string) {
   // 分机号走 params 编码，避免 +、& 之类的字符破坏查询串
-  return request.post<boolean>(`/seat/${id}/bind-extension`, undefined, { params: { extension } })
+  return request.post<ExtensionCredential>(`/seat/${id}/bind-extension`, undefined, { params: { extension } })
+}
+
+/** 查询分机凭据：GET /seat/{id}/extension */
+export function getSeatExtension(id: number) {
+  return request.get<ExtensionCredential>(`/seat/${id}/extension`)
+}
+
+/** 重置分机密码：POST /seat/{id}/reset-password */
+export function resetSeatExtensionPassword(id: number) {
+  return request.post<ExtensionCredential>(`/seat/${id}/reset-password`)
 }

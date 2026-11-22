@@ -2,6 +2,7 @@ package com.qidiangk.smart.aster.controller;
 
 import com.qidiangk.smart.aster.constants.SeatStatusEnum;
 import com.qidiangk.smart.aster.dbs.entity.seat.CallSeatDO;
+import com.qidiangk.smart.aster.pojo.vo.seat.ExtensionCredentialVO;
 import com.qidiangk.smart.aster.pojo.vo.seat.SeatQueryVO;
 import com.qidiangk.smart.aster.service.ICallSeatService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -55,10 +56,10 @@ public class SeatController extends BaseController {
         return R.status(callSeatService.updateSeat(seat));
     }
 
-    @Operation(summary = "删除坐席")
+    @Operation(summary = "删除坐席", description = "同时回收该坐席分机在 Asterisk 的端点与认证")
     @DeleteMapping("/{id}")
     public R<Boolean> remove(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
-        return R.status(callSeatService.removeById(id));
+        return R.status(callSeatService.delete(id));
     }
 
     @Operation(summary = "切换坐席状态")
@@ -69,10 +70,24 @@ public class SeatController extends BaseController {
         return R.status(callSeatService.changeStatus(id, SeatStatusEnum.valueOf(status)));
     }
 
-    @Operation(summary = "绑定分机")
+    @Operation(summary = "绑定分机", description = "写入 ps_aors / ps_auths / ps_endpoints 后返回注册凭据")
     @PostMapping("/{id}/bind-extension")
-    public R<Boolean> bindExtension(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id,
-                                    @Parameter(description = "分机号") @RequestParam("extension") @NotBlank String extension) {
-        return R.status(callSeatService.bindExtension(id, extension));
+    public R<ExtensionCredentialVO> bindExtension(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id,
+                                                  @Parameter(description = "分机号，2-16 位数字")
+                                                  @RequestParam("extension") @NotBlank String extension) {
+        return R.data(callSeatService.bindExtension(id, extension));
+    }
+
+    @Operation(summary = "查询分机注册凭据")
+    @GetMapping("/{id}/extension")
+    public R<ExtensionCredentialVO> extensionCredential(
+            @Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callSeatService.getExtensionCredential(id));
+    }
+
+    @Operation(summary = "重置分机密码", description = "重建 ps_auths 记录并返回新密码，旧密码立即失效")
+    @PostMapping("/{id}/reset-password")
+    public R<ExtensionCredentialVO> resetPassword(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callSeatService.resetExtensionPassword(id));
     }
 }

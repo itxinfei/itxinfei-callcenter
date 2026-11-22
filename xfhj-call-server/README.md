@@ -22,47 +22,56 @@
 | --- | --- |
 | `constants/SeatStatusEnum`、`SeatTypeEnum` | 坐席状态、坐席类型 |
 | `constants/SkillStrategyEnum`、`FullBusyTypeEnum`、`OverflowTypeEnum` | 技能组策略与全忙/溢出处理 |
-| `constants/NumberTypeEnum`、`NumberPoolTypeEnum`、`VoicePurposeEnum`、`ScheduleTypeEnum` | 号码类型、号码池取号策略、语音用途、日程类型 |
+| `constants/NumberTypeEnum`、`NumberPoolTypeEnum`、`VoicePurposeEnum`、`ScheduleTypeEnum`、`CallRouteDirectionEnum`、`CallRouteTargetEnum` | 号码类型、号码池取号策略、语音用途、日程类型、路由方向与目标类型 |
 | `dbs/entity/seat/CallSeatDO` | 坐席实体，继承 `TenantEntity`，自带租户与审计字段 |
 | `dbs/entity/skill/CallSkillGroupDO`、`CallSeatSkillDO` | 技能组、坐席技能关系 |
 | `dbs/entity/number/CallNumberDO`、`CallNumberPoolDO`、`CallNumberPoolRelDO`、`CallNumberPoolCursorDO` | 号码、号码池、池-号码关系、取号游标 |
 | `dbs/entity/media/CallVoiceFileDO` | 语音文件元数据（名称、fileId、时长、格式、用途） |
 | `dbs/entity/schedule/CallScheduleDO` | 日程（日期区间、每日时段、周几、优先级） |
+| `dbs/entity/route/CallRouteDO` | 号码路由（正则号码、方向、优先级、日程、目标类型与目标值） |
 | `dbs/dao/seat/mapper/CallSeatMapper`、`dbs/dao/skill/mapper/*`、`dbs/dao/number/mapper/*` | 继承 `JpowerBaseMapper` |
 | `dbs/dao/seat/CallSeatDao` | 坐席分页与工号查重 |
 | `dbs/dao/skill/CallSkillGroupDao`、`CallSeatSkillDao` | 技能组分页、名称查重、成员关系维护 |
 | `dbs/dao/number/CallNumberDao`、`CallNumberPoolDao`、`CallNumberPoolRelDao`、`CallNumberPoolCursorDao` | 号码/池分页、唯一性校验、池成员与游标维护 |
 | `dbs/dao/media/CallVoiceFileDao` | 语音文件分页、名称查重、按用途取启用列表 |
 | `dbs/dao/schedule/CallScheduleDao` | 日程分页、名称查重、启用列表（按优先级倒序） |
+| `dbs/dao/route/CallRouteDao` | 路由分页、名称查重、按方向取启用路由（优先级倒序） |
 | `pojo/vo/seat/SeatQueryVO` | 坐席查询条件 |
 | `pojo/vo/skill/*` | 技能组查询、坐席分配入参、成员出参 |
 | `pojo/vo/number/*` | 号码/池查询、号码分配入参、池成员出参 |
 | `pojo/vo/media/VoiceFileQueryVO` | 语音文件查询条件 |
 | `pojo/vo/schedule/ScheduleQueryVO` | 日程查询条件 |
-| `service/ICallSeatService`、`impl/CallSeatServiceImpl` | 坐席增删改查、状态切换、分机绑定 |
-| `service/ICallSkillGroupService`、`impl/CallSkillGroupServiceImpl` | 技能组增删改查、启停、成员覆盖式分配 |
+| `pojo/vo/route/RouteQueryVO` | 路由查询条件 |
+| `service/ICallSeatService`、`impl/CallSeatServiceImpl` | 坐席增删改查、状态切换、分机绑定与下发、密码重置 |
+| `service/ICallSkillGroupService`、`impl/CallSkillGroupServiceImpl` | 技能组增删改查、启停、成员分配、队列与成员同步 |
+| `service/ICallRouteService`、`impl/CallRouteServiceImpl` | 路由增删改查、启停、正则与引用校验、按号码匹配 |
+| `service/support/ExtensionProvisioner` | 分机开通/回收：写 `ps_aors`、`ps_auths`、`ps_endpoints` |
+| `service/support/QueueProvisioner` | 队列与成员同步：写 `queues`、`queue_members`，可选 AMI reload |
+| `service/support/ScheduleMatcher` | 日程命中判断：日期区间、ISO 周几、每日时段 |
 | `service/ICallNumberService`、`impl/CallNumberServiceImpl` | 号码增删改查、启停，删除时清理池内关系 |
 | `service/ICallNumberPoolService`、`impl/CallNumberPoolServiceImpl` | 号码池增删改查、启停、号码覆盖式分配 |
 | `service/ICallVoiceFileService`、`impl/CallVoiceFileServiceImpl` | 语音文件增删改查、启停、格式与时长校验 |
 | `service/ICallScheduleService`、`impl/CallScheduleServiceImpl` | 日程增删改查、启停、日期/时段/周期校验 |
-| `controller/SeatController` | `/seat` 下 7 个接口 |
-| `controller/SkillGroupController` | `/skill` 下 10 个接口 |
+| `controller/SeatController` | `/seat` 下 9 个接口 |
+| `controller/SkillGroupController` | `/skill` 下 11 个接口（含重推队列） |
 | `controller/NumberController`、`NumberPoolController` | `/number` 6 个、`/number-pool` 10 个接口 |
 | `controller/VoiceFileController` | `/voice` 下 7 个接口 |
 | `controller/ScheduleController` | `/schedule` 下 7 个接口 |
+| `controller/RouteController` | `/route` 下 7 个接口（含匹配试算） |
 
 接口：
 
-- 坐席：`GET /seat/page`、`GET /seat/{id}`、`POST /seat`、`PUT /seat`、`DELETE /seat/{id}`、`POST /seat/{id}/status`、`POST /seat/{id}/bind-extension`。
-- 技能组：`GET /skill/page`、`GET /skill/list`、`GET /skill/{id}`、`POST /skill`、`PUT /skill`、`DELETE /skill/{id}`、`POST /skill/{id}/enabled`、`GET /skill/{id}/seats`、`POST /skill/{id}/seats`、`DELETE /skill/{id}/seats/{seatId}`。
+- 坐席：`GET /seat/page`、`GET /seat/{id}`、`POST /seat`、`PUT /seat`、`DELETE /seat/{id}`、`POST /seat/{id}/status`、`POST /seat/{id}/bind-extension`、`GET /seat/{id}/extension`、`POST /seat/{id}/reset-password`。
+- 技能组：`GET /skill/page`、`GET /skill/list`、`GET /skill/{id}`、`POST /skill`、`PUT /skill`、`DELETE /skill/{id}`、`POST /skill/{id}/enabled`、`GET /skill/{id}/seats`、`POST /skill/{id}/seats`、`DELETE /skill/{id}/seats/{seatId}`、`POST /skill/{id}/sync`。
 - 号码：`GET /number/page`、`GET /number/{id}`、`POST /number`、`PUT /number`、`DELETE /number/{id}`、`POST /number/{id}/enabled`。
 - 号码池：`GET /number-pool/page`、`GET /number-pool/list`、`GET /number-pool/{id}`、`POST /number-pool`、`PUT /number-pool`、`DELETE /number-pool/{id}`、`POST /number-pool/{id}/enabled`、`GET /number-pool/{id}/numbers`、`POST /number-pool/{id}/numbers`、`DELETE /number-pool/{id}/numbers/{numberId}`、`GET /number-pool/{id}/next`。
 - 语音文件：`GET /voice/page`、`GET /voice/list`（可按 `purpose` 过滤）、`GET /voice/{id}`、`POST /voice`、`PUT /voice`、`DELETE /voice/{id}`、`POST /voice/{id}/enabled`。
 - 日程：`GET /schedule/page`、`GET /schedule/list`、`GET /schedule/{id}`、`POST /schedule`、`PUT /schedule`、`DELETE /schedule/{id}`、`POST /schedule/{id}/enabled`。
+- 路由：`GET /route/page`、`GET /route/{id}`、`POST /route`、`PUT /route`、`DELETE /route/{id}`、`POST /route/{id}/enabled`、`GET /route/match`。
 
 ## 编译验证
 
-已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（65 个源文件，`javac [release 25]`）。最后一次验证在补齐日程模块之后，拷贝件当前留在 `D:\MyCode\SmartCall` 中（均为未跟踪文件），底座自身源码未改动。
+已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（含分机下发、队列下发与路由，最近一次 2026-11-22 19:49，`javac [release 25]`）。拷贝件当前留在 `D:\MyCode\SmartCall` 中（均为未跟踪文件），底座自身源码未改动。
 
 取号游标的 CAS 语句在真实 MySQL 8.0 上做过并发压测：8 线程 × 25 次，200 次取号无重复，5 个号码各 40 次，详见 `docs/03-技术栈基线.md`。但整条接口链路没有起应用跑过，租户列填充、MyBatis-Flex 更新拦截器在真实请求下的行为仍未验证。
 
@@ -79,9 +88,10 @@
 
 ## 未完成、需要下一步补
 
-- **分机开通**：`bindExtension` 目前只写业务表，还没同步 Asterisk 的 `ps_aors` / `ps_auths` / `ps_endpoints`。要接 `jpower-core-asterisk` 或用 AMI 下发。
-- **队列下发**：技能组只是字段上对应 `queues.name` / `strategy`，没有真正写 `queues.conf` 或经 AMI 建队列，也没同步 `queue_members`。
 - **中继校验**：取号只挑池内启用的主叫显号，不校验该号码在对应中继上是否可用。
+- **路由目标**：坐席/技能组/放音已校验对象存在，外呼中继、SIP 地址、IVR 编码仍是自由文本，等中继与 IVR 模块落地后补强。
+- **路由执行**：`GET /route/match` 只回答「命中哪条」，真正把通话送去坐席/队列/放音需要在 AGI 侧接上路由解析，尚未接。
+- **跨库一致性**：分机与队列写的是 Asterisk realtime 库，业务库写失败时靠补偿删除收敛，没有 XA；失败路径未实测。
 - **取号接口联调**：CAS 只在 SQL 层压测过，起应用后还要确认租户列自动填充、唯一键冲突重试在真实请求里按预期工作。
 - **实时状态**：坐席状态目前靠手动接口改，真实状态（签入/通话/小休）需要从 AMI 事件或队列事件回写，并推给前端（SSE/WebSocket）。
 - **权限码**：还没加 `@Function` / `@Menu` 注解，菜单与按钮权限待与 `tb_core_function` 对齐。

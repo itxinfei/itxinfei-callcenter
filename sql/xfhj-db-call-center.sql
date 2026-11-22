@@ -197,3 +197,29 @@ CREATE TABLE IF NOT EXISTS `call_voice_file` (
   PRIMARY KEY (`id`),
   KEY `idx_voice_purpose` (`purpose`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='语音文件';
+
+-- ---------------------------------------------------------------
+-- 号码路由
+-- ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `call_route` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `name` varchar(128) NOT NULL COMMENT '路由名称',
+  `route_num` varchar(128) NOT NULL COMMENT '路由号码，支持正则，如 010.* / 138[0-9]{8}',
+  `type` tinyint NOT NULL DEFAULT 1 COMMENT '路由方向 1:呼入 2:呼出',
+  `level` int NOT NULL DEFAULT 0 COMMENT '优先级 0-10，越大越先匹配',
+  `schedule_id` bigint DEFAULT NULL COMMENT '生效日程，为空表示不限时间',
+  `route_type` tinyint NOT NULL DEFAULT 4 COMMENT '目标类型 1:坐席 2:外呼 3:SIP 4:技能组 5:放音 6:IVR',
+  `route_value` varchar(128) NOT NULL COMMENT '目标值：坐席ID/技能组ID/语音文件ID/中继名/SIP地址/IVR编码',
+  `description` varchar(255) DEFAULT NULL COMMENT '描述',
+  `enabled` tinyint NOT NULL DEFAULT 1 COMMENT '是否启用',
+  `tenant_code` varchar(6) NOT NULL DEFAULT '000000' COMMENT '租户编码',
+  `create_org` bigint DEFAULT NULL COMMENT '创建部门',
+  `create_user` bigint NOT NULL DEFAULT 1 COMMENT '创建人',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_user` bigint DEFAULT NULL COMMENT '更新人',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `delete_time` bigint NOT NULL DEFAULT 0 COMMENT '删除时间，0 为未删',
+  PRIMARY KEY (`id`),
+  KEY `idx_route_match` (`type`, `enabled`, `level`),
+  KEY `idx_route_schedule` (`schedule_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='号码路由';

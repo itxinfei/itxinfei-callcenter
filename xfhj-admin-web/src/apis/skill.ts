@@ -86,3 +86,8 @@ export function assignSkillSeats(id: number, seats: SeatSkillAssign[]) {
 export function removeSkillSeat(id: number, seatId: number) {
   return request.delete<boolean>(`/skill/${id}/seats/${seatId}`)
 }
+
+/** 重推队列到 Asterisk：POST /skill/{id}/sync */
+export function syncSkillGroupToAsterisk(id: number) {
+  return request.post<boolean>(`/skill/${id}/sync`)
+}

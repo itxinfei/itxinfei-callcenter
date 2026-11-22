@@ -14,6 +14,7 @@ import com.qidiangk.smart.aster.pojo.vo.skill.SeatSkillAssignVO;
 import com.qidiangk.smart.aster.pojo.vo.skill.SeatSkillVO;
 import com.qidiangk.smart.aster.pojo.vo.skill.SkillGroupQueryVO;
 import com.qidiangk.smart.aster.service.ICallSkillGroupService;
+import com.qidiangk.smart.aster.service.support.QueueProvisioner;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     private final CallSkillGroupDao callSkillGroupDao;
     private final CallSeatSkillDao callSeatSkillDao;
     private final CallSeatDao callSeatDao;
+    private final QueueProvisioner queueProvisioner;
 
     @Override
     public Pg<CallSkillGroupDO> page(SkillGroupQueryVO query) {
@@ -79,7 +81,14 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
             // 队列名缺省用随机后缀生成，保证与 Asterisk queues.name 一一对应且不撞名
             group.setQueueName("xf_" + UUID.randomUUID().toString().replace("-", "").substring(0, 8));
         }
-        return save(group);
+        JpowerAssert.notNull(group.getQueueName(), JpowerError.Business, "队列名不能为空");
+        JpowerAssert.isTrue(!Fc.isNotBlank(group.getQueueName()) || group.getQueueName().matches("^[A-Za-z0-9_-]{1,64}$"),
+                JpowerError.Business, "队列名只能包含字母、数字、下划线和中划线，最长 64 位");
+        boolean saved = save(group);
+        if (saved) {
+            resync(group.getId());
+        }
+        return saved;
     }
 
     @Override
@@ -88,15 +97,27 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         JpowerAssert.notNull(group.getId(), JpowerError.Business, "技能组ID不能为空");
         JpowerAssert.notNull(getById(group.getId()), JpowerError.Business, "技能组不存在");
         JpowerAssert.notTrue(callSkillGroupDao.existsName(group.getName(), group.getId()), JpowerError.Business, "技能组名称已存在");
-        return updateById(group);
+        JpowerAssert.isTrue(!Fc.isNotBlank(group.getQueueName())
+                        || group.getQueueName().matches("^[A-Za-z0-9_-]{1,64}$"),
+                JpowerError.Business, "队列名只能包含字母、数字、下划线和中划线，最长 64 位");
+        boolean updated = updateById(group);
+        if (updated) {
+            resync(group.getId());
+        }
+        return updated;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        JpowerAssert.notNull(getById(id), JpowerError.Business, "技能组不存在");
+        CallSkillGroupDO group = getById(id);
+        JpowerAssert.notNull(group, JpowerError.Business, "技能组不存在");
         callSeatSkillDao.removeBySkill(id);
-        return removeById(id);
+        boolean removed = removeById(id);
+        if (removed) {
+            queueProvisioner.removeQueue(group.getQueueName());
+        }
+        return removed;
     }
 
     @Override
@@ -106,7 +127,11 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         CallSkillGroupDO group = getById(id);
         JpowerAssert.notNull(group, JpowerError.Business, "技能组不存在");
         group.setEnabled(enabled);
-        return updateById(group);
+        boolean updated = updateById(group);
+        if (updated) {
+            resync(id);
+        }
+        return updated;
     }
 
     @Override
@@ -168,14 +193,62 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
                     .setEnabled(Boolean.TRUE);
             callSeatSkillDao.save(relation);
         }
+        resync(groupId);
         return Boolean.TRUE;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean removeSeat(Long groupId, Long seatId) {
-        return callSeatSkillDao.remove(Wrappers.getQueryWrapper()
+        boolean removed = callSeatSkillDao.remove(Wrappers.getQueryWrapper()
                 .eq(CallSeatSkillDO::getSkillId, groupId)
                 .eq(CallSeatSkillDO::getSeatId, seatId));
+        if (removed) {
+            resync(groupId);
+        }
+        return removed;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean syncToAsterisk(Long id) {
+        CallSkillGroupDO group = getById(id);
+        JpowerAssert.notNull(group, JpowerError.Business, "技能组不存在");
+        resync(id);
+        return Boolean.TRUE;
+    }
+
+    /**
+     * 把技能组自身和成员全量重推到 Asterisk。
+     * <p>
+     * 队列已停用时不建队列，syncQueue 内部会删掉；成员只在队列存在且有分机时写入。
+     */
+    private void resync(Long groupId) {
+        CallSkillGroupDO group = getById(groupId);
+        if (Fc.isNull(group)) {
+            return;
+        }
+        queueProvisioner.syncQueue(group);
+        if (Boolean.FALSE.equals(group.getEnabled())) {
+            return;
+        }
+        List<CallSeatSkillDO> relations = callSeatSkillDao.listBySkill(groupId);
+        if (relations.isEmpty()) {
+            queueProvisioner.syncMembers(group.getQueueName(), List.of());
+            return;
+        }
+        List<Long> seatIds = relations.stream().map(CallSeatSkillDO::getSeatId).collect(Collectors.toList());
+        List<CallSeatDO> seats = callSeatDao.list(Wrappers.getQueryWrapper().in(CallSeatDO::getId, seatIds));
+        Map<Long, CallSeatDO> seatMap = seats.stream().collect(Collectors.toMap(CallSeatDO::getId, seat -> seat));
+        List<QueueProvisioner.QueueMemberSpec> members = new ArrayList<>();
+        for (CallSeatSkillDO relation : relations) {
+            CallSeatDO seat = seatMap.get(relation.getSeatId());
+            if (Fc.isNull(seat) || Fc.isBlank(seat.getExtension())) {
+                // 没绑分机的坐席进了队列也接不到电话，直接跳过
+                continue;
+            }
+            members.add(new QueueProvisioner.QueueMemberSpec(seat.getExtension(), seat.getName(), relation.getLevel()));
+        }
+        queueProvisioner.syncMembers(group.getQueueName(), members);
     }
 }
