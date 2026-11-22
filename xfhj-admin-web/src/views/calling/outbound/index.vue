@@ -1,0 +1,915 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { ImportOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import {
+  OUTBOUND_CALL_RESULT_OPTIONS,
+  OUTBOUND_PHONE_STATUS_OPTIONS,
+  OUTBOUND_RECALL_OPTIONS,
+  OUTBOUND_START_WAY_OPTIONS,
+  OUTBOUND_STATUS_OPTIONS,
+  WEEK_OPTIONS,
+  createOutboundTask,
+  finishOutboundTask,
+  getOutboundStats,
+  getOutboundTask,
+  importOutboundPhones,
+  listOutboundRoutes,
+  listOutboundTrunks,
+  pageOutboundPhones,
+  pageOutboundTasks,
+  pauseOutboundTask,
+  removeOutboundPhone,
+  removeOutboundTask,
+  startOutboundTask,
+  updateOutboundTask,
+  type OutboundPhone,
+  type OutboundPhoneQuery,
+  type OutboundRouteOption,
+  type OutboundStats,
+  type OutboundTask,
+  type OutboundTaskSave,
+  type OutboundTrunkOption
+} from '@/apis/outbound'
+import { getErrorMessage } from '@/utils/error'
+
+const STATUS_COLOR: Record<number, string> = { 0: 'default', 1: 'green', 2: 'blue' }
+const PHONE_STATUS_COLOR: Record<number, string> = { 0: 'default', 1: 'green', 2: 'orange' }
+
+const loading = ref(false)
+const list = ref<OutboundTask[]>([])
+const total = ref(0)
+const routes = ref<OutboundRouteOption[]>([])
+const trunks = ref<OutboundTrunkOption[]>([])
+
+const query = reactive({
+  name: '',
+  startWay: undefined as number | undefined,
+  status: undefined as number | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+const columns = [
+  { title: '任务名称', dataIndex: 'name', width: 190 },
+  { title: '状态', key: 'status', width: 90 },
+  { title: '呼出模板', dataIndex: 'routeName', width: 170 },
+  { title: '外呼线路', key: 'line', width: 180 },
+  { title: '启动方式', key: 'startWay', width: 100 },
+  { title: '号码进度', key: 'progress', width: 170 },
+  { title: '并发', dataIndex: 'robotNum', width: 80 },
+  { title: '创建时间', dataIndex: 'createTime', width: 170 },
+  { title: '操作', key: 'action', width: 280, fixed: 'right' as const }
+]
+
+const lineOptions = computed(() =>
+  trunks.value.map((item) => ({
+    label: `${item.name}${item.lineNumber ? `（${item.lineNumber}）` : ''}`,
+    value: `trunk_${item.id}`
+  }))
+)
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const res = await pageOutboundTasks({ ...query })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+async function loadOptions() {
+  try {
+    const [routeRes, trunkRes] = await Promise.all([listOutboundRoutes(), listOutboundTrunks()])
+    routes.value = routeRes.data ?? []
+    trunks.value = trunkRes.data ?? []
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchList()
+}
+
+function resetQuery() {
+  query.name = ''
+  query.startWay = undefined
+  query.status = undefined
+  query.pageNum = 1
+  fetchList()
+}
+
+function handleTableChange(page: { current?: number; pageSize?: number }) {
+  query.pageNum = page.current ?? 1
+  query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+function statusLabel(status?: number) {
+  return OUTBOUND_STATUS_OPTIONS.find((item) => item.value === status)?.label || '未开始'
+}
+
+/* ---------------------------- 新增 / 编辑 ---------------------------- */
+const formVisible = ref(false)
+const formLoading = ref(false)
+const editingId = ref<string | null>(null)
+const timesText = ref('09:00-12:00,13:00-18:00')
+const weekendTimesText = ref('')
+
+const form = reactive({
+  name: '',
+  priorities: 1,
+  restSeconds: 0,
+  startWay: 1,
+  startDate: '',
+  weeks: [1, 2, 3, 4, 5] as number[],
+  isWeekend: false,
+  robotNum: 1,
+  agentRouteId: '',
+  lineId: '',
+  isReCall: false,
+  reCallStatus: [1001, 1002, 1017, 1018, 1021, 9999] as number[],
+  reCallNum: 3,
+  reCallMinutes: 5,
+  isDuplicates: true
+})
+
+function resetForm() {
+  Object.assign(form, {
+    name: '',
+    priorities: 1,
+    restSeconds: 0,
+    startWay: 1,
+    startDate: '',
+    weeks: [1, 2, 3, 4, 5],
+    isWeekend: false,
+    robotNum: 1,
+    agentRouteId: '',
+    lineId: '',
+    isReCall: false,
+    reCallStatus: [1001, 1002, 1017, 1018, 1021, 9999],
+    reCallNum: 3,
+    reCallMinutes: 5,
+    isDuplicates: true
+  })
+  timesText.value = '09:00-12:00,13:00-18:00'
+  weekendTimesText.value = ''
+}
+
+function openCreate() {
+  editingId.value = null
+  resetForm()
+  formVisible.value = true
+}
+
+async function openEdit(record: OutboundTask) {
+  if (record.status === 1) {
+    message.warning('任务进行中，请先暂停再编辑')
+    return
+  }
+  if (!record.id) return
+  formLoading.value = true
+  try {
+    const res = await getOutboundTask(record.id)
+    const detail = res.data
+    if (!detail) return
+    editingId.value = detail.id
+    Object.assign(form, {
+      name: detail.name ?? '',
+      priorities: detail.priorities ?? 1,
+      restSeconds: detail.restSeconds ?? 0,
+      startWay: detail.startWay ?? 1,
+      startDate: detail.startDate ?? '',
+      weeks: detail.weeks ?? [1, 2, 3, 4, 5],
+      isWeekend: detail.isWeekend === true,
+      robotNum: detail.robotNum ?? 1,
+      agentRouteId: detail.agentRouteId ?? '',
+      lineId: detail.lineId ?? '',
+      isReCall: detail.isReCall === true,
+      reCallStatus: detail.reCallStatus ?? [1001, 1002, 1017, 1018, 1021, 9999],
+      reCallNum: detail.reCallNum ?? 3,
+      reCallMinutes: detail.reCallMinutes ?? 5,
+      isDuplicates: detail.isDuplicates === true
+    })
+    timesText.value = (detail.times ?? []).join(',')
+    weekendTimesText.value = (detail.weekendTimes ?? []).join(',')
+    formVisible.value = true
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+function splitTimes(text: string) {
+  return text
+    .split(/[,，;；\n]+/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function buildPayload(): OutboundTaskSave | null {
+  if (!form.name.trim()) {
+    message.warning('任务名称不能为空')
+    return null
+  }
+  if (!form.agentRouteId) {
+    message.warning('请选择呼出模板')
+    return null
+  }
+  if (!form.lineId) {
+    message.warning('请选择外呼线路')
+    return null
+  }
+  if (!form.weeks.length) {
+    message.warning('请选择拨打星期')
+    return null
+  }
+  if (form.startWay === 2 && !form.startDate) {
+    message.warning('定时启动必须填写开始日期')
+    return null
+  }
+  const times = splitTimes(timesText.value)
+  if (!times.length) {
+    message.warning('拨打时间段不能为空')
+    return null
+  }
+  const weekendTimes = form.isWeekend ? splitTimes(weekendTimesText.value) : []
+  if (form.isWeekend && !weekendTimes.length) {
+    message.warning('已开启周末单独设置，请填写周末时间段')
+    return null
+  }
+  if (form.isReCall && !form.reCallStatus.length) {
+    message.warning('开启重呼后必须选择触发重呼的结果')
+    return null
+  }
+
+  return {
+    id: editingId.value ?? undefined,
+    name: form.name.trim(),
+    priorities: form.priorities,
+    restSeconds: form.restSeconds,
+    startWay: form.startWay,
+    startDate: form.startDate || undefined,
+    times,
+    weeks: form.weeks,
+    isWeekend: form.isWeekend,
+    weekendTimes,
+    robotNum: form.robotNum,
+    agentRouteId: form.agentRouteId,
+    lineId: form.lineId,
+    isReCall: form.isReCall,
+    reCallStatus: form.isReCall ? form.reCallStatus : [],
+    reCallNum: form.isReCall ? form.reCallNum : undefined,
+    reCallMinutes: form.isReCall ? form.reCallMinutes : undefined,
+    isDuplicates: form.isDuplicates
+  }
+}
+
+async function submitForm() {
+  const payload = buildPayload()
+  if (!payload) return
+  formLoading.value = true
+  try {
+    if (editingId.value) {
+      await updateOutboundTask(payload)
+    } else {
+      await createOutboundTask(payload)
+    }
+    message.success(editingId.value ? '已更新' : '已新增')
+    formVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+function confirmRemove(record: OutboundTask) {
+  Modal.confirm({
+    title: '删除外呼任务',
+    content: `确认删除「${record.name}」？任务下已导入的号码会一并删除。`,
+    okType: 'danger',
+    onOk: async () => {
+      if (!record.id) return
+      try {
+        await removeOutboundTask(record.id)
+        message.success('已删除')
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+async function changeTaskStatus(record: OutboundTask, action: 'start' | 'pause' | 'finish') {
+  if (!record.id) return
+  const loadingKey = message.loading(action === 'start' ? '正在启动…' : action === 'pause' ? '正在暂停…' : '正在结束…', 0)
+  try {
+    if (action === 'start') await startOutboundTask(record.id)
+    if (action === 'pause') await pauseOutboundTask(record.id)
+    if (action === 'finish') await finishOutboundTask(record.id)
+    loadingKey()
+    message.success(action === 'start' ? '已启动' : action === 'pause' ? '已暂停' : '已结束')
+    fetchList()
+  } catch (e) {
+    loadingKey()
+    message.error(getErrorMessage(e))
+  }
+}
+
+function confirmFinish(record: OutboundTask) {
+  Modal.confirm({
+    title: '结束任务',
+    content: `结束后「${record.name}」未拨打的号码不会继续外呼，需要重新导入号码才能再次启动。确认结束？`,
+    onOk: () => changeTaskStatus(record, 'finish')
+  })
+}
+
+/* ---------------------------- 号码抽屉 ---------------------------- */
+const phoneVisible = ref(false)
+const phoneLoading = ref(false)
+const phoneTask = ref<OutboundTask | null>(null)
+const phoneList = ref<OutboundPhone[]>([])
+const phoneTotal = ref(0)
+const stats = ref<OutboundStats | null>(null)
+const importVisible = ref(false)
+const importText = ref('')
+const importParamsText = ref('')
+const importing = ref(false)
+
+const phoneQuery = reactive<OutboundPhoneQuery>({
+  phone: '',
+  status: undefined,
+  callResult: undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const phonePagination = computed(() => ({
+  current: phoneQuery.pageNum,
+  pageSize: phoneQuery.pageSize,
+  total: phoneTotal.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 个号码`
+}))
+
+async function openPhones(record: OutboundTask) {
+  phoneTask.value = record
+  phoneVisible.value = true
+  importVisible.value = false
+  importText.value = ''
+  importParamsText.value = ''
+  phoneQuery.pageNum = 1
+  phoneQuery.pageSize = 20
+  phoneQuery.phone = ''
+  phoneQuery.status = undefined
+  phoneQuery.callResult = undefined
+  await Promise.all([loadPhones(), loadStats()])
+}
+
+async function loadStats() {
+  if (!phoneTask.value?.id) return
+  try {
+    const res = await getOutboundStats(phoneTask.value.id)
+    stats.value = res.data ?? null
+  } catch (e) {
+    stats.value = null
+  }
+}
+
+async function loadPhones() {
+  if (!phoneTask.value?.id) return
+  phoneLoading.value = true
+  try {
+    const res = await pageOutboundPhones(phoneTask.value.id, { ...phoneQuery })
+    phoneList.value = res.data?.list ?? []
+    phoneTotal.value = res.data?.total ?? 0
+  } catch (e) {
+    phoneList.value = []
+    phoneTotal.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    phoneLoading.value = false
+  }
+}
+
+function searchPhones() {
+  phoneQuery.pageNum = 1
+  loadPhones()
+}
+
+function resetPhoneQuery() {
+  phoneQuery.phone = ''
+  phoneQuery.status = undefined
+  phoneQuery.callResult = undefined
+  phoneQuery.pageNum = 1
+  loadPhones()
+}
+
+function handlePhoneTableChange(page: { current?: number; pageSize?: number }) {
+  phoneQuery.pageNum = page.current ?? 1
+  phoneQuery.pageSize = page.pageSize ?? 20
+  loadPhones()
+}
+
+async function submitImport() {
+  if (!phoneTask.value?.id) return
+  if (!importText.value.trim()) {
+    message.warning('请先粘贴号码')
+    return
+  }
+  let params: Record<string, unknown> | null = null
+  const text = importParamsText.value.trim()
+  if (text) {
+    try {
+      const parsed = JSON.parse(text) as unknown
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        message.warning('共享参数必须是 JSON 对象')
+        return
+      }
+      params = parsed as Record<string, unknown>
+    } catch {
+      message.warning('共享参数不是合法 JSON')
+      return
+    }
+  }
+  importing.value = true
+  try {
+    const res = await importOutboundPhones(phoneTask.value.id, importText.value, params)
+    const count = res.data ?? 0
+    if (count > 0) {
+      message.success(`已导入 ${count} 个号码`)
+    } else {
+      message.warning('没有新增号码，可能全部与已有号码重复')
+    }
+    importVisible.value = false
+    importText.value = ''
+    importParamsText.value = ''
+    await Promise.all([loadPhones(), loadStats(), fetchList()])
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    importing.value = false
+  }
+}
+
+function confirmRemovePhone(phone: OutboundPhone) {
+  Modal.confirm({
+    title: '删除号码',
+    content: `确认从任务中删除 ${phone.phone}？`,
+    okType: 'danger',
+    onOk: async () => {
+      if (!phoneTask.value?.id) return
+      try {
+        await removeOutboundPhone(phoneTask.value.id, phone.id)
+        message.success('已删除')
+        await Promise.all([loadPhones(), loadStats(), fetchList()])
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+function phoneStatusLabel(status?: number) {
+  return OUTBOUND_PHONE_STATUS_OPTIONS.find((item) => item.value === status)?.label || '未拨打'
+}
+
+function callResultLabel(result?: number) {
+  if (result === null || result === undefined) return '—'
+  return OUTBOUND_CALL_RESULT_OPTIONS.find((item) => item.value === result)?.label || String(result)
+}
+
+onMounted(() => {
+  loadOptions()
+  fetchList()
+})
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-input v-model:value="query.name" allow-clear placeholder="任务名称" style="width: 180px" />
+        <a-select
+          v-model:value="query.startWay"
+          allow-clear
+          placeholder="启动方式"
+          style="width: 130px"
+          :options="OUTBOUND_START_WAY_OPTIONS"
+        />
+        <a-select
+          v-model:value="query.status"
+          allow-clear
+          placeholder="任务状态"
+          style="width: 130px"
+          :options="OUTBOUND_STATUS_OPTIONS"
+        />
+        <a-button type="primary" @click="search">查询</a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <div class="toolbar__right">
+          <a-button type="primary" @click="openCreate">
+            <PlusOutlined />
+            新建外呼任务
+          </a-button>
+        </div>
+      </div>
+
+      <a-table
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        :pagination="pagination"
+        row-key="id"
+        size="middle"
+        :scroll="{ x: 1280 }"
+        @change="handleTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'status'">
+            <a-tag :color="STATUS_COLOR[record.status ?? 0]">{{ statusLabel(record.status) }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'line'">
+            <div>{{ record.lineNumber || '未设主叫号' }}</div>
+            <div class="sub">{{ record.lineId || '—' }}</div>
+          </template>
+          <template v-else-if="column.key === 'startWay'">
+            {{ OUTBOUND_START_WAY_OPTIONS.find((item) => item.value === record.startWay)?.label || '手动启动' }}
+          </template>
+          <template v-else-if="column.key === 'progress'">
+            <a-progress
+              :percent="record.totalCallNum ? Math.round(((record.playedCallNum ?? 0) / record.totalCallNum) * 100) : 0"
+              size="small"
+              :show-info="false"
+            />
+            <span class="sub">
+              已拨 {{ record.playedCallNum ?? 0 }} / 共 {{ record.totalCallNum ?? 0 }}，待呼
+              {{ record.waitCallNum ?? 0 }}
+            </span>
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a @click="openEdit(record)">编辑</a>
+              <a @click="openPhones(record)">号码</a>
+              <a v-if="record.status === 0" @click="changeTaskStatus(record, 'start')">启动</a>
+              <a v-else-if="record.status === 1" @click="changeTaskStatus(record, 'pause')">暂停</a>
+              <a v-if="record.status === 1" @click="confirmFinish(record)">结束</a>
+              <a class="danger" @click="confirmRemove(record)">删除</a>
+            </a-space>
+          </template>
+        </template>
+
+        <template #emptyText>
+          <div class="empty">
+            <p>还没有外呼任务</p>
+            <a-button type="link" @click="openCreate">创建第一个外呼任务</a-button>
+          </div>
+        </template>
+      </a-table>
+    </div>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId ? '编辑外呼任务' : '新建外呼任务'"
+      :confirm-loading="formLoading"
+      width="820px"
+      ok-text="保存"
+      :body-style="{ maxHeight: '72vh', overflowY: 'auto' }"
+      @ok="submitForm"
+    >
+      <a-form layout="vertical">
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="任务名称" required>
+              <a-input v-model:value="form.name" :maxlength="100" placeholder="如 老客户回访" show-count />
+            </a-form-item>
+          </a-col>
+          <a-col :span="6">
+            <a-form-item label="优先级" extra="1 最高">
+              <a-input-number v-model:value="form.priorities" :min="1" :max="100" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="6">
+            <a-form-item label="并发机器人">
+              <a-input-number v-model:value="form.robotNum" :min="1" :max="50" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="呼出模板" required>
+              <a-select
+                v-model:value="form.agentRouteId"
+                placeholder="选择启用中的呼出流程"
+                :options="routes.map((item) => ({ label: item.routeName, value: item.id }))"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="外呼线路" required>
+              <a-select
+                v-model:value="form.lineId"
+                placeholder="选择启用且支持呼出的中继"
+                :options="lineOptions"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="启动方式">
+              <a-radio-group v-model:value="form.startWay" :options="OUTBOUND_START_WAY_OPTIONS" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="开始日期" :required="form.startWay === 2">
+              <a-input v-model:value="form.startDate" type="date" :disabled="form.startWay !== 2" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="呼叫间隔（秒）" extra="同一机器人两次呼叫之间的间隔">
+              <a-input-number v-model:value="form.restSeconds" :min="0" :max="3600" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+
+        <a-divider orientation="left">拨打时间</a-divider>
+        <a-form-item label="工作日拨打时间段" required extra="每段换行或用逗号分隔，格式 HH:mm-HH:mm，不支持跨天">
+          <a-textarea
+            v-model:value="timesText"
+            :rows="2"
+            placeholder="09:00-12:00,13:00-18:00"
+          />
+        </a-form-item>
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="拨打星期" required>
+              <a-checkbox-group v-model:value="form.weeks" :options="WEEK_OPTIONS" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="周末单独设置">
+              <a-switch v-model:checked="form.isWeekend" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <a-form-item v-if="form.isWeekend" label="周末拨打时间段" required>
+          <a-textarea v-model:value="weekendTimesText" :rows="2" placeholder="10:00-12:00,14:00-17:00" />
+        </a-form-item>
+
+        <a-divider orientation="left">失败重呼</a-divider>
+        <a-row :gutter="16">
+          <a-col :span="6">
+            <a-form-item label="失败重呼">
+              <a-switch v-model:checked="form.isReCall" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="9">
+            <a-form-item label="重呼次数">
+              <a-input-number
+                v-model:value="form.reCallNum"
+                :min="1"
+                :max="10"
+                :disabled="!form.isReCall"
+                style="width: 100%"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="9">
+            <a-form-item label="重呼间隔（分钟）">
+              <a-input-number
+                v-model:value="form.reCallMinutes"
+                :min="1"
+                :max="1440"
+                :disabled="!form.isReCall"
+                style="width: 100%"
+              />
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <a-form-item v-if="form.isReCall" label="触发重呼的结果" required>
+          <a-checkbox-group v-model:value="form.reCallStatus" :options="OUTBOUND_RECALL_OPTIONS" />
+        </a-form-item>
+
+        <a-form-item label="号码自动去重" extra="开启后重复号码会被跳过；关闭则允许同一号码多次导入">
+          <a-switch v-model:checked="form.isDuplicates" />
+        </a-form-item>
+      </a-form>
+    </a-modal>
+
+    <a-drawer v-model:open="phoneVisible" :title="`号码管理 · ${phoneTask?.name || ''}`" width="900px">
+      <div class="stats">
+        <div class="stat">
+          <span class="stat__label">总号码</span>
+          <span class="stat__value">{{ stats?.total ?? 0 }}</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">待拨打</span>
+          <span class="stat__value">{{ stats?.wait ?? 0 }}</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">已拨打</span>
+          <span class="stat__value">{{ stats?.played ?? 0 }}</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">拨打中</span>
+          <span class="stat__value">{{ stats?.playing ?? 0 }}</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <a-input v-model:value="phoneQuery.phone" allow-clear placeholder="号码" style="width: 150px" />
+        <a-select
+          v-model:value="phoneQuery.status"
+          allow-clear
+          placeholder="拨打状态"
+          style="width: 130px"
+          :options="OUTBOUND_PHONE_STATUS_OPTIONS"
+        />
+        <a-select
+          v-model:value="phoneQuery.callResult"
+          allow-clear
+          placeholder="拨打结果"
+          style="width: 140px"
+          :options="OUTBOUND_CALL_RESULT_OPTIONS"
+        />
+        <a-button type="primary" @click="searchPhones">查询</a-button>
+        <a-button @click="resetPhoneQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <div class="toolbar__right">
+          <a-button
+            type="primary"
+            :disabled="phoneTask?.status === 1"
+            @click="importVisible = !importVisible"
+          >
+            <ImportOutlined />
+            导入号码
+          </a-button>
+        </div>
+      </div>
+
+      <div v-if="importVisible" class="import-panel">
+        <a-alert
+          v-if="phoneTask?.status === 1"
+          type="warning"
+          show-icon
+          message="任务进行中不能导入号码，请先暂停"
+        />
+        <a-textarea
+          v-model:value="importText"
+          :rows="4"
+          placeholder="一行一个号码，也支持逗号/分号分隔；单次最多 5000 个，支持 5-11 位数字，可带 +86"
+        />
+        <a-textarea
+          v-model:value="importParamsText"
+          class="params"
+          :rows="2"
+          placeholder='整批共享参数（可选），JSON 对象，如 {"play":"您好","userId":"123"}'
+        />
+        <div class="import-actions">
+          <a-button type="primary" :loading="importing" :disabled="phoneTask?.status === 1" @click="submitImport">
+            开始导入
+          </a-button>
+          <a-button @click="importVisible = false">取消</a-button>
+        </div>
+      </div>
+
+      <a-table
+        :columns="[
+          { title: '号码', dataIndex: 'phone', width: 140 },
+          { title: '拨打状态', key: 'status', width: 100 },
+          { title: '拨打结果', key: 'result', width: 120 },
+          { title: '次数', dataIndex: 'count', width: 70 },
+          { title: '拨打时间', dataIndex: 'callTime', width: 170 },
+          { title: '链路ID', dataIndex: 'linkedId', width: 220 },
+          { title: '操作', key: 'action', width: 90 }
+        ]"
+        :data-source="phoneList"
+        :loading="phoneLoading"
+        :pagination="phonePagination"
+        row-key="id"
+        size="small"
+        :scroll="{ x: 900 }"
+        @change="handlePhoneTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'status'">
+            <a-tag :color="PHONE_STATUS_COLOR[record.status ?? 0]">{{ phoneStatusLabel(record.status) }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'result'">{{ callResultLabel(record.callResult) }}</template>
+          <template v-else-if="column.key === 'action'">
+            <a v-if="record.status === 0" class="danger" @click="confirmRemovePhone(record)">删除</a>
+            <span v-else class="sub">—</span>
+          </template>
+          <template v-else-if="column.dataIndex === 'linkedId'">
+            <span class="mono">{{ record.linkedId || '—' }}</span>
+          </template>
+        </template>
+        <template #emptyText>
+          <div class="empty">还没有号码，先导入一批</div>
+        </template>
+      </a-table>
+    </a-drawer>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap);
+  margin-bottom: 16px;
+
+  &__right {
+    margin-left: auto;
+  }
+}
+
+.sub {
+  color: var(--xf-text-3);
+  font-size: 12px;
+}
+
+.mono {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 12px;
+  color: var(--xf-text-2);
+  word-break: break-all;
+}
+
+.danger {
+  color: #d4380d;
+}
+
+.empty {
+  padding: 24px 0;
+  color: var(--xf-text-3);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid var(--xf-border);
+}
+
+.stat__label {
+  color: var(--xf-text-3);
+  font-size: 12px;
+}
+
+.stat__value {
+  color: var(--xf-text-1);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.import-panel {
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid var(--xf-border);
+
+  .params {
+    margin-top: 8px;
+  }
+}
+
+.import-actions {
+  display: flex;
+  gap: var(--xf-gap);
+  margin-top: 12px;
+}
+</style>

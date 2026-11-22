@@ -48,6 +48,9 @@
 | `pojo/vo/cdr/CdrQueryVO`、`CdrDetailVO`、`CdrStatsVO`、`CdrRecordingVO` | 通话记录查询、详情、统计、录音标识 |
 | `pojo/vo/agent/AgentQueryVO`、`AgentDetailVO`、`AgentModelOptionVO`、`AgentVoiceOptionVO` | 智能体查询、详情（含技能与知识库）、模型与音色下拉 |
 | `dbs/dao/agent/mapper/AgentAdminMapper` | 智能体全字段更新，支持可选项清空与 JSON 列写入 |
+| `dbs/dao/outbound/mapper/OutboundTaskAdminMapper`、`OutboundStatsMapper` | 外呼任务全字段更新（可清空周末/重呼/开始日期）、按任务聚合号码量 |
+| `pojo/vo/outbound/*` | 外呼任务查询、分页、保存、统计、号码查询与导入、模板/线路下拉、任务计数 |
+| `service/IOutboundTaskService`、`impl/OutboundTaskServiceImpl` | 外呼任务增删改查、启停结束、号码池导入/删除/分页、进度统计、模板与线路校验 |
 | `dbs/dao/cdr/CdrDao`、`mapper/CdrStatsMapper` | 通话分页、对话/转接查询、按天聚合统计（显式带租户） |
 | `service/ICallSeatService`、`impl/CallSeatServiceImpl` | 坐席增删改查、状态切换、分机绑定与下发、密码重置 |
 | `service/ICallSkillGroupService`、`impl/CallSkillGroupServiceImpl` | 技能组增删改查、启停、成员分配、队列与成员同步 |
@@ -72,6 +75,7 @@
 | `controller/TrunkController` | `/trunk` 下 8 个接口（含重推） |
 | `controller/CdrController` | `/cdr` 下 6 个接口（分页、统计、详情、对话、转接、录音） |
 | `controller/AgentController` | `/agent` 下 8 个接口（分页、模型、音色、详情、增改删、启停） |
+| `controller/OutboundTaskController` | `/outbound` 下 14 个接口（分页、模板/线路下拉、详情、增改删、启停结束、统计、号码分页/导入/删除） |
 
 接口：
 
@@ -85,10 +89,11 @@
 - 中继：`GET /trunk/page`、`GET /trunk/list`、`GET /trunk/{id}`、`POST /trunk`、`PUT /trunk`、`DELETE /trunk/{id}`、`POST /trunk/{id}/enabled`、`POST /trunk/{id}/sync`。
 - 通话记录：`GET /cdr/page`、`GET /cdr/stats`、`GET /cdr/{id}`、`GET /cdr/{id}/messages`、`GET /cdr/{id}/transfers`、`GET /cdr/{id}/recording`。
 - 智能体：`GET /agent/page`、`GET /agent/model/list`、`GET /agent/voice/list`、`GET /agent/{id}`、`POST /agent`、`PUT /agent`、`DELETE /agent/{id}`、`POST /agent/{id}/status`。
+- 外呼任务：`GET /outbound/page`、`GET /outbound/route/list`、`GET /outbound/trunk/list`、`GET /outbound/{id}`、`POST /outbound`、`PUT /outbound`、`DELETE /outbound/{id}`、`POST /outbound/{id}/start`、`/pause`、`/finish`、`GET /outbound/{id}/stats`、`GET /outbound/{id}/phones`、`POST /outbound/{id}/phones`、`DELETE /outbound/{id}/phones/{phoneId}`。
 
 ## 编译验证
 
-已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（含分机下发、队列下发、路由、中继、通话记录与 AI 智能体，最近一次 2026-11-22 20:49，`javac [release 25]`）。拷贝件当前留在 `D:\MyCode\SmartCall` 中（均为未跟踪文件），底座自身源码未改动。
+已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（含分机下发、队列下发、路由、中继、通话记录、AI 智能体与外呼任务，最近一次 2026-11-22 21:04，427 个源文件，`javac [release 25]`）。拷贝件当前留在 `D:\MyCode\SmartCall` 中（均为未跟踪文件），底座自身源码未改动。
 
 取号游标的 CAS 语句在真实 MySQL 8.0 上做过并发压测：8 线程 × 25 次，200 次取号无重复，5 个号码各 40 次，详见 `docs/03-技术栈基线.md`。但整条接口链路没有起应用跑过，租户列填充、MyBatis-Flex 更新拦截器在真实请求下的行为仍未验证。
 
@@ -106,6 +111,7 @@
 - 路由目标：外呼中继改为校验 `trunk_<ID>` 存在、支持外呼且未停用；前端路由页改成中继下拉，方向不匹配时直接拦下。
 - 通话记录：只读，不提供改删；时间支持日期/分钟/秒三种写法，结束必须晚于开始；类型、呼出类型、状态、挂断状态全部枚举白名单校验；统计在数据库侧聚合，显式带 `delete_time = 0` 与当前租户，避免跨租户串数据。
 - AI 智能体：模型必须存在且厂商与模型一致；名称、描述、音色、开场语、提示词按列长度校验；VAD/断句/静默引导区间校验，静默挂机次数依赖静默引导；`modelParams` 只接受 JSON 对象；编辑走专用全字段 SQL，真正支持清空可选项，`model_params` 用 `CAST(... AS JSON)` 写入；删除时级联软删技能与知识库。
+- 外呼任务：模板只认 `ivr_call_route.process=2` 且启用；线路只认本项目 `trunk_<id>`，中继需启用且支持呼出；时间段、周几、重呼、并发、间隔、优先级全部服务端复校；编辑走全字段 SQL，开始日期、周末时段、重呼配置都能清空；关闭自动去重时保留同批重复号码；进行中禁止编辑/删除/导入；结束只允许进行中任务；已结束任务导入新号码才回到未开始；导入 0 个号码不会误改任务状态。
 
 ## 未完成、需要下一步补
 
@@ -123,3 +129,4 @@
 - **权限码**：还没加 `@Function` / `@Menu` 注解，菜单与按钮权限待与 `tb_core_function` 对齐。
 - **语音文件只在库里有元数据**：没有上传接口，音频本体仍走 SmartCall 已有的文件服务，`fileId` 指过去。前端也不做试听，因为拿不到稳定播放地址。等文件服务 API 确认后再补上传与试听。
 - **智能体仅完成基础管理**：技能、知识库、模型、音色、用户画像与变量都还没有管理接口；详情抽屉只读展示技能与知识库，复杂 JSON 表单一律未做。智能体分页、增改与状态切换尚未起应用做过真实请求验证。
+- **外呼没有调度器**：`/outbound/{id}/start` 只把任务置为进行中，没有进程按并发数、呼叫间隔、时间段、重呼规则真正拨号，也不回写 `callResult`、`count`、`linkedId`。定时启动只记日期，没有到点自动启动的定时器。外呼接口只验证到编译通过，未起应用做真实请求。

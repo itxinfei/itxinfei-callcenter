@@ -79,7 +79,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/calling/cdr/index.vue'),
         meta: { title: '通话记录' }
       },
-      pending('/calling/outbound', '外呼任务'),
+      {
+        path: 'calling/outbound',
+        name: 'calling-outbound',
+        component: () => import('@/views/calling/outbound/index.vue'),
+        meta: { title: '外呼任务' }
+      },
       {
         path: 'ivr/agent',
         name: 'ivr-agent',
