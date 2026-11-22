@@ -1,0 +1,152 @@
+import request from '@/utils/request'
+import type { Pg } from './types'
+
+/** 呼叫类型 */
+export const CALL_TYPE_OPTIONS = [
+  { label: '呼入', value: 1 },
+  { label: '呼出', value: 2 },
+  { label: '内部通话', value: 3 }
+]
+
+/** 呼出类型 */
+export const CALL_OUT_TYPE_OPTIONS = [
+  { label: '机器人呼出', value: 10 },
+  { label: '分机直拨', value: 21 },
+  { label: '网页拨号', value: 22 }
+]
+
+/** 通话状态，与后端 CallStateEnum 一致 */
+export const CALL_STATE_OPTIONS = [
+  { label: '开始', value: 0 },
+  { label: '响铃', value: 1 },
+  { label: '接听', value: 2 },
+  { label: '保持', value: 3 },
+  { label: '挂断', value: 10 },
+  { label: '分机响铃', value: 101 },
+  { label: '分机接听', value: 102 }
+]
+
+/** 挂断状态，与后端 CallHangStateEnum 一致 */
+export const HANGUP_STATE_OPTIONS = [
+  { label: '正常挂断', value: 1000 },
+  { label: '空号', value: 1001 },
+  { label: '拒接/未接听', value: 1002 },
+  { label: '忙', value: 1017 },
+  { label: '未应答', value: 1018 },
+  { label: '拒接', value: 1021 },
+  { label: '坐席已满', value: 9998 },
+  { label: '异常挂断', value: 9999 },
+  { label: '线路不存在', value: 9990 }
+]
+
+/** 对话消息类型 */
+export const MESSAGE_TYPE_OPTIONS = [
+  { label: '用户', value: 0 },
+  { label: '客服', value: 1 },
+  { label: '转接客服', value: 2 }
+]
+
+export interface CdrRecord {
+  id: string
+  phone?: string
+  type?: number
+  outType?: number
+  extension?: string
+  ivrId?: string
+  isTransfer?: boolean
+  linkedId?: string
+  channelLine?: string
+  channelName?: string
+  context?: string
+  state?: number
+  hangupState?: number
+  hangupCause?: string
+  hangupUser?: string
+  callTime?: string
+  ringTime?: string
+  answerTime?: string
+  hangupTime?: string
+  fileId?: string
+}
+
+export interface CdrMessage {
+  id: string
+  callId?: string
+  transferId?: string
+  type?: number
+  fileId?: string
+  message?: string
+  createTime?: string
+}
+
+export interface CdrTransfer {
+  id: string
+  callInfoId?: string
+  extension?: string
+  queue?: string
+  state?: number
+  hangupState?: number
+  hangupCause?: string
+  hangupExt?: boolean
+  readyTime?: string
+  ringTime?: string
+  answerTime?: string
+  hangupTime?: string
+  fileId?: string
+}
+
+export interface CdrDetail extends CdrRecord {
+  messages?: CdrMessage[]
+  transfers?: CdrTransfer[]
+}
+
+export interface CdrStats {
+  date: string
+  totalCalls: number
+  answeredCalls: number
+  inboundCalls: number
+  outboundCalls: number
+  innerCalls: number
+  aiCalls: number
+  transferCalls: number
+  answerRate: number
+  aiRate: number
+  avgDurationSeconds: number
+}
+
+export interface CdrRecording {
+  fileId?: string
+  url?: string
+}
+
+export interface CdrQuery {
+  phone?: string
+  type?: number
+  outType?: number
+  extension?: string
+  channelLine?: string
+  state?: number
+  hangupState?: number
+  isTransfer?: boolean
+  linkedId?: string
+  beginTime?: string
+  endTime?: string
+  pageNum?: number
+  pageSize?: number
+}
+
+export function pageCdrRecords(params: CdrQuery) {
+  return request.get<Pg<CdrRecord>>('/cdr/page', params as Record<string, unknown>)
+}
+
+export function getCdrDetail(id: string) {
+  return request.get<CdrDetail>(`/cdr/${id}`)
+}
+
+export function getCdrStats(date?: string) {
+  return request.get<CdrStats>('/cdr/stats', date ? { date } : undefined)
+}
+
+export function getCdrRecording(id: string) {
+  return request.get<CdrRecording>(`/cdr/${id}/recording`)
+}

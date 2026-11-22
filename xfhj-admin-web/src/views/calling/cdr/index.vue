@@ -1,0 +1,554 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import dayjs, { type Dayjs } from 'dayjs'
+import { message } from 'ant-design-vue'
+import { ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import {
+  CALL_OUT_TYPE_OPTIONS,
+  CALL_STATE_OPTIONS,
+  CALL_TYPE_OPTIONS,
+  HANGUP_STATE_OPTIONS,
+  MESSAGE_TYPE_OPTIONS,
+  getCdrDetail,
+  getCdrRecording,
+  getCdrStats,
+  pageCdrRecords,
+  type CdrDetail,
+  type CdrRecord,
+  type CdrRecording,
+  type CdrStats
+} from '@/apis/cdr'
+import { getErrorMessage } from '@/utils/error'
+import request from '@/utils/request'
+
+const today = dayjs()
+const statsDate = ref<Dayjs>(today)
+const stats = ref<CdrStats | null>(null)
+const statsLoading = ref(false)
+const range = ref<[Dayjs, Dayjs]>([today.startOf('day'), today.endOf('day')])
+
+const loading = ref(false)
+const list = ref<CdrRecord[]>([])
+const total = ref(0)
+const query = reactive({
+  phone: '',
+  type: undefined as number | undefined,
+  state: undefined as number | undefined,
+  hangupState: undefined as number | undefined,
+  isTransfer: undefined as boolean | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const columns = [
+  { title: '通话时间', key: 'callTime', width: 170 },
+  { title: '类型', key: 'type', width: 90 },
+  { title: '号码', dataIndex: 'phone', width: 140 },
+  { title: '坐席/分机', dataIndex: 'extension', width: 110 },
+  { title: '中继线路', dataIndex: 'channelLine', width: 130 },
+  { title: '状态', key: 'state', width: 100 },
+  { title: '挂断原因', key: 'hangup', width: 160 },
+  { title: '通话时长', key: 'duration', width: 100 },
+  { title: '转人工', key: 'transfer', width: 90 },
+  { title: '操作', key: 'action', width: 90, fixed: 'right' as const }
+]
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+function buildParams() {
+  return {
+    ...query,
+    beginTime: range.value?.[0]?.format('YYYY-MM-DD HH:mm:ss'),
+    endTime: range.value?.[1]?.format('YYYY-MM-DD HH:mm:ss')
+  }
+}
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const res = await pageCdrRecords(buildParams())
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+async function fetchStats() {
+  statsLoading.value = true
+  try {
+    const res = await getCdrStats(statsDate.value.format('YYYY-MM-DD'))
+    stats.value = res.data ?? null
+  } catch (e) {
+    stats.value = null
+    message.error(getErrorMessage(e))
+  } finally {
+    statsLoading.value = false
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchList()
+}
+
+function resetQuery() {
+  query.phone = ''
+  query.type = undefined
+  query.state = undefined
+  query.hangupState = undefined
+  query.isTransfer = undefined
+  query.pageNum = 1
+  range.value = [dayjs().startOf('day'), dayjs().endOf('day')]
+  fetchList()
+}
+
+function onTableChange(page: { current?: number; pageSize?: number }) {
+  query.pageNum = page.current ?? 1
+  query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+const detailVisible = ref(false)
+const detailLoading = ref(false)
+const detail = ref<CdrDetail | null>(null)
+const recording = ref<CdrRecording | null>(null)
+
+async function openDetail(record: CdrRecord) {
+  if (!record.id) return
+  detailVisible.value = true
+  detailLoading.value = true
+  detail.value = null
+  recording.value = null
+  try {
+    const [detailRes, recordingRes] = await Promise.all([
+      getCdrDetail(record.id),
+      getCdrRecording(record.id)
+    ])
+    detail.value = detailRes.data ?? null
+    recording.value = recordingRes.data ?? null
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+async function playRecording() {
+  if (!recording.value?.url) return
+  try {
+    const res = await request.get<string>(recording.value.url)
+    if (res.data) {
+      window.open(res.data, '_blank', 'noopener')
+    } else {
+      message.warning('文件服务未返回可访问地址')
+    }
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function typeLabel(value?: number) {
+  return CALL_TYPE_OPTIONS.find((item) => item.value === value)?.label ?? '—'
+}
+
+function outTypeLabel(value?: number) {
+  return CALL_OUT_TYPE_OPTIONS.find((item) => item.value === value)?.label ?? ''
+}
+
+function stateLabel(value?: number) {
+  return CALL_STATE_OPTIONS.find((item) => item.value === value)?.label ?? '—'
+}
+
+function hangupLabel(value?: number) {
+  return HANGUP_STATE_OPTIONS.find((item) => item.value === value)?.label ?? '—'
+}
+
+function messageTypeLabel(value?: number) {
+  return MESSAGE_TYPE_OPTIONS.find((item) => item.value === value)?.label ?? '—'
+}
+
+function stateColor(value?: number) {
+  if (value === 2 || value === 102) return 'green'
+  if (value === 1 || value === 101) return 'blue'
+  if (value === 3) return 'orange'
+  return 'default'
+}
+
+function hangupColor(value?: number) {
+  if (value === 1000) return 'green'
+  if (value === 9999) return 'red'
+  if (value === 1001) return 'default'
+  return 'orange'
+}
+
+function formatTime(value?: string) {
+  if (!value) return '—'
+  const parsed = dayjs(value)
+  return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : value
+}
+
+function callDuration(record?: CdrRecord | CdrDetail | null) {
+  if (!record?.answerTime || !record?.hangupTime) return '—'
+  const seconds = Math.max(0, dayjs(record.hangupTime).diff(dayjs(record.answerTime), 'second'))
+  return formatSeconds(seconds)
+}
+
+function formatSeconds(seconds?: number) {
+  if (seconds === undefined || seconds === null) return '—'
+  const min = Math.floor(seconds / 60)
+  const sec = seconds % 60
+  return min > 0 ? `${min}分${sec}秒` : `${sec}秒`
+}
+
+onMounted(() => {
+  fetchStats()
+  fetchList()
+})
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="stats-grid">
+      <div class="xf-card stat-card">
+        <div class="stat-card__label">通话总量</div>
+        <div class="stat-card__value">{{ stats?.totalCalls ?? 0 }}</div>
+        <div class="stat-card__foot">
+          呼入 {{ stats?.inboundCalls ?? 0 }} · 呼出 {{ stats?.outboundCalls ?? 0 }}
+        </div>
+      </div>
+      <div class="xf-card stat-card">
+        <div class="stat-card__label">接通率</div>
+        <div class="stat-card__value">{{ (stats?.answerRate ?? 0).toFixed(2) }}<span>%</span></div>
+        <div class="stat-card__foot">已接听 {{ stats?.answeredCalls ?? 0 }} 通</div>
+      </div>
+      <div class="xf-card stat-card">
+        <div class="stat-card__label">AI 完成率</div>
+        <div class="stat-card__value">{{ (stats?.aiRate ?? 0).toFixed(2) }}<span>%</span></div>
+        <div class="stat-card__foot">AI 独立完成 {{ stats?.aiCalls ?? 0 }} 通 · 转人工 {{ stats?.transferCalls ?? 0 }} 通</div>
+      </div>
+      <div class="xf-card stat-card">
+        <div class="stat-card__label">平均通话时长</div>
+        <div class="stat-card__value">{{ formatSeconds(stats?.avgDurationSeconds) }}</div>
+        <div class="stat-card__foot">按已接听通话计算</div>
+      </div>
+    </div>
+
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-input v-model:value="query.phone" allow-clear placeholder="号码，支持模糊" style="width: 170px" />
+        <a-select
+          v-model:value="query.type"
+          allow-clear
+          placeholder="呼叫类型"
+          style="width: 120px"
+          :options="CALL_TYPE_OPTIONS"
+        />
+        <a-select
+          v-model:value="query.state"
+          allow-clear
+          placeholder="通话状态"
+          style="width: 130px"
+          :options="CALL_STATE_OPTIONS"
+        />
+        <a-select
+          v-model:value="query.hangupState"
+          allow-clear
+          placeholder="挂断状态"
+          style="width: 140px"
+          :options="HANGUP_STATE_OPTIONS"
+        />
+        <a-select
+          v-model:value="query.isTransfer"
+          allow-clear
+          placeholder="是否转人工"
+          style="width: 120px"
+          :options="[
+            { label: '已转人工', value: true },
+            { label: '未转人工', value: false }
+          ]"
+        />
+        <a-range-picker
+          v-model:value="range"
+          show-time
+          format="YYYY-MM-DD HH:mm:ss"
+          :allow-clear="false"
+          style="width: 330px"
+        />
+        <a-button type="primary" @click="search">
+          <SearchOutlined />
+          查询
+        </a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <div class="toolbar__right">
+          <a-date-picker
+            v-model:value="statsDate"
+            :allow-clear="false"
+            placeholder="统计日期"
+            @change="fetchStats"
+          />
+        </div>
+      </div>
+
+      <a-alert
+        type="info"
+        show-icon
+        message="通话记录由 Asterisk 呼叫链路自动写入，这里只读查询。录音数字标识对应文件服务记录，路径标识为 Asterisk 本地录音路径。"
+        style="margin-bottom: 16px"
+      />
+
+      <a-table
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        :pagination="pagination"
+        row-key="id"
+        size="middle"
+        @change="onTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'callTime'">
+            {{ formatTime(record.callTime) }}
+          </template>
+          <template v-else-if="column.key === 'type'">
+            <a-tag>{{ typeLabel(record.type) }}</a-tag>
+            <a-tag v-if="record.outType" color="blue">{{ outTypeLabel(record.outType) }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'state'">
+            <a-tag :color="stateColor(record.state)">{{ stateLabel(record.state) }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'hangup'">
+            <a-tag :color="hangupColor(record.hangupState)">{{ hangupLabel(record.hangupState) }}</a-tag>
+            <span v-if="record.hangupCause" class="cause">{{ record.hangupCause }}</span>
+          </template>
+          <template v-else-if="column.key === 'duration'">
+            {{ callDuration(record) }}
+          </template>
+          <template v-else-if="column.key === 'transfer'">
+            <a-tag :color="record.isTransfer ? 'orange' : 'default'">
+              {{ record.isTransfer ? '已转人工' : '否' }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a @click="openDetail(record)">详情</a>
+          </template>
+        </template>
+        <template #emptyText>暂无通话记录</template>
+      </a-table>
+    </div>
+
+    <a-drawer
+      v-model:open="detailVisible"
+      title="通话详情"
+      width="860px"
+      destroy-on-close
+    >
+      <a-spin :spinning="detailLoading">
+        <template v-if="detail">
+          <a-descriptions bordered :column="2" size="small">
+            <a-descriptions-item label="通话时间">{{ formatTime(detail.callTime) }}</a-descriptions-item>
+            <a-descriptions-item label="通话类型">
+              {{ typeLabel(detail.type) }}
+              <span v-if="detail.outType"> / {{ outTypeLabel(detail.outType) }}</span>
+            </a-descriptions-item>
+            <a-descriptions-item label="号码">{{ detail.phone || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="坐席/分机">{{ detail.extension || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="中继线路">{{ detail.channelLine || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="通话链路">{{ detail.linkedId || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="响铃时间">{{ formatTime(detail.ringTime) }}</a-descriptions-item>
+            <a-descriptions-item label="接听时间">{{ formatTime(detail.answerTime) }}</a-descriptions-item>
+            <a-descriptions-item label="挂断时间">{{ formatTime(detail.hangupTime) }}</a-descriptions-item>
+            <a-descriptions-item label="通话时长">{{ callDuration(detail) }}</a-descriptions-item>
+            <a-descriptions-item label="挂断状态">
+              <a-tag :color="hangupColor(detail.hangupState)">{{ hangupLabel(detail.hangupState) }}</a-tag>
+            </a-descriptions-item>
+            <a-descriptions-item label="挂断原因">{{ detail.hangupCause || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="主动挂断方">{{ detail.hangupUser || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="是否转人工">{{ detail.isTransfer ? '是' : '否' }}</a-descriptions-item>
+            <a-descriptions-item label="录音标识" :span="2">
+              <template v-if="recording?.fileId">
+                <a v-if="recording.url" @click="playRecording">{{ recording.fileId }}（打开录音）</a>
+                <span v-else>{{ recording.fileId }}</span>
+              </template>
+              <span v-else>无录音</span>
+            </a-descriptions-item>
+          </a-descriptions>
+
+          <a-divider orientation="left">对话明细</a-divider>
+          <div v-if="detail.messages?.length" class="message-list">
+            <div
+              v-for="item in detail.messages"
+              :key="item.id"
+              class="message-item"
+              :class="{ 'message-item--agent': item.type === 1 }"
+            >
+              <div class="message-item__meta">
+                <a-tag :color="item.type === 0 ? 'blue' : item.type === 2 ? 'orange' : 'green'">
+                  {{ messageTypeLabel(item.type) }}
+                </a-tag>
+                <span>{{ formatTime(item.createTime) }}</span>
+              </div>
+              <div class="message-item__text">{{ item.message || '（无文本）' }}</div>
+            </div>
+          </div>
+          <a-empty v-else description="无对话明细" />
+
+          <a-divider orientation="left">转接链路</a-divider>
+          <a-table
+            v-if="detail.transfers?.length"
+            :data-source="detail.transfers"
+            row-key="id"
+            size="small"
+            :pagination="false"
+            :columns="[
+              { title: '时间', key: 'readyTime' },
+              { title: '分机', dataIndex: 'extension' },
+              { title: '队列', dataIndex: 'queue' },
+              { title: '状态', key: 'state' },
+              { title: '挂断状态', key: 'hangupState' }
+            ]"
+          >
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'readyTime'">{{ formatTime(record.readyTime) }}</template>
+              <template v-else-if="column.key === 'state'">{{ stateLabel(record.state) }}</template>
+              <template v-else-if="column.key === 'hangupState'">
+                {{ hangupLabel(record.hangupState) }}
+              </template>
+            </template>
+          </a-table>
+          <a-empty v-else description="无转接记录" />
+        </template>
+        <a-empty v-else-if="!detailLoading" description="未获取到通话详情" />
+      </a-spin>
+    </a-drawer>
+  </div>
+</template>
+
+<style scoped lang="less">
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--xf-gap);
+  margin-bottom: 16px;
+}
+
+.stat-card {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 20px;
+
+  &::after {
+    position: absolute;
+    right: -28px;
+    bottom: -36px;
+    width: 110px;
+    height: 110px;
+    content: '';
+    background: radial-gradient(circle, rgba(47, 107, 255, 0.18), transparent 70%);
+  }
+
+  &__label {
+    font-size: 13px;
+    color: var(--xf-text-3);
+  }
+
+  &__value {
+    margin-top: 8px;
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--xf-text-1);
+
+    span {
+      margin-left: 2px;
+      font-size: 14px;
+      color: var(--xf-text-3);
+    }
+  }
+
+  &__foot {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--xf-text-3);
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xf-gap);
+  margin-bottom: 16px;
+
+  &__right {
+    margin-left: auto;
+  }
+}
+
+.cause {
+  display: inline-block;
+  max-width: 190px;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--xf-text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.message-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 360px;
+  padding: 4px 2px;
+  overflow-y: auto;
+}
+
+.message-item {
+  max-width: 78%;
+  padding: 10px 12px;
+  background: #f3f6ff;
+  border-radius: 10px;
+
+  &--agent {
+    margin-left: auto;
+    background: #eefaf3;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--xf-text-3);
+  }
+
+  &__text {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--xf-text-1);
+    word-break: break-all;
+  }
+}
+
+@media (max-width: 1200px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>
