@@ -22,24 +22,29 @@
 | --- | --- |
 | `constants/SeatStatusEnum`、`SeatTypeEnum` | 坐席状态、坐席类型 |
 | `constants/SkillStrategyEnum`、`FullBusyTypeEnum`、`OverflowTypeEnum` | 技能组策略与全忙/溢出处理 |
-| `constants/NumberTypeEnum`、`NumberPoolTypeEnum` | 号码类型、号码池取号策略 |
+| `constants/NumberTypeEnum`、`NumberPoolTypeEnum`、`VoicePurposeEnum` | 号码类型、号码池取号策略、语音用途 |
 | `dbs/entity/seat/CallSeatDO` | 坐席实体，继承 `TenantEntity`，自带租户与审计字段 |
 | `dbs/entity/skill/CallSkillGroupDO`、`CallSeatSkillDO` | 技能组、坐席技能关系 |
 | `dbs/entity/number/CallNumberDO`、`CallNumberPoolDO`、`CallNumberPoolRelDO`、`CallNumberPoolCursorDO` | 号码、号码池、池-号码关系、取号游标 |
+| `dbs/entity/media/CallVoiceFileDO` | 语音文件元数据（名称、fileId、时长、格式、用途） |
 | `dbs/dao/seat/mapper/CallSeatMapper`、`dbs/dao/skill/mapper/*`、`dbs/dao/number/mapper/*` | 继承 `JpowerBaseMapper` |
 | `dbs/dao/seat/CallSeatDao` | 坐席分页与工号查重 |
 | `dbs/dao/skill/CallSkillGroupDao`、`CallSeatSkillDao` | 技能组分页、名称查重、成员关系维护 |
 | `dbs/dao/number/CallNumberDao`、`CallNumberPoolDao`、`CallNumberPoolRelDao`、`CallNumberPoolCursorDao` | 号码/池分页、唯一性校验、池成员与游标维护 |
+| `dbs/dao/media/CallVoiceFileDao` | 语音文件分页、名称查重、按用途取启用列表 |
 | `pojo/vo/seat/SeatQueryVO` | 坐席查询条件 |
 | `pojo/vo/skill/*` | 技能组查询、坐席分配入参、成员出参 |
 | `pojo/vo/number/*` | 号码/池查询、号码分配入参、池成员出参 |
+| `pojo/vo/media/VoiceFileQueryVO` | 语音文件查询条件 |
 | `service/ICallSeatService`、`impl/CallSeatServiceImpl` | 坐席增删改查、状态切换、分机绑定 |
 | `service/ICallSkillGroupService`、`impl/CallSkillGroupServiceImpl` | 技能组增删改查、启停、成员覆盖式分配 |
 | `service/ICallNumberService`、`impl/CallNumberServiceImpl` | 号码增删改查、启停，删除时清理池内关系 |
 | `service/ICallNumberPoolService`、`impl/CallNumberPoolServiceImpl` | 号码池增删改查、启停、号码覆盖式分配 |
+| `service/ICallVoiceFileService`、`impl/CallVoiceFileServiceImpl` | 语音文件增删改查、启停、格式与时长校验 |
 | `controller/SeatController` | `/seat` 下 7 个接口 |
 | `controller/SkillGroupController` | `/skill` 下 10 个接口 |
 | `controller/NumberController`、`NumberPoolController` | `/number` 6 个、`/number-pool` 10 个接口 |
+| `controller/VoiceFileController` | `/voice` 下 7 个接口 |
 
 接口：
 
@@ -47,10 +52,11 @@
 - 技能组：`GET /skill/page`、`GET /skill/list`、`GET /skill/{id}`、`POST /skill`、`PUT /skill`、`DELETE /skill/{id}`、`POST /skill/{id}/enabled`、`GET /skill/{id}/seats`、`POST /skill/{id}/seats`、`DELETE /skill/{id}/seats/{seatId}`。
 - 号码：`GET /number/page`、`GET /number/{id}`、`POST /number`、`PUT /number`、`DELETE /number/{id}`、`POST /number/{id}/enabled`。
 - 号码池：`GET /number-pool/page`、`GET /number-pool/list`、`GET /number-pool/{id}`、`POST /number-pool`、`PUT /number-pool`、`DELETE /number-pool/{id}`、`POST /number-pool/{id}/enabled`、`GET /number-pool/{id}/numbers`、`POST /number-pool/{id}/numbers`、`DELETE /number-pool/{id}/numbers/{numberId}`、`GET /number-pool/{id}/next`。
+- 语音文件：`GET /voice/page`、`GET /voice/list`（可按 `purpose` 过滤）、`GET /voice/{id}`、`POST /voice`、`PUT /voice`、`DELETE /voice/{id}`、`POST /voice/{id}/enabled`。
 
 ## 编译验证
 
-已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（358 个源文件，`javac [release 25]`）。最后一次验证在补齐边界校验之后，验证后已把拷贝出的文件删除，SmartCall 工作区干净。
+已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（57 个源文件，`javac [release 25]`）。最后一次验证在补齐语音文件模块之后，拷贝件当前留在 `D:\MyCode\SmartCall` 中（均为未跟踪文件），底座自身源码未改动。
 
 取号游标的 CAS 语句在真实 MySQL 8.0 上做过并发压测：8 线程 × 25 次，200 次取号无重复，5 个号码各 40 次，详见 `docs/03-技术栈基线.md`。但整条接口链路没有起应用跑过，租户列填充、MyBatis-Flex 更新拦截器在真实请求下的行为仍未验证。
 
@@ -62,6 +68,7 @@
 - 坐席：分机号去空格并做全局唯一校验（`ps_endpoints.id` 不能重复）；最大并发限定 1–10；编辑时分机留空表示「不修改」，不静默解绑。
 - 号码：手机号/号码先去空格再查重，避免 `" 010 "` 和 `"010"` 同时入库。
 - 前端：拦截器统一抛 `ApiError`（不再 reject 裸对象）；三个页面共用 `getErrorMessage`；号码权重与坐席等级改为可编辑并在保存时保留原值；启用号码/坐席下拉改成分页拉全量；启停接口校验返回的 `boolean`。
+- 语音文件：名称去空格并查重；`fileId` 必须为正数；格式只在 wav/mp3/gsm/sln 白名单内并转小写；时长上限 1 小时（毫秒）；用途只接受 0–3。前端新增「语音文件」菜单页，支持按用途/启用状态筛选。
 
 ## 未完成、需要下一步补
 
@@ -71,4 +78,4 @@
 - **取号接口联调**：CAS 只在 SQL 层压测过，起应用后还要确认租户列自动填充、唯一键冲突重试在真实请求里按预期工作。
 - **实时状态**：坐席状态目前靠手动接口改，真实状态（签入/通话/小休）需要从 AMI 事件或队列事件回写，并推给前端（SSE/WebSocket）。
 - **权限码**：还没加 `@Function` / `@Menu` 注解，菜单与按钮权限待与 `tb_core_function` 对齐。
-- **语音文件**：本批只落了 DDL，Service 与 Controller 还没写。
+- **语音文件只在库里有元数据**：没有上传接口，音频本体仍走 SmartCall 已有的文件服务，`fileId` 指过去。前端也不做试听，因为拿不到稳定播放地址。等文件服务 API 确认后再补上传与试听。
