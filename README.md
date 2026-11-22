@@ -1,49 +1,282 @@
-# xfhj · 心飞呼叫
+# 心飞呼叫 · xfhj
 
-AI 驱动的呼叫中心系统，覆盖呼入智能应答、IVR 编排、坐席管理、外呼任务与通话数据。
+> 一套以 Asterisk + Spring Boot 为内核、带 Vue 管理端的 AI 呼叫中心工程。
+>
+> 不是把两个开源项目做代码级拼接，而是把「AI 语音内核」和「运营管理台」合成一套可继续演进的业务系统。
 
-底座基于 SmartCall（Asterisk + jpower 微服务骨架），业务管理模型参考 openCallHub。
+## 这是什么
 
-## 当前阶段
+心飞呼叫的底座来自 [SmartCall](https://gitee.com/gdzWork/SmartCall)：它已经打通 Asterisk 的 AGI、AudioSocket、AMI，具备 AI 实时语音、通话记录、IVR 流程等能力，但**没有业务管理端**。
 
-需求落地：管理端可运行，服务端新增模块以「可并入底座」的形式提供。
+运营模型参考 [openCallHub](https://gitee.com/itxinfei/openCallHub-master)：它有坐席、技能组、号码池、路由、线路中继和 Vue 前端，但语音内核是 FreeSWITCH 路线，AI 能力不是它的强项。
 
-技术栈基线（JDK 25 + Spring Boot 3.5.16 + MyBatis-Flex 1.11.8，Vue 3.5 + Vite 8）见 `docs/03-技术栈基线.md`。
+本项目做的是**业务需求层面的合并**：
 
-中间件与运行时版本要求（MySQL / Redis / Asterisk / Node 的版本、端口、验收清单）见 `docs/04-中间件版本要求.md`。
+- 以 SmartCall 为内核底座，保留其 Asterisk 全链路与 AI 语音能力；
+- 以 openCallHub 的管理模型和前端交互为参考，重建一套 Vue 3 管理端；
+- 新增的业务代码放在 `xfhj-call-server` 补丁目录，按原包名并入底座，不 fork、不整仓改；
+- 新表、新接口、新页面统一按 `xfhj` 规范命名，文档先行，代码可回退。
+
+当前状态一句话：**管理端与内核补丁已成型，可编译、可构建；外呼调度器、实时状态与完整联调还没做完，不是可直接上线的成品。**
+
+## 为什么不是直接用一个现成项目
+
+| 维度 | SmartCall | openCallHub | 心飞呼叫 |
+| --- | --- | --- | --- |
+| 语音内核 | Asterisk AGI / AudioSocket / AMI，链路完整 | FreeSWITCH 为主 | 继承 SmartCall，不重写内核 |
+| AI 能力 | 模型、音色、实时语音、通话记录 | 偏传统呼叫中心 | 保留内核，并补智能体管理端 |
+| 管理端 | 没有 | Vue 前后端，业务模型完整 | 用 Vue 3.5 + Vite 8 重建，按本项目业务重写 |
+| 技术栈 | Spring Boot + jpower，版本偏旧 | 版本较旧 | JDK 25 + Spring Boot 3.5.16 + MyBatis-Flex 1.11.8 |
+| 二次开发 | 直接改上游仓库，容易混 | 同左 | 补丁目录隔离，底座改动只留 `pom.xml` |
+
+直接拿 SmartCall，要自己从零补一套运营后台；直接拿 openCallHub，要换掉 FreeSWITCH 内核才能接 AI 实时语音。两条路都得重做一半，所以选择“内核 + 管理端”分层的做法。
+
+## 架构
+
+```text
+浏览器
+  │  /api
+  ▼
+xfhj-admin-web              Vue 3.5.46 / Vite 8.3.8 / ant-design-vue 4
+  │
+  ▼
+smart-boot :9999            Spring Boot 3.5.16 / JDK 25 / jpower 3.0.7
+  ├─ xfhj-call-server       本项目新增业务模块（源码补丁，编译前并入）
+  ├─ smart-aster            Asterisk 内核：AGI / AudioSocket / AMI / CDR
+  ├─ MySQL 8.0              业务表、CDR、Asterisk realtime
+  └─ Redis 7.4              会话、缓存、坐席状态
+             ▲
+             │ SIP 5060 / AMI 5038 / AGI 4573 / AudioSocket 8091
+             ▼
+Asterisk 22 LTS             分机、队列、中继、录音、媒体流
+```
+
+分层原则：
+
+- **内核只管通话**：Asterisk 负责信令、媒体、队列、录音；smart-aster 负责 AGI、AudioSocket、AMI 与 AI 会话。
+- **管理端只管运营**：坐席、技能组、号码池、路由、中继、外呼任务、通话记录、智能体配置。
+- **业务表与实时配置分离**：`call_*` 存业务口径，`ps_*`、`queues`、`queue_members` 由服务端下发到 Asterisk realtime，避免两套数据各说各话。
+
+## 能力现状
+
+截至 2026-11-22，后端共 **11 个业务模块、94 个管理端接口**，新增 **11 张 `call_*` 业务表**（不含底座已有表）。
+
+| 模块 | 状态 | 能做什么 | 还差什么 |
+| --- | --- | --- | --- |
+| 人工坐席 | 已落地 | 工号/分机/技能/状态，分机自动写入 PJSIP realtime，支持改绑、重置密码、回收 | 真实在线状态未接 AMI |
+| 技能组与队列 | 已落地 | 策略、超时、排队长度、坐席分配，队列与成员写入 `queues` / `queue_members` | 队列运维接口只保留了规划 |
+| 号码与号码池 | 已落地 | 主叫/被叫号码、随机/轮询池、覆盖式分配、测试取号 | 不校验号码在中继上的可用性 |
+| 线路与中继 | 已落地 | IP/账号对接、端点下发与重推、外呼端点 `trunk_<ID>` | 注册/在线状态待 AMI 查询 |
+| 号码路由 | 已落地 | 正则号码、方向、优先级、日程、坐席/队列/放音/中继目标、匹配试算 | AGI 侧尚未按路由执行 |
+| 通话记录 | 已落地 | 分页、详情、对话、转接链、录音标识、按天统计 | 无导出、无坐席/队列维度报表 |
+| AI 智能体 | 基础管理已落地 | 模型、音色、开场语、提示词、VAD/静默参数、启停、详情只读技能与知识库 | 技能、知识库、模型、音色、画像、变量管理未做 |
+| 语音文件 | 已落地 | 元数据登记、用途、格式与时长校验、启停 | 上传与在线试听未接文件服务 |
+| 日程 | 已落地 | 日期区间、每日时段、周几、优先级，供路由引用 | 节假日、跨天拆分未做 |
+| 外呼任务 | 管理端已落地 | 任务配置、号码池、导入/去重、启停结束、进度统计、模板/线路校验 | **调度器未实现，不会真正拨号** |
+| 统计报表 | 未开始 | — | 呼叫趋势、AI/人工占比、坐席效能、外呼达成 |
+| IVR 可视化编排 | 未开始 | 底座已有 `ivr_call_route.flow` JSON 与流程 CRUD | 节点编辑器、schema 导出 |
+
+> 完整的接口字段、校验口径和未完成项见 [`docs/02-管理端接口清单.md`](docs/02-管理端接口清单.md)。
+
+## 技术栈
+
+### 服务端
+
+| 组件 | 版本 | 说明 |
+| --- | --- | --- |
+| JDK | 25.0.3 | 编译目标 `release 25` |
+| Spring Boot | 3.5.16 | 3.5 线最新补丁，官方兼容 Java 25 |
+| Spring Framework | 6.2.19 | 由 Boot 解析 |
+| MyBatis-Flex | 1.11.8 | 六个构件显式锁版本，避免被 jpower BOM 拉回 1.11.5 |
+| jpower | 3.0.7 | 登录、租户、菜单、权限码底座，不动 |
+| Maven | 3.9.16 | 本地仓库独立，避免污染默认 `~/.m2` |
+| MySQL | 8.0.36+ / 8.4 LTS | 驱动 9.7.0 只支持 8.0+ |
+| Redis | 7.2+ / 7.4 | 3.x 仅功能可用，生产必须升级 |
+| Asterisk | 22 LTS | 需要 `res_pjsip`、`app_queue`、AMI、AGI、AudioSocket |
+
+### 管理端
+
+| 组件 | 版本 |
+| --- | --- |
+| Node.js | >= 22.12.0（实测 22.23.2） |
+| Vue | 3.5.46 |
+| Vite | 8.3.8（Rolldown 内核） |
+| TypeScript | 5.9.3 |
+| ant-design-vue | 4.2.6 |
+| Pinia / vue-router | 2.3.1 / 4.6.5 |
+| axios / dayjs / Less | 1.21.1 / 1.11.23 / 4.9.1 |
+
+版本选择依据、升级踩坑与回退方式见 [`docs/03-技术栈基线.md`](docs/03-技术栈基线.md)；中间件端口、库名与验收清单见 [`docs/04-中间件版本要求.md`](docs/04-中间件版本要求.md)。
 
 ## 目录
 
-```
+```text
 xfhj
-├── docs/                # 需求与规范
+├── docs/                          # 需求、规范、接口与版本基线
 │   ├── 00-命名规范.md
 │   ├── 01-管理端前端脚手架.md
 │   ├── 02-管理端接口清单.md
 │   ├── 03-技术栈基线.md
 │   └── 04-中间件版本要求.md
-├── sql/                 # 数据库脚本
-│   └── xfhj-db-call-center.sql
-├── xfhj-admin-web/      # 管理端前端（Vue 3 + Vite）
-└── xfhj-call-server/    # 呼叫服务端新增代码，待并入 SmartCall
-    ├── README.md
-    └── smart-aster/     # 与底座同名模块，保持可直接拷贝
+├── sql/
+│   └── xfhj-db-call-center.sql    # 11 张 call_* 业务表
+├── xfhj-admin-web/                # Vue 管理端
+│   ├── src/apis/                  # 按模块封装的接口
+│   ├── src/views/calling/         # 坐席、技能、号码、语音、日程、路由、中继、CDR、外呼
+│   ├── src/views/ivr/agent/       # AI 智能体
+│   └── README.md
+└── xfhj-call-server/              # 待并入 SmartCall 的服务端补丁
+    ├── README.md                  # 文件清单、接口、编译与缺口
+    └── smart-aster/src/main/java/com/qidiangk/smart/aster/
+        ├── constants/             # 业务枚举
+        ├── controller/            # 11 个管理端 Controller
+        ├── dbs/entity/            # call_* 业务实体
+        ├── dbs/dao/               # DAO 与专用 Mapper
+        ├── pojo/vo/               # 查询、详情、下拉、保存入参
+        └── service/               # 业务服务与下发支持类
 ```
 
-命名规则见 `docs/00-命名规范.md`。
+命名规则：本项目必需的文件和目录以 `xfhj-` 开头，名字要见名知意；`docs`、`sql` 这类通用目录不加前缀。详见 [`docs/00-命名规范.md`](docs/00-命名规范.md)。
 
-## 本地启动
+## 快速开始
 
-前端：
+### 0. 前置
+
+- JDK 25、Maven 3.9.x、Node 22.12+
+- MySQL 8.0+、Redis 7.x、Asterisk 22（完整联调才需要 Asterisk）
+- SmartCall 源码已克隆到本地，下文用 `D:\MyCode\SmartCall` 举例
+
+### 1. 建库
+
+先导入底座脚本，再导入本项目脚本：
+
+```powershell
+# 顺序不能反：call_info、ivr_call_route 等底座表要先存在
+cmd /c "mysql -uroot -p smartaster < D:\MyCode\SmartCall\sql\mysql_create_core.sql"
+cmd /c "mysql -uroot -p smartaster < D:\MyCode\SmartCall\sql\mysql_smartaster.sql"
+cmd /c "mysql -uroot -p smartaster_asterisk < D:\MyCode\SmartCall\sql\mysql_asterisk.sql"
+cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\sql\xfhj-db-call-center.sql"
+```
+
+本项目新增表默认落在主库 `smartaster`，单独建库需要另配数据源。
+
+### 2. 并入服务端补丁并编译
+
+```powershell
+$SmartCall = "D:\MyCode\SmartCall"
+
+robocopy `
+  "D:\MyCode\xfhj\xfhj-call-server\smart-aster\src\main\java" `
+  "$SmartCall\smart-aster\src\main\java" /E
+
+cd $SmartCall
+mvn -B -pl smart-aster -am -DskipTests compile
+```
+
+补丁只新增文件，不覆盖底座源码；底座自身只保留 `pom.xml` 的依赖升级。补丁不能独立编译，必须放进 `smart-aster` 后再构建。
+
+### 3. 启动后端
+
+确认 `smart-boot` 的 MySQL、Redis 配置后再启动。完整配置项、Asterisk 端口与排障对照见 [`docs/04-中间件版本要求.md`](docs/04-中间件版本要求.md)。
+
+```powershell
+cd D:\MyCode\SmartCall
+mvn -B -pl smart-boot -am -DskipTests package
+java -jar smart-boot\target\smart-boot-exec.jar
+# 默认 http://127.0.0.1:9999
+```
+
+### 4. 启动管理端
 
 ```powershell
 cd D:\MyCode\xfhj\xfhj-admin-web
-npm install
-npm run dev        # http://localhost:3008，/api 代理到 127.0.0.1:9999
+npm ci
+npm run dev
+# http://localhost:3008，/api 代理到 127.0.0.1:9999
 ```
 
-服务端：把 `xfhj-call-server/smart-aster` 并入 SmartCall 的 `smart-aster`，执行 `sql/xfhj-db-call-center.sql`，再启动 `smart-boot`。步骤与限制见 `xfhj-call-server/README.md`。
+走微服务网关时，把代理目标改成网关地址：
+
+```powershell
+$env:VITE_PROXY_TARGET = "http://127.0.0.1:9000"
+npm run dev
+```
+
+### 5. 构建校验
+
+```powershell
+# 后端
+cd D:\MyCode\SmartCall
+mvn -B -pl smart-aster -am -DskipTests compile
+
+# 前端
+cd D:\MyCode\xfhj\xfhj-admin-web
+npm run build
+```
+
+前端 `build` 会先跑 `vue-tsc --noEmit`，类型不过不会产出 `dist`。
+
+## 业务约定
+
+- **坐席与智能体是两回事**：`call_seat` 是人工坐席，`call_agent` 是 AI 智能体，接口与页面分开。
+- **号码路由与 IVR 流程路由是两层**：`call_route` 决定“号码进哪条业务线”，`ivr_call_route` 决定“进线后走哪张流程图”。
+- **外呼线路统一用 `trunk_<中继ID>`**：拨号串为 `PJSIP/<被叫>@trunk_<ID>`，与底座 `OutAgiHandler` 一致。底座种子数据里的 `99999999`、`88888888` 是旧标识，不能直接用于新任务。
+- **可清空字段走全字段 SQL**：`updateById` 会忽略 null，编辑开场语、周末时段、重呼配置这类可选项时必须用专用 Mapper，否则旧值清不掉。
+- **演示数据不要直接上线**：底座 SQL 带有示例任务、示例技能组，导入后先清理或按业务重建。
+
+## 开发约定
+
+- **补丁目录结构必须与底座一致**：包名、路径都不改，拷进去就能编译。
+- **大改动分批**：每批控制在 10–15 个文件，先编译/构建，再提交；提交信息用中文 `type: 简述`。
+- **测试断言验真实值**：不写只覆盖 happy path 的弱测试；接口没起应用跑过，就不要在文档里写“已联调”。
+- **前端样式收口**：颜色、圆角、间距只改 `src/styles/main.less` 的 `--xf-*` 变量，不在页面里散落魔法值。
+- **AI 工具不限**：WorkBuddy、TraeCode CN、Claude Code、Cursor 都能用；提交前必须本地跑通编译与构建，工具不背这个锅。
+
+## 已知边界
+
+| 边界 | 说明 |
+| --- | --- |
+| 外呼调度器未实现 | `start` 只改任务状态；没有进程按并发、呼叫间隔、时间段、重呼规则拨号，也不回写 `callResult`、`count`、`linkedId` |
+| 定时启动未自动生效 | 只记录 `startDate`，没有到点自动把任务置为进行中的定时器 |
+| 接口未全量联调 | 管理端接口验证到编译通过；除取号 CAS 压测、空库启动冒烟外，大部分 HTTP 链路没起应用跑过 |
+| 实时状态未接 | 坐席签入/通话/小休、中继注册状态都还没有从 AMI 事件回写并推给前端 |
+| 路由执行未接 | `/route/match` 只回答命中哪条，AGI 侧还没按路由把通话送去坐席/队列/放音/中继 |
+| 报表未做 | 呼叫趋势、AI/人工占比、坐席效能、外呼达成都还没有 |
+| Docker 未处理 | Jib 基础镜像仍是 `java:21-anolis`，与 `release 25` 字节码不匹配；本阶段不碰容器 |
+
+这些不是“以后再说”的备注，而是当前版本的真实边界。要拿去接真实话务，先补调度器与实时链路，再做一轮端到端联调。
+
+## 路线图
+
+| 优先级 | 事项 | 完成标志 |
+| --- | --- | --- |
+| P0 | 外呼调度器与定时启动 | 任务能按并发/时段/重呼真正拨号，结果回写号码表 |
+| P0 | AMI 实时状态 | 坐席、队列、中继状态可查询并推送到管理端 |
+| P1 | 路由执行接入 AGI | 呼入号码能按 `call_route` 落到坐席/队列/放音/中继 |
+| P1 | 统计报表 | 呼叫趋势、AI/人工占比、坐席效能、外呼达成四张报表 |
+| P2 | IVR 可视化编排 | 基于 `ivr_call_route.flow` 的节点编辑器与 schema 导出 |
+| P2 | AI 技能/知识库管理 | 智能体技能、知识库、模型、音色、画像、变量可配 |
+| P2 | 权限码与 CI | 菜单/按钮码对齐 `tb_core_function`，JDK 25 + Node 22 流水线 |
+
+## 文档
+
+| 文档 | 内容 |
+| --- | --- |
+| [`docs/00-命名规范.md`](docs/00-命名规范.md) | `xfhj-` 前缀、目录与文件命名 |
+| [`docs/01-管理端前端脚手架.md`](docs/01-管理端前端脚手架.md) | 页面树、路由、设计变量、占位页替换记录 |
+| [`docs/02-管理端接口清单.md`](docs/02-管理端接口清单.md) | 每个模块的接口、字段、校验与未完成项 |
+| [`docs/03-技术栈基线.md`](docs/03-技术栈基线.md) | 版本矩阵、升级踩坑、压测与回退 |
+| [`docs/04-中间件版本要求.md`](docs/04-中间件版本要求.md) | MySQL/Redis/Asterisk/Node 版本、端口、验收清单 |
+| [`xfhj-call-server/README.md`](xfhj-call-server/README.md) | 补丁文件清单、接口、并入步骤、编译记录 |
+| [`xfhj-admin-web/README.md`](xfhj-admin-web/README.md) | 管理端启动、代理、目录与前端约定 |
+
+## 致谢
+
+- [SmartCall](https://gitee.com/gdzWork/SmartCall)：Asterisk AI 语音内核与 jpower 底座。
+- [openCallHub](https://gitee.com/itxinfei/openCallHub-master)：坐席、技能组、号码池、路由等运营模型参考。
+- jpower：权限、租户、菜单与微服务骨架。
+- [Asterisk](https://www.asterisk.org/)：开源 PBX 与媒体能力。
 
 ## 许可
 
-待定（底座 SmartCall 与参考项目 openCallHub 均为 Apache 2.0，二次开发需保留原版权声明）。
+本项目仓库暂未添加 LICENSE。底座 SmartCall 与参考项目 openCallHub 均为 Apache License 2.0，二次开发与分发需保留原版权声明、LICENSE 与 NOTICE；商用前请自行确认上游依赖的授权范围。
