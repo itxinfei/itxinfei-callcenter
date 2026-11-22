@@ -55,4 +55,16 @@ public interface OutTaskMapper extends JpowerBaseMapper<OutTaskDO> {
             """)
     int activateTimed(@Param("id") Long id);
 
+    /**
+     * 任务结束后重新导入号码时，允许定时任务在下一个时间窗重新自动拉起。
+     */
+    @NoSqlLog
+    @Update("""
+            UPDATE ivr_out_task
+               SET auto_started = 0
+             WHERE id = #{id}
+               AND delete_time = 0
+            """)
+    int resetAutoStarted(@Param("id") Long id);
+
 }

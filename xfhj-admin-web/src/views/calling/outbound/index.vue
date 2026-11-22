@@ -207,8 +207,8 @@ async function openEdit(record: OutboundTask) {
       reCallMinutes: detail.reCallMinutes ?? 5,
       isDuplicates: detail.isDuplicates === true
     })
-    timesText.value = (detail.times ?? []).join(',')
-    weekendTimesText.value = (detail.weekendTimes ?? []).join(',')
+    timesText.value = (detail.times ?? []).map(normalizeRange).join(',')
+    weekendTimesText.value = (detail.weekendTimes ?? []).map(normalizeRange).join(',')
     formVisible.value = true
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -217,10 +217,14 @@ async function openEdit(record: OutboundTask) {
   }
 }
 
+function normalizeRange(text: string) {
+  return text.trim().replace(/~/g, '-')
+}
+
 function splitTimes(text: string) {
   return text
     .split(/[,，;；\n]+/)
-    .map((item) => item.trim())
+    .map((item) => normalizeRange(item))
     .filter(Boolean)
 }
 

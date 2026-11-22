@@ -104,9 +104,9 @@
 mvn -B -o -pl smart-boot -am -DskipTests package
 ```
 
-`BUILD SUCCESS`，生成 `smart-boot-exec.jar`，`javac [release 25]`，最近一次 2026-11-22 22:37。
+`BUILD SUCCESS`，生成 `smart-boot-exec.jar`，`javac [release 25]`，最近一次 2026-11-22 22:46。
 
-应用已在真实 MySQL 8.0、Redis 3.0.504 上启动，AMI 使用本地仿真器完成登录（识别为 Asterisk 22）。通过管理端 API 创建仿真中继、外呼任务、导入 2 个号码并启动，调度器真实下发 2 次 Originate，AMI 回写 `linked_id`、`count=1`、`call_result=1000`，Redis `call:variable:<paramsId>` 正常生成。**这不是运营商真实外线结果**，真实 Asterisk/PJSIP、SIP 注册、媒体质量仍未验证。
+应用已在真实 MySQL 8.0、Redis 3.0.504 上启动，AMI 使用本地仿真器完成登录（识别为 Asterisk 22）。通过管理端 API 创建仿真中继、外呼任务、导入 2 个号码并启动，调度器真实下发 2 次 Originate，AMI 回写 `linked_id`、`count=1`、`call_result=1000`，Redis `call:variable:<paramsId>` 正常生成。**这不是运营商真实外线结果**，真实 Asterisk/PJSIP、SIP 注册、媒体质量仍未验证。定时任务状态机也已真实请求验证：启动 `status=1/autoStarted=true`，结束 `status=2`，重新导入号码后 `status=0/autoStarted=false`。
 
 `OutboundScheduleMatcher` 另跑了 20 条独立断言（工作日/周末独立时段、边界时间、定时候选、手动启动覆盖开始日期、跨天非法窗口、空窗口、空星期、无前导零时间），全部通过。断言脚本在临时工作区，不随仓库提交。
 
@@ -133,7 +133,7 @@ mvn -B -o -pl smart-boot -am -DskipTests package
 - 路由目标：外呼中继改为校验 `trunk_<ID>` 存在、支持外呼且未停用；前端路由页改成中继下拉，方向不匹配时直接拦下。
 - 通话记录：只读，不提供改删；时间支持日期/分钟/秒三种写法，结束必须晚于开始；类型、呼出类型、状态、挂断状态全部枚举白名单校验；统计在数据库侧聚合，显式带 `delete_time = 0` 与当前租户，避免跨租户串数据。
 - AI 智能体：模型必须存在且厂商与模型一致；名称、描述、音色、开场语、提示词按列长度校验；VAD/断句/静默引导区间校验，静默挂机次数依赖静默引导；`modelParams` 只接受 JSON 对象；编辑走专用全字段 SQL，真正支持清空可选项，`model_params` 用 `CAST(... AS JSON)` 写入；删除时级联软删技能与知识库。
-- 外呼任务：模板只认 `ivr_call_route.process=2` 且启用；线路只认本项目 `trunk_<id>`，中继需启用且支持呼出；时间段、周几、重呼、并发、间隔、优先级全部服务端复校；编辑走全字段 SQL，开始日期、周末时段、重呼配置都能清空；关闭自动去重时保留同批重复号码；进行中禁止编辑/删除/导入；结束只允许进行中任务；已结束任务导入新号码才回到未开始；导入 0 个号码不会误改任务状态。
+- 外呼任务：模板只认 `ivr_call_route.process=2` 且启用；线路只认本项目 `trunk_<id>`，中继需启用且支持呼出；时间段、周几、重呼、并发、间隔、优先级全部服务端复校；编辑走全字段 SQL，开始日期、周末时段、重呼配置都能清空；关闭自动去重时保留同批重复号码；进行中禁止编辑/删除/导入；结束只允许进行中任务；已结束任务导入新号码会回到未开始并重置 `auto_started`，定时任务可在下一个时间窗再次自动拉起；导入 0 个号码不会误改任务状态。
 
 ## 未完成、需要下一步补
 
@@ -154,6 +154,6 @@ mvn -B -o -pl smart-boot -am -DskipTests package
 - **占用回收已实现、未实测**：`status=2` 且 `call_time` 超过 `stale-minutes`（默认 60 分钟）的记录会置为已拨打、结果 9999 异常，释放并发位；阈值是否误伤长通话未验证。
 - **真实 PBX 未联调**：仿真 AMI 已跑通 Originate 与回写；真实 Asterisk/PJSIP、SIP 注册、运营商外线、`call.agi?type=2` 消费 Redis 参数仍未验证。
 - **`auto_started` 需执行增量 SQL**：`sql/xfhj-db-outbound-scheduler.sql` 只执行一次，含 `auto_started` 列与调度查询索引；不执行会导致定时候选查询报列不存在，号码量大时查询也会退化成全表扫描。当前已在真实库执行并确认 4 个索引存在。
-- **定时启动只拉一次**：暂停后 `auto_started` 仍为 1，下一个时间窗不会自动恢复；结束任务导入新号码也不会自动再启动。产品口径未确认。
+- **暂停后不自动恢复**：暂停后 `auto_started` 仍为 1，下一个时间窗不会自动恢复，这是为了避免用户主动暂停的任务被定时器重新拉起；是否需要“恢复后继续定时”产品口径未确认。已结束任务重新导入号码时会重置 `auto_started`，可再次参与定时启动。
 - **任务不会自动结束**：全部号码拨完后 `status` 仍为 1，需要人工 finish；是否自动结束未确认。
 - **配置未写入 `application.yml`**：`xfhj.outbound.enabled/fixed-delay-ms/initial-delay-ms` 当前靠代码默认值，部署时可按需覆盖。

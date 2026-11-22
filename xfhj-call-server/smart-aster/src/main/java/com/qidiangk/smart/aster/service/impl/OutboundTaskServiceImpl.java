@@ -312,6 +312,8 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         }
         if (task.getStatus() == TaskStatusEnum.FINISH && !calls.isEmpty()) {
             changeStatus(taskId, TaskStatusEnum.DISABLE);
+            // 结束只代表本轮号码拨完；重新导入号码后，定时任务应能再次参与自动启动
+            outTaskDao.resetAutoStarted(taskId);
         }
         return calls.size();
     }

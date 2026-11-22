@@ -77,4 +77,11 @@ public class OutTaskDao extends JpowerServiceImpl<OutTaskMapper, OutTaskDO> {
         return getMapper().activateTimed(id);
     }
 
+    /**
+     * 结束后的任务重新导入号码时，清掉「已启动过」标记，允许定时器再次自动拉起。
+     */
+    public int resetAutoStarted(Long id) {
+        return getMapper().resetAutoStarted(id);
+    }
+
 }
