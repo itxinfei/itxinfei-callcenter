@@ -1,0 +1,72 @@
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { getToken } from '@/utils/auth'
+
+const placeholder = () => import('@/views/placeholder/index.vue')
+
+/** 规划中的模块先挂占位页，接口就绪后逐个替换成真实页面 */
+function pending(path: string, title: string): RouteRecordRaw {
+  return {
+    path,
+    name: path.replace(/\//g, '-').replace(/^-/, ''),
+    component: placeholder,
+    meta: { title, pending: true }
+  }
+}
+
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/login/index.vue'),
+    meta: { title: '登录' }
+  },
+  {
+    path: '/',
+    component: () => import('@/layouts/BasicLayout.vue'),
+    redirect: '/dashboard',
+    children: [
+      {
+        path: 'dashboard',
+        name: 'dashboard',
+        component: () => import('@/views/dashboard/index.vue'),
+        meta: { title: '工作台' }
+      },
+      pending('/calling/agent', '坐席管理'),
+      pending('/calling/skill', '技能组'),
+      pending('/calling/trunk', '线路管理'),
+      pending('/calling/number', '号码管理'),
+      pending('/calling/route', '路由管理'),
+      pending('/calling/cdr', '通话记录'),
+      pending('/calling/outbound', '外呼任务'),
+      pending('/ivr/flow', 'IVR 流程管理'),
+      pending('/ivr/model', '模型配置'),
+      pending('/ivr/knowledge', '知识库'),
+      pending('/system/user', '用户管理'),
+      pending('/system/role', '角色管理'),
+      pending('/system/menu', '菜单权限'),
+      pending('/system/org', '组织机构'),
+      pending('/system/log', '操作日志')
+    ]
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('@/views/error/404.vue'),
+    meta: { title: '页面不存在' }
+  }
+]
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes
+})
+
+router.beforeEach((to) => {
+  if (to.path === '/login') return true
+  if (!getToken()) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  return true
+})
+
+export default router
