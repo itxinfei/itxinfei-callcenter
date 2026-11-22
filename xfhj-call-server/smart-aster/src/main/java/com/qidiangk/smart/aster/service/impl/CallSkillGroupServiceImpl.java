@@ -26,8 +26,10 @@ import top.jpower.core.util.rsp.Pg;
 import top.jpower.core.util.utils.Fc;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -40,6 +42,13 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMapper, CallSkillGroupDO> implements ICallSkillGroupService {
+
+    /**
+     * 坐席在该技能组里的技能等级，1 最高。上限只是防脏数据，不影响 Asterisk 侧排序
+     */
+    private static final int DEFAULT_LEVEL = 1;
+    private static final int MIN_LEVEL = 1;
+    private static final int MAX_LEVEL = 100;
 
     private final CallSkillGroupDao callSkillGroupDao;
     private final CallSeatSkillDao callSeatSkillDao;
@@ -142,12 +151,20 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         if (Fc.isNull(seats) || seats.isEmpty()) {
             return Boolean.TRUE;
         }
+        Set<Long> assigned = new HashSet<>();
         for (SeatSkillAssignVO item : seats) {
+            JpowerAssert.notNull(item, JpowerError.Business, "坐席分配参数不能为空");
+            JpowerAssert.notNull(item.getSeatId(), JpowerError.Business, "坐席ID不能为空");
+            JpowerAssert.isTrue(assigned.add(item.getSeatId()), JpowerError.Business,
+                    "同一个坐席不能重复分配：" + item.getSeatId());
+            int level = Fc.isNull(item.getLevel()) ? DEFAULT_LEVEL : item.getLevel();
+            JpowerAssert.isTrue(level >= MIN_LEVEL && level <= MAX_LEVEL, JpowerError.Business,
+                    "坐席等级需在 " + MIN_LEVEL + "-" + MAX_LEVEL + " 之间：" + item.getSeatId());
             JpowerAssert.notNull(callSeatDao.getById(item.getSeatId()), JpowerError.Business, "坐席不存在：" + item.getSeatId());
             CallSeatSkillDO relation = new CallSeatSkillDO()
                     .setSeatId(item.getSeatId())
                     .setSkillId(groupId)
-                    .setLevel(Fc.isNull(item.getLevel()) ? 1 : item.getLevel())
+                    .setLevel(level)
                     .setEnabled(Boolean.TRUE);
             callSeatSkillDao.save(relation);
         }

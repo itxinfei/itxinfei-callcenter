@@ -23,13 +23,9 @@ import {
   type NumberPool,
   type NumberPoolRel
 } from '@/apis/number'
+import { getErrorMessage } from '@/utils/error'
 
 const activeTab = ref('number')
-
-function extractMessage(e: unknown) {
-  const body = e as { message?: string; msg?: string }
-  return body?.message || body?.msg || '请求失败，确认后端服务是否已启动'
-}
 
 /* ================================ 号码 ================================ */
 const numberLoading = ref(false)
@@ -68,7 +64,7 @@ async function fetchNumbers() {
   } catch (e) {
     numbers.value = []
     numberTotal.value = 0
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   } finally {
     numberLoading.value = false
   }
@@ -131,19 +127,25 @@ async function submitNumber() {
     numberFormVisible.value = false
     fetchNumbers()
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   } finally {
     numberFormLoading.value = false
   }
 }
 
 async function toggleNumber(record: CallNumber, enabled: boolean) {
+  if (!record.id) return
   try {
-    await changeNumberEnabled(record.id as number, enabled)
+    const res = await changeNumberEnabled(record.id, enabled)
+    if (res.data === false) {
+      message.warning('切换未生效，已刷新列表')
+      await fetchNumbers()
+      return
+    }
     record.enabled = enabled
     message.success(enabled ? '已启用' : '已停用')
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   }
 }
 
@@ -158,7 +160,7 @@ function confirmRemoveNumber(record: CallNumber) {
         message.success('已删除')
         fetchNumbers()
       } catch (e) {
-        message.error(extractMessage(e))
+        message.error(getErrorMessage(e))
       }
     }
   })
@@ -201,7 +203,7 @@ async function fetchPools() {
   } catch (e) {
     pools.value = []
     poolTotal.value = 0
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   } finally {
     poolLoading.value = false
   }
@@ -264,19 +266,25 @@ async function submitPool() {
     poolFormVisible.value = false
     fetchPools()
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   } finally {
     poolFormLoading.value = false
   }
 }
 
 async function togglePool(record: NumberPool, enabled: boolean) {
+  if (!record.id) return
   try {
-    await changeNumberPoolEnabled(record.id as number, enabled)
+    const res = await changeNumberPoolEnabled(record.id, enabled)
+    if (res.data === false) {
+      message.warning('切换未生效，已刷新列表')
+      await fetchPools()
+      return
+    }
     record.enabled = enabled
     message.success(enabled ? '已启用' : '已停用')
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   }
 }
 
@@ -291,7 +299,7 @@ function confirmRemovePool(record: NumberPool) {
         message.success('已删除')
         fetchPools()
       } catch (e) {
-        message.error(extractMessage(e))
+        message.error(getErrorMessage(e))
       }
     }
   })
@@ -304,11 +312,13 @@ const currentPool = ref<NumberPool | null>(null)
 const members = ref<NumberPoolRel[]>([])
 const options = ref<CallNumber[]>([])
 const selectedIds = ref<number[]>([])
+/** 号码 -> 权重。重新打开抽屉时从已有分配回填，保存时按勾选顺序提交，避免覆盖掉用户设过的权重 */
+const weightMap = reactive<Record<number, number>>({})
 
 const memberColumns = [
   { title: '号码', dataIndex: 'phone', width: 170 },
   { title: '类型', key: 'type', width: 110 },
-  { title: '权重', dataIndex: 'weight', width: 80 },
+  { title: '权重', key: 'weight', width: 110 },
   { title: '操作', key: 'action', width: 80 }
 ]
 
@@ -321,25 +331,47 @@ async function openMembers(record: NumberPool) {
 
 async function loadMembers() {
   if (!currentPool.value?.id) return
+  const poolId = currentPool.value.id
   membersLoading.value = true
   try {
-    const res = await listNumberPoolNumbers(currentPool.value.id)
+    const res = await listNumberPoolNumbers(poolId)
     members.value = res.data ?? []
     selectedIds.value = members.value.map((item) => item.numberId)
+    members.value.forEach((item) => {
+      weightMap[item.numberId] = normalizeWeight(item.weight)
+    })
   } catch (e) {
     members.value = []
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   } finally {
     membersLoading.value = false
   }
 }
 
+/** 权重只允许 1-100 的整数，后端同样会校验 */
+function normalizeWeight(value?: number | null) {
+  if (!value || value < 1) return 1
+  if (value > 100) return 100
+  return Math.floor(value)
+}
+
+/** 分页拉全量启用号码：单页 200 条会漏号，这里按 total 翻页直到取完 */
 async function loadNumberOptions() {
+  const pageSize = 200
+  const maxPages = 50
+  const all: CallNumber[] = []
   try {
-    const res = await pageNumbers({ pageNum: 1, pageSize: 200, enabled: true })
-    options.value = res.data?.list ?? []
+    for (let pageNum = 1; pageNum <= maxPages; pageNum++) {
+      const res = await pageNumbers({ pageNum, pageSize, enabled: true })
+      const list = res.data?.list ?? []
+      all.push(...list)
+      const total = res.data?.total ?? all.length
+      if (list.length < pageSize || all.length >= total) break
+    }
+    options.value = all
   } catch (e) {
     options.value = []
+    message.error(getErrorMessage(e))
   }
 }
 
@@ -348,12 +380,12 @@ async function saveMembers() {
   try {
     await assignNumberPoolNumbers(
       currentPool.value.id,
-      selectedIds.value.map((numberId) => ({ numberId, weight: 1 }))
+      selectedIds.value.map((numberId) => ({ numberId, weight: normalizeWeight(weightMap[numberId]) }))
     )
     message.success('已保存号码分配')
     await loadMembers()
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   }
 }
 
@@ -361,10 +393,11 @@ async function deleteMember(item: NumberPoolRel) {
   if (!currentPool.value?.id) return
   try {
     await removeNumberPoolNumber(currentPool.value.id, item.numberId)
+    delete weightMap[item.numberId]
     message.success('已移出号码池')
     await loadMembers()
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   }
 }
 
@@ -380,7 +413,7 @@ async function tryNextNumber() {
     const res = await nextNumberFromPool(currentPool.value.id)
     message.success(`取到号码：${res.data?.phone ?? '—'}`)
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   }
 }
 
@@ -603,7 +636,9 @@ onMounted(fetchNumbers)
       width="560"
     >
       <div class="members">
-        <div class="members__hint">勾选即加入该池；保存后按覆盖式写入，取消勾选会被移出。</div>
+        <div class="members__hint">
+          勾选即加入该池，权重可在下表逐条调整（1-100，越大被抽中概率越高）；保存按覆盖式写入，取消勾选会被移出。
+        </div>
         <a-select
           v-model:value="selectedIds"
           mode="multiple"
@@ -635,6 +670,16 @@ onMounted(fetchNumbers)
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'type'">
               {{ NUMBER_TYPE_OPTIONS.find((item) => item.value === record.type)?.label || '主叫显号' }}
+            </template>
+            <template v-else-if="column.key === 'weight'">
+              <a-input-number
+                v-model:value="weightMap[record.numberId]"
+                :min="1"
+                :max="100"
+                :precision="0"
+                size="small"
+                style="width: 90px"
+              />
             </template>
             <template v-else-if="column.key === 'action'">
               <a class="danger" @click="deleteMember(record)">移出</a>

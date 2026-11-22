@@ -38,6 +38,7 @@ public class CallNumberServiceImpl extends BaseServiceImpl<CallNumberMapper, Cal
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean create(CallNumberDO number) {
+        number.setPhone(normalizePhone(number.getPhone()));
         JpowerAssert.notTrue(callNumberDao.existsPhone(number.getPhone(), null), JpowerError.Business, "号码已存在");
         if (Fc.isNull(number.getType())) {
             number.setType(NumberTypeEnum.CALLER);
@@ -53,8 +54,17 @@ public class CallNumberServiceImpl extends BaseServiceImpl<CallNumberMapper, Cal
     public boolean updateNumber(CallNumberDO number) {
         JpowerAssert.notNull(number.getId(), JpowerError.Business, "号码ID不能为空");
         JpowerAssert.notNull(getById(number.getId()), JpowerError.Business, "号码不存在");
+        number.setPhone(normalizePhone(number.getPhone()));
         JpowerAssert.notTrue(callNumberDao.existsPhone(number.getPhone(), number.getId()), JpowerError.Business, "号码已存在");
         return updateById(number);
+    }
+
+    /**
+     * 号码去空格后再判重，否则「010」和「 010 」会同时入库
+     */
+    private String normalizePhone(String phone) {
+        JpowerAssert.notEmpty(phone, JpowerError.Business, "号码不能为空");
+        return phone.trim();
     }
 
     @Override

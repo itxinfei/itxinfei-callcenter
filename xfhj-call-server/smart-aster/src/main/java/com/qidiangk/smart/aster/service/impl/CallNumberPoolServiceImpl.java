@@ -29,8 +29,10 @@ import top.jpower.core.util.rsp.Pg;
 import top.jpower.core.util.utils.Fc;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
@@ -49,6 +51,12 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
      * 连续失败说明并发异常，直接报错让调用方重试，不在数据库上忙等。
      */
     private static final int CURSOR_RETRY_TIMES = 5;
+
+    /**
+     * 号码权重区间，权重为 0 会让加权随机退化成「只取第一个」，因此下限取 1
+     */
+    private static final int MIN_WEIGHT = 1;
+    private static final int MAX_WEIGHT = 100;
 
     private final CallNumberPoolDao callNumberPoolDao;
     private final CallNumberPoolRelDao callNumberPoolRelDao;
@@ -142,12 +150,20 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
         if (Fc.isNull(numbers) || numbers.isEmpty()) {
             return Boolean.TRUE;
         }
+        Set<Long> assigned = new HashSet<>();
         for (NumberPoolRelAssignVO item : numbers) {
+            JpowerAssert.notNull(item, JpowerError.Business, "号码分配参数不能为空");
+            JpowerAssert.notNull(item.getNumberId(), JpowerError.Business, "号码ID不能为空");
+            JpowerAssert.isTrue(assigned.add(item.getNumberId()), JpowerError.Business,
+                    "同一个号码不能重复分配：" + item.getNumberId());
+            int weight = Fc.isNull(item.getWeight()) ? 1 : item.getWeight();
+            JpowerAssert.isTrue(weight >= MIN_WEIGHT && weight <= MAX_WEIGHT, JpowerError.Business,
+                    "权重需在 " + MIN_WEIGHT + "-" + MAX_WEIGHT + " 之间：" + item.getNumberId());
             JpowerAssert.notNull(callNumberDao.getById(item.getNumberId()), JpowerError.Business, "号码不存在：" + item.getNumberId());
             CallNumberPoolRelDO relation = new CallNumberPoolRelDO()
                     .setPoolId(poolId)
                     .setNumberId(item.getNumberId())
-                    .setWeight(Fc.isNull(item.getWeight()) ? 1 : item.getWeight());
+                    .setWeight(weight);
             callNumberPoolRelDao.save(relation);
         }
         return Boolean.TRUE;
@@ -167,6 +183,10 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
         JpowerAssert.notNull(pool, JpowerError.Business, "号码池不存在");
         JpowerAssert.isTrue(Boolean.TRUE.equals(pool.getEnabled()), JpowerError.Business, "号码池已停用");
 
+        JpowerAssert.isTrue(Fc.isNull(type)
+                        || type == NumberTypeEnum.CALLER.getValue()
+                        || type == NumberTypeEnum.CALLEE.getValue(),
+                JpowerError.Business, "号码类型只能是 1（主叫显号）或 2（被叫显号）");
         Integer numberType = Fc.isNull(type) ? NumberTypeEnum.CALLER.getValue() : type;
         List<CallNumberPoolRelDO> relations = callNumberPoolRelDao.listByPool(poolId);
         JpowerAssert.notTrue(relations.isEmpty(), JpowerError.Business, "号码池内没有号码");
@@ -251,7 +271,7 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
     private CallNumberDO weightedRandom(List<CallNumberDO> numbers, List<CallNumberPoolRelDO> relations) {
         Map<Long, Integer> weightMap = relations.stream().collect(Collectors.toMap(
                 CallNumberPoolRelDO::getNumberId,
-                relation -> Fc.isNull(relation.getWeight()) ? 1 : Math.max(relation.getWeight(), 0),
+                relation -> Fc.isNull(relation.getWeight()) ? 1 : Math.max(relation.getWeight(), MIN_WEIGHT),
                 (left, right) -> left));
         int totalWeight = 0;
         for (CallNumberDO number : numbers) {

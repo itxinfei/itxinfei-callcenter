@@ -10,6 +10,8 @@ AI 驱动的呼叫中心系统，覆盖呼入智能应答、IVR 编排、坐席�
 
 技术栈基线（JDK 25 + Spring Boot 3.5.16 + MyBatis-Flex 1.11.8，Vue 3.5 + Vite 8）见 `docs/03-技术栈基线.md`。
 
+中间件与运行时版本要求（MySQL / Redis / Asterisk / Node 的版本、端口、验收清单）见 `docs/04-中间件版本要求.md`。
+
 ## 目录
 
 ```
@@ -18,7 +20,8 @@ xfhj
 │   ├── 00-命名规范.md
 │   ├── 01-管理端前端脚手架.md
 │   ├── 02-管理端接口清单.md
-│   └── 03-技术栈基线.md
+│   ├── 03-技术栈基线.md
+│   └── 04-中间件版本要求.md
 ├── sql/                 # 数据库脚本
 │   └── xfhj-db-call-center.sql
 ├── xfhj-admin-web/      # 管理端前端（Vue 3 + Vite）

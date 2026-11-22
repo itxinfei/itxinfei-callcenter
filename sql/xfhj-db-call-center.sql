@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS `call_seat_skill` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
   `seat_id` bigint NOT NULL COMMENT '坐席ID',
   `skill_id` bigint NOT NULL COMMENT '技能组ID',
-  `level` int NOT NULL DEFAULT 1 COMMENT '技能等级，数值越大越优先',
+  `level` int NOT NULL DEFAULT 1 COMMENT '技能等级，1 最高（对应 Asterisk 队列 penalty，数值越小越优先）',
   `enabled` tinyint NOT NULL DEFAULT 1 COMMENT '是否启用',
   `tenant_code` varchar(6) NOT NULL DEFAULT '000000' COMMENT '租户编码',
   `create_org` bigint DEFAULT NULL COMMENT '创建部门',

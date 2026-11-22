@@ -15,6 +15,31 @@ export interface ApiResult<T = unknown> {
 
 const SUCCESS_CODES = [0, 200]
 
+/**
+ * 业务失败错误。拦截器统一抛这个类型，调用方拿到的一定是 Error 实例，
+ * 不用再各自去猜 reject 出来的裸对象长什么样。
+ */
+export class ApiError extends Error {
+  code?: number
+  status?: number
+
+  constructor(message: string, options: { code?: number; status?: number } = {}) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = options.code
+    this.status = options.status
+  }
+}
+
+function pickMessage(body: unknown): string {
+  if (body && typeof body === 'object') {
+    const data = body as { msg?: unknown; message?: unknown }
+    if (typeof data.msg === 'string' && data.msg) return data.msg
+    if (typeof data.message === 'string' && data.message) return data.message
+  }
+  return ''
+}
+
 export class Request {
   instance: AxiosInstance
 
@@ -41,22 +66,28 @@ export class Request {
           if (body.code === 401) {
             clearToken()
             window.location.href = '/login'
-            return Promise.reject(body)
+            return Promise.reject(new ApiError(pickMessage(body) || '登录已失效，请重新登录', { code: body.code }))
           }
           if (!SUCCESS_CODES.includes(body.code)) {
-            return Promise.reject(body)
+            return Promise.reject(new ApiError(pickMessage(body) || '请求失败', { code: body.code }))
           }
         }
         // 拦截器直接把业务体透出给调用方，axios 的类型声明需要绕开
         return body as unknown as typeof response
       },
       (error) => {
-        const status = error?.response?.status
+        const status = error?.response?.status as number | undefined
+        const body = error?.response?.data
         if (status === 401) {
           clearToken()
           window.location.href = '/login'
+          return Promise.reject(new ApiError(pickMessage(body) || '登录已失效，请重新登录', { status }))
         }
-        return Promise.reject(error)
+        if (error?.code === 'ECONNABORTED') {
+          return Promise.reject(new ApiError('请求超时，请检查网络或后端服务', { status }))
+        }
+        const text = pickMessage(body) || (status ? `请求失败（HTTP ${status}）` : '网络异常，请确认后端服务已启动')
+        return Promise.reject(new ApiError(text, { status }))
       }
     )
   }

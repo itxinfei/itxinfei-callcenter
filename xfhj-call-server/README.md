@@ -50,9 +50,18 @@
 
 ## 编译验证
 
-已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`。验证后已把拷贝出的文件删除，SmartCall 工作区只剩 `pom.xml` 的版本升级。
+已实测：把本目录拷入 `D:\MyCode\SmartCall` 的 `smart-aster`，执行 `mvn -B -o -pl smart-aster -am -DskipTests compile`，`BUILD SUCCESS`（358 个源文件，`javac [release 25]`）。最后一次验证在补齐边界校验之后，验证后已把拷贝出的文件删除，SmartCall 工作区干净。
 
 取号游标的 CAS 语句在真实 MySQL 8.0 上做过并发压测：8 线程 × 25 次，200 次取号无重复，5 个号码各 40 次，详见 `docs/03-技术栈基线.md`。但整条接口链路没有起应用跑过，租户列填充、MyBatis-Flex 更新拦截器在真实请求下的行为仍未验证。
+
+## 本轮质量修复（2026-11-22）
+
+- 号码分配：`numberId` 判空、同一请求内去重、号码必须存在、`weight` 限定 1–100；权重为 0 会让加权随机退化成「只取第一个」。
+- 坐席分配：`seatId` 判空、去重、坐席必须存在、`level` 限定 1–100（1 最高，对应 Asterisk 队列 penalty）。
+- 取号接口：`type` 只接受 1/2，非法值不再被静默当作主叫显号。
+- 坐席：分机号去空格并做全局唯一校验（`ps_endpoints.id` 不能重复）；最大并发限定 1–10；编辑时分机留空表示「不修改」，不静默解绑。
+- 号码：手机号/号码先去空格再查重，避免 `" 010 "` 和 `"010"` 同时入库。
+- 前端：拦截器统一抛 `ApiError`（不再 reject 裸对象）；三个页面共用 `getErrorMessage`；号码权重与坐席等级改为可编辑并在保存时保留原值；启用号码/坐席下拉改成分页拉全量；启停接口校验返回的 `boolean`。
 
 ## 未完成、需要下一步补
 

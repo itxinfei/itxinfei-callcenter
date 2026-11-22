@@ -15,6 +15,7 @@ import {
   type SkillGroup
 } from '@/apis/skill'
 import { pageSeats, type Seat } from '@/apis/seat'
+import { getErrorMessage } from '@/utils/error'
 
 const STRATEGY_OPTIONS = [
   { label: '随机', value: 0 },
@@ -47,6 +48,7 @@ const seatColumns = [
   { title: '工号', dataIndex: 'seatNo', width: 110 },
   { title: '姓名', dataIndex: 'name', width: 110 },
   { title: '分机', dataIndex: 'extension', width: 100 },
+  { title: '等级', key: 'level', width: 100 },
   { title: '状态', key: 'status', width: 100 },
   { title: '操作', key: 'action', width: 80 }
 ]
@@ -91,15 +93,10 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   } finally {
     loading.value = false
   }
-}
-
-function extractMessage(e: unknown) {
-  const body = e as { message?: string; msg?: string }
-  return body?.message || body?.msg || '请求失败，确认后端服务是否已启动'
 }
 
 function handleTableChange(page: { current?: number; pageSize?: number }) {
@@ -177,19 +174,25 @@ async function submitForm() {
     formVisible.value = false
     fetchList()
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   } finally {
     formLoading.value = false
   }
 }
 
 async function toggleEnabled(record: SkillGroup, enabled: boolean) {
+  if (!record.id) return
   try {
-    await changeSkillGroupEnabled(record.id as number, enabled)
+    const res = await changeSkillGroupEnabled(record.id, enabled)
+    if (res.data === false) {
+      message.warning('切换未生效，已刷新列表')
+      await fetchList()
+      return
+    }
     record.enabled = enabled
     message.success(enabled ? '已启用' : '已停用')
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   }
 }
 
@@ -199,12 +202,13 @@ function confirmRemove(record: SkillGroup) {
     content: `确认删除「${record.name}」？该组下的坐席关系会一并清理。`,
     okType: 'danger',
     onOk: async () => {
+      if (!record.id) return
       try {
-        await removeSkillGroup(record.id as number)
+        await removeSkillGroup(record.id)
         message.success('已删除')
         fetchList()
       } catch (e) {
-        message.error(extractMessage(e))
+        message.error(getErrorMessage(e))
       }
     }
   })
@@ -217,6 +221,15 @@ const currentGroup = ref<SkillGroup | null>(null)
 const groupSeats = ref<SeatSkill[]>([])
 const seatOptions = ref<Seat[]>([])
 const selectedSeatIds = ref<number[]>([])
+/** 坐席 -> 技能等级。重新打开抽屉时从已有关系回填，保存时避免把用户设过的等级覆盖成 1 */
+const levelMap = reactive<Record<number, number>>({})
+
+/** 等级 1 最高，后端限制在 1-100 */
+function normalizeLevel(value?: number | null) {
+  if (!value || value < 1) return 1
+  if (value > 100) return 100
+  return Math.floor(value)
+}
 
 async function openSeats(record: SkillGroup) {
   currentGroup.value = record
@@ -227,25 +240,40 @@ async function openSeats(record: SkillGroup) {
 
 async function loadGroupSeats() {
   if (!currentGroup.value?.id) return
+  const groupId = currentGroup.value.id
   seatsLoading.value = true
   try {
-    const res = await listSkillSeats(currentGroup.value.id)
+    const res = await listSkillSeats(groupId)
     groupSeats.value = res.data ?? []
     selectedSeatIds.value = groupSeats.value.map((item) => item.seatId)
+    groupSeats.value.forEach((item) => {
+      levelMap[item.seatId] = normalizeLevel(item.level)
+    })
   } catch (e) {
     groupSeats.value = []
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   } finally {
     seatsLoading.value = false
   }
 }
 
+/** 分页拉全量启用坐席，避免单页 200 条截断导致漏选 */
 async function loadSeatOptions() {
+  const pageSize = 200
+  const maxPages = 50
+  const all: Seat[] = []
   try {
-    const res = await pageSeats({ pageNum: 1, pageSize: 200, enabled: true })
-    seatOptions.value = res.data?.list ?? []
+    for (let pageNum = 1; pageNum <= maxPages; pageNum++) {
+      const res = await pageSeats({ pageNum, pageSize, enabled: true })
+      const list = res.data?.list ?? []
+      all.push(...list)
+      const total = res.data?.total ?? all.length
+      if (list.length < pageSize || all.length >= total) break
+    }
+    seatOptions.value = all.filter((seat) => seat.id != null)
   } catch (e) {
     seatOptions.value = []
+    message.error(getErrorMessage(e))
   }
 }
 
@@ -254,12 +282,12 @@ async function saveSeats() {
   try {
     await assignSkillSeats(
       currentGroup.value.id,
-      selectedSeatIds.value.map((seatId) => ({ seatId, level: 1 }))
+      selectedSeatIds.value.map((seatId) => ({ seatId, level: normalizeLevel(levelMap[seatId]) }))
     )
     message.success('已保存坐席分配')
     await loadGroupSeats()
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   }
 }
 
@@ -267,10 +295,11 @@ async function deleteSeat(item: SeatSkill) {
   if (!currentGroup.value?.id) return
   try {
     await removeSkillSeat(currentGroup.value.id, item.seatId)
+    delete levelMap[item.seatId]
     message.success('已移出技能组')
     await loadGroupSeats()
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   }
 }
 
@@ -430,7 +459,7 @@ onMounted(fetchList)
     >
       <div class="seats">
         <div class="seats__hint">
-          勾选即为该技能组成员；保存后按覆盖式写入，取消勾选会被移出。
+          勾选即为该技能组成员；等级可在下表调整（1 最高）；保存按覆盖式写入，取消勾选会被移出。
         </div>
         <a-select
           v-model:value="selectedSeatIds"
@@ -442,7 +471,7 @@ onMounted(fetchList)
           :options="
             seatOptions.map((seat) => ({
               label: `${seat.seatNo} ${seat.name}${seat.extension ? ' · ' + seat.extension : ''}`,
-              value: seat.id
+              value: seat.id as number
             }))
           "
         />
@@ -460,7 +489,17 @@ onMounted(fetchList)
           size="small"
         >
           <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'status'">
+            <template v-if="column.key === 'level'">
+              <a-input-number
+                v-model:value="levelMap[record.seatId]"
+                :min="1"
+                :max="100"
+                :precision="0"
+                size="small"
+                style="width: 80px"
+              />
+            </template>
+            <template v-else-if="column.key === 'status'">
               {{ record.status == null ? '—' : SEAT_STATUS[record.status] || '未知' }}
             </template>
             <template v-else-if="column.key === 'action'">

@@ -1,10 +1,7 @@
 import request from '@/utils/request'
+import type { Pg } from './types'
 
-/** jpower 分页返回结构：Pg { total, list }，页码参数为 pageNum / pageSize */
-export interface Pg<T> {
-  total: number
-  list: T[]
-}
+export type { Pg } from './types'
 
 export interface SkillGroup {
   id?: number
@@ -72,7 +69,7 @@ export function removeSkillGroup(id: number) {
 
 /** 启停：POST /skill/{id}/enabled */
 export function changeSkillGroupEnabled(id: number, enabled: boolean) {
-  return request.post<boolean>(`/skill/${id}/enabled?enabled=${enabled}`)
+  return request.post<boolean>(`/skill/${id}/enabled`, undefined, { params: { enabled } })
 }
 
 /** 技能组下坐席：GET /skill/{id}/seats */

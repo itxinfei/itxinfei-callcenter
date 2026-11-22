@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { Pg } from './skill'
+import type { Pg } from './types'
 
 /** 号码类型：1 主叫显号、2 被叫显号 */
 export const NUMBER_TYPE_OPTIONS = [
@@ -85,7 +85,7 @@ export function removeNumber(id: number) {
 }
 
 export function changeNumberEnabled(id: number, enabled: boolean) {
-  return request.post<boolean>(`/number/${id}/enabled?enabled=${enabled}`)
+  return request.post<boolean>(`/number/${id}/enabled`, undefined, { params: { enabled } })
 }
 
 /* ------------------------------ 号码池 ------------------------------ */
@@ -110,7 +110,7 @@ export function removeNumberPool(id: number) {
 }
 
 export function changeNumberPoolEnabled(id: number, enabled: boolean) {
-  return request.post<boolean>(`/number-pool/${id}/enabled?enabled=${enabled}`)
+  return request.post<boolean>(`/number-pool/${id}/enabled`, undefined, { params: { enabled } })
 }
 
 export function listNumberPoolNumbers(id: number) {

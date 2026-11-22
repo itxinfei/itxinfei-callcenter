@@ -38,4 +38,15 @@ public class CallSeatDao extends JpowerServiceImpl<CallSeatMapper, CallSeatDO> {
         }
         return super.getOne(wrapper) != null;
     }
+
+    /**
+     * 分机号是否已被其他坐席占用。ps_endpoints.id 全局唯一，坐席表必须先挡住重复绑定
+     */
+    public boolean existsExtension(String extension, Long excludeId) {
+        var wrapper = Wrappers.getQueryWrapper().eq(CallSeatDO::getExtension, extension);
+        if (!Fc.isNull(excludeId)) {
+            wrapper.ne(CallSeatDO::getId, excludeId);
+        }
+        return super.getOne(wrapper) != null;
+    }
 }

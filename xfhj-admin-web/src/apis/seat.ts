@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { Pg } from './skill'
+import type { Pg } from './types'
 
 /** 坐席状态：0 离线、1 空闲、2 通话中、3 小休、4 话后处理 */
 export const SEAT_STATUS_OPTIONS = [
@@ -65,10 +65,11 @@ export function removeSeat(id: number) {
 
 /** 切换状态：POST /seat/{id}/status?status= */
 export function changeSeatStatus(id: number, status: number) {
-  return request.post<boolean>(`/seat/${id}/status?status=${status}`)
+  return request.post<boolean>(`/seat/${id}/status`, undefined, { params: { status } })
 }
 
 /** 绑定分机：POST /seat/{id}/bind-extension?extension= */
 export function bindSeatExtension(id: number, extension: string) {
-  return request.post<boolean>(`/seat/${id}/bind-extension?extension=${extension}`)
+  // 分机号走 params 编码，避免 +、& 之类的字符破坏查询串
+  return request.post<boolean>(`/seat/${id}/bind-extension`, undefined, { params: { extension } })
 }

@@ -13,6 +13,7 @@ import {
   updateSeat,
   type Seat
 } from '@/apis/seat'
+import { getErrorMessage } from '@/utils/error'
 
 const STATUS_COLOR: Record<number, string> = {
   0: 'default',
@@ -54,11 +55,6 @@ const pagination = computed(() => ({
   showTotal: (value: number) => `共 ${value} 条`
 }))
 
-function extractMessage(e: unknown) {
-  const body = e as { message?: string; msg?: string }
-  return body?.message || body?.msg || '请求失败，确认后端服务是否已启动'
-}
-
 async function fetchList() {
   loading.value = true
   try {
@@ -68,7 +64,7 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   } finally {
     loading.value = false
   }
@@ -153,7 +149,7 @@ async function submitForm() {
     formVisible.value = false
     fetchList()
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   } finally {
     formLoading.value = false
   }
@@ -165,12 +161,13 @@ function confirmRemove(record: Seat) {
     content: `确认删除「${record.seatNo} ${record.name}」？`,
     okType: 'danger',
     onOk: async () => {
+      if (!record.id) return
       try {
-        await removeSeat(record.id as number)
+        await removeSeat(record.id)
         message.success('已删除')
         fetchList()
       } catch (e) {
-        message.error(extractMessage(e))
+        message.error(getErrorMessage(e))
       }
     }
   })
@@ -193,14 +190,19 @@ async function submitExtension() {
     message.warning('分机号不能为空')
     return
   }
+  if (!extSeat.value?.id) return
   extLoading.value = true
   try {
-    await bindSeatExtension(extSeat.value?.id as number, extValue.value.trim())
+    const res = await bindSeatExtension(extSeat.value.id, extValue.value.trim())
+    if (res.data === false) {
+      message.warning('绑定未生效，请确认分机号是否被占用')
+      return
+    }
     message.success('已绑定分机')
     extVisible.value = false
     fetchList()
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   } finally {
     extLoading.value = false
   }
@@ -219,14 +221,19 @@ function openChangeStatus(record: Seat) {
 }
 
 async function submitStatus() {
+  if (!statusSeat.value?.id) return
   statusLoading.value = true
   try {
-    await changeSeatStatus(statusSeat.value?.id as number, statusValue.value)
+    const res = await changeSeatStatus(statusSeat.value.id, statusValue.value)
+    if (res.data === false) {
+      message.warning('状态切换未生效')
+      return
+    }
     message.success('状态已切换')
     statusVisible.value = false
     fetchList()
   } catch (e) {
-    message.error(extractMessage(e))
+    message.error(getErrorMessage(e))
   } finally {
     statusLoading.value = false
   }
