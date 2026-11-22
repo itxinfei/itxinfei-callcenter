@@ -1,0 +1,389 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import dayjs, { type Dayjs } from 'dayjs'
+import {
+  SCHEDULE_TYPE_OPTIONS,
+  WEEK_OPTIONS,
+  changeScheduleEnabled,
+  createSchedule,
+  pageSchedules,
+  removeSchedule,
+  updateSchedule,
+  type CallSchedule
+} from '@/apis/schedule'
+import { getErrorMessage } from '@/utils/error'
+
+const loading = ref(false)
+const list = ref<CallSchedule[]>([])
+const total = ref(0)
+const query = reactive({
+  name: '',
+  type: undefined as number | undefined,
+  enabled: undefined as boolean | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const columns = [
+  { title: '日程名称', dataIndex: 'name', width: 200 },
+  { title: '优先级', dataIndex: 'level', width: 90 },
+  { title: '类型', key: 'type', width: 110 },
+  { title: '生效日期', key: 'day', width: 210 },
+  { title: '生效时段', key: 'time', width: 150 },
+  { title: '生效周期', key: 'cycle', width: 220 },
+  { title: '启用', key: 'enabled', width: 90 },
+  { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
+]
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const res = await pageSchedules({ ...query })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchList()
+}
+
+function resetQuery() {
+  query.name = ''
+  query.type = undefined
+  query.enabled = undefined
+  query.pageNum = 1
+  fetchList()
+}
+
+function onTableChange(page: { current?: number; pageSize?: number }) {
+  query.pageNum = page.current ?? 1
+  query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+const formVisible = ref(false)
+const formLoading = ref(false)
+const editingId = ref<number | null>(null)
+const form = reactive<CallSchedule>({
+  name: '',
+  level: 0,
+  type: 1,
+  startDay: '',
+  endDay: '',
+  startTime: '09:00:00',
+  endTime: '18:00:00',
+  workCycle: '1,2,3,4,5',
+  enabled: true
+})
+/** 日期/时间在表单里用 Dayjs 承载，提交时统一转字符串 */
+const dayRange = ref<[Dayjs, Dayjs] | undefined>(undefined)
+const timeRange = ref<[Dayjs, Dayjs] | undefined>(undefined)
+const cycle = ref<number[]>([1, 2, 3, 4, 5])
+
+function syncPickersFromForm() {
+  dayRange.value =
+    form.startDay && form.endDay ? [dayjs(form.startDay, 'YYYY-MM-DD'), dayjs(form.endDay, 'YYYY-MM-DD')] : undefined
+  timeRange.value =
+    form.startTime && form.endTime
+      ? [dayjs(form.startTime, 'HH:mm:ss'), dayjs(form.endTime, 'HH:mm:ss')]
+      : undefined
+  cycle.value = form.workCycle ? form.workCycle.split(',').map((item) => Number(item)) : [1, 2, 3, 4, 5]
+}
+
+function openCreate() {
+  editingId.value = null
+  Object.assign(form, {
+    name: '',
+    level: 0,
+    type: 1,
+    startDay: '',
+    endDay: '',
+    startTime: '09:00:00',
+    endTime: '18:00:00',
+    workCycle: '1,2,3,4,5',
+    enabled: true
+  })
+  syncPickersFromForm()
+  formVisible.value = true
+}
+
+function openEdit(record: CallSchedule) {
+  editingId.value = record.id ?? null
+  Object.assign(form, {
+    name: record.name,
+    level: record.level ?? 0,
+    type: record.type ?? 1,
+    startDay: record.startDay ?? '',
+    endDay: record.endDay ?? '',
+    startTime: record.startTime ?? '',
+    endTime: record.endTime ?? '',
+    workCycle: record.workCycle ?? '1,2,3,4,5',
+    enabled: record.enabled !== false
+  })
+  syncPickersFromForm()
+  formVisible.value = true
+}
+
+async function submit() {
+  if (!form.name?.trim()) {
+    message.warning('日程名称不能为空')
+    return
+  }
+  if (!cycle.value.length) {
+    message.warning('生效周期至少选一天')
+    return
+  }
+  if (!timeRange.value) {
+    message.warning('请选择生效时段')
+    return
+  }
+  if (form.type === 0 && !dayRange.value) {
+    message.warning('指定时间类型必须选择生效日期')
+    return
+  }
+
+  form.workCycle = [...cycle.value].sort((a, b) => a - b).join(',')
+  form.startDay = dayRange.value ? dayRange.value[0].format('YYYY-MM-DD') : ''
+  form.endDay = dayRange.value ? dayRange.value[1].format('YYYY-MM-DD') : ''
+  form.startTime = timeRange.value[0].format('HH:mm:ss')
+  form.endTime = timeRange.value[1].format('HH:mm:ss')
+
+  formLoading.value = true
+  try {
+    if (editingId.value) {
+      await updateSchedule({ ...form, id: editingId.value })
+    } else {
+      await createSchedule({ ...form })
+    }
+    message.success(editingId.value ? '已更新' : '已新增')
+    formVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+async function toggle(record: CallSchedule, enabled: boolean) {
+  if (!record.id) return
+  try {
+    const res = await changeScheduleEnabled(record.id, enabled)
+    if (res.data === false) {
+      message.warning('切换未生效，已刷新列表')
+      await fetchList()
+      return
+    }
+    record.enabled = enabled
+    message.success(enabled ? '已启用' : '已停用')
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function confirmRemove(record: CallSchedule) {
+  Modal.confirm({
+    title: '删除日程',
+    content: `确认删除「${record.name}」？引用该日程的路由规则会失效。`,
+    okType: 'danger',
+    onOk: async () => {
+      try {
+        await removeSchedule(record.id as number)
+        message.success('已删除')
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+function typeLabel(value?: number) {
+  return SCHEDULE_TYPE_OPTIONS.find((item) => item.value === value)?.label ?? '相对时间'
+}
+
+function cycleLabel(value?: string) {
+  if (!value) return '—'
+  return value
+    .split(',')
+    .map((item) => WEEK_OPTIONS.find((week) => week.value === Number(item))?.label ?? item)
+    .join('、')
+}
+
+onMounted(fetchList)
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-input v-model:value="query.name" allow-clear placeholder="日程名称" style="width: 180px" />
+        <a-select
+          v-model:value="query.type"
+          allow-clear
+          placeholder="类型"
+          style="width: 140px"
+          :options="SCHEDULE_TYPE_OPTIONS"
+        />
+        <a-select
+          v-model:value="query.enabled"
+          allow-clear
+          placeholder="是否启用"
+          style="width: 130px"
+          :options="[
+            { label: '启用', value: true },
+            { label: '停用', value: false }
+          ]"
+        />
+        <a-button type="primary" @click="search">查询</a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <div class="toolbar__right">
+          <a-button type="primary" @click="openCreate">
+            <PlusOutlined />
+            新建日程
+          </a-button>
+        </div>
+      </div>
+
+      <a-alert
+        type="info"
+        show-icon
+        closable
+        message="日程用于描述「什么时候生效」：日期区间 + 每日时段 + 周几。路由与技能组引用后，非生效时段按兜底规则处理。时段不支持跨天，跨天排班请拆成两条（如 09:00-18:00、18:00-23:59）。"
+        style="margin-bottom: 16px"
+      />
+
+      <a-table
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        :pagination="pagination"
+        row-key="id"
+        size="middle"
+        @change="onTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'type'">
+            <a-tag>{{ typeLabel(record.type) }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'day'">
+            {{ record.startDay && record.endDay ? `${record.startDay} ~ ${record.endDay}` : '不限日期' }}
+          </template>
+          <template v-else-if="column.key === 'time'">
+            {{ record.startTime || '—' }} - {{ record.endTime || '—' }}
+          </template>
+          <template v-else-if="column.key === 'cycle'">
+            {{ cycleLabel(record.workCycle) }}
+          </template>
+          <template v-else-if="column.key === 'enabled'">
+            <a-switch
+              :checked="record.enabled !== false"
+              checked-children="启用"
+              un-checked-children="停用"
+              size="small"
+              @change="(checked: boolean) => toggle(record, checked)"
+            />
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a @click="openEdit(record)">编辑</a>
+              <a class="danger" @click="confirmRemove(record)">删除</a>
+            </a-space>
+          </template>
+        </template>
+        <template #emptyText>暂无日程</template>
+      </a-table>
+    </div>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId ? '编辑日程' : '新建日程'"
+      :confirm-loading="formLoading"
+      width="600px"
+      ok-text="保存"
+      @ok="submit"
+    >
+      <a-form layout="vertical">
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="日程名称" required>
+              <a-input v-model:value="form.name" placeholder="如 工作日白天" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="6">
+            <a-form-item label="优先级">
+              <a-input-number v-model:value="form.level" :min="0" :max="10" :precision="0" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="6">
+            <a-form-item label="类型">
+              <a-select v-model:value="form.type" :options="SCHEDULE_TYPE_OPTIONS" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item :label="form.type === 0 ? '生效日期（必填）' : '生效日期（可空，空表示不限）'">
+              <a-range-picker v-model:value="dayRange" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="生效时段" required>
+              <a-time-range-picker
+                v-model:value="timeRange"
+                format="HH:mm"
+                style="width: 100%"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="启用">
+              <a-switch v-model:checked="form.enabled" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="生效周期" required>
+              <a-checkbox-group v-model:value="cycle" :options="WEEK_OPTIONS" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+      </a-form>
+    </a-modal>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap);
+  margin-bottom: 16px;
+
+  &__right {
+    margin-left: auto;
+  }
+}
+
+.danger {
+  color: #d4380d;
+}
+</style>

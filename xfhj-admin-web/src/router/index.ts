@@ -56,6 +56,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/calling/voice/index.vue'),
         meta: { title: '语音文件' }
       },
+      {
+        path: 'calling/schedule',
+        name: 'calling-schedule',
+        component: () => import('@/views/calling/schedule/index.vue'),
+        meta: { title: '日程管理' }
+      },
       pending('/calling/route', '路由管理'),
       pending('/calling/cdr', '通话记录'),
       pending('/calling/outbound', '外呼任务'),
