@@ -60,8 +60,6 @@ public class CallRouteServiceImpl extends BaseServiceImpl<CallRouteMapper, CallR
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean create(CallRouteDO route) {
-        normalize(route);
-        JpowerAssert.notTrue(callRouteDao.existsName(route.getName(), null), JpowerError.Business, "路由名称已存在");
         if (Fc.isNull(route.getLevel())) {
             route.setLevel(0);
         }
@@ -74,6 +72,8 @@ public class CallRouteServiceImpl extends BaseServiceImpl<CallRouteMapper, CallR
         if (Fc.isNull(route.getEnabled())) {
             route.setEnabled(Boolean.TRUE);
         }
+        normalize(route);
+        JpowerAssert.notTrue(callRouteDao.existsName(route.getName(), null), JpowerError.Business, "路由名称已存在");
         return save(route);
     }
 
@@ -81,7 +81,14 @@ public class CallRouteServiceImpl extends BaseServiceImpl<CallRouteMapper, CallR
     @Transactional(rollbackFor = Exception.class)
     public boolean updateRoute(CallRouteDO route) {
         JpowerAssert.notNull(route.getId(), JpowerError.Business, "路由ID不能为空");
-        JpowerAssert.notNull(getById(route.getId()), JpowerError.Business, "路由不存在");
+        CallRouteDO exist = getById(route.getId());
+        JpowerAssert.notNull(exist, JpowerError.Business, "路由不存在");
+        if (Fc.isNull(route.getType())) {
+            route.setType(exist.getType());
+        }
+        if (Fc.isNull(route.getRouteType())) {
+            route.setRouteType(exist.getRouteType());
+        }
         normalize(route);
         JpowerAssert.notTrue(callRouteDao.existsName(route.getName(), route.getId()), JpowerError.Business,
                 "路由名称已存在");
