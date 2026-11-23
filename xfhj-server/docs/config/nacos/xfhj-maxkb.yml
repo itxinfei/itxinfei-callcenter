@@ -1,6 +1,6 @@
 retrofit:
   global-converter-factories:
-    - com.qidiangk.smart.maxkb.config.retrofit.BodyCodeConverterFactory
+    - com.qidiangk.xfhj.maxkb.config.retrofit.BodyCodeConverterFactory
     - com.github.lianjiatech.retrofit.spring.boot.core.BasicTypeConverterFactory
     - retrofit2.converter.jackson.JacksonConverterFactory
   # 自动设置PathMathInterceptor的scope为prototype

@@ -1,0 +1,645 @@
+package com.qidiangk.xfhj.aster.service.impl;
+
+import cn.hutool.json.JSONUtil;
+import com.mybatisflex.core.update.UpdateWrapper;
+import com.qidiangk.xfhj.aster.constants.CallHangStateEnum;
+import com.qidiangk.xfhj.aster.constants.CallRouteProcessEnum;
+import com.qidiangk.xfhj.aster.constants.OutCallStatusEnum;
+import com.qidiangk.xfhj.aster.constants.TaskStartWayEnum;
+import com.qidiangk.xfhj.aster.constants.TaskStatusEnum;
+import com.qidiangk.xfhj.aster.dbs.dao.ivr.CallRouteDao;
+import com.qidiangk.xfhj.aster.dbs.dao.ivr.OutTaskCallDao;
+import com.qidiangk.xfhj.aster.dbs.dao.ivr.OutTaskDao;
+import com.qidiangk.xfhj.aster.dbs.dao.ivr.mapper.OutTaskMapper;
+import com.qidiangk.xfhj.aster.dbs.dao.outbound.mapper.OutboundStatsMapper;
+import com.qidiangk.xfhj.aster.dbs.dao.outbound.mapper.OutboundTaskAdminMapper;
+import com.qidiangk.xfhj.aster.dbs.dao.trunk.CallTrunkDao;
+import com.qidiangk.xfhj.aster.dbs.entity.ivr.CallRouteDO;
+import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskCallDO;
+import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskDO;
+import com.qidiangk.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundPhoneImportVO;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundPhoneQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundRouteOptionVO;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundTaskCountVO;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundTaskPageVO;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundTaskQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundTaskSaveVO;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundTaskStatsVO;
+import com.qidiangk.xfhj.aster.pojo.vo.task.PhoneListVO;
+import com.qidiangk.xfhj.aster.service.IOutboundTaskService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import top.jpower.core.dbs.page.PaginationContext;
+import top.jpower.core.dbs.service.impl.BaseServiceImpl;
+import top.jpower.core.dbs.support.Wrappers;
+import top.jpower.core.dbs.tenant.TenantContextHolder;
+import top.jpower.core.exception.enums.JpowerError;
+import top.jpower.core.exception.throwable.JpowerAssert;
+import top.jpower.core.util.rsp.Pg;
+import top.jpower.core.util.utils.Fc;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * 外呼任务管理实现。
+ * <p>
+ * 本模块只负责任务的配置、号码池与启停状态；真正按并发数拨号仍由外呼调度器消费
+ * {@code status=1} 的任务和 {@code status=0} 的号码完成。这样管理端不会在预置数据或停用线路时误拨。
+ *
+ * @author 心飞
+ */
+@Service
+@RequiredArgsConstructor
+public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutTaskDO>
+        implements IOutboundTaskService {
+
+    private static final int MAX_IMPORT_PHONES = 5000;
+
+    private final OutTaskCallDao outTaskCallDao;
+    private final OutTaskDao outTaskDao;
+    private final CallTrunkDao callTrunkDao;
+    private final CallRouteDao callRouteDao;
+    private final OutboundStatsMapper outboundStatsMapper;
+    private final OutboundTaskAdminMapper outboundTaskAdminMapper;
+
+    @Override
+    public Pg<OutboundTaskPageVO> page(OutboundTaskQueryVO query) {
+        TaskStartWayEnum startWay = null;
+        if (!Fc.isNull(query.getStartWay())) {
+            startWay = startWayOf(query.getStartWay());
+            JpowerAssert.notNull(startWay, JpowerError.Business, "启动方式不正确");
+        }
+        TaskStatusEnum status = null;
+        if (!Fc.isNull(query.getStatus())) {
+            status = statusOf(query.getStatus());
+            JpowerAssert.notNull(status, JpowerError.Business, "任务状态不正确");
+        }
+
+        Pg<OutTaskDO> pg = getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()
+                        .like(OutTaskDO::getName, query.getName(), Fc.isNotBlank(query.getName()))
+                        .eq(OutTaskDO::getStartWay, startWay, !Fc.isNull(startWay))
+                        .eq(OutTaskDO::getLineId, query.getLineId(), Fc.isNotBlank(query.getLineId()))
+                        .eq(OutTaskDO::getStatus, status, !Fc.isNull(status))
+                        .eq(OutTaskDO::getAgentRouteId, query.getAgentRouteId(), !Fc.isNull(query.getAgentRouteId()))
+                        .orderBy(OutTaskDO::getPriorities, true)
+                        .orderBy(OutTaskDO::getCreateTime, false),
+                OutTaskDO.class);
+
+        Map<Long, OutboundTaskCountVO> counts = new HashMap<>();
+        for (OutboundTaskCountVO count : outboundStatsMapper.countByTask(TenantContextHolder.getTenantCode())) {
+            counts.put(count.getTaskId(), count);
+        }
+        Map<Long, String> routeNames = new HashMap<>();
+        Map<String, String> lineNumbers = new HashMap<>();
+
+        List<OutboundTaskPageVO> rows = pg.getList().stream()
+                .map(task -> convert(task, counts.get(task.getId()), routeNames, lineNumbers))
+                .toList();
+        return Pg.of(pg.getTotal(), rows);
+    }
+
+    @Override
+    public OutTaskDO detail(Long id) {
+        JpowerAssert.notNull(id, JpowerError.Business, "任务ID不能为空");
+        OutTaskDO task = getById(id);
+        JpowerAssert.notNull(task, JpowerError.Business, "外呼任务不存在");
+        return task;
+    }
+
+    @Override
+    public List<OutboundRouteOptionVO> listRoutes() {
+        return callRouteDao.list(Wrappers.getQueryWrapper()
+                        .eq(CallRouteDO::getProcess, CallRouteProcessEnum.OUTEND.getValue())
+                        .eq(CallRouteDO::getStatus, Boolean.TRUE)
+                        .orderBy(CallRouteDO::getPriority, true))
+                .stream()
+                .map(route -> {
+                    OutboundRouteOptionVO option = new OutboundRouteOptionVO();
+                    option.setId(route.getId());
+                    option.setRouteCode(route.getRouteCode());
+                    option.setRouteName(route.getRouteName());
+                    return option;
+                })
+                .toList();
+    }
+
+    @Override
+    public List<CallTrunkDO> listTrunks() {
+        return callTrunkDao.listEnabled().stream()
+                .filter(trunk -> !Fc.isNull(trunk.getTrunkType()) && trunk.getTrunkType().canOutbound())
+                .toList();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean create(OutboundTaskSaveVO request) {
+        OutTaskDO task = new OutTaskDO();
+        fill(task, request, null);
+        task.setStatus(TaskStatusEnum.DISABLE);
+        task.setAutoStarted(Boolean.FALSE);
+        return save(task);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateTask(OutboundTaskSaveVO request) {
+        JpowerAssert.notNull(request.getId(), JpowerError.Business, "任务ID不能为空");
+        OutTaskDO old = getById(request.getId());
+        JpowerAssert.notNull(old, JpowerError.Business, "外呼任务不存在");
+        JpowerAssert.notTrue(old.getStatus() == TaskStatusEnum.ENABLE, JpowerError.Business,
+                "任务进行中不能编辑，请先暂停");
+        OutTaskDO task = new OutTaskDO();
+        fill(task, request, old);
+        task.setStatus(old.getStatus());
+        boolean scheduleChanged = old.getStartWay() != task.getStartWay()
+                || !Objects.equals(old.getStartDate(), task.getStartDate())
+                || !Objects.equals(old.getTimes(), task.getTimes())
+                || !Objects.equals(old.getWeeks(), task.getWeeks())
+                || !Objects.equals(old.getIsWeekend(), task.getIsWeekend())
+                || !Objects.equals(old.getWeekendTimes(), task.getWeekendTimes());
+        task.setAutoStarted(scheduleChanged ? Boolean.FALSE : Boolean.TRUE.equals(old.getAutoStarted()));
+        return outboundTaskAdminMapper.updateAllFields(task,
+                join(task.getTimes()),
+                join(task.getWeeks()),
+                join(task.getWeekendTimes()),
+                join(task.getReCallStatus())) > 0;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean delete(Long id) {
+        OutTaskDO task = getById(id);
+        JpowerAssert.notNull(task, JpowerError.Business, "外呼任务不存在");
+        JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.ENABLE, JpowerError.Business,
+                "任务进行中不能删除，请先暂停");
+        JpowerAssert.notTrue(outTaskCallDao.exists(Wrappers.getQueryWrapper()
+                        .eq(OutTaskCallDO::getTaskId, id)
+                        .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYING.getValue())),
+                JpowerError.Business, "还有号码正在拨打，请稍后再删除");
+        outTaskCallDao.remove(Wrappers.getQueryWrapper().eq(OutTaskCallDO::getTaskId, id));
+        return removeById(id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean start(Long id) {
+        OutTaskDO task = getById(id);
+        JpowerAssert.notNull(task, JpowerError.Business, "外呼任务不存在");
+        if (task.getStatus() == TaskStatusEnum.ENABLE) {
+            return true;
+        }
+        JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.FINISH, JpowerError.Business,
+                "任务已结束，请先导入新号码再启动");
+        checkRoute(task.getAgentRouteId());
+        checkTrunk(task.getLineId());
+        JpowerAssert.isTrue(hasCallable(task), JpowerError.Business,
+                "没有待拨打号码，也没有满足重呼条件的号码");
+        boolean started = changeStatus(id, TaskStatusEnum.ENABLE);
+        if (started) {
+            outTaskDao.markStarted(id);
+        }
+        return started;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean pause(Long id) {
+        OutTaskDO task = getById(id);
+        JpowerAssert.notNull(task, JpowerError.Business, "外呼任务不存在");
+        JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.FINISH, JpowerError.Business,
+                "任务已结束，不能暂停");
+        if (task.getStatus() == TaskStatusEnum.DISABLE) {
+            return true;
+        }
+        return changeStatus(id, TaskStatusEnum.DISABLE);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean finish(Long id) {
+        OutTaskDO task = getById(id);
+        JpowerAssert.notNull(task, JpowerError.Business, "外呼任务不存在");
+        if (task.getStatus() == TaskStatusEnum.FINISH) {
+            return true;
+        }
+        JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.DISABLE, JpowerError.Business,
+                "任务未开始，无需结束");
+        return changeStatus(id, TaskStatusEnum.FINISH);
+    }
+
+    @Override
+    public OutboundTaskStatsVO stats(Long id) {
+        detail(id);
+        OutboundTaskStatsVO stats = emptyStats(id);
+        for (OutboundTaskCountVO count : outboundStatsMapper.countByTask(TenantContextHolder.getTenantCode())) {
+            if (count.getTaskId().equals(id)) {
+                stats.setTotal(count.getTotal());
+                stats.setWait(count.getWaitCount());
+                stats.setPlayed(count.getPlayedCount());
+                stats.setPlaying(count.getPlayingCount());
+                break;
+            }
+        }
+        return stats;
+    }
+
+    @Override
+    public Pg<PhoneListVO> phones(Long taskId, OutboundPhoneQueryVO query) {
+        detail(taskId);
+        CallHangStateEnum callResult = null;
+        if (!Fc.isNull(query.getCallResult())) {
+            callResult = CallHangStateEnum.valueOf(query.getCallResult());
+            JpowerAssert.notNull(callResult, JpowerError.Business, "拨打结果不正确");
+        }
+        return outTaskCallDao.getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()
+                        .eq(OutTaskCallDO::getTaskId, taskId)
+                        .like(OutTaskCallDO::getPhone, query.getPhone(), Fc.isNotBlank(query.getPhone()))
+                        .eq(OutTaskCallDO::getStatus, query.getStatus(), !Fc.isNull(query.getStatus()))
+                        .eq(OutTaskCallDO::getCallResult, callResult, !Fc.isNull(callResult))
+                        .orderBy(OutTaskCallDO::getCreateTime, false),
+                PhoneListVO.class);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int importPhones(Long taskId, OutboundPhoneImportVO request) {
+        OutTaskDO task = detail(taskId);
+        JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.ENABLE, JpowerError.Business,
+                "任务进行中不能导入号码，请先暂停");
+
+        List<String> phones = parsePhones(request.getPhones());
+        JpowerAssert.isTrue(!phones.isEmpty(), JpowerError.Business, "没有解析到有效号码");
+        JpowerAssert.isTrue(phones.size() <= MAX_IMPORT_PHONES, JpowerError.Business,
+                "单次最多导入 " + MAX_IMPORT_PHONES + " 个号码");
+        if (Boolean.TRUE.equals(task.getIsDuplicates())) {
+            phones = new ArrayList<>(new LinkedHashSet<>(phones));
+        }
+        if (Boolean.TRUE.equals(task.getIsDuplicates()) && !phones.isEmpty()) {
+            Set<String> exists = new HashSet<>(outTaskCallDao.list(Wrappers.getQueryWrapper()
+                            .select(OutTaskCallDO::getPhone)
+                            .eq(OutTaskCallDO::getTaskId, taskId)
+                            .in(OutTaskCallDO::getPhone, phones))
+                    .stream().map(OutTaskCallDO::getPhone).toList());
+            phones.removeIf(exists::contains);
+        }
+
+        String callParams = request.getParams() == null || request.getParams().isEmpty()
+                ? null : JSONUtil.toJsonStr(request.getParams());
+        List<OutTaskCallDO> calls = phones.stream().map(phone -> {
+            OutTaskCallDO call = new OutTaskCallDO();
+            call.setTaskId(taskId);
+            call.setPhone(phone);
+            call.setCallParams(callParams);
+            call.setStatus(OutCallStatusEnum.UN_PLAYING.getValue());
+            call.setCount(0);
+            return call;
+        }).toList();
+        if (!calls.isEmpty()) {
+            JpowerAssert.isTrue(outTaskCallDao.saveBatch(calls), JpowerError.Business,
+                    "号码写入失败，请稍后重试");
+        }
+        if (task.getStatus() == TaskStatusEnum.FINISH && !calls.isEmpty()) {
+            changeStatus(taskId, TaskStatusEnum.DISABLE);
+            // 结束只代表本轮号码拨完；重新导入号码后，定时任务应能再次参与自动启动
+            outTaskDao.resetAutoStarted(taskId);
+        }
+        return calls.size();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removePhone(Long taskId, Long phoneId) {
+        detail(taskId);
+        OutTaskCallDO call = outTaskCallDao.getById(phoneId);
+        JpowerAssert.notNull(call, JpowerError.Business, "号码记录不存在");
+        JpowerAssert.isTrue(call.getTaskId().equals(taskId), JpowerError.Business, "号码不属于该任务");
+        JpowerAssert.isTrue(call.getStatus() != null
+                        && call.getStatus().equals(OutCallStatusEnum.UN_PLAYING.getValue()), JpowerError.Business,
+                "已拨打或拨打中的号码不能删除");
+        return outTaskCallDao.removeById(phoneId);
+    }
+
+    private void fill(OutTaskDO task, OutboundTaskSaveVO request, OutTaskDO old) {
+        JpowerAssert.notNull(request, JpowerError.Business, "任务参数不能为空");
+        task.setId(old == null ? request.getId() : old.getId());
+
+        task.setName(trimToNull(request.getName()));
+        JpowerAssert.notNull(task.getName(), JpowerError.Business, "任务名称不能为空");
+        JpowerAssert.isTrue(task.getName().length() <= 100, JpowerError.Business, "任务名称不能超过 100 个字符");
+        checkNameUnique(task.getName(), task.getId());
+
+        task.setPriorities(request.getPriorities() == null ? 1 : request.getPriorities());
+        JpowerAssert.isTrue(task.getPriorities() >= 1 && task.getPriorities() <= 100, JpowerError.Business,
+                "优先级需在 1-100 之间");
+        task.setRestSeconds(request.getRestSeconds() == null ? 0 : request.getRestSeconds());
+        JpowerAssert.isTrue(task.getRestSeconds() >= 0 && task.getRestSeconds() <= 3600, JpowerError.Business,
+                "休息间隔需在 0-3600 秒之间");
+
+        TaskStartWayEnum startWay = startWayOf(request.getStartWay());
+        JpowerAssert.notNull(startWay, JpowerError.Business, "启动方式只支持手动或定时");
+        task.setStartWay(startWay);
+        task.setStartDate(parseStartDate(request.getStartDate()));
+        if (startWay == TaskStartWayEnum.TIMING) {
+            JpowerAssert.notNull(task.getStartDate(), JpowerError.Business, "定时启动必须填写开始日期");
+        }
+
+        task.setTimes(normalizeTimes(request.getTimes(), "拨打时间段"));
+        task.setWeeks(normalizeWeeks(request.getWeeks()));
+        task.setIsWeekend(Boolean.TRUE.equals(request.getIsWeekend()));
+        if (task.getIsWeekend()) {
+            task.setWeekendTimes(normalizeTimes(request.getWeekendTimes(), "周末拨打时间段"));
+        } else {
+            task.setWeekendTimes(null);
+        }
+
+        task.setRobotNum(request.getRobotNum() == null ? 1 : request.getRobotNum());
+        JpowerAssert.isTrue(task.getRobotNum() >= 1 && task.getRobotNum() <= 50, JpowerError.Business,
+                "并发机器人数需在 1-50 之间");
+
+        JpowerAssert.notNull(request.getAgentRouteId(), JpowerError.Business, "请选择呼出模板");
+        task.setAgentRouteId(request.getAgentRouteId());
+        checkRoute(task.getAgentRouteId());
+
+        task.setLineId(trimToNull(request.getLineId()));
+        JpowerAssert.notNull(task.getLineId(), JpowerError.Business, "请选择外呼线路");
+        checkTrunk(task.getLineId());
+
+        task.setIsReCall(Boolean.TRUE.equals(request.getIsReCall()));
+        if (task.getIsReCall()) {
+            task.setReCallStatus(normalizeCallResults(request.getReCallStatus()));
+            task.setReCallNum(request.getReCallNum() == null ? 1 : request.getReCallNum());
+            JpowerAssert.isTrue(task.getReCallNum() >= 1 && task.getReCallNum() <= 10, JpowerError.Business,
+                    "重呼次数需在 1-10 之间");
+            task.setReCallMinutes(request.getReCallMinutes() == null ? 5 : request.getReCallMinutes());
+            JpowerAssert.isTrue(task.getReCallMinutes() >= 1 && task.getReCallMinutes() <= 1440,
+                    JpowerError.Business, "重呼间隔需在 1-1440 分钟之间");
+        } else {
+            task.setReCallStatus(null);
+            task.setReCallNum(null);
+            task.setReCallMinutes(null);
+        }
+
+        task.setIsDuplicates(Boolean.TRUE.equals(request.getIsDuplicates()));
+    }
+
+    private void checkNameUnique(String name, Long excludeId) {
+        var wrapper = Wrappers.getQueryWrapper().eq(OutTaskDO::getName, name);
+        if (!Fc.isNull(excludeId)) {
+            wrapper.ne(OutTaskDO::getId, excludeId);
+        }
+        JpowerAssert.isTrue(getOne(wrapper) == null, JpowerError.Business, "任务名称已存在");
+    }
+
+    private void checkRoute(Long agentRouteId) {
+        CallRouteDO route = callRouteDao.getById(agentRouteId);
+        JpowerAssert.notNull(route, JpowerError.Business, "呼出模板不存在");
+        JpowerAssert.isTrue(route.getProcess() != null
+                        && route.getProcess().equals(CallRouteProcessEnum.OUTEND.getValue()), JpowerError.Business,
+                "所选模板不是呼出流程");
+        JpowerAssert.isTrue(route.getStatus() == Boolean.TRUE, JpowerError.Business, "呼出模板未启用");
+    }
+
+    private void checkTrunk(String lineId) {
+        JpowerAssert.notNull(lineId, JpowerError.Business, "请选择外呼线路");
+        JpowerAssert.isTrue(lineId.startsWith("trunk_"), JpowerError.Business,
+                "外呼线路必须是本系统中继的端点标识（trunk_*）");
+        Long trunkId = null;
+        try {
+            trunkId = Long.parseLong(lineId.substring("trunk_".length()));
+        } catch (NumberFormatException exception) {
+            JpowerAssert.isTrue(false, JpowerError.Business, "外呼线路端点标识不正确：" + lineId);
+        }
+        CallTrunkDO trunk = callTrunkDao.getById(trunkId);
+        JpowerAssert.notNull(trunk, JpowerError.Business, "外呼线路不存在");
+        JpowerAssert.isTrue(Boolean.TRUE.equals(trunk.getEnabled()), JpowerError.Business, "外呼线路未启用");
+        JpowerAssert.isTrue(trunk.getTrunkType() != null && trunk.getTrunkType().canOutbound(),
+                JpowerError.Business, "所选线路不支持呼出");
+    }
+
+    private boolean hasCallable(OutTaskDO task) {
+        if (outTaskCallDao.exists(Wrappers.getQueryWrapper()
+                .eq(OutTaskCallDO::getTaskId, task.getId())
+                .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.UN_PLAYING.getValue()))) {
+            return true;
+        }
+        if (!Boolean.TRUE.equals(task.getIsReCall()) || Fc.isNull(task.getReCallStatus())
+                || task.getReCallStatus().isEmpty()) {
+            return false;
+        }
+        List<CallHangStateEnum> results = task.getReCallStatus().stream()
+                .map(CallHangStateEnum::valueOf)
+                .filter(Fc::notNull)
+                .toList();
+        if (results.isEmpty()) {
+            return false;
+        }
+        return outTaskCallDao.exists(Wrappers.getQueryWrapper()
+                .eq(OutTaskCallDO::getTaskId, task.getId())
+                .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
+                .lt(OutTaskCallDO::getCount, task.getReCallNum())
+                .in(OutTaskCallDO::getCallResult, results));
+    }
+
+    private boolean changeStatus(Long id, TaskStatusEnum status) {
+        return update(UpdateWrapper.of(OutTaskDO.class).set(OutTaskDO::getStatus, status).toEntity(),
+                Wrappers.getQueryWrapper().eq(OutTaskDO::getId, id));
+    }
+
+    private OutboundTaskPageVO convert(OutTaskDO task, OutboundTaskCountVO count,
+                                       Map<Long, String> routeNames, Map<String, String> lineNumbers) {
+        OutboundTaskPageVO vo = new OutboundTaskPageVO();
+        vo.setId(task.getId());
+        vo.setName(task.getName());
+        vo.setPriorities(task.getPriorities());
+        vo.setRestSeconds(task.getRestSeconds());
+        vo.setStartWay(task.getStartWay() == null ? null : task.getStartWay().getValue());
+        vo.setStartDate(task.getStartDate());
+        vo.setTimes(task.getTimes());
+        vo.setWeeks(task.getWeeks());
+        vo.setIsWeekend(task.getIsWeekend());
+        vo.setWeekendTimes(task.getWeekendTimes());
+        vo.setRobotNum(task.getRobotNum());
+        vo.setAgentRouteId(task.getAgentRouteId());
+        vo.setRouteName(routeNames.computeIfAbsent(task.getAgentRouteId(), id -> {
+            CallRouteDO route = id == null ? null : callRouteDao.getById(id);
+            return route == null ? null : route.getRouteName();
+        }));
+        vo.setLineId(task.getLineId());
+        vo.setLineNumber(lineNumbers.computeIfAbsent(task.getLineId(), this::lineNumber));
+        vo.setIsReCall(task.getIsReCall());
+        vo.setReCallStatus(task.getReCallStatus());
+        vo.setReCallNum(task.getReCallNum());
+        vo.setReCallMinutes(task.getReCallMinutes());
+        vo.setIsDuplicates(task.getIsDuplicates());
+        vo.setStatus(task.getStatus() == null ? TaskStatusEnum.DISABLE.getStatus() : task.getStatus().getStatus());
+        vo.setTotalCallNum(count == null ? 0L : count.getTotal());
+        vo.setWaitCallNum(count == null ? 0L : count.getWaitCount());
+        vo.setPlayedCallNum(count == null ? 0L : count.getPlayedCount());
+        vo.setPlayingCallNum(count == null ? 0L : count.getPlayingCount());
+        vo.setCreateTime(task.getCreateTime());
+        return vo;
+    }
+
+    private String lineNumber(String lineId) {
+        if (Fc.isBlank(lineId) || !lineId.startsWith("trunk_")) {
+            return null;
+        }
+        try {
+            CallTrunkDO trunk = callTrunkDao.getById(Long.parseLong(lineId.substring("trunk_".length())));
+            return trunk == null ? null : trunk.getLineNumber();
+        } catch (NumberFormatException exception) {
+            return null;
+        }
+    }
+
+    private OutboundTaskStatsVO emptyStats(Long taskId) {
+        OutboundTaskStatsVO stats = new OutboundTaskStatsVO();
+        stats.setTaskId(taskId);
+        stats.setTotal(0L);
+        stats.setWait(0L);
+        stats.setPlayed(0L);
+        stats.setPlaying(0L);
+        return stats;
+    }
+
+    private List<String> parsePhones(String text) {
+        JpowerAssert.notNull(text, JpowerError.Business, "号码不能为空");
+        List<String> invalid = new ArrayList<>();
+        List<String> phones = new ArrayList<>();
+        for (String token : text.split("[\\s,，;；]+")) {
+            if (Fc.isBlank(token)) {
+                continue;
+            }
+            String phone = token.replaceAll("[\\s\\-()]", "");
+            if (phone.startsWith("+86")) {
+                phone = phone.substring(3);
+            } else if (phone.startsWith("86") && phone.length() == 13) {
+                phone = phone.substring(2);
+            }
+            if (!phone.matches("^\\d{5,11}$")) {
+                invalid.add(token);
+                continue;
+            }
+            phones.add(phone);
+        }
+        JpowerAssert.isTrue(invalid.isEmpty(), JpowerError.Business,
+                "有 " + invalid.size() + " 个号码格式不正确（支持 5-11 位数字，可带 +86）："
+                        + String.join("、", invalid.stream().limit(5).toList()));
+        return phones;
+    }
+
+    private List<String> normalizeTimes(List<String> values, String label) {
+        JpowerAssert.notNull(values, JpowerError.Business, label + "不能为空");
+        List<String> source = values.stream()
+                .filter(Fc::isNotBlank)
+                .flatMap(value -> Arrays.stream(value.split("[,，;；\\n]+")))
+                .toList();
+        JpowerAssert.isTrue(!source.isEmpty() && source.size() <= 6, JpowerError.Business,
+                label + "需配置 1-6 段");
+        List<String> result = new ArrayList<>();
+        for (String value : source) {
+            String[] parts = value.trim().split("[~-]", -1);
+            JpowerAssert.isTrue(parts.length == 2, JpowerError.Business, label + "格式应为 HH:mm-HH:mm");
+            int start = minutes(parts[0], label);
+            int end = minutes(parts[1], label);
+            JpowerAssert.isTrue(end > start, JpowerError.Business,
+                    label + "结束时间必须晚于开始时间，不支持跨天：" + value);
+            result.add(String.format("%02d:%02d~%02d:%02d", start / 60, start % 60, end / 60, end % 60));
+        }
+        return result;
+    }
+
+    private int minutes(String text, String label) {
+        String[] parts = text.trim().split(":", -1);
+        JpowerAssert.isTrue(parts.length == 2, JpowerError.Business, label + "格式应为 HH:mm");
+        int hour = 0;
+        int minute = 0;
+        try {
+            hour = Integer.parseInt(parts[0]);
+            minute = Integer.parseInt(parts[1]);
+        } catch (NumberFormatException exception) {
+            JpowerAssert.isTrue(false, JpowerError.Business, label + "时间格式不正确：" + text);
+        }
+        JpowerAssert.isTrue(hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59, JpowerError.Business,
+                label + "时间超出范围：" + text);
+        return hour * 60 + minute;
+    }
+
+    private List<Integer> normalizeWeeks(List<Integer> values) {
+        JpowerAssert.notNull(values, JpowerError.Business, "拨打星期不能为空");
+        JpowerAssert.isTrue(values.stream().noneMatch(Fc::isNull), JpowerError.Business, "星期不能为空值");
+        List<Integer> weeks = values.stream()
+                .distinct()
+                .sorted()
+                .toList();
+        JpowerAssert.isTrue(!weeks.isEmpty() && weeks.size() <= 7, JpowerError.Business, "请选择 1-7 个星期");
+        for (Integer week : weeks) {
+            JpowerAssert.isTrue(week >= 1 && week <= 7, JpowerError.Business, "星期取值需在 1-7 之间");
+        }
+        return weeks;
+    }
+
+    private List<Integer> normalizeCallResults(List<Integer> values) {
+        JpowerAssert.notNull(values, JpowerError.Business, "开启重呼后必须选择触发重呼的结果");
+        List<Integer> results = values.stream().distinct().toList();
+        JpowerAssert.isTrue(!results.isEmpty(), JpowerError.Business, "开启重呼后必须选择触发重呼的结果");
+        for (Integer value : results) {
+            JpowerAssert.notNull(CallHangStateEnum.valueOf(value), JpowerError.Business,
+                    "重呼结果不在支持范围：" + value);
+        }
+        return results;
+    }
+
+    private TaskStartWayEnum startWayOf(Integer value) {
+        if (Fc.isNull(value)) {
+            return null;
+        }
+        return TaskStartWayEnum.MANUALLY.getValue().equals(value) ? TaskStartWayEnum.MANUALLY
+                : TaskStartWayEnum.TIMING.getValue().equals(value) ? TaskStartWayEnum.TIMING : null;
+    }
+
+    private TaskStatusEnum statusOf(Integer value) {
+        if (Fc.isNull(value)) {
+            return null;
+        }
+        return TaskStatusEnum.DISABLE.getStatus().equals(value) ? TaskStatusEnum.DISABLE
+                : TaskStatusEnum.ENABLE.getStatus().equals(value) ? TaskStatusEnum.ENABLE
+                : TaskStatusEnum.FINISH.getStatus().equals(value) ? TaskStatusEnum.FINISH : null;
+    }
+
+    private LocalDate parseStartDate(String value) {
+        if (Fc.isBlank(value)) {
+            return null;
+        }
+        LocalDate date = null;
+        try {
+            date = LocalDate.parse(value.trim());
+        } catch (DateTimeParseException exception) {
+            JpowerAssert.isTrue(false, JpowerError.Business, "开始日期格式应为 yyyy-MM-dd：" + value);
+        }
+        return date;
+    }
+
+    private String join(List<?> values) {
+        return values == null || values.isEmpty() ? null : values.stream()
+                .map(String::valueOf)
+                .reduce((left, right) -> left + "," + right)
+                .orElse(null);
+    }
+
+    private String trimToNull(String value) {
+        return Fc.isBlank(value) ? null : value.trim();
+    }
+}

@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <artifactId>xfhj-call</artifactId>
-        <groupId>com.qidiangk.smart</groupId>
+        <groupId>com.qidiangk.xfhj</groupId>
         <version>1.0.9</version>
     </parent>
 
@@ -19,7 +19,7 @@
         </dependency>
 
         <dependency>
-            <groupId>com.qidiangk.smart</groupId>
+            <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-auth</artifactId>
             <version>${project.version}</version>
             <exclusions>
@@ -31,7 +31,7 @@
         </dependency>
 
         <dependency>
-            <groupId>com.qidiangk.smart</groupId>
+            <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-resource</artifactId>
             <version>${project.version}</version>
             <exclusions>
@@ -43,7 +43,7 @@
         </dependency>
 
         <dependency>
-            <groupId>com.qidiangk.smart</groupId>
+            <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-system</artifactId>
             <version>${project.version}</version>
             <exclusions>
@@ -55,7 +55,7 @@
         </dependency>
 
         <dependency>
-            <groupId>com.qidiangk.smart</groupId>
+            <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-user</artifactId>
             <version>${project.version}</version>
             <exclusions>
@@ -67,7 +67,7 @@
         </dependency>
 
         <dependency>
-            <groupId>com.qidiangk.smart</groupId>
+            <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-log</artifactId>
             <version>${project.version}</version>
             <exclusions>
@@ -79,7 +79,7 @@
         </dependency>
 
         <dependency>
-            <groupId>com.qidiangk.smart</groupId>
+            <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-aster</artifactId>
             <version>${project.version}</version>
             <exclusions>
@@ -91,7 +91,7 @@
         </dependency>
 
         <dependency>
-            <groupId>com.qidiangk.smart</groupId>
+            <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-maxkb</artifactId>
             <version>${project.version}</version>
             <exclusions>
@@ -112,7 +112,7 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
                     <skip>false</skip>
-                    <mainClass>com.qidiangk.smart.boot.BootStartApplication</mainClass>
+                    <mainClass>com.qidiangk.xfhj.boot.BootStartApplication</mainClass>
                 </configuration>
             </plugin>
             <plugin>
@@ -121,7 +121,7 @@
                 <configuration>
                     <container>
                         <workingDirectory>/smart/boot</workingDirectory>
-                        <mainClass>com.qidiangk.smart.boot.BootStartApplication</mainClass>
+                        <mainClass>com.qidiangk.xfhj.boot.BootStartApplication</mainClass>
                         <ports>
                             <port>9999</port>
                         </ports>

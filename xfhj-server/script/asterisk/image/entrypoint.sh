@@ -60,9 +60,9 @@ if [ -f /etc/asterisk/extensions.conf ]; then
     if mountpoint -q /etc/asterisk/extensions.conf 2>/dev/null; then
         echo "SKIP: extensions.conf is bind-mounted, no changes made."
     else
-        export AGI_HOST_VALUE="${AGI_HOST:-smartaster}"
+        export AGI_HOST_VALUE="${AGI_HOST:-xfhj-boot}"
         perl -pi -e 's/\{\{AGI_HOST\}\}/$ENV{AGI_HOST_VALUE}/g' /etc/asterisk/extensions.conf
-        echo "extensions.conf: AGI host set to ${AGI_HOST:-smartaster}"
+        echo "extensions.conf: AGI host set to ${AGI_HOST:-xfhj-boot}"
     fi
 fi
 

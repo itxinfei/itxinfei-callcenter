@@ -139,6 +139,16 @@ location /api/ {
 ```
 
 默认后端地址 `http://127.0.0.1:9999`。生产环境不要把数据库密码、AI Key 写进仓库。
+
+## 从旧版升级
+
+本包把 Java 包名从 `com.qidiangk.smart` 迁到了 `com.qidiangk.xfhj`。如果目标环境的 Redis 里还有旧版缓存，首次启动前先清空应用使用的 Redis 库；否则登录会因旧 Kryo 数据无法反序列化而返回 500：
+
+```powershell
+redis-cli -h 127.0.0.1 -p 6379 -a 你的密码 FLUSHDB
+```
+
+MySQL 业务数据不需要迁移。全新部署没有旧缓存时，可以跳过这一步。
 '@
 Set-Content -LiteralPath (Join-Path $stage "DEPLOY.md") -Value $deployDoc -Encoding UTF8
 

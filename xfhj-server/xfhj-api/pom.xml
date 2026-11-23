@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <parent>
         <artifactId>xfhj-call</artifactId>
-        <groupId>com.qidiangk.smart</groupId>
+        <groupId>com.qidiangk.xfhj</groupId>
         <version>1.0.9</version>
     </parent>
 
@@ -22,7 +22,7 @@
     <dependencies>
 
         <dependency>
-            <groupId>com.qidiangk.smart</groupId>
+            <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-common</artifactId>
             <version>${project.version}</version>
         </dependency>

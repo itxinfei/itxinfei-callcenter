@@ -7,11 +7,11 @@ services:
     ports:
       - 81:81
     volumes:
-      - ../docker/nginx/smart/nginx.conf:/etc/nginx/nginx.conf
+      - ../docker/nginx/xfhj/nginx.conf:/etc/nginx/nginx.conf
     privileged: true
     restart: always
     networks:
-      smart_net:
+      xfhj_net:
         ipv4_address: 172.16.238.90
 
   skywalking-oap:
@@ -36,7 +36,7 @@ services:
       SW_DATA_SOURCE_PASSWORD: 12345678
       TZ: Asia/Shanghai
     networks:
-      - smart_net
+      - xfhj_net
 
   skywalking-ui:
     image: apache/skywalking-ui:10.4.0
@@ -52,7 +52,7 @@ services:
       SW_OAP_ADDRESS: http://skywalking-oap:12800
       TZ: Asia/Shanghai
     networks:
-      - smart_net
+      - xfhj_net
 
   nacos:
     image: "nacos/nacos-server:v3.0.3"
@@ -80,7 +80,7 @@ services:
       - 9848:9848
     restart: always
     networks:
-      smart_net:
+      xfhj_net:
         ipv4_address: 172.16.238.50
 
   sentinel:
@@ -93,7 +93,7 @@ services:
       - 84:8858
     restart: always
     networks:
-      smart_net:
+      xfhj_net:
         ipv4_address: 172.16.238.51
 
   seata:
@@ -106,152 +106,152 @@ services:
     volumes:
       - ../docker/seata/logs/:/root/logs/seata/
 # 使用自定义配置文件放开
-#      - /docker/seata/config/:/smart/seata-config
+#      - /docker/seata/config/:/xfhj/seata-config
     environment:
       - SEATA_PORT=8091
 # 使用自定义配置文件放开，并编写好配置放到下面的目录中
-#      - SEATA_CONFIG_NAME=file:/smart/seata-config/registry
+#      - SEATA_CONFIG_NAME=file:/xfhj/seata-config/registry
     expose:
       - 8091
       - 7091
     restart: always
     networks:
-      smart_net:
+      xfhj_net:
         ipv4_address: 172.16.238.54
 
   xfhj-admin:
-    image: "docker.qidiangk.com/smartaster/xfhj-admin:1.0.9"
+    image: "docker.qidiangk.com/xfhj/xfhj-admin:1.0.9"
     privileged: true
     restart: always
     ports:
       - 86:8868
     networks:
-      - smart_net
+      - xfhj_net
 
   xfhj-gateway:
-    image: "docker.qidiangk.com/smartaster/xfhj-gateway:1.0.9"
+    image: "docker.qidiangk.com/xfhj/xfhj-gateway:1.0.9"
     privileged: true
     volumes:
 #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/smart/skywalking/agent/
+      - ../docker/skywalking/agent/:/xfhj/skywalking/agent/
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/smart/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/xfhj/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     restart: always
     networks:
-      smart_net:
+      xfhj_net:
         ipv4_address: 172.16.238.25
 
   xfhj-auth:
-    image: "docker.qidiangk.com/smartaster/xfhj-auth:1.0.9"
+    image: "docker.qidiangk.com/xfhj/xfhj-auth:1.0.9"
     privileged: true
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/smart/skywalking/agent/
+      - ../docker/skywalking/agent/:/xfhj/skywalking/agent/
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/smart/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/xfhj/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     restart: always
     networks:
-      - smart_net
+      - xfhj_net
 
   xfhj-user:
-    image: "docker.qidiangk.com/smartaster/xfhj-user:1.0.9"
+    image: "docker.qidiangk.com/xfhj/xfhj-user:1.0.9"
     privileged: true
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/smart/skywalking/agent/
+      - ../docker/skywalking/agent/:/xfhj/skywalking/agent/
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/smart/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/xfhj/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     restart: always
     networks:
-      - smart_net
+      - xfhj_net
 
   xfhj-system:
-    image: "docker.qidiangk.com/smartaster/xfhj-system:1.0.9"
+    image: "docker.qidiangk.com/xfhj/xfhj-system:1.0.9"
     privileged: true
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/smart/skywalking/agent/
+      - ../docker/skywalking/agent/:/xfhj/skywalking/agent/
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/smart/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/xfhj/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     restart: always
     networks:
-      - smart_net
+      - xfhj_net
 
   xfhj-resource:
-    image: "docker.qidiangk.com/smartaster/xfhj-resource:1.0.9"
+    image: "docker.qidiangk.com/xfhj/xfhj-resource:1.0.9"
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/smart/skywalking/agent/
+      - ../docker/skywalking/agent/:/xfhj/skywalking/agent/
 #      系统文件映射路径
       - /docker/file/:/root/file
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/smart/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/xfhj/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     privileged: true
     restart: always
     networks:
-      - smart_net
+      - xfhj_net
 
   xfhj-doc:
-    image: "docker.qidiangk.com/smartaster/xfhj-doc:1.0.9"
+    image: "docker.qidiangk.com/xfhj/xfhj-doc:1.0.9"
     ports:
       - 18000:18000
     privileged: true
     restart: always
     networks:
-      - smart_net
+      - xfhj_net
 
   xfhj-log:
-    image: "docker.qidiangk.com/smartaster/xfhj-log:1.0.9"
+    image: "docker.qidiangk.com/xfhj/xfhj-log:1.0.9"
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/smart/skywalking/agent/
+      - ../docker/skywalking/agent/:/xfhj/skywalking/agent/
       #      系统文件映射路径
       - ../docker/log/:/root/file
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/smart/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/xfhj/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     privileged: true
     restart: always
     networks:
-      - smart_net
+      - xfhj_net
   
   xfhj-aster:
-    image: "docker.qidiangk.com/smartaster/xfhj-aster:1.0.9"
+    image: "docker.qidiangk.com/xfhj/xfhj-aster:1.0.9"
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/smart/skywalking/agent/
+      - ../docker/skywalking/agent/:/xfhj/skywalking/agent/
       #      系统文件映射路径
       - ../docker/log/:/root/file
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/smart/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/xfhj/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     privileged: true
     restart: always
     networks:
-      - smart_net
+      - xfhj_net
     
   xfhj-maxkb:
-    image: "docker.qidiangk.com/smartaster/xfhj-maxkb:1.0.9"
+    image: "docker.qidiangk.com/xfhj/xfhj-maxkb:1.0.9"
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/smart/skywalking/agent/
+      - ../docker/skywalking/agent/:/xfhj/skywalking/agent/
       #      系统文件映射路径
       - ../docker/log/:/root/file
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/smart/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/xfhj/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     privileged: true
     restart: always
     networks:
-      - smart_net
+      - xfhj_net
 
 networks:
-  smart_net:
+  xfhj_net:
     driver: bridge
     ipam:
       config:

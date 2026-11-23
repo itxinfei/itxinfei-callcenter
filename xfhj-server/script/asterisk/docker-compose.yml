@@ -1,7 +1,7 @@
 services:
   asterisk:
     # 多架构镜像（amd64/arm64），Docker 会根据宿主机架构自动选择对应层
-    image: docker.qidiangk.com/smart/asterisk:22
+    image: docker.qidiangk.com/xfhj/asterisk:22
     hostname: "xfhj-asterisk"
     container_name: "asterisk"
     network_mode: "host"

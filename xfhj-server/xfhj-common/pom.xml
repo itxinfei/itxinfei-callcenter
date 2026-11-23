@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <artifactId>xfhj-call</artifactId>
-        <groupId>com.qidiangk.smart</groupId>
+        <groupId>com.qidiangk.xfhj</groupId>
         <version>1.0.9</version>
     </parent>
 
