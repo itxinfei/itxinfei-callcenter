@@ -13,27 +13,25 @@ UNION ALL SELECT 'tenant_code 缺失', 'call_schedule', COUNT(*) FROM call_sched
 UNION ALL SELECT 'tenant_code 缺失', 'call_voice_file', COUNT(*) FROM call_voice_file WHERE delete_time = 0 AND (tenant_code IS NULL OR tenant_code = '')
 UNION ALL SELECT 'tenant_code 缺失', 'ivr_out_task', COUNT(*) FROM ivr_out_task WHERE delete_time = 0 AND (tenant_code IS NULL OR tenant_code = '');
 
-SELECT 'DID 中继租户不一致' AS check_item, d.id AS did_id, d.phone, d.tenant_code AS did_tenant, t.tenant_code AS trunk_tenant
+SELECT 'DID 中继租户不一致' AS check_item, COUNT(*) AS bad_rows
 FROM call_did d JOIN call_trunk t ON t.id = d.trunk_id
 WHERE d.delete_time = 0 AND t.delete_time = 0 AND d.tenant_code COLLATE utf8mb4_general_ci <> t.tenant_code;
 
-SELECT 'DID 路由租户不一致' AS check_item, d.id AS did_id, d.phone, d.tenant_code AS did_tenant, r.tenant_code AS route_tenant
+SELECT 'DID 路由租户不一致' AS check_item, COUNT(*) AS bad_rows
 FROM call_did d JOIN call_route r ON r.id = d.route_id
 WHERE d.delete_time = 0 AND r.delete_time = 0 AND d.tenant_code COLLATE utf8mb4_general_ci <> r.tenant_code;
 
-SELECT 'DID 号码与 call_number 重复' AS check_item, d.phone, d.tenant_code AS did_tenant, n.tenant_code AS number_tenant
+SELECT 'DID 号码与 call_number 重复' AS check_item, COUNT(*) AS bad_rows
 FROM call_did d JOIN call_number n ON n.phone = d.phone
 WHERE d.delete_time = 0 AND n.delete_time = 0;
 
-SELECT '存量入站号码待迁移' AS check_item, n.tenant_code, COUNT(*) AS rows_waiting
+SELECT '存量入站号码待迁移' AS check_item, COUNT(*) AS rows_waiting
 FROM call_number n
-WHERE n.delete_time = 0 AND n.type = 2
-GROUP BY n.tenant_code;
+WHERE n.delete_time = 0 AND n.type = 2;
 
-SELECT '停用租户仍有业务数据' AS check_item, t.tenant_code, t.tenant_name,
-       (SELECT COUNT(*) FROM call_seat s WHERE s.tenant_code = t.tenant_code COLLATE utf8mb4_general_ci AND s.delete_time = 0) AS seats,
-       (SELECT COUNT(*) FROM call_skill_group g WHERE g.tenant_code = t.tenant_code COLLATE utf8mb4_general_ci AND g.delete_time = 0) AS skills,
-       (SELECT COUNT(*) FROM call_trunk k WHERE k.tenant_code = t.tenant_code COLLATE utf8mb4_general_ci AND k.delete_time = 0) AS trunks,
-       (SELECT COUNT(*) FROM call_did d WHERE d.tenant_code = t.tenant_code COLLATE utf8mb4_general_ci AND d.delete_time = 0) AS dids
-FROM tb_core_tenant t
-WHERE t.delete_time = 0 AND t.enabled = 0;
+SELECT '停用租户仍有业务数据' AS check_item,
+       (SELECT COUNT(*) FROM call_seat s JOIN tb_core_tenant t ON s.tenant_code = t.tenant_code COLLATE utf8mb4_general_ci WHERE s.delete_time = 0 AND t.delete_time = 0 AND t.enabled = 0)
+     + (SELECT COUNT(*) FROM call_skill_group g JOIN tb_core_tenant t ON g.tenant_code = t.tenant_code COLLATE utf8mb4_general_ci WHERE g.delete_time = 0 AND t.delete_time = 0 AND t.enabled = 0)
+     + (SELECT COUNT(*) FROM call_trunk k JOIN tb_core_tenant t ON k.tenant_code = t.tenant_code COLLATE utf8mb4_general_ci WHERE k.delete_time = 0 AND t.delete_time = 0 AND t.enabled = 0)
+     + (SELECT COUNT(*) FROM call_did d JOIN tb_core_tenant t ON d.tenant_code = t.tenant_code COLLATE utf8mb4_general_ci WHERE d.delete_time = 0 AND t.delete_time = 0 AND t.enabled = 0)
+       AS bad_rows;
