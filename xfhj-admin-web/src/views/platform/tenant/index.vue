@@ -1,0 +1,665 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { message, Modal } from 'ant-design-vue'
+import dayjs, { type Dayjs } from 'dayjs'
+import {
+  ApartmentOutlined,
+  ExportOutlined,
+  ReloadOutlined,
+  SafetyCertificateOutlined
+} from '@ant-design/icons-vue'
+import {
+  changeTenantStatus,
+  enterTenant,
+  getCurrentTenant,
+  pagePlatformAudits,
+  pageTenants,
+  updateTenantQuota,
+  type PlatformAudit,
+  type PlatformTenant
+} from '@/apis/platform'
+import { enterTenantScope } from '@/utils/auth'
+import { getErrorMessage } from '@/utils/error'
+
+const router = useRouter()
+
+const checking = ref(true)
+const allowed = ref(false)
+const activeTab = ref('tenant')
+
+const tenantLoading = ref(false)
+const tenants = ref<PlatformTenant[]>([])
+const tenantTotal = ref(0)
+const tenantQuery = reactive({
+  tenantCode: '',
+  tenantName: '',
+  enabled: undefined as number | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const auditLoading = ref(false)
+const audits = ref<PlatformAudit[]>([])
+const auditTotal = ref(0)
+const auditQuery = reactive({
+  targetTenant: '',
+  action: undefined as string | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const tenantColumns = [
+  { title: '租户', key: 'tenant', width: 210 },
+  { title: '联系人', key: 'contact', width: 170 },
+  { title: '状态', key: 'enabled', width: 90 },
+  { title: '账号额度', dataIndex: 'accountNumber', width: 100 },
+  { title: '资源用量', key: 'usage', width: 210 },
+  { title: '到期时间', key: 'expireTime', width: 170 },
+  { title: '创建时间', key: 'createTime', width: 170 },
+  { title: '操作', key: 'action', width: 220, fixed: 'right' }
+]
+
+const auditColumns = [
+  { title: '时间', key: 'createTime', width: 170 },
+  { title: '操作人', key: 'operator', width: 150 },
+  { title: '来源 → 目标', key: 'tenant', width: 190 },
+  { title: '动作', key: 'action', width: 140 },
+  { title: '原因', dataIndex: 'reason', ellipsis: true },
+  { title: '说明', dataIndex: 'detail', ellipsis: true },
+  { title: '令牌指纹', dataIndex: 'tokenFingerprint', width: 150 }
+]
+
+const tenantPagination = computed(() => ({
+  current: tenantQuery.pageNum,
+  pageSize: tenantQuery.pageSize,
+  total: tenantTotal.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 个租户`
+}))
+
+const auditPagination = computed(() => ({
+  current: auditQuery.pageNum,
+  pageSize: auditQuery.pageSize,
+  total: auditTotal.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条审计`
+}))
+
+const actionOptions = [
+  { label: '进入租户', value: 'ENTER_TENANT' },
+  { label: '启用租户', value: 'ENABLE_TENANT' },
+  { label: '停用租户', value: 'DISABLE_TENANT' },
+  { label: '调整配额', value: 'UPDATE_QUOTA' }
+]
+
+function formatTime(value?: number | string | null) {
+  if (value === null || value === undefined || value === '') return '-'
+  const parsed = dayjs(value)
+  return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : '-'
+}
+
+function isEnabled(record: PlatformTenant) {
+  return record.enabled === 1 || record.enabled === true
+}
+
+async function fetchTenants() {
+  tenantLoading.value = true
+  try {
+    const res = await pageTenants({ ...tenantQuery })
+    tenants.value = res.data?.list ?? []
+    tenantTotal.value = res.data?.total ?? 0
+  } catch (error) {
+    tenants.value = []
+    tenantTotal.value = 0
+    message.error(getErrorMessage(error))
+  } finally {
+    tenantLoading.value = false
+  }
+}
+
+async function fetchAudits() {
+  auditLoading.value = true
+  try {
+    const res = await pagePlatformAudits({ ...auditQuery })
+    audits.value = res.data?.list ?? []
+    auditTotal.value = res.data?.total ?? 0
+  } catch (error) {
+    audits.value = []
+    auditTotal.value = 0
+    message.error(getErrorMessage(error))
+  } finally {
+    auditLoading.value = false
+  }
+}
+
+function searchTenants() {
+  tenantQuery.pageNum = 1
+  fetchTenants()
+}
+
+function resetTenants() {
+  tenantQuery.tenantCode = ''
+  tenantQuery.tenantName = ''
+  tenantQuery.enabled = undefined
+  tenantQuery.pageNum = 1
+  fetchTenants()
+}
+
+function searchAudits() {
+  auditQuery.pageNum = 1
+  fetchAudits()
+}
+
+function resetAudits() {
+  auditQuery.targetTenant = ''
+  auditQuery.action = undefined
+  auditQuery.pageNum = 1
+  fetchAudits()
+}
+
+function handleTenantChange(page: { current?: number; pageSize?: number }) {
+  tenantQuery.pageNum = page.current ?? 1
+  tenantQuery.pageSize = page.pageSize ?? 20
+  fetchTenants()
+}
+
+function handleAuditChange(page: { current?: number; pageSize?: number }) {
+  auditQuery.pageNum = page.current ?? 1
+  auditQuery.pageSize = page.pageSize ?? 20
+  fetchAudits()
+}
+
+function onTabChange(key: string | number) {
+  if (key === 'audit') fetchAudits()
+}
+
+const statusVisible = ref(false)
+const statusLoading = ref(false)
+const statusTarget = ref<PlatformTenant | null>(null)
+const statusReason = ref('')
+
+function openStatus(record: PlatformTenant) {
+  statusTarget.value = record
+  statusReason.value = ''
+  statusVisible.value = true
+}
+
+async function submitStatus() {
+  const target = statusTarget.value
+  if (!target) return
+  if (!statusReason.value.trim()) {
+    message.warning('请填写操作原因，原因会写入平台审计')
+    return
+  }
+  const enabled = !isEnabled(target)
+  statusLoading.value = true
+  try {
+    await changeTenantStatus(target.tenantCode, enabled, statusReason.value.trim())
+    message.success(enabled ? '租户已启用' : '租户已停用，业务接口将立即返回 403')
+    statusVisible.value = false
+    fetchTenants()
+  } catch (error) {
+    message.error(getErrorMessage(error))
+  } finally {
+    statusLoading.value = false
+  }
+}
+
+const quotaVisible = ref(false)
+const quotaLoading = ref(false)
+const quotaTarget = ref<PlatformTenant | null>(null)
+const quotaForm = reactive({
+  accountNumber: -1,
+  expireTime: null as Dayjs | null,
+  reason: ''
+})
+
+function openQuota(record: PlatformTenant) {
+  quotaTarget.value = record
+  quotaForm.accountNumber = record.accountNumber ?? -1
+  quotaForm.expireTime = null
+  quotaForm.reason = ''
+  quotaVisible.value = true
+}
+
+async function submitQuota() {
+  const target = quotaTarget.value
+  if (!target) return
+  if (!quotaForm.reason.trim()) {
+    message.warning('请填写调整原因，原因会写入平台审计')
+    return
+  }
+  quotaLoading.value = true
+  try {
+    await updateTenantQuota(target.tenantCode, {
+      accountNumber: quotaForm.accountNumber,
+      expireTime: quotaForm.expireTime?.format('YYYY-MM-DD HH:mm:ss'),
+      reason: quotaForm.reason.trim()
+    })
+    message.success('配额已更新')
+    quotaVisible.value = false
+    fetchTenants()
+  } catch (error) {
+    message.error(getErrorMessage(error))
+  } finally {
+    quotaLoading.value = false
+  }
+}
+
+const enterVisible = ref(false)
+const enterLoading = ref(false)
+const enterTarget = ref<PlatformTenant | null>(null)
+const enterReason = ref('')
+const enterMinutes = ref(30)
+
+function openEnter(record: PlatformTenant) {
+  if (!isEnabled(record)) {
+    message.warning('租户已停用，不能进入')
+    return
+  }
+  enterTarget.value = record
+  enterReason.value = ''
+  enterMinutes.value = 30
+  enterVisible.value = true
+}
+
+async function submitEnter() {
+  const target = enterTarget.value
+  if (!target) return
+  if (!enterReason.value.trim()) {
+    message.warning('进入租户必须填写原因，原因会写入平台审计')
+    return
+  }
+  enterLoading.value = true
+  try {
+    const res = await enterTenant(target.tenantCode, {
+      reason: enterReason.value.trim(),
+      minutes: enterMinutes.value
+    })
+    enterTenantScope(res.data.accessToken, res.data.tenantCode)
+    message.success(`已进入 ${target.tenantName}，作用域令牌 ${res.data.expiresIn / 60} 分钟后失效`)
+    enterVisible.value = false
+    await router.push('/dashboard')
+    window.location.reload()
+  } catch (error) {
+    message.error(getErrorMessage(error))
+  } finally {
+    enterLoading.value = false
+  }
+}
+
+function confirmEnter(record: PlatformTenant) {
+  Modal.confirm({
+    title: `以平台管理员身份进入「${record.tenantName}」`,
+    content: '将签发一个只属于该租户的短期令牌。令牌有效期内看不到其他租户，也不能操作平台后台。',
+    okText: '继续',
+    cancelText: '取消',
+    onOk: () => openEnter(record)
+  })
+}
+
+onMounted(async () => {
+  try {
+    const res = await getCurrentTenant()
+    allowed.value = !!res.data?.platform
+    if (allowed.value) {
+      await Promise.all([fetchTenants(), fetchAudits()])
+    }
+  } catch (error) {
+    message.error(getErrorMessage(error))
+  } finally {
+    checking.value = false
+  }
+})
+</script>
+
+<template>
+  <div class="xf-page">
+    <div v-if="checking" class="xf-card xf-card--solid state">
+      <a-spin />
+      <p>正在校验平台权限…</p>
+    </div>
+
+    <div v-else-if="!allowed" class="xf-card xf-card--solid state">
+      <SafetyCertificateOutlined class="state__icon" />
+      <h2>仅平台管理员可访问</h2>
+      <p>租户后台只允许平台根角色操作。租户账号可以查看自己的租户信息，但不能管理其他租户。</p>
+      <a-button type="primary" @click="router.push('/dashboard')">返回工作台</a-button>
+    </div>
+
+    <template v-else>
+      <div class="page-head">
+        <div>
+          <h2>租户后台</h2>
+          <p>管理租户启停、账号额度与资源用量；跨租户排障必须签发短期作用域令牌并留审计。</p>
+        </div>
+        <a-space>
+          <a-button @click="fetchTenants(); fetchAudits()">
+            <ReloadOutlined />
+            刷新
+          </a-button>
+        </a-space>
+      </div>
+
+      <div class="xf-card xf-card--solid">
+        <a-tabs v-model:activeKey="activeTab" @change="onTabChange">
+          <a-tab-pane key="tenant" tab="租户列表">
+            <div class="toolbar">
+              <a-input
+                v-model:value="tenantQuery.tenantCode"
+                allow-clear
+                placeholder="租户编码"
+                style="width: 150px"
+                @press-enter="searchTenants"
+              />
+              <a-input
+                v-model:value="tenantQuery.tenantName"
+                allow-clear
+                placeholder="租户名称"
+                style="width: 180px"
+                @press-enter="searchTenants"
+              />
+              <a-select
+                v-model:value="tenantQuery.enabled"
+                allow-clear
+                placeholder="状态"
+                style="width: 120px"
+                :options="[
+                  { label: '启用', value: 1 },
+                  { label: '停用', value: 0 }
+                ]"
+              />
+              <a-button type="primary" @click="searchTenants">查询</a-button>
+              <a-button @click="resetTenants">重置</a-button>
+            </div>
+
+            <a-table
+              :columns="tenantColumns"
+              :data-source="tenants"
+              :loading="tenantLoading"
+              :pagination="tenantPagination"
+              row-key="tenantCode"
+              size="middle"
+              :scroll="{ x: 1480 }"
+              @change="handleTenantChange"
+            >
+              <template #bodyCell="{ column, record }">
+                <template v-if="column.key === 'tenant'">
+                  <div class="tenant-name">{{ record.tenantName }}</div>
+                  <div class="tenant-code">{{ record.tenantCode }}</div>
+                </template>
+                <template v-else-if="column.key === 'contact'">
+                  <div>{{ record.contactName || '-' }}</div>
+                  <div class="muted">{{ record.contactPhone || '-' }}</div>
+                </template>
+                <template v-else-if="column.key === 'enabled'">
+                  <a-tag :color="isEnabled(record) ? 'green' : 'red'">
+                    {{ isEnabled(record) ? '启用' : '停用' }}
+                  </a-tag>
+                </template>
+                <template v-else-if="column.key === 'usage'">
+                  <div class="usage">
+                    <span>坐席 {{ record.seatCount ?? 0 }}</span>
+                    <span>技能组 {{ record.skillCount ?? 0 }}</span>
+                    <span>DID {{ record.didCount ?? 0 }}</span>
+                    <span>中继 {{ record.trunkCount ?? 0 }}</span>
+                  </div>
+                </template>
+                <template v-else-if="column.key === 'expireTime'">
+                  {{ formatTime(record.expireTime) }}
+                </template>
+                <template v-else-if="column.key === 'createTime'">
+                  {{ formatTime(record.createTime) }}
+                </template>
+                <template v-else-if="column.key === 'action'">
+                  <a-space>
+                    <a @click="confirmEnter(record)">
+                      <ExportOutlined />
+                      进入
+                    </a>
+                    <a @click="openQuota(record)">配额</a>
+                    <a
+                      class="danger"
+                      :class="{ disabled: record.tenantCode === '000000' && isEnabled(record) }"
+                      @click="record.tenantCode !== '000000' && openStatus(record)"
+                    >
+                      {{ isEnabled(record) ? '停用' : '启用' }}
+                    </a>
+                  </a-space>
+                </template>
+              </template>
+            </a-table>
+          </a-tab-pane>
+
+          <a-tab-pane key="audit" tab="操作审计">
+            <div class="toolbar">
+              <a-input
+                v-model:value="auditQuery.targetTenant"
+                allow-clear
+                placeholder="目标租户编码"
+                style="width: 150px"
+                @press-enter="searchAudits"
+              />
+              <a-select
+                v-model:value="auditQuery.action"
+                allow-clear
+                placeholder="动作"
+                style="width: 150px"
+                :options="actionOptions"
+              />
+              <a-button type="primary" @click="searchAudits">查询</a-button>
+              <a-button @click="resetAudits">重置</a-button>
+            </div>
+
+            <a-table
+              :columns="auditColumns"
+              :data-source="audits"
+              :loading="auditLoading"
+              :pagination="auditPagination"
+              row-key="id"
+              size="middle"
+              :scroll="{ x: 1300 }"
+              @change="handleAuditChange"
+            >
+              <template #bodyCell="{ column, record }">
+                <template v-if="column.key === 'createTime'">
+                  {{ formatTime(record.createTime) }}
+                </template>
+                <template v-else-if="column.key === 'operator'">
+                  <div>{{ record.operatorLogin || '-' }}</div>
+                  <div class="muted">ID {{ record.operatorId ?? '-' }}</div>
+                </template>
+                <template v-else-if="column.key === 'tenant'">
+                  {{ record.sourceTenant || '-' }} → {{ record.targetTenant || '-' }}
+                </template>
+                <template v-else-if="column.key === 'action'">
+                  <a-tag :color="record.action === 'DISABLE_TENANT' ? 'red' : 'blue'">
+                    {{ record.action || '-' }}
+                  </a-tag>
+                  <div v-if="record.expireTime" class="muted">
+                    至 {{ formatTime(record.expireTime) }}
+                  </div>
+                </template>
+              </template>
+            </a-table>
+          </a-tab-pane>
+        </a-tabs>
+      </div>
+
+      <a-modal
+        v-model:open="statusVisible"
+        :title="statusTarget && isEnabled(statusTarget) ? '停用租户' : '启用租户'"
+        :confirm-loading="statusLoading"
+        ok-text="确认"
+        @ok="submitStatus"
+      >
+        <a-form layout="vertical">
+          <a-form-item label="目标租户">
+            <a-input :value="statusTarget ? `${statusTarget.tenantName}（${statusTarget.tenantCode}）` : ''" disabled />
+          </a-form-item>
+          <a-form-item label="操作原因" required>
+            <a-textarea v-model:value="statusReason" :rows="3" placeholder="例如：客户欠费 / 合同结束 / 恢复服务" />
+          </a-form-item>
+        </a-form>
+        <p class="tip">停用后该租户的业务接口立即返回 403，已签发的普通令牌也会被挡住；平台审计会记录操作人、原因和时间。</p>
+      </a-modal>
+
+      <a-modal
+        v-model:open="quotaVisible"
+        title="调整租户配额"
+        :confirm-loading="quotaLoading"
+        ok-text="保存"
+        @ok="submitQuota"
+      >
+        <a-form layout="vertical">
+          <a-form-item label="目标租户">
+            <a-input :value="quotaTarget ? `${quotaTarget.tenantName}（${quotaTarget.tenantCode}）` : ''" disabled />
+          </a-form-item>
+          <a-form-item label="账号额度">
+            <a-input-number v-model:value="quotaForm.accountNumber" :min="-1" style="width: 100%" />
+            <div class="muted">-1 表示不限；只影响租户账号额度展示，不直接删除已有坐席。</div>
+          </a-form-item>
+          <a-form-item label="到期时间">
+            <a-date-picker
+              v-model:value="quotaForm.expireTime"
+              show-time
+              format="YYYY-MM-DD HH:mm:ss"
+              style="width: 100%"
+              placeholder="留空表示不修改"
+            />
+          </a-form-item>
+          <a-form-item label="调整原因" required>
+            <a-textarea v-model:value="quotaForm.reason" :rows="3" placeholder="例如：续费 / 临时扩容" />
+          </a-form-item>
+        </a-form>
+      </a-modal>
+
+      <a-modal
+        v-model:open="enterVisible"
+        title="进入租户"
+        :confirm-loading="enterLoading"
+        ok-text="签发作用域令牌"
+        @ok="submitEnter"
+      >
+        <a-alert
+          type="warning"
+          show-icon
+          message="进入租户会切换当前登录令牌"
+          description="新令牌只允许访问目标租户，不能操作平台后台；有效期内可随时从顶栏退出并恢复平台身份。"
+        />
+        <a-form layout="vertical" class="enter-form">
+          <a-form-item label="目标租户">
+            <a-input :value="enterTarget ? `${enterTarget.tenantName}（${enterTarget.tenantCode}）` : ''" disabled />
+          </a-form-item>
+          <a-form-item label="进入原因" required>
+            <a-textarea v-model:value="enterReason" :rows="3" placeholder="例如：客户工单 20261123-001，排查呼入未进队列" />
+          </a-form-item>
+          <a-form-item label="有效期（分钟）">
+            <a-input-number v-model:value="enterMinutes" :min="5" :max="120" style="width: 100%" />
+            <div class="muted">5–120 分钟，默认 30 分钟；到期后令牌自动失效。</div>
+          </a-form-item>
+        </a-form>
+      </a-modal>
+    </template>
+  </div>
+</template>
+
+<style scoped lang="less">
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    color: var(--xf-text-1);
+  }
+
+  p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--xf-text-3);
+  }
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.tenant-name {
+  font-weight: 600;
+  color: var(--xf-text-1);
+}
+
+.tenant-code,
+.muted {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--xf-text-3);
+}
+
+.usage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--xf-text-2);
+}
+
+.danger {
+  color: #cf1322;
+}
+
+.disabled {
+  color: var(--xf-text-3);
+  cursor: not-allowed;
+}
+
+.tip {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--xf-text-3);
+}
+
+.enter-form {
+  margin-top: 16px;
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+  gap: 12px;
+  text-align: center;
+
+  &__icon {
+    font-size: 34px;
+    color: var(--xf-primary);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    color: var(--xf-text-1);
+  }
+
+  p {
+    max-width: 520px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--xf-text-3);
+  }
+}
+</style>

@@ -30,6 +30,11 @@ export const menuTree: MenuItem[] = [
     ]
   },
   {
+    key: 'platform',
+    title: '平台运营',
+    children: [{ key: 'platformTenant', title: '租户后台', path: '/platform/tenant' }]
+  },
+  {
     key: 'ivr',
     title: 'IVR 编排',
     children: [

@@ -1,5 +1,16 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios'
-import { getToken, clearToken } from './auth'
+import { clearToken, exitTenantScope, getToken, isTenantScope } from './auth'
+
+/** 401 时：作用域令牌失效就恢复平台身份，普通令牌失效才退出登录 */
+function handleUnauthorized() {
+  if (isTenantScope()) {
+    exitTenantScope()
+    window.location.href = '/dashboard'
+    return
+  }
+  clearToken()
+  window.location.href = '/login'
+}
 
 /**
  * 后端统一响应结构（jpower R）。
@@ -65,8 +76,7 @@ export class Request {
         const body = response.data as ApiResult
         if (body && typeof body.code === 'number') {
           if (body.code === 401) {
-            clearToken()
-            window.location.href = '/login'
+            handleUnauthorized()
             return Promise.reject(new ApiError(pickMessage(body) || '登录已失效，请重新登录', { code: body.code }))
           }
           if (!SUCCESS_CODES.includes(body.code)) {
@@ -80,8 +90,7 @@ export class Request {
         const status = error?.response?.status as number | undefined
         const body = error?.response?.data
         if (status === 401) {
-          clearToken()
-          window.location.href = '/login'
+          handleUnauthorized()
           return Promise.reject(new ApiError(pickMessage(body) || '登录已失效，请重新登录', { status }))
         }
         if (error?.code === 'ECONNABORTED') {

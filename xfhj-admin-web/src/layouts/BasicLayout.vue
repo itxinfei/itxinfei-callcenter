@@ -1,38 +1,49 @@
 <script setup lang="ts">
-import { computed, h, ref } from 'vue'
+import { computed, h, onMounted, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
   ApartmentOutlined,
   AppstoreOutlined,
+  CloudServerOutlined,
   DownOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   PhoneOutlined,
   SettingOutlined,
+  SwapOutlined,
   UserOutlined
 } from '@ant-design/icons-vue'
 import { menuTree, type MenuItem } from '@/consts/menu'
-import { clearToken, getUser } from '@/utils/auth'
+import { clearToken, exitTenantScope, getUser, isTenantScope } from '@/utils/auth'
 import { logout } from '@/apis/auth'
+import { getCurrentTenant, type PlatformTenant } from '@/apis/platform'
 
 const route = useRoute()
 const router = useRouter()
 const collapsed = ref(false)
+const tenantInfo = ref<PlatformTenant | null>(null)
+const scoped = ref(isTenantScope())
 
 const icons: Record<string, unknown> = {
   dashboard: AppstoreOutlined,
   calling: PhoneOutlined,
+  platform: CloudServerOutlined,
   ivr: ApartmentOutlined,
   system: SettingOutlined
 }
 
 const selectedKeys = computed(() => [route.path])
 
+/** 平台运营菜单只对平台根身份可见；作用域令牌与普通租户账号都看不到 */
+const visibleMenu = computed(() =>
+  menuTree.filter((item: MenuItem) => item.key !== 'platform' || tenantInfo.value?.platform === true)
+)
+
 /** 静态菜单转 ant-design-vue 的 items 结构 */
 const menuItems = computed(() =>
-  menuTree.map((item: MenuItem) => ({
+  visibleMenu.value.map((item: MenuItem) => ({
     key: item.path || item.key,
     label: item.title,
     icon: icons[item.key] ? () => h(icons[item.key] as never) : undefined,
@@ -43,11 +54,33 @@ const menuItems = computed(() =>
   }))
 )
 
-const openKeys = ref<string[]>(['calling', 'ivr', 'system'])
+const openKeys = ref<string[]>(['calling', 'platform', 'ivr', 'system'])
 const user = computed(() => getUser())
+const tenantLabel = computed(() => {
+  if (!tenantInfo.value) return ''
+  return `${tenantInfo.value.tenantName} · ${tenantInfo.value.tenantCode}`
+})
+
+async function loadTenant() {
+  try {
+    const res = await getCurrentTenant()
+    tenantInfo.value = res.data
+  } catch {
+    tenantInfo.value = null
+  }
+}
+
+onMounted(loadTenant)
 
 function onMenuClick({ key }: { key: string | number }) {
   router.push(String(key))
+}
+
+function onExitScope() {
+  exitTenantScope()
+  scoped.value = false
+  message.success('已退出租户作用域，恢复平台身份')
+  window.location.href = '/dashboard'
 }
 
 async function onLogout() {
@@ -96,6 +129,11 @@ async function onLogout() {
         </button>
 
         <div class="header__right">
+          <a-tooltip v-if="tenantLabel" title="当前登录租户">
+            <a-tag :color="scoped ? 'orange' : 'blue'" class="header__tenant">
+              {{ tenantLabel }}
+            </a-tag>
+          </a-tooltip>
           <a-dropdown>
             <button class="header__user" type="button">
               <a-avatar :size="28">
@@ -106,6 +144,10 @@ async function onLogout() {
             </button>
             <template #overlay>
               <a-menu>
+                <a-menu-item v-if="scoped" key="exitScope" @click="onExitScope">
+                  <SwapOutlined />
+                  退出租户作用域
+                </a-menu-item>
                 <a-menu-item key="logout" @click="onLogout">
                   <LogoutOutlined />
                   退出登录
@@ -202,6 +244,12 @@ async function onLogout() {
   &__right {
     display: flex;
     align-items: center;
+    gap: 8px;
+  }
+
+  &__tenant {
+    margin-inline-end: 0;
+    font-variant-numeric: tabular-nums;
   }
 
   &__user {

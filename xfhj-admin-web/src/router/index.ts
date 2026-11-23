@@ -32,6 +32,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '工作台' }
       },
       {
+        path: 'platform/tenant',
+        name: 'platform-tenant',
+        component: () => import('@/views/platform/tenant/index.vue'),
+        meta: { title: '租户后台' }
+      },
+      {
         path: 'calling/seat',
         name: 'calling-seat',
         component: () => import('@/views/calling/seat/index.vue'),
