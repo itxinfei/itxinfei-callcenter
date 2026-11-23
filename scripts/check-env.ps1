@@ -85,7 +85,7 @@ if (Test-Path -LiteralPath $appYml) {
     Add-Result "FAIL" "application.yml" "缺少：$appYml"
 }
 
-$extConf = Join-Path $BackendPath "script\asterisk\image\conf\extensions.conf"
+$extConf = Join-Path $BackendPath "scripts\deploy\asterisk\image\conf\extensions.conf"
 if (Test-Path -LiteralPath $extConf) {
     $conf = Get-Content -LiteralPath $extConf -Raw
     if ($conf -match 'call\.agi\?type=1' -and $conf -notmatch 'routeId') {
