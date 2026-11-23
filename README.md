@@ -6,7 +6,7 @@
 
 ## 这是什么
 
-心飞呼叫的底座来自 [SmartCall](https://gitee.com/gdzWork/SmartCall)：它已经打通 Asterisk 的 AGI、AudioSocket、AMI，具备 AI 实时语音、通话记录、IVR 流程等能力，但**没有业务管理端**。
+心飞呼叫的语音内核源自 [SmartCall](https://gitee.com/gdzWork/SmartCall)：它已经打通 Asterisk 的 AGI、AudioSocket、AMI，具备 AI 实时语音、通话记录、IVR 流程等能力，但**没有业务管理端**。完整后端源码已经并入本仓库的 `backend/`，不再依赖外部工程。
 
 运营模型参考 [openCallHub](https://gitee.com/itxinfei/openCallHub-master)：它有坐席、技能组、号码池、路由、线路中继和 Vue 前端，但语音内核是 FreeSWITCH 路线，AI 能力不是它的强项。
 
@@ -14,10 +14,10 @@
 
 - 以 SmartCall 为内核底座，保留其 Asterisk 全链路与 AI 语音能力；
 - 以 openCallHub 的管理模型和前端交互为参考，重建一套 Vue 3 管理端；
-- 新增的业务代码放在 `xfhj-call-server` 补丁目录，按原包名并入底座，不 fork、不整仓改；
+- 后端按 Maven 多模块工程完整收进 `backend/`，业务代码与内核模块同仓编译；
 - 新表、新接口、新页面统一按 `xfhj` 规范命名，文档先行，代码可回退。
 
-当前状态一句话：**管理端与内核补丁已成型，可编译、可构建、可启动；MySQL/Redis 已真实导入并联调，外呼调度器用仿真 AMI 跑通 Originate 与结果回写；真实 Asterisk/PJSIP/运营商外线、实时状态与完整验收还没做完，不是可直接上线的成品。**
+当前状态一句话：**管理端与后端已整合为单一工程，可编译、可构建、可启动；MySQL/Redis 已真实导入并联调，外呼调度器用仿真 AMI 跑通 Originate 与结果回写；真实 Asterisk/PJSIP/运营商外线、实时状态与完整验收还没做完，不是可直接上线的成品。**
 
 ## 为什么不是直接用一个现成项目
 
@@ -27,7 +27,7 @@
 | AI 能力 | 模型、音色、实时语音、通话记录 | 偏传统呼叫中心 | 保留内核，并补智能体管理端 |
 | 管理端 | 没有 | Vue 前后端，业务模型完整 | 用 Vue 3.5 + Vite 8 重建，按本项目业务重写 |
 | 技术栈 | Spring Boot + jpower，版本偏旧 | 版本较旧 | JDK 25 + Spring Boot 3.5.16 + MyBatis-Flex 1.11.8 |
-| 二次开发 | 直接改上游仓库，容易混 | 同左 | 补丁目录隔离，按文件覆盖，脚本同步并校验 |
+| 二次开发 | 直接改上游仓库，容易混 | 同左 | 后端与前端同仓，一次构建、一个发布包 |
 
 直接拿 SmartCall，要自己从零补一套运营后台；直接拿 openCallHub，要换掉 FreeSWITCH 内核才能接 AI 实时语音。两条路都得重做一半，所以选择“内核 + 管理端”分层的做法。
 
@@ -40,9 +40,8 @@
 xfhj-admin-web              Vue 3.5.46 / Vite 8.3.8 / ant-design-vue 4
   │
   ▼
-smart-boot :9999            Spring Boot 3.5.16 / JDK 25 / jpower 3.0.7
-  ├─ xfhj-call-server       本项目新增业务模块（源码补丁，编译前并入）
-  ├─ smart-aster            Asterisk 内核：AGI / AudioSocket / AMI / CDR
+xfhj-server/smart-boot :9999    Spring Boot 3.5.16 / JDK 25 / jpower 3.0.7
+  ├─ smart-aster            Asterisk 内核与呼叫中心业务：AGI / AudioSocket / AMI / CDR
   ├─ MySQL 8.0              业务表、CDR、Asterisk realtime
   └─ Redis 7.4              会话、缓存、坐席状态
              ▲
@@ -116,33 +115,29 @@ Asterisk 22 LTS             分机、队列、中继、录音、媒体流
 
 ```text
 xfhj
-├── docs/                          # 需求、规范、接口与版本基线
-│   ├── 00-命名规范.md
-│   ├── 01-管理端前端脚手架.md
-│   ├── 02-管理端接口清单.md
-│   ├── 03-技术栈基线.md
-│   └── 04-中间件版本要求.md
-├── sql/
-│   └── xfhj-db-call-center.sql    # 11 张 call_* 业务表
-├── scripts/                       # 补丁同步、构建、环境自检
-│   ├── sync-patch.ps1
-│   ├── build.ps1
-│   ├── check-env.ps1
-│   └── fix-base-config.ps1
+├── xfhj-server/                   # 完整后端 Maven 多模块工程
+│   ├── pom.xml
+│   ├── smart-boot/                # 启动模块，产出 smart-boot-exec.jar
+│   ├── smart-aster/               # Asterisk 内核与呼叫中心业务
+│   ├── smart-auth/                # 登录与令牌
+│   ├── smart-upms/                # 用户、角色、菜单、租户
+│   ├── smart-gateway/             # 网关
+│   ├── smart-common/              # 公共组件
+│   ├── smart-api/                 # 服务间接口
+│   ├── smart-ops/                 # 运维模块
+│   ├── smart-maxkb/               # 知识库集成
+│   ├── sql/                       # 底座初始化脚本
+│   └── script/                    # Asterisk 镜像与部署脚本
+├── docs/                          # 需求、规范、接口与验收文档
+├── sql/                           # 本项目业务表与增量迁移
+├── scripts/                       # 构建、环境自检、隔离验收、打包
 ├── xfhj-admin-web/                # Vue 管理端
 │   ├── src/apis/                  # 按模块封装的接口
 │   ├── src/views/calling/         # 坐席、技能、号码、语音、日程、路由、中继、CDR、外呼
 │   ├── src/views/ivr/agent/       # AI 智能体
 │   └── README.md
-└── xfhj-call-server/              # 待并入 SmartCall 的服务端补丁
-    ├── README.md                  # 文件清单、接口、编译与缺口
-    └── smart-aster/src/main/java/com/qidiangk/smart/aster/
-        ├── constants/             # 业务枚举
-        ├── controller/            # 11 个管理端 Controller
-        ├── dbs/entity/            # call_* 业务实体
-        ├── dbs/dao/               # DAO 与专用 Mapper
-        ├── pojo/vo/               # 查询、详情、下拉、保存入参
-        └── service/               # 业务服务与下发支持类
+├── release/                       # 构建产物与部署包，不入库
+└── README.md
 ```
 
 命名规则：本项目必需的文件和目录以 `xfhj-` 开头，名字要见名知意；`docs`、`sql` 这类通用目录不加前缀。详见 [`docs/00-命名规范.md`](docs/00-命名规范.md)。
@@ -153,7 +148,7 @@ xfhj
 
 - JDK 25、Maven 3.9.x、Node 22.12+
 - MySQL 8.0+、Redis 7.x、Asterisk 22（完整联调才需要 Asterisk）
-- SmartCall 源码已克隆到本地，下文用 `D:\MyCode\SmartCall` 举例
+- 后端源码就在当前仓库 `xfhj-server/`，不需要再克隆 SmartCall
 
 ### 1. 建库
 
@@ -161,9 +156,9 @@ xfhj
 
 ```powershell
 # 顺序不能反：call_info、ivr_call_route 等底座表要先存在
-cmd /c "mysql -uroot -p smartaster < D:\MyCode\SmartCall\sql\mysql_create_core.sql"
-cmd /c "mysql -uroot -p smartaster < D:\MyCode\SmartCall\sql\mysql_smartaster.sql"
-cmd /c "mysql -uroot -p smartaster_asterisk < D:\MyCode\SmartCall\sql\mysql_asterisk.sql"
+cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\xfhj-server\sql\mysql_create_core.sql"
+cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\xfhj-server\sql\mysql_smartaster.sql"
+cmd /c "mysql -uroot -p smartaster_asterisk < D:\MyCode\xfhj\xfhj-server\sql\mysql_asterisk.sql"
 cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\sql\xfhj-db-call-center.sql"
 # 只需执行一次：增加 auto_started 列与调度查询索引
 cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\sql\xfhj-db-outbound-scheduler.sql"
@@ -171,31 +166,27 @@ cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\sql\xfhj-db-outbound-schedul
 
 本项目新增表默认落在主库 `smartaster`，单独建库需要另配数据源。`xfhj-db-outbound-scheduler.sql` 是增量变更，不要重复执行。
 
-### 2. 并入服务端补丁并编译
+### 2. 编译后端
 
 ```powershell
 cd D:\MyCode\xfhj
 
-# 先演练，确认哪些文件会新增/覆盖
-.\scripts\sync-patch.ps1 -BasePath D:\MyCode\SmartCall -DryRun
+# 检查 JDK、Maven、后端模块、关键类和端口
+.\scripts\check-env.ps1
 
-# 按文件覆盖，复制后做 SHA256 校验
-.\scripts\sync-patch.ps1 -BasePath D:\MyCode\SmartCall
-
-# 检查端口变量、底座关键类、补丁数量与端口
-.\scripts\check-env.ps1 -BasePath D:\MyCode\SmartCall
+# 编译 smart-boot，产出可执行 JAR
+mvn -B -o -pl smart-boot -am -DskipTests package -f .\xfhj-server\pom.xml
 ```
 
-补丁目录与底座同包名、同路径，**按文件覆盖**，不再整目录复制。覆盖前先看 `-DryRun` 输出；如果底座同名文件已被别人改过，先 diff 再决定保留哪边。补丁不能独立编译，必须放进 `smart-aster` 后再构建。
+后端是完整的 Maven 多模块工程，直接在当前仓库编译，不再有“补丁同步”步骤。
 
 ### 3. 启动后端
 
 确认 `smart-boot` 的 MySQL、Redis 配置后再启动。完整配置项、Asterisk 端口与排障对照见 [`docs/04-中间件版本要求.md`](docs/04-中间件版本要求.md)。
 
 ```powershell
-cd D:\MyCode\SmartCall
-mvn -B -pl smart-boot -am -DskipTests package
-java -jar smart-boot\target\smart-boot-exec.jar
+cd D:\MyCode\xfhj
+java -jar .\xfhj-server\smart-boot\target\smart-boot-exec.jar
 # 默认 http://127.0.0.1:9999
 ```
 
@@ -215,19 +206,22 @@ $env:VITE_PROXY_TARGET = "http://127.0.0.1:9000"
 npm run dev
 ```
 
-### 5. 构建校验
+### 5. 构建与打包
 
 ```powershell
 cd D:\MyCode\xfhj
 
 # 后端 + 前端；产物不存在会直接失败
-.\scripts\build.ps1 -BasePath D:\MyCode\SmartCall
+.\scripts\build.ps1
 
 # 只构建后端
-.\scripts\build.ps1 -BasePath D:\MyCode\SmartCall -SkipFrontend
+.\scripts\build.ps1 -SkipFrontend
+
+# 生成可部署压缩包到 release/
+.\scripts\package.ps1
 ```
 
-`build.ps1` 固定 JDK 25 与 Maven 3.9.16，先同步补丁再构建，避免“代码改了但没并入底座”。前端 `npm run build` 会先跑 `vue-tsc --noEmit`，类型不过不会产出 `dist`。
+`build.ps1` 固定 JDK 25 与 Maven 3.9.16，直接编译 `xfhj-server`。前端 `npm run build` 会先跑 `vue-tsc --noEmit`，类型不过不会产出 `dist`。
 
 ## 业务约定
 
@@ -241,7 +235,7 @@ cd D:\MyCode\xfhj
 
 ## 开发约定
 
-- **补丁目录结构必须与底座一致**：包名、路径都不改，拷进去就能编译。
+- **后端目录完整纳入仓库**：`xfhj-server` 是独立可编译的 Maven 多模块工程，不再走补丁覆盖。
 - **大改动分批**：每批控制在 10–15 个文件，先编译/构建，再提交；提交信息用中文 `type: 简述`。
 - **测试断言验真实值**：不写只覆盖 happy path 的弱测试；接口没起应用跑过，就不要在文档里写“已联调”。
 - **前端样式收口**：颜色、圆角、间距只改 `src/styles/main.less` 的 `--xf-*` 变量，不在页面里散落魔法值。
@@ -302,15 +296,16 @@ cd D:\MyCode\xfhj
 | [`docs/10-管理端对接与完成度评估.md`](docs/10-管理端对接与完成度评估.md) | 13 个页面逐页对接、110 个接口覆盖、当前运行环境实测、完成度加权、开源竞品矩阵、P0/P1/P2 需求与 UI 专项用例 |
 | [`docs/11-完整实施计划与多租户方案.md`](docs/11-完整实施计划与多租户方案.md) | 完整 Gate 0–7 路线、多租户隔离/命名空间/平台运营/配额/迁移/测试矩阵、B5–B7 执行记录、竞品优势到需求映射 |
 | [`docs/12-多租户隔离验收报告.md`](docs/12-多租户隔离验收报告.md) | 租户规则、21 项接口断言、9 个浏览器场景、数据体检与迁移演练、边界与复现命令 |
-| [`scripts/sync-patch.ps1`](scripts/sync-patch.ps1) | 按文件同步补丁、`-DryRun`、SHA256 校验 |
-| [`scripts/check-env.ps1`](scripts/check-env.ps1) | JDK/Maven/Node、底座关键类、配置错误、端口自检 |
 | [`scripts/build.ps1`](scripts/build.ps1) | 固定工具链，构建后端与前端，产物缺失即失败 |
-| [`xfhj-call-server/README.md`](xfhj-call-server/README.md) | 补丁文件清单、接口、并入步骤、编译记录 |
+| [`scripts/package.ps1`](scripts/package.ps1) | 收集 JAR、前端产物、SQL 与部署文件，生成 `release/xfhj-*.zip` |
+| [`scripts/check-env.ps1`](scripts/check-env.ps1) | JDK/Maven/Node、后端关键类、配置错误、端口自检 |
+| [`scripts/build.ps1`](scripts/build.ps1) | 固定工具链，构建后端与前端，产物缺失即失败 |
+| [`xfhj-server/README.md`](xfhj-server/README.md) | 完整后端工程、模块职责、本地构建与启动 |
 | [`xfhj-admin-web/README.md`](xfhj-admin-web/README.md) | 管理端启动、代理、目录与前端约定 |
 
 ## 致谢
 
-- [SmartCall](https://gitee.com/gdzWork/SmartCall)：Asterisk AI 语音内核与 jpower 底座。
+- [SmartCall](https://gitee.com/gdzWork/SmartCall)：Asterisk AI 语音内核与 jpower 底座，本仓库 `xfhj-server` 的上游来源。
 - [openCallHub](https://gitee.com/itxinfei/openCallHub-master)：坐席、技能组、号码池、路由等运营模型参考。
 - jpower：权限、租户、菜单与微服务骨架。
 - [Asterisk](https://www.asterisk.org/)：开源 PBX 与媒体能力。

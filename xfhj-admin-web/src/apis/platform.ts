@@ -1,7 +1,20 @@
 import request from '@/utils/request'
+import { systemRequest } from '@/utils/request'
 import type { Pg } from './types'
 
 export type LongId = string | number
+
+/** 底座租户新增入参，字段对齐 TenantCreateVO/CoreTenant */
+export interface CoreTenantCreate {
+  tenantName: string
+  contactName?: string
+  contactPhone?: string
+  domain?: string
+  address?: string
+  accountNumber?: number
+  expireTime?: string
+  functionCode: string[]
+}
 
 /** 平台租户详情 + 用量，字段与后端 PlatformTenantVO 对齐 */
 export interface PlatformTenant {
@@ -101,4 +114,14 @@ export function getCurrentTenant() {
 
 export function getCurrentQuota() {
   return request.get<PlatformTenant>('/tenant/quota')
+}
+
+/** 新增租户走底座，底座会同时创建默认部门、管理员角色、字典与 admin 用户 */
+export function createCoreTenant(data: CoreTenantCreate) {
+  return systemRequest.post<LongId>('/core/tenant/add', data)
+}
+
+/** 删除租户走底座，底座会回收部门、角色权限、字典与租户用户 */
+export function deleteCoreTenant(ids: string) {
+  return systemRequest.delete<boolean>('/core/tenant/delete', { ids })
 }
