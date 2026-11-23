@@ -27,7 +27,7 @@
 | AI 能力 | 模型、音色、实时语音、通话记录 | 偏传统呼叫中心 | 保留内核，并补智能体管理端 |
 | 管理端 | 没有 | Vue 前后端，业务模型完整 | 用 Vue 3.5 + Vite 8 重建，按本项目业务重写 |
 | 技术栈 | Spring Boot + jpower，版本偏旧 | 版本较旧 | JDK 25 + Spring Boot 3.5.16 + MyBatis-Flex 1.11.8 |
-| 二次开发 | 直接改上游仓库，容易混 | 同左 | 补丁目录隔离，底座改动只留 `pom.xml` |
+| 二次开发 | 直接改上游仓库，容易混 | 同左 | 补丁目录隔离，按文件覆盖，脚本同步并校验 |
 
 直接拿 SmartCall，要自己从零补一套运营后台；直接拿 openCallHub，要换掉 FreeSWITCH 内核才能接 AI 实时语音。两条路都得重做一半，所以选择“内核 + 管理端”分层的做法。
 
@@ -120,6 +120,11 @@ xfhj
 │   └── 04-中间件版本要求.md
 ├── sql/
 │   └── xfhj-db-call-center.sql    # 11 张 call_* 业务表
+├── scripts/                       # 补丁同步、构建、环境自检
+│   ├── sync-patch.ps1
+│   ├── build.ps1
+│   ├── check-env.ps1
+│   └── fix-base-config.ps1
 ├── xfhj-admin-web/                # Vue 管理端
 │   ├── src/apis/                  # 按模块封装的接口
 │   ├── src/views/calling/         # 坐席、技能、号码、语音、日程、路由、中继、CDR、外呼
@@ -165,17 +170,19 @@ cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\sql\xfhj-db-outbound-schedul
 ### 2. 并入服务端补丁并编译
 
 ```powershell
-$SmartCall = "D:\MyCode\SmartCall"
+cd D:\MyCode\xfhj
 
-robocopy `
-  "D:\MyCode\xfhj\xfhj-call-server\smart-aster\src\main\java" `
-  "$SmartCall\smart-aster\src\main\java" /E
+# 先演练，确认哪些文件会新增/覆盖
+.\scripts\sync-patch.ps1 -BasePath D:\MyCode\SmartCall -DryRun
 
-cd $SmartCall
-mvn -B -pl smart-aster -am -DskipTests compile
+# 按文件覆盖，复制后做 SHA256 校验
+.\scripts\sync-patch.ps1 -BasePath D:\MyCode\SmartCall
+
+# 检查端口变量、底座关键类、补丁数量与端口
+.\scripts\check-env.ps1 -BasePath D:\MyCode\SmartCall
 ```
 
-补丁只新增文件，不覆盖底座源码；底座自身只保留 `pom.xml` 的依赖升级。补丁不能独立编译，必须放进 `smart-aster` 后再构建。
+补丁目录与底座同包名、同路径，**按文件覆盖**，不再整目录复制。覆盖前先看 `-DryRun` 输出；如果底座同名文件已被别人改过，先 diff 再决定保留哪边。补丁不能独立编译，必须放进 `smart-aster` 后再构建。
 
 ### 3. 启动后端
 
@@ -207,16 +214,16 @@ npm run dev
 ### 5. 构建校验
 
 ```powershell
-# 后端
-cd D:\MyCode\SmartCall
-mvn -B -pl smart-aster -am -DskipTests compile
+cd D:\MyCode\xfhj
 
-# 前端
-cd D:\MyCode\xfhj\xfhj-admin-web
-npm run build
+# 后端 + 前端；产物不存在会直接失败
+.\scripts\build.ps1 -BasePath D:\MyCode\SmartCall
+
+# 只构建后端
+.\scripts\build.ps1 -BasePath D:\MyCode\SmartCall -SkipFrontend
 ```
 
-前端 `build` 会先跑 `vue-tsc --noEmit`，类型不过不会产出 `dist`。
+`build.ps1` 固定 JDK 25 与 Maven 3.9.16，先同步补丁再构建，避免“代码改了但没并入底座”。前端 `npm run build` 会先跑 `vue-tsc --noEmit`，类型不过不会产出 `dist`。
 
 ## 业务约定
 
@@ -256,7 +263,7 @@ npm run build
 | --- | --- | --- |
 | P0 | 外呼调度器真实 PBX 验收 | 仿真链路的 Originate/回写已通；接真实 Asterisk 后，真实号码能按并发/时段/重呼拨出并回写；进程崩溃或事件丢失后号码不会永久卡在 `status=2` |
 | P0 | AMI 实时状态 | 坐席、队列、中继状态可查询并推送到管理端 |
-| P1 | 路由执行接入 AGI | 呼入号码能按 `call_route` 落到坐席/队列/放音/中继 |
+| P0 | 呼入路由接入 AGI | 呼入号码能按 `call_route` 落到坐席/队列；无路由时有明确失败原因 |
 | P1 | 统计报表 | 呼叫趋势、AI/人工占比、坐席效能、外呼达成四张报表 |
 | P2 | IVR 可视化编排 | 基于 `ivr_call_route.flow` 的节点编辑器与 schema 导出 |
 | P2 | AI 技能/知识库管理 | 智能体技能、知识库、模型、音色、画像、变量可配 |
@@ -275,6 +282,10 @@ npm run build
 | [`docs/06-业务一致性与回归记录.md`](docs/06-业务一致性与回归记录.md) | 引用完整性、队列同步、主叫号、取号顺序与真实接口回归证据 |
 | [`docs/07-项目进度台账.md`](docs/07-项目进度台账.md) | 阶段进度、模块状态矩阵、运行环境、未完成项与下一阶段计划 |
 | [`docs/08-待办功能与测试清单.md`](docs/08-待办功能与测试清单.md) | 未完成功能、P0 真实链路验收、30 条测试用例、环境依赖、风险与优化清单 |
+| [`docs/09-基础加固与呼叫闭环.md`](docs/09-基础加固与呼叫闭环.md) | 基础加固边界、路由/状态/环境三处双源、ADR、Gate 0–3 与闭环验收 |
+| [`scripts/sync-patch.ps1`](scripts/sync-patch.ps1) | 按文件同步补丁、`-DryRun`、SHA256 校验 |
+| [`scripts/check-env.ps1`](scripts/check-env.ps1) | JDK/Maven/Node、底座关键类、配置错误、端口自检 |
+| [`scripts/build.ps1`](scripts/build.ps1) | 固定工具链，构建后端与前端，产物缺失即失败 |
 | [`xfhj-call-server/README.md`](xfhj-call-server/README.md) | 补丁文件清单、接口、并入步骤、编译记录 |
 | [`xfhj-admin-web/README.md`](xfhj-admin-web/README.md) | 管理端启动、代理、目录与前端约定 |
 
