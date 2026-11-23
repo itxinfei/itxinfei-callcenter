@@ -4,6 +4,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDetailVO;
+import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDimensionStatVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrStatsVO;
@@ -29,4 +30,14 @@ public interface ICallCdrService {
     CdrRecordingVO recording(Long id);
 
     CdrStatsVO stats(String date);
+
+    /**
+     * 多维报表：dimension 取 seat（按分机）或 line（按中继线路）
+     */
+    List<CdrDimensionStatVO> report(String dimension, CdrQueryVO query);
+
+    /**
+     * 按当前筛选条件导出 CSV（UTF-8 BOM，Excel 可直接打开）
+     */
+    byte[] exportCsv(CdrQueryVO query);
 }

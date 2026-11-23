@@ -1,0 +1,309 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import dayjs, { type Dayjs } from 'dayjs'
+import { message } from 'ant-design-vue'
+import { DownloadOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import {
+  CALL_TYPE_OPTIONS,
+  reportCdr,
+  type CdrDimensionStat,
+  type CdrQuery
+} from '@/apis/cdr'
+import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import { useViewport } from '@/composables/useViewport'
+
+type Dimension = 'seat' | 'line'
+
+const { isMobile } = useViewport()
+const dimension = ref<Dimension>('seat')
+const loading = ref(false)
+const rows = ref<CdrDimensionStat[]>([])
+const range = ref<[Dayjs, Dayjs]>([dayjs().startOf('day'), dayjs().endOf('day')])
+const query = reactive({
+  type: undefined as number | undefined,
+  phone: ''
+})
+
+const dimensionLabel = computed(() => (dimension.value === 'seat' ? '坐席/分机' : '中继线路'))
+
+const columns = computed(() => [
+  { title: dimensionLabel.value, dataIndex: 'key', width: 150, ellipsis: true },
+  { title: '通话总量', dataIndex: 'total', width: 105 },
+  { title: '已接听', dataIndex: 'answered', width: 95 },
+  { title: '未接听', dataIndex: 'missed', width: 95 },
+  { title: '呼入', dataIndex: 'inbound', width: 90 },
+  { title: '呼出', dataIndex: 'outbound', width: 90 },
+  { title: '转人工', dataIndex: 'transferred', width: 90 },
+  { title: '接通率', key: 'answerRate', width: 105 },
+  { title: '通话总时长', key: 'talkSeconds', width: 120 },
+  { title: '平均时长', key: 'avgSeconds', width: 105 }
+])
+
+const summary = computed(() => {
+  const total = rows.value.reduce((sum, row) => sum + (row.total || 0), 0)
+  const answered = rows.value.reduce((sum, row) => sum + (row.answered || 0), 0)
+  const talk = rows.value.reduce((sum, row) => sum + (row.talkSeconds || 0), 0)
+  return {
+    dimensions: rows.value.length,
+    total,
+    answered,
+    answerRate: total > 0 ? (answered / total) * 100 : 0,
+    avgSeconds: answered > 0 ? Math.round(talk / answered) : 0
+  }
+})
+
+function buildParams(): CdrQuery {
+  const params: CdrQuery = {
+    beginTime: range.value?.[0]?.format('YYYY-MM-DD HH:mm:ss'),
+    endTime: range.value?.[1]?.format('YYYY-MM-DD HH:mm:ss')
+  }
+  if (query.type !== undefined) params.type = query.type
+  const phone = query.phone.trim()
+  if (phone) params.phone = phone
+  return params
+}
+
+async function fetchReport() {
+  loading.value = true
+  try {
+    const res = await reportCdr(dimension.value, buildParams())
+    rows.value = res.data ?? []
+  } catch (e) {
+    rows.value = []
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+function switchDimension(value: Dimension) {
+  dimension.value = value
+  fetchReport()
+}
+
+function onDimensionChange(event: { target: { value: unknown } }) {
+  switchDimension(event.target.value as Dimension)
+}
+
+function resetQuery() {
+  query.type = undefined
+  query.phone = ''
+  range.value = [dayjs().startOf('day'), dayjs().endOf('day')]
+  fetchReport()
+}
+
+function formatSeconds(value?: number) {
+  const seconds = Math.max(0, value ?? 0)
+  if (seconds < 60) return `${seconds} 秒`
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes} 分 ${seconds % 60} 秒`
+  return `${Math.floor(minutes / 60)} 时 ${minutes % 60} 分`
+}
+
+function rateText(value?: number) {
+  return `${(value ?? 0).toFixed(2)}%`
+}
+
+function rateColor(value?: number) {
+  const rate = value ?? 0
+  if (rate >= 80) return '#16a34a'
+  if (rate >= 50) return '#d97706'
+  return '#dc2626'
+}
+
+/** 报表是聚合结果，行数有限，直接在前端拼 CSV，不再多开后端接口 */
+function exportReport() {
+  if (!rows.value.length) {
+    message.warning('当前没有可导出的数据')
+    return
+  }
+  const header = [dimensionLabel.value, '通话总量', '已接听', '未接听', '呼入', '呼出', '转人工', '接通率(%)', '通话总时长(秒)', '平均时长(秒)']
+  const lines = [header.join(',')]
+  for (const row of rows.value) {
+    lines.push([
+      `"${(row.key || '').replace(/"/g, '""')}"`,
+      row.total ?? 0,
+      row.answered ?? 0,
+      row.missed ?? 0,
+      row.inbound ?? 0,
+      row.outbound ?? 0,
+      row.transferred ?? 0,
+      (row.answerRate ?? 0).toFixed(2),
+      row.talkSeconds ?? 0,
+      row.avgSeconds ?? 0
+    ].join(','))
+  }
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=UTF-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `通话报表_${dimension.value === 'seat' ? '坐席' : '线路'}_${dayjs().format('yyyyMMddHHmm')}.csv`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
+
+onMounted(fetchReport)
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="stats-grid">
+      <div class="xf-card stat-card">
+        <div class="stat-card__label">覆盖{{ dimensionLabel }}</div>
+        <div class="stat-card__value">{{ summary.dimensions }}<span>个</span></div>
+        <div class="stat-card__foot">当前筛选范围内有通话的维度</div>
+      </div>
+      <div class="xf-card stat-card">
+        <div class="stat-card__label">通话总量</div>
+        <div class="stat-card__value">{{ summary.total }}</div>
+        <div class="stat-card__foot">已接听 {{ summary.answered }} 通</div>
+      </div>
+      <div class="xf-card stat-card">
+        <div class="stat-card__label">接通率</div>
+        <div class="stat-card__value">{{ summary.answerRate.toFixed(2) }}<span>%</span></div>
+        <div class="stat-card__foot">已接听 / 通话总量</div>
+      </div>
+      <div class="xf-card stat-card">
+        <div class="stat-card__label">平均通话时长</div>
+        <div class="stat-card__value">{{ formatSeconds(summary.avgSeconds) }}</div>
+        <div class="stat-card__foot">按已接听通话计算</div>
+      </div>
+    </div>
+
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-radio-group :value="dimension" button-style="solid" @change="onDimensionChange">
+          <a-radio-button value="seat">按坐席</a-radio-button>
+          <a-radio-button value="line">按线路</a-radio-button>
+        </a-radio-group>
+        <a-select
+          v-model:value="query.type"
+          allow-clear
+          placeholder="呼叫类型"
+          style="width: 130px"
+          :options="CALL_TYPE_OPTIONS"
+        />
+        <a-input v-model:value="query.phone" allow-clear placeholder="号码，支持模糊" style="width: 170px" />
+        <a-range-picker
+          v-model:value="range"
+          show-time
+          format="YYYY-MM-DD HH:mm:ss"
+          :allow-clear="false"
+          :style="isMobile ? 'width: 100%' : 'width: 330px'"
+        />
+        <a-button type="primary" @click="fetchReport">
+          <SearchOutlined />
+          查询
+        </a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <a-button @click="exportReport">
+          <DownloadOutlined />
+          导出本页
+        </a-button>
+      </div>
+
+      <a-alert
+        type="info"
+        show-icon
+        message="报表按当前筛选条件实时聚合通话记录：坐席维度取每条通话最后处理的分机，线路维度取通话实际使用的中继线路。队列维度暂未开放——通话记录表还没有队列字段，需要 Asterisk 写库侧补上后才能统计。"
+        style="margin-bottom: 16px"
+      />
+
+      <a-table
+        v-if="!isMobile"
+        :columns="columns"
+        :data-source="rows"
+        :loading="loading"
+        :pagination="false"
+        row-key="key"
+        size="middle"
+        :scroll="{ x: 1100 }"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'answerRate'">
+            <span :style="{ color: rateColor(record.answerRate), fontWeight: 600 }">{{ rateText(record.answerRate) }}</span>
+          </template>
+          <template v-else-if="column.key === 'talkSeconds'">
+            {{ formatSeconds(record.talkSeconds) }}
+          </template>
+          <template v-else-if="column.key === 'avgSeconds'">
+            {{ formatSeconds(record.avgSeconds) }}
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="该时间段没有通话数据" />
+        </template>
+      </a-table>
+
+      <MobileCardList v-else :items="rows" :loading="loading" empty-description="该时间段没有通话数据">
+        <template #item="{ item }">
+          <div class="xf-mcard__head">
+            <div class="xf-mcard__title">{{ item.key || '(未分配)' }}</div>
+            <div class="xf-mcard__sub" :style="{ color: rateColor(item.answerRate) }">
+              接通 {{ rateText(item.answerRate) }}
+            </div>
+          </div>
+          <div class="xf-mcard__rows">
+            <div class="xf-mcard__row"><span>通话总量</span><b>{{ item.total }}</b></div>
+            <div class="xf-mcard__row"><span>已接听 / 未接听</span><b>{{ item.answered }} / {{ item.missed }}</b></div>
+            <div class="xf-mcard__row"><span>呼入 / 呼出</span><b>{{ item.inbound }} / {{ item.outbound }}</b></div>
+            <div class="xf-mcard__row"><span>转人工</span><b>{{ item.transferred }}</b></div>
+            <div class="xf-mcard__row"><span>通话总时长</span><b>{{ formatSeconds(item.talkSeconds) }}</b></div>
+            <div class="xf-mcard__row"><span>平均时长</span><b>{{ formatSeconds(item.avgSeconds) }}</b></div>
+          </div>
+        </template>
+      </MobileCardList>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="less">
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 900px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+.stat-card {
+  padding: 16px 18px;
+}
+
+.stat-card__label {
+  color: var(--xf-text-secondary);
+  font-size: 13px;
+}
+
+.stat-card__value {
+  margin: 6px 0 4px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.stat-card__value span {
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--xf-text-secondary);
+}
+
+.stat-card__foot {
+  color: var(--xf-text-secondary);
+  font-size: 12px;
+}
+</style>

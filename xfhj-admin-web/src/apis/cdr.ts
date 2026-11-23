@@ -119,6 +119,21 @@ export interface CdrRecording {
   url?: string
 }
 
+/** 坐席/线路维度报表行 */
+export interface CdrDimensionStat {
+  key: string
+  total: number
+  answered: number
+  missed: number
+  inbound: number
+  outbound: number
+  transferred: number
+  /** 接通率，后端已算成 0-100 的百分数 */
+  answerRate: number
+  talkSeconds: number
+  avgSeconds: number
+}
+
 export interface CdrQuery {
   phone?: string
   type?: number
@@ -149,4 +164,37 @@ export function getCdrStats(date?: string) {
 
 export function getCdrRecording(id: string) {
   return request.get<CdrRecording>(`/cdr/${id}/recording`)
+}
+
+/** 坐席或线路维度报表 */
+export function reportCdr(dimension: 'seat' | 'line', params: CdrQuery = {}) {
+  return request.get<CdrDimensionStat[]>('/cdr/report', { dimension, ...params } as Record<string, unknown>)
+}
+
+/** 按当前筛选条件导出 CSV，浏览器直接落盘；后端业务失败会以 JSON 回包，这里负责提示 */
+export async function exportCdrCsv(params: CdrQuery = {}) {
+  const response = await request.download('/cdr/export', params as Record<string, unknown>)
+  const blob = response.data
+  if (blob.type && blob.type.indexOf('application/json') >= 0) {
+    const text = await blob.text()
+    let message = '导出失败'
+    try {
+      const body = JSON.parse(text) as { msg?: string; message?: string }
+      message = body.msg || body.message || message
+    } catch {
+      // 解析不出来就用默认提示
+    }
+    throw new Error(message)
+  }
+  const disposition = String(response.headers['content-disposition'] || '')
+  const matched = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
+  const fileName = matched ? decodeURIComponent(matched[1]) : '通话记录.csv'
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
 }

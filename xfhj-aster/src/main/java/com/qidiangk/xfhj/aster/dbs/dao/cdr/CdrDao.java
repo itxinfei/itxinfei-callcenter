@@ -9,6 +9,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
+import com.mybatisflex.core.query.QueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
@@ -37,7 +38,21 @@ public class CdrDao {
     private final CdrStatsMapper cdrStatsMapper;
 
     public Pg<CallInfoDO> page(CdrQueryVO query, Date start, Date end) {
-        return callInfoDao.getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()
+        return callInfoDao.getMapper().pageAs(PaginationContext.page(), buildWrapper(query, start, end),
+                CallInfoDO.class);
+    }
+
+    /** 导出行数上限由调用方控制，避免一次把整张表拉进内存 */
+    public List<CallInfoDO> listForExport(CdrQueryVO query, Date start, Date end, int limit) {
+        return callInfoDao.getMapper().selectListByQuery(buildWrapper(query, start, end).limit(limit));
+    }
+
+    public long countForExport(CdrQueryVO query, Date start, Date end) {
+        return callInfoDao.getMapper().selectCountByQuery(buildWrapper(query, start, end));
+    }
+
+    private QueryWrapper buildWrapper(CdrQueryVO query, Date start, Date end) {
+        return Wrappers.getQueryWrapper()
                 .like(CallInfoDO::getPhone, query.getPhone(), Fc.isNotBlank(query.getPhone()))
                 .eq(CallInfoDO::getType, CallTypeEnum.valueOf(query.getType()), !Fc.isNull(query.getType()))
                 .eq(CallInfoDO::getOutType, CallOutTypeEnum.valueOf(query.getOutType()), !Fc.isNull(query.getOutType()))
@@ -50,8 +65,7 @@ public class CdrDao {
                 .ge(CallInfoDO::getCallTime, start, !Fc.isNull(start))
                 .le(CallInfoDO::getCallTime, end, !Fc.isNull(end))
                 .orderBy(CallInfoDO::getCallTime, false)
-                .orderBy(CallInfoDO::getId, false),
-                CallInfoDO.class);
+                .orderBy(CallInfoDO::getId, false);
     }
 
     public CallInfoDO getCall(Long id) {
@@ -71,5 +85,22 @@ public class CdrDao {
 
     public Map<String, Object> stats(Date start, Date end) {
         return cdrStatsMapper.selectStats(start, end, TenantContextHolder.getTenantCode());
+    }
+
+    public List<Map<String, Object>> seatReport(Date start, Date end, int limit) {
+        return cdrStatsMapper.selectSeatReport(openStart(start), openEnd(end), TenantContextHolder.getTenantCode(), limit);
+    }
+
+    public List<Map<String, Object>> lineReport(Date start, Date end, int limit) {
+        return cdrStatsMapper.selectLineReport(openStart(start), openEnd(end), TenantContextHolder.getTenantCode(), limit);
+    }
+
+    /** 报表接口允许不传时间：不传开始时间就从头统计，不传结束时间统计到当前 */
+    private Date openStart(Date start) {
+        return start == null ? new Date(0L) : start;
+    }
+
+    private Date openEnd(Date end) {
+        return end == null ? new Date() : end;
     }
 }

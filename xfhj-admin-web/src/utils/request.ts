@@ -73,6 +73,10 @@ export class Request {
 
     this.instance.interceptors.response.use(
       (response) => {
+        // 下载类请求（responseType=blob）要保留 headers 解析文件名，原样返回整个响应
+        if (response.config?.responseType === 'blob') {
+          return response as unknown as typeof response
+        }
         const body = response.data as ApiResult
         if (body && typeof body.code === 'number') {
           if (body.code === 401) {
@@ -116,6 +120,11 @@ export class Request {
 
   delete<T = unknown>(url: string, params?: Record<string, unknown>) {
     return this.instance.delete(url, { params }) as unknown as Promise<ApiResult<T>>
+  }
+
+  /** 文件下载：返回原始响应，headers 里带 Content-Disposition 文件名 */
+  download(url: string, params?: Record<string, unknown>) {
+    return this.instance.get<Blob>(url, { params, responseType: 'blob' })
   }
 }
 
