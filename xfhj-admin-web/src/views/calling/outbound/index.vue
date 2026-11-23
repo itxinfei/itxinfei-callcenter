@@ -259,6 +259,10 @@ function buildPayload(): OutboundTaskSave | null {
     message.warning('已开启周末单独设置，请填写周末时间段')
     return null
   }
+  if (form.isWeekend && !form.weeks.some((day) => day === 6 || day === 7)) {
+    message.warning('已开启周末时段，但拨打星期里没有勾选周六或周日，周末不会外呼')
+    return null
+  }
   if (form.isReCall && !form.reCallStatus.length) {
     message.warning('开启重呼后必须选择触发重呼的结果')
     return null

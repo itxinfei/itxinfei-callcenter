@@ -98,13 +98,31 @@ const dayRange = ref<[Dayjs, Dayjs] | undefined>(undefined)
 const timeRange = ref<[Dayjs, Dayjs] | undefined>(undefined)
 const cycle = ref<number[]>([1, 2, 3, 4, 5])
 
+function parseLocalDate(value?: string): Dayjs | undefined {
+  if (!value) return undefined
+  const parsed = dayjs(`${value.trim()} 00:00:00`)
+  return parsed.isValid() ? parsed : undefined
+}
+
+/** 后端可能返回 HH:mm 或 HH:mm:ss，不能直接用固定格式硬解析 */
+function parseLocalTime(value?: string): Dayjs | undefined {
+  if (!value) return undefined
+  const matched = value.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/)
+  if (!matched) return undefined
+  const hour = Number(matched[1])
+  const minute = Number(matched[2])
+  const second = Number(matched[3] ?? 0)
+  if (hour > 23 || minute > 59 || second > 59) return undefined
+  return dayjs().hour(hour).minute(minute).second(second).millisecond(0)
+}
+
 function syncPickersFromForm() {
-  dayRange.value =
-    form.startDay && form.endDay ? [dayjs(form.startDay, 'YYYY-MM-DD'), dayjs(form.endDay, 'YYYY-MM-DD')] : undefined
-  timeRange.value =
-    form.startTime && form.endTime
-      ? [dayjs(form.startTime, 'HH:mm:ss'), dayjs(form.endTime, 'HH:mm:ss')]
-      : undefined
+  const startDay = parseLocalDate(form.startDay)
+  const endDay = parseLocalDate(form.endDay)
+  dayRange.value = startDay && endDay ? [startDay, endDay] : undefined
+  const startTime = parseLocalTime(form.startTime)
+  const endTime = parseLocalTime(form.endTime)
+  timeRange.value = startTime && endTime ? [startTime, endTime] : undefined
   cycle.value = form.workCycle ? form.workCycle.split(',').map((item) => Number(item)) : [1, 2, 3, 4, 5]
 }
 
@@ -151,11 +169,11 @@ async function submit() {
     message.warning('生效周期至少选一天')
     return
   }
-  if (!timeRange.value) {
+  if (!timeRange.value || !timeRange.value[0].isValid() || !timeRange.value[1].isValid()) {
     message.warning('请选择生效时段')
     return
   }
-  if (form.type === 0 && !dayRange.value) {
+  if (form.type === 0 && (!dayRange.value || !dayRange.value[0].isValid() || !dayRange.value[1].isValid())) {
     message.warning('指定时间类型必须选择生效日期')
     return
   }
@@ -202,7 +220,7 @@ async function toggle(record: CallSchedule, enabled: boolean) {
 function confirmRemove(record: CallSchedule) {
   Modal.confirm({
     title: '删除日程',
-    content: `确认删除「${record.name}」？引用该日程的路由规则会失效。`,
+    content: `确认删除「${record.name}」？仍被路由引用时后端会拒绝删除。`,
     okType: 'danger',
     onOk: async () => {
       try {

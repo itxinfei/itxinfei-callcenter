@@ -257,7 +257,7 @@ async function resync(record: CallTrunk) {
 function confirmRemove(record: CallTrunk) {
   Modal.confirm({
     title: '删除中继',
-    content: `确认删除「${record.name}」？Asterisk 端点会一并回收；被路由引用的中继不允许删除。`,
+    content: `确认删除「${record.name}」？Asterisk 端点会一并回收；被路由或未结束外呼任务引用时后端会拒绝删除。`,
     okType: 'danger',
     onOk: async () => {
       try {

@@ -146,7 +146,7 @@ async function toggle(record: VoiceFile, enabled: boolean) {
 function confirmRemove(record: VoiceFile) {
   Modal.confirm({
     title: '删除语音文件',
-    content: `确认删除「${record.name}」？已引用该文件的路由/IVR 节点会失效。`,
+    content: `确认删除「${record.name}」？仍被路由或技能组引用时后端会拒绝删除。`,
     okType: 'danger',
     onOk: async () => {
       try {

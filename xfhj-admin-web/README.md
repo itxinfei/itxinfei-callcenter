@@ -65,7 +65,7 @@ npm run format     # Prettier 格式化 src/
 | 路由 | 页面 | 状态 |
 | --- | --- | --- |
 | `/dashboard` | 工作台 | 骨架，统计位待接 |
-| `/calling/agent` | 坐席管理：列表、表单、分机绑定、状态切换 | 已接后端 |
+| `/calling/seat` | 坐席管理：列表、表单、分机绑定、状态切换 | 已接后端 |
 | `/calling/skill` | 技能组：列表、排队策略、坐席分配、重推队列 | 已接后端 |
 | `/calling/trunk` | 线路中继：IP/账号对接、端点下发与重推 | 已接后端 |
 | `/calling/number` | 号码与号码池：双 Tab、池成员分配、测试取号 | 已接后端 |

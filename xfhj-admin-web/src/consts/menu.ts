@@ -17,7 +17,7 @@ export const menuTree: MenuItem[] = [
     key: 'calling',
     title: '呼叫管理',
     children: [
-      { key: 'agent', title: '坐席管理', path: '/calling/agent' },
+      { key: 'seat', title: '坐席管理', path: '/calling/seat' },
       { key: 'skill', title: '技能组', path: '/calling/skill' },
       { key: 'trunk', title: '线路管理', path: '/calling/trunk' },
       { key: 'number', title: '号码管理', path: '/calling/number' },

@@ -221,10 +221,12 @@ async function submit() {
 
   formLoading.value = true
   try {
+    // scheduleId 清空时必须显式发 null，否则 JSON 序列化会丢掉字段，后端无法区分“不限时间”和“没传”
+    const payload = { ...form, scheduleId: form.scheduleId ?? null }
     if (editingId.value) {
-      await updateRoute({ ...form, id: editingId.value })
+      await updateRoute({ ...payload, id: editingId.value })
     } else {
-      await createRoute({ ...form })
+      await createRoute(payload)
     }
     message.success(editingId.value ? '已更新' : '已新增')
     formVisible.value = false
@@ -330,7 +332,7 @@ function targetValueLabel(record: CallRoute) {
   return value
 }
 
-function scheduleLabel(id?: number) {
+function scheduleLabel(id?: number | null) {
   if (!id) return '不限'
   return schedules.value.find((item) => item.id === id)?.name ?? `#${id}`
 }
@@ -392,7 +394,7 @@ onMounted(() => {
         type="info"
         show-icon
         closable
-        message="路由号码支持正则（如 010.*、138[0-9]{8}），号码命中即视为匹配；同一方向下按优先级从高到低取第一条，日程不在生效时段会跳过。坐席、技能组、放音的目标值填对应对象ID，保存时会校验是否存在。"
+        message="路由号码支持正则（如 010.*、138[0-9]{8}），整个号码匹配才算命中；同一方向下按优先级从高到低取第一条，日程不在生效时段会跳过。坐席、技能组、放音的目标值填对应对象ID，保存时会校验存在且已启用。"
         style="margin-bottom: 16px"
       />
 

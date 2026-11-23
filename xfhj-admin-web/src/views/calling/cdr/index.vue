@@ -19,7 +19,7 @@ import {
   type CdrStats
 } from '@/apis/cdr'
 import { getErrorMessage } from '@/utils/error'
-import request from '@/utils/request'
+import { resourceRequest } from '@/utils/request'
 
 const today = dayjs()
 const statsDate = ref<Dayjs>(today)
@@ -147,7 +147,7 @@ async function openDetail(record: CdrRecord) {
 async function playRecording() {
   if (!recording.value?.url) return
   try {
-    const res = await request.get<string>(recording.value.url)
+    const res = await resourceRequest.get<string>(recording.value.url)
     if (res.data) {
       window.open(res.data, '_blank', 'noopener')
     } else {

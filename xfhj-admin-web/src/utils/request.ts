@@ -114,3 +114,6 @@ export default new Request({ baseURL: '/api/smart-aster' })
 
 /** 认证服务独立前缀：/smart-auth/auth/* */
 export const authRequest = new Request({ baseURL: '/api/smart-auth' })
+
+/** 资源服务：录音等文件地址是 /smart-resource/...，不能拼到 smart-aster 前缀下 */
+export const resourceRequest = new Request({ baseURL: '/api' })

@@ -97,6 +97,7 @@ function handleTableChange(page: { current?: number; pageSize?: number }) {
 const formVisible = ref(false)
 const formLoading = ref(false)
 const editingId = ref<number | null>(null)
+const editingExtension = ref('')
 const form = reactive<Seat>({
   seatNo: '',
   name: '',
@@ -108,6 +109,7 @@ const form = reactive<Seat>({
 
 function openCreate() {
   editingId.value = null
+  editingExtension.value = ''
   Object.assign(form, {
     seatNo: '',
     name: '',
@@ -121,6 +123,7 @@ function openCreate() {
 
 function openEdit(record: Seat) {
   editingId.value = record.id ?? null
+  editingExtension.value = record.extension ?? ''
   Object.assign(form, {
     seatNo: record.seatNo,
     name: record.name,
@@ -143,6 +146,7 @@ async function submitForm() {
   }
   formLoading.value = true
   try {
+    const previousExtension = editingExtension.value
     if (editingId.value) {
       await updateSeat({ ...form, id: editingId.value })
     } else {
@@ -151,6 +155,10 @@ async function submitForm() {
     message.success(editingId.value ? '已更新' : '已新增')
     formVisible.value = false
     fetchList()
+    // 编辑时改了分机，后端会生成新的注册密码，必须立刻把凭据弹出来给现场配置话机
+    if (editingId.value && previousExtension && previousExtension !== (form.extension ?? '')) {
+      await openCredential({ ...form, id: editingId.value })
+    }
   } catch (e) {
     message.error(getErrorMessage(e))
   } finally {
@@ -161,7 +169,7 @@ async function submitForm() {
 function confirmRemove(record: Seat) {
   Modal.confirm({
     title: '删除坐席',
-    content: `确认删除「${record.seatNo} ${record.name}」？`,
+    content: `确认删除「${record.seatNo} ${record.name}」？坐席仍被路由引用时后端会拒绝删除。`,
     okType: 'danger',
     onOk: async () => {
       if (!record.id) return

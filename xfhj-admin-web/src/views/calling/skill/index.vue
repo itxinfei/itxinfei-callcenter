@@ -71,7 +71,7 @@ const columns = [
   { title: '队列名', dataIndex: 'queueName', width: 140 },
   { title: '分配策略', key: 'strategyType', width: 130 },
   { title: '全忙处理', key: 'fullBusyType', width: 110 },
-  { title: '排队超时', key: 'timeOut', width: 110 },
+  { title: '成员振铃', key: 'timeOut', width: 110 },
   { title: '最大排队', key: 'queueLength', width: 110 },
   { title: '状态', key: 'enabled', width: 90 },
   { title: '操作', key: 'action', width: 220, fixed: 'right' as const }
@@ -214,7 +214,7 @@ async function syncToAsterisk(record: SkillGroup) {
 function confirmRemove(record: SkillGroup) {
   Modal.confirm({
     title: '删除技能组',
-    content: `确认删除「${record.name}」？该组下的坐席关系会一并清理。`,
+    content: `确认删除「${record.name}」？该组下的坐席关系会一并清理；仍被路由引用时后端会拒绝删除。`,
     okType: 'danger',
     onOk: async () => {
       if (!record.id) return
@@ -413,6 +413,12 @@ onMounted(fetchList)
       @ok="submitForm"
     >
       <a-form layout="vertical">
+        <a-alert
+          type="info"
+          show-icon
+          style="margin-bottom: 12px"
+          message="分配策略、成员振铃超时、最大排队人数会实时写入 Asterisk 队列；全忙处理、溢出策略、溢出值、排队音和坐席音属于 IVR 流程配置，当前版本先保存配置。"
+        />
         <a-row :gutter="16">
           <a-col :span="12">
             <a-form-item label="技能组名称" required>
@@ -421,7 +427,7 @@ onMounted(fetchList)
           </a-col>
           <a-col :span="12">
             <a-form-item label="Asterisk 队列名">
-              <a-input v-model:value="form.queueName" placeholder="留空自动生成" />
+              <a-input v-model:value="form.queueName" placeholder="新建留空自动生成；编辑留空保持不变" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
@@ -445,13 +451,16 @@ onMounted(fetchList)
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="排队超时（秒）">
-              <a-input-number v-model:value="form.timeOut" :min="0" :max="3600" style="width: 100%" />
+            <a-form-item
+              label="成员振铃超时（秒）"
+              extra="单个坐席响铃多久未接就换下一个，不是呼叫人在队列里的总等待时间"
+            >
+              <a-input-number v-model:value="form.timeOut" :min="5" :max="600" style="width: 100%" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
             <a-form-item label="最大排队人数">
-              <a-input-number v-model:value="form.queueLength" :min="0" :max="1000" style="width: 100%" />
+              <a-input-number v-model:value="form.queueLength" :min="1" :max="1000" style="width: 100%" />
             </a-form-item>
           </a-col>
           <a-col :span="24">

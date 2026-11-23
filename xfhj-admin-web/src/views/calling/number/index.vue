@@ -647,9 +647,9 @@ onMounted(fetchNumbers)
           option-filter-prop="label"
           style="width: 100%"
           :options="
-            options.map((item) => ({
+            options.filter((item) => item.id != null).map((item) => ({
               label: `${item.phone}${item.area ? ' · ' + item.area : ''}`,
-              value: item.id
+              value: item.id as number
             }))
           "
         />

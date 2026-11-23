@@ -26,7 +26,7 @@ export interface CallRoute {
   routeNum: string
   type?: number
   level?: number
-  scheduleId?: number
+  scheduleId?: number | null
   routeType?: number
   routeValue: string
   description?: string
