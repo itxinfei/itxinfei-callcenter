@@ -34,7 +34,10 @@ export interface SeatQuery {
   seatNo?: string
   name?: string
   status?: number
+  seatType?: number
   enabled?: boolean
+  /** 只看在线坐席：状态非离线，用于工作台概览 */
+  onlineOnly?: boolean
   pageNum?: number
   pageSize?: number
 }

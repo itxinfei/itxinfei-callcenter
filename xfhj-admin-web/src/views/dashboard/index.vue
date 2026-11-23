@@ -68,7 +68,7 @@ async function loadDashboard() {
   const today = dayjs().format('YYYY-MM-DD')
   const [cdr, seats] = await Promise.allSettled([
     getCdrStats(today),
-    pageSeats({ status: 1, enabled: true, pageNum: 1, pageSize: 1 })
+    pageSeats({ onlineOnly: true, enabled: true, pageNum: 1, pageSize: 1 })
   ])
   if (cdr.status === 'fulfilled') {
     const data = cdr.value.data
@@ -130,7 +130,7 @@ onMounted(loadDashboard)
     <div class="xf-card xf-card--solid note">
       <h3 class="section__title">数据说明</h3>
       <p>
-        今日通话、AI 完成率和平均通话时长来自当日 CDR 统计；在线坐席只统计状态为「空闲」且已启用的坐席。
+        今日通话、AI 完成率和平均通话时长来自当日 CDR 统计；在线坐席只统计已启用且状态不是「离线」的坐席。
         接口字段与统计口径见
         <code>docs/02-管理端接口清单.md</code>，底座与模块边界见
         <code>docs/01-管理端前端脚手架.md</code>。
