@@ -6,11 +6,14 @@ import dayjs, { type Dayjs } from 'dayjs'
 import {
   ApartmentOutlined,
   ExportOutlined,
+  PlusOutlined,
   ReloadOutlined,
   SafetyCertificateOutlined
 } from '@ant-design/icons-vue'
 import {
   changeTenantStatus,
+  createCoreTenant,
+  deleteCoreTenant,
   enterTenant,
   getCurrentTenant,
   pagePlatformAudits,
@@ -57,7 +60,7 @@ const tenantColumns = [
   { title: '资源用量', key: 'usage', width: 210 },
   { title: '到期时间', key: 'expireTime', width: 170 },
   { title: '创建时间', key: 'createTime', width: 170 },
-  { title: '操作', key: 'action', width: 220, fixed: 'right' }
+  { title: '操作', key: 'action', width: 280, fixed: 'right' }
 ]
 
 const auditColumns = [
@@ -299,6 +302,94 @@ function confirmEnter(record: PlatformTenant) {
   })
 }
 
+const createVisible = ref(false)
+const createLoading = ref(false)
+const createForm = reactive({
+  tenantName: '',
+  contactName: '',
+  contactPhone: '',
+  domain: '',
+  accountNumber: -1,
+  expireTime: null as Dayjs | null
+})
+
+function openCreate() {
+  createForm.tenantName = ''
+  createForm.contactName = ''
+  createForm.contactPhone = ''
+  createForm.domain = ''
+  createForm.accountNumber = -1
+  createForm.expireTime = null
+  createVisible.value = true
+}
+
+async function submitCreate() {
+  const name = createForm.tenantName.trim()
+  if (!name) {
+    message.warning('请填写租户名称')
+    return
+  }
+  if (createForm.contactPhone && !/^1[3-9]\d{9}$/.test(createForm.contactPhone)) {
+    message.warning('联系人手机号格式不正确')
+    return
+  }
+  createLoading.value = true
+  try {
+    await createCoreTenant({
+      tenantName: name,
+      functionCode: ['CALL_CENTER'],
+      accountNumber: createForm.accountNumber,
+      ...(createForm.contactName.trim() ? { contactName: createForm.contactName.trim() } : {}),
+      ...(createForm.contactPhone.trim() ? { contactPhone: createForm.contactPhone.trim() } : {}),
+      ...(createForm.domain.trim() ? { domain: createForm.domain.trim() } : {}),
+      ...(createForm.expireTime ? { expireTime: createForm.expireTime.format('YYYY-MM-DD HH:mm:ss') } : {})
+    })
+    message.success('租户已创建，底座同时生成了默认部门、管理员角色与 admin 账号')
+    createVisible.value = false
+    await fetchTenants()
+  } catch (error) {
+    message.error(getErrorMessage(error))
+  } finally {
+    createLoading.value = false
+  }
+}
+
+function confirmDelete(record: PlatformTenant) {
+  if (record.tenantCode === '000000') {
+    message.warning('平台默认租户不能删除')
+    return
+  }
+  if (isEnabled(record)) {
+    message.warning('请先停用租户，确认没有在途业务后再删除')
+    return
+  }
+  const usage = (record.seatCount ?? 0) + (record.skillCount ?? 0) + (record.didCount ?? 0) + (record.trunkCount ?? 0)
+  if (usage > 0) {
+    message.warning(`该租户仍有 ${usage} 项业务数据（坐席/技能组/DID/中继），请先清理再删除`)
+    return
+  }
+  if (record.id === undefined || record.id === null) {
+    message.error('租户主键缺失，无法删除')
+    return
+  }
+  Modal.confirm({
+    title: `删除「${record.tenantName}」`,
+    content: '将删除租户记录、默认部门、管理员角色、字典和租户用户。此操作不可恢复。',
+    okText: '确认删除',
+    okType: 'danger',
+    cancelText: '取消',
+    onOk: async () => {
+      try {
+        await deleteCoreTenant(String(record.id))
+        message.success('租户已删除')
+        await fetchTenants()
+      } catch (error) {
+        message.error(getErrorMessage(error))
+      }
+    }
+  })
+}
+
 onMounted(async () => {
   try {
     const res = await getCurrentTenant()
@@ -332,9 +423,13 @@ onMounted(async () => {
       <div class="page-head">
         <div>
           <h2>租户后台</h2>
-          <p>管理租户启停、账号额度与资源用量；跨租户排障必须签发短期作用域令牌并留审计。</p>
+          <p>管理租户新建、启停、账号额度与资源用量；跨租户排障必须签发短期作用域令牌并留审计。</p>
         </div>
         <a-space>
+          <a-button type="primary" @click="openCreate">
+            <PlusOutlined />
+            新建租户
+          </a-button>
           <a-button @click="fetchTenants(); fetchAudits()">
             <ReloadOutlined />
             刷新
@@ -381,7 +476,7 @@ onMounted(async () => {
               :pagination="tenantPagination"
               row-key="tenantCode"
               size="middle"
-              :scroll="{ x: 1480 }"
+              :scroll="{ x: 1540 }"
               @change="handleTenantChange"
             >
               <template #bodyCell="{ column, record }">
@@ -426,6 +521,7 @@ onMounted(async () => {
                     >
                       {{ isEnabled(record) ? '停用' : '启用' }}
                     </a>
+                    <a class="danger" @click="confirmDelete(record)">删除</a>
                   </a-space>
                 </template>
               </template>
@@ -531,6 +627,48 @@ onMounted(async () => {
           </a-form-item>
           <a-form-item label="调整原因" required>
             <a-textarea v-model:value="quotaForm.reason" :rows="3" placeholder="例如：续费 / 临时扩容" />
+          </a-form-item>
+        </a-form>
+      </a-modal>
+
+      <a-modal
+        v-model:open="createVisible"
+        title="新建租户"
+        :confirm-loading="createLoading"
+        ok-text="创建"
+        @ok="submitCreate"
+      >
+        <a-alert
+          type="info"
+          show-icon
+          message="租户生命周期仍由底座负责"
+          description="创建时底座会生成租户编码、默认部门、管理员角色、默认字典和 admin 用户；本页只做入口与审计，不复制一套租户模型。"
+        />
+        <a-form layout="vertical" class="enter-form">
+          <a-form-item label="租户名称" required>
+            <a-input v-model:value="createForm.tenantName" :maxlength="50" placeholder="例如：华东客服中心" />
+          </a-form-item>
+          <a-form-item label="联系人">
+            <a-input v-model:value="createForm.contactName" :maxlength="20" placeholder="选填" />
+          </a-form-item>
+          <a-form-item label="联系电话">
+            <a-input v-model:value="createForm.contactPhone" :maxlength="11" placeholder="选填，11 位手机号" />
+          </a-form-item>
+          <a-form-item label="域名">
+            <a-input v-model:value="createForm.domain" :maxlength="40" placeholder="选填，租户独立域名" />
+          </a-form-item>
+          <a-form-item label="账号额度">
+            <a-input-number v-model:value="createForm.accountNumber" :min="-1" style="width: 100%" />
+            <div class="muted">-1 表示不限；后续可在租户列表继续调整。</div>
+          </a-form-item>
+          <a-form-item label="到期时间">
+            <a-date-picker
+              v-model:value="createForm.expireTime"
+              show-time
+              format="YYYY-MM-DD HH:mm:ss"
+              style="width: 100%"
+              placeholder="留空表示长期有效"
+            />
           </a-form-item>
         </a-form>
       </a-modal>

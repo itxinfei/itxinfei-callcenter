@@ -1,5 +1,5 @@
 param(
-    [string]$BasePath = "D:\MyCode\SmartCall",
+    [string]$BackendPath = "",
     [string]$JdkHome = "D:\Program Files\Java\jdk-25.0.3",
     [string]$MavenHome = "D:\devops\apache-maven-3.9.16",
     [string]$NodeHome = ""
@@ -7,6 +7,9 @@ param(
 
 $ErrorActionPreference = "Continue"
 $repoRoot = Split-Path -Parent $PSScriptRoot
+if (-not $BackendPath) {
+    $BackendPath = Join-Path $repoRoot "xfhj-server"
+}
 $results = @()
 $failCount = 0
 $warnCount = 0
@@ -43,31 +46,34 @@ function Test-PathRequired([string]$Path, [string]$Label) {
 
 Write-Host "心飞呼叫 · 环境自检" -ForegroundColor Cyan
 Write-Host "仓库：$repoRoot"
-Write-Host "底座：$BasePath"
+Write-Host "后端：$BackendPath"
 Write-Host ""
 
 Test-PathRequired (Join-Path $JdkHome "bin\java.exe") "JDK 25"
 Test-PathRequired (Join-Path $MavenHome "bin\mvn.cmd") "Maven 3.9.x"
-Test-PathRequired (Join-Path $BasePath "smart-boot\pom.xml") "底座 smart-boot/pom.xml"
-Test-PathRequired (Join-Path $BasePath "smart-aster\src\main\java\com\qidiangk\smart\aster\constants\TaskStatusEnum.java") "底座 TaskStatusEnum"
-Test-PathRequired (Join-Path $BasePath "smart-aster\src\main\java\com\qidiangk\smart\aster\handler\AgiHandler.java") "底座 AgiHandler"
+Test-PathRequired (Join-Path $BackendPath "pom.xml") "后端根 pom.xml"
+Test-PathRequired (Join-Path $BackendPath "smart-boot\pom.xml") "smart-boot/pom.xml"
+Test-PathRequired (Join-Path $BackendPath "smart-aster\pom.xml") "smart-aster/pom.xml"
+Test-PathRequired (Join-Path $BackendPath "smart-auth\pom.xml") "smart-auth/pom.xml"
+Test-PathRequired (Join-Path $BackendPath "smart-upms\pom.xml") "smart-upms/pom.xml"
+Test-PathRequired (Join-Path $BackendPath "smart-aster\src\main\java\com\qidiangk\smart\aster\handler\AgiHandler.java") "AgiHandler"
 
-$patchRoot = Join-Path $repoRoot "xfhj-call-server\smart-aster\src\main\java"
-if (Test-Path -LiteralPath $patchRoot) {
-    $patchCount = (Get-ChildItem -LiteralPath $patchRoot -Recurse -File -Filter "*.java").Count
-    if ($patchCount -ge 100) {
-        Add-Result "PASS" "补丁文件数" "$patchCount 个 Java 文件"
+$javaRoot = Join-Path $BackendPath "smart-aster\src\main\java"
+if (Test-Path -LiteralPath $javaRoot) {
+    $javaCount = (Get-ChildItem -LiteralPath $javaRoot -Recurse -File -Filter "*.java").Count
+    if ($javaCount -ge 300) {
+        Add-Result "PASS" "smart-aster Java 文件数" "$javaCount 个"
     } else {
-        Add-Result "WARN" "补丁文件数" "只有 $patchCount 个，确认补丁目录完整"
+        Add-Result "WARN" "smart-aster Java 文件数" "只有 $javaCount 个，确认后端源码完整"
     }
 } else {
-    Add-Result "FAIL" "补丁目录" "缺少：$patchRoot"
+    Add-Result "FAIL" "smart-aster 源码目录" "缺少：$javaRoot"
 }
 
 $webRoot = Join-Path $repoRoot "xfhj-admin-web"
 Test-PathRequired (Join-Path $webRoot "package.json") "管理端 package.json"
 
-$appYml = Join-Path $BasePath "smart-boot\src\main\resources\application.yml"
+$appYml = Join-Path $BackendPath "smart-boot\src\main\resources\application.yml"
 if (Test-Path -LiteralPath $appYml) {
     $yml = Get-Content -LiteralPath $appYml -Raw
     if ($yml -match 'port:\s*\$\{ASTERISK_MEDIA_HOST:') {
@@ -79,7 +85,7 @@ if (Test-Path -LiteralPath $appYml) {
     Add-Result "FAIL" "application.yml" "缺少：$appYml"
 }
 
-$extConf = Join-Path $BasePath "script\asterisk\image\conf\extensions.conf"
+$extConf = Join-Path $BackendPath "script\asterisk\image\conf\extensions.conf"
 if (Test-Path -LiteralPath $extConf) {
     $conf = Get-Content -LiteralPath $extConf -Raw
     if ($conf -match 'call\.agi\?type=1' -and $conf -notmatch 'routeId') {
@@ -92,23 +98,23 @@ if (Test-Path -LiteralPath $extConf) {
 }
 
 if (Get-Command git -ErrorAction SilentlyContinue) {
-    Push-Location $BasePath
+    Push-Location $repoRoot
     try {
         $head = (& git rev-parse --short HEAD 2>$null)
         $dirty = (& git status --porcelain 2>$null)
         if ($LASTEXITCODE -ne 0) {
-            Add-Result "WARN" "底座 Git" "无法读取版本，确认目录是 Git 仓库"
+            Add-Result "WARN" "仓库 Git" "无法读取版本，确认目录是 Git 仓库"
         } elseif ($dirty) {
             $changed = ($dirty -split "`n" | Where-Object { $_ -ne "" }).Count
-            Add-Result "WARN" "底座工作区" "HEAD=$head，有 $changed 个未提交改动；构建结果只能算本地验证"
+            Add-Result "WARN" "仓库工作区" "HEAD=$head，有 $changed 个未提交改动；构建结果只能算本地验证"
         } else {
-            Add-Result "PASS" "底座工作区" "HEAD=$head，工作区干净"
+            Add-Result "PASS" "仓库工作区" "HEAD=$head，工作区干净"
         }
     } finally {
         Pop-Location
     }
 } else {
-    Add-Result "WARN" "Git" "未安装 git，无法记录底座版本"
+    Add-Result "WARN" "Git" "未安装 git，无法记录版本"
 }
 
 $ports = @(

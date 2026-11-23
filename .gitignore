@@ -40,3 +40,4 @@ application-local.yml
 # 上传与临时目录
 uploads/
 tmp/
+release/
