@@ -20,7 +20,7 @@
 | `sql` | 底座初始化脚本 |
 | `script` | Asterisk 镜像与部署脚本 |
 
-模块目录、Maven `artifactId`、运行时服务前缀和 JAR 名统一使用 `xfhj-`。Java 包名保留 `com.qidiangk.smart`，避免把全部源码的 import、Mapper 扫描路径和外部契约一起打散。
+模块目录、Maven `artifactId`、运行时服务前缀、JAR 名和 Java 包名统一使用 `xfhj`。Java 包已从 `com.qidiangk.smart` 全量迁移到 `com.qidiangk.xfhj`，启动类改为 `XfhjAsterStartApplication`。
 
 ## 编译
 
@@ -44,6 +44,16 @@ java -jar .\xfhj-boot\target\xfhj-boot-exec.jar
 默认监听 `9999`。数据库、Redis、Asterisk、AI Key 等配置在 `xfhj-boot/src/main/resources/application.yml`，运行时可用环境变量覆盖。
 
 完整建库、启动、前端代理和部署步骤见仓库根目录 [`README.md`](../README.md)。
+
+## 旧版本升级
+
+Java 包已从 `com.qidiangk.smart` 改为 `com.qidiangk.xfhj`。如果目标环境原来的 Redis 里有旧版缓存，启动前先清空应用使用的 Redis 库，否则 Kryo 会报 `Unable to find class: com.qidiangk.smart.*`：
+
+```powershell
+redis-cli -h 127.0.0.1 -p 6379 -a <密码> FLUSHDB
+```
+
+只用这一步清理缓存即可；MySQL 业务数据不需要迁移。
 
 ## 许可
 

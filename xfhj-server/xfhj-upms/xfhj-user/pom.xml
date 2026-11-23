@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <parent>
         <artifactId>xfhj-upms</artifactId>
-        <groupId>com.qidiangk.smart</groupId>
+        <groupId>com.qidiangk.xfhj</groupId>
         <version>1.0.9</version>
     </parent>
 
@@ -15,19 +15,19 @@
     <dependencies>
 
         <dependency>
-            <groupId>com.qidiangk.smart</groupId>
+            <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-user-api</artifactId>
             <version>${project.version}</version>
         </dependency>
 
         <dependency>
-            <groupId>com.qidiangk.smart</groupId>
+            <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-resource-api</artifactId>
             <version>${project.version}</version>
         </dependency>
 
         <dependency>
-            <groupId>com.qidiangk.smart</groupId>
+            <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-system-api</artifactId>
             <version>${project.version}</version>
         </dependency>

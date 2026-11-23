@@ -6,7 +6,7 @@
 
 ## 这是什么
 
-心飞呼叫的语音内核源自 [SmartCall](https://gitee.com/gdzWork/SmartCall)：它已经打通 Asterisk 的 AGI、AudioSocket、AMI，具备 AI 实时语音、通话记录、IVR 流程等能力，但**没有业务管理端**。完整后端源码已经并入本仓库的 `backend/`，不再依赖外部工程。
+心飞呼叫的语音内核源自 [SmartCall](https://gitee.com/gdzWork/SmartCall)：它已经打通 Asterisk 的 AGI、AudioSocket、AMI，具备 AI 实时语音、通话记录、IVR 流程等能力，但**没有业务管理端**。完整后端源码已经并入本仓库的 `xfhj-server/`，不再依赖外部工程。
 
 运营模型参考 [openCallHub](https://gitee.com/itxinfei/openCallHub-master)：它有坐席、技能组、号码池、路由、线路中继和 Vue 前端，但语音内核是 FreeSWITCH 路线，AI 能力不是它的强项。
 
@@ -256,9 +256,10 @@ cd D:\MyCode\xfhj
 | DID 存量未迁移 | `call_number.type=2` 与 `call_did` 并存，旧入站号码不自动迁移；上线前要按实际归属人工生成 `call_did` |
 | DID 变量来源未签名 | `XFHJ_TENANT` 由拨号计划设置，当前只校验“与端点租户冲突即拒绝”，没有签名/来源校验；拨号计划被改写仍可能伪造 |
 | 路由执行只到代码 | Gate 1 已按 `call_route` 分派坐席/技能组/SIP/IVR；B4 叠加 DID 绑定路由优先；真实 AGI 呼入、坐席振铃、队列排队未验；放音目标返回 `VOICE_NOT_READY`；`extensions.conf` 仍未传 `routeId` |
-| 构建覆盖 JAR 必须重启 | 旧 9999 曾因磁盘 JAR 被新构建覆盖出现 `NoClassDefFoundError`。当前 9999 已用 run32（PID 48112）运行 B5 版 JAR；后续每次 package 后仍需先停旧进程再启动，不能在运行中覆盖 JAR |
+| 构建覆盖 JAR 必须重启 | 不要在运行中的 JVM 上覆盖磁盘 JAR，否则会出现 `NoClassDefFoundError`。每次 package 后先停旧进程再启动 |
+| 旧版升级需清 Redis | Java 包已改为 `com.qidiangk.xfhj`，旧缓存里的 `com.qidiangk.smart.*` 无法反序列化；升级前清空应用使用的 Redis 库，MySQL 业务数据不迁移 |
 | 租户停用只挡业务 | `xfhj-aster` 业务路径已校验租户启用状态并返回 403，但 `xfhj-auth` 登录尚未检查 `enabled`；停用租户仍能拿到令牌，只是进不了业务 |
-| 平台生命周期不完整 | 平台只提供租户分页、详情、启停、配额、进入、审计，没有创建/删除；新租户仍走底座 `/core/tenant`。平台权限只认 `ShieldUtil.isRoot()`，没有独立权限码 |
+| 平台生命周期仍是两套入口 | 平台后台已提供租户新建/删除，底层复用底座 `/xfhj-system/core/tenant/add|delete`；删除前的默认租户、停用状态和资源用量守卫在前端编排，专用 `/platform/tenant` 生命周期接口未做。平台权限只认 `ShieldUtil.isRoot()`，没有独立权限码 |
 | root 业务只看到默认租户 | B5 关闭根角色 `tenantSkip`，root 普通令牌的业务分页只返回 `000000`；代维其他租户必须先申请作用域令牌。这是有意的行为变更 |
 | 报表未做 | 呼叫趋势、AI/人工占比、坐席效能、外呼达成都还没有 |
 | Docker 未处理 | Jib 基础镜像仍是 `java:21-anolis`，与 `release 25` 字节码不匹配；本阶段不碰容器 |

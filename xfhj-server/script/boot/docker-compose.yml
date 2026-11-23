@@ -1,14 +1,14 @@
 services:
-  smartaster:
-    image: docker.qidiangk.com/smartaster/xfhj-boot:1.0.9
-    container_name: smartaster
+  xfhj-boot:
+    image: docker.qidiangk.com/xfhj/xfhj-boot:1.0.9
+    container_name: xfhj-boot
     restart: always
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./logs/:/app/springboot/logs/
       - ./file/:/data/file/
-      - smart_voice_data:/data/
+      - xfhj_voice_data:/data/
     environment:
       - REDIS_HOST=host.docker.internal
       - REDIS_PASSWORD=xxxxx
@@ -30,5 +30,5 @@ services:
       - "8091:8091"
 
 volumes:
-  smart_voice_data:
-    name: smart_voice_data
+  xfhj_voice_data:
+    name: xfhj_voice_data

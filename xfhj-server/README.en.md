@@ -20,7 +20,7 @@ There is no external source checkout and no patch-overlay step. All Maven module
 | `sql` | Base schema |
 | `script` | Asterisk image and deployment assets |
 
-Module directories, Maven artifact IDs, runtime service prefixes and the executable JAR all use the `xfhj-` prefix. Java packages remain `com.qidiangk.smart` so that imports, MyBatis scan paths and existing contracts do not have to be rewritten.
+Module directories, Maven artifact IDs, runtime service prefixes, the executable JAR and Java packages all use the `xfhj` namespace. The Java package was migrated from `com.qidiangk.smart` to `com.qidiangk.xfhj`, and the launcher is now `XfhjAsterStartApplication`.
 
 ## Build
 
@@ -74,5 +74,6 @@ cd D:\MyCode\xfhj
 ## Compatibility notes
 
 - Database names remain `smartaster` and `smartaster_asterisk`.
-- Java packages and some upstream class names still contain `Smart`; this is deliberate and does not affect module coordinates or HTTP routes.
+- The Java package and launcher no longer use `Smart`; only the physical database names and upstream attribution keep the original wording.
+- When upgrading a running environment from the pre-rename build, clear the application Redis database once. Old Kryo cache entries contain `com.qidiangk.smart.*` class names and cannot be deserialized by the new package.
 - The upstream project is credited in the repository root `README.md`.
