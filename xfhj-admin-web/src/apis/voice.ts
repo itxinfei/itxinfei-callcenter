@@ -1,6 +1,6 @@
 import request from '@/utils/request'
 import { resourceRequest } from '@/utils/request'
-import type { Pg } from './types'
+import type { Id, Pg } from './types'
 
 /** 语音用途：0 通用、1 排队音、2 转坐席音、3 IVR 放音 */
 export const VOICE_PURPOSE_OPTIONS = [
@@ -19,10 +19,10 @@ export const VOICE_FORMAT_OPTIONS = [
 ]
 
 export interface VoiceFile {
-  id?: number
+  id?: Id
   name: string
   /** 雪花 ID 长度 ≥16 时后端输出字符串，这里不能声明成 number */
-  fileId?: number | string
+  fileId?: Id
   duration?: number
   format?: string
   purpose?: number
@@ -53,11 +53,11 @@ export function updateVoiceFile(data: VoiceFile) {
   return request.put<boolean>('/voice', data)
 }
 
-export function removeVoiceFile(id: number) {
+export function removeVoiceFile(id: Id) {
   return request.delete<boolean>(`/voice/${id}`)
 }
 
-export function changeVoiceFileEnabled(id: number, enabled: boolean) {
+export function changeVoiceFileEnabled(id: Id, enabled: boolean) {
   return request.post<boolean>(`/voice/${id}/enabled`, undefined, { params: { enabled } })
 }
 

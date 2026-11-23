@@ -1,10 +1,10 @@
 import request from '@/utils/request'
-import type { Pg } from './types'
+import type { Id, Pg } from './types'
 
 export type { Pg } from './types'
 
 export interface SkillGroup {
-  id?: number
+  id?: Id
   name: string
   queueName?: string
   strategyType?: number
@@ -28,7 +28,7 @@ export interface SkillGroupQuery {
 }
 
 export interface SeatSkill {
-  seatId: number
+  seatId: Id
   seatNo: string
   name: string
   extension?: string
@@ -38,7 +38,7 @@ export interface SeatSkill {
 }
 
 export interface SeatSkillAssign {
-  seatId: number
+  seatId: Id
   level?: number
 }
 
@@ -63,31 +63,31 @@ export function updateSkillGroup(data: SkillGroup) {
 }
 
 /** 删除：DELETE /skill/{id} */
-export function removeSkillGroup(id: number) {
+export function removeSkillGroup(id: Id) {
   return request.delete<boolean>(`/skill/${id}`)
 }
 
 /** 启停：POST /skill/{id}/enabled */
-export function changeSkillGroupEnabled(id: number, enabled: boolean) {
+export function changeSkillGroupEnabled(id: Id, enabled: boolean) {
   return request.post<boolean>(`/skill/${id}/enabled`, undefined, { params: { enabled } })
 }
 
 /** 技能组下坐席：GET /skill/{id}/seats */
-export function listSkillSeats(id: number) {
+export function listSkillSeats(id: Id) {
   return request.get<SeatSkill[]>(`/skill/${id}/seats`)
 }
 
 /** 覆盖式分配坐席：POST /skill/{id}/seats */
-export function assignSkillSeats(id: number, seats: SeatSkillAssign[]) {
+export function assignSkillSeats(id: Id, seats: SeatSkillAssign[]) {
   return request.post<boolean>(`/skill/${id}/seats`, seats)
 }
 
 /** 移除坐席：DELETE /skill/{id}/seats/{seatId} */
-export function removeSkillSeat(id: number, seatId: number) {
+export function removeSkillSeat(id: Id, seatId: Id) {
   return request.delete<boolean>(`/skill/${id}/seats/${seatId}`)
 }
 
 /** 重推队列到 Asterisk：POST /skill/{id}/sync */
-export function syncSkillGroupToAsterisk(id: number) {
+export function syncSkillGroupToAsterisk(id: Id) {
   return request.post<boolean>(`/skill/${id}/sync`)
 }

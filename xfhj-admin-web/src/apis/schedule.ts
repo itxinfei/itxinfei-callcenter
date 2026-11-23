@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { Pg } from './types'
+import type { Id, Pg } from './types'
 
 /** 日程类型：0 指定时间、1 相对时间 */
 export const SCHEDULE_TYPE_OPTIONS = [
@@ -18,7 +18,7 @@ export const WEEK_OPTIONS = [
 ]
 
 export interface CallSchedule {
-  id?: number
+  id?: Id
   name: string
   level?: number
   type?: number
@@ -54,10 +54,10 @@ export function updateSchedule(data: CallSchedule) {
   return request.put<boolean>('/schedule', data)
 }
 
-export function removeSchedule(id: number) {
+export function removeSchedule(id: Id) {
   return request.delete<boolean>(`/schedule/${id}`)
 }
 
-export function changeScheduleEnabled(id: number, enabled: boolean) {
+export function changeScheduleEnabled(id: Id, enabled: boolean) {
   return request.post<boolean>(`/schedule/${id}/enabled`, undefined, { params: { enabled } })
 }

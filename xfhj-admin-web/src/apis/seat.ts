@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { Pg } from './types'
+import type { Id, Pg } from './types'
 
 /** 坐席状态：0 离线、1 空闲、2 通话中、3 小休、4 话后处理 */
 export const SEAT_STATUS_OPTIONS = [
@@ -18,7 +18,7 @@ export const SEAT_TYPE_OPTIONS = [
 ]
 
 export interface Seat {
-  id?: number
+  id?: Id
   seatNo: string
   name: string
   extension?: string
@@ -27,7 +27,7 @@ export interface Seat {
   status?: number
   enabled?: boolean
   maxConcurrent?: number
-  orgId?: number
+  orgid?: Id
 }
 
 export interface SeatQuery {
@@ -59,7 +59,7 @@ export function pageSeats(params: SeatQuery) {
 }
 
 /** 坐席详情：GET /seat/{id} */
-export function getSeat(id: number) {
+export function getSeat(id: Id) {
   return request.get<Seat>(`/seat/${id}`)
 }
 
@@ -74,27 +74,27 @@ export function updateSeat(data: Seat) {
 }
 
 /** 删除坐席：DELETE /seat/{id} */
-export function removeSeat(id: number) {
+export function removeSeat(id: Id) {
   return request.delete<boolean>(`/seat/${id}`)
 }
 
 /** 切换状态：POST /seat/{id}/status?status= */
-export function changeSeatStatus(id: number, status: number) {
+export function changeSeatStatus(id: Id, status: number) {
   return request.post<boolean>(`/seat/${id}/status`, undefined, { params: { status } })
 }
 
 /** 绑定分机：POST /seat/{id}/bind-extension?extension= ，同时下发 Asterisk 端点 */
-export function bindSeatExtension(id: number, extension: string) {
+export function bindSeatExtension(id: Id, extension: string) {
   // 分机号走 params 编码，避免 +、& 之类的字符破坏查询串
   return request.post<ExtensionCredential>(`/seat/${id}/bind-extension`, undefined, { params: { extension } })
 }
 
 /** 查询分机凭据：GET /seat/{id}/extension */
-export function getSeatExtension(id: number) {
+export function getSeatExtension(id: Id) {
   return request.get<ExtensionCredential>(`/seat/${id}/extension`)
 }
 
 /** 重置分机密码：POST /seat/{id}/reset-password */
-export function resetSeatExtensionPassword(id: number) {
+export function resetSeatExtensionPassword(id: Id) {
   return request.post<ExtensionCredential>(`/seat/${id}/reset-password`)
 }
