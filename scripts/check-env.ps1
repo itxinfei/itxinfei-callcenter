@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = "Continue"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if (-not $BackendPath) {
-    $BackendPath = Join-Path $repoRoot "xfhj-server"
+    $BackendPath = $repoRoot
 }
 $results = @()
 $failCount = 0
@@ -56,7 +56,7 @@ Test-PathRequired (Join-Path $BackendPath "xfhj-boot\pom.xml") "xfhj-boot/pom.xm
 Test-PathRequired (Join-Path $BackendPath "xfhj-aster\pom.xml") "xfhj-aster/pom.xml"
 Test-PathRequired (Join-Path $BackendPath "xfhj-auth\pom.xml") "xfhj-auth/pom.xml"
 Test-PathRequired (Join-Path $BackendPath "xfhj-upms\pom.xml") "xfhj-upms/pom.xml"
-Test-PathRequired (Join-Path $BackendPath "xfhj-aster\src\main\java\com\qidiangk\smart\aster\handler\AgiHandler.java") "AgiHandler"
+Test-PathRequired (Join-Path $BackendPath "xfhj-aster\src\main\java\com\qidiangk\xfhj\aster\handler\AgiHandler.java") "AgiHandler"
 
 $javaRoot = Join-Path $BackendPath "xfhj-aster\src\main\java"
 if (Test-Path -LiteralPath $javaRoot) {

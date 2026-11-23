@@ -10,7 +10,7 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $webRoot = Join-Path $repoRoot "xfhj-admin-web"
 if (-not $BackendPath) {
-    $BackendPath = Join-Path $repoRoot "xfhj-server"
+    $BackendPath = $repoRoot
 }
 
 function Assert-Exists([string]$Path, [string]$Label) {
