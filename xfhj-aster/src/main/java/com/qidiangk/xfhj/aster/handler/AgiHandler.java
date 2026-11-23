@@ -150,6 +150,9 @@ public class AgiHandler extends AgiAbstractScript {
             }
 
             String explicitRouteId = agiSupport.getVariable(ROUTE_ID.getName());
+            if (Fc.isBlank(explicitRouteId)) {
+                explicitRouteId = agiSupport.request().getParameter(ROUTE_ID.getName());
+            }
             CallRouteDO didRoute = didResult == null ? null : didResult.route();
             CallEntryResolver.CallPlan plan;
             try {
