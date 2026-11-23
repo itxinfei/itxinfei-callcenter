@@ -7,7 +7,7 @@ const notFoundVisual = brandAsset('not-found.png')
 </script>
 
 <template>
-  <div class="xf-page">
+  <div class="xf-page not-found-page">
     <div class="xf-card xf-card--solid not-found">
       <img class="not-found__visual" :src="notFoundVisual" alt="" aria-hidden="true" />
       <h1 class="not-found__code">404</h1>
@@ -18,6 +18,13 @@ const notFoundVisual = brandAsset('not-found.png')
 </template>
 
 <style scoped lang="less">
+.not-found-page {
+  min-height: 100vh;
+  justify-content: center;
+  padding: 24px;
+  background: var(--xf-bg);
+}
+
 .not-found {
   display: flex;
   flex-direction: column;
