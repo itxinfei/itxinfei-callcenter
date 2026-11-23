@@ -21,6 +21,7 @@ export const menuTree: MenuItem[] = [
       { key: 'skill', title: '技能组', path: '/calling/skill' },
       { key: 'trunk', title: '线路管理', path: '/calling/trunk' },
       { key: 'number', title: '号码管理', path: '/calling/number' },
+      { key: 'did', title: 'DID 归属', path: '/calling/did' },
       { key: 'voice', title: '语音文件', path: '/calling/voice' },
       { key: 'schedule', title: '日程管理', path: '/calling/schedule' },
       { key: 'route', title: '路由管理', path: '/calling/route' },

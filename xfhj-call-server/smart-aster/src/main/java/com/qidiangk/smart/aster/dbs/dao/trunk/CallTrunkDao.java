@@ -1,5 +1,6 @@
 package com.qidiangk.smart.aster.dbs.dao.trunk;
 
+import com.mybatisflex.core.tenant.TenantManager;
 import com.qidiangk.smart.aster.constants.TrunkConnectTypeEnum;
 import com.qidiangk.smart.aster.constants.TrunkTypeEnum;
 import com.qidiangk.smart.aster.dbs.dao.trunk.mapper.CallTrunkMapper;
@@ -43,7 +44,8 @@ public class CallTrunkDao extends JpowerServiceImpl<CallTrunkMapper, CallTrunkDO
     }
 
     /**
-     * IP 对接时对端地址不能重复：同一来源 IP 在 PJSIP 里只能识别到一个端点
+     * IP 对接时对端地址不能重复：同一来源 IP 在 PJSIP 里只能识别到一个端点。
+     * 必须全局判重，否则两个租户建同一 host 会让 identify 命中随机端点。
      */
     public boolean existsHost(String host, Long excludeId) {
         var wrapper = Wrappers.getQueryWrapper()
@@ -52,11 +54,11 @@ public class CallTrunkDao extends JpowerServiceImpl<CallTrunkMapper, CallTrunkDO
         if (!Fc.isNull(excludeId)) {
             wrapper.ne(CallTrunkDO::getId, excludeId);
         }
-        return super.getOne(wrapper) != null;
+        return TenantManager.withoutTenantCondition(() -> super.getOne(wrapper)) != null;
     }
 
     /**
-     * 账号认证的账号不能重复，否则 PJSIP 无法按用户名识别端点
+     * 账号认证的账号不能重复，否则 PJSIP 无法按用户名识别端点。认证账号全局唯一。
      */
     public boolean existsAuthUsername(String username, Long excludeId) {
         var wrapper = Wrappers.getQueryWrapper()
@@ -65,7 +67,7 @@ public class CallTrunkDao extends JpowerServiceImpl<CallTrunkMapper, CallTrunkDO
         if (!Fc.isNull(excludeId)) {
             wrapper.ne(CallTrunkDO::getId, excludeId);
         }
-        return super.getOne(wrapper) != null;
+        return TenantManager.withoutTenantCondition(() -> super.getOne(wrapper)) != null;
     }
 
     public List<CallTrunkDO> listEnabled() {

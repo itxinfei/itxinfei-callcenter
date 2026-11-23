@@ -3,6 +3,7 @@ package com.qidiangk.smart.aster.service.impl;
 import com.qidiangk.smart.aster.constants.CallRouteDirectionEnum;
 import com.qidiangk.smart.aster.constants.CallRouteTargetEnum;
 import com.qidiangk.smart.aster.dbs.dao.media.CallVoiceFileDao;
+import com.qidiangk.smart.aster.dbs.dao.number.CallDidDao;
 import com.qidiangk.smart.aster.dbs.dao.route.CallRouteDao;
 import com.qidiangk.smart.aster.dbs.dao.route.mapper.RouteMapper;
 import com.qidiangk.smart.aster.dbs.dao.schedule.CallScheduleDao;
@@ -56,6 +57,7 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
     private final CallSkillGroupDao callSkillGroupDao;
     private final CallVoiceFileDao callVoiceFileDao;
     private final CallTrunkDao callTrunkDao;
+    private final CallDidDao callDidDao;
     private final ScheduleMatcher scheduleMatcher;
 
     @Override
@@ -110,6 +112,8 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
         JpowerAssert.notNull(getById(id), JpowerError.Business, "路由不存在");
+        JpowerAssert.notTrue(callDidDao.existsByRoute(id), JpowerError.Business,
+                "该路由仍绑定 DID，请先调整或删除相关 DID");
         return removeById(id);
     }
 

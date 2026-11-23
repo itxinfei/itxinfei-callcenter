@@ -56,6 +56,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '号码管理' }
       },
       {
+        path: 'calling/did',
+        name: 'calling-did',
+        component: () => import('@/views/calling/did/index.vue'),
+        meta: { title: 'DID 归属' }
+      },
+      {
         path: 'calling/voice',
         name: 'calling-voice',
         component: () => import('@/views/calling/voice/index.vue'),

@@ -12,6 +12,7 @@ import com.qidiangk.smart.aster.pojo.UserIntent;
 import com.qidiangk.smart.aster.service.IProcessService;
 import com.qidiangk.smart.aster.service.IvrService;
 import com.qidiangk.smart.aster.service.support.CallEntryResolver;
+import com.qidiangk.smart.aster.service.support.InboundDidGuard;
 import com.qidiangk.smart.aster.service.support.InboundRouteDispatcher;
 import com.qidiangk.smart.aster.utils.RecordUtil;
 import lombok.RequiredArgsConstructor;
@@ -59,6 +60,7 @@ public class AgiHandler extends AgiAbstractScript {
     private final RedissonClient redissonClient;
     private final CallEntryResolver callEntryResolver;
     private final InboundRouteDispatcher inboundRouteDispatcher;
+    private final InboundDidGuard inboundDidGuard;
     @Lazy
     @Autowired
     private AsteriskServer asteriskServer;
@@ -93,6 +95,35 @@ public class AgiHandler extends AgiAbstractScript {
 
         TenantBroker.runAs(endpoint.getTenantid(), tenantCode -> {
 
+            // 1=呼入 2=呼出；只有呼入才做 DID 租户判定，呼出被叫号码不是 DID
+            Integer type = Fc.toInt(agiSupport.getCallType(), CallRouteProcessEnum.INTEND.getValue());
+            InboundDidGuard.Result didResult = null;
+            if (CallRouteProcessEnum.INTEND.getValue().equals(type)) {
+                // 先做入站租户与 DID 判定，拒绝时不录音、不应答，避免先接通再挂断
+                String called = calledNumber(agiSupport);
+                String channelTenant = agiSupport.getVariable("XFHJ_TENANT");
+                didResult = inboundDidGuard.resolve(called, endpointName,
+                        endpoint.getTenantid(), channelTenant);
+                agiSupport.setVariable("XFHJ_DID_RESULT", didResult.reason());
+                if (didResult.did() != null) {
+                    agiSupport.setVariable("XFHJ_DID_ID", String.valueOf(didResult.did().getId()));
+                }
+                if (!didResult.allowed()) {
+                    log.warn("呼入 DID 判定拒绝：uniqueid={}, channel={}, endpoint={}, called={}, caller={}, tenant={}, reason={}",
+                            agiSupport.getUniqueId(), agiSupport.channel().getName(), endpointName, called,
+                            agiSupport.getPhone(), didResult.tenant(), didResult.reason());
+                    agiSupport.hangup();
+                    return;
+                }
+                if (Fc.isBlank(channelTenant)) {
+                    agiSupport.setVariable("XFHJ_TENANT", didResult.tenant());
+                }
+                log.info("呼入 DID 判定通过：uniqueid={}, endpoint={}, called={}, tenant={}, didId={}, routeId={}, reason={}",
+                        agiSupport.getUniqueId(), endpointName, called, didResult.tenant(),
+                        didResult.did() == null ? null : didResult.did().getId(),
+                        didResult.route() == null ? null : didResult.route().getId(), didResult.reason());
+            }
+
             // 开始录音
             String mixMonitorId = agiSupport.mixMonitor(RecordUtil.getServerRecord());
             agiSupport.setVariable(VariableNameEnum.RECORD_ID.getName(), mixMonitorId);
@@ -108,9 +139,6 @@ public class AgiHandler extends AgiAbstractScript {
                 return;
             }
 
-            // 1=呼入 2=呼出
-            Integer type = Fc.toInt(agiSupport.getCallType(), CallRouteProcessEnum.INTEND.getValue());
-
             // 来电手机号存到全局变量
             AgiContext.cache(agiSupport.channel()).put("callerNum", agiSupport.getPhone());
             AgiContext.cache(agiSupport.channel()).put("timestart", DateUtil.date());
@@ -122,17 +150,19 @@ public class AgiHandler extends AgiAbstractScript {
             }
 
             String explicitRouteId = agiSupport.getVariable(ROUTE_ID.getName());
+            CallRouteDO didRoute = didResult == null ? null : didResult.route();
             CallEntryResolver.CallPlan plan;
             try {
-                plan = resolvePlan(type, agiSupport, explicitRouteId);
+                plan = resolvePlan(type, agiSupport, explicitRouteId, didRoute);
             } catch (Exception exception) {
                 log.error("呼叫入口判定失败，挂断：uniqueid={}, called={}, error={}",
                         agiSupport.getUniqueId(), calledNumber(agiSupport), exception.getMessage(), exception);
                 agiSupport.hangup();
                 return;
             }
-            log.info("呼叫入口判定：type={}, called={}, source={}, routeId={}, reason={}",
-                    type, calledNumber(agiSupport), plan.source(), plan.ivrRouteId(), plan.reason());
+            log.info("呼叫入口判定：type={}, called={}, source={}, routeId={}, didRouteId={}, reason={}",
+                    type, calledNumber(agiSupport), plan.source(), plan.ivrRouteId(),
+                    didRoute == null ? null : didRoute.getId(), plan.reason());
 
             if (plan.source() == CallEntryResolver.Source.IVR_FLOW) {
                 try {
@@ -155,9 +185,20 @@ public class AgiHandler extends AgiAbstractScript {
 
     }
 
-    private CallEntryResolver.CallPlan resolvePlan(Integer type, AgiSupport agiSupport, String explicitRouteId) {
+    private CallEntryResolver.CallPlan resolvePlan(Integer type, AgiSupport agiSupport, String explicitRouteId,
+                                                   CallRouteDO didRoute) {
         if (CallRouteProcessEnum.INTEND.getValue().equals(type)) {
-            return callEntryResolver.resolve(calledNumber(agiSupport), explicitRouteId);
+            Long explicitId = parseRouteId(explicitRouteId);
+            if (explicitId != null) {
+                return CallEntryResolver.CallPlan.ivr(explicitId);
+            }
+            if (Fc.isNotBlank(explicitRouteId)) {
+                log.warn("显式 routeId 不是合法正整数，改用 DID 绑定路由或号码匹配：routeId={}", explicitRouteId);
+            }
+            if (didRoute != null) {
+                return CallEntryResolver.CallPlan.numberRoute(didRoute);
+            }
+            return callEntryResolver.resolve(calledNumber(agiSupport), null);
         }
         Long routeId = parseRouteId(explicitRouteId);
         if (routeId == null) {

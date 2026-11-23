@@ -1,0 +1,426 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons-vue'
+import {
+  changeDidEnabled,
+  checkDid,
+  createDid,
+  pageDids,
+  removeDid,
+  updateDid,
+  type CallDid,
+  type DidCheckResult,
+  type LongId
+} from '@/apis/did'
+import { listTrunks, type CallTrunk } from '@/apis/trunk'
+import { pageRoutes, type CallRoute } from '@/apis/route'
+import { getErrorMessage } from '@/utils/error'
+
+const loading = ref(false)
+const list = ref<CallDid[]>([])
+const total = ref(0)
+const query = reactive({
+  phone: '',
+  trunkId: undefined as LongId | undefined,
+  enabled: undefined as boolean | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const trunks = ref<CallTrunk[]>([])
+const routes = ref<CallRoute[]>([])
+
+const inboundTrunks = computed(() =>
+  trunks.value.filter((item) => item.trunkType === 1 || item.trunkType === 3)
+)
+const trunkOptions = computed(() =>
+  inboundTrunks.value.map((item) => ({ label: `${item.name}（${item.endpoint || `trunk_${item.id}`}）`, value: String(item.id) }))
+)
+const routeOptions = computed(() =>
+  routes.value.map((item) => ({ label: `${item.name}（${item.routeNum}）`, value: String(item.id) }))
+)
+
+const columns = [
+  { title: '呼入号码', dataIndex: 'phone', width: 180 },
+  { title: '所属中继', dataIndex: 'trunkName', width: 180 },
+  { title: '绑定路由', dataIndex: 'routeName', width: 180 },
+  { title: '说明', dataIndex: 'description', ellipsis: true },
+  { title: '启用', key: 'enabled', width: 90 },
+  { title: '操作', key: 'action', width: 200 }
+]
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const res = await pageDids({ ...query })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+async function fetchOptions() {
+  try {
+    const [trunkRes, routeRes] = await Promise.all([
+      listTrunks(),
+      pageRoutes({ type: 1, enabled: true, pageNum: 1, pageSize: 100 })
+    ])
+    trunks.value = trunkRes.data ?? []
+    routes.value = routeRes.data?.list ?? []
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchList()
+}
+
+function resetQuery() {
+  query.phone = ''
+  query.trunkId = undefined
+  query.enabled = undefined
+  query.pageNum = 1
+  fetchList()
+}
+
+function handleTableChange(page: { current?: number; pageSize?: number }) {
+  query.pageNum = page.current ?? 1
+  query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+const formVisible = ref(false)
+const formLoading = ref(false)
+const editingId = ref<LongId | null>(null)
+const form = reactive<CallDid>({
+  phone: '',
+  trunkId: '',
+  routeId: null,
+  description: '',
+  enabled: true
+})
+
+function openCreate() {
+  editingId.value = null
+  Object.assign(form, {
+    phone: '',
+    trunkId: inboundTrunks.value[0]?.id ? String(inboundTrunks.value[0].id) : '',
+    routeId: null,
+    description: '',
+    enabled: true
+  })
+  formVisible.value = true
+}
+
+function openEdit(record: CallDid) {
+  editingId.value = record.id ?? null
+  Object.assign(form, {
+    phone: record.phone,
+    trunkId: String(record.trunkId),
+    routeId: record.routeId ? String(record.routeId) : null,
+    description: record.description ?? '',
+    enabled: record.enabled !== false
+  })
+  formVisible.value = true
+}
+
+async function submitForm() {
+  if (!form.phone?.trim()) {
+    message.warning('呼入号码不能为空')
+    return
+  }
+  if (!form.trunkId) {
+    message.warning('请选择所属中继')
+    return
+  }
+  formLoading.value = true
+  try {
+    const payload = {
+      ...form,
+      phone: form.phone.trim(),
+      routeId: form.routeId || null
+    }
+    if (editingId.value) {
+      await updateDid({ ...payload, id: editingId.value })
+    } else {
+      await createDid(payload)
+    }
+    message.success(editingId.value ? '已更新' : '已新增')
+    formVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+async function toggleEnabled(record: CallDid, enabled: boolean) {
+  if (!record.id) return
+  try {
+    const res = await changeDidEnabled(record.id, enabled)
+    if (res.data === false) {
+      message.warning('切换未生效，已刷新列表')
+      await fetchList()
+      return
+    }
+    record.enabled = enabled
+    message.success(enabled ? '已启用' : '已停用')
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function confirmRemove(record: CallDid) {
+  Modal.confirm({
+    title: '删除 DID',
+    content: `确认删除「${record.phone}」？删除后该号码呼入会被拒绝。`,
+    okType: 'danger',
+    onOk: async () => {
+      try {
+        await removeDid(record.id as LongId)
+        message.success('已删除')
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+/* 入站预检：不发起真实呼叫，只跑与 AGI 相同的判定 */
+const checkVisible = ref(false)
+const checkLoading = ref(false)
+const checkForm = reactive({ phone: '', endpointId: '', channelTenant: '' })
+const checkResult = ref<DidCheckResult | null>(null)
+
+function openCheck(record?: CallDid) {
+  checkResult.value = null
+  checkForm.phone = record?.phone ?? ''
+  checkForm.endpointId = record?.trunkId ? `trunk_${record.trunkId}` : ''
+  checkForm.channelTenant = ''
+  checkVisible.value = true
+}
+
+async function submitCheck() {
+  if (!checkForm.phone.trim() || !checkForm.endpointId.trim()) {
+    message.warning('号码和端点ID不能为空')
+    return
+  }
+  checkLoading.value = true
+  try {
+    const res = await checkDid({
+      phone: checkForm.phone.trim(),
+      endpointId: checkForm.endpointId.trim(),
+      channelTenant: checkForm.channelTenant.trim() || undefined
+    })
+    checkResult.value = res.data ?? null
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    checkLoading.value = false
+  }
+}
+
+onMounted(() => {
+  fetchOptions()
+  fetchList()
+})
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-input v-model:value="query.phone" allow-clear placeholder="呼入号码" style="width: 180px" />
+        <a-select
+          v-model:value="query.trunkId"
+          allow-clear
+          placeholder="所属中继"
+          style="width: 200px"
+          :options="trunkOptions"
+        />
+        <a-select
+          v-model:value="query.enabled"
+          allow-clear
+          placeholder="是否启用"
+          style="width: 130px"
+          :options="[
+            { label: '启用', value: true },
+            { label: '停用', value: false }
+          ]"
+        />
+        <a-button type="primary" @click="search">查询</a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <div class="toolbar__right">
+          <a-button @click="openCheck()">
+            <SafetyCertificateOutlined />
+            入站预检
+          </a-button>
+          <a-button type="primary" @click="openCreate">
+            <PlusOutlined />
+            新建 DID
+          </a-button>
+        </div>
+      </div>
+
+      <a-table
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        :pagination="pagination"
+        row-key="id"
+        size="middle"
+        @change="handleTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'enabled'">
+            <a-switch
+              :checked="record.enabled !== false"
+              size="small"
+              @change="(value: boolean) => toggleEnabled(record, value)"
+            />
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a @click="openEdit(record)">编辑</a>
+              <a @click="openCheck(record)">预检</a>
+              <a class="danger" @click="confirmRemove(record)">删除</a>
+            </a-space>
+          </template>
+        </template>
+
+        <template #emptyText>
+          <div class="empty">
+            <p>暂无 DID 数据</p>
+            <a-button type="link" @click="openCreate">先建一个</a-button>
+          </div>
+        </template>
+      </a-table>
+    </div>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId ? '编辑 DID' : '新建 DID'"
+      :confirm-loading="formLoading"
+      width="560px"
+      ok-text="保存"
+      @ok="submitForm"
+    >
+      <a-form layout="vertical">
+        <a-form-item label="呼入号码" required>
+          <a-input v-model:value="form.phone" placeholder="运营商分配的 DID，全局唯一" />
+        </a-form-item>
+        <a-form-item label="所属中继" required>
+          <a-select v-model:value="form.trunkId" placeholder="只能选择呼入或双向中继" :options="trunkOptions" />
+        </a-form-item>
+        <a-form-item label="绑定呼入路由">
+          <a-select
+            v-model:value="form.routeId"
+            allow-clear
+            placeholder="可选；留空时按号码匹配呼入路由"
+            :options="routeOptions"
+          />
+        </a-form-item>
+        <a-form-item label="说明">
+          <a-input v-model:value="form.description" placeholder="例如：客服总机 / 上海分机" />
+        </a-form-item>
+        <a-form-item label="启用">
+          <a-switch v-model:checked="form.enabled" />
+        </a-form-item>
+      </a-form>
+      <p class="tip">
+        DID 全局唯一，一个号码只能属于一个租户和一个中继。非默认租户的呼入必须先在 DID 归属里登记，否则会被拒绝。
+      </p>
+    </a-modal>
+
+    <a-modal
+      v-model:open="checkVisible"
+      title="入站判定预检"
+      :confirm-loading="checkLoading"
+      width="600px"
+      ok-text="执行预检"
+      @ok="submitCheck"
+    >
+      <a-form layout="vertical">
+        <a-form-item label="呼入号码" required>
+          <a-input v-model:value="checkForm.phone" placeholder="被叫 DID" />
+        </a-form-item>
+        <a-form-item label="物理端点ID" required>
+          <a-input v-model:value="checkForm.endpointId" placeholder="如 trunk_114946631672000173" />
+        </a-form-item>
+        <a-form-item label="通道变量 XFHJ_TENANT">
+          <a-input v-model:value="checkForm.channelTenant" placeholder="可选；填写后校验是否与端点租户冲突" />
+        </a-form-item>
+      </a-form>
+      <a-descriptions v-if="checkResult" bordered size="small" :column="1">
+        <a-descriptions-item label="判定">
+          <a-tag :color="checkResult.allowed ? 'green' : 'red'">
+            {{ checkResult.allowed ? '允许呼入' : '拒绝呼入' }}
+          </a-tag>
+        </a-descriptions-item>
+        <a-descriptions-item label="原因码">{{ checkResult.reason }}</a-descriptions-item>
+        <a-descriptions-item label="租户">{{ checkResult.tenant || '-' }}</a-descriptions-item>
+        <a-descriptions-item label="DID">{{ checkResult.didId || '-' }}</a-descriptions-item>
+        <a-descriptions-item label="路由">
+          {{ checkResult.routeName || '-' }}
+        </a-descriptions-item>
+      </a-descriptions>
+    </a-modal>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap);
+  margin-bottom: 16px;
+
+  &__right {
+    margin-left: auto;
+    display: flex;
+    gap: var(--xf-gap);
+  }
+}
+
+.danger {
+  color: #d4380d;
+}
+
+.empty {
+  padding: 24px 0;
+  color: var(--xf-text-3);
+
+  p {
+    margin-bottom: 4px;
+  }
+}
+
+.tip {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--xf-text-3);
+}
+</style>
+
