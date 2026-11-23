@@ -1,4 +1,5 @@
 import request from '@/utils/request'
+import { resourceRequest } from '@/utils/request'
 import type { Pg } from './types'
 
 /** 语音用途：0 通用、1 排队音、2 转坐席音、3 IVR 放音 */
@@ -20,7 +21,8 @@ export const VOICE_FORMAT_OPTIONS = [
 export interface VoiceFile {
   id?: number
   name: string
-  fileId?: number
+  /** 雪花 ID 长度 ≥16 时后端输出字符串，这里不能声明成 number */
+  fileId?: number | string
   duration?: number
   format?: string
   purpose?: number
@@ -57,4 +59,19 @@ export function removeVoiceFile(id: number) {
 
 export function changeVoiceFileEnabled(id: number, enabled: boolean) {
   return request.post<boolean>(`/voice/${id}/enabled`, undefined, { params: { enabled } })
+}
+
+/** 语音上传：走底座资源服务 /file/upload，返回文件记录 ID */
+export async function uploadVoiceAudio(file: File) {
+  const data = new FormData()
+  data.append('file', file)
+  const res = await resourceRequest.post<number | string>('/xfhj-resource/file/upload', data, {
+    timeout: 60000
+  })
+  return res.data
+}
+
+/** 取文件外链，用于试听；返回的是可直接访问的地址 */
+export function getVoiceFileUrl(fileId: number | string) {
+  return resourceRequest.get<string>(`/xfhj-resource/file/url/${fileId}`)
 }
