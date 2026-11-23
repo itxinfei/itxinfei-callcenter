@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { ToolOutlined } from '@ant-design/icons-vue'
+import { brandAsset } from '@/consts/brand'
 
 const route = useRoute()
 const title = computed(() => (route.meta.title as string) || '模块')
+const emptyVisual = brandAsset('empty-state.png')
 
 const modules = computed(() => (route.meta.pending ? ['页面骨架待接入'] : []))
 </script>
@@ -12,37 +13,43 @@ const modules = computed(() => (route.meta.pending ? ['页面骨架待接入'] :
 <template>
   <div class="xf-page">
     <div class="xf-card xf-card--solid placeholder">
-      <div class="placeholder__icon"><ToolOutlined /></div>
-      <h2 class="placeholder__title">{{ title }} · 建设中</h2>
-      <p class="placeholder__desc">
-        该模块的页面骨架已就位，等待后端接口接入。当前清单见
-        <code>docs/02-管理端接口清单.md</code>。
-      </p>
-      <ul v-if="modules.length" class="placeholder__list">
-        <li v-for="item in modules" :key="item">{{ item }}</li>
-      </ul>
+      <img class="placeholder__visual" :src="emptyVisual" alt="" aria-hidden="true" />
+      <div class="placeholder__content">
+        <h2 class="placeholder__title">{{ title }} · 建设中</h2>
+        <p class="placeholder__desc">
+          该模块的页面骨架已就位，等待后端接口接入。当前清单见
+          <code>docs/02-管理端接口清单.md</code>。
+        </p>
+        <ul v-if="modules.length" class="placeholder__list">
+          <li v-for="item in modules" :key="item">{{ item }}</li>
+        </ul>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped lang="less">
 .placeholder {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  align-items: center;
+  gap: 32px;
+  width: min(100%, 860px);
+  margin: 0 auto;
+  padding: 40px 48px;
+}
+
+.placeholder__visual {
+  width: 200px;
+  max-width: 100%;
+  user-select: none;
+}
+
+.placeholder__content {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding: 48px;
-}
-
-.placeholder__icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: rgba(47, 107, 255, 0.1);
-  color: var(--xf-primary);
-  font-size: 22px;
 }
 
 .placeholder__title {
@@ -68,6 +75,23 @@ const modules = computed(() => (route.meta.pending ? ['页面骨架待接入'] :
     border: 1px solid var(--xf-border);
     font-size: 12px;
     color: var(--xf-text-2);
+  }
+}
+
+@media (max-width: 720px) {
+  .placeholder {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 32px 24px;
+    text-align: center;
+  }
+
+  .placeholder__content {
+    align-items: center;
+  }
+
+  .placeholder__visual {
+    width: 160px;
   }
 }
 </style>

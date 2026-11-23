@@ -4,11 +4,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { LockOutlined, UserOutlined } from '@ant-design/icons-vue'
 import { login } from '@/apis/auth'
+import { brandAsset } from '@/consts/brand'
 import { setToken, setUser } from '@/utils/auth'
 
 const router = useRouter()
 const route = useRoute()
 const loading = ref(false)
+const logoMark = brandAsset('logo-mark-white.png')
+const loginVisual = brandAsset('login-visual.png')
 
 const form = reactive({
   loginId: '',
@@ -45,8 +48,11 @@ async function onSubmit() {
 <template>
   <div class="login">
     <section class="login__hero">
+      <img class="login__visual" :src="loginVisual" alt="" aria-hidden="true" />
       <div class="login__hero-inner">
-        <div class="login__mark">心</div>
+        <div class="login__mark">
+          <img :src="logoMark" alt="心飞呼叫" />
+        </div>
         <h1 class="login__brand">心飞呼叫</h1>
         <p class="login__slogan">让每一通电话都有回应，也让每一次回应更聪明。</p>
         <ul class="login__points">
@@ -59,6 +65,10 @@ async function onSubmit() {
 
     <section class="login__panel">
       <div class="login__form-wrap">
+        <div class="login__mobile-brand">
+          <div class="login__mark"><img :src="logoMark" alt="心飞呼叫" /></div>
+          <span>心飞呼叫</span>
+        </div>
         <h2 class="login__title">登录</h2>
         <p class="login__subtitle">使用系统账号进入管理端</p>
 
@@ -121,11 +131,18 @@ async function onSubmit() {
   align-items: center;
   padding: 64px;
   overflow: hidden;
-  background:
-    radial-gradient(1000px 600px at 10% 10%, rgba(47, 107, 255, 0.55), transparent 60%),
-    radial-gradient(800px 500px at 90% 90%, rgba(106, 164, 255, 0.35), transparent 60%),
-    #0b1220;
+  background: #071528;
   color: #fff;
+}
+
+.login__visual {
+  position: absolute;
+  right: -60px;
+  bottom: -100px;
+  width: min(46vw, 460px);
+  opacity: 0.5;
+  pointer-events: none;
+  user-select: none;
 }
 
 .login__hero-inner {
@@ -140,10 +157,14 @@ async function onSubmit() {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  font-size: 22px;
-  font-weight: 600;
+  background: var(--xf-primary);
+  box-shadow: 0 8px 24px rgba(47, 107, 255, 0.35);
+
+  img {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+  }
 }
 
 .login__brand {
@@ -196,6 +217,30 @@ async function onSubmit() {
   max-width: 380px;
 }
 
+.login__mobile-brand {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+
+  .login__mark {
+    width: 40px;
+    height: 40px;
+    box-shadow: none;
+
+    img {
+      width: 28px;
+      height: 28px;
+    }
+  }
+
+  span {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--xf-text-1);
+  }
+}
+
 .login__title {
   font-size: 24px;
   color: var(--xf-text-1);
@@ -226,6 +271,30 @@ async function onSubmit() {
   }
 
   .login__hero {
+    display: none;
+  }
+
+  .login__panel {
+    padding: 32px 24px;
+  }
+
+  .login__mobile-brand {
+    display: flex;
+  }
+}
+
+/* 矮屏缩小插画并压到右下角，避免挤压文案 */
+@media (max-height: 820px) {
+  .login__visual {
+    width: min(34vw, 320px);
+    right: -40px;
+    bottom: -50px;
+    opacity: 0.42;
+  }
+}
+
+@media (max-height: 700px) {
+  .login__visual {
     display: none;
   }
 }
