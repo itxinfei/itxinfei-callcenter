@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, ReloadOutlined, SoundOutlined, UploadOutlined } from '@ant-design/icons-vue'
 import {
   VOICE_FORMAT_OPTIONS,
   VOICE_PURPOSE_OPTIONS,
   changeVoiceFileEnabled,
   createVoiceFile,
+  getVoiceFileUrl,
   pageVoiceFiles,
   removeVoiceFile,
   updateVoiceFile,
+  uploadVoiceAudio,
   type VoiceFile
 } from '@/apis/voice'
 import { getErrorMessage } from '@/utils/error'
@@ -90,11 +92,23 @@ function handleMobilePage(page: number) {
 const formVisible = ref(false)
 const formLoading = ref(false)
 const editingId = ref<number | null>(null)
-const form = reactive<VoiceFile>({ name: '', fileId: undefined, duration: undefined, format: 'wav', purpose: 0, enabled: true })
+/** 文件ID 用字符串承载：雪花 ID 长度 ≥16 时是字符串，input-number 会丢精度 */
+const form = reactive({
+  name: '',
+  fileIdText: '',
+  duration: undefined as number | undefined,
+  format: 'wav',
+  purpose: 0,
+  enabled: true
+})
+
+const uploading = ref(false)
+const AUDIO_EXTENSIONS = ['wav', 'mp3', 'gsm', 'sln']
+const MAX_AUDIO_SIZE = 20 * 1024 * 1024
 
 function openCreate() {
   editingId.value = null
-  Object.assign(form, { name: '', fileId: undefined, duration: undefined, format: 'wav', purpose: 0, enabled: true })
+  Object.assign(form, { name: '', fileIdText: '', duration: undefined, format: 'wav', purpose: 0, enabled: true })
   formVisible.value = true
 }
 
@@ -102,7 +116,7 @@ function openEdit(record: VoiceFile) {
   editingId.value = record.id ?? null
   Object.assign(form, {
     name: record.name,
-    fileId: record.fileId,
+    fileIdText: record.fileId === undefined || record.fileId === null ? '' : String(record.fileId),
     duration: record.duration,
     format: record.format ?? 'wav',
     purpose: record.purpose ?? 0,
@@ -111,21 +125,109 @@ function openEdit(record: VoiceFile) {
   formVisible.value = true
 }
 
+function readAudioDuration(file: File) {
+  return new Promise<number | undefined>((resolve) => {
+    const objectUrl = URL.createObjectURL(file)
+    const audio = new Audio()
+    audio.onloadedmetadata = () => {
+      const ms = Number.isFinite(audio.duration) && audio.duration > 0 ? Math.round(audio.duration * 1000) : undefined
+      URL.revokeObjectURL(objectUrl)
+      resolve(ms)
+    }
+    audio.onerror = () => {
+      URL.revokeObjectURL(objectUrl)
+      resolve(undefined)
+    }
+    audio.src = objectUrl
+  })
+}
+
+/** 选择文件后直接上传到资源服务，回填文件ID/格式/时长，避免手工抄 ID 出错 */
+async function handleBeforeUpload(file: File) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase()
+  if (!AUDIO_EXTENSIONS.includes(ext)) {
+    message.warning(`只支持 ${AUDIO_EXTENSIONS.join(' / ')} 格式的音频`)
+    return false
+  }
+  if (file.size > MAX_AUDIO_SIZE) {
+    message.warning('音频不能超过 20 MB')
+    return false
+  }
+  uploading.value = true
+  try {
+    const fileId = await uploadVoiceAudio(file)
+    if (!fileId) {
+      message.error('文件服务没有返回文件ID')
+      return false
+    }
+    form.fileIdText = String(fileId)
+    form.format = ext
+    if (!form.name.trim()) form.name = file.name.replace(/\.\w+$/, '')
+    const duration = await readAudioDuration(file)
+    if (duration) form.duration = duration
+    message.success('音频已上传，保存后即可试听')
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    uploading.value = false
+  }
+  // 阻止 a-upload 自行再发一次请求
+  return false
+}
+
+const previewVisible = ref(false)
+const previewLoading = ref(false)
+const previewUrl = ref('')
+const previewTitle = ref('')
+
+async function preview(record: VoiceFile) {
+  if (!record.fileId) {
+    message.warning('该语音还没有文件ID')
+    return
+  }
+  previewTitle.value = record.name
+  previewUrl.value = ''
+  previewVisible.value = true
+  previewLoading.value = true
+  try {
+    const res = await getVoiceFileUrl(record.fileId)
+    if (res.data) {
+      previewUrl.value = res.data
+    } else {
+      message.warning('文件服务未返回可访问地址')
+      previewVisible.value = false
+    }
+  } catch (e) {
+    message.error(getErrorMessage(e))
+    previewVisible.value = false
+  } finally {
+    previewLoading.value = false
+  }
+}
+
 async function submit() {
   if (!form.name?.trim()) {
     message.warning('文件名称不能为空')
     return
   }
-  if (!form.fileId) {
-    message.warning('文件ID不能为空')
+  if (!form.fileIdText.trim()) {
+    message.warning('文件ID不能为空，请先上传音频')
     return
   }
   formLoading.value = true
+  const payload: VoiceFile = {
+    name: form.name.trim(),
+    fileId: form.fileIdText.trim(),
+    duration: form.duration,
+    format: form.format,
+    purpose: form.purpose,
+    enabled: form.enabled
+  }
   try {
     if (editingId.value) {
-      await updateVoiceFile({ ...form, id: editingId.value })
+      await updateVoiceFile({ ...payload, id: editingId.value })
     } else {
-      await createVoiceFile({ ...form })
+      await createVoiceFile(payload)
     }
     message.success(editingId.value ? '已更新' : '已新增')
     formVisible.value = false
@@ -259,6 +361,10 @@ onMounted(fetchList)
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
+              <a v-if="record.fileId" @click="preview(record)">
+                <SoundOutlined />
+                试听
+              </a>
               <a @click="openEdit(record)">编辑</a>
               <a class="danger" @click="confirmRemove(record)">删除</a>
             </a-space>
@@ -296,6 +402,7 @@ onMounted(fetchList)
               </div>
             </div>
             <div class="xf-mcard__actions">
+              <a v-if="item.fileId" @click="preview(item)">试听</a>
               <a @click="openEdit(item)">编辑</a>
               <a class="danger" @click="confirmRemove(item)">删除</a>
             </div>
@@ -331,9 +438,22 @@ onMounted(fetchList)
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="文件ID" required>
-              <a-input-number v-model:value="form.fileId" :min="1" :precision="0" style="width: 100%" />
-              <div class="hint">先在文件管理上传音频，取返回的记录ID</div>
+            <a-form-item label="音频文件" required>
+              <a-space direction="vertical" style="width: 100%">
+                <a-upload
+                  :show-upload-list="false"
+                  :before-upload="handleBeforeUpload"
+                  accept=".wav,.mp3,.gsm,.sln"
+                  :disabled="uploading"
+                >
+                  <a-button :loading="uploading">
+                    <UploadOutlined />
+                    上传音频
+                  </a-button>
+                </a-upload>
+                <a-input v-model:value="form.fileIdText" placeholder="上传后自动回填，也可手填文件记录ID" />
+                <div class="hint">上传走底座文件服务，20 MB 以内，wav/mp3/gsm/sln</div>
+              </a-space>
             </a-form-item>
           </a-col>
           <a-col :span="12">
@@ -354,6 +474,19 @@ onMounted(fetchList)
           </a-col>
         </a-row>
       </a-form>
+    </a-modal>
+
+    <a-modal
+      v-model:open="previewVisible"
+      :title="previewTitle"
+      :footer="null"
+      width="520px"
+      @cancel="previewUrl = ''"
+    >
+      <a-spin :spinning="previewLoading">
+        <audio v-if="previewUrl" :src="previewUrl" controls autoplay style="width: 100%" />
+        <p v-else class="hint">正在获取音频地址…</p>
+      </a-spin>
     </a-modal>
   </div>
 </template>
