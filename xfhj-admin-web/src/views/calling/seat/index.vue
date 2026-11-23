@@ -18,6 +18,9 @@ import {
 } from '@/apis/seat'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
 
 const STATUS_COLOR: Record<number, string> = {
   0: 'default',
@@ -30,6 +33,7 @@ const STATUS_COLOR: Record<number, string> = {
 const loading = ref(false)
 const list = ref<Seat[]>([])
 const total = ref(0)
+const { isMobile } = useViewport()
 
 const query = reactive({
   seatNo: '',
@@ -92,6 +96,11 @@ function resetQuery() {
 function handleTableChange(page: { current?: number; pageSize?: number }) {
   query.pageNum = page.current ?? 1
   query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
   fetchList()
 }
 
@@ -344,6 +353,7 @@ onMounted(fetchList)
       </div>
 
       <a-table
+        v-if="!isMobile"
         :columns="columns"
         :data-source="list"
         :loading="loading"
@@ -383,6 +393,54 @@ onMounted(fetchList)
           </EmptyState>
         </template>
       </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="暂无坐席数据">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div>
+                <div class="xf-mcard__title">{{ item.name }}</div>
+                <div class="xf-mcard__sub">工号 {{ item.seatNo }} · 分机 {{ item.extension || '-' }}</div>
+              </div>
+              <a-space direction="vertical" align="end" :size="4">
+                <a-tag :color="STATUS_COLOR[item.status ?? 0]">
+                  {{ SEAT_STATUS_OPTIONS.find((opt) => opt.value === item.status)?.label || '离线' }}
+                </a-tag>
+                <a-tag :color="item.enabled === false ? 'default' : 'blue'">
+                  {{ item.enabled === false ? '停用' : '启用' }}
+                </a-tag>
+              </a-space>
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row">
+                <label>类型</label>
+                <span>{{ SEAT_TYPE_OPTIONS.find((opt) => opt.value === item.seatType)?.label || '人工坐席' }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>并发</label>
+                <span>{{ item.maxConcurrent ?? 0 }}</span>
+              </div>
+              <div class="xf-mcard__row xf-mcard__row--full">
+                <label>SIP</label>
+                <span>{{ item.endpointId || '-' }}</span>
+              </div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a @click="openEdit(item)">编辑</a>
+              <a @click="openBindExtension(item)">绑定分机</a>
+              <a v-if="item.extension" @click="openCredential(item)">凭据</a>
+              <a @click="openChangeStatus(item)">状态</a>
+              <a class="danger" @click="confirmRemove(item)">删除</a>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager
+          :page-num="query.pageNum"
+          :page-size="query.pageSize"
+          :total="total"
+          @change="handleMobilePage"
+        />
+      </template>
     </div>
 
     <a-modal

@@ -16,10 +16,14 @@ import {
 } from '@/apis/trunk'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
 
 const loading = ref(false)
 const list = ref<CallTrunk[]>([])
 const total = ref(0)
+const { isMobile } = useViewport()
 const query = reactive({
   name: '',
   host: '',
@@ -82,6 +86,11 @@ function resetQuery() {
 function onTableChange(page: { current?: number; pageSize?: number }) {
   query.pageNum = page.current ?? 1
   query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
   fetchList()
 }
 
@@ -339,6 +348,7 @@ onMounted(fetchList)
       />
 
       <a-table
+        v-if="!isMobile"
         :columns="columns"
         :data-source="list"
         :loading="loading"
@@ -385,6 +395,55 @@ onMounted(fetchList)
           <EmptyState description="暂无中继" />
         </template>
       </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="暂无中继">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div>
+                <div class="xf-mcard__title">{{ item.name }}</div>
+                <div class="xf-mcard__sub">{{ item.endpoint || 'trunk_' + item.id }}</div>
+              </div>
+              <a-switch
+                :checked="item.enabled !== false"
+                checked-children="启用"
+                un-checked-children="停用"
+                size="small"
+                @change="(checked: boolean) => toggle(item, checked)"
+              />
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row">
+                <label>用途</label>
+                <span>{{ typeLabel(item.trunkType) }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>对接</label>
+                <span>{{ connectLabel(item.connectType) }}</span>
+              </div>
+              <div class="xf-mcard__row xf-mcard__row--full">
+                <label>对端</label>
+                <span>{{ item.host }}:{{ item.port || 5060 }} / {{ transportLabel(item.transport) }}</span>
+              </div>
+              <div class="xf-mcard__row xf-mcard__row--full">
+                <label>线路号</label>
+                <span>{{ item.lineNumber || '-' }}</span>
+              </div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a @click="openEdit(item)">编辑</a>
+              <a @click="resync(item)">重推</a>
+              <a class="danger" @click="confirmRemove(item)">删除</a>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager
+          :page-num="query.pageNum"
+          :page-size="query.pageSize"
+          :total="total"
+          @change="handleMobilePage"
+        />
+      </template>
     </div>
 
     <a-modal

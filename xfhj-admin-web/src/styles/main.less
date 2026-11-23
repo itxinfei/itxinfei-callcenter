@@ -91,3 +91,106 @@
   color: var(--xf-text-3);
 }
 
+/* ------------------------------------------------------------------
+ * 窄屏记录卡片：≤900px 时表格横向滚动体验差，统一折叠成两列字段卡片。
+ * 卡片外壳由 MobileCardList 负责，页面只填写里面的字段与操作。
+ * ------------------------------------------------------------------ */
+.xf-mcard__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.xf-mcard__title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--xf-text-1);
+  word-break: break-all;
+}
+
+.xf-mcard__sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--xf-text-3);
+  word-break: break-all;
+}
+
+.xf-mcard__rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin-top: 10px;
+}
+
+.xf-mcard__row {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--xf-text-2);
+}
+
+.xf-mcard__row > label {
+  flex: none;
+  color: var(--xf-text-3);
+}
+
+.xf-mcard__row > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xf-mcard__row--full {
+  grid-column: 1 / -1;
+}
+
+.xf-mcard__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--xf-border);
+  font-size: 13px;
+}
+
+.xf-mcard__actions a,
+.xf-mcard__actions .danger {
+  color: var(--xf-primary);
+}
+
+.xf-mcard__actions .danger {
+  color: #cf1322;
+}
+
+.xf-mcard__actions .disabled {
+  color: var(--xf-text-3);
+  cursor: not-allowed;
+}
+
+/* 窄屏分页：上一页/下一页 + 页码指示，替代 a-pagination */
+.xf-mpager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 0 2px;
+}
+
+.xf-mpager__info {
+  font-size: 12px;
+  color: var(--xf-text-3);
+}
+
+.xf-mpager__ctrl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+

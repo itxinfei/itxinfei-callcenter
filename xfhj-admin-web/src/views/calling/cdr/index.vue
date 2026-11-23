@@ -21,8 +21,12 @@ import {
 import { getErrorMessage } from '@/utils/error'
 import { resourceRequest } from '@/utils/request'
 import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
 
 const today = dayjs()
+const { isMobile } = useViewport()
 const statsDate = ref<Dayjs>(today)
 const stats = ref<CdrStats | null>(null)
 const statsLoading = ref(false)
@@ -117,6 +121,11 @@ function resetQuery() {
 function onTableChange(page: { current?: number; pageSize?: number }) {
   query.pageNum = page.current ?? 1
   query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
   fetchList()
 }
 
@@ -284,7 +293,7 @@ onMounted(() => {
           show-time
           format="YYYY-MM-DD HH:mm:ss"
           :allow-clear="false"
-          style="width: 330px"
+          :style="isMobile ? 'width: 100%' : 'width: 330px'"
         />
         <a-button type="primary" @click="search">
           <SearchOutlined />
@@ -312,6 +321,7 @@ onMounted(() => {
       />
 
       <a-table
+        v-if="!isMobile"
         :columns="columns"
         :data-source="list"
         :loading="loading"
@@ -351,12 +361,60 @@ onMounted(() => {
           <EmptyState description="暂无通话记录" />
         </template>
       </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="暂无通话记录">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div>
+                <div class="xf-mcard__title">{{ item.phone || '-' }}</div>
+                <div class="xf-mcard__sub">{{ formatTime(item.callTime) }}</div>
+              </div>
+              <a-space direction="vertical" align="end" :size="4">
+                <a-tag :color="stateColor(item.state)">{{ stateLabel(item.state) }}</a-tag>
+                <a-tag>{{ typeLabel(item.type) }}</a-tag>
+              </a-space>
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row">
+                <label>坐席/分机</label>
+                <span>{{ item.extension || '-' }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>时长</label>
+                <span>{{ callDuration(item) }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>线路</label>
+                <span>{{ item.channelLine || '-' }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>转人工</label>
+                <span>{{ item.isTransfer ? '是' : '否' }}</span>
+              </div>
+              <div class="xf-mcard__row xf-mcard__row--full">
+                <label>挂断</label>
+                <span>{{ hangupLabel(item.hangupState) }}{{ item.hangupCause ? ' / ' + item.hangupCause : '' }}</span>
+              </div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a @click="openDetail(item)">详情</a>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager
+          :page-num="query.pageNum"
+          :page-size="query.pageSize"
+          :total="total"
+          @change="handleMobilePage"
+        />
+      </template>
     </div>
 
     <a-drawer
       v-model:open="detailVisible"
       title="通话详情"
-      width="860px"
+      :width="isMobile ? '100%' : '860px'"
       destroy-on-close
     >
       <a-spin :spinning="detailLoading">

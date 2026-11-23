@@ -24,8 +24,12 @@ import {
 } from '@/apis/platform'
 import { enterTenantScope } from '@/utils/auth'
 import { getErrorMessage } from '@/utils/error'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
 
 const router = useRouter()
+const { isMobile } = useViewport()
 
 const checking = ref(true)
 const allowed = ref(false)
@@ -180,9 +184,19 @@ function handleTenantChange(page: { current?: number; pageSize?: number }) {
   fetchTenants()
 }
 
+function handleMobileTenantPage(page: number) {
+  tenantQuery.pageNum = page
+  fetchTenants()
+}
+
 function handleAuditChange(page: { current?: number; pageSize?: number }) {
   auditQuery.pageNum = page.current ?? 1
   auditQuery.pageSize = page.pageSize ?? 20
+  fetchAudits()
+}
+
+function handleMobileAuditPage(page: number) {
+  auditQuery.pageNum = page
   fetchAudits()
 }
 
@@ -486,6 +500,7 @@ onMounted(async () => {
             </div>
 
             <a-table
+              v-if="!isMobile"
               :columns="tenantColumns"
               :data-source="tenants"
               :loading="tenantLoading"
@@ -542,6 +557,62 @@ onMounted(async () => {
                 </template>
               </template>
             </a-table>
+
+            <template v-else>
+              <MobileCardList :items="tenants" :loading="tenantLoading" empty-description="暂无租户">
+                <template #item="{ item }">
+                  <div class="xf-mcard__head">
+                    <div>
+                      <div class="xf-mcard__title">{{ item.tenantName }}</div>
+                      <div class="xf-mcard__sub">{{ item.tenantCode }}</div>
+                    </div>
+                    <a-tag :color="isEnabled(item) ? 'green' : 'red'">
+                      {{ isEnabled(item) ? '启用' : '停用' }}
+                    </a-tag>
+                  </div>
+                  <div class="xf-mcard__rows">
+                    <div class="xf-mcard__row">
+                      <label>联系人</label>
+                      <span>{{ item.contactName || '-' }}</span>
+                    </div>
+                    <div class="xf-mcard__row">
+                      <label>电话</label>
+                      <span>{{ item.contactPhone || '-' }}</span>
+                    </div>
+                    <div class="xf-mcard__row">
+                      <label>账号额度</label>
+                      <span>{{ item.accountNumber === -1 ? '不限' : (item.accountNumber ?? '-') }}</span>
+                    </div>
+                    <div class="xf-mcard__row">
+                      <label>到期</label>
+                      <span>{{ formatTime(item.expireTime) }}</span>
+                    </div>
+                    <div class="xf-mcard__row xf-mcard__row--full">
+                      <label>用量</label>
+                      <span>坐席 {{ item.seatCount ?? 0 }} · 技能组 {{ item.skillCount ?? 0 }} · DID {{ item.didCount ?? 0 }} · 中继 {{ item.trunkCount ?? 0 }}</span>
+                    </div>
+                  </div>
+                  <div class="xf-mcard__actions">
+                    <a @click="confirmEnter(item)">进入</a>
+                    <a @click="openQuota(item)">配额</a>
+                    <a
+                      :class="{ danger: true, disabled: item.tenantCode === '000000' && isEnabled(item) }"
+                      @click="item.tenantCode !== '000000' && openStatus(item)"
+                    >
+                      {{ isEnabled(item) ? '停用' : '启用' }}
+                    </a>
+                    <a class="danger" @click="confirmDelete(item)">删除</a>
+                  </div>
+                </template>
+              </MobileCardList>
+              <MobilePager
+                :page-num="tenantQuery.pageNum"
+                :page-size="tenantQuery.pageSize"
+                :total="tenantTotal"
+                unit="个租户"
+                @change="handleMobileTenantPage"
+              />
+            </template>
           </a-tab-pane>
 
           <a-tab-pane key="audit" tab="操作审计">
@@ -565,6 +636,7 @@ onMounted(async () => {
             </div>
 
             <a-table
+              v-if="!isMobile"
               :columns="auditColumns"
               :data-source="audits"
               :loading="auditLoading"
@@ -595,6 +667,50 @@ onMounted(async () => {
                 </template>
               </template>
             </a-table>
+
+            <template v-else>
+              <MobileCardList :items="audits" :loading="auditLoading" empty-description="暂无审计记录">
+                <template #item="{ item }">
+                  <div class="xf-mcard__head">
+                    <div>
+                      <div class="xf-mcard__title">{{ item.action || '-' }}</div>
+                      <div class="xf-mcard__sub">{{ formatTime(item.createTime) }}</div>
+                    </div>
+                    <a-tag :color="item.action === 'DISABLE_TENANT' ? 'red' : 'blue'">
+                      {{ item.sourceTenant || '-' }} → {{ item.targetTenant || '-' }}
+                    </a-tag>
+                  </div>
+                  <div class="xf-mcard__rows">
+                    <div class="xf-mcard__row">
+                      <label>操作人</label>
+                      <span>{{ item.operatorLogin || '-' }}</span>
+                    </div>
+                    <div class="xf-mcard__row">
+                      <label>失效</label>
+                      <span>{{ item.expireTime ? formatTime(item.expireTime) : '-' }}</span>
+                    </div>
+                    <div class="xf-mcard__row xf-mcard__row--full">
+                      <label>原因</label>
+                      <span>{{ item.reason || '-' }}</span>
+                    </div>
+                    <div class="xf-mcard__row xf-mcard__row--full">
+                      <label>说明</label>
+                      <span>{{ item.detail || '-' }}</span>
+                    </div>
+                    <div class="xf-mcard__row xf-mcard__row--full">
+                      <label>指纹</label>
+                      <span>{{ item.tokenFingerprint || '-' }}</span>
+                    </div>
+                  </div>
+                </template>
+              </MobileCardList>
+              <MobilePager
+                :page-num="auditQuery.pageNum"
+                :page-size="auditQuery.pageSize"
+                :total="auditTotal"
+                @change="handleMobileAuditPage"
+              />
+            </template>
           </a-tab-pane>
         </a-tabs>
       </div>

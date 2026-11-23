@@ -1,0 +1,52 @@
+<script setup lang="ts" generic="T">
+import EmptyState from '@/components/EmptyState.vue'
+
+withDefaults(
+  defineProps<{
+    items: T[]
+    loading?: boolean
+    emptyDescription?: string
+  }>(),
+  {
+    loading: false,
+    emptyDescription: '暂无数据'
+  }
+)
+
+function rowKey(item: T, index: number) {
+  if (item && typeof item === 'object') {
+    const record = item as Record<string, unknown>
+    const key = record.id ?? record.tenantCode
+    if (typeof key === 'string' || typeof key === 'number') return key
+  }
+  return index
+}
+</script>
+
+<template>
+  <div class="mobile-card-list">
+    <a-spin :spinning="loading">
+      <div v-if="items.length" class="mobile-card-list__body">
+        <article v-for="(item, index) in items" :key="rowKey(item, index)" class="mobile-card">
+          <slot name="item" :item="item" :index="index" />
+        </article>
+      </div>
+      <EmptyState v-else :description="emptyDescription" />
+    </a-spin>
+  </div>
+</template>
+
+<style scoped lang="less">
+.mobile-card-list__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mobile-card {
+  padding: 14px;
+  background: var(--xf-surface);
+  border: 1px solid var(--xf-border);
+  border-radius: var(--xf-radius-sm);
+}
+</style>

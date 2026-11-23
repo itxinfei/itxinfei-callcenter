@@ -25,7 +25,11 @@ import {
 } from '@/apis/number'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
 
+const { isMobile } = useViewport()
 const activeTab = ref('number')
 
 /* ================================ 号码 ================================ */
@@ -226,6 +230,16 @@ function resetPoolQuery() {
 function onPoolTableChange(page: { current?: number; pageSize?: number }) {
   poolQuery.pageNum = page.current ?? 1
   poolQuery.pageSize = page.pageSize ?? 20
+  fetchPools()
+}
+
+function handleMobileNumberPage(page: number) {
+  numberQuery.pageNum = page
+  fetchNumbers()
+}
+
+function handleMobilePoolPage(page: number) {
+  poolQuery.pageNum = page
   fetchPools()
 }
 
@@ -459,6 +473,7 @@ onMounted(fetchNumbers)
           </div>
 
           <a-table
+            v-if="!isMobile"
             :columns="numberColumns"
             :data-source="numbers"
             :loading="numberLoading"
@@ -491,6 +506,42 @@ onMounted(fetchNumbers)
               <EmptyState description="暂无号码" />
             </template>
           </a-table>
+
+          <template v-else>
+            <MobileCardList :items="numbers" :loading="numberLoading" empty-description="暂无号码">
+              <template #item="{ item }">
+                <div class="xf-mcard__head">
+                  <div>
+                    <div class="xf-mcard__title">{{ item.phone }}</div>
+                    <div class="xf-mcard__sub">{{ NUMBER_TYPE_OPTIONS.find((opt) => opt.value === item.type)?.label || '主叫显号' }}</div>
+                  </div>
+                  <a-switch
+                    :checked="item.enabled !== false"
+                    checked-children="启用"
+                    un-checked-children="停用"
+                    size="small"
+                    @change="(checked: boolean) => toggleNumber(item, checked)"
+                  />
+                </div>
+                <div class="xf-mcard__rows">
+                  <div class="xf-mcard__row">
+                    <label>归属地</label>
+                    <span>{{ item.area || '-' }}</span>
+                  </div>
+                </div>
+                <div class="xf-mcard__actions">
+                  <a @click="openNumberEdit(item)">编辑</a>
+                  <a class="danger" @click="confirmRemoveNumber(item)">删除</a>
+                </div>
+              </template>
+            </MobileCardList>
+            <MobilePager
+              :page-num="numberQuery.pageNum"
+              :page-size="numberQuery.pageSize"
+              :total="numberTotal"
+              @change="handleMobileNumberPage"
+            />
+          </template>
         </a-tab-pane>
 
         <a-tab-pane key="pool" tab="号码池">
@@ -527,6 +578,7 @@ onMounted(fetchNumbers)
           </div>
 
           <a-table
+            v-if="!isMobile"
             :columns="poolColumns"
             :data-source="pools"
             :loading="poolLoading"
@@ -563,6 +615,43 @@ onMounted(fetchNumbers)
               <EmptyState description="暂无号码池" />
             </template>
           </a-table>
+
+          <template v-else>
+            <MobileCardList :items="pools" :loading="poolLoading" empty-description="暂无号码池">
+              <template #item="{ item }">
+                <div class="xf-mcard__head">
+                  <div>
+                    <div class="xf-mcard__title">{{ item.name }}</div>
+                    <div class="xf-mcard__sub">{{ NUMBER_POOL_TYPE_OPTIONS.find((opt) => opt.value === item.type)?.label || '随机' }}</div>
+                  </div>
+                  <a-switch
+                    :checked="item.enabled !== false"
+                    checked-children="启用"
+                    un-checked-children="停用"
+                    size="small"
+                    @change="(checked: boolean) => togglePool(item, checked)"
+                  />
+                </div>
+                <div class="xf-mcard__rows">
+                  <div class="xf-mcard__row xf-mcard__row--full">
+                    <label>描述</label>
+                    <span>{{ item.description || '-' }}</span>
+                  </div>
+                </div>
+                <div class="xf-mcard__actions">
+                  <a @click="openPoolEdit(item)">编辑</a>
+                  <a @click="openMembers(item)">号码</a>
+                  <a class="danger" @click="confirmRemovePool(item)">删除</a>
+                </div>
+              </template>
+            </MobileCardList>
+            <MobilePager
+              :page-num="poolQuery.pageNum"
+              :page-size="poolQuery.pageSize"
+              :total="poolTotal"
+              @change="handleMobilePoolPage"
+            />
+          </template>
         </a-tab-pane>
       </a-tabs>
     </div>
