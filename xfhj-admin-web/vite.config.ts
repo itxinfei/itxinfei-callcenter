@@ -4,7 +4,7 @@ import vue from '@vitejs/plugin-vue'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  // 单体模式默认指向 smart-boot 9999，微服务模式指向网关 9000
+  // 单体模式默认指向 xfhj-boot 9999，微服务模式指向网关 9000
   const target = env.VITE_PROXY_TARGET || 'http://127.0.0.1:9999'
 
   return {

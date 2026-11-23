@@ -22,7 +22,7 @@ npm run dev
 # http://localhost:3008
 ```
 
-`/api` 默认代理到 `http://127.0.0.1:9999`（smart-boot 单体模式）。走微服务网关时覆盖代理地址：
+`/api` 默认代理到 `http://127.0.0.1:9999`（xfhj-boot 单体模式）。走微服务网关时覆盖代理地址：
 
 ```powershell
 $env:VITE_PROXY_TARGET = "http://127.0.0.1:9000"
@@ -41,8 +41,8 @@ SmartCall 单体启动后，控制器实际前缀不是根路径：
 
 | 用途 | 前端 baseURL | 后端实际前缀 |
 | --- | --- | --- |
-| 业务接口 | `/api/smart-aster` | `/smart-aster/*` |
-| 登录/刷新/登出 | `/api/smart-auth` | `/smart-auth/*` |
+| 业务接口 | `/api/xfhj-aster` | `/xfhj-aster/*` |
+| 登录/刷新/登出 | `/api/xfhj-auth` | `/xfhj-auth/*` |
 
 认证头有两个，不能混：
 

@@ -5,11 +5,11 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.qidiangk.smart</groupId>
-    <artifactId>smart-call</artifactId>
+    <artifactId>xfhj-call</artifactId>
     <version>1.0.9</version>
     <packaging>pom</packaging>
 
-    <name>SmartCall</name>
+    <name>xfhj-server</name>
     <description>
         SmartCall 呼叫中心
     </description>
@@ -42,15 +42,15 @@
     </properties>
 
     <modules>
-        <module>smart-api</module>
-        <module>smart-auth</module>
-        <module>smart-gateway</module>
-        <module>smart-upms</module>
-        <module>smart-ops</module>
-        <module>smart-common</module>
-        <module>smart-boot</module>
-        <module>smart-aster</module>
-        <module>smart-maxkb</module>
+        <module>xfhj-api</module>
+        <module>xfhj-auth</module>
+        <module>xfhj-gateway</module>
+        <module>xfhj-upms</module>
+        <module>xfhj-ops</module>
+        <module>xfhj-common</module>
+        <module>xfhj-boot</module>
+        <module>xfhj-aster</module>
+        <module>xfhj-maxkb</module>
     </modules>
 
     <dependencies>

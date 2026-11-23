@@ -119,13 +119,13 @@ export class Request {
   }
 }
 
-export default new Request({ baseURL: '/api/smart-aster' })
+export default new Request({ baseURL: '/api/xfhj-aster' })
 
-/** 认证服务独立前缀：/smart-auth/auth/* */
-export const authRequest = new Request({ baseURL: '/api/smart-auth' })
+/** 认证服务独立前缀：/xfhj-auth/auth/* */
+export const authRequest = new Request({ baseURL: '/api/xfhj-auth' })
 
-/** 资源服务：录音等文件地址是 /smart-resource/...，不能拼到 smart-aster 前缀下 */
+/** 资源服务：录音等文件地址是 /xfhj-resource/...，不能拼到 xfhj-aster 前缀下 */
 export const resourceRequest = new Request({ baseURL: '/api' })
 
 /** 系统服务：租户生命周期仍走底座 /core/tenant/*，不复制一套 */
-export const systemRequest = new Request({ baseURL: '/api/smart-system' })
+export const systemRequest = new Request({ baseURL: '/api/xfhj-system' })

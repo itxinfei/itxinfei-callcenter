@@ -40,8 +40,8 @@
 xfhj-admin-web              Vue 3.5.46 / Vite 8.3.8 / ant-design-vue 4
   │
   ▼
-xfhj-server/smart-boot :9999    Spring Boot 3.5.16 / JDK 25 / jpower 3.0.7
-  ├─ smart-aster            Asterisk 内核与呼叫中心业务：AGI / AudioSocket / AMI / CDR
+xfhj-server/xfhj-boot :9999    Spring Boot 3.5.16 / JDK 25 / jpower 3.0.7
+  ├─ xfhj-aster            Asterisk 内核与呼叫中心业务：AGI / AudioSocket / AMI / CDR
   ├─ MySQL 8.0              业务表、CDR、Asterisk realtime
   └─ Redis 7.4              会话、缓存、坐席状态
              ▲
@@ -52,7 +52,7 @@ Asterisk 22 LTS             分机、队列、中继、录音、媒体流
 
 分层原则：
 
-- **内核只管通话**：Asterisk 负责信令、媒体、队列、录音；smart-aster 负责 AGI、AudioSocket、AMI 与 AI 会话。
+- **内核只管通话**：Asterisk 负责信令、媒体、队列、录音；xfhj-aster 负责 AGI、AudioSocket、AMI 与 AI 会话。
 - **管理端只管运营**：坐席、技能组、号码池、路由、中继、外呼任务、通话记录、智能体配置。
 - **业务表与实时配置分离**：`call_*` 存业务口径，`ps_*`、`queues`、`queue_members` 由服务端下发到 Asterisk realtime，避免两套数据各说各话。
 
@@ -117,15 +117,15 @@ Asterisk 22 LTS             分机、队列、中继、录音、媒体流
 xfhj
 ├── xfhj-server/                   # 完整后端 Maven 多模块工程
 │   ├── pom.xml
-│   ├── smart-boot/                # 启动模块，产出 smart-boot-exec.jar
-│   ├── smart-aster/               # Asterisk 内核与呼叫中心业务
-│   ├── smart-auth/                # 登录与令牌
-│   ├── smart-upms/                # 用户、角色、菜单、租户
-│   ├── smart-gateway/             # 网关
-│   ├── smart-common/              # 公共组件
-│   ├── smart-api/                 # 服务间接口
-│   ├── smart-ops/                 # 运维模块
-│   ├── smart-maxkb/               # 知识库集成
+│   ├── xfhj-boot/                # 启动模块，产出 xfhj-boot-exec.jar
+│   ├── xfhj-aster/               # Asterisk 内核与呼叫中心业务
+│   ├── xfhj-auth/                # 登录与令牌
+│   ├── xfhj-upms/                # 用户、角色、菜单、租户
+│   ├── xfhj-gateway/             # 网关
+│   ├── xfhj-common/              # 公共组件
+│   ├── xfhj-api/                 # 服务间接口
+│   ├── xfhj-ops/                 # 运维模块
+│   ├── xfhj-maxkb/               # 知识库集成
 │   ├── sql/                       # 底座初始化脚本
 │   └── script/                    # Asterisk 镜像与部署脚本
 ├── docs/                          # 需求、规范、接口与验收文档
@@ -174,19 +174,19 @@ cd D:\MyCode\xfhj
 # 检查 JDK、Maven、后端模块、关键类和端口
 .\scripts\check-env.ps1
 
-# 编译 smart-boot，产出可执行 JAR
-mvn -B -o -pl smart-boot -am -DskipTests package -f .\xfhj-server\pom.xml
+# 编译 xfhj-boot，产出可执行 JAR
+mvn -B -o -pl xfhj-boot -am -DskipTests package -f .\xfhj-server\pom.xml
 ```
 
 后端是完整的 Maven 多模块工程，直接在当前仓库编译，不再有“补丁同步”步骤。
 
 ### 3. 启动后端
 
-确认 `smart-boot` 的 MySQL、Redis 配置后再启动。完整配置项、Asterisk 端口与排障对照见 [`docs/04-中间件版本要求.md`](docs/04-中间件版本要求.md)。
+确认 `xfhj-boot` 的 MySQL、Redis 配置后再启动。完整配置项、Asterisk 端口与排障对照见 [`docs/04-中间件版本要求.md`](docs/04-中间件版本要求.md)。
 
 ```powershell
 cd D:\MyCode\xfhj
-java -jar .\xfhj-server\smart-boot\target\smart-boot-exec.jar
+java -jar .\xfhj-server\xfhj-boot\target\xfhj-boot-exec.jar
 # 默认 http://127.0.0.1:9999
 ```
 
@@ -257,7 +257,7 @@ cd D:\MyCode\xfhj
 | DID 变量来源未签名 | `XFHJ_TENANT` 由拨号计划设置，当前只校验“与端点租户冲突即拒绝”，没有签名/来源校验；拨号计划被改写仍可能伪造 |
 | 路由执行只到代码 | Gate 1 已按 `call_route` 分派坐席/技能组/SIP/IVR；B4 叠加 DID 绑定路由优先；真实 AGI 呼入、坐席振铃、队列排队未验；放音目标返回 `VOICE_NOT_READY`；`extensions.conf` 仍未传 `routeId` |
 | 构建覆盖 JAR 必须重启 | 旧 9999 曾因磁盘 JAR 被新构建覆盖出现 `NoClassDefFoundError`。当前 9999 已用 run32（PID 48112）运行 B5 版 JAR；后续每次 package 后仍需先停旧进程再启动，不能在运行中覆盖 JAR |
-| 租户停用只挡业务 | `smart-aster` 业务路径已校验租户启用状态并返回 403，但 `smart-auth` 登录尚未检查 `enabled`；停用租户仍能拿到令牌，只是进不了业务 |
+| 租户停用只挡业务 | `xfhj-aster` 业务路径已校验租户启用状态并返回 403，但 `xfhj-auth` 登录尚未检查 `enabled`；停用租户仍能拿到令牌，只是进不了业务 |
 | 平台生命周期不完整 | 平台只提供租户分页、详情、启停、配额、进入、审计，没有创建/删除；新租户仍走底座 `/core/tenant`。平台权限只认 `ShieldUtil.isRoot()`，没有独立权限码 |
 | root 业务只看到默认租户 | B5 关闭根角色 `tenantSkip`，root 普通令牌的业务分页只返回 `000000`；代维其他租户必须先申请作用域令牌。这是有意的行为变更 |
 | 报表未做 | 呼叫趋势、AI/人工占比、坐席效能、外呼达成都还没有 |

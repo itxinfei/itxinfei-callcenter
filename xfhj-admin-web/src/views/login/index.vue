@@ -101,7 +101,7 @@ async function onSubmit() {
           </a-button>
         </a-form>
 
-        <p class="login__tip">首次使用请先在服务端导入 sql 并确认 smart-boot 已启动。</p>
+        <p class="login__tip">首次使用请先在服务端导入 sql 并确认 xfhj-boot 已启动。</p>
       </div>
     </section>
   </div>

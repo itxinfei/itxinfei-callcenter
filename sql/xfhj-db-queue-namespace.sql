@@ -9,7 +9,7 @@
 --    唯一性由 CallSkillGroupDao.existsQueueName 在租户内校验，Asterisk 侧再由
 --    queues.name 主键兜底，跨租户物理名不会重复。
 -- 2. 历史非默认租户的无前缀队列（例如 000001 的 tenant1_queue）不会在本脚本里直接改名；
---    应用启动后对相关技能组执行一次 POST /smart-aster/skill/{id}/sync，会创建
+--    应用启动后对相关技能组执行一次 POST /xfhj-aster/skill/{id}/sync，会创建
 --    t{tenant_code}_ 物理队列并清理旧队列及旧成员。
 -- 3. 执行后建议检查：SELECT queue_name, tenant_code, COUNT(*) FROM call_skill_group
 --    GROUP BY queue_name, tenant_code HAVING COUNT(*) > 1;
