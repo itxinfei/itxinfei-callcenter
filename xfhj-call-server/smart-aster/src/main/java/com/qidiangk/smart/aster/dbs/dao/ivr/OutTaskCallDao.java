@@ -109,28 +109,37 @@ public class OutTaskCallDao extends JpowerServiceImpl<OutTaskCallMapper, OutTask
      * 这里不直接改状态，真正的抢占交给 {@link #markPlaying(Long)}。
      */
     public OutTaskCallDO nextCallable(OutTaskDO task, LocalDateTime now) {
+        // 先取从未拨过的号码。不能把未拨和重呼放进同一个 OR 再按 id 排序，
+        // 否则 id 较小的重呼号码会长期压住新号码，任务看起来一直在重呼。
+        OutTaskCallDO waiting = getMapper().selectOneByQuery(Wrappers.getQueryWrapper()
+                .eq(OutTaskCallDO::getTaskId, task.getId())
+                .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.UN_PLAYING.getValue())
+                .orderBy(OutTaskCallDO::getId, true)
+                .limit(1));
+        if (waiting != null) {
+            return waiting;
+        }
+
         boolean recall = Boolean.TRUE.equals(task.getIsReCall())
                 && task.getReCallStatus() != null && !task.getReCallStatus().isEmpty()
                 && task.getReCallNum() != null && task.getReCallNum() > 0;
+        if (!recall) {
+            return null;
+        }
+        List<Integer> results = task.getReCallStatus().stream()
+                .filter(Fc::notNull)
+                .toList();
+        if (results.isEmpty()) {
+            return null;
+        }
+        int minutes = Fc.toInt(task.getReCallMinutes(), 5);
         QueryWrapper wrapper = Wrappers.getQueryWrapper()
                 .eq(OutTaskCallDO::getTaskId, task.getId())
-                .and(and -> {
-                    and.eq(OutTaskCallDO::getStatus, OutCallStatusEnum.UN_PLAYING.getValue());
-                    if (recall) {
-                        int minutes = Fc.toInt(task.getReCallMinutes(), 5);
-                        List<Integer> results = task.getReCallStatus().stream()
-                                .filter(Fc::notNull)
-                                .toList();
-                        if (!results.isEmpty()) {
-                            and.or((java.util.function.Consumer<QueryWrapper>) or -> or
-                                    .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
-                                    .lt(OutTaskCallDO::getCount, task.getReCallNum())
-                                    .ne(OutTaskCallDO::getCallResult, CallHangStateEnum.NORMALLY.getValue())
-                                    .in(OutTaskCallDO::getCallResult, results)
-                                    .le(OutTaskCallDO::getCallTime, now.minusMinutes(minutes)));
-                        }
-                    }
-                })
+                .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
+                .lt(OutTaskCallDO::getCount, task.getReCallNum())
+                .ne(OutTaskCallDO::getCallResult, CallHangStateEnum.NORMALLY.getValue())
+                .in(OutTaskCallDO::getCallResult, results)
+                .le(OutTaskCallDO::getCallTime, now.minusMinutes(minutes))
                 .orderBy(OutTaskCallDO::getId, true)
                 .limit(1);
         return getMapper().selectOneByQuery(wrapper);

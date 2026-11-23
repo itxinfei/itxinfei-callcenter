@@ -1,10 +1,13 @@
 package com.qidiangk.smart.aster.service.impl;
 
+import com.qidiangk.smart.aster.constants.TaskStatusEnum;
 import com.qidiangk.smart.aster.constants.TrunkConnectTypeEnum;
 import com.qidiangk.smart.aster.constants.TrunkTypeEnum;
+import com.qidiangk.smart.aster.dbs.dao.ivr.OutTaskDao;
 import com.qidiangk.smart.aster.dbs.dao.route.CallRouteDao;
 import com.qidiangk.smart.aster.dbs.dao.trunk.CallTrunkDao;
 import com.qidiangk.smart.aster.dbs.dao.trunk.mapper.CallTrunkMapper;
+import com.qidiangk.smart.aster.dbs.entity.ivr.OutTaskDO;
 import com.qidiangk.smart.aster.dbs.entity.trunk.CallTrunkDO;
 import com.qidiangk.smart.aster.pojo.vo.trunk.TrunkQueryVO;
 import com.qidiangk.smart.aster.service.ICallTrunkService;
@@ -14,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import top.jpower.core.dbs.service.impl.BaseServiceImpl;
+import top.jpower.core.dbs.support.Wrappers;
 import top.jpower.core.exception.enums.JpowerError;
 import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.rsp.Pg;
@@ -54,6 +58,7 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
 
     private final CallTrunkDao callTrunkDao;
     private final CallRouteDao callRouteDao;
+    private final OutTaskDao outTaskDao;
     private final TrunkProvisioner trunkProvisioner;
 
     @Override
@@ -118,6 +123,10 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
         JpowerAssert.notNull(trunk, JpowerError.Business, "中继不存在");
         JpowerAssert.notTrue(callRouteDao.existsOutboundTarget(trunk.getEndpoint()), JpowerError.Business,
                 "该中继正被路由使用，请先调整或删除相关路由");
+        JpowerAssert.notTrue(outTaskDao.exists(Wrappers.getQueryWrapper()
+                        .eq(OutTaskDO::getLineId, trunk.getEndpoint())
+                        .ne(OutTaskDO::getStatus, TaskStatusEnum.FINISH)),
+                JpowerError.Business, "该中继仍被未结束的外呼任务使用，请先调整任务线路");
         boolean removed = removeById(id);
         if (removed && !Fc.isNull(id)) {
             trunkProvisioner.remove(id);

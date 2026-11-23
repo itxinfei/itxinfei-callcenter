@@ -1,5 +1,6 @@
 package com.qidiangk.smart.aster.dbs.dao.skill;
 
+import com.mybatisflex.core.tenant.TenantManager;
 import com.qidiangk.smart.aster.dbs.dao.skill.mapper.CallSkillGroupMapper;
 import com.qidiangk.smart.aster.dbs.entity.skill.CallSkillGroupDO;
 import com.qidiangk.smart.aster.pojo.vo.skill.SkillGroupQueryVO;
@@ -38,6 +39,29 @@ public class CallSkillGroupDao extends JpowerServiceImpl<CallSkillGroupMapper, C
             wrapper.ne(CallSkillGroupDO::getId, excludeId);
         }
         return super.getOne(wrapper) != null;
+    }
+
+    /**
+     * 队列名是否已存在；Asterisk 的 queues.name 是主键，不能重复
+     */
+    public boolean existsQueueName(String queueName, Long excludeId) {
+        var wrapper = Wrappers.getQueryWrapper().eq(CallSkillGroupDO::getQueueName, queueName);
+        if (!Fc.isNull(excludeId)) {
+            wrapper.ne(CallSkillGroupDO::getId, excludeId);
+        }
+        // Asterisk queues.name 是全局主键，必须跨租户判重
+        return TenantManager.withoutTenantCondition(() -> super.getOne(wrapper)) != null;
+    }
+
+    /**
+     * 是否有技能组把排队音或坐席音指向该语音文件
+     */
+    public boolean existsVoice(Long voiceId) {
+        if (voiceId == null) {
+            return false;
+        }
+        return super.exists(Wrappers.getQueryWrapper().eq(CallSkillGroupDO::getQueueVoice, voiceId))
+                || super.exists(Wrappers.getQueryWrapper().eq(CallSkillGroupDO::getAgentVoice, voiceId));
     }
 
     /**

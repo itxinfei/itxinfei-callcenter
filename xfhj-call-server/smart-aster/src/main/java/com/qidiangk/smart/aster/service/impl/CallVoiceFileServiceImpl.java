@@ -1,8 +1,11 @@
 package com.qidiangk.smart.aster.service.impl;
 
+import com.qidiangk.smart.aster.constants.CallRouteTargetEnum;
 import com.qidiangk.smart.aster.constants.VoicePurposeEnum;
 import com.qidiangk.smart.aster.dbs.dao.media.CallVoiceFileDao;
 import com.qidiangk.smart.aster.dbs.dao.media.mapper.CallVoiceFileMapper;
+import com.qidiangk.smart.aster.dbs.dao.route.CallRouteDao;
+import com.qidiangk.smart.aster.dbs.dao.skill.CallSkillGroupDao;
 import com.qidiangk.smart.aster.dbs.entity.media.CallVoiceFileDO;
 import com.qidiangk.smart.aster.pojo.vo.media.VoiceFileQueryVO;
 import com.qidiangk.smart.aster.service.ICallVoiceFileService;
@@ -35,6 +38,8 @@ public class CallVoiceFileServiceImpl extends BaseServiceImpl<CallVoiceFileMappe
     private static final int MAX_DURATION_MS = 3600 * 1000;
 
     private final CallVoiceFileDao callVoiceFileDao;
+    private final CallRouteDao callRouteDao;
+    private final CallSkillGroupDao callSkillGroupDao;
 
     @Override
     public Pg<CallVoiceFileDO> page(VoiceFileQueryVO query) {
@@ -78,6 +83,10 @@ public class CallVoiceFileServiceImpl extends BaseServiceImpl<CallVoiceFileMappe
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
         JpowerAssert.notNull(getById(id), JpowerError.Business, "语音文件不存在");
+        JpowerAssert.notTrue(callRouteDao.existsTarget(CallRouteTargetEnum.VOICE, id), JpowerError.Business,
+                "语音文件仍被路由引用，请先调整路由目标");
+        JpowerAssert.notTrue(callSkillGroupDao.existsVoice(id), JpowerError.Business,
+                "语音文件仍被技能组的排队音或坐席音引用，请先调整技能组");
         return removeById(id);
     }
 

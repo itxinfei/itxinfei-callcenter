@@ -324,7 +324,9 @@ public class OutboundTaskScheduler {
         action.setContext(contextOut);
         action.setExten(exten);
         action.setPriority(1);
-        action.setCallerId(call.getPhone());
+        // 主叫显示线路号码，不是客户号码。线路端点没配 callerid 时保持为空，
+        // 交给运营商的 From 策略，绝不把被叫手机号当成主叫送出去。
+        action.setCallerId(Fc.isBlank(endpoint.getCallerid()) ? null : endpoint.getCallerid().trim());
         action.setTimeout((long) waitSeconds * 1000L);
         action.setAsync(Boolean.TRUE);
         action.setAccount(ACTION_ID_PREFIX + call.getId());

@@ -64,7 +64,11 @@ public class CallNumberServiceImpl extends BaseServiceImpl<CallNumberMapper, Cal
      */
     private String normalizePhone(String phone) {
         JpowerAssert.notEmpty(phone, JpowerError.Business, "号码不能为空");
-        return phone.trim();
+        String normalized = phone.replaceAll("[\\s\\-()]", "");
+        JpowerAssert.notEmpty(normalized, JpowerError.Business, "号码不能为空");
+        JpowerAssert.isTrue(normalized.matches("^[0-9+*#]{2,32}$"), JpowerError.Business,
+                "号码只能包含数字、+、*、#，长度 2-32 位");
+        return normalized;
     }
 
     @Override

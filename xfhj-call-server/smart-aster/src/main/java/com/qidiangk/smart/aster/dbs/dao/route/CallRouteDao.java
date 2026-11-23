@@ -64,4 +64,26 @@ public class CallRouteDao extends JpowerServiceImpl<RouteMapper, CallRouteDO> {
                 .eq(CallRouteDO::getRouteType, CallRouteTargetEnum.OUTBOUND)
                 .eq(CallRouteDO::getRouteValue, endpoint));
     }
+
+    /**
+     * 是否有路由指向指定坐席、技能组或语音文件，用于阻止删除仍被引用的对象
+     */
+    public boolean existsTarget(CallRouteTargetEnum routeType, Long targetId) {
+        if (Fc.isNull(routeType) || Fc.isNull(targetId)) {
+            return false;
+        }
+        return super.exists(Wrappers.getQueryWrapper()
+                .eq(CallRouteDO::getRouteType, routeType)
+                .eq(CallRouteDO::getRouteValue, String.valueOf(targetId)));
+    }
+
+    /**
+     * 是否有路由引用了指定日程
+     */
+    public boolean existsSchedule(Long scheduleId) {
+        if (Fc.isNull(scheduleId)) {
+            return false;
+        }
+        return super.exists(Wrappers.getQueryWrapper().eq(CallRouteDO::getScheduleId, scheduleId));
+    }
 }

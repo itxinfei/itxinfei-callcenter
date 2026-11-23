@@ -72,13 +72,13 @@ public class QueueProvisioner {
         queue.setShowName(Fc.isBlank(group.getName()) ? queueName : group.getName());
         SkillStrategyEnum strategy = Fc.isNull(group.getStrategyType()) ? SkillStrategyEnum.RANDOM : group.getStrategyType();
         queue.setStrategy(strategy.asteriskStrategy());
-        queue.setTimeout(MEMBER_RING_TIMEOUT);
+        // 业务里的 timeOut 是成员振铃/排队等待秒数；为空时沿用 30 秒默认值
+        queue.setTimeout(Fc.isNull(group.getTimeOut()) ? MEMBER_RING_TIMEOUT : group.getTimeOut());
         queue.setRetry(DEFAULT_RETRY);
         queue.setWrapuptime(0);
         queue.setRinginuse(Boolean.FALSE);
-        if (!Fc.isNull(group.getQueueLength())) {
-            queue.setMaxlen(group.getQueueLength());
-        }
+        // maxlen 为空表示不限长度；必须显式写 0，否则旧队列的长度限制会一直留着
+        queue.setMaxlen(Fc.isNull(group.getQueueLength()) ? 0 : group.getQueueLength());
         if (existing == null) {
             queuesDao.save(queue);
             log.info("队列已创建：queue={}, showName={}, strategy={}", queueName, queue.getShowName(), queue.getStrategy());

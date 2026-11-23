@@ -100,7 +100,8 @@ public class CallCdrServiceImpl implements ICallCdrService {
         recording.setFileId(fileId);
         String trimmed = fileId.trim();
         if (NUMERIC_ID.matcher(trimmed).matches()) {
-            recording.setUrl("/file/url/" + trimmed);
+            // 录音文件在资源模块，不能拼到 smart-aster 的上下文下；前端用 /api 代理转发
+            recording.setUrl("/smart-resource/file/url/" + trimmed);
         }
         return recording;
     }

@@ -1,6 +1,7 @@
 package com.qidiangk.smart.aster.service.impl;
 
 import com.qidiangk.smart.aster.constants.ScheduleTypeEnum;
+import com.qidiangk.smart.aster.dbs.dao.route.CallRouteDao;
 import com.qidiangk.smart.aster.dbs.dao.schedule.CallScheduleDao;
 import com.qidiangk.smart.aster.dbs.dao.schedule.mapper.CallScheduleMapper;
 import com.qidiangk.smart.aster.dbs.entity.schedule.CallScheduleDO;
@@ -40,6 +41,7 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
     private static final String DEFAULT_WORK_CYCLE = "1,2,3,4,5";
 
     private final CallScheduleDao callScheduleDao;
+    private final CallRouteDao callRouteDao;
 
     @Override
     public Pg<CallScheduleDO> page(ScheduleQueryVO query) {
@@ -84,6 +86,8 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
         JpowerAssert.notNull(getById(id), JpowerError.Business, "日程不存在");
+        JpowerAssert.notTrue(callRouteDao.existsSchedule(id), JpowerError.Business,
+                "日程仍被路由引用，请先解除路由上的日程或删除该路由");
         return removeById(id);
     }
 
@@ -120,12 +124,17 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
             JpowerAssert.notNull(endDay, JpowerError.Business, "结束日期不能为空");
             JpowerAssert.notTrue(endDay.isBefore(startDay), JpowerError.Business, "结束日期不能早于开始日期");
         } else {
-            // 相对时间即使带了日期也做格式校验，避免脏数据
+            // 相对时间也允许限定日期，但一旦同时给出起止日期，顺序必须合法
+            LocalDate startDay = null;
+            LocalDate endDay = null;
             if (Fc.isNotBlank(schedule.getStartDay())) {
-                parseDate(schedule.getStartDay(), "开始日期");
+                startDay = parseDate(schedule.getStartDay(), "开始日期");
             }
             if (Fc.isNotBlank(schedule.getEndDay())) {
-                parseDate(schedule.getEndDay(), "结束日期");
+                endDay = parseDate(schedule.getEndDay(), "结束日期");
+            }
+            if (startDay != null && endDay != null) {
+                JpowerAssert.notTrue(endDay.isBefore(startDay), JpowerError.Business, "结束日期不能早于开始日期");
             }
         }
 

@@ -20,6 +20,7 @@ import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.utils.Fc;
 
 import java.security.SecureRandom;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
@@ -82,6 +83,8 @@ public class ExtensionProvisioner {
                     JpowerError.Business, "分机号已被线路占用：" + ext);
             JpowerAssert.isTrue(Fc.isBlank(endpoint.getAors()) || ext.equals(endpoint.getAors()),
                     JpowerError.Business, "分机号在 Asterisk 中的 AOR 配置不一致：" + ext);
+            JpowerAssert.isTrue(Objects.equals(resolveTenant(endpoint.getTenantid()), tenant),
+                    JpowerError.Business, "分机号已被其他租户占用：" + ext);
         }
 
         String password = ensureAuth(ext);
@@ -106,8 +109,12 @@ public class ExtensionProvisioner {
             endpointsDao.save(created);
             log.info("分机开通完成：extension={}, tenant={}", ext, tenant);
         } else {
+            if (!Objects.equals(endpoint.getCallerid(), callerId)) {
+                // 复用端点时保留现场调过的传输/编码，只把坐席显示名同步过去
+                endpoint.setCallerid(callerId);
+                endpointsDao.updateById(endpoint);
+            }
             log.info("复用已存在分机：extension={}", ext);
-            // 复用时不改已有端点参数，避免把现场手工调过的传输/编码覆盖掉
         }
 
         return buildCredential(ext, password, reused);
@@ -116,10 +123,10 @@ public class ExtensionProvisioner {
     /**
      * 重置分机密码：删掉原 AUTH 记录后按同 ID 重建，PJSIP realtime 下一次认证即生效。
      */
-    public ExtensionCredentialVO resetPassword(String extension) {
+    public ExtensionCredentialVO resetPassword(String extension, String tenantCode) {
         String ext = normalize(extension);
         EndpointsDO endpoint = lookupEndpoint(ext);
-        JpowerAssert.notNull(endpoint, JpowerError.Business, "Asterisk 中没有该分机：" + ext);
+        assertTenant(endpoint, ext, tenantCode);
         removeAuth(ext);
         String password = ensureAuth(ext);
         log.info("分机密码已重置：extension={}", ext);
@@ -129,10 +136,10 @@ public class ExtensionProvisioner {
     /**
      * 查询分机凭据，供管理端展示给坐席
      */
-    public ExtensionCredentialVO getCredential(String extension) {
+    public ExtensionCredentialVO getCredential(String extension, String tenantCode) {
         String ext = normalize(extension);
         EndpointsDO endpoint = lookupEndpoint(ext);
-        JpowerAssert.notNull(endpoint, JpowerError.Business, "Asterisk 中没有该分机：" + ext);
+        assertTenant(endpoint, ext, tenantCode);
         AuthsDO auth = authsDao.getOne(Wrappers.getQueryWrapper().eq(AuthsDO::getId, ext));
         JpowerAssert.notNull(auth, JpowerError.Business, "分机缺少认证配置：" + ext);
         ExtensionCredentialVO vo = buildCredential(ext, auth.getPassword(), true);
@@ -148,7 +155,7 @@ public class ExtensionProvisioner {
     /**
      * 回收分机：只删坐席类型端点，线路端点不动
      */
-    public void deprovision(String extension) {
+    public void deprovision(String extension, String tenantCode) {
         if (Fc.isBlank(extension)) {
             return;
         }
@@ -161,10 +168,24 @@ public class ExtensionProvisioner {
             log.warn("分机号对应线路端点，跳过回收：extension={}", ext);
             return;
         }
+        if (!Objects.equals(resolveTenant(endpoint.getTenantid()), resolveTenant(tenantCode))) {
+            log.warn("分机属于其他租户，跳过回收：extension={}, tenant={}", ext, endpoint.getTenantid());
+            return;
+        }
         endpointsDao.remove(Wrappers.getQueryWrapper().eq(EndpointsDO::getId, ext));
         removeAuth(ext);
         aorsDao.remove(Wrappers.getQueryWrapper().eq(AorsDO::getId, ext));
         log.info("分机已回收：extension={}", ext);
+    }
+
+    private void assertTenant(EndpointsDO endpoint, String extension, String tenantCode) {
+        JpowerAssert.notNull(endpoint, JpowerError.Business, "Asterisk 中没有该分机：" + extension);
+        JpowerAssert.isTrue(Objects.equals(resolveTenant(endpoint.getTenantid()), resolveTenant(tenantCode)),
+                JpowerError.Business, "该分机不属于当前租户：" + extension);
+    }
+
+    private String resolveTenant(String tenantCode) {
+        return Fc.isBlank(tenantCode) ? DEFAULT_TENANT : tenantCode.trim();
     }
 
     private String normalize(String extension) {
