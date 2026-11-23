@@ -14,13 +14,12 @@ import com.qidiangk.smart.aster.service.ICallSeatService;
 import com.qidiangk.smart.aster.service.ICallSkillGroupService;
 import com.qidiangk.smart.aster.service.support.ExtensionProvisioner;
 import com.qidiangk.smart.aster.service.support.PhysicalNameResolver;
+import com.qidiangk.smart.aster.service.support.TenantScope;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import top.jpower.core.auth.utils.ShieldUtil;
 import top.jpower.core.dbs.service.impl.BaseServiceImpl;
-import top.jpower.core.dbs.tenant.TenantContextHolder;
 import top.jpower.core.exception.enums.JpowerError;
 import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.rsp.Pg;
@@ -46,7 +45,6 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     private static final int DEFAULT_MAX_CONCURRENT = 1;
     private static final int MIN_MAX_CONCURRENT = 1;
     private static final int MAX_MAX_CONCURRENT = 10;
-    private static final String DEFAULT_TENANT = "000000";
 
     private final CallSeatDao callSeatDao;
     private final CallSeatSkillDao callSeatSkillDao;
@@ -63,7 +61,7 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean create(CallSeatDO seat) {
-        String tenantCode = resolveTenant(seat.getTenantCode());
+        String tenantCode = TenantScope.current(seat.getTenantCode());
         seat.setTenantCode(tenantCode);
         JpowerAssert.notTrue(callSeatDao.existsSeatNo(seat.getSeatNo(), null, tenantCode), JpowerError.Business,
                 "工号已存在");
@@ -96,8 +94,7 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
         JpowerAssert.notNull(seat.getId(), JpowerError.Business, "坐席ID不能为空");
         CallSeatDO existing = getById(seat.getId());
         JpowerAssert.notNull(existing, JpowerError.Business, "坐席不存在");
-        String tenantCode = resolveTenant(Fc.isBlank(seat.getTenantCode())
-                ? existing.getTenantCode() : seat.getTenantCode());
+        String tenantCode = TenantScope.current(seat.getTenantCode());
         seat.setTenantCode(tenantCode);
         JpowerAssert.notTrue(callSeatDao.existsSeatNo(seat.getSeatNo(), seat.getId(), tenantCode),
                 JpowerError.Business, "工号已存在");
@@ -208,7 +205,7 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
                 "分机号已被本租户其他坐席占用：" + normalized);
 
         String oldExtension = seat.getExtension();
-        String tenantCode = resolveTenant(seat.getTenantCode());
+        String tenantCode = TenantScope.current();
         ExtensionCredentialVO credential = extensionProvisioner.provision(normalized, seat.getName(), tenantCode);
         seat.setExtension(normalized);
         seat.setEndpointId(credential.getEndpointId());
@@ -264,18 +261,4 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
                 .collect(Collectors.toList());
     }
 
-    private String resolveTenant(String tenantCode) {
-        String current = TenantContextHolder.getTenantCode();
-        if (Fc.isNotBlank(tenantCode)) {
-            String target = tenantCode.trim();
-            // 平台超管可以代维指定租户；租户用户只能操作自己租户，防止改请求体越权
-            if (!ShieldUtil.isRoot()) {
-                JpowerAssert.notEmpty(current, JpowerError.Auth, "当前登录用户缺少租户上下文");
-                JpowerAssert.isTrue(Objects.equals(target, current.trim()), JpowerError.Auth,
-                        "不能操作其他租户的数据");
-            }
-            return target;
-        }
-        return Fc.isBlank(current) ? DEFAULT_TENANT : current.trim();
-    }
 }

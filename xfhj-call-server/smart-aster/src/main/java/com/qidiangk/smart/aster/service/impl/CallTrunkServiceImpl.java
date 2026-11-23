@@ -12,15 +12,14 @@ import com.qidiangk.smart.aster.dbs.entity.ivr.OutTaskDO;
 import com.qidiangk.smart.aster.dbs.entity.trunk.CallTrunkDO;
 import com.qidiangk.smart.aster.pojo.vo.trunk.TrunkQueryVO;
 import com.qidiangk.smart.aster.service.ICallTrunkService;
+import com.qidiangk.smart.aster.service.support.TenantScope;
 import com.qidiangk.smart.aster.service.support.TrunkProvisioner;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import top.jpower.core.auth.utils.ShieldUtil;
 import top.jpower.core.dbs.service.impl.BaseServiceImpl;
 import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.dbs.tenant.TenantContextHolder;
 import top.jpower.core.exception.enums.JpowerError;
 import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.rsp.Pg;
@@ -59,7 +58,6 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
     private static final Pattern PREFIX = Pattern.compile("^[0-9]{1,16}$");
     private static final Pattern FROM_USER = Pattern.compile("^[A-Za-z0-9._+-]{1,64}$");
     private static final Pattern TRANSPORT = Pattern.compile("^(udp|tcp|tls)$");
-    private static final String DEFAULT_TENANT = "000000";
 
     private final CallTrunkDao callTrunkDao;
     private final CallRouteDao callRouteDao;
@@ -80,7 +78,7 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean create(CallTrunkDO trunk) {
-        trunk.setTenantCode(resolveTenant(trunk.getTenantCode()));
+        trunk.setTenantCode(TenantScope.current(trunk.getTenantCode()));
         applyDefaults(trunk);
         normalize(trunk, null);
         checkUnique(trunk, null);
@@ -97,7 +95,7 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
         JpowerAssert.notNull(trunk.getId(), JpowerError.Business, "中继ID不能为空");
         CallTrunkDO old = getById(trunk.getId());
         JpowerAssert.notNull(old, JpowerError.Business, "中继不存在");
-        String tenantCode = resolveTenant(old.getTenantCode());
+        String tenantCode = TenantScope.current();
         if (Fc.isNotBlank(trunk.getTenantCode()) && !Objects.equals(trunk.getTenantCode().trim(), tenantCode)) {
             JpowerAssert.isTrue(Boolean.FALSE, JpowerError.Business, "中继所属租户不可修改");
         }
@@ -309,17 +307,7 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
     /**
      * 中继归属租户：请求指定优先；非平台超管只能使用当前租户。
      */
-    private String resolveTenant(String tenantCode) {
-        String current = TenantContextHolder.getTenantCode();
-        if (Fc.isNotBlank(tenantCode)) {
-            String target = tenantCode.trim();
-            if (!ShieldUtil.isRoot()) {
-                JpowerAssert.notEmpty(current, JpowerError.Auth, "当前登录用户缺少租户上下文");
-                JpowerAssert.isTrue(Objects.equals(target, current.trim()), JpowerError.Auth,
-                        "不能操作其他租户的数据");
-            }
-            return target;
-        }
-        return Fc.isBlank(current) ? DEFAULT_TENANT : current.trim();
+    private String resolveTenantRemovedPlaceholder() {
+        return null;
     }
 }

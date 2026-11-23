@@ -18,14 +18,13 @@ import com.qidiangk.smart.aster.pojo.vo.skill.SkillGroupQueryVO;
 import com.qidiangk.smart.aster.service.ICallSkillGroupService;
 import com.qidiangk.smart.aster.service.support.PhysicalNameResolver;
 import com.qidiangk.smart.aster.service.support.QueueProvisioner;
+import com.qidiangk.smart.aster.service.support.TenantScope;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import top.jpower.core.auth.utils.ShieldUtil;
 import top.jpower.core.dbs.service.impl.BaseServiceImpl;
 import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.dbs.tenant.TenantContextHolder;
 import top.jpower.core.exception.enums.JpowerError;
 import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.rsp.Pg;
@@ -62,7 +61,6 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     private static final int DEFAULT_QUEUE_LENGTH = 50;
     private static final int MIN_QUEUE_LENGTH = 1;
     private static final int MAX_QUEUE_LENGTH = 1000;
-    private static final String DEFAULT_TENANT = "000000";
 
     private final CallSkillGroupDao callSkillGroupDao;
     private final CallSeatSkillDao callSeatSkillDao;
@@ -81,7 +79,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     public boolean create(CallSkillGroupDO group) {
         group.setName(Fc.isBlank(group.getName()) ? null : group.getName().trim());
         JpowerAssert.notNull(group.getName(), JpowerError.Business, "技能组名称不能为空");
-        String tenantCode = resolveTenant(group.getTenantCode());
+        String tenantCode = TenantScope.current(group.getTenantCode());
         group.setTenantCode(tenantCode);
         JpowerAssert.notTrue(callSkillGroupDao.existsName(group.getName(), null, tenantCode), JpowerError.Business, "技能组名称已存在");
         if (Fc.isNull(group.getStrategyType())) {
@@ -126,7 +124,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         JpowerAssert.notNull(group.getId(), JpowerError.Business, "技能组ID不能为空");
         CallSkillGroupDO existing = getById(group.getId());
         JpowerAssert.notNull(existing, JpowerError.Business, "技能组不存在");
-        String tenantCode = resolveTenant(existing.getTenantCode());
+        String tenantCode = TenantScope.current(existing.getTenantCode());
         if (Fc.isNotBlank(group.getTenantCode()) && !Objects.equals(group.getTenantCode().trim(), tenantCode)) {
             JpowerAssert.isTrue(Boolean.FALSE, JpowerError.Business, "技能组所属租户不可修改");
         }
@@ -229,7 +227,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     public boolean assignSeats(Long groupId, List<SeatSkillAssignVO> seats) {
         CallSkillGroupDO group = getById(groupId);
         JpowerAssert.notNull(group, JpowerError.Business, "技能组不存在");
-        String tenantCode = resolveTenant(group.getTenantCode());
+        String tenantCode = TenantScope.current(group.getTenantCode());
         callSeatSkillDao.removeBySkill(groupId);
         if (Fc.isNull(seats) || seats.isEmpty()) {
             // 清空成员也要重推队列，否则 Asterisk 里还会保留旧成员
@@ -337,20 +335,4 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         queueProvisioner.syncMembers(physicalQueueName, members);
     }
 
-    /**
-     * 技能组归属租户：请求指定优先；非平台超管只能使用当前租户，防止改请求体越权。
-     */
-    private String resolveTenant(String tenantCode) {
-        String current = TenantContextHolder.getTenantCode();
-        if (Fc.isNotBlank(tenantCode)) {
-            String target = tenantCode.trim();
-            if (!ShieldUtil.isRoot()) {
-                JpowerAssert.notEmpty(current, JpowerError.Auth, "当前登录用户缺少租户上下文");
-                JpowerAssert.isTrue(Objects.equals(target, current.trim()), JpowerError.Auth,
-                        "不能操作其他租户的数据");
-            }
-            return target;
-        }
-        return Fc.isBlank(current) ? DEFAULT_TENANT : current.trim();
-    }
 }

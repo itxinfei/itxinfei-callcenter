@@ -10,14 +10,13 @@ import com.qidiangk.smart.aster.dbs.entity.route.CallRouteDO;
 import com.qidiangk.smart.aster.dbs.entity.trunk.CallTrunkDO;
 import com.qidiangk.smart.aster.pojo.vo.number.DidQueryVO;
 import com.qidiangk.smart.aster.service.ICallDidService;
+import com.qidiangk.smart.aster.service.support.TenantScope;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import top.jpower.core.auth.utils.ShieldUtil;
 import top.jpower.core.dbs.service.impl.BaseServiceImpl;
-import top.jpower.core.dbs.tenant.TenantContextHolder;
 import top.jpower.core.exception.enums.JpowerError;
 import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.rsp.Pg;
@@ -34,8 +33,6 @@ import java.util.Objects;
 @Service
 @RequiredArgsConstructor
 public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO> implements ICallDidService {
-
-    private static final String DEFAULT_TENANT = "000000";
 
     private final CallDidDao callDidDao;
     private final CallTrunkDao callTrunkDao;
@@ -61,7 +58,7 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
     @Transactional(rollbackFor = Exception.class)
     public boolean create(CallDidDO did) {
         String phone = normalizePhone(did.getPhone());
-        String tenantCode = resolveTenant(did.getTenantCode());
+        String tenantCode = TenantScope.current(did.getTenantCode());
         did.setPhone(phone).setTenantCode(tenantCode);
         JpowerAssert.notTrue(callDidDao.existsPhoneGlobal(phone, null), JpowerError.Business,
                 "DID 已归属其他租户或本租户，一个号码只能配置一次");
@@ -85,7 +82,7 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
         JpowerAssert.notNull(did.getId(), JpowerError.Business, "DID ID 不能为空");
         CallDidDO existing = getById(did.getId());
         JpowerAssert.notNull(existing, JpowerError.Business, "DID 不存在");
-        String tenantCode = resolveTenant(existing.getTenantCode());
+        String tenantCode = TenantScope.current();
         if (Fc.isNotBlank(did.getTenantCode()) && !Objects.equals(did.getTenantCode().trim(), tenantCode)) {
             JpowerAssert.isTrue(Boolean.FALSE, JpowerError.Business, "DID 所属租户不可修改");
         }
@@ -156,20 +153,4 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
         return Fc.isBlank(value) ? null : value.trim();
     }
 
-    /**
-     * DID 归属租户：请求指定优先；非平台超管只能使用当前租户。
-     */
-    private String resolveTenant(String tenantCode) {
-        String current = TenantContextHolder.getTenantCode();
-        if (Fc.isNotBlank(tenantCode)) {
-            String target = tenantCode.trim();
-            if (!ShieldUtil.isRoot()) {
-                JpowerAssert.notEmpty(current, JpowerError.Auth, "当前登录用户缺少租户上下文");
-                JpowerAssert.isTrue(Objects.equals(target, current.trim()), JpowerError.Auth,
-                        "不能操作其他租户的数据");
-            }
-            return target;
-        }
-        return Fc.isBlank(current) ? DEFAULT_TENANT : current.trim();
-    }
 }
