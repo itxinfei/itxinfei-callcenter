@@ -20,6 +20,7 @@ import { listSkillGroups, type SkillGroup } from '@/apis/skill'
 import { listVoiceFiles, type VoiceFile } from '@/apis/voice'
 import { listTrunks, type CallTrunk } from '@/apis/trunk'
 import { getErrorMessage } from '@/utils/error'
+import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
@@ -128,7 +129,7 @@ function handleMobilePage(page: number) {
 
 const formVisible = ref(false)
 const formLoading = ref(false)
-const editingId = ref<number | null>(null)
+const editingId = ref<Id | null>(null)
 const form = reactive<CallRoute>({
   name: '',
   routeNum: '',
@@ -271,7 +272,7 @@ function confirmRemove(record: CallRoute) {
     okType: 'danger',
     onOk: async () => {
       try {
-        await removeRoute(record.id as number)
+        await removeRoute(record.id!)
         message.success('已删除')
         fetchList()
       } catch (e) {
@@ -342,7 +343,7 @@ function targetValueLabel(record: CallRoute) {
   return value
 }
 
-function scheduleLabel(id?: number | null) {
+function scheduleLabel(id?: Id | null) {
   if (!id) return '不限'
   return schedules.value.find((item) => item.id === id)?.name ?? `#${id}`
 }

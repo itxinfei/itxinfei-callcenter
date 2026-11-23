@@ -17,6 +17,7 @@ import {
   type Seat
 } from '@/apis/seat'
 import { getErrorMessage } from '@/utils/error'
+import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
@@ -107,7 +108,7 @@ function handleMobilePage(page: number) {
 /* ---------------------------- 新增 / 编辑 ---------------------------- */
 const formVisible = ref(false)
 const formLoading = ref(false)
-const editingId = ref<number | null>(null)
+const editingId = ref<Id | null>(null)
 const editingExtension = ref('')
 const form = reactive<Seat>({
   seatNo: '',
