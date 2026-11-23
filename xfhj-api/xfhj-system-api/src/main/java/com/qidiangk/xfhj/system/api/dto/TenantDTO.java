@@ -39,6 +39,8 @@ public class TenantDTO implements Serializable {
     @JSONField(format= DatePattern.NORM_DATETIME_PATTERN)
     @Schema(description = "过期时间")
     private Date expireTime;
+    @Schema(description = "是否启用：1 启用，0 停用")
+    private Integer enabled;
     @Schema(description = "授权码",hidden = true)
     private String licenseKey;
 

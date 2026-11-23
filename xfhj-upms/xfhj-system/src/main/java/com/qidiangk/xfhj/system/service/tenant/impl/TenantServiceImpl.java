@@ -33,8 +33,10 @@ import com.qidiangk.xfhj.system.service.tenant.TenantService;
 import com.qidiangk.xfhj.system.vo.SelectVO;
 import com.qidiangk.xfhj.system.vo.TenantCreateVO;
 import com.qidiangk.xfhj.system.vo.TenantInfoVO;
+import com.qidiangk.xfhj.system.api.tenant.TenantDeleteGuard;
 import com.qidiangk.xfhj.user.api.dto.CoreUserDTO;
 import com.qidiangk.xfhj.user.api.feign.UserClient;
+import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -64,6 +66,7 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
     private final CoreRoleFunctionDao roleFunctionDao;
     private final CoreDictDao dictDao;
     private final UserClient userClient;
+    private final ObjectProvider<TenantDeleteGuard> tenantDeleteGuard;
 
     @Override
     public boolean updateById(CoreTenant tenant){
@@ -86,9 +89,28 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
 
 	@Override
 	public boolean removeByIds(List<Long> ids) {
+		List<CoreTenant> tenants = ids.stream()
+				.map(tenantDao::getById)
+				.filter(Objects::nonNull)
+				.toList();
+        JpowerAssert.isTrue(tenants.stream().noneMatch(tenant ->
+                        Fc.equalsValue(DEFAULT_TENANT_CODE, tenant.getTenantCode())),
+                JpowerError.Business, "平台默认租户不能删除");
+        tenants.forEach(tenant -> JpowerAssert.isTrue(Fc.equalsValue(0, tenant.getEnabled()),
+                JpowerError.Business, "租户 " + tenant.getTenantCode() + " 未停用，请先停用再删除"));
+
+		List<String> tenantCodes = tenants.stream()
+				.map(CoreTenant::getTenantCode)
+				.filter(Fc::isNotBlank)
+				.distinct()
+				.toList();
+		TenantDeleteGuard guard = tenantDeleteGuard.getIfAvailable();
+		if (guard != null) {
+			guard.assertDeletable(tenantCodes);
+		}
+
 		CacheUtil.clear(CacheNames.TENANT_KEY);
 
-		List<String> tenantCodes = tenantDao.listTenantCodeInIds(ids);
         if (Fc.isNotEmpty(tenantCodes)) {
             orgDao.remove(Wrappers.getQueryWrapper().in(CoreOrg::getTenantCode, tenantCodes));
             List<Long> roleIds = roleDao.listIdByTenantCodes(tenantCodes);

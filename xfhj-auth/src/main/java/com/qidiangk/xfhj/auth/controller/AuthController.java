@@ -97,6 +97,9 @@ public class AuthController extends BaseController {
                 if (Fc.isNull(tenant)){
                     return R.notFind("租户不存在");
                 }
+                if (!Fc.equalsValue(1, tenant.getEnabled())) {
+                    return R.busFail("租户已停用");
+                }
                 Date expireTime = getExpireTime(tenant.getLicenseKey());
                 if (Fc.notNull(tenant.getExpireTime()) && Fc.notNull(expireTime) && DateUtil.compare(DateUtil.date(),expireTime) > 0){
                     return R.busFail("租户已过期");
