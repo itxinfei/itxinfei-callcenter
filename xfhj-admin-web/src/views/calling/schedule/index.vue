@@ -14,6 +14,7 @@ import {
   type CallSchedule
 } from '@/apis/schedule'
 import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
 
 const loading = ref(false)
 const list = ref<CallSchedule[]>([])
@@ -330,7 +331,9 @@ onMounted(fetchList)
             </a-space>
           </template>
         </template>
-        <template #emptyText>暂无日程</template>
+        <template #emptyText>
+          <EmptyState description="暂无日程" />
+        </template>
       </a-table>
     </div>
 

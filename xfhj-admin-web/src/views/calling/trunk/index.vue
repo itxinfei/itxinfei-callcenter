@@ -15,6 +15,7 @@ import {
   type CallTrunk
 } from '@/apis/trunk'
 import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
 
 const loading = ref(false)
 const list = ref<CallTrunk[]>([])
@@ -380,7 +381,9 @@ onMounted(fetchList)
             </a-space>
           </template>
         </template>
-        <template #emptyText>暂无中继</template>
+        <template #emptyText>
+          <EmptyState description="暂无中继" />
+        </template>
       </a-table>
     </div>
 

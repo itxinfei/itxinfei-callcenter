@@ -17,6 +17,7 @@ import {
   type Seat
 } from '@/apis/seat'
 import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
 
 const STATUS_COLOR: Record<number, string> = {
   0: 'default',
@@ -375,10 +376,11 @@ onMounted(fetchList)
         </template>
 
         <template #emptyText>
-          <div class="empty">
-            <p>暂无坐席数据</p>
-            <a-button type="link" @click="openCreate">先建一个</a-button>
-          </div>
+          <EmptyState description="暂无坐席数据">
+            <template #action>
+              <a-button type="link" @click="openCreate">先建一个</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
     </div>
@@ -493,15 +495,6 @@ onMounted(fetchList)
 
 .danger {
   color: #d4380d;
-}
-
-.empty {
-  padding: 24px 0;
-  color: var(--xf-text-3);
-
-  p {
-    margin-bottom: 4px;
-  }
 }
 
 .tip {

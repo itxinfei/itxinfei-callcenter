@@ -32,6 +32,7 @@ import {
   type OutboundTrunkOption
 } from '@/apis/outbound'
 import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
 
 const STATUS_COLOR: Record<number, string> = { 0: 'default', 1: 'green', 2: 'blue' }
 const PHONE_STATUS_COLOR: Record<number, string> = { 0: 'default', 1: 'green', 2: 'orange' }
@@ -590,10 +591,11 @@ onMounted(() => {
         </template>
 
         <template #emptyText>
-          <div class="empty">
-            <p>还没有外呼任务</p>
-            <a-button type="link" @click="openCreate">创建第一个外呼任务</a-button>
-          </div>
+          <EmptyState description="还没有外呼任务">
+            <template #action>
+              <a-button type="link" @click="openCreate">创建第一个外呼任务</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
     </div>
@@ -834,7 +836,7 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <div class="empty">还没有号码，先导入一批</div>
+          <EmptyState description="还没有号码，先导入一批" />
         </template>
       </a-table>
     </a-drawer>
@@ -867,11 +869,6 @@ onMounted(() => {
 
 .danger {
   color: #d4380d;
-}
-
-.empty {
-  padding: 24px 0;
-  color: var(--xf-text-3);
 }
 
 .stats {

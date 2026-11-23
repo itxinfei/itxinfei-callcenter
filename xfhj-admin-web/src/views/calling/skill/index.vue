@@ -17,6 +17,7 @@ import {
 } from '@/apis/skill'
 import { pageSeats, type Seat } from '@/apis/seat'
 import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
 
 const STRATEGY_OPTIONS = [
   { label: '随机', value: 0 },
@@ -396,10 +397,11 @@ onMounted(fetchList)
         </template>
 
         <template #emptyText>
-          <div class="empty">
-            <p>暂无技能组数据</p>
-            <a-button type="link" @click="openCreate">先建一个</a-button>
-          </div>
+          <EmptyState description="暂无技能组数据">
+            <template #action>
+              <a-button type="link" @click="openCreate">先建一个</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
     </div>
@@ -531,7 +533,9 @@ onMounted(fetchList)
               <a class="danger" @click="deleteSeat(record)">移出</a>
             </template>
           </template>
-          <template #emptyText>该技能组还没有坐席</template>
+          <template #emptyText>
+            <EmptyState description="该技能组还没有坐席" />
+          </template>
         </a-table>
       </div>
     </a-drawer>
@@ -552,15 +556,6 @@ onMounted(fetchList)
 
 .danger {
   color: #d4380d;
-}
-
-.empty {
-  padding: 24px 0;
-  color: var(--xf-text-3);
-
-  p {
-    margin-bottom: 4px;
-  }
 }
 
 .seats__hint {

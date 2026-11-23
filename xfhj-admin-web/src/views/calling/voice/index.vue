@@ -13,6 +13,7 @@ import {
   type VoiceFile
 } from '@/apis/voice'
 import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
 
 const loading = ref(false)
 const list = ref<VoiceFile[]>([])
@@ -253,7 +254,9 @@ onMounted(fetchList)
             </a-space>
           </template>
         </template>
-        <template #emptyText>暂无语音文件</template>
+        <template #emptyText>
+          <EmptyState description="暂无语音文件" />
+        </template>
       </a-table>
     </div>
 

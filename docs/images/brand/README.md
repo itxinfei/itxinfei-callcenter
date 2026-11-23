@@ -83,9 +83,11 @@ App 图标是满幅方形，圆角交给系统裁切；`readme-banner.jpg` 和 `
 | 位置 | 使用的资产 |
 | --- | --- |
 | `xfhj-admin-web/index.html` | `favicon.ico`、`favicon-32.png`、`favicon-192.png` |
+| `src/App.vue` | 全局 `colorPrimary=#2F6BFF`、`EmptyState` 兜底 |
 | 登录页 `src/views/login/index.vue` | `logo-mark-white.png`、`login-visual.png` |
 | 侧边栏 `src/layouts/BasicLayout.vue` | `logo-mark-white.png`、顶层菜单线性图标 |
 | 工作台 `src/views/dashboard/index.vue` | 统计卡线性图标、快捷入口底板图标 |
+| 空状态组件 `src/components/EmptyState.vue` | `empty-state.png`，已接入全部 15 个表格空数据位 |
 | 待建设页 `src/views/placeholder/index.vue` | `empty-state.png` |
 | 404 `src/views/error/404.vue` | `not-found.png` |
 
