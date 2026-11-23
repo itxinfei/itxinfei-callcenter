@@ -272,6 +272,7 @@ npm run build
 | [`docs/03-技术栈基线.md`](docs/03-技术栈基线.md) | 版本矩阵、升级踩坑、压测与回退 |
 | [`docs/04-中间件版本要求.md`](docs/04-中间件版本要求.md) | MySQL/Redis/Asterisk/Node 版本、端口、验收清单 |
 | [`docs/05-外呼调度器.md`](docs/05-外呼调度器.md) | 外呼链路、时间窗、并发与重呼、AMI 回写、运行验收与已知限制 |
+| [`docs/06-业务一致性与回归记录.md`](docs/06-业务一致性与回归记录.md) | 引用完整性、队列同步、主叫号、取号顺序与真实接口回归证据 |
 | [`xfhj-call-server/README.md`](xfhj-call-server/README.md) | 补丁文件清单、接口、并入步骤、编译记录 |
 | [`xfhj-admin-web/README.md`](xfhj-admin-web/README.md) | 管理端启动、代理、目录与前端约定 |
 
