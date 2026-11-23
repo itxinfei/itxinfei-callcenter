@@ -33,9 +33,13 @@ import {
 } from '@/apis/outbound'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
 
 const STATUS_COLOR: Record<number, string> = { 0: 'default', 1: 'green', 2: 'blue' }
 const PHONE_STATUS_COLOR: Record<number, string> = { 0: 'default', 1: 'green', 2: 'orange' }
+const { isMobile } = useViewport()
 
 const loading = ref(false)
 const list = ref<OutboundTask[]>([])
@@ -119,6 +123,11 @@ function resetQuery() {
 function handleTableChange(page: { current?: number; pageSize?: number }) {
   query.pageNum = page.current ?? 1
   query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
   fetchList()
 }
 
@@ -547,6 +556,7 @@ onMounted(() => {
       </div>
 
       <a-table
+        v-if="!isMobile"
         :columns="columns"
         :data-source="list"
         :loading="loading"
@@ -598,6 +608,52 @@ onMounted(() => {
           </EmptyState>
         </template>
       </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有外呼任务">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div>
+                <div class="xf-mcard__title">{{ item.name }}</div>
+                <div class="xf-mcard__sub">{{ item.routeName || '未选模板' }}</div>
+              </div>
+              <a-tag :color="STATUS_COLOR[item.status ?? 0]">{{ statusLabel(item.status) }}</a-tag>
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row">
+                <label>线路</label>
+                <span>{{ item.lineNumber || '未设主叫号' }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>并发</label>
+                <span>{{ item.robotNum ?? 0 }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>启动方式</label>
+                <span>{{ OUTBOUND_START_WAY_OPTIONS.find((opt) => opt.value === item.startWay)?.label || '手动启动' }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>进度</label>
+                <span>已拨 {{ item.playedCallNum ?? 0 }} / {{ item.totalCallNum ?? 0 }}</span>
+              </div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a @click="openEdit(item)">编辑</a>
+              <a @click="openPhones(item)">号码</a>
+              <a v-if="item.status === 0" @click="changeTaskStatus(item, 'start')">启动</a>
+              <a v-else-if="item.status === 1" @click="changeTaskStatus(item, 'pause')">暂停</a>
+              <a v-if="item.status === 1" @click="confirmFinish(item)">结束</a>
+              <a class="danger" @click="confirmRemove(item)">删除</a>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager
+          :page-num="query.pageNum"
+          :page-size="query.pageSize"
+          :total="total"
+          @change="handleMobilePage"
+        />
+      </template>
     </div>
 
     <a-modal

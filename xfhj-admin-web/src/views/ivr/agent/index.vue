@@ -19,10 +19,14 @@ import {
 } from '@/apis/agent'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
 
 const loading = ref(false)
 const list = ref<AgentRow[]>([])
 const total = ref(0)
+const { isMobile } = useViewport()
 const models = ref<AgentModelOption[]>([])
 const voices = ref<AgentVoiceOption[]>([])
 
@@ -123,6 +127,11 @@ function resetQuery() {
 function handleTableChange(page: { current?: number; pageSize?: number }) {
   query.pageNum = page.current ?? 1
   query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
   fetchList()
 }
 
@@ -407,6 +416,7 @@ onMounted(() => {
       />
 
       <a-table
+        v-if="!isMobile"
         :columns="columns"
         :data-source="list"
         :loading="loading"
@@ -451,6 +461,44 @@ onMounted(() => {
           </EmptyState>
         </template>
       </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有智能体">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div>
+                <div class="xf-mcard__title">{{ item.name }}</div>
+                <div class="xf-mcard__sub">{{ item.provider || '-' }}</div>
+              </div>
+              <a-tag :color="item.status ? 'green' : 'default'">
+                {{ item.status ? '启用' : '停用' }}
+              </a-tag>
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row">
+                <label>模型</label>
+                <span>{{ item.model || '—' }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>音色</label>
+                <span>{{ item.voice || '—' }}</span>
+              </div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a @click="openEdit(item)">编辑</a>
+              <a @click="openDetail(item)">配置</a>
+              <a @click="toggleStatus(item, !item.status)">{{ item.status ? '停用' : '启用' }}</a>
+              <a class="danger" @click="confirmRemove(item)">删除</a>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager
+          :page-num="query.pageNum"
+          :page-size="query.pageSize"
+          :total="total"
+          @change="handleMobilePage"
+        />
+      </template>
     </div>
 
     <a-modal

@@ -17,10 +17,14 @@ import { listTrunks, type CallTrunk } from '@/apis/trunk'
 import { pageRoutes, type CallRoute } from '@/apis/route'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
 
 const loading = ref(false)
 const list = ref<CallDid[]>([])
 const total = ref(0)
+const { isMobile } = useViewport()
 const query = reactive({
   phone: '',
   trunkId: undefined as LongId | undefined,
@@ -103,6 +107,11 @@ function resetQuery() {
 function handleTableChange(page: { current?: number; pageSize?: number }) {
   query.pageNum = page.current ?? 1
   query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
   fetchList()
 }
 
@@ -285,6 +294,7 @@ onMounted(() => {
       </div>
 
       <a-table
+        v-if="!isMobile"
         :columns="columns"
         :data-source="list"
         :loading="loading"
@@ -318,6 +328,45 @@ onMounted(() => {
           </EmptyState>
         </template>
       </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="暂无 DID 数据">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div>
+                <div class="xf-mcard__title">{{ item.phone }}</div>
+                <div class="xf-mcard__sub">{{ item.trunkName || '-' }}</div>
+              </div>
+              <a-switch
+                :checked="item.enabled !== false"
+                size="small"
+                @change="(value: boolean) => toggleEnabled(item, value)"
+              />
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row xf-mcard__row--full">
+                <label>路由</label>
+                <span>{{ item.routeName || '未绑定（按号码匹配）' }}</span>
+              </div>
+              <div class="xf-mcard__row xf-mcard__row--full">
+                <label>说明</label>
+                <span>{{ item.description || '-' }}</span>
+              </div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a @click="openEdit(item)">编辑</a>
+              <a @click="openCheck(item)">预检</a>
+              <a class="danger" @click="confirmRemove(item)">删除</a>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager
+          :page-num="query.pageNum"
+          :page-size="query.pageSize"
+          :total="total"
+          @change="handleMobilePage"
+        />
+      </template>
     </div>
 
     <a-modal

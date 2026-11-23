@@ -21,10 +21,14 @@ import { listVoiceFiles, type VoiceFile } from '@/apis/voice'
 import { listTrunks, type CallTrunk } from '@/apis/trunk'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
 
 const loading = ref(false)
 const list = ref<CallRoute[]>([])
 const total = ref(0)
+const { isMobile } = useViewport()
 const query = reactive({
   name: '',
   routeNum: '',
@@ -114,6 +118,11 @@ function resetQuery() {
 function onTableChange(page: { current?: number; pageSize?: number }) {
   query.pageNum = page.current ?? 1
   query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
   fetchList()
 }
 
@@ -400,6 +409,7 @@ onMounted(() => {
       />
 
       <a-table
+        v-if="!isMobile"
         :columns="columns"
         :data-source="list"
         :loading="loading"
@@ -443,6 +453,49 @@ onMounted(() => {
           <EmptyState description="暂无路由" />
         </template>
       </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="暂无路由">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div>
+                <div class="xf-mcard__title">{{ item.name }}</div>
+                <div class="xf-mcard__sub">{{ item.routeNum }}</div>
+              </div>
+              <a-space direction="vertical" align="end" :size="4">
+                <a-tag :color="item.type === 2 ? 'orange' : 'blue'">{{ directionLabel(item.type) }}</a-tag>
+                <a-switch
+                  :checked="item.enabled !== false"
+                  checked-children="启用"
+                  un-checked-children="停用"
+                  size="small"
+                  @change="(checked: boolean) => toggle(item, checked)"
+                />
+              </a-space>
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row">
+                <label>目标</label>
+                <span>{{ targetTypeLabel(item.routeType) }} {{ targetValueLabel(item) }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>日程</label>
+                <span>{{ scheduleLabel(item.scheduleId) }}</span>
+              </div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a @click="openEdit(item)">编辑</a>
+              <a class="danger" @click="confirmRemove(item)">删除</a>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager
+          :page-num="query.pageNum"
+          :page-size="query.pageSize"
+          :total="total"
+          @change="handleMobilePage"
+        />
+      </template>
     </div>
 
     <a-modal
