@@ -15,6 +15,7 @@ import {
   type VoiceFile
 } from '@/apis/voice'
 import { getErrorMessage } from '@/utils/error'
+import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
@@ -91,7 +92,7 @@ function handleMobilePage(page: number) {
 
 const formVisible = ref(false)
 const formLoading = ref(false)
-const editingId = ref<number | null>(null)
+const editingId = ref<Id | null>(null)
 /** 文件ID 用字符串承载：雪花 ID 长度 ≥16 时是字符串，input-number 会丢精度 */
 const form = reactive({
   name: '',

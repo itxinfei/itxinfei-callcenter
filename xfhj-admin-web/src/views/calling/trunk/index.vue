@@ -15,6 +15,7 @@ import {
   type CallTrunk
 } from '@/apis/trunk'
 import { getErrorMessage } from '@/utils/error'
+import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
@@ -96,7 +97,7 @@ function handleMobilePage(page: number) {
 
 const formVisible = ref(false)
 const formLoading = ref(false)
-const editingId = ref<number | null>(null)
+const editingId = ref<Id | null>(null)
 const originalConnectType = ref<number | null>(null)
 const form = reactive<CallTrunk>({
   name: '',

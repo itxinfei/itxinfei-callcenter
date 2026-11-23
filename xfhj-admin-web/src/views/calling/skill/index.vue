@@ -17,6 +17,7 @@ import {
 } from '@/apis/skill'
 import { pageSeats, type Seat } from '@/apis/seat'
 import { getErrorMessage } from '@/utils/error'
+import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
@@ -132,7 +133,7 @@ function resetQuery() {
 /* ---------------------------- 新增 / 编辑 ---------------------------- */
 const formVisible = ref(false)
 const formLoading = ref(false)
-const editingId = ref<number | null>(null)
+const editingId = ref<Id | null>(null)
 const form = reactive<SkillGroup>({
   name: '',
   queueName: '',
@@ -245,9 +246,9 @@ const seatsLoading = ref(false)
 const currentGroup = ref<SkillGroup | null>(null)
 const groupSeats = ref<SeatSkill[]>([])
 const seatOptions = ref<Seat[]>([])
-const selectedSeatIds = ref<number[]>([])
+const selectedSeatIds = ref<Id[]>([])
 /** 坐席 -> 技能等级。重新打开抽屉时从已有关系回填，保存时避免把用户设过的等级覆盖成 1 */
-const levelMap = reactive<Record<number, number>>({})
+const levelMap = reactive<Record<Id, number>>({})
 
 /** 等级 1 最高，后端限制在 1-100 */
 function normalizeLevel(value?: number | null) {
@@ -558,7 +559,7 @@ onMounted(fetchList)
           :options="
             seatOptions.map((seat) => ({
               label: `${seat.seatNo} ${seat.name}${seat.extension ? ' · ' + seat.extension : ''}`,
-              value: seat.id as number
+              value: seat.id as Id
             }))
           "
         />

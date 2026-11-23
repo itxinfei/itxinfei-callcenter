@@ -24,6 +24,7 @@ import {
   type NumberPoolRel
 } from '@/apis/number'
 import { getErrorMessage } from '@/utils/error'
+import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
@@ -96,7 +97,7 @@ function onNumberTableChange(page: { current?: number; pageSize?: number }) {
 
 const numberFormVisible = ref(false)
 const numberFormLoading = ref(false)
-const editingNumberId = ref<number | null>(null)
+const editingNumberId = ref<Id | null>(null)
 const numberForm = reactive<CallNumber>({ phone: '', type: 1, area: '', enabled: true })
 
 function openNumberCreate() {
@@ -161,7 +162,7 @@ function confirmRemoveNumber(record: CallNumber) {
     okType: 'danger',
     onOk: async () => {
       try {
-        await removeNumber(record.id as number)
+        await removeNumber(record.id as Id)
         message.success('已删除')
         fetchNumbers()
       } catch (e) {
@@ -245,7 +246,7 @@ function handleMobilePoolPage(page: number) {
 
 const poolFormVisible = ref(false)
 const poolFormLoading = ref(false)
-const editingPoolId = ref<number | null>(null)
+const editingPoolId = ref<Id | null>(null)
 const poolForm = reactive<NumberPool>({ name: '', type: 1, description: '', enabled: true })
 
 function openPoolCreate() {
@@ -310,7 +311,7 @@ function confirmRemovePool(record: NumberPool) {
     okType: 'danger',
     onOk: async () => {
       try {
-        await removeNumberPool(record.id as number)
+        await removeNumberPool(record.id as Id)
         message.success('已删除')
         fetchPools()
       } catch (e) {
@@ -326,9 +327,9 @@ const membersLoading = ref(false)
 const currentPool = ref<NumberPool | null>(null)
 const members = ref<NumberPoolRel[]>([])
 const options = ref<CallNumber[]>([])
-const selectedIds = ref<number[]>([])
+const selectedIds = ref<Id[]>([])
 /** 号码 -> 权重。重新打开抽屉时从已有分配回填，保存时按勾选顺序提交，避免覆盖掉用户设过的权重 */
-const weightMap = reactive<Record<number, number>>({})
+const weightMap = reactive<Record<Id, number>>({})
 
 const memberColumns = [
   { title: '号码', dataIndex: 'phone', width: 170 },
@@ -743,7 +744,7 @@ onMounted(fetchNumbers)
           :options="
             options.filter((item) => item.id != null).map((item) => ({
               label: `${item.phone}${item.area ? ' · ' + item.area : ''}`,
-              value: item.id as number
+              value: item.id as Id
             }))
           "
         />
