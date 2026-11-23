@@ -1,5 +1,7 @@
 package com.qidiangk.xfhj.aster.dbs.dao.seat;
 
+import com.qidiangk.xfhj.aster.constants.SeatStatusEnum;
+import com.qidiangk.xfhj.aster.constants.SeatTypeEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.seat.mapper.CallSeatMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatQueryVO;
@@ -19,11 +21,16 @@ import top.jpower.core.util.utils.Fc;
 public class CallSeatDao extends JpowerServiceImpl<CallSeatMapper, CallSeatDO> {
 
     public Pg<CallSeatDO> page(SeatQueryVO query) {
+        // 前端和接口返回都用数字码，这里转成枚举，避免 Spring 按枚举名绑定导致 406
+        SeatStatusEnum status = SeatStatusEnum.valueOf(query.getStatus());
+        SeatTypeEnum seatType = SeatTypeEnum.valueOf(query.getSeatType());
+        SeatStatusEnum excludedStatus = Boolean.TRUE.equals(query.getOnlineOnly()) ? SeatStatusEnum.OFFLINE : null;
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()
                 .like(CallSeatDO::getSeatNo, query.getSeatNo(), Fc.isNotBlank(query.getSeatNo()))
                 .like(CallSeatDO::getName, query.getName(), Fc.isNotBlank(query.getName()))
-                .eq(CallSeatDO::getStatus, query.getStatus(), !Fc.isNull(query.getStatus()))
-                .eq(CallSeatDO::getSeatType, query.getSeatType(), !Fc.isNull(query.getSeatType()))
+                .eq(CallSeatDO::getStatus, status, status != null)
+                .ne(CallSeatDO::getStatus, excludedStatus, excludedStatus != null)
+                .eq(CallSeatDO::getSeatType, seatType, seatType != null)
                 .eq(CallSeatDO::getEnabled, query.getEnabled(), !Fc.isNull(query.getEnabled())),
                 CallSeatDO.class);
     }

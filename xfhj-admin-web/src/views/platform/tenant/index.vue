@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -53,25 +53,32 @@ const auditQuery = reactive({
 })
 
 const tenantColumns = [
-  { title: '租户', key: 'tenant', width: 210 },
-  { title: '联系人', key: 'contact', width: 170 },
-  { title: '状态', key: 'enabled', width: 90 },
-  { title: '账号额度', dataIndex: 'accountNumber', width: 100 },
-  { title: '资源用量', key: 'usage', width: 210 },
-  { title: '到期时间', key: 'expireTime', width: 170 },
-  { title: '创建时间', key: 'createTime', width: 170 },
-  { title: '操作', key: 'action', width: 280, fixed: 'right' }
+  { title: '租户', key: 'tenant', width: 180 },
+  { title: '联系人', key: 'contact', width: 145 },
+  { title: '状态', key: 'enabled', width: 75 },
+  { title: '账号额度', dataIndex: 'accountNumber', width: 85 },
+  { title: '资源用量', key: 'usage', width: 185 },
+  { title: '到期时间', key: 'expireTime', width: 155 },
+  { title: '操作', key: 'action', width: 195, fixed: 'right' }
 ]
 
 const auditColumns = [
   { title: '时间', key: 'createTime', width: 170 },
-  { title: '操作人', key: 'operator', width: 150 },
-  { title: '来源 → 目标', key: 'tenant', width: 190 },
-  { title: '动作', key: 'action', width: 140 },
-  { title: '原因', dataIndex: 'reason', ellipsis: true },
-  { title: '说明', dataIndex: 'detail', ellipsis: true },
-  { title: '令牌指纹', dataIndex: 'tokenFingerprint', width: 150 }
+  { title: '操作人', key: 'operator', width: 95 },
+  { title: '来源 → 目标', key: 'tenant', width: 150 },
+  { title: '动作', key: 'action', width: 155 },
+  { title: '原因', dataIndex: 'reason', width: 150, ellipsis: true },
+  { title: '说明', dataIndex: 'detail', width: 160, ellipsis: true },
+  { title: '令牌指纹', dataIndex: 'tokenFingerprint', width: 140, ellipsis: true }
 ]
+
+/** 桌面端列宽能放下就不挂横向滚动，避免空表格也出现滚动条；窄屏再退回表格内滚动 */
+const windowWidth = ref(window.innerWidth)
+const tableScroll = computed(() => (windowWidth.value >= 1340 ? undefined : { x: 1020 }))
+
+function syncWindowWidth() {
+  windowWidth.value = window.innerWidth
+}
 
 const tenantPagination = computed(() => ({
   current: tenantQuery.pageNum,
@@ -100,6 +107,12 @@ function formatTime(value?: number | string | null) {
   if (value === null || value === undefined || value === '') return '-'
   const parsed = dayjs(value)
   return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : '-'
+}
+
+function formatDate(value?: number | string | null) {
+  if (value === null || value === undefined || value === '') return '-'
+  const parsed = dayjs(value)
+  return parsed.isValid() ? parsed.format('YYYY-MM-DD') : '-'
 }
 
 function isEnabled(record: PlatformTenant) {
@@ -390,6 +403,9 @@ function confirmDelete(record: PlatformTenant) {
   })
 }
 
+onMounted(() => window.addEventListener('resize', syncWindowWidth))
+onBeforeUnmount(() => window.removeEventListener('resize', syncWindowWidth))
+
 onMounted(async () => {
   try {
     const res = await getCurrentTenant()
@@ -476,13 +492,16 @@ onMounted(async () => {
               :pagination="tenantPagination"
               row-key="tenantCode"
               size="middle"
-              :scroll="{ x: 1540 }"
+              :scroll="tableScroll"
               @change="handleTenantChange"
             >
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'tenant'">
                   <div class="tenant-name">{{ record.tenantName }}</div>
                   <div class="tenant-code">{{ record.tenantCode }}</div>
+                  <div class="tenant-created" :title="formatTime(record.createTime)">
+                    创建 {{ formatDate(record.createTime) }}
+                  </div>
                 </template>
                 <template v-else-if="column.key === 'contact'">
                   <div>{{ record.contactName || '-' }}</div>
@@ -503,9 +522,6 @@ onMounted(async () => {
                 </template>
                 <template v-else-if="column.key === 'expireTime'">
                   {{ formatTime(record.expireTime) }}
-                </template>
-                <template v-else-if="column.key === 'createTime'">
-                  {{ formatTime(record.createTime) }}
                 </template>
                 <template v-else-if="column.key === 'action'">
                   <a-space>
@@ -555,7 +571,7 @@ onMounted(async () => {
               :pagination="auditPagination"
               row-key="id"
               size="middle"
-              :scroll="{ x: 1300 }"
+              :scroll="tableScroll"
               @change="handleAuditChange"
             >
               <template #bodyCell="{ column, record }">
@@ -739,6 +755,12 @@ onMounted(async () => {
 
 .tenant-code,
 .muted {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--xf-text-3);
+}
+
+.tenant-created {
   margin-top: 2px;
   font-size: 12px;
   color: var(--xf-text-3);
