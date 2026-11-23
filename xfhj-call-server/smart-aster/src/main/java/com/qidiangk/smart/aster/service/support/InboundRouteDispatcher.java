@@ -153,7 +153,7 @@ public class InboundRouteDispatcher {
         if (Fc.isBlank(group.getQueueName())) {
             return DispatchResult.fail("queue", null, "QUEUE_NAME_EMPTY");
         }
-        String queueName = group.getQueueName().trim();
+        String queueName = physicalNameResolver.queueName(group.getQueueName().trim(), group.getTenantCode());
         if (queuesDao.getById(queueName) == null) {
             return DispatchResult.fail("queue", queueName, "QUEUE_NOT_PROVISIONED");
         }

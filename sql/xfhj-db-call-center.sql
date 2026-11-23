@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS `call_seat_skill` (
 CREATE TABLE IF NOT EXISTS `call_skill_group` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
   `name` varchar(128) NOT NULL COMMENT '技能组名称',
-  `queue_name` varchar(64) DEFAULT NULL COMMENT 'Asterisk 队列名，对应 queues.name',
+  `queue_name` varchar(64) DEFAULT NULL COMMENT '租户内逻辑队列名；Asterisk 物理队列名为 t{租户编码}_逻辑名，默认租户不加前缀',
   `strategy_type` tinyint NOT NULL DEFAULT 0 COMMENT '分配策略 0:随机 1:轮询 2:最长空闲 3:当天最少应答 4:最长话后时长',
   `full_busy_type` tinyint NOT NULL DEFAULT 0 COMMENT '全忙处理 0:排队 1:溢出 2:挂机',
   `overflow_type` tinyint NOT NULL DEFAULT 0 COMMENT '溢出策略 0:挂机 1:转IVR',
@@ -78,7 +78,8 @@ CREATE TABLE IF NOT EXISTS `call_skill_group` (
   `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `delete_time` bigint NOT NULL DEFAULT 0 COMMENT '删除时间，0 为未删',
   PRIMARY KEY (`id`),
-  KEY `idx_skill_queue` (`queue_name`)
+  KEY `idx_skill_queue` (`queue_name`),
+  KEY `idx_skill_queue_tenant` (`queue_name`, `tenant_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='技能组与排队策略';
 
 -- ---------------------------------------------------------------

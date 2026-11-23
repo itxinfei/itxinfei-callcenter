@@ -22,8 +22,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import top.jpower.core.auth.utils.ShieldUtil;
 import top.jpower.core.dbs.service.impl.BaseServiceImpl;
 import top.jpower.core.dbs.support.Wrappers;
+import top.jpower.core.dbs.tenant.TenantContextHolder;
 import top.jpower.core.exception.enums.JpowerError;
 import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.rsp.Pg;
@@ -33,6 +35,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -59,6 +62,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     private static final int DEFAULT_QUEUE_LENGTH = 50;
     private static final int MIN_QUEUE_LENGTH = 1;
     private static final int MAX_QUEUE_LENGTH = 1000;
+    private static final String DEFAULT_TENANT = "000000";
 
     private final CallSkillGroupDao callSkillGroupDao;
     private final CallSeatSkillDao callSeatSkillDao;
@@ -77,7 +81,9 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     public boolean create(CallSkillGroupDO group) {
         group.setName(Fc.isBlank(group.getName()) ? null : group.getName().trim());
         JpowerAssert.notNull(group.getName(), JpowerError.Business, "技能组名称不能为空");
-        JpowerAssert.notTrue(callSkillGroupDao.existsName(group.getName(), null), JpowerError.Business, "技能组名称已存在");
+        String tenantCode = resolveTenant(group.getTenantCode());
+        group.setTenantCode(tenantCode);
+        JpowerAssert.notTrue(callSkillGroupDao.existsName(group.getName(), null, tenantCode), JpowerError.Business, "技能组名称已存在");
         if (Fc.isNull(group.getStrategyType())) {
             group.setStrategyType(SkillStrategyEnum.RANDOM);
         }
@@ -105,8 +111,8 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         }
         JpowerAssert.isTrue(group.getQueueName().matches("^[A-Za-z0-9_-]{1,64}$"), JpowerError.Business,
                 "队列名只能包含字母、数字、下划线和中划线，最长 64 位");
-        JpowerAssert.notTrue(callSkillGroupDao.existsQueueName(group.getQueueName(), null), JpowerError.Business,
-                "队列名已存在");
+        JpowerAssert.notTrue(callSkillGroupDao.existsQueueName(group.getQueueName(), null, tenantCode), JpowerError.Business,
+                "队列名已被本租户其他技能组占用");
         boolean saved = save(group);
         if (saved) {
             resync(group.getId());
@@ -120,8 +126,13 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         JpowerAssert.notNull(group.getId(), JpowerError.Business, "技能组ID不能为空");
         CallSkillGroupDO existing = getById(group.getId());
         JpowerAssert.notNull(existing, JpowerError.Business, "技能组不存在");
+        String tenantCode = resolveTenant(existing.getTenantCode());
+        if (Fc.isNotBlank(group.getTenantCode()) && !Objects.equals(group.getTenantCode().trim(), tenantCode)) {
+            JpowerAssert.isTrue(Boolean.FALSE, JpowerError.Business, "技能组所属租户不可修改");
+        }
+        group.setTenantCode(tenantCode);
         group.setName(Fc.isBlank(group.getName()) ? existing.getName() : group.getName().trim());
-        JpowerAssert.notTrue(callSkillGroupDao.existsName(group.getName(), group.getId()), JpowerError.Business, "技能组名称已存在");
+        JpowerAssert.notTrue(callSkillGroupDao.existsName(group.getName(), group.getId(), tenantCode), JpowerError.Business, "技能组名称已存在");
         String oldQueueName = existing.getQueueName();
         if (Fc.isBlank(group.getQueueName())) {
             // 编辑时留空不修改队列名；历史空队列名补一个，避免拼接空值后 NPE
@@ -131,13 +142,13 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         }
         JpowerAssert.isTrue(group.getQueueName().matches("^[A-Za-z0-9_-]{1,64}$"), JpowerError.Business,
                 "队列名只能包含字母、数字、下划线和中划线，最长 64 位");
-        JpowerAssert.notTrue(callSkillGroupDao.existsQueueName(group.getQueueName(), group.getId()), JpowerError.Business,
-                "队列名已存在");
+        JpowerAssert.notTrue(callSkillGroupDao.existsQueueName(group.getQueueName(), group.getId(), tenantCode), JpowerError.Business,
+                "队列名已被本租户其他技能组占用");
         validateQueueOptions(group);
         boolean updated = updateById(group);
         if (updated) {
             if (!group.getQueueName().equals(oldQueueName) && Fc.isNotBlank(oldQueueName)) {
-                queueProvisioner.removeQueue(oldQueueName);
+                queueProvisioner.removeQueue(oldQueueName, tenantCode);
             }
             resync(group.getId());
         }
@@ -154,7 +165,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         callSeatSkillDao.removeBySkill(id);
         boolean removed = removeById(id);
         if (removed) {
-            queueProvisioner.removeQueue(group.getQueueName());
+            queueProvisioner.removeQueue(group.getQueueName(), group.getTenantCode());
         }
         return removed;
     }
@@ -180,12 +191,18 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
 
     @Override
     public List<SeatSkillVO> listSeats(Long groupId) {
+        CallSkillGroupDO group = getById(groupId);
+        if (Fc.isNull(group)) {
+            return new ArrayList<>();
+        }
         List<CallSeatSkillDO> relations = callSeatSkillDao.listBySkill(groupId);
         if (relations.isEmpty()) {
             return new ArrayList<>();
         }
         List<Long> seatIds = relations.stream().map(CallSeatSkillDO::getSeatId).collect(Collectors.toList());
-        List<CallSeatDO> seats = callSeatDao.list(Wrappers.getQueryWrapper().in(CallSeatDO::getId, seatIds));
+        List<CallSeatDO> seats = callSeatDao.list(Wrappers.getQueryWrapper()
+                .in(CallSeatDO::getId, seatIds)
+                .eq(CallSeatDO::getTenantCode, group.getTenantCode()));
         Map<Long, CallSeatDO> seatMap = seats.stream().collect(Collectors.toMap(CallSeatDO::getId, seat -> seat));
         List<SeatSkillVO> result = new ArrayList<>(relations.size());
         for (CallSeatSkillDO relation : relations) {
@@ -210,7 +227,9 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean assignSeats(Long groupId, List<SeatSkillAssignVO> seats) {
-        JpowerAssert.notNull(getById(groupId), JpowerError.Business, "技能组不存在");
+        CallSkillGroupDO group = getById(groupId);
+        JpowerAssert.notNull(group, JpowerError.Business, "技能组不存在");
+        String tenantCode = resolveTenant(group.getTenantCode());
         callSeatSkillDao.removeBySkill(groupId);
         if (Fc.isNull(seats) || seats.isEmpty()) {
             // 清空成员也要重推队列，否则 Asterisk 里还会保留旧成员
@@ -226,7 +245,10 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
             int level = Fc.isNull(item.getLevel()) ? DEFAULT_LEVEL : item.getLevel();
             JpowerAssert.isTrue(level >= MIN_LEVEL && level <= MAX_LEVEL, JpowerError.Business,
                     "坐席等级需在 " + MIN_LEVEL + "-" + MAX_LEVEL + " 之间：" + item.getSeatId());
-            JpowerAssert.notNull(callSeatDao.getById(item.getSeatId()), JpowerError.Business, "坐席不存在：" + item.getSeatId());
+            CallSeatDO seat = callSeatDao.getById(item.getSeatId());
+            JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在：" + item.getSeatId());
+            JpowerAssert.isTrue(Objects.equals(seat.getTenantCode(), tenantCode), JpowerError.Business,
+                    "不能把其他租户的坐席分配到本技能组：" + item.getSeatId());
             CallSeatSkillDO relation = new CallSeatSkillDO()
                     .setSeatId(item.getSeatId())
                     .setSkillId(groupId)
@@ -284,24 +306,27 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         if (Fc.isNull(group)) {
             return;
         }
+        String physicalQueueName = queueProvisioner.queueName(group);
         queueProvisioner.syncQueue(group);
         if (Boolean.FALSE.equals(group.getEnabled())) {
             return;
         }
         List<CallSeatSkillDO> relations = callSeatSkillDao.listBySkill(groupId);
         if (relations.isEmpty()) {
-            queueProvisioner.syncMembers(group.getQueueName(), List.of());
+            queueProvisioner.syncMembers(physicalQueueName, List.of());
             return;
         }
         List<Long> seatIds = relations.stream().map(CallSeatSkillDO::getSeatId).collect(Collectors.toList());
-        List<CallSeatDO> seats = callSeatDao.list(Wrappers.getQueryWrapper().in(CallSeatDO::getId, seatIds));
+        List<CallSeatDO> seats = callSeatDao.list(Wrappers.getQueryWrapper()
+                .in(CallSeatDO::getId, seatIds)
+                .eq(CallSeatDO::getTenantCode, group.getTenantCode()));
         Map<Long, CallSeatDO> seatMap = seats.stream().collect(Collectors.toMap(CallSeatDO::getId, seat -> seat));
         List<QueueProvisioner.QueueMemberSpec> members = new ArrayList<>();
         for (CallSeatSkillDO relation : relations) {
             CallSeatDO seat = seatMap.get(relation.getSeatId());
-            if (Fc.isNull(seat) || Fc.isBlank(seat.getExtension())
-                    || Boolean.FALSE.equals(seat.getEnabled())) {
-                // 停用或没绑分机的坐席进队列也接不到电话，直接跳过
+            if (Fc.isNull(seat) || !Objects.equals(seat.getTenantCode(), group.getTenantCode())
+                    || Fc.isBlank(seat.getExtension()) || Boolean.FALSE.equals(seat.getEnabled())) {
+                // 跨租户、停用或没绑分机的坐席进队列也接不到电话，直接跳过
                 continue;
             }
             String endpointId = Fc.isBlank(seat.getEndpointId())
@@ -309,6 +334,23 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
                     : seat.getEndpointId();
             members.add(new QueueProvisioner.QueueMemberSpec(endpointId, seat.getName(), relation.getLevel()));
         }
-        queueProvisioner.syncMembers(group.getQueueName(), members);
+        queueProvisioner.syncMembers(physicalQueueName, members);
+    }
+
+    /**
+     * 技能组归属租户：请求指定优先；非平台超管只能使用当前租户，防止改请求体越权。
+     */
+    private String resolveTenant(String tenantCode) {
+        String current = TenantContextHolder.getTenantCode();
+        if (Fc.isNotBlank(tenantCode)) {
+            String target = tenantCode.trim();
+            if (!ShieldUtil.isRoot()) {
+                JpowerAssert.notEmpty(current, JpowerError.Auth, "当前登录用户缺少租户上下文");
+                JpowerAssert.isTrue(Objects.equals(target, current.trim()), JpowerError.Auth,
+                        "不能操作其他租户的数据");
+            }
+            return target;
+        }
+        return Fc.isBlank(current) ? DEFAULT_TENANT : current.trim();
     }
 }

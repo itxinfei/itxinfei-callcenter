@@ -68,7 +68,7 @@ const query = reactive({
 
 const columns = [
   { title: '技能组名称', dataIndex: 'name', width: 180 },
-  { title: '队列名', dataIndex: 'queueName', width: 140 },
+  { title: '逻辑队列名', dataIndex: 'queueName', width: 140 },
   { title: '分配策略', key: 'strategyType', width: 130 },
   { title: '全忙处理', key: 'fullBusyType', width: 110 },
   { title: '成员振铃', key: 'timeOut', width: 110 },
@@ -426,8 +426,8 @@ onMounted(fetchList)
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="Asterisk 队列名">
-              <a-input v-model:value="form.queueName" placeholder="新建留空自动生成；编辑留空保持不变" />
+            <a-form-item label="逻辑队列名">
+              <a-input v-model:value="form.queueName" placeholder="租户内唯一；新建留空自动生成，编辑留空保持不变。非默认租户实际队列会自动加 t{租户编码}_ 前缀" />
             </a-form-item>
           </a-col>
           <a-col :span="12">

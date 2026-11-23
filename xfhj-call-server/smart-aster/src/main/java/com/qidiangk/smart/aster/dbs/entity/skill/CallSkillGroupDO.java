@@ -33,7 +33,7 @@ public class CallSkillGroupDO extends TenantEntity {
     @NotBlank(message = "技能组名称不能为空")
     private String name;
 
-    @Schema(description = "Asterisk 队列名，对应 queues.name")
+    @Schema(description = "租户内逻辑队列名；Asterisk 物理队列名为 t{租户编码}_逻辑名，默认租户不加前缀")
     private String queueName;
 
     @Schema(description = "分配策略")

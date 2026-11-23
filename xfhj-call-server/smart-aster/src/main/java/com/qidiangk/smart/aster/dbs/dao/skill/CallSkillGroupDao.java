@@ -1,6 +1,5 @@
 package com.qidiangk.smart.aster.dbs.dao.skill;
 
-import com.mybatisflex.core.tenant.TenantManager;
 import com.qidiangk.smart.aster.dbs.dao.skill.mapper.CallSkillGroupMapper;
 import com.qidiangk.smart.aster.dbs.entity.skill.CallSkillGroupDO;
 import com.qidiangk.smart.aster.pojo.vo.skill.SkillGroupQueryVO;
@@ -31,26 +30,32 @@ public class CallSkillGroupDao extends JpowerServiceImpl<CallSkillGroupMapper, C
     }
 
     /**
-     * 名称是否已存在；excludeId 用于编辑时排除自身
+     * 技能组名称是否已存在；名称在租户内唯一，excludeId 用于编辑时排除自身。
      */
-    public boolean existsName(String name, Long excludeId) {
+    public boolean existsName(String name, Long excludeId, String tenantCode) {
         var wrapper = Wrappers.getQueryWrapper().eq(CallSkillGroupDO::getName, name);
         if (!Fc.isNull(excludeId)) {
             wrapper.ne(CallSkillGroupDO::getId, excludeId);
+        }
+        if (Fc.isNotBlank(tenantCode)) {
+            wrapper.eq(CallSkillGroupDO::getTenantCode, tenantCode);
         }
         return super.getOne(wrapper) != null;
     }
 
     /**
-     * 队列名是否已存在；Asterisk 的 queues.name 是主键，不能重复
+     * 逻辑队列名是否已存在；queue_name 只在租户内唯一，Asterisk 物理名由
+     * PhysicalNameResolver 加租户前缀，跨租户不会撞名。
      */
-    public boolean existsQueueName(String queueName, Long excludeId) {
+    public boolean existsQueueName(String queueName, Long excludeId, String tenantCode) {
         var wrapper = Wrappers.getQueryWrapper().eq(CallSkillGroupDO::getQueueName, queueName);
         if (!Fc.isNull(excludeId)) {
             wrapper.ne(CallSkillGroupDO::getId, excludeId);
         }
-        // Asterisk queues.name 是全局主键，必须跨租户判重
-        return TenantManager.withoutTenantCondition(() -> super.getOne(wrapper)) != null;
+        if (Fc.isNotBlank(tenantCode)) {
+            wrapper.eq(CallSkillGroupDO::getTenantCode, tenantCode);
+        }
+        return super.getOne(wrapper) != null;
     }
 
     /**

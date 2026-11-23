@@ -42,6 +42,7 @@ public class QueueProvisioner {
 
     private final QueuesDao queuesDao;
     private final QueueMembersDao queueMembersDao;
+    private final PhysicalNameResolver physicalNameResolver;
     private final ObjectProvider<AsteriskServer> asteriskServerProvider;
 
     /**
@@ -55,6 +56,16 @@ public class QueueProvisioner {
     }
 
     /**
+     * 解析技能组对应的 Asterisk 物理队列名。
+     * <p>
+     * 业务表的 queue_name 是租户内逻辑名；默认租户保持历史名，非默认租户加
+     * {@code t{tenantCode}_} 前缀，避免两个租户的 sales 互相覆盖。
+     */
+    public String queueName(CallSkillGroupDO group) {
+        return physicalNameResolver.queueName(group.getQueueName(), group.getTenantCode());
+    }
+
+    /**
      * 同步队列本身：停用即删队列，启用则新增或更新
      */
     public void syncQueue(CallSkillGroupDO group) {
@@ -62,10 +73,12 @@ public class QueueProvisioner {
             return;
         }
         if (Boolean.FALSE.equals(group.getEnabled())) {
-            removeQueue(group.getQueueName());
+            removeQueue(group.getQueueName(), group.getTenantCode());
             return;
         }
-        String queueName = group.getQueueName();
+        String queueName = queueName(group);
+        // 升级前非默认租户的队列名没有前缀，第一次重推时把旧队列和旧成员一起清掉
+        removeLegacyQueue(group.getQueueName(), group.getTenantCode(), queueName);
         QueuesDO existing = queuesDao.getById(queueName);
         QueuesDO queue = existing == null ? new QueuesDO() : existing;
         queue.setName(queueName);
@@ -122,14 +135,43 @@ public class QueueProvisioner {
         reloadQueues();
     }
 
-    public void removeQueue(String queueName) {
+    /**
+     * 按租户删除逻辑队列对应的物理队列，同时清理升级前没有前缀的旧队列。
+     */
+    public void removeQueue(String queueCode, String tenantCode) {
+        if (Fc.isBlank(queueCode)) {
+            return;
+        }
+        String physical = physicalNameResolver.queueName(queueCode.trim(), tenantCode);
+        removeQueuePhysical(physical);
+        removeLegacyQueue(queueCode.trim(), tenantCode, physical);
+        reloadQueues();
+    }
+
+    /**
+     * 删除物理队列及其成员，不发 reload。
+     */
+    private void removeQueuePhysical(String queueName) {
         if (Fc.isBlank(queueName)) {
             return;
         }
         queueMembersDao.remove(Wrappers.getQueryWrapper().eq(QueueMembersDO::getQueueName, queueName));
         queuesDao.remove(Wrappers.getQueryWrapper().eq(QueuesDO::getName, queueName));
         log.info("队列已删除：queue={}", queueName);
-        reloadQueues();
+    }
+
+    /**
+     * 清理升级前非默认租户遗留的无前缀队列。只删同租户的，避免误删其他租户资源。
+     */
+    private void removeLegacyQueue(String queueCode, String tenantCode, String physicalName) {
+        if (Fc.isBlank(queueCode) || java.util.Objects.equals(queueCode, physicalName)) {
+            return;
+        }
+        QueuesDO legacy = queuesDao.getById(queueCode);
+        if (legacy == null || !java.util.Objects.equals(legacy.getTenantCode(), tenantCode)) {
+            return;
+        }
+        removeQueuePhysical(queueCode);
     }
 
     /**
