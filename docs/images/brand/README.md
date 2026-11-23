@@ -38,7 +38,7 @@
 | `favicon-192.png` | 192×192 | Android / PWA |
 | `favicon-32.png` | 32×32 | 浏览器标签页 |
 | `favicon.ico` | 16/32/48 多尺寸 | 传统 favicon |
-| `avatar-default.png` | 1024×1024，圆形透明 | 默认用户头像、客服头像 |
+| `avatar-default.png` | 1024×1024，圆形透明 | 品牌占位头像，适合无头像账号或租户卡片 |
 
 App 图标是满幅方形，圆角交给系统裁切；`readme-banner.jpg` 和 `og-cover.jpg` 里展示时才套圆角。
 
@@ -48,8 +48,8 @@ App 图标是满幅方形，圆角交给系统裁切；`readme-banner.jpg` 和 `
 | --- | --- | --- |
 | `readme-banner.jpg` | 1600×560 | README 头图 |
 | `og-cover.jpg` | 1200×630 | 仓库分享、Open Graph 封面 |
-| `login-visual.png` | 1200×1200，透明 | 登录页右侧主视觉 |
-| `empty-state.png` | 1200×900，透明 | 列表空状态、无排队、无数据 |
+| `login-visual.png` | 1200×1200，透明 | 登录页左侧主视觉 |
+| `empty-state.png` | 1200×900，透明 | 列表空状态、待建设页、无数据 |
 | `not-found.png` | 1200×900，透明 | 404 / 连接失败页 |
 | `icon-set-sheet.png` | 1800×1400 | 16 枚模块图标总览 |
 
@@ -61,17 +61,32 @@ App 图标是满幅方形，圆角交给系统裁切；`readme-banner.jpg` 和 `
 
 | 目录 | 内容 |
 | --- | --- |
-| `icons/line/` | 透明底线性版，适合白底页面、侧边栏、表格操作区 |
-| `icons/tile/` | 蓝色圆角底板版，适合模块入口、工作台卡片、配置中心 |
-| `icons/line/svg/` | 线性版 SVG 源文件 |
-| `icons/tile/svg/` | 底板版 SVG 源文件 |
-| `icons/line/*.png`、`icons/tile/*.png` | 512×512 PNG，可直接缩放 |
+| `icons/png/line/` | 透明底线性版，适合侧边栏、工具条、表格操作区 |
+| `icons/png/tile/` | 蓝色圆角底板版，适合工作台快捷入口、模块卡片 |
+| `icons/svg/line/` | 线性版 SVG 源文件 |
+| `icons/svg/tile/` | 底板版 SVG 源文件 |
+| `icons/png/line/*.png`、`icons/png/tile/*.png` | 512×512 PNG，可直接缩放 |
 
 文件名统一为 `icon-<模块>.png` / `icon-<模块>.svg`，模块名用英文短名，例如 `icon-outbound.png`、`icon-agent.png`。
 
 ## 使用建议
 
 - 浅色页面用 `logo-horizontal.png`；深色登录页、Banner 用 `logo-horizontal-white.png`。
-- 24–32 px 场景优先用线性图标；低于 24 px 时改用底板图标，避免细线糊掉。
+- 线性图标适合侧边栏、工具条等弱强调位置；底板图标适合工作台快捷入口、模块卡片等需要色块识别的入口，按信息层级选择，不只看尺寸。
 - 登录页插画、空状态、404 都带透明通道，可直接叠在深色或浅色容器上；空状态已去掉白色填充，只剩线稿。
 - 图标和 Logo 都没有做商标检索，正式对外注册前需要另行查重。
+
+## 前端接入
+
+管理端已经把本目录用到的资源复制到 `xfhj-admin-web/public/brand/`，运行时不依赖 `docs/`。统一通过 `src/consts/brand.ts` 的 `brandAsset()` 和 `moduleIcon()` 拼接 `BASE_URL`，部署到子路径也能取到图。
+
+| 位置 | 使用的资产 |
+| --- | --- |
+| `xfhj-admin-web/index.html` | `favicon.ico`、`favicon-32.png`、`favicon-192.png` |
+| 登录页 `src/views/login/index.vue` | `logo-mark-white.png`、`login-visual.png` |
+| 侧边栏 `src/layouts/BasicLayout.vue` | `logo-mark-white.png`、顶层菜单线性图标 |
+| 工作台 `src/views/dashboard/index.vue` | 统计卡线性图标、快捷入口底板图标 |
+| 待建设页 `src/views/placeholder/index.vue` | `empty-state.png` |
+| 404 `src/views/error/404.vue` | `not-found.png` |
+
+`public/brand/` 只放页面真正引用的文件，新增用途时同步补图并更新这张映射表。

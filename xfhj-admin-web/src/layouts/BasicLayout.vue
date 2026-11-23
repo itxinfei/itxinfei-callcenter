@@ -3,19 +3,15 @@ import { computed, h, onMounted, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
-  ApartmentOutlined,
-  AppstoreOutlined,
-  CloudServerOutlined,
   DownOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
-  PhoneOutlined,
-  SettingOutlined,
   SwapOutlined,
   UserOutlined
 } from '@ant-design/icons-vue'
 import { menuTree, type MenuItem } from '@/consts/menu'
+import { brandAsset, moduleIcon } from '@/consts/brand'
 import { clearToken, exitTenantScope, getUser, isTenantScope } from '@/utils/auth'
 import { logout } from '@/apis/auth'
 import { getCurrentTenant, type PlatformTenant } from '@/apis/platform'
@@ -25,13 +21,14 @@ const router = useRouter()
 const collapsed = ref(false)
 const tenantInfo = ref<PlatformTenant | null>(null)
 const scoped = ref(isTenantScope())
+const logoMark = brandAsset('logo-mark-white.png')
 
-const icons: Record<string, unknown> = {
-  dashboard: AppstoreOutlined,
-  calling: PhoneOutlined,
-  platform: CloudServerOutlined,
-  ivr: ApartmentOutlined,
-  system: SettingOutlined
+const icons: Record<string, string> = {
+  dashboard: moduleIcon('dashboard'),
+  calling: moduleIcon('seat'),
+  platform: moduleIcon('tenant'),
+  ivr: moduleIcon('agent'),
+  system: moduleIcon('settings')
 }
 
 const selectedKeys = computed(() => [route.path])
@@ -43,15 +40,20 @@ const visibleMenu = computed(() =>
 
 /** 静态菜单转 ant-design-vue 的 items 结构 */
 const menuItems = computed(() =>
-  visibleMenu.value.map((item: MenuItem) => ({
-    key: item.path || item.key,
-    label: item.title,
-    icon: icons[item.key] ? () => h(icons[item.key] as never) : undefined,
-    children: item.children?.map((child) => ({
-      key: child.path || child.key,
-      label: child.title
-    }))
-  }))
+  visibleMenu.value.map((item: MenuItem) => {
+    const iconSrc = icons[item.key]
+    return {
+      key: item.path || item.key,
+      label: item.title,
+      icon: iconSrc
+        ? () => h('img', { src: iconSrc, class: 'menu-icon', alt: '', 'aria-hidden': 'true' })
+        : undefined,
+      children: item.children?.map((child) => ({
+        key: child.path || child.key,
+        label: child.title
+      }))
+    }
+  })
 )
 
 const openKeys = ref<string[]>(['calling', 'platform', 'ivr', 'system'])
@@ -107,7 +109,9 @@ async function onLogout() {
       :trigger="null"
     >
       <div class="brand">
-        <div class="brand__mark">心</div>
+        <div class="brand__mark">
+          <img :src="logoMark" alt="心飞呼叫" />
+        </div>
         <span v-if="!collapsed" class="brand__name">心飞呼叫</span>
       </div>
       <a-menu
@@ -136,7 +140,7 @@ async function onLogout() {
           </a-tooltip>
           <a-dropdown>
             <button class="header__user" type="button">
-              <a-avatar :size="28">
+              <a-avatar :size="28" :style="{ backgroundColor: '#2f6bff' }">
                 <template #icon><UserOutlined /></template>
               </a-avatar>
               <span class="header__username">{{ user?.userName || user?.loginId || '未登录' }}</span>
@@ -194,10 +198,14 @@ async function onLogout() {
     height: 28px;
     flex: 0 0 28px;
     border-radius: 8px;
-    background: linear-gradient(135deg, #2f6bff, #6aa4ff);
-    color: #fff;
-    font-size: 15px;
-    font-weight: 600;
+    background: var(--xf-primary);
+    box-shadow: 0 4px 12px rgba(47, 107, 255, 0.28);
+
+    img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+    }
   }
 
   &__name {
@@ -211,6 +219,13 @@ async function onLogout() {
 .layout__menu {
   background: transparent;
   border-inline-end: none !important;
+
+  :deep(.menu-icon) {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    vertical-align: middle;
+  }
 }
 
 .header {

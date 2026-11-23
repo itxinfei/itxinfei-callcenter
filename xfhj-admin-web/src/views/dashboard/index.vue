@@ -3,14 +3,9 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import dayjs from 'dayjs'
-import {
-  AudioOutlined,
-  PhoneOutlined,
-  TeamOutlined,
-  ThunderboltOutlined
-} from '@ant-design/icons-vue'
 import { getCdrStats } from '@/apis/cdr'
 import { pageSeats } from '@/apis/seat'
+import { moduleIcon } from '@/consts/brand'
 import { getUser } from '@/utils/auth'
 import { getErrorMessage } from '@/utils/error'
 
@@ -26,19 +21,39 @@ const values = ref({
 })
 
 const stats = computed(() => [
-  { key: 'todayCall', label: '今日通话', value: values.value.todayCall, icon: PhoneOutlined },
-  { key: 'aiRate', label: 'AI 完成率', value: values.value.aiRate, icon: ThunderboltOutlined },
-  { key: 'agentOnline', label: '在线坐席', value: values.value.agentOnline, icon: TeamOutlined },
-  { key: 'avgDuration', label: '平均通话时长', value: values.value.avgDuration, icon: AudioOutlined }
+  {
+    key: 'todayCall',
+    label: '今日通话',
+    value: values.value.todayCall,
+    icon: moduleIcon('cdr')
+  },
+  {
+    key: 'aiRate',
+    label: 'AI 完成率',
+    value: values.value.aiRate,
+    icon: moduleIcon('agent')
+  },
+  {
+    key: 'agentOnline',
+    label: '在线坐席',
+    value: values.value.agentOnline,
+    icon: moduleIcon('seat')
+  },
+  {
+    key: 'avgDuration',
+    label: '平均通话时长',
+    value: values.value.avgDuration,
+    icon: moduleIcon('voice')
+  }
 ])
 
 const shortcuts = [
-  { label: '坐席管理', path: '/calling/seat' },
-  { label: '通话记录', path: '/calling/cdr' },
-  { label: 'IVR 流程', path: '/ivr/flow' },
-  { label: '外呼任务', path: '/calling/outbound' },
-  { label: '线路管理', path: '/calling/trunk' },
-  { label: '知识库', path: '/ivr/knowledge' }
+  { label: '坐席管理', path: '/calling/seat', icon: moduleIcon('seat', 'tile') },
+  { label: '通话记录', path: '/calling/cdr', icon: moduleIcon('cdr', 'tile') },
+  { label: 'IVR 流程', path: '/ivr/flow', icon: moduleIcon('route', 'tile') },
+  { label: '外呼任务', path: '/calling/outbound', icon: moduleIcon('outbound', 'tile') },
+  { label: '线路管理', path: '/calling/trunk', icon: moduleIcon('trunk', 'tile') },
+  { label: '知识库', path: '/ivr/knowledge', icon: moduleIcon('agent', 'tile') }
 ]
 
 function formatDuration(seconds?: number) {
@@ -87,7 +102,7 @@ onMounted(loadDashboard)
     <a-spin :spinning="loading">
       <div class="stats">
         <div v-for="item in stats" :key="item.key" class="xf-card stat">
-          <div class="stat__icon"><component :is="item.icon" /></div>
+          <div class="stat__icon"><img :src="item.icon" alt="" aria-hidden="true" /></div>
           <div>
             <div class="stat__label">{{ item.label }}</div>
             <div class="stat__value">{{ item.value }}</div>
@@ -106,7 +121,8 @@ onMounted(loadDashboard)
           type="button"
           @click="router.push(item.path)"
         >
-          {{ item.label }}
+          <img class="shortcut__icon" :src="item.icon" alt="" aria-hidden="true" />
+          <span>{{ item.label }}</span>
         </button>
       </div>
     </div>
@@ -160,9 +176,13 @@ onMounted(loadDashboard)
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: rgba(47, 107, 255, 0.1);
-  color: var(--xf-primary);
-  font-size: 18px;
+  background: rgba(47, 107, 255, 0.08);
+
+  img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+  }
 }
 
 .stat__label {
@@ -190,12 +210,17 @@ onMounted(loadDashboard)
 }
 
 .shortcut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   height: 64px;
+  padding: 0 14px;
   border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   background: #fbfcff;
   color: var(--xf-text-2);
   font-size: 13px;
+  text-align: left;
   cursor: pointer;
   transition: all 0.2s ease;
 
@@ -204,6 +229,14 @@ onMounted(loadDashboard)
     color: var(--xf-primary);
     background: rgba(47, 107, 255, 0.06);
   }
+}
+
+.shortcut__icon {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 8px;
+  object-fit: contain;
 }
 
 .note p {
@@ -227,6 +260,12 @@ onMounted(loadDashboard)
 
   .shortcuts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .shortcuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>
