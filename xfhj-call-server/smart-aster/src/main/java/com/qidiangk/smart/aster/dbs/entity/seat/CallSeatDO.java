@@ -36,8 +36,11 @@ public class CallSeatDO extends TenantEntity {
     @Schema(description = "姓名")
     private String name;
 
-    @Schema(description = "分机号，对应 Asterisk ps_endpoints.id")
+    @Schema(description = "租户内逻辑分机号，坐席和客户看到的是这个号")
     private String extension;
+
+    @Schema(description = "Asterisk 物理端点 ID，由租户命名空间生成，非默认租户带 t{tenantCode}_ 前缀")
+    private String endpointId;
 
     @Schema(description = "坐席类型 1:人工 2:手机坐席 3:网页坐席")
     private SeatTypeEnum seatType;

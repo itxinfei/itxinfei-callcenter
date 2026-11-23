@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS `call_seat` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
   `seat_no` varchar(32) NOT NULL COMMENT '工号，全局唯一',
   `name` varchar(64) NOT NULL COMMENT '姓名',
-  `extension` varchar(32) DEFAULT NULL COMMENT '分机号，对应 Asterisk ps_endpoints.id',
+  `extension` varchar(32) DEFAULT NULL COMMENT '租户内逻辑分机号，坐席和客户看到的是这个号',
+  `endpoint_id` varchar(80) DEFAULT NULL COMMENT 'Asterisk 物理端点 ID，由租户命名空间生成',
   `seat_type` tinyint NOT NULL DEFAULT 1 COMMENT '坐席类型 1:人工 2:手机坐席 3:网页坐席',
   `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态 0:离线 1:空闲 2:通话中 3:小休 4:话后处理',
   `max_concurrent` int NOT NULL DEFAULT 1 COMMENT '最大并发通话数',
@@ -26,6 +27,7 @@ CREATE TABLE IF NOT EXISTS `call_seat` (
   `delete_time` bigint NOT NULL DEFAULT 0 COMMENT '删除时间，0 为未删',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_seat_no` (`seat_no`, `tenant_code`),
+  UNIQUE KEY `uk_seat_endpoint` (`endpoint_id`),
   KEY `idx_seat_status` (`status`),
   KEY `idx_seat_extension` (`extension`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='人工坐席';

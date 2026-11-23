@@ -16,6 +16,7 @@ import com.qidiangk.smart.aster.pojo.vo.skill.SeatSkillAssignVO;
 import com.qidiangk.smart.aster.pojo.vo.skill.SeatSkillVO;
 import com.qidiangk.smart.aster.pojo.vo.skill.SkillGroupQueryVO;
 import com.qidiangk.smart.aster.service.ICallSkillGroupService;
+import com.qidiangk.smart.aster.service.support.PhysicalNameResolver;
 import com.qidiangk.smart.aster.service.support.QueueProvisioner;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -64,6 +65,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     private final CallSeatDao callSeatDao;
     private final CallRouteDao callRouteDao;
     private final QueueProvisioner queueProvisioner;
+    private final PhysicalNameResolver physicalNameResolver;
 
     @Override
     public Pg<CallSkillGroupDO> page(SkillGroupQueryVO query) {
@@ -302,7 +304,10 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
                 // 停用或没绑分机的坐席进队列也接不到电话，直接跳过
                 continue;
             }
-            members.add(new QueueProvisioner.QueueMemberSpec(seat.getExtension(), seat.getName(), relation.getLevel()));
+            String endpointId = Fc.isBlank(seat.getEndpointId())
+                    ? physicalNameResolver.endpointId(seat.getExtension(), seat.getTenantCode())
+                    : seat.getEndpointId();
+            members.add(new QueueProvisioner.QueueMemberSpec(endpointId, seat.getName(), relation.getLevel()));
         }
         queueProvisioner.syncMembers(group.getQueueName(), members);
     }

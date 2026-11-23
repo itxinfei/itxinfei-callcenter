@@ -13,10 +13,13 @@ import lombok.Data;
 @Data
 public class ExtensionCredentialVO {
 
-    @Schema(description = "分机号")
+    @Schema(description = "逻辑分机号，坐席使用的号码")
     private String extension;
 
-    @Schema(description = "SIP 用户名，与分机号一致")
+    @Schema(description = "Asterisk 物理端点 ID，非默认租户带租户前缀")
+    private String endpointId;
+
+    @Schema(description = "SIP 用户名，等于物理端点 ID")
     private String username;
 
     @Schema(description = "SIP 密码")

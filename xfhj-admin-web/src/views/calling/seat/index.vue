@@ -40,14 +40,15 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '工号', dataIndex: 'seatNo', width: 130 },
+  { title: '工号', dataIndex: 'seatNo', width: 105 },
   { title: '姓名', dataIndex: 'name', width: 130 },
-  { title: '分机', dataIndex: 'extension', width: 110 },
-  { title: '坐席类型', key: 'seatType', width: 120 },
-  { title: '状态', key: 'status', width: 110 },
-  { title: '最大并发', dataIndex: 'maxConcurrent', width: 100 },
-  { title: '启用', key: 'enabled', width: 90 },
-  { title: '操作', key: 'action', width: 330, fixed: 'right' as const }
+  { title: '分机', dataIndex: 'extension', width: 85 },
+  { title: 'SIP 账号', dataIndex: 'endpointId', width: 160, ellipsis: true },
+  { title: '坐席类型', key: 'seatType', width: 105 },
+  { title: '状态', key: 'status', width: 85 },
+  { title: '最大并发', dataIndex: 'maxConcurrent', width: 90 },
+  { title: '启用', key: 'enabled', width: 75 },
+  { title: '操作', key: 'action', width: 300 }
 ]
 
 const pagination = computed(() => ({
@@ -262,7 +263,7 @@ async function resetPassword() {
 
 async function copyCredential() {
   if (!credential.value) return
-  const text = `分机：${credential.value.extension}\n用户名：${credential.value.username}\n密码：${credential.value.password}\n传输：${credential.value.transport ?? ''}\n上下文：${credential.value.context ?? ''}`
+  const text = `分机：${credential.value.extension}\nSIP 用户名：${credential.value.username}\n密码：${credential.value.password}\n传输：${credential.value.transport ?? ''}\n上下文：${credential.value.context ?? ''}`
   try {
     await navigator.clipboard.writeText(text)
     message.success('已复制注册信息')
@@ -348,7 +349,6 @@ onMounted(fetchList)
         :pagination="pagination"
         row-key="id"
         size="middle"
-        :scroll="{ x: 1100 }"
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -424,7 +424,7 @@ onMounted(fetchList)
             </a-form-item>
           </a-col>
         </a-row>
-        <p class="tip">保存后会同步写入 Asterisk 的 ps_aors / ps_auths / ps_endpoints，分机号只能是 2-16 位数字。</p>
+        <p class="tip">保存后会同步写入 Asterisk 的 ps_aors / ps_auths / ps_endpoints，分机号只能是 2-16 位数字。非默认租户会自动生成 t{租户编码}_分机号 的 SIP 账号，避免租户间分机冲突。</p>
       </a-form>
     </a-modal>
 
@@ -449,8 +449,8 @@ onMounted(fetchList)
       <a-spin :spinning="credentialLoading">
         <p class="tip">坐席：{{ credentialSeat?.seatNo }} {{ credentialSeat?.name }}</p>
         <a-descriptions v-if="credential" bordered :column="1" size="small">
-          <a-descriptions-item label="分机号">{{ credential.extension }}</a-descriptions-item>
-          <a-descriptions-item label="用户名">{{ credential.username }}</a-descriptions-item>
+          <a-descriptions-item label="逻辑分机号">{{ credential.extension }}</a-descriptions-item>
+          <a-descriptions-item label="SIP 用户名">{{ credential.username }}</a-descriptions-item>
           <a-descriptions-item label="密码">
             <span class="credential">{{ credential.password }}</span>
           </a-descriptions-item>

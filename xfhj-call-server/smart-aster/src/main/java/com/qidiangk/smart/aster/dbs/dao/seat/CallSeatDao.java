@@ -29,10 +29,12 @@ public class CallSeatDao extends JpowerServiceImpl<CallSeatMapper, CallSeatDO> {
     }
 
     /**
-     * 工号是否已存在；excludeId 用于编辑时排除自身
+     * 工号是否已在同一租户存在；excludeId 用于编辑时排除自身
      */
-    public boolean existsSeatNo(String seatNo, Long excludeId) {
-        var wrapper = Wrappers.getQueryWrapper().eq(CallSeatDO::getSeatNo, seatNo);
+    public boolean existsSeatNo(String seatNo, Long excludeId, String tenantCode) {
+        var wrapper = Wrappers.getQueryWrapper()
+                .eq(CallSeatDO::getSeatNo, seatNo)
+                .eq(CallSeatDO::getTenantCode, tenantCode, Fc.isNotBlank(tenantCode));
         if (!Fc.isNull(excludeId)) {
             wrapper.ne(CallSeatDO::getId, excludeId);
         }
@@ -40,10 +42,18 @@ public class CallSeatDao extends JpowerServiceImpl<CallSeatMapper, CallSeatDO> {
     }
 
     /**
-     * 分机号是否已被其他坐席占用。ps_endpoints.id 全局唯一，坐席表必须先挡住重复绑定
+     * 分机号是否已被同一租户的其他坐席占用。
+     * <p>
+     * 逻辑分机号只在租户内唯一，跨租户允许同号；Asterisk 物理端点由 endpoint_id 保证全局唯一。
+     *
+     * @param extension  租户内逻辑分机号
+     * @param excludeId  编辑时排除自身
+     * @param tenantCode 租户编码
      */
-    public boolean existsExtension(String extension, Long excludeId) {
-        var wrapper = Wrappers.getQueryWrapper().eq(CallSeatDO::getExtension, extension);
+    public boolean existsExtension(String extension, Long excludeId, String tenantCode) {
+        var wrapper = Wrappers.getQueryWrapper()
+                .eq(CallSeatDO::getExtension, extension)
+                .eq(CallSeatDO::getTenantCode, tenantCode, Fc.isNotBlank(tenantCode));
         if (!Fc.isNull(excludeId)) {
             wrapper.ne(CallSeatDO::getId, excludeId);
         }

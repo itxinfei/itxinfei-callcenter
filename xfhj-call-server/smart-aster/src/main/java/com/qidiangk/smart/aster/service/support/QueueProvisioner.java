@@ -47,7 +47,7 @@ public class QueueProvisioner {
     /**
      * 队列成员定义
      *
-     * @param extension  坐席分机，空分机的坐席不能进队列
+     * @param extension  Asterisk 物理端点 ID，空值不能进队列
      * @param memberName 显示名
      * @param level      技能等级，1 最高，直接作为 queue_members.penalty
      */
@@ -69,6 +69,7 @@ public class QueueProvisioner {
         QueuesDO existing = queuesDao.getById(queueName);
         QueuesDO queue = existing == null ? new QueuesDO() : existing;
         queue.setName(queueName);
+        queue.setTenantCode(group.getTenantCode());
         queue.setShowName(Fc.isBlank(group.getName()) ? queueName : group.getName());
         SkillStrategyEnum strategy = Fc.isNull(group.getStrategyType()) ? SkillStrategyEnum.RANDOM : group.getStrategyType();
         queue.setStrategy(strategy.asteriskStrategy());
@@ -85,6 +86,10 @@ public class QueueProvisioner {
         } else {
             queuesDao.update(queue, Wrappers.getQueryWrapper().eq(QueuesDO::getName, queueName));
             log.info("队列已更新：queue={}, strategy={}", queueName, queue.getStrategy());
+        }
+        // 通用 update 不写继承的 tenant_code，这里显式落一次，保证跨租户代维时归属正确
+        if (Fc.isNotBlank(group.getTenantCode())) {
+            queuesDao.getMapper().updateTenantCode(queueName, group.getTenantCode());
         }
         reloadQueues();
     }

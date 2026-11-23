@@ -35,6 +35,7 @@ public class InboundRouteDispatcher {
     private final CallSkillGroupDao callSkillGroupDao;
     private final QueuesDao queuesDao;
     private final CallRouteDao ivrRouteDao;
+    private final PhysicalNameResolver physicalNameResolver;
 
     /**
      * @param handled 分派动作是否真正执行；未执行时由调用方挂断
@@ -117,20 +118,24 @@ public class InboundRouteDispatcher {
             return DispatchResult.fail("dial", null, "SEAT_NO_EXTENSION");
         }
 
-        String dialString = "PJSIP/" + seat.getExtension().trim() + "," + DEFAULT_RING_SECONDS + ",t";
+        String endpointId = Fc.isBlank(seat.getEndpointId())
+                ? physicalNameResolver.endpointId(seat.getExtension(), seat.getTenantCode())
+                : seat.getEndpointId();
+
+        String dialString = "PJSIP/" + endpointId + "," + DEFAULT_RING_SECONDS + ",t";
         int result = support.exec("dial", dialString);
         String dialStatusValue = support.getVariable("DIALSTATUS");
         String dialStatus = Fc.isBlank(dialStatusValue)
                 ? "UNKNOWN" : dialStatusValue.trim().toUpperCase();
-        log.info("呼入分派坐席：seatId={}, extension={}, dialStatus={}, exec={}",
-                seatId, seat.getExtension(), dialStatus, result);
+        log.info("呼入分派坐席：seatId={}, extension={}, endpoint={}, dialStatus={}, exec={}",
+                seatId, seat.getExtension(), endpointId, dialStatus, result);
         if (result < 0) {
-            return DispatchResult.fail("dial", seat.getExtension(), "DIAL_ERROR");
+            return DispatchResult.fail("dial", endpointId, "DIAL_ERROR");
         }
         if ("ANSWER".equals(dialStatus)) {
-            return DispatchResult.ok("dial", seat.getExtension(), "DIAL_ANSWER");
+            return DispatchResult.ok("dial", endpointId, "DIAL_ANSWER");
         }
-        return DispatchResult.fail("dial", seat.getExtension(), "DIAL_" + dialStatus);
+        return DispatchResult.fail("dial", endpointId, "DIAL_" + dialStatus);
     }
 
     private DispatchResult queue(AgiSupport support, CallRouteDO route) {

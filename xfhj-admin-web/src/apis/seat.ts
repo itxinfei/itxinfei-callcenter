@@ -22,6 +22,7 @@ export interface Seat {
   seatNo: string
   name: string
   extension?: string
+  endpointId?: string
   seatType?: number
   status?: number
   enabled?: boolean
@@ -41,6 +42,7 @@ export interface SeatQuery {
 /** 分机注册凭据：绑定或重置密码时返回，密码只在这两处出现 */
 export interface ExtensionCredential {
   extension: string
+  endpointId?: string
   username: string
   password: string
   transport?: string

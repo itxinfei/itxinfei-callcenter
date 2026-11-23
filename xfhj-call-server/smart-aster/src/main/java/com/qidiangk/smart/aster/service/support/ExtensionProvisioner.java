@@ -62,6 +62,7 @@ public class ExtensionProvisioner {
     private final AorsDao aorsDao;
     private final AuthsDao authsDao;
     private final EndpointsDao endpointsDao;
+    private final PhysicalNameResolver physicalNameResolver;
 
     /**
      * 开通分机。已存在且类型为坐席的分机按「复用」处理：补齐缺失的 AOR/AUTH，不覆盖已有密码。
@@ -73,29 +74,30 @@ public class ExtensionProvisioner {
      */
     public ExtensionCredentialVO provision(String extension, String displayName, String tenantCode) {
         String ext = normalize(extension);
-        String tenant = Fc.isBlank(tenantCode) ? DEFAULT_TENANT : tenantCode.trim();
+        String tenant = physicalNameResolver.normalizeTenant(tenantCode);
+        String endpointId = physicalNameResolver.endpointId(ext, tenant);
         String callerId = Fc.isBlank(displayName) ? ext : displayName.trim() + " <" + ext + ">";
 
-        EndpointsDO endpoint = lookupEndpoint(ext);
+        EndpointsDO endpoint = lookupEndpoint(endpointId);
         boolean reused = endpoint != null;
         if (reused) {
             JpowerAssert.isTrue(EndpointsTypeEnum.ATTEND.getName().equals(endpoint.getBusinessType()),
                     JpowerError.Business, "分机号已被线路占用：" + ext);
-            JpowerAssert.isTrue(Fc.isBlank(endpoint.getAors()) || ext.equals(endpoint.getAors()),
-                    JpowerError.Business, "分机号在 Asterisk 中的 AOR 配置不一致：" + ext);
+            JpowerAssert.isTrue(Fc.isBlank(endpoint.getAors()) || endpointId.equals(endpoint.getAors()),
+                    JpowerError.Business, "分机号在 Asterisk 中的 AOR 配置不一致：" + endpointId);
             JpowerAssert.isTrue(Objects.equals(resolveTenant(endpoint.getTenantid()), tenant),
                     JpowerError.Business, "分机号已被其他租户占用：" + ext);
         }
 
-        String password = ensureAuth(ext);
-        ensureAor(ext);
+        String password = ensureAuth(endpointId);
+        ensureAor(endpointId);
         if (!reused) {
             EndpointsDO created = EndpointsDO.builder()
-                    .id(ext)
+                    .id(endpointId)
                     .businessType(EndpointsTypeEnum.ATTEND.getName())
                     .transport(DEFAULT_TRANSPORT)
-                    .aors(ext)
-                    .auth(ext)
+                    .aors(endpointId)
+                    .auth(endpointId)
                     .context(DEFAULT_CONTEXT)
                     .disallow("all")
                     .allow(DEFAULT_CODECS)
@@ -107,17 +109,17 @@ public class ExtensionProvisioner {
                     .tenantid(tenant)
                     .build();
             endpointsDao.save(created);
-            log.info("分机开通完成：extension={}, tenant={}", ext, tenant);
+            log.info("分机开通完成：extension={}, endpoint={}, tenant={}", ext, endpointId, tenant);
         } else {
             if (!Objects.equals(endpoint.getCallerid(), callerId)) {
                 // 复用端点时保留现场调过的传输/编码，只把坐席显示名同步过去
                 endpoint.setCallerid(callerId);
                 endpointsDao.updateById(endpoint);
             }
-            log.info("复用已存在分机：extension={}", ext);
+            log.info("复用已存在分机：extension={}, endpoint={}", ext, endpointId);
         }
 
-        return buildCredential(ext, password, reused);
+        return buildCredential(ext, endpointId, password, reused);
     }
 
     /**
@@ -125,12 +127,14 @@ public class ExtensionProvisioner {
      */
     public ExtensionCredentialVO resetPassword(String extension, String tenantCode) {
         String ext = normalize(extension);
-        EndpointsDO endpoint = lookupEndpoint(ext);
-        assertTenant(endpoint, ext, tenantCode);
-        removeAuth(ext);
-        String password = ensureAuth(ext);
-        log.info("分机密码已重置：extension={}", ext);
-        return buildCredential(ext, password, true);
+        String tenant = physicalNameResolver.normalizeTenant(tenantCode);
+        String endpointId = physicalNameResolver.endpointId(ext, tenant);
+        EndpointsDO endpoint = lookupEndpoint(endpointId);
+        assertTenant(endpoint, ext, tenant);
+        removeAuth(endpointId);
+        String password = ensureAuth(endpointId);
+        log.info("分机密码已重置：extension={}, endpoint={}", ext, endpointId);
+        return buildCredential(ext, endpointId, password, true);
     }
 
     /**
@@ -138,11 +142,13 @@ public class ExtensionProvisioner {
      */
     public ExtensionCredentialVO getCredential(String extension, String tenantCode) {
         String ext = normalize(extension);
-        EndpointsDO endpoint = lookupEndpoint(ext);
-        assertTenant(endpoint, ext, tenantCode);
-        AuthsDO auth = authsDao.getOne(Wrappers.getQueryWrapper().eq(AuthsDO::getId, ext));
+        String tenant = physicalNameResolver.normalizeTenant(tenantCode);
+        String endpointId = physicalNameResolver.endpointId(ext, tenant);
+        EndpointsDO endpoint = lookupEndpoint(endpointId);
+        assertTenant(endpoint, ext, tenant);
+        AuthsDO auth = authsDao.getOne(Wrappers.getQueryWrapper().eq(AuthsDO::getId, endpointId));
         JpowerAssert.notNull(auth, JpowerError.Business, "分机缺少认证配置：" + ext);
-        ExtensionCredentialVO vo = buildCredential(ext, auth.getPassword(), true);
+        ExtensionCredentialVO vo = buildCredential(ext, endpointId, auth.getPassword(), true);
         if (Fc.isNotBlank(endpoint.getTransport())) {
             vo.setTransport(endpoint.getTransport());
         }
@@ -159,23 +165,26 @@ public class ExtensionProvisioner {
         if (Fc.isBlank(extension)) {
             return;
         }
-        String ext = extension.trim();
-        EndpointsDO endpoint = lookupEndpoint(ext);
+        String ext = normalize(extension);
+        String tenant = physicalNameResolver.normalizeTenant(tenantCode);
+        String endpointId = physicalNameResolver.endpointId(ext, tenant);
+        EndpointsDO endpoint = lookupEndpoint(endpointId);
         if (Fc.isNull(endpoint)) {
             return;
         }
         if (!EndpointsTypeEnum.ATTEND.getName().equals(endpoint.getBusinessType())) {
-            log.warn("分机号对应线路端点，跳过回收：extension={}", ext);
+            log.warn("分机号对应线路端点，跳过回收：extension={}, endpoint={}", ext, endpointId);
             return;
         }
-        if (!Objects.equals(resolveTenant(endpoint.getTenantid()), resolveTenant(tenantCode))) {
-            log.warn("分机属于其他租户，跳过回收：extension={}, tenant={}", ext, endpoint.getTenantid());
+        if (!Objects.equals(resolveTenant(endpoint.getTenantid()), tenant)) {
+            log.warn("分机属于其他租户，跳过回收：extension={}, endpoint={}, tenant={}",
+                    ext, endpointId, endpoint.getTenantid());
             return;
         }
-        endpointsDao.remove(Wrappers.getQueryWrapper().eq(EndpointsDO::getId, ext));
-        removeAuth(ext);
-        aorsDao.remove(Wrappers.getQueryWrapper().eq(AorsDO::getId, ext));
-        log.info("分机已回收：extension={}", ext);
+        endpointsDao.remove(Wrappers.getQueryWrapper().eq(EndpointsDO::getId, endpointId));
+        removeAuth(endpointId);
+        aorsDao.remove(Wrappers.getQueryWrapper().eq(AorsDO::getId, endpointId));
+        log.info("分机已回收：extension={}, endpoint={}", ext, endpointId);
     }
 
     private void assertTenant(EndpointsDO endpoint, String extension, String tenantCode) {
@@ -249,10 +258,12 @@ public class ExtensionProvisioner {
         return builder.toString();
     }
 
-    private ExtensionCredentialVO buildCredential(String extension, String password, boolean reused) {
+    private ExtensionCredentialVO buildCredential(String extension, String endpointId,
+                                                  String password, boolean reused) {
         ExtensionCredentialVO vo = new ExtensionCredentialVO();
         vo.setExtension(extension);
-        vo.setUsername(extension);
+        vo.setEndpointId(endpointId);
+        vo.setUsername(endpointId);
         vo.setPassword(password);
         vo.setTransport(DEFAULT_TRANSPORT);
         vo.setContext(DEFAULT_CONTEXT);
