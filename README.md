@@ -128,9 +128,11 @@ xfhj
 ├── sql/                           # 本项目业务表与增量迁移
 │   ├── base/                      # 底座建库脚本
 │   └── xfhj-db-*.sql              # 呼叫中心业务迁移
-├── script/                        # Asterisk 镜像、Docker 与部署脚本
+├── scripts/                       # 构建、验收脚本与部署资产
+│   └── deploy/                    # 单机/容器部署资产
+│       ├── boot/                  # 单体后端 docker-compose
+│       └── asterisk/              # Asterisk 镜像、配置与 compose
 ├── docs/                          # 需求、规范、接口与验收文档
-├── scripts/                       # 构建、环境自检、隔离验收、打包
 ├── xfhj-admin-web/                # Vue 管理端
 │   ├── src/apis/                  # 按模块封装的接口
 │   ├── src/views/calling/         # 坐席、技能、号码、语音、日程、路由、中继、CDR、外呼
