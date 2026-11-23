@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { Pg } from './types'
+import type { Id, Pg } from './types'
 
 /** 号码类型：1 主叫显号、2 被叫显号 */
 export const NUMBER_TYPE_OPTIONS = [
@@ -14,7 +14,7 @@ export const NUMBER_POOL_TYPE_OPTIONS = [
 ]
 
 export interface CallNumber {
-  id?: number
+  id?: Id
   phone: string
   type?: number
   area?: string
@@ -30,7 +30,7 @@ export interface NumberQuery {
 }
 
 export interface NumberPool {
-  id?: number
+  id?: Id
   name: string
   type?: number
   description?: string
@@ -46,7 +46,7 @@ export interface NumberPoolQuery {
 }
 
 export interface NumberPoolRel {
-  numberId: number
+  numberId: Id
   phone: string
   type?: number
   area?: string
@@ -55,15 +55,15 @@ export interface NumberPoolRel {
 }
 
 export interface NumberPoolRelAssign {
-  numberId: number
+  numberId: Id
   weight?: number
 }
 
 export interface NumberPoolNext {
-  numberId: number
+  numberId: Id
   phone: string
   area?: string
-  poolId?: number
+  poolId?: Id
   poolType?: number
 }
 
@@ -80,11 +80,11 @@ export function updateNumber(data: CallNumber) {
   return request.put<boolean>('/number', data)
 }
 
-export function removeNumber(id: number) {
+export function removeNumber(id: Id) {
   return request.delete<boolean>(`/number/${id}`)
 }
 
-export function changeNumberEnabled(id: number, enabled: boolean) {
+export function changeNumberEnabled(id: Id, enabled: boolean) {
   return request.post<boolean>(`/number/${id}/enabled`, undefined, { params: { enabled } })
 }
 
@@ -105,27 +105,27 @@ export function updateNumberPool(data: NumberPool) {
   return request.put<boolean>('/number-pool', data)
 }
 
-export function removeNumberPool(id: number) {
+export function removeNumberPool(id: Id) {
   return request.delete<boolean>(`/number-pool/${id}`)
 }
 
-export function changeNumberPoolEnabled(id: number, enabled: boolean) {
+export function changeNumberPoolEnabled(id: Id, enabled: boolean) {
   return request.post<boolean>(`/number-pool/${id}/enabled`, undefined, { params: { enabled } })
 }
 
-export function listNumberPoolNumbers(id: number) {
+export function listNumberPoolNumbers(id: Id) {
   return request.get<NumberPoolRel[]>(`/number-pool/${id}/numbers`)
 }
 
-export function assignNumberPoolNumbers(id: number, numbers: NumberPoolRelAssign[]) {
+export function assignNumberPoolNumbers(id: Id, numbers: NumberPoolRelAssign[]) {
   return request.post<boolean>(`/number-pool/${id}/numbers`, numbers)
 }
 
-export function removeNumberPoolNumber(id: number, numberId: number) {
+export function removeNumberPoolNumber(id: Id, numberId: Id) {
   return request.delete<boolean>(`/number-pool/${id}/numbers/${numberId}`)
 }
 
 /** 取下一个外显号码：GET /number-pool/{id}/next */
-export function nextNumberFromPool(id: number) {
+export function nextNumberFromPool(id: Id) {
   return request.get<NumberPoolNext>(`/number-pool/${id}/next`)
 }

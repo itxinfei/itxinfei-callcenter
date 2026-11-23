@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { Pg } from './types'
+import type { Id, Pg } from './types'
 
 /** 路由方向：1 呼入、2 呼出 */
 export const ROUTE_DIRECTION_OPTIONS = [
@@ -21,12 +21,12 @@ export const ROUTE_TARGET_OPTIONS = [
 export const ROUTE_TARGET_SELECT_TYPES = [1, 2, 4, 5]
 
 export interface CallRoute {
-  id?: number
+  id?: Id
   name: string
   routeNum: string
   type?: number
   level?: number
-  scheduleId?: number | null
+  scheduleId?: Id | null
   routeType?: number
   routeValue: string
   description?: string
@@ -47,7 +47,7 @@ export function pageRoutes(params: RouteQuery) {
   return request.get<Pg<CallRoute>>('/route/page', params as Record<string, unknown>)
 }
 
-export function getRoute(id: number) {
+export function getRoute(id: Id) {
   return request.get<CallRoute>(`/route/${id}`)
 }
 
@@ -59,11 +59,11 @@ export function updateRoute(data: CallRoute) {
   return request.put<boolean>('/route', data)
 }
 
-export function removeRoute(id: number) {
+export function removeRoute(id: Id) {
   return request.delete<boolean>(`/route/${id}`)
 }
 
-export function changeRouteEnabled(id: number, enabled: boolean) {
+export function changeRouteEnabled(id: Id, enabled: boolean) {
   return request.post<boolean>(`/route/${id}/enabled`, undefined, { params: { enabled } })
 }
 

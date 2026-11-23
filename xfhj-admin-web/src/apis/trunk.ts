@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { Pg } from './types'
+import type { Id, Pg } from './types'
 
 /** 用途：1 呼入、2 呼出、3 双向 */
 export const TRUNK_TYPE_OPTIONS = [
@@ -21,7 +21,7 @@ export const TRUNK_TRANSPORT_OPTIONS = [
 ]
 
 export interface CallTrunk {
-  id?: number
+  id?: Id
   name: string
   trunkType?: number
   connectType?: number
@@ -69,14 +69,14 @@ export function updateTrunk(data: CallTrunk) {
   return request.put<boolean>('/trunk', data)
 }
 
-export function removeTrunk(id: number) {
+export function removeTrunk(id: Id) {
   return request.delete<boolean>(`/trunk/${id}`)
 }
 
-export function changeTrunkEnabled(id: number, enabled: boolean) {
+export function changeTrunkEnabled(id: Id, enabled: boolean) {
   return request.post<boolean>(`/trunk/${id}/enabled`, undefined, { params: { enabled } })
 }
 
-export function syncTrunk(id: number) {
+export function syncTrunk(id: Id) {
   return request.post<boolean>(`/trunk/${id}/sync`)
 }

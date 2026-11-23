@@ -1,8 +1,8 @@
 import request from '@/utils/request'
-import type { Pg } from './types'
+import type { Id, Pg } from './types'
 
-/** 雪花 ID 超过 JS 安全整数，后端按字符串返回，提交时字符串也能被 Jackson 转成 Long */
-export type LongId = string | number
+/** 历史命名，等价于 Id：雪花 ID 超过 JS 安全整数，后端按字符串返回，提交时字符串也能被 Jackson 转成 Long */
+export type LongId = Id
 
 export interface CallDid {
   id?: LongId
