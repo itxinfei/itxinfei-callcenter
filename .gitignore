@@ -41,3 +41,40 @@ application-local.yml
 uploads/
 tmp/
 release/
+file/
+out/
+HELP.md
+
+# Maven Wrapper 与工具缓存
+.mvn/
+.qoder/
+mvnw
+mvnw.cmd
+
+# Eclipse / NetBeans
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache
+.fleet
+/nbproject/private/
+/nbbuild/
+/nbdist/
+/.nb-gradle/
+build/
+
+# Python（xfhj-aster 内的语音侧脚本）
+.hf/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+wheels/
+.cache/

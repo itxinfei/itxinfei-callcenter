@@ -6,7 +6,7 @@
 
 ## 这是什么
 
-心飞呼叫的语音内核源自 [SmartCall](https://gitee.com/gdzWork/SmartCall)：它已经打通 Asterisk 的 AGI、AudioSocket、AMI，具备 AI 实时语音、通话记录、IVR 流程等能力，但**没有业务管理端**。完整后端源码已经并入本仓库的 `xfhj-server/`，不再依赖外部工程。
+心飞呼叫的语音内核源自 [SmartCall](https://gitee.com/gdzWork/SmartCall)：它已经打通 Asterisk 的 AGI、AudioSocket、AMI，具备 AI 实时语音、通话记录、IVR 流程等能力，但**没有业务管理端**。完整后端源码已经并入本仓库根目录，不再依赖外部工程。
 
 运营模型参考 [openCallHub](https://gitee.com/itxinfei/openCallHub-master)：它有坐席、技能组、号码池、路由、线路中继和 Vue 前端，但语音内核是 FreeSWITCH 路线，AI 能力不是它的强项。
 
@@ -14,7 +14,7 @@
 
 - 以 SmartCall 为内核底座，保留其 Asterisk 全链路与 AI 语音能力；
 - 以 openCallHub 的管理模型和前端交互为参考，重建一套 Vue 3 管理端；
-- 后端按 Maven 多模块工程完整收进 `backend/`，业务代码与内核模块同仓编译；
+- 后端按 Maven 多模块工程完整收进仓库根目录，业务代码与内核模块同仓编译；
 - 新表、新接口、新页面统一按 `xfhj` 规范命名，文档先行，代码可回退。
 
 当前状态一句话：**管理端与后端已整合为单一工程，可编译、可构建、可启动；MySQL/Redis 已真实导入并联调，外呼调度器用仿真 AMI 跑通 Originate 与结果回写；真实 Asterisk/PJSIP/运营商外线、实时状态与完整验收还没做完，不是可直接上线的成品。**
@@ -40,7 +40,7 @@
 xfhj-admin-web              Vue 3.5.46 / Vite 8.3.8 / ant-design-vue 4
   │
   ▼
-xfhj-server/xfhj-boot :9999    Spring Boot 3.5.16 / JDK 25 / jpower 3.0.7
+xfhj-boot :9999                Spring Boot 3.5.16 / JDK 25 / jpower 3.0.7
   ├─ xfhj-aster            Asterisk 内核与呼叫中心业务：AGI / AudioSocket / AMI / CDR
   ├─ MySQL 8.0              业务表、CDR、Asterisk realtime
   └─ Redis 7.4              会话、缓存、坐席状态
@@ -115,21 +115,21 @@ Asterisk 22 LTS             分机、队列、中继、录音、媒体流
 
 ```text
 xfhj
-├── xfhj-server/                   # 完整后端 Maven 多模块工程
-│   ├── pom.xml
-│   ├── xfhj-boot/                # 启动模块，产出 xfhj-boot-exec.jar
-│   ├── xfhj-aster/               # Asterisk 内核与呼叫中心业务
-│   ├── xfhj-auth/                # 登录与令牌
-│   ├── xfhj-upms/                # 用户、角色、菜单、租户
-│   ├── xfhj-gateway/             # 网关
-│   ├── xfhj-common/              # 公共组件
-│   ├── xfhj-api/                 # 服务间接口
-│   ├── xfhj-ops/                 # 运维模块
-│   ├── xfhj-maxkb/               # 知识库集成
-│   ├── sql/                       # 底座初始化脚本
-│   └── script/                    # Asterisk 镜像与部署脚本
-├── docs/                          # 需求、规范、接口与验收文档
+├── pom.xml                        # 后端父 POM
+├── xfhj-boot/                     # 启动模块，产出 xfhj-boot-exec.jar
+├── xfhj-aster/                    # Asterisk 内核与呼叫中心业务
+├── xfhj-auth/                     # 登录与令牌
+├── xfhj-upms/                     # 用户、角色、菜单、租户
+├── xfhj-gateway/                  # 网关
+├── xfhj-common/                   # 公共组件
+├── xfhj-api/                      # 服务间接口
+├── xfhj-ops/                      # 运维模块
+├── xfhj-maxkb/                    # 知识库集成
 ├── sql/                           # 本项目业务表与增量迁移
+│   ├── base/                      # 底座建库脚本
+│   └── xfhj-db-*.sql              # 呼叫中心业务迁移
+├── script/                        # Asterisk 镜像、Docker 与部署脚本
+├── docs/                          # 需求、规范、接口与验收文档
 ├── scripts/                       # 构建、环境自检、隔离验收、打包
 ├── xfhj-admin-web/                # Vue 管理端
 │   ├── src/apis/                  # 按模块封装的接口
@@ -148,7 +148,7 @@ xfhj
 
 - JDK 25、Maven 3.9.x、Node 22.12+
 - MySQL 8.0+、Redis 7.x、Asterisk 22（完整联调才需要 Asterisk）
-- 后端源码就在当前仓库 `xfhj-server/`，不需要再克隆 SmartCall
+- 后端源码就在当前仓库根目录，不需要再克隆 SmartCall
 
 ### 1. 建库
 
@@ -156,9 +156,9 @@ xfhj
 
 ```powershell
 # 顺序不能反：call_info、ivr_call_route 等底座表要先存在
-cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\xfhj-server\sql\mysql_create_core.sql"
-cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\xfhj-server\sql\mysql_smartaster.sql"
-cmd /c "mysql -uroot -p smartaster_asterisk < D:\MyCode\xfhj\xfhj-server\sql\mysql_asterisk.sql"
+cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\sql\base\mysql_create_core.sql"
+cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\sql\base\mysql_smartaster.sql"
+cmd /c "mysql -uroot -p smartaster_asterisk < D:\MyCode\xfhj\sql\base\mysql_asterisk.sql"
 cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\sql\xfhj-db-call-center.sql"
 # 只需执行一次：增加 auto_started 列与调度查询索引
 cmd /c "mysql -uroot -p smartaster < D:\MyCode\xfhj\sql\xfhj-db-outbound-scheduler.sql"
@@ -175,7 +175,7 @@ cd D:\MyCode\xfhj
 .\scripts\check-env.ps1
 
 # 编译 xfhj-boot，产出可执行 JAR
-mvn -B -o -pl xfhj-boot -am -DskipTests package -f .\xfhj-server\pom.xml
+mvn -B -o -pl xfhj-boot -am -DskipTests package
 ```
 
 后端是完整的 Maven 多模块工程，直接在当前仓库编译，不再有“补丁同步”步骤。
@@ -186,7 +186,7 @@ mvn -B -o -pl xfhj-boot -am -DskipTests package -f .\xfhj-server\pom.xml
 
 ```powershell
 cd D:\MyCode\xfhj
-java -jar .\xfhj-server\xfhj-boot\target\xfhj-boot-exec.jar
+java -jar .\xfhj-boot\target\xfhj-boot-exec.jar
 # 默认 http://127.0.0.1:9999
 ```
 
@@ -221,7 +221,7 @@ cd D:\MyCode\xfhj
 .\scripts\package.ps1
 ```
 
-`build.ps1` 固定 JDK 25 与 Maven 3.9.16，直接编译 `xfhj-server`。前端 `npm run build` 会先跑 `vue-tsc --noEmit`，类型不过不会产出 `dist`。
+`build.ps1` 固定 JDK 25 与 Maven 3.9.16，直接编译根目录 Maven 工程。前端 `npm run build` 会先跑 `vue-tsc --noEmit`，类型不过不会产出 `dist`。
 
 ## 业务约定
 
@@ -235,7 +235,7 @@ cd D:\MyCode\xfhj
 
 ## 开发约定
 
-- **后端目录完整纳入仓库**：`xfhj-server` 是独立可编译的 Maven 多模块工程，不再走补丁覆盖。
+- **后端目录完整纳入仓库根目录**：根 `pom.xml` 直接聚合 `xfhj-*` 模块，不再走补丁覆盖，也没有二级后端目录。
 - **大改动分批**：每批控制在 10–15 个文件，先编译/构建，再提交；提交信息用中文 `type: 简述`。
 - **测试断言验真实值**：不写只覆盖 happy path 的弱测试；接口没起应用跑过，就不要在文档里写“已联调”。
 - **前端样式收口**：颜色、圆角、间距只改 `src/styles/main.less` 的 `--xf-*` 变量，不在页面里散落魔法值。
@@ -301,16 +301,16 @@ cd D:\MyCode\xfhj
 | [`scripts/package.ps1`](scripts/package.ps1) | 收集 JAR、前端产物、SQL 与部署文件，生成 `release/xfhj-*.zip` |
 | [`scripts/check-env.ps1`](scripts/check-env.ps1) | JDK/Maven/Node、后端关键类、配置错误、端口自检 |
 | [`scripts/build.ps1`](scripts/build.ps1) | 固定工具链，构建后端与前端，产物缺失即失败 |
-| [`xfhj-server/README.md`](xfhj-server/README.md) | 完整后端工程、模块职责、本地构建与启动 |
+| [`docs/后端说明.md`](docs/后端说明.md) | 后端模块职责、本地构建与启动 |
 | [`xfhj-admin-web/README.md`](xfhj-admin-web/README.md) | 管理端启动、代理、目录与前端约定 |
 
 ## 致谢
 
-- [SmartCall](https://gitee.com/gdzWork/SmartCall)：Asterisk AI 语音内核与 jpower 底座，本仓库 `xfhj-server` 的上游来源。
+- [SmartCall](https://gitee.com/gdzWork/SmartCall)：Asterisk AI 语音内核与 jpower 底座，本仓库根目录后端模块的上游来源。
 - [openCallHub](https://gitee.com/itxinfei/openCallHub-master)：坐席、技能组、号码池、路由等运营模型参考。
 - jpower：权限、租户、菜单与微服务骨架。
 - [Asterisk](https://www.asterisk.org/)：开源 PBX 与媒体能力。
 
 ## 许可
 
-本项目仓库暂未添加 LICENSE。底座 SmartCall 与参考项目 openCallHub 均为 Apache License 2.0，二次开发与分发需保留原版权声明、LICENSE 与 NOTICE；商用前请自行确认上游依赖的授权范围。
+本项目仓库根目录已包含 Apache License 2.0 的 `LICENSE` 文件。底座 SmartCall 与参考项目 openCallHub 均为 Apache License 2.0，二次开发与分发需保留原版权声明、LICENSE 与 NOTICE；商用前请自行确认上游依赖的授权范围。

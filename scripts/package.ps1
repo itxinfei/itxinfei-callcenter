@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$serverRoot = Join-Path $repoRoot "xfhj-server"
+$serverRoot = $repoRoot
 $webRoot = Join-Path $repoRoot "xfhj-admin-web"
 $releaseRoot = Join-Path $repoRoot "release"
 $jar = Join-Path $serverRoot "xfhj-boot\target\xfhj-boot-exec.jar"
@@ -40,11 +40,13 @@ New-Item -ItemType Directory -Path (Join-Path $stage "sql\xfhj") -Force | Out-Nu
 New-Item -ItemType Directory -Path (Join-Path $stage "docs") -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $stage "bin") -Force | Out-Null
 
-Copy-Item -LiteralPath $jar -Destination (Join-Path $stage "app\xfhj-server.jar")
+Copy-Item -LiteralPath $jar -Destination (Join-Path $stage "app\xfhj-app.jar")
 Copy-Item -LiteralPath $appYml -Destination (Join-Path $stage "config\application.yml")
 Copy-Item -Path (Join-Path $webDist "*") -Destination (Join-Path $stage "web") -Recurse -Force
-Copy-Item -Path (Join-Path $serverRoot "sql\*") -Destination (Join-Path $stage "sql\base") -Recurse -Force
-Copy-Item -Path (Join-Path $repoRoot "sql\*") -Destination (Join-Path $stage "sql\xfhj") -Recurse -Force
+Copy-Item -Path (Join-Path $serverRoot "sql\base\*") -Destination (Join-Path $stage "sql\base") -Recurse -Force
+Get-ChildItem -LiteralPath (Join-Path $repoRoot "sql") -File -Filter "*.sql" | ForEach-Object {
+    Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stage "sql\xfhj")
+}
 Copy-Item -Path (Join-Path $repoRoot "docs\*.md") -Destination (Join-Path $stage "docs")
 Copy-Item -LiteralPath (Join-Path $repoRoot "README.md") -Destination (Join-Path $stage "README.md")
 
@@ -61,7 +63,7 @@ $java = Join-Path $JavaHome "bin\java.exe"
 if (-not (Test-Path -LiteralPath $java)) { throw "java.exe not found: $java" }
 Push-Location $root
 try {
-    & $java -jar "app\xfhj-server.jar" "--server.port=$Port" "--spring.config.additional-location=optional:file:./config/"
+    & $java -jar "app\xfhj-app.jar" "--server.port=$Port" "--spring.config.additional-location=optional:file:./config/"
 } finally {
     Pop-Location
 }
@@ -76,7 +78,7 @@ if "%JAVA_HOME%"=="" (
   echo Please set JAVA_HOME first.
   exit /b 1
 )
-"%JAVA_HOME%\bin\java.exe" -jar app\xfhj-server.jar --server.port=9999 --spring.config.additional-location=optional:file:./config/
+"%JAVA_HOME%\bin\java.exe" -jar app\xfhj-app.jar --server.port=9999 --spring.config.additional-location=optional:file:./config/
 '@
 Set-Content -LiteralPath (Join-Path $stage "bin\start.bat") -Value $startBat -Encoding ASCII
 
@@ -97,7 +99,7 @@ $deployDoc = @'
 
 ## 目录
 
-- `app/xfhj-server.jar`：后端可执行 JAR
+- `app/xfhj-app.jar`：后端可执行 JAR
 - `config/application.yml`：外部配置，优先级高于 JAR 内配置
 - `web/`：前端静态产物
 - `sql/base/`：底座建库脚本
