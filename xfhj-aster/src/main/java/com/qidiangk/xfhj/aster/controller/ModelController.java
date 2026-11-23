@@ -1,0 +1,71 @@
+package com.qidiangk.xfhj.aster.controller;
+
+import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
+import com.qidiangk.xfhj.aster.pojo.vo.SelectCodeVo;
+import com.qidiangk.xfhj.aster.pojo.vo.model.CallModelListVO;
+import com.qidiangk.xfhj.aster.pojo.vo.model.ModelQueryVO;
+import com.qidiangk.xfhj.aster.service.ICallModelService;
+import com.qidiangk.xfhj.common.validated.group.Validation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import top.jpower.core.boot.controller.BaseController;
+import top.jpower.core.util.rsp.Pg;
+import top.jpower.core.util.rsp.R;
+
+import java.util.List;
+
+/**
+ * 模型配置：语音大模型的接入参数（厂商、模型名、地址、Key）
+ *
+ * @author 心飞
+ */
+@Tag(name = "模型配置")
+@Validated
+@RestController
+@RequestMapping("/model")
+@RequiredArgsConstructor
+public class ModelController extends BaseController {
+
+    private final ICallModelService callModelService;
+
+    @Operation(summary = "模型分页", description = "支持名称模糊、厂商、类型筛选；列表不返回 API Key")
+    @GetMapping("/page")
+    public R<Pg<CallModelListVO>> page(ModelQueryVO query) {
+        return R.data(callModelService.page(query));
+    }
+
+    @Operation(summary = "模型下拉选项", description = "返回模型 ID、名称与模型标识，供智能体选择")
+    @GetMapping("/dropdown")
+    public R<List<SelectCodeVo>> dropdown() {
+        return R.data(callModelService.dropdown());
+    }
+
+    @Operation(summary = "模型详情", description = "含 API Key，仅用于编辑回填")
+    @GetMapping("/{id}")
+    public R<ModelDO> detail(@Parameter(description = "模型ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callModelService.detail(id));
+    }
+
+    @Operation(summary = "新增模型")
+    @PostMapping
+    public R<Boolean> save(@Validated(Validation.Create.class) @RequestBody ModelDO model) {
+        return R.status(callModelService.create(model));
+    }
+
+    @Operation(summary = "编辑模型", description = "全字段提交；名称在同租户内唯一，地址必须是 http(s)/ws(s)")
+    @PutMapping
+    public R<Boolean> update(@Validated(Validation.Update.class) @RequestBody ModelDO model) {
+        return R.status(callModelService.update(model));
+    }
+
+    @Operation(summary = "删除模型", description = "仍被智能体或音色引用时拒绝删除")
+    @DeleteMapping("/{id}")
+    public R<Boolean> remove(@Parameter(description = "模型ID") @PathVariable("id") @NotNull Long id) {
+        return R.status(callModelService.delete(id));
+    }
+}
