@@ -1,10 +1,15 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
+import com.qidiangk.xfhj.aster.constants.CallHangStateEnum;
+import com.qidiangk.xfhj.aster.constants.CallOutTypeEnum;
+import com.qidiangk.xfhj.aster.constants.CallStateEnum;
+import com.qidiangk.xfhj.aster.constants.CallTypeEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.cdr.CdrDao;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDetailVO;
+import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDimensionStatVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrStatsVO;
@@ -19,11 +24,14 @@ import top.jpower.core.util.utils.Fc;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -45,21 +53,16 @@ public class CallCdrServiceImpl implements ICallCdrService {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final DateTimeFormatter MINUTE_TIME =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    /** 报表最多返回的维度行数，坐席/线路通常远小于这个量 */
+    private static final int MAX_REPORT_ROWS = 200;
+    /** 单次导出行数上限：20000 行约 6MB，避免大时间段把内存打满 */
+    private static final int MAX_EXPORT_ROWS = 20000;
 
     private final CdrDao cdrDao;
 
     @Override
     public Pg<CallInfoDO> page(CdrQueryVO query) {
-        JpowerAssert.notNull(query, JpowerError.Business, "查询条件不能为空");
-        checkType(query.getType());
-        checkOutType(query.getOutType());
-        checkState(query.getState());
-        checkHangupState(query.getHangupState());
-        query.setPhone(trimToNull(query.getPhone()));
-        query.setExtension(trimToNull(query.getExtension()));
-        query.setChannelLine(trimToNull(query.getChannelLine()));
-        query.setLinkedId(trimToNull(query.getLinkedId()));
-
+        prepare(query);
         Date start = parseDateTime(query.getBeginTime(), false);
         Date end = parseDateTime(query.getEndTime(), true);
         JpowerAssert.isTrue(start == null || end == null || start.before(end), JpowerError.Business,
@@ -129,6 +132,130 @@ public class CallCdrServiceImpl implements ICallCdrService {
         stats.setAnswerRate(percent(stats.getAnsweredCalls(), stats.getTotalCalls()));
         stats.setAiRate(percent(stats.getAiCalls(), stats.getAnsweredCalls()));
         return stats;
+    }
+
+    @Override
+    public List<CdrDimensionStatVO> report(String dimension, CdrQueryVO query) {
+        prepare(query);
+        String dim = Fc.isBlank(dimension) ? "seat" : dimension.trim().toLowerCase();
+        JpowerAssert.isTrue("seat".equals(dim) || "line".equals(dim), JpowerError.Business,
+                "报表维度只支持 seat（坐席）或 line（线路）");
+
+        Date start = parseDateTime(query.getBeginTime(), false);
+        Date end = parseDateTime(query.getEndTime(), true);
+        JpowerAssert.isTrue(start == null || end == null || start.before(end), JpowerError.Business,
+                "结束时间必须晚于开始时间");
+
+        List<Map<String, Object>> rows = "seat".equals(dim)
+                ? cdrDao.seatReport(start, end, MAX_REPORT_ROWS)
+                : cdrDao.lineReport(start, end, MAX_REPORT_ROWS);
+
+        List<CdrDimensionStatVO> result = new ArrayList<>(rows.size());
+        for (Map<String, Object> row : rows) {
+            CdrDimensionStatVO vo = new CdrDimensionStatVO();
+            vo.setKey(row.get("dim_key") == null ? "" : String.valueOf(row.get("dim_key")));
+            vo.setTotal(toLong(row.get("total")));
+            vo.setAnswered(toLong(row.get("answered")));
+            vo.setMissed(toLong(row.get("missed")));
+            vo.setInbound(toLong(row.get("inbound")));
+            vo.setOutbound(toLong(row.get("outbound")));
+            vo.setTransferred(toLong(row.get("transferred")));
+            vo.setTalkSeconds(toLong(row.get("talk_seconds")));
+            vo.setAvgSeconds(Math.max(0, toLong(row.get("avg_seconds"))));
+            vo.setAnswerRate(percent(vo.getAnswered(), vo.getTotal()));
+            result.add(vo);
+        }
+        return result;
+    }
+
+    @Override
+    public byte[] exportCsv(CdrQueryVO query) {
+        prepare(query);
+        Date start = parseDateTime(query.getBeginTime(), false);
+        Date end = parseDateTime(query.getEndTime(), true);
+        JpowerAssert.isTrue(start == null || end == null || start.before(end), JpowerError.Business,
+                "结束时间必须晚于开始时间");
+
+        long total = cdrDao.countForExport(query, start, end);
+        JpowerAssert.isTrue(total <= MAX_EXPORT_ROWS, JpowerError.Business,
+                "当前筛选共 " + total + " 条，超过单次导出上限 " + MAX_EXPORT_ROWS + " 条，请缩小时间范围或补充筛选条件");
+
+        List<CallInfoDO> rows = cdrDao.listForExport(query, start, end, MAX_EXPORT_ROWS);
+        return buildCsv(rows);
+    }
+
+    private byte[] buildCsv(List<CallInfoDO> rows) {
+        StringBuilder sb = new StringBuilder("\uFEFF");
+        sb.append("拨打时间,响铃时间,接听时间,挂断时间,呼叫类型,呼出类型,号码,分机,中继线路,通话状态,挂断状态,挂断原因,挂断方,是否转人工,通话时长(秒),链路ID,流程\r\n");
+        SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        for (CallInfoDO row : rows) {
+            sb.append(csv(formatDate(row.getCallTime(), formatter))).append(',')
+                    .append(csv(formatDate(row.getRingTime(), formatter))).append(',')
+                    .append(csv(formatDate(row.getAnswerTime(), formatter))).append(',')
+                    .append(csv(formatDate(row.getHangupTime(), formatter))).append(',')
+                    .append(csv(typeName(row.getType()))).append(',')
+                    .append(csv(outTypeName(row.getOutType()))).append(',')
+                    .append(csv(row.getPhone())).append(',')
+                    .append(csv(row.getExtension())).append(',')
+                    .append(csv(row.getChannelLine())).append(',')
+                    .append(csv(stateName(row.getState()))).append(',')
+                    .append(csv(hangupStateName(row.getHangupState()))).append(',')
+                    .append(csv(row.getHangupCause())).append(',')
+                    .append(csv(row.getHangupUser())).append(',')
+                    .append(csv(Boolean.TRUE.equals(row.getIsTransfer()) ? "是" : "否")).append(',')
+                    .append(durationSeconds(row.getAnswerTime(), row.getHangupTime())).append(',')
+                    .append(csv(row.getLinkedId())).append(',')
+                    .append(csv(row.getContext())).append("\r\n");
+        }
+        return sb.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private void prepare(CdrQueryVO query) {
+        JpowerAssert.notNull(query, JpowerError.Business, "查询条件不能为空");
+        checkType(query.getType());
+        checkOutType(query.getOutType());
+        checkState(query.getState());
+        checkHangupState(query.getHangupState());
+        query.setPhone(trimToNull(query.getPhone()));
+        query.setExtension(trimToNull(query.getExtension()));
+        query.setChannelLine(trimToNull(query.getChannelLine()));
+        query.setLinkedId(trimToNull(query.getLinkedId()));
+    }
+
+    private String formatDate(Date value, SimpleDateFormat formatter) {
+        return value == null ? "" : formatter.format(value);
+    }
+
+    private long durationSeconds(Date answerTime, Date hangupTime) {
+        if (answerTime == null || hangupTime == null) {
+            return 0L;
+        }
+        long seconds = (hangupTime.getTime() - answerTime.getTime()) / 1000L;
+        return Math.max(0L, seconds);
+    }
+
+    /** CSV 统一加双引号转义，避免号码、挂断原因里出现逗号把列错开 */
+    private String csv(String value) {
+        if (value == null) {
+            return "\"\"";
+        }
+        return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+
+    private String typeName(CallTypeEnum type) {
+        return type == null ? "" : type.getName();
+    }
+
+    private String outTypeName(CallOutTypeEnum outType) {
+        return outType == null ? "" : outType.getName();
+    }
+
+    private String stateName(CallStateEnum state) {
+        return state == null ? "" : state.getName();
+    }
+
+    private String hangupStateName(CallHangStateEnum state) {
+        return state == null ? "" : state.getName();
     }
 
     private CallInfoDO requireCall(Long id) {

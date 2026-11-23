@@ -4,6 +4,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDetailVO;
+import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDimensionStatVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrStatsVO;
@@ -11,6 +12,7 @@ import com.qidiangk.xfhj.aster.service.ICallCdrService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
@@ -19,6 +21,11 @@ import top.jpower.core.boot.controller.BaseController;
 import top.jpower.core.util.rsp.Pg;
 import top.jpower.core.util.rsp.R;
 
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
@@ -46,6 +53,29 @@ public class CdrController extends BaseController {
     public R<CdrStatsVO> stats(@Parameter(description = "统计日期 yyyy-MM-dd")
                                @RequestParam(value = "date", required = false) String date) {
         return R.data(callCdrService.stats(date));
+    }
+
+    @Operation(summary = "坐席/线路维度报表",
+            description = "dimension=seat 按最后处理分机聚合，dimension=line 按中继线路聚合；筛选条件与 /cdr/page 一致，最多返回 200 个维度行")
+    @GetMapping("/report")
+    public R<List<CdrDimensionStatVO>> report(
+            @Parameter(description = "维度 seat 或 line") @RequestParam(value = "dimension", defaultValue = "seat") String dimension,
+            CdrQueryVO query) {
+        return R.data(callCdrService.report(dimension, query));
+    }
+
+    @Operation(summary = "导出通话记录", description = "按当前筛选条件导出 CSV（UTF-8 BOM），单次最多 2 万行")
+    @GetMapping("/export")
+    public void export(CdrQueryVO query, HttpServletResponse response) throws IOException {
+        byte[] data = callCdrService.exportCsv(query);
+        String fileName = "通话记录_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmm")) + ".csv";
+        response.setContentType("text/csv;charset=UTF-8");
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''"
+                + URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("+", "%20"));
+        response.setContentLength(data.length);
+        response.getOutputStream().write(data);
+        response.flushBuffer();
     }
 
     @Operation(summary = "通话记录详情", description = "包含对话明细与转接链路")

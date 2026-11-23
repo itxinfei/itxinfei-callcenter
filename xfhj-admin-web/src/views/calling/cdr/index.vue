@@ -2,13 +2,14 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { message } from 'ant-design-vue'
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { DownloadOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   CALL_OUT_TYPE_OPTIONS,
   CALL_STATE_OPTIONS,
   CALL_TYPE_OPTIONS,
   HANGUP_STATE_OPTIONS,
   MESSAGE_TYPE_OPTIONS,
+  exportCdrCsv,
   getCdrDetail,
   getCdrRecording,
   getCdrStats,
@@ -127,6 +128,19 @@ function onTableChange(page: { current?: number; pageSize?: number }) {
 function handleMobilePage(page: number) {
   query.pageNum = page
   fetchList()
+}
+
+const exporting = ref(false)
+async function exportCsv() {
+  exporting.value = true
+  try {
+    await exportCdrCsv(buildParams())
+    message.success('已开始下载导出文件')
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    exporting.value = false
+  }
 }
 
 const detailVisible = ref(false)
@@ -302,6 +316,10 @@ onMounted(() => {
         <a-button @click="resetQuery">
           <ReloadOutlined />
           重置
+        </a-button>
+        <a-button :loading="exporting" @click="exportCsv">
+          <DownloadOutlined />
+          导出
         </a-button>
         <div class="toolbar__right">
           <a-date-picker
