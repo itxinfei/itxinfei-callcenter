@@ -158,3 +158,4 @@ if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 Compress-Archive -LiteralPath $stage -DestinationPath $zip -CompressionLevel Optimal
 Write-Host "部署包：$zip" -ForegroundColor Green
 Write-Host ("大小：{0:N1} MB" -f ((Get-Item $zip).Length / 1MB)) -ForegroundColor Green
+Remove-Item -LiteralPath $stage -Recurse -Force
