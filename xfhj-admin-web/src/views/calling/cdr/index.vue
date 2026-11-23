@@ -407,7 +407,7 @@ onMounted(() => {
               <div class="message-item__text">{{ item.message || '（无文本）' }}</div>
             </div>
           </div>
-          <a-empty v-else description="无对话明细" />
+          <EmptyState v-else compact description="无对话明细" />
 
           <a-divider orientation="left">转接链路</a-divider>
           <a-table
@@ -432,9 +432,9 @@ onMounted(() => {
               </template>
             </template>
           </a-table>
-          <a-empty v-else description="无转接记录" />
+          <EmptyState v-else compact description="无转接记录" />
         </template>
-        <a-empty v-else-if="!detailLoading" description="未获取到通话详情" />
+        <EmptyState v-else-if="!detailLoading" compact description="未获取到通话详情" />
       </a-spin>
     </a-drawer>
   </div>

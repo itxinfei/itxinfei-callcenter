@@ -541,7 +541,12 @@ onMounted(() => {
           </a-descriptions-item>
           <a-descriptions-item label="日程">{{ scheduleLabel(matchResult.scheduleId) }}</a-descriptions-item>
         </a-descriptions>
-        <a-empty v-else-if="matchDone" description="没有命中任何生效中的路由" style="margin-top: 16px" />
+        <EmptyState
+          v-else-if="matchDone"
+          compact
+          description="没有命中任何生效中的路由"
+          style="margin-top: 16px"
+        />
       </a-form>
     </a-modal>
   </div>
