@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://gitee.com/itxinfei/xfhj">
-    <img src="docs/images/readme-banner.jpg" alt="心飞呼叫 · 开源 AI 呼叫中心" width="100%" />
+    <img src="docs/images/brand/readme-banner.jpg" alt="心飞呼叫 · 开源 AI 呼叫中心" width="100%" />
   </a>
   <p><strong>开源 AI 呼叫中心 · Asterisk 22 内核 · AI 与人工坐席同一条通话链 · 多租户运营台</strong></p>
   <p>
@@ -198,6 +198,7 @@ npm run dev
 | [`docs/08-待办功能与测试清单.md`](docs/08-待办功能与测试清单.md) | P0 验收、租户隔离用例、UI 用例与风险清单 |
 | [`docs/10-管理端对接与完成度评估.md`](docs/10-管理端对接与完成度评估.md) | 逐页对接、接口覆盖与完成度加权 |
 | [`docs/12-多租户隔离验收报告.md`](docs/12-多租户隔离验收报告.md) | 21 项接口断言、浏览器场景与迁移演练 |
+| [`docs/images/brand/README.md`](docs/images/brand/README.md) | Logo、App 图标、16 枚模块图标、Banner 与空状态插画 |
 
 构建、自检、打包分别见 [`scripts/build.ps1`](scripts/build.ps1)、[`scripts/check-env.ps1`](scripts/check-env.ps1)、[`scripts/package.ps1`](scripts/package.ps1)；后端模块说明见 [`docs/后端说明.md`](docs/后端说明.md)。
 
