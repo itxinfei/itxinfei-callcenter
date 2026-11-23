@@ -110,7 +110,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '智能体管理' }
       },
       pending('/ivr/flow', 'IVR 流程管理'),
-      pending('/ivr/model', '模型配置'),
+      {
+        path: 'ivr/model',
+        name: 'ivr-model',
+        component: () => import('@/views/ivr/model/index.vue'),
+        meta: { title: '模型配置' }
+      },
       pending('/ivr/knowledge', '知识库'),
       pending('/system/user', '用户管理'),
       pending('/system/role', '角色管理'),

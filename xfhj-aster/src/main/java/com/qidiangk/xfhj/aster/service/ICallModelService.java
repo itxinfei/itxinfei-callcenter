@@ -1,0 +1,34 @@
+package com.qidiangk.xfhj.aster.service;
+
+import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
+import com.qidiangk.xfhj.aster.pojo.vo.SelectCodeVo;
+import com.qidiangk.xfhj.aster.pojo.vo.model.CallModelListVO;
+import com.qidiangk.xfhj.aster.pojo.vo.model.ModelQueryVO;
+import top.jpower.core.dbs.service.BaseService;
+import top.jpower.core.util.rsp.Pg;
+
+import java.util.List;
+
+/**
+ * 模型配置 Service
+ *
+ * @author 心飞
+ */
+public interface ICallModelService extends BaseService<ModelDO> {
+
+    /** 模型分页列表，不返回 API Key */
+    Pg<CallModelListVO> page(ModelQueryVO query);
+
+    /** 模型详情，含 API Key，供编辑回填 */
+    ModelDO detail(Long id);
+
+    boolean create(ModelDO model);
+
+    boolean update(ModelDO model);
+
+    /** 删除前校验是否仍被智能体或音色引用 */
+    boolean delete(Long id);
+
+    /** 下拉选项：智能体装配模型时使用 */
+    List<SelectCodeVo> dropdown();
+}
