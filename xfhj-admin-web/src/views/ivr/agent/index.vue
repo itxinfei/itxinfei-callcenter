@@ -18,6 +18,7 @@ import {
   type AgentVoiceOption
 } from '@/apis/agent'
 import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
 
 const loading = ref(false)
 const list = ref<AgentRow[]>([])
@@ -443,10 +444,11 @@ onMounted(() => {
         </template>
 
         <template #emptyText>
-          <div class="empty">
-            <p>还没有智能体</p>
-            <a-button type="link" @click="openCreate">创建第一个 AI 智能体</a-button>
-          </div>
+          <EmptyState description="还没有智能体">
+            <template #action>
+              <a-button type="link" @click="openCreate">创建第一个 AI 智能体</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
     </div>
@@ -657,15 +659,6 @@ onMounted(() => {
 
 .danger {
   color: #d4380d;
-}
-
-.empty {
-  padding: 24px 0;
-  color: var(--xf-text-3);
-
-  p {
-    margin-bottom: 4px;
-  }
 }
 
 .section-title {

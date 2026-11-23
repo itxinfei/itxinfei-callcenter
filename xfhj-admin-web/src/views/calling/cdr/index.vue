@@ -20,6 +20,7 @@ import {
 } from '@/apis/cdr'
 import { getErrorMessage } from '@/utils/error'
 import { resourceRequest } from '@/utils/request'
+import EmptyState from '@/components/EmptyState.vue'
 
 const today = dayjs()
 const statsDate = ref<Dayjs>(today)
@@ -346,7 +347,9 @@ onMounted(() => {
             <a @click="openDetail(record)">详情</a>
           </template>
         </template>
-        <template #emptyText>暂无通话记录</template>
+        <template #emptyText>
+          <EmptyState description="暂无通话记录" />
+        </template>
       </a-table>
     </div>
 

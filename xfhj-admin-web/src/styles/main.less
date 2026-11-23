@@ -55,3 +55,39 @@
   gap: var(--xf-gap);
   flex-wrap: wrap;
 }
+
+/* 全局空状态：表格/列表用插画，窄容器用紧凑文字版 */
+.xf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 16px 0;
+}
+
+.xf-empty__img {
+  width: 112px;
+  height: 84px;
+  object-fit: contain;
+  opacity: 0.9;
+  user-select: none;
+}
+
+.xf-empty__text {
+  margin: 0;
+  font-size: 12px;
+  color: var(--xf-text-3);
+}
+
+.xf-empty__action {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.xf-empty--compact {
+  padding: 8px 0;
+  font-size: 12px;
+  color: var(--xf-text-3);
+}
+

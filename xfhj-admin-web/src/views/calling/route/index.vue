@@ -20,6 +20,7 @@ import { listSkillGroups, type SkillGroup } from '@/apis/skill'
 import { listVoiceFiles, type VoiceFile } from '@/apis/voice'
 import { listTrunks, type CallTrunk } from '@/apis/trunk'
 import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
 
 const loading = ref(false)
 const list = ref<CallRoute[]>([])
@@ -438,7 +439,9 @@ onMounted(() => {
             </a-space>
           </template>
         </template>
-        <template #emptyText>暂无路由</template>
+        <template #emptyText>
+          <EmptyState description="暂无路由" />
+        </template>
       </a-table>
     </div>
 

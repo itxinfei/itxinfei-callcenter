@@ -24,6 +24,7 @@ import {
   type NumberPoolRel
 } from '@/apis/number'
 import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
 
 const activeTab = ref('number')
 
@@ -486,7 +487,9 @@ onMounted(fetchNumbers)
                 </a-space>
               </template>
             </template>
-            <template #emptyText>暂无号码</template>
+            <template #emptyText>
+              <EmptyState description="暂无号码" />
+            </template>
           </a-table>
         </a-tab-pane>
 
@@ -556,7 +559,9 @@ onMounted(fetchNumbers)
                 </a-space>
               </template>
             </template>
-            <template #emptyText>暂无号码池</template>
+            <template #emptyText>
+              <EmptyState description="暂无号码池" />
+            </template>
           </a-table>
         </a-tab-pane>
       </a-tabs>
@@ -685,7 +690,9 @@ onMounted(fetchNumbers)
               <a class="danger" @click="deleteMember(record)">移出</a>
             </template>
           </template>
-          <template #emptyText>该号码池还没有号码</template>
+          <template #emptyText>
+            <EmptyState description="该号码池还没有号码" />
+          </template>
         </a-table>
       </div>
     </a-drawer>

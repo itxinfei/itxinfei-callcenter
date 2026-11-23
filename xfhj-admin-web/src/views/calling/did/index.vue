@@ -16,6 +16,7 @@ import {
 import { listTrunks, type CallTrunk } from '@/apis/trunk'
 import { pageRoutes, type CallRoute } from '@/apis/route'
 import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
 
 const loading = ref(false)
 const list = ref<CallDid[]>([])
@@ -310,10 +311,11 @@ onMounted(() => {
         </template>
 
         <template #emptyText>
-          <div class="empty">
-            <p>暂无 DID 数据</p>
-            <a-button type="link" @click="openCreate">先建一个</a-button>
-          </div>
+          <EmptyState description="暂无 DID 数据">
+            <template #action>
+              <a-button type="link" @click="openCreate">先建一个</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
     </div>
@@ -405,15 +407,6 @@ onMounted(() => {
 
 .danger {
   color: #d4380d;
-}
-
-.empty {
-  padding: 24px 0;
-  color: var(--xf-text-3);
-
-  p {
-    margin-bottom: 4px;
-  }
 }
 
 .tip {
