@@ -740,6 +740,16 @@ onMounted(async () => {
   }
 }
 
+@media (max-width: 600px) {
+  .page-head {
+    flex-wrap: wrap;
+  }
+
+  .page-head > :last-child {
+    width: 100%;
+  }
+}
+
 .toolbar {
   display: flex;
   align-items: center;

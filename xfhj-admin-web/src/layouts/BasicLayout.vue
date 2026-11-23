@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, onMounted, ref } from 'vue'
+import { computed, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
@@ -7,8 +7,7 @@ import {
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
-  SwapOutlined,
-  UserOutlined
+  SwapOutlined
 } from '@ant-design/icons-vue'
 import { menuTree, type MenuItem } from '@/consts/menu'
 import { brandAsset, moduleIcon } from '@/consts/brand'
@@ -19,9 +18,34 @@ import { getCurrentTenant, type PlatformTenant } from '@/apis/platform'
 const route = useRoute()
 const router = useRouter()
 const collapsed = ref(false)
+const isMobile = ref(window.innerWidth <= 900)
+const mobileMenuOpen = ref(false)
 const tenantInfo = ref<PlatformTenant | null>(null)
 const scoped = ref(isTenantScope())
 const logoMark = brandAsset('logo-mark-white.png')
+const avatarDefault = brandAsset('avatar-default.png')
+
+const siderCollapsed = computed(() => (isMobile.value ? !mobileMenuOpen.value : collapsed.value))
+const siderCollapsedWidth = computed(() => (isMobile.value ? 0 : 64))
+const showBrandText = computed(() => (isMobile.value ? mobileMenuOpen.value : !collapsed.value))
+
+function syncViewport() {
+  const next = window.innerWidth <= 900
+  if (next === isMobile.value) return
+  isMobile.value = next
+  mobileMenuOpen.value = false
+}
+
+watch(mobileMenuOpen, (open) => {
+  document.body.style.overflow = open ? 'hidden' : ''
+})
+
+watch(
+  () => route.path,
+  () => {
+    mobileMenuOpen.value = false
+  }
+)
 
 const icons: Record<string, string> = {
   dashboard: moduleIcon('dashboard'),
@@ -56,7 +80,24 @@ const menuItems = computed(() =>
   })
 )
 
-const openKeys = ref<string[]>(['calling', 'platform', 'ivr', 'system'])
+const DEFAULT_OPEN_KEYS = ['calling', 'platform', 'ivr', 'system']
+const openKeys = ref<string[]>(isMobile.value ? [] : [...DEFAULT_OPEN_KEYS])
+watch(siderCollapsed, (collapsedNow) => {
+  // 收起时清空展开项，避免 Ant 把展开的子菜单渲染成悬浮层
+  if (collapsedNow) {
+    openKeys.value = []
+    return
+  }
+  if (!isMobile.value) {
+    // 桌面端展开后恢复默认展开的分组
+    setTimeout(() => {
+      openKeys.value = [...DEFAULT_OPEN_KEYS]
+    }, 0)
+  }
+})
+watch(isMobile, (mobile) => {
+  if (!mobile) openKeys.value = [...DEFAULT_OPEN_KEYS]
+})
 const user = computed(() => getUser())
 const tenantLabel = computed(() => {
   if (!tenantInfo.value) return ''
@@ -72,9 +113,26 @@ async function loadTenant() {
   }
 }
 
+onMounted(() => {
+  syncViewport()
+  window.addEventListener('resize', syncViewport)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', syncViewport)
+  document.body.style.overflow = ''
+})
 onMounted(loadTenant)
 
+function toggleSider() {
+  if (isMobile.value) {
+    mobileMenuOpen.value = !mobileMenuOpen.value
+  } else {
+    collapsed.value = !collapsed.value
+  }
+}
+
 function onMenuClick({ key }: { key: string | number }) {
+  mobileMenuOpen.value = false
   router.push(String(key))
 }
 
@@ -102,33 +160,40 @@ async function onLogout() {
 <template>
   <a-layout class="layout">
     <a-layout-sider
-      v-model:collapsed="collapsed"
+      :collapsed="siderCollapsed"
+      :collapsed-width="siderCollapsedWidth"
       :width="220"
-      :collapsed-width="64"
       class="layout__sider"
+      :class="{ 'is-mobile-open': mobileMenuOpen }"
       :trigger="null"
     >
       <div class="brand">
         <div class="brand__mark">
           <img :src="logoMark" alt="心飞呼叫" />
         </div>
-        <span v-if="!collapsed" class="brand__name">心飞呼叫</span>
+        <span v-if="showBrandText" class="brand__name">心飞呼叫</span>
       </div>
       <a-menu
         v-model:openKeys="openKeys"
         :selected-keys="selectedKeys"
         mode="inline"
         :items="menuItems"
-        :inline-collapsed="collapsed"
         class="layout__menu"
         @click="onMenuClick"
       />
     </a-layout-sider>
 
+    <div v-if="isMobile && mobileMenuOpen" class="layout__mask" @click="mobileMenuOpen = false" />
+
     <a-layout>
       <a-layout-header class="header">
-        <button class="header__collapse" type="button" @click="collapsed = !collapsed">
-          <MenuUnfoldOutlined v-if="collapsed" />
+        <button
+          class="header__collapse"
+          type="button"
+          :aria-label="siderCollapsed ? '展开菜单' : '收起菜单'"
+          @click="toggleSider"
+        >
+          <MenuUnfoldOutlined v-if="siderCollapsed" />
           <MenuFoldOutlined v-else />
         </button>
 
@@ -140,9 +205,7 @@ async function onLogout() {
           </a-tooltip>
           <a-dropdown>
             <button class="header__user" type="button">
-              <a-avatar :size="28" :style="{ backgroundColor: '#2f6bff' }">
-                <template #icon><UserOutlined /></template>
-              </a-avatar>
+              <a-avatar :size="28" :src="avatarDefault" alt="用户头像" />
               <span class="header__username">{{ user?.userName || user?.loginId || '未登录' }}</span>
               <DownOutlined class="header__arrow" />
             </button>
@@ -182,6 +245,13 @@ async function onLogout() {
   border-right: 1px solid var(--xf-border);
 }
 
+.layout__mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(7, 21, 40, 0.44);
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -217,6 +287,8 @@ async function onLogout() {
 }
 
 .layout__menu {
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
   background: transparent;
   border-inline-end: none !important;
 
@@ -302,5 +374,67 @@ async function onLogout() {
 .content__inner {
   max-width: 1600px;
   margin: 0 auto;
+}
+
+/* 窄屏把侧栏改成覆盖抽屉，正文不再被 220px 侧栏挤窄 */
+@media (max-width: 900px) {
+  .layout__sider {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 1001;
+    width: 220px !important;
+    min-width: 220px !important;
+    max-width: 220px !important;
+    overflow-y: auto;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    box-shadow: 8px 0 24px rgba(15, 23, 42, 0.12);
+  }
+
+  .layout__sider.is-mobile-open {
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
+
+  .brand {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #ffffff;
+  }
+
+  .header {
+    height: 56px;
+    padding: 0 12px;
+  }
+
+  .header__username,
+  .header__arrow {
+    display: none;
+  }
+
+  .header__tenant {
+    max-width: 138px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .content {
+    padding: 12px;
+  }
+
+  .content__inner {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .header__tenant {
+    display: none;
+  }
 }
 </style>

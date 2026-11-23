@@ -614,7 +614,7 @@ onMounted(() => {
           </a-descriptions>
 
           <div class="section-title">技能（{{ detail.skills?.length ?? 0 }}）</div>
-          <a-empty v-if="!detail.skills?.length" description="未配置技能" />
+          <EmptyState v-if="!detail.skills?.length" compact description="未配置技能" />
           <a-list v-else size="small" bordered :data-source="detail.skills">
             <template #renderItem="{ item }">
               <a-list-item>
@@ -625,7 +625,7 @@ onMounted(() => {
           </a-list>
 
           <div class="section-title">知识库（{{ detail.knowledges?.length ?? 0 }}）</div>
-          <a-empty v-if="!detail.knowledges?.length" description="未配置知识库" />
+          <EmptyState v-if="!detail.knowledges?.length" compact description="未配置知识库" />
           <a-list v-else size="small" bordered :data-source="detail.knowledges">
             <template #renderItem="{ item }">
               <a-list-item>
@@ -635,7 +635,7 @@ onMounted(() => {
             </template>
           </a-list>
         </template>
-        <a-empty v-else-if="!detailLoading" description="未取到配置" />
+        <EmptyState v-else-if="!detailLoading" compact description="未取到配置" />
       </a-spin>
     </a-drawer>
   </div>
