@@ -1,0 +1,273 @@
+package com.qidiangk.smart.aster.handler;
+
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.StrUtil;
+import com.qidiangk.smart.aster.constants.CallRouteProcessEnum;
+import com.qidiangk.smart.aster.constants.VariableNameEnum;
+import com.qidiangk.smart.aster.dbs.dao.asterisk.EndpointsDao;
+import com.qidiangk.smart.aster.dbs.entity.asterisk.EndpointsDO;
+import com.qidiangk.smart.aster.dbs.entity.route.CallRouteDO;
+import com.qidiangk.smart.aster.handler.service.AgiSupportImpl;
+import com.qidiangk.smart.aster.pojo.UserIntent;
+import com.qidiangk.smart.aster.service.IProcessService;
+import com.qidiangk.smart.aster.service.IvrService;
+import com.qidiangk.smart.aster.service.support.CallEntryResolver;
+import com.qidiangk.smart.aster.service.support.InboundRouteDispatcher;
+import com.qidiangk.smart.aster.utils.RecordUtil;
+import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
+import org.asteriskjava.live.AsteriskQueue;
+import org.asteriskjava.live.AsteriskServer;
+import org.redisson.api.RedissonClient;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Component;
+import top.jpower.core.asterisk.agi.annotation.Agi;
+import top.jpower.core.asterisk.agi.fastagi.AgiAbstractScript;
+import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
+import top.jpower.core.asterisk.utils.AgiContext;
+import top.jpower.core.dbs.tenant.TenantBroker;
+import top.jpower.core.util.utils.Fc;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static com.qidiangk.smart.aster.constants.VariableNameEnum.*;
+import static org.asteriskjava.live.QueueMemberState.DEVICE_NOT_INUSE;
+
+/**
+ * 呼叫 AGI 入口。
+ * <p>
+ * 显式 routeId 继续执行 ivr_call_route 流程；没有 routeId 的呼入按被叫号码匹配
+ * call_route，再交给 {@link InboundRouteDispatcher} 分派到坐席、技能组或 SIP。
+ * 两套路由 ID 不互相冒充，未命中时保留稳定原因码并挂断。
+ *
+ * @author mr.g
+ */
+@Slf4j
+@Agi(value = "call.agi", support = AgiSupportImpl.class)
+@Component
+@RequiredArgsConstructor
+public class AgiHandler extends AgiAbstractScript {
+
+    private final IProcessService processService;
+    private final IvrService ivrService;
+    private final EndpointsDao endpointsDao;
+    private final RedissonClient redissonClient;
+    private final CallEntryResolver callEntryResolver;
+    private final InboundRouteDispatcher inboundRouteDispatcher;
+    @Lazy
+    @Autowired
+    private AsteriskServer asteriskServer;
+
+    @Override
+    public void hangup(final AgiSupport agiSupport) {
+        // 中断主线程
+        log.info("电话挂断了,挂断线程=={}", agiSupport.getName());
+
+        agiSupport.thread().interrupt();
+        AgiContext.clear(agiSupport.channel());
+    }
+
+    @Override
+    @SneakyThrows(Exception.class)
+    public void service(final AgiSupport agiSupport) {
+        String endpointName = StrUtil.subBetween(agiSupport.channel().getName(), "/", "-");
+        EndpointsDO endpoint = endpointsDao.getById(endpointName);
+        if (endpoint == null || Fc.isBlank(endpoint.getTenantid())) {
+            log.error("呼入端点不存在或缺少租户配置：channel={}, endpoint={}", agiSupport.channel().getName(), endpointName);
+            agiSupport.hangup();
+            return;
+        }
+
+        String paramsId = agiSupport.getVariable(PARAMS.getName());
+        Map<String, Object> outParams = null;
+        if (Fc.isNotBlank(paramsId)) {
+            outParams = redissonClient.<Map<String, Object>>getBucket("call:variable:" + paramsId).getAndDelete();
+            log.info("外呼初始参数===={}===>>{}", paramsId, outParams);
+        }
+        final Map<String, Object> callParams = outParams;
+
+        TenantBroker.runAs(endpoint.getTenantid(), tenantCode -> {
+
+            // 开始录音
+            String mixMonitorId = agiSupport.mixMonitor(RecordUtil.getServerRecord());
+            agiSupport.setVariable(VariableNameEnum.RECORD_ID.getName(), mixMonitorId);
+
+            // 接通电话
+            agiSupport.answer();
+
+            // 先查看是否是智能体通话
+            AgiSupportImpl agiSupportImpl = (AgiSupportImpl) agiSupport;
+            if (agiSupportImpl.isAgent()) {
+                String agentId = agiSupport.getVariable(AGENT_ID.getName());
+                processService.realtime(agentId, agiSupport, callParams);
+                return;
+            }
+
+            // 1=呼入 2=呼出
+            Integer type = Fc.toInt(agiSupport.getCallType(), CallRouteProcessEnum.INTEND.getValue());
+
+            // 来电手机号存到全局变量
+            AgiContext.cache(agiSupport.channel()).put("callerNum", agiSupport.getPhone());
+            AgiContext.cache(agiSupport.channel()).put("timestart", DateUtil.date());
+            AgiContext.cache(agiSupport.channel()).put("callType", type);
+            AgiContext.cache(agiSupport.channel()).put("callId", agiSupport.getUniqueId());
+            AgiContext.cache(agiSupport.channel()).put("kfNum", countIdleAgents());
+            if (callParams != null) {
+                AgiContext.cache(agiSupport.channel()).put(PARAMS.getName(), callParams);
+            }
+
+            String explicitRouteId = agiSupport.getVariable(ROUTE_ID.getName());
+            CallEntryResolver.CallPlan plan;
+            try {
+                plan = resolvePlan(type, agiSupport, explicitRouteId);
+            } catch (Exception exception) {
+                log.error("呼叫入口判定失败，挂断：uniqueid={}, called={}, error={}",
+                        agiSupport.getUniqueId(), calledNumber(agiSupport), exception.getMessage(), exception);
+                agiSupport.hangup();
+                return;
+            }
+            log.info("呼叫入口判定：type={}, called={}, source={}, routeId={}, reason={}",
+                    type, calledNumber(agiSupport), plan.source(), plan.ivrRouteId(), plan.reason());
+
+            if (plan.source() == CallEntryResolver.Source.IVR_FLOW) {
+                try {
+                    executeIvr(agiSupport, type, plan.ivrRouteId());
+                } catch (Exception exception) {
+                    log.error("执行 IVR 流程异常，挂断：uniqueid={}, routeId={}, error={}",
+                            agiSupport.getUniqueId(), plan.ivrRouteId(), exception.getMessage(), exception);
+                    agiSupport.hangup();
+                }
+                return;
+            }
+            if (plan.source() == CallEntryResolver.Source.NUMBER_ROUTE) {
+                dispatchNumberRoute(agiSupport, plan.numberRoute());
+                return;
+            }
+
+            log.warn("[{}]{}未命中呼入路由：reason={}", agiSupport.getPhone(), agiSupport.channel().getName(), plan.reason());
+            agiSupport.hangup();
+        });
+
+    }
+
+    private CallEntryResolver.CallPlan resolvePlan(Integer type, AgiSupport agiSupport, String explicitRouteId) {
+        if (CallRouteProcessEnum.INTEND.getValue().equals(type)) {
+            return callEntryResolver.resolve(calledNumber(agiSupport), explicitRouteId);
+        }
+        Long routeId = parseRouteId(explicitRouteId);
+        if (routeId == null) {
+            return CallEntryResolver.CallPlan.none("NO_ROUTE");
+        }
+        return CallEntryResolver.CallPlan.ivr(routeId);
+    }
+
+    private void executeIvr(AgiSupport agiSupport, Integer type, Long routeId) {
+        CallRouteProcessEnum processEnum = CallRouteProcessEnum.valueOf(type);
+        log.info("执行 IVR 流程：phone={}, type={}, routeId={}", agiSupport.getPhone(), processEnum.getName(), routeId);
+        if (!processService.existsFlowById(routeId, processEnum)) {
+            log.warn("[{}]未查找到流程，电话直接挂断.......", agiSupport.getPhone());
+            agiSupport.hangup();
+            return;
+        }
+        List<? extends UserIntent.Node> flowObj = processService.findCompleteFlow(routeId);
+        ivrService.executeNode(agiSupport, flowObj);
+    }
+
+    private void dispatchNumberRoute(AgiSupport agiSupport, CallRouteDO route) {
+        String called = calledNumber(agiSupport);
+        String targetType = route.getRouteType() == null ? "UNKNOWN" : route.getRouteType().name();
+        AgiContext.cache(agiSupport.channel()).put("xfhjRouteId", route.getId());
+        AgiContext.cache(agiSupport.channel()).put("xfhjRouteTarget", targetType);
+        agiSupport.setVariable("XFHJ_ROUTE_ID", String.valueOf(route.getId()));
+        agiSupport.setVariable("XFHJ_ROUTE_TARGET", targetType);
+
+        InboundRouteDispatcher.DispatchResult result;
+        try {
+            result = inboundRouteDispatcher.dispatch(agiSupport, route);
+        } catch (Exception exception) {
+            log.error("呼入路由分派异常，挂断：uniqueid={}, routeId={}, target={}, error={}",
+                    agiSupport.getUniqueId(), route.getId(), route.getRouteValue(), exception.getMessage(), exception);
+            AgiContext.cache(agiSupport.channel()).put("xfhjRouteResult", "DISPATCH_ERROR");
+            agiSupport.setVariable("XFHJ_ROUTE_RESULT", "DISPATCH_ERROR");
+            agiSupport.hangup();
+            return;
+        }
+        AgiContext.cache(agiSupport.channel()).put("xfhjRouteResult", result.reason());
+        agiSupport.setVariable("XFHJ_ROUTE_RESULT", result.reason());
+        log.info("呼入路由命中记录：uniqueid={}, linkedid={}, caller={}, called={}, routeId={}, routeName={}, " +
+                        "targetType={}, targetValue={}, action={}, target={}, handled={}, reason={}",
+                agiSupport.getUniqueId(), agiSupport.getVariable("LINKEDID"), agiSupport.getPhone(), called,
+                route.getId(), route.getName(), targetType, route.getRouteValue(),
+                result.action(), result.target(), result.handled(), result.reason());
+
+        if (result.handled() && "ivr".equals(result.action())) {
+            Long ivrRouteId = parseRouteId(result.target());
+            if (ivrRouteId == null) {
+                log.warn("呼入 IVR 目标解析失败：routeId={}, target={}", route.getId(), result.target());
+                agiSupport.hangup();
+                return;
+            }
+            try {
+                executeIvr(agiSupport, CallRouteProcessEnum.INTEND.getValue(), ivrRouteId);
+            } catch (Exception exception) {
+                log.error("执行号码路由指向的 IVR 流程异常，挂断：uniqueid={}, callRouteId={}, ivrRouteId={}, error={}",
+                        agiSupport.getUniqueId(), route.getId(), ivrRouteId, exception.getMessage(), exception);
+                agiSupport.hangup();
+            }
+            return;
+        }
+        if (!result.handled()) {
+            agiSupport.hangup();
+        }
+    }
+
+    /**
+     * 兼容旧流程里的 kfNum 变量；AMI 不可用时返回 0，不让统计失败拖垮呼叫。
+     */
+    private int countIdleAgents() {
+        try {
+            Collection<AsteriskQueue> queues = asteriskServer.getQueues();
+            AtomicReference<Integer> kfNum = new AtomicReference<>(0);
+            queues.forEach(asteriskQueue -> {
+                if (asteriskQueue != null && Fc.isNotEmpty(asteriskQueue.getMembers())) {
+                    kfNum.updateAndGet(v -> Math.toIntExact(v + asteriskQueue.getMembers().stream().filter(asteriskQueueMember -> {
+                        boolean is = DEVICE_NOT_INUSE.equals(asteriskQueueMember.getState()) && !asteriskQueueMember.isPaused();
+                        if (is) {
+                            return !processService.isPaused(asteriskQueue.getName(), asteriskQueueMember.getLocation());
+                        }
+                        return false;
+                    }).count()));
+                }
+            });
+            return kfNum.get();
+        } catch (Exception exception) {
+            log.warn("读取 AMI 队列空闲坐席失败，kfNum 置 0：{}", exception.getMessage());
+            return 0;
+        }
+    }
+
+    private String calledNumber(AgiSupport agiSupport) {
+        String extension = agiSupport.request().getExtension();
+        if (Fc.isNotBlank(extension)) {
+            return extension.trim();
+        }
+        return agiSupport.getVariable("EXTEN");
+    }
+
+    private Long parseRouteId(String value) {
+        if (Fc.isBlank(value)) {
+            return null;
+        }
+        try {
+            long id = Long.parseLong(value.trim());
+            return id > 0 ? id : null;
+        } catch (NumberFormatException exception) {
+            return null;
+        }
+    }
+}
