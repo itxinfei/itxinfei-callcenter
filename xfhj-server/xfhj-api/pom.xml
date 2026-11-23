@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>xfhj-call</artifactId>
+        <groupId>com.qidiangk.smart</groupId>
+        <version>1.0.9</version>
+    </parent>
+
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>xfhj-api</artifactId>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>xfhj-resource-api</module>
+        <module>xfhj-system-api</module>
+        <module>xfhj-user-api</module>
+        <module>xfhj-maxkb-api</module>
+    </modules>
+
+    <dependencies>
+
+        <dependency>
+            <groupId>com.qidiangk.smart</groupId>
+            <artifactId>xfhj-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>top.jpower</groupId>
+            <artifactId>jpower-core-feign</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>top.jpower</groupId>
+            <artifactId>jpower-core-redis</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations</artifactId>
+        </dependency>
+
+    </dependencies>
+
+</project>

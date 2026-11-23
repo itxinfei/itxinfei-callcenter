@@ -21,7 +21,7 @@ function Assert-Exists([string]$Path, [string]$Label) {
 
 Assert-Exists $BackendPath "后端工程"
 Assert-Exists (Join-Path $BackendPath "pom.xml") "后端根 pom.xml"
-Assert-Exists (Join-Path $BackendPath "smart-boot\pom.xml") "smart-boot/pom.xml"
+Assert-Exists (Join-Path $BackendPath "xfhj-boot\pom.xml") "xfhj-boot/pom.xml"
 
 if (-not $SkipBackend) {
     Assert-Exists $JdkHome "JDK"
@@ -31,8 +31,8 @@ if (-not $SkipBackend) {
 
     Push-Location $BackendPath
     try {
-        Write-Host "后端构建：mvn -B -o -pl smart-boot -am -DskipTests package" -ForegroundColor Cyan
-        & "$MavenHome\bin\mvn.cmd" -B -o -pl smart-boot -am -DskipTests package
+        Write-Host "后端构建：mvn -B -o -pl xfhj-boot -am -DskipTests package" -ForegroundColor Cyan
+        & "$MavenHome\bin\mvn.cmd" -B -o -pl xfhj-boot -am -DskipTests package
         if ($LASTEXITCODE -ne 0) {
             throw "后端构建失败，退出码 $LASTEXITCODE"
         }
@@ -40,7 +40,7 @@ if (-not $SkipBackend) {
         Pop-Location
     }
 
-    $jar = Join-Path $BackendPath "smart-boot\target\smart-boot-exec.jar"
+    $jar = Join-Path $BackendPath "xfhj-boot\target\xfhj-boot-exec.jar"
     Assert-Exists $jar "后端产物"
     Write-Host "后端产物：$jar" -ForegroundColor Green
 }

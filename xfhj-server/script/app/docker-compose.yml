@@ -1,7 +1,7 @@
 services:
   nginx:
     image: nginx:stable-alpine-perl
-    hostname: "smart-nginx"
+    hostname: "xfhj-nginx"
     environment:
       - TZ=Asia/Shanghai
     ports:
@@ -119,8 +119,8 @@ services:
       smart_net:
         ipv4_address: 172.16.238.54
 
-  smart-admin:
-    image: "docker.qidiangk.com/smartaster/smart-admin:1.0.9"
+  xfhj-admin:
+    image: "docker.qidiangk.com/smartaster/xfhj-admin:1.0.9"
     privileged: true
     restart: always
     ports:
@@ -128,8 +128,8 @@ services:
     networks:
       - smart_net
 
-  smart-gateway:
-    image: "docker.qidiangk.com/smartaster/smart-gateway:1.0.9"
+  xfhj-gateway:
+    image: "docker.qidiangk.com/smartaster/xfhj-gateway:1.0.9"
     privileged: true
     volumes:
 #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
@@ -142,8 +142,8 @@ services:
       smart_net:
         ipv4_address: 172.16.238.25
 
-  smart-auth:
-    image: "docker.qidiangk.com/smartaster/smart-auth:1.0.9"
+  xfhj-auth:
+    image: "docker.qidiangk.com/smartaster/xfhj-auth:1.0.9"
     privileged: true
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
@@ -155,8 +155,8 @@ services:
     networks:
       - smart_net
 
-  smart-user:
-    image: "docker.qidiangk.com/smartaster/smart-user:1.0.9"
+  xfhj-user:
+    image: "docker.qidiangk.com/smartaster/xfhj-user:1.0.9"
     privileged: true
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
@@ -168,8 +168,8 @@ services:
     networks:
       - smart_net
 
-  smart-system:
-    image: "docker.qidiangk.com/smartaster/smart-system:1.0.9"
+  xfhj-system:
+    image: "docker.qidiangk.com/smartaster/xfhj-system:1.0.9"
     privileged: true
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
@@ -181,8 +181,8 @@ services:
     networks:
       - smart_net
 
-  smart-resource:
-    image: "docker.qidiangk.com/smartaster/smart-resource:1.0.9"
+  xfhj-resource:
+    image: "docker.qidiangk.com/smartaster/xfhj-resource:1.0.9"
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
       - ../docker/skywalking/agent/:/smart/skywalking/agent/
@@ -196,8 +196,8 @@ services:
     networks:
       - smart_net
 
-  smart-doc:
-    image: "docker.qidiangk.com/smartaster/smart-doc:1.0.9"
+  xfhj-doc:
+    image: "docker.qidiangk.com/smartaster/xfhj-doc:1.0.9"
     ports:
       - 18000:18000
     privileged: true
@@ -205,8 +205,8 @@ services:
     networks:
       - smart_net
 
-  smart-log:
-    image: "docker.qidiangk.com/smartaster/smart-log:1.0.9"
+  xfhj-log:
+    image: "docker.qidiangk.com/smartaster/xfhj-log:1.0.9"
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
       - ../docker/skywalking/agent/:/smart/skywalking/agent/
@@ -220,8 +220,8 @@ services:
     networks:
       - smart_net
   
-  smart-aster:
-    image: "docker.qidiangk.com/smartaster/smart-aster:1.0.9"
+  xfhj-aster:
+    image: "docker.qidiangk.com/smartaster/xfhj-aster:1.0.9"
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
       - ../docker/skywalking/agent/:/smart/skywalking/agent/
@@ -235,8 +235,8 @@ services:
     networks:
       - smart_net
     
-  smart-maxkb:
-    image: "docker.qidiangk.com/smartaster/smart-maxkb:1.0.9"
+  xfhj-maxkb:
+    image: "docker.qidiangk.com/smartaster/xfhj-maxkb:1.0.9"
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
       - ../docker/skywalking/agent/:/smart/skywalking/agent/

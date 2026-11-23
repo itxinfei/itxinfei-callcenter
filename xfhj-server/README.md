@@ -8,40 +8,40 @@
 
 | 目录 | 职责 |
 | --- | --- |
-| `smart-boot` | 单体启动模块，产出可执行 JAR |
-| `smart-aster` | Asterisk 内核与呼叫中心业务：AGI、AudioSocket、AMI、CDR、坐席/队列/号码/路由/外呼/多租户 |
-| `smart-auth` | 登录、令牌、鉴权 |
-| `smart-upms` | 用户、角色、菜单、组织、租户 |
-| `smart-gateway` | 微服务网关 |
-| `smart-api` | 服务间 API 契约 |
-| `smart-common` | 公共组件 |
-| `smart-ops` | 运维、日志、文档模块 |
-| `smart-maxkb` | 知识库集成 |
+| `xfhj-boot` | 单体启动模块，产出可执行 JAR |
+| `xfhj-aster` | Asterisk 内核与呼叫中心业务：AGI、AudioSocket、AMI、CDR、坐席/队列/号码/路由/外呼/多租户 |
+| `xfhj-auth` | 登录、令牌、鉴权 |
+| `xfhj-upms` | 用户、角色、菜单、组织、租户 |
+| `xfhj-gateway` | 微服务网关 |
+| `xfhj-api` | 服务间 API 契约 |
+| `xfhj-common` | 公共组件 |
+| `xfhj-ops` | 运维、日志、文档模块 |
+| `xfhj-maxkb` | 知识库集成 |
 | `sql` | 底座初始化脚本 |
 | `script` | Asterisk 镜像与部署脚本 |
 
-模块目录保留上游 `smart-*` 命名，避免和 Maven 坐标、微服务契约脱节；项目级目录统一使用 `xfhj-` 前缀。
+模块目录、Maven `artifactId`、运行时服务前缀和 JAR 名统一使用 `xfhj-`。Java 包名保留 `com.qidiangk.smart`，避免把全部源码的 import、Mapper 扫描路径和外部契约一起打散。
 
 ## 编译
 
 ```powershell
 cd D:\MyCode\xfhj\xfhj-server
-mvn -B -o -pl smart-boot -am -DskipTests package
+mvn -B -o -pl xfhj-boot -am -DskipTests package
 ```
 
 产物：
 
 ```text
-xfhj-server\smart-boot\target\smart-boot-exec.jar
+xfhj-server\xfhj-boot\target\xfhj-boot-exec.jar
 ```
 
 ## 启动
 
 ```powershell
-java -jar .\smart-boot\target\smart-boot-exec.jar
+java -jar .\xfhj-boot\target\xfhj-boot-exec.jar
 ```
 
-默认监听 `9999`。数据库、Redis、Asterisk、AI Key 等配置在 `smart-boot/src/main/resources/application.yml`，运行时可用环境变量覆盖。
+默认监听 `9999`。数据库、Redis、Asterisk、AI Key 等配置在 `xfhj-boot/src/main/resources/application.yml`，运行时可用环境变量覆盖。
 
 完整建库、启动、前端代理和部署步骤见仓库根目录 [`README.md`](../README.md)。
 

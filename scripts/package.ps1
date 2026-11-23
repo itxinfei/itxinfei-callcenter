@@ -8,9 +8,9 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $serverRoot = Join-Path $repoRoot "xfhj-server"
 $webRoot = Join-Path $repoRoot "xfhj-admin-web"
 $releaseRoot = Join-Path $repoRoot "release"
-$jar = Join-Path $serverRoot "smart-boot\target\smart-boot-exec.jar"
+$jar = Join-Path $serverRoot "xfhj-boot\target\xfhj-boot-exec.jar"
 $webDist = Join-Path $webRoot "dist"
-$appYml = Join-Path $serverRoot "smart-boot\src\main\resources\application.yml"
+$appYml = Join-Path $serverRoot "xfhj-boot\src\main\resources\application.yml"
 
 if (-not $SkipBuild) {
     & (Join-Path $PSScriptRoot "build.ps1")
@@ -56,9 +56,9 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $JavaHome) { $JavaHome = $env:JAVA_HOME }
-if (-not $JavaHome) { throw "请设置 JAVA_HOME 或传入 -JavaHome" }
+if (-not $JavaHome) { throw "Set JAVA_HOME or pass -JavaHome." }
 $java = Join-Path $JavaHome "bin\java.exe"
-if (-not (Test-Path -LiteralPath $java)) { throw "找不到 java：$java" }
+if (-not (Test-Path -LiteralPath $java)) { throw "java.exe not found: $java" }
 Push-Location $root
 try {
     & $java -jar "app\xfhj-server.jar" "--server.port=$Port" "--spring.config.additional-location=optional:file:./config/"
@@ -83,11 +83,11 @@ Set-Content -LiteralPath (Join-Path $stage "bin\start.bat") -Value $startBat -En
 $stopPs1 = @'
 param([int]$Port = 9999)
 $conn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
-if (-not $conn) { Write-Host "端口 $Port 未监听"; exit 0 }
+if (-not $conn) { Write-Host "port $Port is not listening"; exit 0 }
 $pidList = @($conn | Select-Object -ExpandProperty OwningProcess -Unique)
 foreach ($id in $pidList) {
     $p = Get-Process -Id $id -ErrorAction SilentlyContinue
-    if ($p) { Stop-Process -Id $id -Force; Write-Host "已停止 PID=$id $($p.ProcessName)" }
+    if ($p) { Stop-Process -Id $id -Force; Write-Host "stopped PID=$id $($p.ProcessName)" }
 }
 '@
 Set-Content -LiteralPath (Join-Path $stage "bin\stop.ps1") -Value $stopPs1 -Encoding UTF8
