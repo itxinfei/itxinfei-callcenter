@@ -14,7 +14,7 @@ spring:
       - optional:nacos:xfhj-aster-dev.yml
   cloud:
     nacos:
-      server-addr: 127.0.0.1:8848
+      server-addr: 192.168.20.88:8848
       username: nacos
       password: nacos
       config:
