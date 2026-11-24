@@ -16,6 +16,7 @@ import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrStatsVO;
 import com.qidiangk.xfhj.aster.service.ICallCdrService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import top.jpower.core.exception.enums.JpowerError;
 import top.jpower.core.exception.throwable.JpowerAssert;
@@ -53,10 +54,14 @@ public class CallCdrServiceImpl implements ICallCdrService {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final DateTimeFormatter MINUTE_TIME =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-    /** 报表最多返回的维度行数，坐席/线路通常远小于这个量 */
+    /** 报表最多返回的维度行数，坐席/线路/队列通常远小于这个量 */
     private static final int MAX_REPORT_ROWS = 200;
-    /** 单次导出行数上限：20000 行约 6MB，避免大时间段把内存打满 */
-    private static final int MAX_EXPORT_ROWS = 20000;
+    /**
+     * 单次导出行数上限，默认 20000 行（约 6MB）。现场可通过 xfhj.cdr.export-max-rows 调低或调高，
+     * 调高时注意前端内存与服务端 CSV 拼接的内存占用。
+     */
+    @Value("${xfhj.cdr.export-max-rows:20000}")
+    private int maxExportRows = 20000;
 
     private final CdrDao cdrDao;
 
@@ -138,17 +143,22 @@ public class CallCdrServiceImpl implements ICallCdrService {
     public List<CdrDimensionStatVO> report(String dimension, CdrQueryVO query) {
         prepare(query);
         String dim = Fc.isBlank(dimension) ? "seat" : dimension.trim().toLowerCase();
-        JpowerAssert.isTrue("seat".equals(dim) || "line".equals(dim), JpowerError.Business,
-                "报表维度只支持 seat（坐席）或 line（线路）");
+        JpowerAssert.isTrue("seat".equals(dim) || "line".equals(dim) || "queue".equals(dim), JpowerError.Business,
+                "报表维度只支持 seat（坐席）、line（线路）或 queue（队列）");
 
         Date start = parseDateTime(query.getBeginTime(), false);
         Date end = parseDateTime(query.getEndTime(), true);
         JpowerAssert.isTrue(start == null || end == null || start.before(end), JpowerError.Business,
                 "结束时间必须晚于开始时间");
 
-        List<Map<String, Object>> rows = "seat".equals(dim)
-                ? cdrDao.seatReport(start, end, MAX_REPORT_ROWS)
-                : cdrDao.lineReport(start, end, MAX_REPORT_ROWS);
+        List<Map<String, Object>> rows;
+        if ("queue".equals(dim)) {
+            rows = cdrDao.queueReport(start, end, MAX_REPORT_ROWS);
+        } else {
+            rows = "seat".equals(dim)
+                    ? cdrDao.seatReport(start, end, MAX_REPORT_ROWS)
+                    : cdrDao.lineReport(start, end, MAX_REPORT_ROWS);
+        }
 
         List<CdrDimensionStatVO> result = new ArrayList<>(rows.size());
         for (Map<String, Object> row : rows) {
@@ -177,10 +187,10 @@ public class CallCdrServiceImpl implements ICallCdrService {
                 "结束时间必须晚于开始时间");
 
         long total = cdrDao.countForExport(query, start, end);
-        JpowerAssert.isTrue(total <= MAX_EXPORT_ROWS, JpowerError.Business,
-                "当前筛选共 " + total + " 条，超过单次导出上限 " + MAX_EXPORT_ROWS + " 条，请缩小时间范围或补充筛选条件");
+        JpowerAssert.isTrue(total <= maxExportRows, JpowerError.Business,
+                "当前筛选共 " + total + " 条，超过单次导出上限 " + maxExportRows + " 条，请缩小时间范围或补充筛选条件");
 
-        List<CallInfoDO> rows = cdrDao.listForExport(query, start, end, MAX_EXPORT_ROWS);
+        List<CallInfoDO> rows = cdrDao.listForExport(query, start, end, maxExportRows);
         return buildCsv(rows);
     }
 

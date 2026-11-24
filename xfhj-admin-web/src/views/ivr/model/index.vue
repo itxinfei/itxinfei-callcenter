@@ -113,6 +113,8 @@ function handleMobilePage(page: number) {
 const formVisible = ref(false)
 const formLoading = ref(false)
 const editingId = ref<Id | null>(null)
+/** 编辑时后端只回掩码，留空即沿用原 Key */
+const apiKeyMask = ref('')
 const modelForm = reactive({
   name: '',
   provider: 'dashscope',
@@ -129,6 +131,7 @@ function resetForm() {
   modelForm.model = ''
   modelForm.url = ''
   modelForm.apiKey = ''
+  apiKeyMask.value = ''
 }
 
 function openCreate() {
@@ -151,7 +154,8 @@ async function openEdit(record: CallModel) {
       modelForm.type = Number(detail.type ?? 4)
       modelForm.model = detail.model
       modelForm.url = detail.url
-      modelForm.apiKey = detail.apiKey ?? ''
+      // 详情只给掩码，输入框留空，避免明文密钥出现在前端表单里
+      apiKeyMask.value = detail.apiKey ?? ''
     }
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -165,7 +169,7 @@ function validateForm() {
   if (!modelForm.model.trim()) return '请填写模型标识'
   if (!modelForm.url.trim()) return '请填写模型地址'
   if (!/^(https?|wss?):\/\//.test(modelForm.url.trim())) return '模型地址必须以 http(s):// 或 ws(s):// 开头'
-  if (!modelForm.apiKey?.trim()) return '请填写模型 Key'
+  if (!editingId.value && !modelForm.apiKey?.trim()) return '请填写模型 Key'
   return ''
 }
 
@@ -187,6 +191,10 @@ async function submit() {
     }
     if (editingId.value) {
       payload.id = editingId.value
+      // 留空 = 不修改，不能把空串或掩码写进库
+      if (!modelForm.apiKey?.trim()) {
+        delete payload.apiKey
+      }
       await updateModel(payload)
       message.success('模型已更新')
     } else {
@@ -376,8 +384,12 @@ onMounted(fetchList)
             </a-form-item>
           </a-col>
           <a-col :span="24">
-            <a-form-item label="模型 Key" required>
-              <a-input-password v-model:value="modelForm.apiKey" placeholder="仅保存到本租户数据库" />
+            <a-form-item label="模型 Key" :required="!editingId">
+              <a-input-password
+                v-model:value="modelForm.apiKey"
+                autocomplete="new-password"
+                :placeholder="editingId ? `已加密保存 ${apiKeyMask}，留空表示不修改` : '将加密后保存，页面不再回显明文'"
+              />
             </a-form-item>
           </a-col>
         </a-row>

@@ -119,7 +119,7 @@ export interface CdrRecording {
   url?: string
 }
 
-/** 坐席/线路维度报表行 */
+/** 坐席/线路/队列维度报表行 */
 export interface CdrDimensionStat {
   key: string
   total: number
@@ -166,8 +166,8 @@ export function getCdrRecording(id: string) {
   return request.get<CdrRecording>(`/cdr/${id}/recording`)
 }
 
-/** 坐席或线路维度报表 */
-export function reportCdr(dimension: 'seat' | 'line', params: CdrQuery = {}) {
+/** 坐席、线路或队列维度报表 */
+export function reportCdr(dimension: 'seat' | 'line' | 'queue', params: CdrQuery = {}) {
   return request.get<CdrDimensionStat[]>('/cdr/report', { dimension, ...params } as Record<string, unknown>)
 }
 

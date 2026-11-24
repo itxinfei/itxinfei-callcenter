@@ -14,7 +14,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
 
-type Dimension = 'seat' | 'line'
+type Dimension = 'seat' | 'line' | 'queue'
 
 const { isMobile } = useViewport()
 const dimension = ref<Dimension>('seat')
@@ -26,7 +26,13 @@ const query = reactive({
   phone: ''
 })
 
-const dimensionLabel = computed(() => (dimension.value === 'seat' ? '坐席/分机' : '中继线路'))
+const DIMENSION_LABELS: Record<Dimension, string> = {
+  seat: '坐席/分机',
+  line: '中继线路',
+  queue: '转接队列'
+}
+
+const dimensionLabel = computed(() => DIMENSION_LABELS[dimension.value])
 
 const columns = computed(() => [
   { title: dimensionLabel.value, dataIndex: 'key', width: 150, ellipsis: true },
@@ -139,7 +145,7 @@ function exportReport() {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `通话报表_${dimension.value === 'seat' ? '坐席' : '线路'}_${dayjs().format('yyyyMMddHHmm')}.csv`
+  link.download = `通话报表_${DIMENSION_LABELS[dimension.value].replace('/', '')}_${dayjs().format('yyyyMMddHHmm')}.csv`
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
@@ -179,6 +185,7 @@ onMounted(fetchReport)
         <a-radio-group :value="dimension" button-style="solid" @change="onDimensionChange">
           <a-radio-button value="seat">按坐席</a-radio-button>
           <a-radio-button value="line">按线路</a-radio-button>
+          <a-radio-button value="queue">按队列</a-radio-button>
         </a-radio-group>
         <a-select
           v-model:value="query.type"
@@ -212,7 +219,7 @@ onMounted(fetchReport)
       <a-alert
         type="info"
         show-icon
-        message="报表按当前筛选条件实时聚合通话记录：坐席维度取每条通话最后处理的分机，线路维度取通话实际使用的中继线路。队列维度暂未开放——通话记录表还没有队列字段，需要 Asterisk 写库侧补上后才能统计。"
+        message="报表按当前筛选条件实时聚合通话记录：坐席维度取每条通话最后处理的分机，线路维度取通话实际使用的中继线路，队列维度按转人工记录里的目标队列统计——一次转接算一行，多转接的通话会在多个队列各计一次。未进队列的通话（纯 AI 服务、直接分机）不计入队列维度。"
         style="margin-bottom: 16px"
       />
 

@@ -95,6 +95,10 @@ public class CdrDao {
         return cdrStatsMapper.selectLineReport(openStart(start), openEnd(end), TenantContextHolder.getTenantCode(), limit);
     }
 
+    public List<Map<String, Object>> queueReport(Date start, Date end, int limit) {
+        return cdrStatsMapper.selectQueueReport(openStart(start), openEnd(end), TenantContextHolder.getTenantCode(), limit);
+    }
+
     /** 报表接口允许不传时间：不传开始时间就从头统计，不传结束时间统计到当前 */
     private Date openStart(Date start) {
         return start == null ? new Date(0L) : start;
