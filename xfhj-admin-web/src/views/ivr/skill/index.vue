@@ -1,0 +1,629 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import {
+  ACTION_TYPE_OPTIONS,
+  ACTION_TYPE_LABELS,
+  HOOK_ALLOWED_ACTIONS,
+  HOOK_POINT_LABELS,
+  HOOK_POINT_OPTIONS,
+  RULE_TYPE_LABELS,
+  SKILL_TYPE_LABELS,
+  SKILL_TYPE_OPTIONS,
+  changeAgentSkillEnabled,
+  createAgentSkill,
+  getAgentSkill,
+  pageAgentSkills,
+  removeAgentSkill,
+  updateAgentSkill,
+  type ActionConfig,
+  type RuleConfig,
+  type SkillActionType,
+  type SkillDetail,
+  type SkillHookPoint,
+  type SkillPayload,
+  type SkillRow,
+  type SkillType
+} from '@/apis/agentSkill'
+import { pageAgents, type AgentRow } from '@/apis/agent'
+import { getErrorMessage } from '@/utils/error'
+import type { Id } from '@/apis/types'
+import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import SkillActionEditor from '@/components/SkillActionEditor.vue'
+import SkillRuleEditor from '@/components/SkillRuleEditor.vue'
+import { useViewport } from '@/composables/useViewport'
+
+const { isMobile } = useViewport()
+const loading = ref(false)
+const list = ref<SkillRow[]>([])
+const total = ref(0)
+const agents = ref<AgentRow[]>([])
+const query = reactive({
+  agentId: undefined as Id | undefined,
+  skillName: '',
+  skillType: undefined as SkillType | undefined,
+  hookPoint: undefined as SkillHookPoint | undefined,
+  enabled: undefined as boolean | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const agentOptions = computed(() => agents.value.map((item) => ({ label: item.name, value: item.id })))
+
+function agentName(agentId?: Id) {
+  if (agentId === undefined || agentId === null) return '—'
+  const hit = agents.value.find((item) => String(item.id) === String(agentId))
+  return hit?.name ?? String(agentId)
+}
+
+const columns = [
+  { title: '技能名称', dataIndex: 'skillName', minWidth: 170 },
+  { title: '所属智能体', key: 'agent', width: 140, ellipsis: true },
+  { title: '编码', dataIndex: 'skillCode', width: 140, ellipsis: true },
+  { title: '类型', key: 'skillType', width: 100 },
+  { title: '挂载点', key: 'hookPoint', width: 120 },
+  { title: '动作', key: 'actionType', width: 120 },
+  { title: '顺序', dataIndex: 'orderNo', width: 80 },
+  { title: '启用', key: 'enabled', width: 90 },
+  { title: '创建时间', key: 'createTime', width: 160 },
+  { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
+]
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+function hookLabel(value?: string) {
+  if (!value) return '—'
+  return HOOK_POINT_LABELS[value] ?? value
+}
+
+function actionLabel(value?: string) {
+  if (!value) return '—'
+  return ACTION_TYPE_LABELS[value] ?? value
+}
+
+function ruleSummary(config?: RuleConfig | null) {
+  if (!config || !config.rules?.length) return '无条件触发'
+  return config.rules.map((rule) => RULE_TYPE_LABELS[rule.type] ?? rule.type).join(config.logic === 'OR' ? ' / ' : ' + ')
+}
+
+async function loadAgents() {
+  try {
+    const res = await pageAgents({ pageNum: 1, pageSize: 100 })
+    agents.value = res.data?.list ?? []
+  } catch (e) {
+    agents.value = []
+  }
+}
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const res = await pageAgentSkills({ ...query, skillName: query.skillName.trim() || undefined })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchList()
+}
+
+function resetQuery() {
+  query.agentId = undefined
+  query.skillName = ''
+  query.skillType = undefined
+  query.hookPoint = undefined
+  query.enabled = undefined
+  query.pageNum = 1
+  fetchList()
+}
+
+function onTableChange(page: { current?: number; pageSize?: number }) {
+  query.pageNum = page.current ?? 1
+  query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
+  fetchList()
+}
+
+const formVisible = ref(false)
+const formLoading = ref(false)
+const editingId = ref<Id | null>(null)
+const actionRef = ref<InstanceType<typeof SkillActionEditor> | null>(null)
+const form = reactive({
+  agentId: undefined as Id | undefined,
+  skillName: '',
+  skillCode: '',
+  description: '',
+  skillType: 'FUNCTION' as SkillType,
+  hookPoint: 'interceptUserText' as SkillHookPoint,
+  orderNo: 0,
+  enabled: true,
+  condition: { logic: 'AND', rules: [] } as RuleConfig,
+  action: null as ActionConfig | null
+})
+
+const isFunction = computed(() => form.skillType === 'FUNCTION')
+
+function defaultAction(type: SkillActionType): ActionConfig {
+  const base: ActionConfig = { type, parameters: { type: 'object', properties: {}, required: [] } }
+  if (type === 'SAY') base.say = { content: '' }
+  else if (type === 'INSTRUCTION_SAY') base.instruction = { content: '' }
+  else if (type === 'HANGUP') base.hangup = { message: '' }
+  else if (type === 'TRANSFER') base.transfer = { seatName: '', ringTime: 10 }
+  else if (type === 'SMS') base.sms = { smsCode: '', phone: '${phone}', templateParams: {} }
+  else if (type === 'VARIABLE') base.variable = { variables: [{ name: '', value: '' }] }
+  else if (type === 'HTTP') {
+    base.http = {
+      url: '',
+      method: 'GET',
+      bodyType: 'FORM',
+      timeoutMs: 5000,
+      replaceAi: false,
+      content: '',
+      headers: {},
+      contextParams: {},
+      variables: {}
+    }
+  }
+  return base
+}
+
+const allowedActions = computed<SkillActionType[]>(() => {
+  if (isFunction.value) return ACTION_TYPE_OPTIONS.map((item) => item.value as SkillActionType)
+  return HOOK_ALLOWED_ACTIONS[form.hookPoint] ?? ['HTTP']
+})
+
+function resetForm() {
+  form.agentId = undefined
+  form.skillName = ''
+  form.skillCode = ''
+  form.description = ''
+  form.skillType = 'FUNCTION'
+  form.hookPoint = 'interceptUserText'
+  form.orderNo = 0
+  form.enabled = true
+  form.condition = { logic: 'AND', rules: [] }
+  form.action = defaultAction('SAY')
+}
+
+function onSkillTypeChange(value: SkillType) {
+  if (value === 'FUNCTION') {
+    form.skillCode = ''
+    form.orderNo = 0
+  } else if (!form.condition) {
+    form.condition = { logic: 'AND', rules: [] }
+  }
+  ensureActionAllowed()
+}
+
+/** 挂载点换了以后，原先选的动作可能不被允许，自动切成第一个合法动作并提示 */
+function ensureActionAllowed() {
+  const allowed = allowedActions.value
+  const current = form.action?.type
+  if (current && allowed.includes(current)) return
+  const next = allowed[0]
+  if (!next) return
+  form.action = defaultAction(next)
+  message.info(`当前挂载点不支持原动作，已切换为「${ACTION_TYPE_LABELS[next]}」`)
+}
+
+function openCreate() {
+  editingId.value = null
+  resetForm()
+  formVisible.value = true
+}
+
+function applyDetail(detail: SkillDetail) {
+  form.agentId = detail.agentId
+  form.skillName = detail.skillName ?? ''
+  form.skillCode = detail.skillCode ?? ''
+  form.description = detail.description ?? ''
+  form.skillType = detail.skillType ?? 'FUNCTION'
+  form.hookPoint = (detail.hookPoint ?? 'interceptUserText') as SkillHookPoint
+  form.orderNo = Number(detail.orderNo ?? 0)
+  form.enabled = detail.enabled ?? true
+  form.condition = detail.conditionJson ?? { logic: 'AND', rules: [] }
+  form.action = detail.actionJson ?? defaultAction(isFunction.value ? 'SAY' : 'HTTP')
+}
+
+async function openEdit(record: SkillRow) {
+  editingId.value = record.id
+  resetForm()
+  formVisible.value = true
+  try {
+    const res = await getAgentSkill(record.id)
+    if (res.data) applyDetail(res.data)
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function validateForm(): string {
+  if (!form.agentId) return '请选择所属智能体'
+  if (!form.skillName.trim()) return '请填写技能名称'
+  if (!form.description.trim()) return '请填写技能描述'
+  if (isFunction.value) {
+    if (!form.skillCode.trim()) return '工具型技能必须填写技能编码'
+    if (!/^[a-z][a-z0-9_]{0,63}$/.test(form.skillCode.trim())) return '技能编码只能用蛇形命名，如 query_order'
+  } else {
+    if (!form.hookPoint) return '链路型技能必须选择挂载点'
+    if (form.skillCode.trim() && !/^[a-z][a-z0-9_]{0,63}$/.test(form.skillCode.trim())) {
+      return '技能编码只能用蛇形命名，如 query_order'
+    }
+    for (const rule of form.condition.rules) {
+      if (rule.type === 'KEYWORD') {
+        if (!rule.role?.length) return '关键词规则需要选择识别角色'
+        if (rule.matchType === 0 && !rule.regex?.trim()) return '正则匹配方式必须填写正则表达式'
+        if (rule.matchType !== 0 && !rule.keyword?.length) return '关键词匹配方式至少填一个关键词'
+      }
+      if (rule.type === 'MODEL' && !rule.prompt?.trim()) return '模型理解规则需要填写提示词'
+      if (rule.type === 'ROUND' && !rule.turns?.length) return '交互轮次规则至少需要一个区间'
+      if (rule.type === 'TIME' && !rule.timeSlots?.length) return '当前时间规则至少需要一个时间区间'
+      if (rule.type === 'VARIABLE' && !rule.conditions?.length) return '变量规则至少需要一个条件'
+    }
+  }
+  return ''
+}
+
+async function submit() {
+  const error = validateForm()
+  if (error) {
+    message.warning(error)
+    return
+  }
+  let action: ActionConfig
+  try {
+    action = actionRef.value?.collect() as ActionConfig
+  } catch (e) {
+    message.warning(getErrorMessage(e))
+    return
+  }
+  if (!action) {
+    message.warning('动作配置还没准备好，请重新打开弹窗')
+    return
+  }
+  formLoading.value = true
+  try {
+    const payload: SkillPayload = {
+      agentId: form.agentId,
+      skillName: form.skillName.trim(),
+      skillCode: form.skillCode.trim() || undefined,
+      description: form.description.trim(),
+      skillType: form.skillType,
+      hookPoint: isFunction.value ? null : form.hookPoint,
+      conditionJson: isFunction.value ? null : form.condition,
+      actionJson: action,
+      orderNo: isFunction.value ? 0 : Number(form.orderNo || 0),
+      enabled: form.enabled
+    }
+    if (editingId.value !== null) {
+      payload.id = editingId.value
+      await updateAgentSkill(payload)
+      message.success('技能已更新，新会话生效')
+    } else {
+      await createAgentSkill(payload)
+      message.success('技能已创建')
+    }
+    formVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+async function toggleEnabled(record: SkillRow, checked: boolean) {
+  try {
+    await changeAgentSkillEnabled(record.id, checked)
+    record.enabled = checked
+    message.success(checked ? '已启用，新会话装配该技能' : '已停用，新会话不再装配')
+  } catch (e) {
+    message.error(getErrorMessage(e))
+    fetchList()
+  }
+}
+
+function confirmRemove(record: SkillRow) {
+  Modal.confirm({
+    title: '删除技能',
+    content: `确认删除技能「${record.skillName}」？删除后该智能体的实时会话不再执行这条技能。`,
+    okText: '删除',
+    okType: 'danger',
+    async onOk() {
+      try {
+        await removeAgentSkill(record.id)
+        message.success('技能已删除')
+        if (list.value.length === 1 && query.pageNum > 1) query.pageNum -= 1
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+onMounted(() => {
+  loadAgents()
+  fetchList()
+})
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-select
+          v-model:value="query.agentId"
+          allow-clear
+          show-search
+          option-filter-prop="label"
+          placeholder="所属智能体"
+          style="width: 180px"
+          :options="agentOptions"
+        />
+        <a-input v-model:value="query.skillName" allow-clear placeholder="技能名称" style="width: 160px" />
+        <a-select
+          v-model:value="query.skillType"
+          allow-clear
+          placeholder="技能类型"
+          style="width: 150px"
+          :options="SKILL_TYPE_OPTIONS"
+        />
+        <a-select
+          v-model:value="query.hookPoint"
+          allow-clear
+          placeholder="挂载点"
+          style="width: 140px"
+          :options="HOOK_POINT_OPTIONS"
+        />
+        <a-select
+          v-model:value="query.enabled"
+          allow-clear
+          placeholder="启用状态"
+          style="width: 120px"
+          :options="[
+            { label: '已启用', value: true },
+            { label: '已停用', value: false }
+          ]"
+        />
+        <a-button type="primary" @click="search">
+          <SearchOutlined />
+          查询
+        </a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <div class="toolbar__right">
+          <a-button type="primary" @click="openCreate">
+            <PlusOutlined />
+            新建技能
+          </a-button>
+        </div>
+      </div>
+
+      <a-alert
+        type="info"
+        show-icon
+        message="链路型技能挂在固定钩子上，条件命中即执行，不消耗模型调用；工具型技能交给模型自行判断何时调用，描述就是模型唯一的判断依据。挂载点决定能做什么动作：电话接通时不能播话术，电话结束时不能挂机。"
+        style="margin-bottom: 16px"
+      />
+
+      <a-table
+        v-if="!isMobile"
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        :pagination="pagination"
+        row-key="id"
+        size="middle"
+        :scroll="{ x: 1250 }"
+        @change="onTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'agent'">{{ agentName(record.agentId) }}</template>
+          <template v-else-if="column.key === 'skillType'">
+            <a-tag :color="record.skillType === 'FUNCTION' ? 'purple' : 'cyan'">
+              {{ SKILL_TYPE_LABELS[record.skillType] ?? record.skillType }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'hookPoint'">{{ hookLabel(record.hookPoint) }}</template>
+          <template v-else-if="column.key === 'actionType'">{{ actionLabel(record.actionType) }}</template>
+          <template v-else-if="column.key === 'enabled'">
+            <a-switch :checked="record.enabled" size="small" @change="(checked: boolean) => toggleEnabled(record, checked)" />
+          </template>
+          <template v-else-if="column.key === 'createTime'">{{ record.createTime || '—' }}</template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a @click="openEdit(record)">编辑</a>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </a-space>
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="还没有智能体技能，先从一条关键词话术或工具调用开始" />
+        </template>
+      </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有智能体技能">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div class="xf-mcard__title">{{ item.skillName }}</div>
+              <div class="xf-mcard__sub">{{ agentName(item.agentId) }} · {{ item.skillCode || '无编码' }}</div>
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row">
+                <span>类型 / 挂载点</span>
+                <b>{{ SKILL_TYPE_LABELS[item.skillType] }} · {{ hookLabel(item.hookPoint) }}</b>
+              </div>
+              <div class="xf-mcard__row"><span>动作</span><b>{{ actionLabel(item.actionType) }}</b></div>
+              <div class="xf-mcard__row">
+                <span>启用</span>
+                <a-switch :checked="item.enabled" size="small" @change="(checked: boolean) => toggleEnabled(item, checked)" />
+              </div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a-button size="small" @click="openEdit(item)">编辑</a-button>
+              <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager
+          :page-num="query.pageNum"
+          :page-size="query.pageSize"
+          :total="total"
+          @change="handleMobilePage"
+        />
+      </template>
+    </div>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId !== null ? '编辑技能' : '新建技能'"
+      :confirm-loading="formLoading"
+      width="900px"
+      ok-text="保存"
+      @ok="submit"
+    >
+      <a-form layout="vertical">
+        <div class="section-title">基本信息</div>
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="所属智能体" required>
+              <a-select
+                v-model:value="form.agentId"
+                show-search
+                option-filter-prop="label"
+                placeholder="选择后保存即挂到该智能体"
+                :options="agentOptions"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="技能名称" required>
+              <a-input v-model:value="form.skillName" :maxlength="50" placeholder="如 退订处理" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <a-row :gutter="16">
+          <a-col :span="8">
+            <a-form-item label="技能类型" required>
+              <a-select v-model:value="form.skillType" :options="SKILL_TYPE_OPTIONS" @change="onSkillTypeChange" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="技能编码" :required="isFunction">
+              <a-input
+                v-model:value="form.skillCode"
+                :maxlength="50"
+                placeholder="蛇形命名，如 query_order；工具型必填"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="启用">
+              <a-switch v-model:checked="form.enabled" checked-children="启用" un-checked-children="停用" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <a-form-item label="技能描述" required>
+          <a-textarea
+            v-model:value="form.description"
+            :rows="2"
+            :maxlength="999"
+            placeholder="工具型技能这是模型识别何时调用的关键依据，写清触发场景和能办成什么"
+          />
+        </a-form-item>
+
+        <div class="section-title">触发条件</div>
+        <div v-if="isFunction" class="section-tip">
+          工具型技能由模型自主决定何时调用，不需要挂载点与条件。
+        </div>
+        <div v-else class="section-body">
+          <a-row :gutter="16">
+            <a-col :span="12">
+              <a-form-item label="挂载点" required>
+                <a-select v-model:value="form.hookPoint" :options="HOOK_POINT_OPTIONS" @change="ensureActionAllowed" />
+              </a-form-item>
+            </a-col>
+            <a-col :span="12">
+              <a-form-item label="链内顺序（越小越先执行）">
+                <a-input-number v-model:value="form.orderNo" :min="0" :max="99" style="width: 100%" />
+              </a-form-item>
+            </a-col>
+          </a-row>
+          <a-form-item label="规则组合">
+            <SkillRuleEditor :model="form.condition" />
+          </a-form-item>
+          <div class="section-tip">
+            当前规则：{{ ruleSummary(form.condition) }}；同挂载点多条技能按链内顺序串行执行
+          </div>
+        </div>
+
+        <div class="section-title">执行动作</div>
+        <SkillActionEditor ref="actionRef" :model="form.action" :allowed="allowedActions" />
+      </a-form>
+    </a-modal>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar__right {
+  margin-left: auto;
+}
+
+.danger-link {
+  color: var(--xf-danger, #dc2626);
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  margin: 6px 0 12px;
+  padding-left: 8px;
+  border-left: 3px solid #2563eb;
+}
+
+.section-body {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid #eef0f4;
+  border-radius: 8px;
+  background: #fafbfc;
+}
+
+.section-tip {
+  margin: -4px 0 16px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+@media (max-width: 900px) {
+  .section-body {
+    padding: 10px;
+  }
+}
+</style>

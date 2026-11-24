@@ -117,6 +117,12 @@ const routes: RouteRecordRaw[] = [
       },
       pending('/ivr/flow', 'IVR 流程管理'),
       {
+        path: 'ivr/skill',
+        name: 'ivr-skill',
+        component: () => import('@/views/ivr/skill/index.vue'),
+        meta: { title: '智能体技能' }
+      },
+      {
         path: 'ivr/model',
         name: 'ivr-model',
         component: () => import('@/views/ivr/model/index.vue'),
