@@ -3,6 +3,8 @@ package com.qidiangk.xfhj.aster.service;
 import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentSkillDO;
 import com.qidiangk.xfhj.aster.pojo.vo.skill.AgentSkillListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillSimulateDTO;
+import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillSimulateVO;
 import top.jpower.core.dbs.service.BaseService;
 import top.jpower.core.util.rsp.Pg;
 
@@ -28,4 +30,13 @@ public interface IAgentSkillService extends BaseService<AgentSkillDO> {
     boolean delete(Long id);
 
     boolean changeEnabled(Long id, Boolean enabled);
+
+    /**
+     * 技能试跑：用样例会话数据走一遍触发条件，不真正拨号、不执行动作
+     *
+     * @param id  技能ID
+     * @param dto 样例数据
+     * @return 命中结果与规则摘要
+     */
+    SkillSimulateVO simulate(Long id, SkillSimulateDTO dto);
 }
