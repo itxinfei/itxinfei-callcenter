@@ -127,7 +127,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/ivr/agent/index.vue'),
         meta: { title: '智能体管理' }
       },
-      pending('/ivr/flow', 'IVR 流程管理'),
+      {
+        path: 'ivr/flow',
+        name: 'ivr-flow',
+        component: () => import('@/views/ivr/flow/index.vue'),
+        meta: { title: 'IVR 流程管理' }
+      },
       {
         path: 'ivr/skill',
         name: 'ivr-skill',
