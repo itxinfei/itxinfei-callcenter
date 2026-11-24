@@ -1,37 +1,37 @@
 # xfhj 中间件 Docker 部署
 
-本目录用于单机部署 xfhj 依赖的 MySQL 8.4 与 Redis 7.4，适用于开发、联调和演示环境。
-生产环境请替换密码、限制端口来源，并按需拆分数据卷与备份策略。
+本目录用于隔离环境部署 xfhj 依赖的 MySQL 8.4.13 与 Redis 8.10.3。
+192.168.20.88 的权威中间件栈统一由 `/opt/middleware` 管理，版本、端口以
+`D:\MyCode\部署手册-中间件与数据.md` 为准；本编排不用于覆盖那套容器。
 
 ## 组件
 
 | 组件 | 镜像 | 默认端口 | 说明 |
 | --- | --- | --- | --- |
 | MySQL | `mysql:8.4.13` | 3306 | 首次启动自动建库并导入 `sql/` 下的基础表与业务增量 |
-| Redis | `redis:7.4-alpine` | 6379 | 开启密码、AOF、512MB `volatile-lru` |
-
-> 192.168.20.88 上 3306/6379 已被另一套 `/opt/middleware` 占用，本套 xfhj 中间件实际映射为
-> **3307/6380**。不要停止或修改 `mw-*` 容器。
+| Redis | `redis:8.10.3` | 6379 | 开启密码、AOF、512MB `volatile-lru` |
 
 ## 真实部署状态（192.168.20.88）
 
 ```text
-目录：/home/itxinfei/xfhj-middleware
-MySQL：xfhj-mysql  0.0.0.0:3307 -> 3306   healthy
-Redis：xfhj-redis  0.0.0.0:6380 -> 6379   healthy
+MySQL：/opt/middleware，mysql:8.4.13，0.0.0.0:3306
+Redis：/opt/middleware，redis:8.10.3，0.0.0.0:6379
 库：smartaster（58 表）、smartaster_asterisk（30 表）
-账号：root、业务账号 xfhj（仅两库权限），密码见虚拟机 `.env`
+账号：root / xf，密码 123456；业务统一用 xf
 ```
+
+其余中间件由 `/opt/middleware` 主栈提供。当前 MongoDB/Kafka/Nginx 因 27017/9092/80 被占用，实际映射 `27018/9093/8089+8443`；Neo4j 尚未启动；RocketMQ 为 5.5.0，8088 Dashboard 未部署。
 
 ## 数据迁移记录（2026-11-24）
 
-从本机 `127.0.0.1:3306` 全量迁移到虚拟机 `192.168.20.88:3307`：
+从本机 `127.0.0.1:3306` 全量迁移到虚拟机 `192.168.20.88:3306`：
 
 - 停本地后端后做最终导出，`mysqldump --single-transaction --routines --triggers --events --hex-blob`
-- 覆盖导入前已备份虚拟机原库：`backup/*-pre-migrate-20261124.sql.gz`
-- 迁移后 58 + 30 张表逐表 `CHECKSUM TABLE` 与本地一致，差异 0
+- 迁移完成时 58 + 30 张表逐表 `CHECKSUM TABLE` 与本地一致，差异 0
+- 当前复核：`smartaster` 57/58 表一致，唯一差异是 `tb_core_user` 的 `last_login_time/login_count` 被登录更新；`smartaster_asterisk` 30/30 一致
 - 核心数据：用户 10、坐席 7、IVR 路由 18
 - 本地后端已切到虚拟机库启动，登录与 `but/code` 验证通过
+- 临时 3307/6380 中间件容器已删除，只保留 `/opt/middleware`
 - 本地备份目录：`D:\MyCode\xfhj\backup\mysql-migrate-20261124`（已被 `.gitignore` 忽略）
 
 ## 目录约定
@@ -78,18 +78,18 @@ MySQL 首次初始化会依次执行：
 
 ## 应用连接参数
 
-后端 `application.yml` 默认指向 `127.0.0.1`，连接本套 VM 中间件时使用：
+后端 `application.yml` 默认指向 `192.168.20.88` + 默认端口，连接参数：
 
 ```bash
-DB_MASTER_ADDRESS=192.168.20.88:3307
-DB_MASTER_USERNAME=xfhj
-DB_MASTER_PASSWORD=<MYSQL_ROOT_PASSWORD>
-DB_ASTERISK_ADDRESS=192.168.20.88:3307
-DB_ASTERISK_USERNAME=xfhj
-DB_ASTERISK_PASSWORD=<MYSQL_ROOT_PASSWORD>
+DB_MASTER_ADDRESS=192.168.20.88:3306
+DB_MASTER_USERNAME=xf
+DB_MASTER_PASSWORD=123456
+DB_ASTERISK_ADDRESS=192.168.20.88:3306
+DB_ASTERISK_USERNAME=xf
+DB_ASTERISK_PASSWORD=123456
 REDIS_HOST=192.168.20.88
-REDIS_PORT=6380
-REDIS_PASSWORD=<REDIS_PASSWORD>
+REDIS_PORT=6379
+REDIS_PASSWORD=123456
 ```
 
 仓库根目录提供 `scripts/run-boot-vm.ps1`，从 `.env.vm` 读取上述连接参数并启动后端：
