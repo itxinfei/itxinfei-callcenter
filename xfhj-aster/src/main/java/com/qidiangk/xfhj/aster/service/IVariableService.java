@@ -3,6 +3,7 @@ package com.qidiangk.xfhj.aster.service;
 import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentDO;
 import com.qidiangk.xfhj.aster.dbs.entity.variable.VariableDO;
 import com.qidiangk.xfhj.aster.pojo.dto.VariableInfoDTO;
+import com.qidiangk.xfhj.aster.pojo.vo.variable.AgentVariableQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.variable.VariableListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.variable.VariableSelectVO;
 import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
@@ -19,6 +20,45 @@ import java.util.Map;
  */
 public interface IVariableService extends BaseService<VariableDO> {
 
+    /**
+     * 变量分页列表（管理端使用，按名称模糊与启用状态过滤）
+     *
+     * @param query 查询条件
+     * @return 分页列表
+     */
+    Pg<VariableListVO> page(AgentVariableQueryVO query);
+
+    /**
+     * 变量详情（含请求头/请求参数/变量定义，供编辑回填）
+     *
+     * @param id 变量ID
+     * @return 变量配置
+     */
+    VariableDO detail(Long id);
+
+    /**
+     * 新增变量，未填启用状态时默认停用，避免新建即对外发起请求
+     *
+     * @param variable 变量配置
+     * @return 是否保存成功
+     */
+    boolean create(VariableDO variable);
+
+    /**
+     * 编辑变量，全字段覆盖（允许清空请求头/请求参数/变量定义）
+     *
+     * @param variable 变量配置
+     * @return 是否更新成功
+     */
+    boolean update(VariableDO variable);
+
+    /**
+     * 删除变量（软删）
+     *
+     * @param id 变量ID
+     * @return 是否删除成功
+     */
+    boolean delete(Long id);
 
     /**
      * 切换变量启用/禁用状态

@@ -44,7 +44,8 @@ export const menuTree: MenuItem[] = [
       { key: 'ivrSkill', title: '智能体技能', path: '/ivr/skill' },
       { key: 'ivrFlow', title: '流程管理', path: '/ivr/flow' },
       { key: 'ivrModel', title: '模型配置', path: '/ivr/model' },
-      { key: 'ivrKnowledge', title: '知识库', path: '/ivr/knowledge' }
+      { key: 'ivrKnowledge', title: '知识库', path: '/ivr/knowledge' },
+      { key: 'ivrVariable', title: '智能体变量', path: '/ivr/variable' }
     ]
   },
   {

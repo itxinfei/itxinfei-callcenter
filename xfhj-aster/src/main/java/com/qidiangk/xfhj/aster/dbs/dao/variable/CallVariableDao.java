@@ -3,6 +3,7 @@ package com.qidiangk.xfhj.aster.dbs.dao.variable;
 import cn.hutool.core.util.StrUtil;
 import com.qidiangk.xfhj.aster.dbs.dao.variable.mapper.VariableMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.variable.VariableDO;
+import com.qidiangk.xfhj.aster.pojo.vo.variable.AgentVariableQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.variable.VariableListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.variable.VariableSelectVO;
 import com.qidiangk.xfhj.common.enums.YN01Enum;
@@ -64,6 +65,28 @@ public class CallVariableDao extends JpowerServiceImpl<VariableMapper, VariableD
                                 VARIABLE_DO.CREATE_TIME.as(VariableListVO::getCreateTime),
                                 VARIABLE_DO.CREATE_USER.as(VariableListVO::getCreateUser))
                         .orderBy(VariableDO::getCreateTime).desc(), VariableListVO.class);
+        return pageConvert(pg, this::build);
+    }
+
+    /**
+     * 变量分页列表（按名称模糊、启用状态过滤，含创建人姓名填充）
+     *
+     * @param query 查询条件
+     * @return 分页列表
+     **/
+    public Pg<VariableListVO> page(AgentVariableQueryVO query) {
+        Pg<VariableListVO> pg = getMapper().pageAs(PaginationContext.page(),
+                Wrappers.getQueryWrapper()
+                        .select(VARIABLE_DO.ID.as(VariableListVO::getId),
+                                VARIABLE_DO.NAME.as(VariableListVO::getName),
+                                VARIABLE_DO.URL.as(VariableListVO::getUrl),
+                                VARIABLE_DO.METHOD.as(VariableListVO::getMethod),
+                                VARIABLE_DO.STATUS.as(VariableListVO::getStatus),
+                                VARIABLE_DO.CREATE_TIME.as(VariableListVO::getCreateTime),
+                                VARIABLE_DO.CREATE_USER.as(VariableListVO::getCreateUser))
+                        .like(VariableDO::getName, query.getName(), Fc.isNotBlank(query.getName()))
+                        .eq(VariableDO::getStatus, query.getStatus(), Fc.notNull(query.getStatus()))
+                        .orderBy(VARIABLE_DO.CREATE_TIME.desc()), VariableListVO.class);
         return pageConvert(pg, this::build);
     }
 
