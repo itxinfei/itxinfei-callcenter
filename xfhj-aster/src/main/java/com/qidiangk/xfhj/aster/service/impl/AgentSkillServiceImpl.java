@@ -13,8 +13,13 @@ import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentDO;
 import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentSkillDO;
 import com.qidiangk.xfhj.aster.pojo.vo.skill.AgentSkillListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillSimulateDTO;
+import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillSimulateVO;
+import com.qidiangk.xfhj.aster.realtime.intercept.TurnContext;
 import com.qidiangk.xfhj.aster.realtime.skill.dto.ActionDTO;
 import com.qidiangk.xfhj.aster.realtime.skill.dto.RuleDTO;
+import com.qidiangk.xfhj.aster.realtime.skill.engine.SkillConditionMatcher;
+import com.qidiangk.xfhj.aster.realtime.skill.utils.SkillConstants;
 import com.qidiangk.xfhj.aster.service.IAgentSkillService;
 import com.qidiangk.xfhj.user.api.cache.UserCache;
 import com.qidiangk.xfhj.user.api.dto.CoreUserDTO;
@@ -70,6 +75,7 @@ public class AgentSkillServiceImpl extends BaseServiceImpl<AgentSkillMapper, Age
     private final AgentSkillDao agentSkillDao;
     private final CallAgentDao callAgentDao;
     private final SkillAdminMapper skillAdminMapper;
+    private final SkillConditionMatcher skillConditionMatcher;
 
     @Override
     public Pg<AgentSkillListVO> page(SkillQueryVO query) {
@@ -133,6 +139,116 @@ public class AgentSkillServiceImpl extends BaseServiceImpl<AgentSkillMapper, Age
         JpowerAssert.notNull(enabled, JpowerError.Business, "启用状态不能为空");
         JpowerAssert.notNull(getById(id), JpowerError.Business, "技能不存在");
         return agentSkillDao.enable(id, enabled);
+    }
+
+    @Override
+    public SkillSimulateVO simulate(Long id, SkillSimulateDTO dto) {
+        AgentSkillDO skill = detail(id);
+        SkillSimulateVO vo = new SkillSimulateVO();
+        vo.setId(skill.getId());
+        vo.setSkillName(skill.getSkillName());
+        vo.setSkillType(skill.getSkillType());
+        vo.setHookPoint(skill.getHookPoint());
+        vo.setActionType(skill.getActionJson() == null ? null : skill.getActionJson().getType());
+        vo.setEnabled(skill.getEnabled());
+        vo.setRuleSummary(summarize(skill.getConditionJson()));
+
+        if (SkillTypeEnum.FUNCTION == skill.getSkillType()) {
+            // 工具型没有触发条件，由模型按描述自行决定调用，试跑只能确认配置结构
+            vo.setMatched(Boolean.TRUE);
+            vo.setNote(appendDisabledNote("工具型技能没有触发条件，由模型按技能描述决定调用；试跑只做结构自检。", skill));
+            return vo;
+        }
+
+        TurnContext context = new TurnContext(null, "simulate-" + id);
+        context.getTurnSeq().set(Fc.toInt(dto.getTurnSeq(), 1));
+        context.setUserText(dto.getUserText());
+        context.setBotText(dto.getBotText());
+        long durationMinutes = Math.max(0, Fc.toInt(dto.getDurationMinutes(), 0));
+        context.attr(SkillConstants.ATTR_CALL_START_MS, System.currentTimeMillis() - durationMinutes * 60000L);
+        if (Fc.notNull(dto.getVariables())) {
+            dto.getVariables().forEach((key, value) -> {
+                if (Fc.isNotBlank(key) && Fc.notNull(value)) {
+                    context.attr(key, value);
+                }
+            });
+        }
+
+        boolean matched = skillConditionMatcher.matchSync(skill.getConditionJson(), context);
+        vo.setMatched(matched);
+
+        StringBuilder note = new StringBuilder();
+        if (skillConditionMatcher.containsModelRule(skill.getConditionJson())) {
+            note.append("含「模型理解」规则的技能需要真实大模型判定，试跑按未命中处理，最终以真实通话为准；");
+        }
+        if (Fc.isEmpty(skill.getConditionJson() == null ? null : skill.getConditionJson().getRules())) {
+            note.append("该技能未配置规则，按运行期口径视为无条件触发；");
+        }
+        note.append("试跑只评估触发条件，不会执行动作、不会发起呼叫。");
+        vo.setNote(appendDisabledNote(note.toString(), skill));
+        return vo;
+    }
+
+    /** 停用技能在真实通话里不会装配，试跑结果要明确提示，避免误判 */
+    private String appendDisabledNote(String note, AgentSkillDO skill) {
+        if (Boolean.FALSE.equals(skill.getEnabled())) {
+            return note + "注意：该技能当前已停用，真实通话不会装配。";
+        }
+        return note;
+    }
+
+    /** 规则摘要：把 JSON 条件翻译成人话，试跑时用来核对样例数据打到了哪条规则 */
+    private List<String> summarize(RuleDTO rule) {
+        if (Fc.isNull(rule) || Fc.isEmpty(rule.getRules())) {
+            return List.of();
+        }
+        return rule.getRules().stream().map(item -> {
+            if (Fc.isNull(item) || Fc.isNull(item.getType())) {
+                return "未识别规则";
+            }
+            return switch (item.getType()) {
+                case KEYWORD -> {
+                    RuleDTO.KeyWord keyword = (RuleDTO.KeyWord) item;
+                    String roles = Fc.isEmpty(keyword.getRole()) ? "用户"
+                            : keyword.getRole().stream()
+                            .map(role -> "ai".equalsIgnoreCase(role) ? "AI" : "user".equalsIgnoreCase(role) ? "用户" : role)
+                            .collect(java.util.stream.Collectors.joining("/"));
+                    String mode = switch (Fc.toInt(keyword.getMatchType(), 1)) {
+                        case 0 -> "正则 " + StrUtil.blankToDefault(keyword.getRegex(), "未填");
+                        case 2 -> "精准 " + String.join("、", Fc.isEmpty(keyword.getKeyword()) ? List.of("未填") : keyword.getKeyword());
+                        default -> "包含 " + String.join("、", Fc.isEmpty(keyword.getKeyword()) ? List.of("未填") : keyword.getKeyword());
+                    };
+                    yield "关键词（" + roles + "）：" + mode;
+                }
+                case MODEL -> "模型理解：" + StrUtil.blankToDefault(((RuleDTO.Model) item).getPrompt(), "未填提示词");
+                case ROUND -> {
+                    RuleDTO.TurnCount round = (RuleDTO.TurnCount) item;
+                    List<String> ranges = Fc.isEmpty(round.getTurns()) ? List.of("未配置")
+                            : round.getTurns().stream()
+                            .map(turn -> turn.getMin() + "~" + (Fc.isNull(turn.getMax()) ? "不限" : turn.getMax()) + " 轮")
+                            .toList();
+                    yield "交互轮次：" + String.join("、", ranges);
+                }
+                case DURATION -> {
+                    RuleDTO.CallDuration duration = (RuleDTO.CallDuration) item;
+                    yield "通话时长：" + duration.getMin() + "~" + (Fc.isNull(duration.getMax()) ? "不限" : duration.getMax()) + " 分钟";
+                }
+                case TIME -> {
+                    RuleDTO.Time time = (RuleDTO.Time) item;
+                    List<String> slots = Fc.isEmpty(time.getTimeSlots()) ? List.of("未配置")
+                            : time.getTimeSlots().stream().map(slot -> slot.getStart() + "-" + slot.getEnd()).toList();
+                    yield "当前时间：" + String.join("、", slots);
+                }
+                case VARIABLE -> {
+                    RuleDTO.Variable variable = (RuleDTO.Variable) item;
+                    List<String> conditions = Fc.isEmpty(variable.getConditions()) ? List.of("未配置")
+                            : variable.getConditions().stream()
+                            .map(condition -> condition.getVariableName() + " " + condition.getOperator() + " " + condition.getVariableValue())
+                            .toList();
+                    yield "变量判断：" + String.join("、", conditions);
+                }
+            };
+        }).toList();
     }
 
     private AgentSkillListVO toVO(AgentSkillDO skill) {

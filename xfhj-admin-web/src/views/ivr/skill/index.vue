@@ -16,6 +16,7 @@ import {
   getAgentSkill,
   pageAgentSkills,
   removeAgentSkill,
+  simulateAgentSkill,
   updateAgentSkill,
   type ActionConfig,
   type RuleConfig,
@@ -24,6 +25,7 @@ import {
   type SkillHookPoint,
   type SkillPayload,
   type SkillRow,
+  type SkillSimulateResult,
   type SkillType
 } from '@/apis/agentSkill'
 import { pageAgents, type AgentRow } from '@/apis/agent'
@@ -69,7 +71,7 @@ const columns = [
   { title: '顺序', dataIndex: 'orderNo', width: 80 },
   { title: '启用', key: 'enabled', width: 90 },
   { title: '创建时间', key: 'createTime', width: 160 },
-  { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
+  { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
 ]
 
 const pagination = computed(() => ({
@@ -145,6 +147,63 @@ function handleMobilePage(page: number) {
   fetchList()
 }
 
+/** ---------------- 技能试跑 ---------------- */
+const simVisible = ref(false)
+const simLoading = ref(false)
+const simTarget = ref<SkillRow | null>(null)
+const simResult = ref<SkillSimulateResult | null>(null)
+const simForm = reactive({
+  userText: '',
+  botText: '',
+  turnSeq: 1,
+  durationMinutes: 0,
+  varsText: ''
+})
+
+function openSimulate(record: SkillRow) {
+  simTarget.value = record
+  simResult.value = null
+  simForm.userText = ''
+  simForm.botText = ''
+  simForm.turnSeq = 1
+  simForm.durationMinutes = 0
+  simForm.varsText = ''
+  simVisible.value = true
+}
+
+async function submitSimulate() {
+  if (!simTarget.value) return
+  let variables: Record<string, unknown> | undefined
+  if (simForm.varsText.trim()) {
+    try {
+      const parsed = JSON.parse(simForm.varsText)
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        message.warning('会话变量需是 JSON 对象，例如 {"level": 1}')
+        return
+      }
+      variables = parsed as Record<string, unknown>
+    } catch {
+      message.warning('会话变量不是合法 JSON，请检查格式')
+      return
+    }
+  }
+  simLoading.value = true
+  try {
+    const res = await simulateAgentSkill(simTarget.value.id, {
+      userText: simForm.userText.trim() || undefined,
+      botText: simForm.botText.trim() || undefined,
+      turnSeq: simForm.turnSeq,
+      durationMinutes: simForm.durationMinutes,
+      variables
+    })
+    simResult.value = res.data ?? null
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    simLoading.value = false
+  }
+}
+
 const formVisible = ref(false)
 const formLoading = ref(false)
 const editingId = ref<Id | null>(null)
@@ -163,6 +222,7 @@ const form = reactive({
 })
 
 const isFunction = computed(() => form.skillType === 'FUNCTION')
+const VAR_SAMPLE = '{"level": 1, "member": true}'
 
 function defaultAction(type: SkillActionType): ActionConfig {
   const base: ActionConfig = { type, parameters: { type: 'object', properties: {}, required: [] } }
@@ -457,6 +517,7 @@ onMounted(() => {
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
+              <a @click="openSimulate(record)">试跑</a>
               <a class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>
@@ -486,6 +547,7 @@ onMounted(() => {
             </div>
             <div class="xf-mcard__actions">
               <a-button size="small" @click="openEdit(item)">编辑</a-button>
+              <a-button size="small" @click="openSimulate(item)">试跑</a-button>
               <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
             </div>
           </template>
@@ -586,6 +648,61 @@ onMounted(() => {
         <SkillActionEditor ref="actionRef" :model="form.action" :allowed="allowedActions" />
       </a-form>
     </a-modal>
+
+    <a-modal
+      v-model:open="simVisible"
+      :title="`技能试跑 · ${simTarget?.skillName ?? ''}`"
+      :confirm-loading="simLoading"
+      width="620px"
+      ok-text="开始试跑"
+      cancel-text="关闭"
+      @ok="submitSimulate"
+    >
+      <div class="section-tip">
+        用样例会话数据评估触发条件，不执行动作、不发起呼叫。含「模型理解」规则的技能按未命中处理，最终以真实通话为准。
+      </div>
+      <a-form layout="vertical">
+        <a-form-item label="模拟用户说的话">
+          <a-textarea v-model:value="simForm.userText" :rows="3" placeholder="如 我要退订这个套餐" />
+        </a-form-item>
+        <a-form-item label="模拟 AI 上一轮回复（关键词识别 AI 时用）">
+          <a-textarea v-model:value="simForm.botText" :rows="2" placeholder="留空表示当前轮没有 AI 文本" />
+        </a-form-item>
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="当前轮次">
+              <a-input-number v-model:value="simForm.turnSeq" :min="1" :max="999" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="已通话分钟数">
+              <a-input-number v-model:value="simForm.durationMinutes" :min="0" :max="1440" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <a-form-item label="会话变量（JSON 对象，可选）">
+          <a-textarea v-model:value="simForm.varsText" :rows="3" :placeholder="VAR_SAMPLE" />
+        </a-form-item>
+      </a-form>
+
+      <a-alert
+        v-if="simResult"
+        :type="simResult.matched ? 'success' : 'warning'"
+        show-icon
+        :message="simResult.matched ? '条件命中：真实通话到这一步会执行该技能动作' : '条件未命中：真实通话到这一步不会触发'"
+      >
+        <template #description>
+          <div class="sim-desc">
+            <div v-if="simResult.ruleSummary.length">
+              <b>规则：</b>
+              <div v-for="(line, index) in simResult.ruleSummary" :key="index">· {{ line }}</div>
+            </div>
+            <div v-else>该技能没有配置触发条件。</div>
+            <div v-if="simResult.note" class="sim-note">{{ simResult.note }}</div>
+          </div>
+        </template>
+      </a-alert>
+    </a-modal>
   </div>
 </template>
 
@@ -605,6 +722,16 @@ onMounted(() => {
   margin: 6px 0 12px;
   padding-left: 8px;
   border-left: 3px solid #2563eb;
+}
+
+.sim-desc {
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.sim-note {
+  margin-top: 6px;
+  color: #92400e;
 }
 
 .section-body {

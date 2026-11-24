@@ -236,3 +236,28 @@ export function removeAgentSkill(id: Id) {
 export function changeAgentSkillEnabled(id: Id, enabled: boolean) {
   return request.post<boolean>(`/agent-skill/${id}/enabled`, undefined, { params: { enabled } })
 }
+
+export interface SkillSimulatePayload {
+  userText?: string
+  botText?: string
+  turnSeq?: number
+  durationMinutes?: number
+  variables?: Record<string, unknown>
+}
+
+export interface SkillSimulateResult {
+  id: Id
+  skillName: string
+  skillType: SkillType
+  hookPoint?: SkillHookPoint
+  actionType?: SkillActionType
+  enabled: boolean
+  matched: boolean
+  ruleSummary: string[]
+  note?: string
+}
+
+/** 技能试跑：只评估触发条件，不执行动作 */
+export function simulateAgentSkill(id: Id, data: SkillSimulatePayload) {
+  return request.post<SkillSimulateResult>(`/agent-skill/${id}/simulate`, data)
+}

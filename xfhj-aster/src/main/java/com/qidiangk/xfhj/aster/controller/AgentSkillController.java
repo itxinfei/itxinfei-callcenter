@@ -3,6 +3,8 @@ package com.qidiangk.xfhj.aster.controller;
 import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentSkillDO;
 import com.qidiangk.xfhj.aster.pojo.vo.skill.AgentSkillListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillSimulateDTO;
+import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillSimulateVO;
 import com.qidiangk.xfhj.aster.service.IAgentSkillService;
 import com.qidiangk.xfhj.common.validated.group.Validation;
 import io.swagger.v3.oas.annotations.Operation;
@@ -67,5 +69,12 @@ public class AgentSkillController extends BaseController {
     public R<Boolean> changeEnabled(@Parameter(description = "技能ID") @PathVariable("id") @NotNull Long id,
                                     @Parameter(description = "是否启用") @RequestParam("enabled") @NotNull Boolean enabled) {
         return R.status(agentSkillService.changeEnabled(id, enabled));
+    }
+
+    @Operation(summary = "技能试跑", description = "用样例会话数据评估触发条件，不执行动作、不发起呼叫；模型理解规则按未命中处理")
+    @PostMapping("/{id}/simulate")
+    public R<SkillSimulateVO> simulate(@Parameter(description = "技能ID") @PathVariable("id") @NotNull Long id,
+                                       @Validated @RequestBody SkillSimulateDTO dto) {
+        return R.data(agentSkillService.simulate(id, dto));
     }
 }
