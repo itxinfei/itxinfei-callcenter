@@ -140,6 +140,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/ivr/variable/index.vue'),
         meta: { title: '智能体变量' }
       },
+      {
+        path: 'ivr/profile',
+        name: 'ivr-profile',
+        component: () => import('@/views/ivr/profile/index.vue'),
+        meta: { title: '用户画像' }
+      },
       pending('/system/user', '用户管理'),
       pending('/system/role', '角色管理'),
       pending('/system/menu', '菜单权限'),

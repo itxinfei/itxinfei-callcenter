@@ -1,0 +1,352 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import {
+  changeAgentProfileEnabled,
+  createAgentProfile,
+  getAgentProfile,
+  pageAgentProfiles,
+  removeAgentProfile,
+  updateAgentProfile,
+  type ProfilePayload,
+  type ProfileRow
+} from '@/apis/profile'
+import { getErrorMessage } from '@/utils/error'
+import type { Id } from '@/apis/types'
+import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
+
+const { isMobile } = useViewport()
+const loading = ref(false)
+const list = ref<ProfileRow[]>([])
+const total = ref(0)
+const query = reactive({
+  title: '',
+  enabled: undefined as boolean | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const PROFILE_PLACEHOLDER = '${用户画像.模版ID.名称}'
+const NAME_SAMPLE = '${phone}'
+const FIELD_SAMPLE = '${变量ID.字段}'
+
+const columns = [
+  { title: '画像标题', dataIndex: 'title', minWidth: 180 },
+  { title: '姓名占位符', key: 'name', width: 200, ellipsis: true },
+  { title: '启用', key: 'enabled', width: 90 },
+  { title: '创建时间', key: 'createTime', width: 160 },
+  { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
+]
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const res = await pageAgentProfiles({ ...query, title: query.title.trim() || undefined })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchList()
+}
+
+function resetQuery() {
+  query.title = ''
+  query.enabled = undefined
+  query.pageNum = 1
+  fetchList()
+}
+
+function onTableChange(pag: { current?: number; pageSize?: number }) {
+  query.pageNum = pag.current ?? 1
+  query.pageSize = pag.pageSize ?? 20
+  fetchList()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
+  fetchList()
+}
+
+async function toggleEnabled(record: ProfileRow, checked: boolean) {
+  try {
+    await changeAgentProfileEnabled(record.id, checked)
+    record.enabled = checked
+    message.success(checked ? '已启用，新通话可命中该画像' : '已停用，新通话不再命中该画像')
+  } catch (e) {
+    message.error(getErrorMessage(e))
+    fetchList()
+  }
+}
+
+function confirmRemove(record: ProfileRow) {
+  Modal.confirm({
+    title: '删除画像模版',
+    content: `确认删除画像模版「${record.title}」？删除后提示词里的画像占位符会被替换成空串，通话中不再带出用户信息。`,
+    okText: '删除',
+    okType: 'danger',
+    async onOk() {
+      try {
+        await removeAgentProfile(record.id)
+        message.success('画像模版已删除')
+        if (list.value.length === 1 && query.pageNum > 1) query.pageNum -= 1
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+/** ---------------- 弹窗表单 ---------------- */
+const formVisible = ref(false)
+const formLoading = ref(false)
+const editingId = ref<Id | null>(null)
+const form = reactive({
+  title: '',
+  template: '',
+  name: '',
+  enabled: true
+})
+
+function resetForm() {
+  form.title = ''
+  form.template = ''
+  form.name = ''
+  form.enabled = true
+}
+
+function openCreate() {
+  editingId.value = null
+  resetForm()
+  formVisible.value = true
+}
+
+function applyDetail(detail: ProfileRow) {
+  form.title = detail.title ?? ''
+  form.template = detail.template ?? ''
+  form.name = detail.name ?? ''
+  form.enabled = detail.enabled ?? true
+}
+
+async function openEdit(record: ProfileRow) {
+  editingId.value = record.id
+  resetForm()
+  formVisible.value = true
+  try {
+    const res = await getAgentProfile(record.id)
+    if (res.data) applyDetail(res.data)
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function validateForm(): string {
+  if (!form.title.trim()) return '请填写画像标题'
+  if (form.title.trim().length > 150) return '画像标题不能超过 150 个字符'
+  if (!form.template.trim()) return '画像模版正文不能为空，否则占位符会被替换成空串'
+  if (form.template.length > 10000) return '画像模版正文不能超过 10000 个字符'
+  const name = form.name.trim()
+  if (name && !/^\$\{[^}]+}$/.test(name)) return '姓名占位符必须写成 ${...}，例如 ${变量ID.姓名} 或 ${phone}'
+  return ''
+}
+
+async function submit() {
+  const error = validateForm()
+  if (error) {
+    message.warning(error)
+    return
+  }
+  formLoading.value = true
+  try {
+    const payload: ProfilePayload = {
+      title: form.title.trim(),
+      template: form.template.trim(),
+      name: form.name.trim() || undefined,
+      enabled: form.enabled
+    }
+    if (editingId.value !== null) {
+      payload.id = editingId.value
+      await updateAgentProfile(payload)
+      message.success('画像模版已更新')
+    } else {
+      await createAgentProfile(payload)
+      message.success('画像模版已创建')
+    }
+    formVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+onMounted(fetchList)
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-input v-model:value="query.title" allow-clear placeholder="画像标题" style="width: 180px" />
+        <a-select
+          v-model:value="query.enabled"
+          allow-clear
+          placeholder="启用状态"
+          style="width: 130px"
+          :options="[
+            { label: '已启用', value: true },
+            { label: '已停用', value: false }
+          ]"
+        />
+        <a-button type="primary" @click="search">
+          <SearchOutlined />
+          查询
+        </a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <div class="toolbar__right">
+          <a-button type="primary" @click="openCreate">
+            <PlusOutlined />
+            新建画像
+          </a-button>
+        </div>
+      </div>
+
+      <div class="section-tip">
+        画像模版是给模型的一段「用户信息」：在智能体提示词里写 {{ PROFILE_PLACEHOLDER }}，通话时整段替换成模版正文；
+        正文里的 {{ FIELD_SAMPLE }} 会按变量取数渲染。姓名占位符命中后落到通话记录的用户画像姓名。
+      </div>
+
+      <a-table
+        v-if="!isMobile"
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        :pagination="pagination"
+        row-key="id"
+        size="middle"
+        :scroll="{ x: 800 }"
+        @change="onTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'name'">{{ record.name || '—' }}</template>
+          <template v-else-if="column.key === 'enabled'">
+            <a-switch :checked="record.enabled" size="small" @change="(checked: boolean) => toggleEnabled(record, checked)" />
+          </template>
+          <template v-else-if="column.key === 'createTime'">{{ record.createTime || '—' }}</template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a @click="openEdit(record)">编辑</a>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </a-space>
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="还没有画像模版，先建一个带用户信息的提示词片段" />
+        </template>
+      </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有画像模版">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div class="xf-mcard__title">{{ item.title }}</div>
+              <div class="xf-mcard__sub">{{ item.enabled ? '已启用' : '已停用' }}</div>
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row">
+                <span>姓名占位符</span>
+                <b>{{ item.name || '—' }}</b>
+              </div>
+              <div class="xf-mcard__row">
+                <span>启用</span>
+                <a-switch :checked="item.enabled" size="small" @change="(checked: boolean) => toggleEnabled(item, checked)" />
+              </div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a-button size="small" @click="openEdit(item)">编辑</a-button>
+              <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager :page-num="query.pageNum" :page-size="query.pageSize" :total="total" @change="handleMobilePage" />
+      </template>
+    </div>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId !== null ? '编辑画像模版' : '新建画像模版'"
+      :confirm-loading="formLoading"
+      width="760px"
+      ok-text="保存"
+      @ok="submit"
+    >
+      <a-form layout="vertical">
+        <a-row :gutter="16">
+          <a-col :span="14">
+            <a-form-item label="画像标题" required>
+              <a-input v-model:value="form.title" :maxlength="150" placeholder="如 会员用户信息" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="6">
+            <a-form-item label="启用">
+              <a-switch v-model:checked="form.enabled" checked-children="启用" un-checked-children="停用" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <a-form-item label="姓名占位符（可选）">
+          <a-input v-model:value="form.name" :maxlength="150" :placeholder="NAME_SAMPLE" />
+        </a-form-item>
+        <div class="section-tip">
+          写成一个 ${...} 占位符，如 {{ NAME_SAMPLE }} 或 {{ FIELD_SAMPLE }}；通话时按变量取数，命中后写入通话记录的用户画像姓名。
+        </div>
+        <a-form-item label="画像模版正文" required>
+          <a-textarea v-model:value="form.template" :rows="9" placeholder="## 用户信息（通话时按以下信息灵活沟通）&#10;姓名：${变量ID.姓名}&#10;等级：${变量ID.等级}" />
+        </a-form-item>
+        <div class="section-tip">
+          正文里的占位符按变量配置渲染，取不到统一显示「无」；整段会替换掉提示词里的 {{ PROFILE_PLACEHOLDER }}。
+        </div>
+      </a-form>
+    </a-modal>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar__right {
+  margin-left: auto;
+}
+
+.danger-link {
+  color: var(--xf-danger, #dc2626);
+}
+
+.section-tip {
+  margin: -4px 0 16px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+</style>
