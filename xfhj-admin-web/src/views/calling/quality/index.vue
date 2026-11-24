@@ -10,11 +10,13 @@ import {
   QUALITY_LEVEL_OPTIONS,
   createQuality,
   getQuality,
+  getQualitySummary,
   pageQuality,
   removeQuality,
   scoreLevel,
   updateQuality,
-  type QualityInspect
+  type QualityInspect,
+  type QualitySummary
 } from '@/apis/quality'
 import { getCdrDetail, getCdrRecording, type CdrDetail } from '@/apis/cdr'
 import { getErrorMessage } from '@/utils/error'
@@ -29,6 +31,8 @@ const { isMobile } = useViewport()
 const loading = ref(false)
 const list = ref<QualityInspect[]>([])
 const total = ref(0)
+const summaryLoading = ref(false)
+const summary = ref<QualitySummary | null>(null)
 const query = reactive({
   callId: '' as string,
   extension: '',
@@ -88,6 +92,19 @@ async function fetchList() {
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
+  }
+}
+
+async function fetchSummary() {
+  summaryLoading.value = true
+  try {
+    const res = await getQualitySummary()
+    summary.value = res.data ?? null
+  } catch (e) {
+    summary.value = null
+    message.error(getErrorMessage(e))
+  } finally {
+    summaryLoading.value = false
   }
 }
 
@@ -266,6 +283,7 @@ async function submit() {
     }
     formVisible.value = false
     fetchList()
+    fetchSummary()
   } catch (e) {
     message.error(getErrorMessage(e))
   } finally {
@@ -288,6 +306,7 @@ function confirmRemove(record: QualityInspect) {
           query.pageNum -= 1
         }
         fetchList()
+        fetchSummary()
       } catch (e) {
         message.error(getErrorMessage(e))
       }
@@ -295,7 +314,10 @@ function confirmRemove(record: QualityInspect) {
   })
 }
 
-onMounted(fetchList)
+onMounted(() => {
+  fetchList()
+  fetchSummary()
+})
 </script>
 
 <template>
@@ -325,6 +347,33 @@ onMounted(fetchList)
             <PlusOutlined />
             新建质检
           </a-button>
+        </div>
+      </div>
+
+      <div class="summary-strip">
+        <div class="summary-item">
+          <span>累计质检</span>
+          <b>{{ summaryLoading ? '…' : summary?.total ?? 0 }}</b>
+        </div>
+        <div class="summary-item">
+          <span>平均总分</span>
+          <b>{{ summaryLoading ? '…' : summary?.avgScore ?? 0 }}</b>
+        </div>
+        <div class="summary-item summary-item--good">
+          <span>优秀</span>
+          <b>{{ summaryLoading ? '…' : summary?.excellent ?? 0 }}</b>
+        </div>
+        <div class="summary-item summary-item--warn">
+          <span>待改进</span>
+          <b>{{ summaryLoading ? '…' : summary?.improve ?? 0 }}</b>
+        </div>
+        <div class="summary-item summary-item--wide">
+          <span>五项均分</span>
+          <b class="summary-dims">
+            服务 {{ summary?.avgService ?? 0 }} · 业务 {{ summary?.avgBusiness ?? 0 }} · 规范
+            {{ summary?.avgStandard ?? 0 }} · 情绪 {{ summary?.avgEmotion ?? 0 }} · 记录
+            {{ summary?.avgRecord ?? 0 }}
+          </b>
         </div>
       </div>
 
@@ -473,6 +522,53 @@ onMounted(fetchList)
   margin-left: auto;
 }
 
+.summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.summary-item {
+  flex: 1 1 150px;
+  padding: 10px 14px;
+  border: 1px solid #eef0f4;
+  border-radius: 8px;
+  background: #fafbfc;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-item span {
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+.summary-item b {
+  font-size: 20px;
+  line-height: 1.2;
+  color: #1f2329;
+}
+
+.summary-item--good b {
+  color: #16a34a;
+}
+
+.summary-item--warn b {
+  color: #d97706;
+}
+
+.summary-item--wide {
+  flex: 2 1 360px;
+}
+
+.summary-item--wide .summary-dims {
+  font-size: 13px;
+  font-weight: 500;
+  color: #4b5563;
+}
+
 .danger-link {
   color: var(--xf-danger, #dc2626);
 }
@@ -548,6 +644,14 @@ onMounted(fetchList)
 }
 
 @media (max-width: 900px) {
+  .summary-item {
+    flex: 1 1 calc(50% - 6px);
+  }
+
+  .summary-item--wide {
+    flex: 1 1 100%;
+  }
+
   .score-grid {
     grid-template-columns: 1fr;
   }

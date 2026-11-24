@@ -10,6 +10,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
 import com.qidiangk.xfhj.aster.dbs.entity.model.ModelVoiceDO;
 import com.qidiangk.xfhj.aster.pojo.vo.SelectCodeVo;
 import com.qidiangk.xfhj.aster.pojo.vo.model.CallModelListVO;
+import com.qidiangk.xfhj.aster.pojo.vo.model.ModelProbeVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelVoiceQueryVO;
 import com.qidiangk.xfhj.aster.service.ICallModelService;
@@ -25,6 +26,14 @@ import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.rsp.Pg;
 import top.jpower.core.util.utils.Fc;
 
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.URI;
+import java.net.UnknownHostException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
@@ -42,6 +51,11 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
     private final CallAgentDao callAgentDao;
     private final ModelVoiceDao modelVoiceDao;
 
+    /** 探测输出用的时间格式 */
+    private static final DateTimeFormatter PROBE_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    /** 建连超时，探针是页面按钮触发的短操作，不能拖太久 */
+    private static final int PROBE_CONNECT_TIMEOUT_MS = 3000;
+
     @Override
     public Pg<CallModelListVO> page(ModelQueryVO query) {
         return callModelDao.pageListVO(query);
@@ -55,6 +69,82 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
         // 详情不回显明文 Key，只给掩码；前端编辑时留空即表示不修改
         model.setApiKey(SecretCipher.mask(model.getApiKey()));
         return model;
+    }
+
+    @Override
+    public ModelProbeVO probe(Long id) {
+        JpowerAssert.notNull(id, JpowerError.Business, "模型ID不能为空");
+        ModelDO model = getById(id);
+        JpowerAssert.notNull(model, JpowerError.Business, "模型不存在");
+
+        ModelProbeVO vo = new ModelProbeVO();
+        vo.setId(model.getId());
+        vo.setName(model.getName());
+        vo.setUrl(model.getUrl());
+        vo.setCheckedAt(LocalDateTime.now().format(PROBE_TIME_FORMAT));
+        vo.setDnsMillis(-1L);
+        vo.setConnectMillis(-1L);
+
+        URI uri;
+        try {
+            uri = URI.create(Fc.isBlank(model.getUrl()) ? "" : model.getUrl().trim());
+        } catch (IllegalArgumentException e) {
+            vo.setReachable(false);
+            vo.setMessage("地址格式不合法：" + e.getMessage());
+            return vo;
+        }
+        String host = uri.getHost();
+        if (Fc.isBlank(host)) {
+            vo.setReachable(false);
+            vo.setMessage("地址缺少主机名，请填写完整地址，如 wss://host/path");
+            return vo;
+        }
+        int port = uri.getPort() > 0 ? uri.getPort() : defaultPort(uri.getScheme());
+        vo.setHost(host);
+        vo.setPort(port);
+
+        long dnsStart = System.nanoTime();
+        InetAddress address;
+        try {
+            address = InetAddress.getByName(host);
+        } catch (UnknownHostException e) {
+            vo.setReachable(false);
+            vo.setDnsMillis(elapsedMillis(dnsStart));
+            vo.setMessage("域名解析失败：" + host);
+            return vo;
+        }
+        vo.setDnsMillis(elapsedMillis(dnsStart));
+
+        long connectStart = System.nanoTime();
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress(address, port), PROBE_CONNECT_TIMEOUT_MS);
+            vo.setConnectMillis(elapsedMillis(connectStart));
+            vo.setReachable(true);
+            vo.setMessage("TCP 可达（" + address.getHostAddress() + ":" + port + "），仅验证网络连通，未校验 Key 与模型名");
+        } catch (IOException e) {
+            vo.setConnectMillis(elapsedMillis(connectStart));
+            vo.setReachable(false);
+            String reason = e.getClass().getSimpleName();
+            if (!Fc.isBlank(e.getMessage())) {
+                reason += "：" + e.getMessage();
+            }
+            vo.setMessage("TCP 建连失败（" + host + ":" + port + "，" + PROBE_CONNECT_TIMEOUT_MS / 1000 + "s 超时）：" + reason);
+        }
+        return vo;
+    }
+
+    private int defaultPort(String scheme) {
+        if (Fc.isBlank(scheme)) {
+            return 80;
+        }
+        return switch (scheme.trim().toLowerCase()) {
+            case "https", "wss" -> 443;
+            default -> 80;
+        };
+    }
+
+    private long elapsedMillis(long startNanos) {
+        return (System.nanoTime() - startNanos) / 1_000_000L;
     }
 
     @Override
