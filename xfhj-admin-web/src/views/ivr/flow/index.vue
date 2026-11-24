@@ -627,7 +627,7 @@ onMounted(fetchList)
           重置
         </a-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
+          <a-button v-permission="'CALL_ROUTER_CREATE'" type="primary" @click="openCreate">
             <PlusOutlined />
             新建流程
           </a-button>
@@ -665,9 +665,9 @@ onMounted(fetchList)
           <template v-else-if="column.key === 'updateTime'">{{ formatTime(record.updateTime) }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space>
-              <a @click="openEdit(record)">编排</a>
-              <a @click="confirmToggle(record)">{{ record.status ? '停用' : '启用' }}</a>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+              <a v-permission="'CALL_ROUTER_CONFIG'" @click="openEdit(record)">编排</a>
+              <a v-permission="'CALL_ROUTER_SWITCH'" @click="confirmToggle(record)">{{ record.status ? '停用' : '启用' }}</a>
+              <a v-permission="'CALL_ROUTER_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>
         </template>
@@ -688,9 +688,9 @@ onMounted(fetchList)
               <div class="flow-card__meta">{{ item.type === 1 ? '主流程' : '子流程' }} · 优先级 {{ item.priority }}</div>
               <div class="flow-card__meta">更新 {{ formatTime(item.updateTime) }}</div>
               <div class="flow-card__actions">
-                <a-button size="small" type="primary" @click="openEdit(item)">编排</a-button>
-                <a-button size="small" @click="confirmToggle(item)">{{ item.status ? '停用' : '启用' }}</a-button>
-                <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
+                <a-button v-permission="'CALL_ROUTER_CONFIG'" size="small" type="primary" @click="openEdit(item)">编排</a-button>
+                <a-button v-permission="'CALL_ROUTER_SWITCH'" size="small" @click="confirmToggle(item)">{{ item.status ? '停用' : '启用' }}</a-button>
+                <a-button v-permission="'CALL_ROUTER_DELETE'" size="small" danger @click="confirmRemove(item)">删除</a-button>
               </div>
             </div>
           </template>
@@ -894,7 +894,7 @@ onMounted(fetchList)
       <template #footer>
         <div class="drawer-footer">
           <a-button @click="editorOpen = false">取消</a-button>
-          <a-button type="primary" :loading="saving" @click="saveFlow">保存流程</a-button>
+          <a-button v-permission="'CALL_ROUTER_CONFIG'" type="primary" :loading="saving" @click="saveFlow">保存流程</a-button>
         </div>
       </template>
     </a-drawer>

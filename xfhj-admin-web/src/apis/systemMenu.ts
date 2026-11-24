@@ -46,6 +46,11 @@ export const FUNCTION_TYPE_OPTIONS = [
 
 const MENU_PATH = '/core/function'
 
+/** 当前登录用户可用的按钮/接口编码，用于前端按钮级权限 */
+export function listButtonCodes() {
+  return systemRequest.get<string[]>(`${MENU_PATH}/but/code`)
+}
+
 /** 客户端与顶部菜单，listName 返回 client -> 顶部菜单 */
 export function listMenuClients() {
   return systemRequest.get<MenuClient[]>('/core/menu/listName')

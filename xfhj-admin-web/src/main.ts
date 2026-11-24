@@ -5,6 +5,7 @@ import 'ant-design-vue/dist/reset.css'
 
 import App from './App.vue'
 import router from './router'
+import { permission } from './directives/permission'
 import './styles/main.less'
 
 const app = createApp(App)
@@ -12,5 +13,6 @@ const app = createApp(App)
 app.use(createPinia())
 app.use(router)
 app.use(Antd)
+app.directive('permission', permission)
 
 app.mount('#app')

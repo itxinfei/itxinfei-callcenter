@@ -173,7 +173,7 @@ onMounted(fetchTree)
           message="角色决定用户可见菜单与操作按钮。超级管理员、匿名用户为系统内置角色，只能查看不能删除。"
           style="flex: 1; min-width: 240px"
         />
-        <a-button type="primary" @click="openCreate()">
+        <a-button v-permission="'SYSTEM_ROLE_ADD'" type="primary" @click="openCreate()">
           <PlusOutlined />
           新建角色
         </a-button>
@@ -201,9 +201,10 @@ onMounted(fetchTree)
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
-              <a @click="openCreate(record)">新增下级</a>
-              <a @click="openEdit(record)">编辑</a>
+              <a v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(record)">新增下级</a>
+              <a v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(record)">编辑</a>
               <a
+                v-permission="'SYSTEM_ROLE_DELETE'"
                 class="danger-link"
                 :class="{ disabled: record.isSysRole === true || record.isSysRole === 1 }"
                 @click="confirmRemove(record)"
