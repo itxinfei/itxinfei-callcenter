@@ -56,6 +56,12 @@ public class AgentKnowledgeListVO implements Serializable {
     @Dict(name = "KNOWLEDGE_SEARCH_MODE")
     private String searchMode;
 
+    @Schema(description = "检索相似度阈值")
+    private Double similarity;
+
+    @Schema(description = "检索返回片段数")
+    private Integer topNumber;
+
     @Schema(description = "是否启用")
     private Boolean enabled;
 

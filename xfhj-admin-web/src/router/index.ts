@@ -122,7 +122,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/ivr/model/index.vue'),
         meta: { title: '模型配置' }
       },
-      pending('/ivr/knowledge', '知识库'),
+      {
+        path: 'ivr/knowledge',
+        name: 'ivr-knowledge',
+        component: () => import('@/views/ivr/knowledge/index.vue'),
+        meta: { title: '知识库' }
+      },
       pending('/system/user', '用户管理'),
       pending('/system/role', '角色管理'),
       pending('/system/menu', '菜单权限'),
