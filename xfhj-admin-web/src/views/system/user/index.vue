@@ -312,7 +312,7 @@ onMounted(() => {
           重置
         </a-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
+          <a-button v-permission="'SYSTEM_USER_ADD'" type="primary" @click="openCreate">
             <PlusOutlined />
             新建用户
           </a-button>
@@ -350,10 +350,10 @@ onMounted(() => {
           <template v-else-if="column.key === 'lastLoginTime'">{{ formatTime(record.lastLoginTime) }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space>
-              <a @click="openEdit(record)">编辑</a>
-              <a @click="confirmReset(record)">重置密码</a>
-              <a @click="confirmToggle(record)">{{ record.activationStatus === false ? '启用' : '停用' }}</a>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+              <a v-permission="'SYSTEM_USER_UPDATE'" @click="openEdit(record)">编辑</a>
+              <a v-permission="'SYSTEM_USER_RESETPASSWORD'" @click="confirmReset(record)">重置密码</a>
+              <a v-permission="'SYSTEM_USER_ENABLE'" @click="confirmToggle(record)">{{ record.activationStatus === false ? '启用' : '停用' }}</a>
+              <a v-permission="'SYSTEM_USER_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>
         </template>
@@ -376,11 +376,11 @@ onMounted(() => {
               <div class="user-card__meta">部门 {{ item.orgName || '—' }} · 角色 {{ item.roleName || '—' }}</div>
               <div class="user-card__meta">最后登录 {{ formatTime(item.lastLoginTime) }}</div>
               <div class="user-card__actions">
-                <a-button size="small" @click="openEdit(item)">编辑</a-button>
-                <a-button size="small" @click="confirmToggle(item)">
+                <a-button v-permission="'SYSTEM_USER_UPDATE'" size="small" @click="openEdit(item)">编辑</a-button>
+                <a-button v-permission="'SYSTEM_USER_ENABLE'" size="small" @click="confirmToggle(item)">
                   {{ item.activationStatus === false ? '启用' : '停用' }}
                 </a-button>
-                <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
+                <a-button v-permission="'SYSTEM_USER_DELETE'" size="small" danger @click="confirmRemove(item)">删除</a-button>
               </div>
             </div>
           </template>

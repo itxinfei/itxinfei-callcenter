@@ -469,11 +469,11 @@ onMounted(async () => {
             >
               <template #prefix><SearchOutlined /></template>
             </a-input>
-            <a-button type="primary" @click="openCreate()">
+            <a-button v-permission="'SYSTEM_FUNCTION_ADD'" type="primary" @click="openCreate()">
               <PlusOutlined />
               新建菜单
             </a-button>
-            <a-button @click="confirmGenerate">同步功能点</a-button>
+            <a-button v-permission="'SYSTEM_FUNCTION_GENERATE'" @click="confirmGenerate">同步功能点</a-button>
             <a-button @click="fetchMenus">
               <ReloadOutlined />
               刷新
@@ -511,10 +511,10 @@ onMounted(async () => {
               </template>
               <template v-else-if="column.key === 'action'">
                 <a-space>
-                  <a @click="openCreate(record)">新增下级</a>
-                  <a @click="openEdit(record)">编辑</a>
-                  <a @click="toggleHide(record)">{{ record.isHide ? '显示' : '隐藏' }}</a>
-                  <a class="danger-link" @click="confirmRemove(record)">删除</a>
+                  <a v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(record)">新增下级</a>
+                  <a v-permission="'SYSTEM_FUNCTION_UPDATE'" @click="openEdit(record)">编辑</a>
+                  <a v-permission="'SYSTEM_FUNCTION_HIDE'" @click="toggleHide(record)">{{ record.isHide ? '显示' : '隐藏' }}</a>
+                  <a v-permission="'SYSTEM_FUNCTION_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
                 </a-space>
               </template>
             </template>
@@ -576,10 +576,10 @@ onMounted(async () => {
                 </div>
               </a-spin>
               <div class="permission-actions">
-                <a-button :disabled="!selectedRoleId || isRootRole" :loading="savingRole" type="primary" @click="savePermission">
+                <a-button v-permission="'SYSTEM_ROLE_UPDATEFUNCTION'" :disabled="!selectedRoleId || isRootRole" :loading="savingRole" type="primary" @click="savePermission">
                   保存授权
                 </a-button>
-                <a-button :disabled="!selectedRoleId" @click="loadRolePermission">重新读取</a-button>
+                <a-button v-permission="'SYSTEM_ROLE_SELECT_URL'" :disabled="!selectedRoleId" @click="loadRolePermission">重新读取</a-button>
               </div>
             </div>
           </div>

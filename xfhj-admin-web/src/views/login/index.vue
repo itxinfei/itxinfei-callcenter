@@ -6,6 +6,7 @@ import { LockOutlined, UserOutlined } from '@ant-design/icons-vue'
 import { login } from '@/apis/auth'
 import { brandAsset } from '@/consts/brand'
 import { setToken, setUser } from '@/utils/auth'
+import { resetPermissions } from '@/utils/permission'
 
 const router = useRouter()
 const route = useRoute()
@@ -33,6 +34,7 @@ async function onSubmit() {
     })
     setToken(res.data.accessToken)
     setUser({ loginId: form.loginId, tenantCode: form.tenantCode })
+    resetPermissions()
     message.success('登录成功')
     const redirect = (route.query.redirect as string) || '/dashboard'
     router.push(redirect)

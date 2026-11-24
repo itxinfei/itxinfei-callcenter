@@ -14,6 +14,7 @@ import { brandAsset, moduleIcon } from '@/consts/brand'
 import { clearToken, exitTenantScope, getUser, isTenantScope } from '@/utils/auth'
 import { logout } from '@/apis/auth'
 import { getCurrentTenant, type PlatformTenant } from '@/apis/platform'
+import { ensurePermissions, resetPermissions } from '@/utils/permission'
 
 const route = useRoute()
 const router = useRouter()
@@ -122,6 +123,7 @@ onBeforeUnmount(() => {
   document.body.style.overflow = ''
 })
 onMounted(loadTenant)
+onMounted(() => ensurePermissions())
 
 function toggleSider() {
   if (isMobile.value) {
@@ -138,6 +140,7 @@ function onMenuClick({ key }: { key: string | number }) {
 
 function onExitScope() {
   exitTenantScope()
+  resetPermissions()
   scoped.value = false
   message.success('已退出租户作用域，恢复平台身份')
   window.location.href = '/dashboard'
@@ -151,6 +154,7 @@ async function onLogout() {
     // 退出接口失败不阻塞本地清理
   } finally {
     clearToken()
+    resetPermissions()
     message.success('已退出登录')
     router.push('/login')
   }

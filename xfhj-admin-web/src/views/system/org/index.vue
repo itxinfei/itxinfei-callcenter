@@ -232,7 +232,7 @@ onMounted(fetchTree)
           message="组织树是用户归属与数据权限的基础。编码在租户内应保持唯一，上级机构删除前必须先清空下级。"
           style="flex: 1; min-width: 240px"
         />
-        <a-button type="primary" @click="openCreate()">
+        <a-button v-permission="'SYSTEM_ORG_ADD'" type="primary" @click="openCreate()">
           <PlusOutlined />
           新建机构
         </a-button>
@@ -267,9 +267,9 @@ onMounted(fetchTree)
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
-              <a @click="openCreate(record)">新增下级</a>
-              <a @click="openEdit(record)">编辑</a>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+              <a v-permission="'SYSTEM_ORG_ADD'" @click="openCreate(record)">新增下级</a>
+              <a v-permission="'SYSTEM_ORG_UPDATE'" @click="openEdit(record)">编辑</a>
+              <a v-permission="'SYSTEM_ORG_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>
         </template>
