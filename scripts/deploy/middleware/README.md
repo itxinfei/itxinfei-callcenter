@@ -23,6 +23,17 @@ Redis：xfhj-redis  0.0.0.0:6380 -> 6379   healthy
 账号：root、业务账号 xfhj（仅两库权限），密码见虚拟机 `.env`
 ```
 
+## 数据迁移记录（2026-11-24）
+
+从本机 `127.0.0.1:3306` 全量迁移到虚拟机 `192.168.20.88:3307`：
+
+- 停本地后端后做最终导出，`mysqldump --single-transaction --routines --triggers --events --hex-blob`
+- 覆盖导入前已备份虚拟机原库：`backup/*-pre-migrate-20261124.sql.gz`
+- 迁移后 58 + 30 张表逐表 `CHECKSUM TABLE` 与本地一致，差异 0
+- 核心数据：用户 10、坐席 7、IVR 路由 18
+- 本地后端已切到虚拟机库启动，登录与 `but/code` 验证通过
+- 本地备份目录：`D:\MyCode\xfhj\backup\mysql-migrate-20261124`（已被 `.gitignore` 忽略）
+
 ## 目录约定
 
 ```text
