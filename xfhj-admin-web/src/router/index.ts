@@ -158,10 +158,25 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/ivr/profile/index.vue'),
         meta: { title: '用户画像' }
       },
-      pending('/system/user', '用户管理'),
-      pending('/system/role', '角色管理'),
+      {
+        path: 'system/user',
+        name: 'system-user',
+        component: () => import('@/views/system/user/index.vue'),
+        meta: { title: '用户管理' }
+      },
+      {
+        path: 'system/role',
+        name: 'system-role',
+        component: () => import('@/views/system/role/index.vue'),
+        meta: { title: '角色管理' }
+      },
       pending('/system/menu', '菜单权限'),
-      pending('/system/org', '组织机构'),
+      {
+        path: 'system/org',
+        name: 'system-org',
+        component: () => import('@/views/system/org/index.vue'),
+        meta: { title: '组织机构' }
+      },
       {
         path: 'system/log',
         name: 'system-log',

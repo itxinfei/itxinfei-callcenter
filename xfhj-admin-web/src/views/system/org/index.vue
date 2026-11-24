@@ -1,0 +1,373 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { addOrg, deleteOrgs, listChildOrg, listTopOrg, updateOrg, type SystemOrg } from '@/apis/systemOrg'
+import EmptyState from '@/components/EmptyState.vue'
+import { getErrorMessage } from '@/utils/error'
+import type { Id } from '@/apis/types'
+
+const loading = ref(false)
+const tree = ref<SystemOrg[]>([])
+const expandedRowKeys = ref<Array<string | number>>([])
+
+const typeOptions = [
+  { label: '公司', value: 1 },
+  { label: '部门', value: 2 },
+  { label: '小组', value: 3 }
+]
+
+const columns = [
+  { title: '机构名称', dataIndex: 'name', width: 260 },
+  { title: '编 码', dataIndex: 'code', width: 130 },
+  { title: '类型', key: 'type', width: 90 },
+  { title: '负责人', key: 'head', width: 150 },
+  { title: '联系人', key: 'contact', width: 160 },
+  { title: '联系电话', dataIndex: 'contactPhone', width: 135 },
+  { title: '排序', dataIndex: 'sort', width: 80 },
+  { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
+]
+
+function typeLabel(value?: number) {
+  return typeOptions.find((item) => item.value === value)?.label ?? '—'
+}
+
+function flattenOrg(nodes: SystemOrg[] = [], depth = 0): Array<{ label: string; value: Id }> {
+  const options: Array<{ label: string; value: Id }> = []
+  for (const node of nodes) {
+    if (node.id !== undefined) options.push({ label: `${'　'.repeat(depth)}${node.name}`, value: node.id })
+    if (node.children?.length) options.push(...flattenOrg(node.children, depth + 1))
+  }
+  return options
+}
+
+const parentOptions = computed(() => flattenOrg(tree.value))
+
+function collectKeys(nodes: SystemOrg[] = []): Array<string | number> {
+  const keys: Array<string | number> = []
+  for (const node of nodes) {
+    if (node.children?.length && node.id !== undefined) {
+      keys.push(node.id as string | number)
+      keys.push(...collectKeys(node.children))
+    }
+  }
+  return keys
+}
+
+async function loadChildren(rows: SystemOrg[]): Promise<SystemOrg[]> {
+  const result: SystemOrg[] = []
+  for (const row of rows) {
+    if (row.hasChildren && row.id !== undefined) {
+      const res = await listChildOrg(row.id)
+      const children = await loadChildren(res.data ?? [])
+      result.push({ ...row, children: children.length ? children : undefined })
+    } else {
+      result.push({ ...row, children: undefined })
+    }
+  }
+  return result
+}
+
+async function fetchTree() {
+  loading.value = true
+  try {
+    const res = await listTopOrg()
+    tree.value = await loadChildren(res.data ?? [])
+    expandedRowKeys.value = collectKeys(tree.value)
+  } catch (e) {
+    tree.value = []
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+const formVisible = ref(false)
+const formLoading = ref(false)
+const editingId = ref<Id | null>(null)
+const editSnapshot = ref<SystemOrg | null>(null)
+const form = reactive({
+  name: '',
+  code: '',
+  parentId: undefined as Id | undefined,
+  type: 1 as number,
+  sort: 0,
+  headName: '',
+  headPhone: '',
+  contactName: '',
+  contactPhone: '',
+  address: '',
+  remark: ''
+})
+
+function resetForm() {
+  form.name = ''
+  form.code = ''
+  form.parentId = undefined
+  form.type = 1
+  form.sort = 0
+  form.headName = ''
+  form.headPhone = ''
+  form.contactName = ''
+  form.contactPhone = ''
+  form.address = ''
+  form.remark = ''
+}
+
+function openCreate(parent?: SystemOrg) {
+  editingId.value = null
+  editSnapshot.value = null
+  resetForm()
+  form.parentId = parent?.id
+  form.type = parent?.type ?? 2
+  form.sort = (parent?.children?.length ?? 0) + 1
+  formVisible.value = true
+}
+
+function openEdit(record: SystemOrg) {
+  editingId.value = record.id ?? null
+  editSnapshot.value = record
+  resetForm()
+  form.name = record.name
+  form.code = record.code
+  form.parentId = record.parentId
+  form.type = record.type ?? 2
+  form.sort = record.sort ?? 0
+  form.headName = record.headName ?? ''
+  form.headPhone = record.headPhone ?? ''
+  form.contactName = record.contactName ?? ''
+  form.contactPhone = record.contactPhone ?? ''
+  form.address = record.address ?? ''
+  form.remark = record.remark ?? ''
+  formVisible.value = true
+}
+
+function validate() {
+  if (!form.name.trim()) return '机构名称不能为空'
+  if (!form.code.trim()) return '机构编码不能为空'
+  if (form.headPhone && !/^1\d{10}$/.test(form.headPhone.trim())) return '负责人手机号格式不正确'
+  if (form.contactPhone && !/^1\d{10}$/.test(form.contactPhone.trim())) return '联系人手机号格式不正确'
+  return ''
+}
+
+async function submit() {
+  const error = validate()
+  if (error) {
+    message.warning(error)
+    return
+  }
+  formLoading.value = true
+  try {
+    const payload: SystemOrg = {
+      name: form.name.trim(),
+      code: form.code.trim(),
+      parentId: form.parentId ?? -1,
+      type: form.type,
+      sort: Number(form.sort) || 0,
+      headName: form.headName.trim() || undefined,
+      headPhone: form.headPhone.trim() || undefined,
+      contactName: form.contactName.trim() || undefined,
+      contactPhone: form.contactPhone.trim() || undefined,
+      address: form.address.trim() || undefined,
+      remark: form.remark.trim() || undefined
+    }
+    if (editingId.value) {
+      payload.id = editingId.value
+      if (editSnapshot.value?.ancestorId) payload.ancestorId = editSnapshot.value.ancestorId
+      await updateOrg(payload)
+      message.success('机构已更新')
+    } else {
+      await addOrg(payload)
+      message.success('机构已创建')
+    }
+    formVisible.value = false
+    fetchTree()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+function confirmRemove(record: SystemOrg) {
+  if (record.children?.length || record.hasChildren) {
+    message.warning('请先删除下级机构')
+    return
+  }
+  if (record.id === undefined) return
+  Modal.confirm({
+    title: '删除机构',
+    content: `确认删除「${record.name}」？该机构下的用户会失去部门归属。`,
+    okText: '删除',
+    okType: 'danger',
+    async onOk() {
+      try {
+        await deleteOrgs(String(record.id))
+        message.success('机构已删除')
+        fetchTree()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+function onExpand(expanded: boolean, record: SystemOrg) {
+  if (record.id === undefined) return
+  expandedRowKeys.value = expanded
+    ? [...expandedRowKeys.value, record.id as string | number]
+    : expandedRowKeys.value.filter((key) => key !== record.id)
+}
+
+onMounted(fetchTree)
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-alert
+          type="info"
+          show-icon
+          message="组织树是用户归属与数据权限的基础。编码在租户内应保持唯一，上级机构删除前必须先清空下级。"
+          style="flex: 1; min-width: 240px"
+        />
+        <a-button type="primary" @click="openCreate()">
+          <PlusOutlined />
+          新建机构
+        </a-button>
+        <a-button @click="fetchTree">
+          <ReloadOutlined />
+          刷新
+        </a-button>
+      </div>
+
+      <a-table
+        :columns="columns"
+        :data-source="tree"
+        :loading="loading"
+        :pagination="false"
+        :expanded-row-keys="expandedRowKeys"
+        row-key="id"
+        size="middle"
+        :scroll="{ x: 1150 }"
+        @expand="onExpand"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'type'">
+            <a-tag :color="record.type === 1 ? 'blue' : 'green'">{{ typeLabel(record.type) }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'head'">
+            <div>{{ record.headName || '—' }}</div>
+            <div class="muted">{{ record.headPhone || '' }}</div>
+          </template>
+          <template v-else-if="column.key === 'contact'">
+            <div>{{ record.contactName || '—' }}</div>
+            <div class="muted">{{ record.contactEmail || '' }}</div>
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a @click="openCreate(record)">新增下级</a>
+              <a @click="openEdit(record)">编辑</a>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </a-space>
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="还没有组织机构" />
+        </template>
+      </a-table>
+    </div>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId ? '编辑机构' : '新建机构'"
+      :confirm-loading="formLoading"
+      width="640px"
+      ok-text="保存"
+      @ok="submit"
+    >
+      <a-form layout="vertical">
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="机构名称" required>
+              <a-input v-model:value="form.name" placeholder="例如：客服一组" :maxlength="50" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="机构编码" required>
+              <a-input v-model:value="form.code" placeholder="租户内唯一，例如 CS01" :maxlength="50" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="上级机构">
+              <a-select
+                v-model:value="form.parentId"
+                allow-clear
+                show-search
+                option-filter-prop="label"
+                placeholder="不选则为顶级机构"
+                :options="parentOptions"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="机构类型">
+              <a-select v-model:value="form.type" :options="typeOptions" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="负责人">
+              <a-input v-model:value="form.headName" :maxlength="30" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="负责人手机">
+              <a-input v-model:value="form.headPhone" :maxlength="11" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="联系人">
+              <a-input v-model:value="form.contactName" :maxlength="30" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="联系人手机">
+              <a-input v-model:value="form.contactPhone" :maxlength="11" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="地址">
+              <a-input v-model:value="form.address" :maxlength="120" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="排序">
+              <a-input-number v-model:value="form.sort" :min="0" :max="9999" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="16">
+            <a-form-item label="备注">
+              <a-input v-model:value="form.remark" :maxlength="200" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+      </a-form>
+    </a-modal>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar {
+  align-items: center;
+}
+
+.muted {
+  color: var(--xf-text-secondary);
+  font-size: 12px;
+}
+
+.danger-link {
+  color: #dc2626;
+}
+</style>

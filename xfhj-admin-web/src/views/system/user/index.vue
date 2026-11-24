@@ -1,0 +1,508 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import dayjs from 'dayjs'
+import {
+  createUser,
+  deleteUsers,
+  enableUser,
+  flattenTree,
+  getOrgTree,
+  getRoleTree,
+  getUserRoleIds,
+  pageUsers,
+  resetUserPassword,
+  setUserRoles,
+  updateUser,
+  type SystemUser,
+  type TreeOption
+} from '@/apis/systemUser'
+import { getErrorMessage } from '@/utils/error'
+import type { Id } from '@/apis/types'
+import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
+
+const { isMobile } = useViewport()
+const loading = ref(false)
+const list = ref<SystemUser[]>([])
+const total = ref(0)
+const query = reactive({
+  loginId: '',
+  nickName: '',
+  userName: '',
+  telephone: '',
+  pageNum: 1,
+  pageSize: 20
+})
+
+const roleOptions = ref<Array<{ label: string; value: Id }>>([])
+const orgOptions = ref<Array<{ label: string; value: Id }>>([])
+
+const columns = [
+  { title: '登录名', dataIndex: 'loginId', width: 130, ellipsis: true },
+  { title: '昵称', dataIndex: 'nickName', width: 120, ellipsis: true },
+  { title: '姓名', dataIndex: 'userName', width: 110 },
+  { title: '部门', dataIndex: 'orgName', width: 130, ellipsis: true },
+  { title: '角色', dataIndex: 'roleName', width: 150, ellipsis: true },
+  { title: '手机', dataIndex: 'telephone', width: 125 },
+  { title: '状态', key: 'activationStatus', width: 85 },
+  { title: '在线', key: 'onLine', width: 70 },
+  { title: '最后登录', key: 'lastLoginTime', width: 160 },
+  { title: '操作', key: 'action', width: 230, fixed: 'right' as const }
+]
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+function formatTime(value?: string) {
+  if (!value) return '—'
+  const parsed = dayjs(value)
+  return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : value
+}
+
+async function loadOptions() {
+  try {
+    const [roles, orgs] = await Promise.all([getRoleTree(), getOrgTree()])
+    roleOptions.value = flattenTree(roles.data ?? [])
+    orgOptions.value = flattenTree(orgs.data ?? [])
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const res = await pageUsers({
+      ...query,
+      loginId: query.loginId.trim() || undefined,
+      nickName: query.nickName.trim() || undefined,
+      userName: query.userName.trim() || undefined,
+      telephone: query.telephone.trim() || undefined
+    })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchList()
+}
+
+function resetQuery() {
+  query.loginId = ''
+  query.nickName = ''
+  query.userName = ''
+  query.telephone = ''
+  query.pageNum = 1
+  fetchList()
+}
+
+function onTableChange(page: { current?: number; pageSize?: number }) {
+  query.pageNum = page.current ?? 1
+  query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
+  fetchList()
+}
+
+const formVisible = ref(false)
+const formLoading = ref(false)
+const editingId = ref<Id | null>(null)
+const form = reactive({
+  loginId: '',
+  nickName: '',
+  userName: '',
+  telephone: '',
+  email: '',
+  orgId: undefined as Id | undefined,
+  roleIds: [] as Id[],
+  activationStatus: true
+})
+
+function resetForm() {
+  form.loginId = ''
+  form.nickName = ''
+  form.userName = ''
+  form.telephone = ''
+  form.email = ''
+  form.orgId = undefined
+  form.roleIds = []
+  form.activationStatus = true
+}
+
+function openCreate() {
+  editingId.value = null
+  resetForm()
+  formVisible.value = true
+}
+
+async function openEdit(record: SystemUser) {
+  if (!record.id) return
+  editingId.value = record.id
+  resetForm()
+  formVisible.value = true
+  form.loginId = record.loginId
+  form.nickName = record.nickName ?? ''
+  form.userName = record.userName ?? ''
+  form.telephone = record.telephone ?? ''
+  form.email = record.email ?? ''
+  form.orgId = record.orgId
+  form.activationStatus = record.activationStatus !== false
+  try {
+    const res = await getUserRoleIds(record.id)
+    form.roleIds = (res.data ?? []).map((id) => id)
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function validate() {
+  if (!form.loginId.trim()) return '登录名不能为空'
+  if (form.telephone && !/^1\d{10}$/.test(form.telephone.trim())) return '手机号格式不正确'
+  if (form.email && !/^\S+@\S+\.\S+$/.test(form.email.trim())) return '邮箱格式不正确'
+  return ''
+}
+
+async function syncRoles(userId: Id) {
+  const res = await setUserRoles([userId], form.roleIds)
+  if (res.data === false) {
+    message.warning('角色保存失败，请在列表中重新设置')
+  }
+}
+
+async function submit() {
+  const error = validate()
+  if (error) {
+    message.warning(error)
+    return
+  }
+  formLoading.value = true
+  try {
+    const payload: SystemUser = {
+      loginId: form.loginId.trim(),
+      nickName: form.nickName.trim() || undefined,
+      userName: form.userName.trim() || undefined,
+      telephone: form.telephone.trim() || undefined,
+      email: form.email.trim() || undefined,
+      orgId: form.orgId,
+      activationStatus: form.activationStatus,
+      userType: 0
+    }
+    if (editingId.value) {
+      payload.id = editingId.value
+      await updateUser(payload)
+      await syncRoles(editingId.value)
+      message.success('用户已更新')
+    } else {
+      await createUser(payload)
+      const found = await pageUsers({ loginId: payload.loginId, pageNum: 1, pageSize: 5 })
+      const created = found.data?.list?.find((item) => item.loginId === payload.loginId)
+      if (created?.id) {
+        await syncRoles(created.id)
+      } else {
+        message.warning('用户已创建，但未找到新用户ID，角色需在列表中重新设置')
+      }
+      message.success('用户已创建，默认密码见系统参数')
+    }
+    formVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+function confirmToggle(record: SystemUser) {
+  if (!record.id) return
+  const next = record.activationStatus === false
+  Modal.confirm({
+    title: next ? '启用用户' : '停用用户',
+    content: `确认${next ? '启用' : '停用'}「${record.loginId}」？`,
+    okText: next ? '启用' : '停用',
+    okType: next ? 'primary' : 'danger',
+    async onOk() {
+      try {
+        await enableUser(record.id as Id, next)
+        message.success(next ? '已启用' : '已停用')
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+function confirmReset(record: SystemUser) {
+  if (!record.id) return
+  Modal.confirm({
+    title: '重置密码',
+    content: `确认把「${record.loginId}」的密码重置为系统默认密码？`,
+    okText: '重置',
+    async onOk() {
+      try {
+        await resetUserPassword([record.id as Id])
+        message.success('密码已重置')
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+function confirmRemove(record: SystemUser) {
+  if (!record.id) return
+  Modal.confirm({
+    title: '删除用户',
+    content: `确认删除「${record.loginId}」？删除后不可恢复。`,
+    okText: '删除',
+    okType: 'danger',
+    async onOk() {
+      try {
+        await deleteUsers(String(record.id))
+        message.success('用户已删除')
+        if (list.value.length === 1 && query.pageNum > 1) query.pageNum -= 1
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+onMounted(() => {
+  loadOptions()
+  fetchList()
+})
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-input v-model:value="query.loginId" allow-clear placeholder="登录名" style="width: 140px" />
+        <a-input v-model:value="query.nickName" allow-clear placeholder="昵称" style="width: 130px" />
+        <a-input v-model:value="query.userName" allow-clear placeholder="姓名" style="width: 120px" />
+        <a-input v-model:value="query.telephone" allow-clear placeholder="手机号" style="width: 140px" />
+        <a-button type="primary" @click="search">
+          <SearchOutlined />
+          查询
+        </a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <div class="toolbar__right">
+          <a-button type="primary" @click="openCreate">
+            <PlusOutlined />
+            新建用户
+          </a-button>
+        </div>
+      </div>
+
+      <a-alert
+        type="info"
+        show-icon
+        message="系统用户来自底座 tb_core_user；新建用户使用系统参数里的默认密码，停用后无法登录。角色决定菜单与按钮权限。"
+        style="margin-bottom: 16px"
+      />
+
+      <a-table
+        v-if="!isMobile"
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        :pagination="pagination"
+        row-key="id"
+        size="middle"
+        :scroll="{ x: 1300 }"
+        @change="onTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'activationStatus'">
+            <a-tag :color="record.activationStatus === false ? 'red' : 'green'">
+              {{ record.activationStatus === false ? '停用' : '正常' }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'onLine'">
+            <a-tag v-if="record.onLine" color="blue">{{ record.onLine }}</a-tag>
+            <span v-else class="muted">—</span>
+          </template>
+          <template v-else-if="column.key === 'lastLoginTime'">{{ formatTime(record.lastLoginTime) }}</template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a @click="openEdit(record)">编辑</a>
+              <a @click="confirmReset(record)">重置密码</a>
+              <a @click="confirmToggle(record)">{{ record.activationStatus === false ? '启用' : '停用' }}</a>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </a-space>
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="还没有系统用户" />
+        </template>
+      </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有系统用户">
+          <template #item="{ item }">
+            <div class="user-card">
+              <div class="user-card__head">
+                <div class="user-card__title">{{ item.nickName || item.userName || item.loginId }}</div>
+                <a-tag :color="item.activationStatus === false ? 'red' : 'green'">
+                  {{ item.activationStatus === false ? '停用' : '正常' }}
+                </a-tag>
+              </div>
+              <div class="user-card__meta">{{ item.loginId }} · {{ item.telephone || '未填手机' }}</div>
+              <div class="user-card__meta">部门 {{ item.orgName || '—' }} · 角色 {{ item.roleName || '—' }}</div>
+              <div class="user-card__meta">最后登录 {{ formatTime(item.lastLoginTime) }}</div>
+              <div class="user-card__actions">
+                <a-button size="small" @click="openEdit(item)">编辑</a-button>
+                <a-button size="small" @click="confirmToggle(item)">
+                  {{ item.activationStatus === false ? '启用' : '停用' }}
+                </a-button>
+                <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
+              </div>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager
+          :page-num="query.pageNum"
+          :page-size="query.pageSize"
+          :total="total"
+          @change="handleMobilePage"
+        />
+      </template>
+    </div>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId ? '编辑用户' : '新建用户'"
+      :confirm-loading="formLoading"
+      width="640px"
+      ok-text="保存"
+      @ok="submit"
+    >
+      <a-form layout="vertical">
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="登录名" required>
+              <a-input v-model:value="form.loginId" placeholder="登录账号" :maxlength="50" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="昵称">
+              <a-input v-model:value="form.nickName" placeholder="显示名称" :maxlength="50" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="姓名">
+              <a-input v-model:value="form.userName" :maxlength="50" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="手机号">
+              <a-input v-model:value="form.telephone" placeholder="11 位手机号" :maxlength="11" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="邮箱">
+              <a-input v-model:value="form.email" :maxlength="80" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="部门">
+              <a-select
+                v-model:value="form.orgId"
+                allow-clear
+                show-search
+                option-filter-prop="label"
+                placeholder="选择部门"
+                :options="orgOptions"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="角色">
+              <a-select
+                v-model:value="form.roleIds"
+                mode="multiple"
+                allow-clear
+                show-search
+                option-filter-prop="label"
+                placeholder="选择角色，决定菜单与按钮权限"
+                :options="roleOptions"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="账号状态">
+              <a-switch v-model:checked="form.activationStatus" checked-children="启用" un-checked-children="停用" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+      </a-form>
+    </a-modal>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar__right {
+  margin-left: auto;
+}
+
+.muted {
+  color: var(--xf-text-secondary);
+}
+
+.danger-link {
+  color: #dc2626;
+}
+
+.user-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.user-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.user-card__title {
+  font-weight: 600;
+}
+
+.user-card__meta {
+  color: var(--xf-text-secondary);
+}
+
+.user-card__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+</style>
