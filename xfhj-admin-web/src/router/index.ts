@@ -162,7 +162,12 @@ const routes: RouteRecordRaw[] = [
       pending('/system/role', '角色管理'),
       pending('/system/menu', '菜单权限'),
       pending('/system/org', '组织机构'),
-      pending('/system/log', '操作日志')
+      {
+        path: 'system/log',
+        name: 'system-log',
+        component: () => import('@/views/system/log/index.vue'),
+        meta: { title: '操作日志' }
+      }
     ]
   },
   {
