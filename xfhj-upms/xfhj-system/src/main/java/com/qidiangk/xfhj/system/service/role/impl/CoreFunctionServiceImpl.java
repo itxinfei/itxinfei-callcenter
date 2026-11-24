@@ -108,7 +108,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
     public Boolean update(CoreFunction coreFunction) {
 		if (org.apache.commons.lang3.StringUtils.isNotBlank(coreFunction.getCode())){
 			CoreFunction function = coreFunctionDao.getOneByField(CoreFunction::getCode, coreFunction.getCode());
-			if (function != null && !NumberUtil.equals(function.getId(),function.getId())){
+			if (function != null && !NumberUtil.equals(function.getId(), coreFunction.getId())){
 				JpowerAssert.createException(JpowerError.Business, CODE_EXIST);
 			}
 		}

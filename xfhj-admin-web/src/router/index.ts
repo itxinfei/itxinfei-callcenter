@@ -1,18 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { getToken } from '@/utils/auth'
 
-const placeholder = () => import('@/views/placeholder/index.vue')
-
-/** 规划中的模块先挂占位页，接口就绪后逐个替换成真实页面 */
-function pending(path: string, title: string): RouteRecordRaw {
-  return {
-    path,
-    name: path.replace(/\//g, '-').replace(/^-/, ''),
-    component: placeholder,
-    meta: { title, pending: true }
-  }
-}
-
 const routes: RouteRecordRaw[] = [
   {
     path: '/login',
@@ -175,7 +163,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/system/role/index.vue'),
         meta: { title: '角色管理' }
       },
-      pending('/system/menu', '菜单权限'),
+      {
+        path: 'system/menu',
+        name: 'system-menu',
+        component: () => import('@/views/system/menu/index.vue'),
+        meta: { title: '菜单权限' }
+      },
       {
         path: 'system/org',
         name: 'system-org',
