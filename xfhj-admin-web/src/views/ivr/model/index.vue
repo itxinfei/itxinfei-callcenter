@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, h, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
@@ -10,6 +10,7 @@ import {
   createModel,
   getModel,
   pageModels,
+  probeModel,
   removeModel,
   updateModel,
   type CallModel
@@ -43,7 +44,7 @@ const columns = [
   { title: '模型地址', dataIndex: 'url', ellipsis: true },
   { title: '创建人', dataIndex: 'createUserName', width: 110 },
   { title: '创建时间', key: 'createTime', width: 160 },
-  { title: '操作', key: 'action', width: 130, fixed: 'right' as const }
+  { title: '操作', key: 'action', width: 180, fixed: 'right' as const }
 ]
 
 const pagination = computed(() => ({
@@ -210,6 +211,49 @@ async function submit() {
   }
 }
 
+const probingId = ref<Id | null>(null)
+
+async function probe(record: CallModel) {
+  if (!record.id || probingId.value) return
+  probingId.value = record.id
+  const hide = message.loading(`正在探测「${record.name}」…`, 0)
+  try {
+    const res = await probeModel(record.id)
+    const data = res.data
+    hide()
+    if (!data) {
+      message.warning('探测没有返回结果')
+      return
+    }
+    Modal.info({
+      title: `连通性探测 · ${record.name}`,
+      width: 520,
+      content: h('div', { style: 'line-height:1.9;font-size:13px' }, [
+        h('div', [
+          h('b', '结果：'),
+          h(
+            'span',
+            { style: data.reachable ? 'color:#16a34a' : 'color:#dc2626' },
+            data.reachable ? 'TCP 可达' : '不可达'
+          )
+        ]),
+        h('div', [h('b', '地址：'), h('span', `${data.host || '—'}:${data.port ?? '—'}`)]),
+        h('div', [
+          h('b', '耗时：'),
+          h('span', `域名 ${data.dnsMillis >= 0 ? data.dnsMillis + ' ms' : '失败'} · 建连 ${data.connectMillis >= 0 ? data.connectMillis + ' ms' : '未建立'}`)
+        ]),
+        h('div', [h('b', '说明：'), h('span', data.message)]),
+        h('div', { style: 'color:#8c8c8c;margin-top:6px' }, `探测时间 ${data.checkedAt}；仅验证网络层，不代表 Key 和模型名都正确。`)
+      ])
+    })
+  } catch (e) {
+    hide()
+    message.error(getErrorMessage(e))
+  } finally {
+    probingId.value = null
+  }
+}
+
 function confirmRemove(record: CallModel) {
   if (!record.id) return
   Modal.confirm({
@@ -301,6 +345,7 @@ onMounted(fetchList)
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
+              <a @click="probe(record)">{{ probingId === record.id ? '探测中' : '探测' }}</a>
               <a @click="openEdit(record)">编辑</a>
               <a class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>
@@ -324,6 +369,7 @@ onMounted(fetchList)
               <div class="xf-mcard__row"><span>创建时间</span><b>{{ formatTime(item.createTime) }}</b></div>
             </div>
             <div class="xf-mcard__actions">
+              <a-button size="small" :loading="probingId === item.id" @click="probe(item)">探测</a-button>
               <a-button size="small" @click="openEdit(item)">编辑</a-button>
               <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
             </div>

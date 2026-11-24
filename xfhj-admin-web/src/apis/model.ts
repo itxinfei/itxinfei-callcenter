@@ -60,6 +60,24 @@ export function removeModel(id: Id) {
   return request.delete<boolean>(`/model/${id}`)
 }
 
+export interface ModelProbeResult {
+  id: Id
+  name: string
+  url: string
+  host?: string
+  port?: number
+  reachable: boolean
+  dnsMillis: number
+  connectMillis: number
+  message: string
+  checkedAt: string
+}
+
+/** 连通性探测：仅做域名解析 + TCP 建连，不校验 Key 与模型名 */
+export function probeModel(id: Id) {
+  return request.post<ModelProbeResult>(`/model/${id}/probe`)
+}
+
 export interface ModelOption {
   id: Id
   name: string

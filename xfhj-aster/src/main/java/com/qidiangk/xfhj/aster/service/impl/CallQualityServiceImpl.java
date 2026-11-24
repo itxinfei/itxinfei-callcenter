@@ -7,6 +7,7 @@ import com.qidiangk.xfhj.aster.dbs.dao.quality.mapper.QualityInspectMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.quality.QualityInspectDO;
 import com.qidiangk.xfhj.aster.pojo.vo.quality.QualityInspectQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.quality.QualitySummaryVO;
 import com.qidiangk.xfhj.aster.service.ICallQualityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,9 +20,17 @@ import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.rsp.Pg;
 import top.jpower.core.util.utils.Fc;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 录音质检 Service 实现
@@ -36,6 +45,8 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
 
     /** 每项满分，5 项合计 100 */
     private static final int ITEM_MAX = 20;
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final DateTimeFormatter DATETIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final QualityInspectDao qualityInspectDao;
     private final CallInfoDao callInfoDao;
@@ -51,6 +62,107 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         QualityInspectDO inspect = getById(id);
         JpowerAssert.notNull(inspect, JpowerError.Business, "质检记录不存在");
         return inspect;
+    }
+
+    @Override
+    public QualitySummaryVO summary(String beginTime, String endTime) {
+        LocalDateTime start = parseTime(beginTime, false);
+        LocalDateTime end = parseTime(endTime, true);
+        JpowerAssert.isTrue(start == null || end == null || start.isBefore(end), JpowerError.Business,
+                "结束时间必须晚于开始时间");
+
+        List<QualityInspectDO> rows = list(Wrappers.getQueryWrapper()
+                .ge(QualityInspectDO::getCreateTime, start, !Fc.isNull(start))
+                .le(QualityInspectDO::getCreateTime, end, !Fc.isNull(end))
+                .orderBy(QualityInspectDO::getCreateTime, false));
+
+        QualitySummaryVO summary = new QualitySummaryVO();
+        summary.setTotal(rows.size());
+        if (rows.isEmpty()) {
+            return summary;
+        }
+
+        long excellent = 0;
+        long qualified = 0;
+        long improve = 0;
+        double scoreSum = 0;
+        double serviceSum = 0;
+        double businessSum = 0;
+        double standardSum = 0;
+        double emotionSum = 0;
+        double recordSum = 0;
+        Map<String, QualitySummaryVO.InspectorRow> inspectorRows = new LinkedHashMap<>();
+
+        for (QualityInspectDO row : rows) {
+            int total = Fc.isNull(row.getTotalScore()) ? 0 : row.getTotalScore();
+            int level = Fc.isNull(row.getLevel()) ? 3 : row.getLevel();
+            if (level == 1) {
+                excellent++;
+            } else if (level == 2) {
+                qualified++;
+            } else {
+                improve++;
+            }
+            scoreSum += total;
+            serviceSum += Fc.isNull(row.getScoreService()) ? 0 : row.getScoreService();
+            businessSum += Fc.isNull(row.getScoreBusiness()) ? 0 : row.getScoreBusiness();
+            standardSum += Fc.isNull(row.getScoreStandard()) ? 0 : row.getScoreStandard();
+            emotionSum += Fc.isNull(row.getScoreEmotion()) ? 0 : row.getScoreEmotion();
+            recordSum += Fc.isNull(row.getScoreRecord()) ? 0 : row.getScoreRecord();
+
+            String inspector = Fc.isBlank(row.getInspector()) ? "(未署名)" : row.getInspector().trim();
+            QualitySummaryVO.InspectorRow item = inspectorRows.computeIfAbsent(inspector,
+                    QualitySummaryVO.InspectorRow::new);
+            item.setTotal(item.getTotal() + 1);
+            item.setAvgScore(addAvg(item.getAvgScore(), item.getTotal(), total));
+            if (level == 1) {
+                item.setExcellent(item.getExcellent() + 1);
+            }
+        }
+
+        int count = rows.size();
+        summary.setExcellent(excellent);
+        summary.setQualified(qualified);
+        summary.setImprove(improve);
+        summary.setAvgScore(round1(scoreSum / count));
+        summary.setAvgService(round1(serviceSum / count));
+        summary.setAvgBusiness(round1(businessSum / count));
+        summary.setAvgStandard(round1(standardSum / count));
+        summary.setAvgEmotion(round1(emotionSum / count));
+        summary.setAvgRecord(round1(recordSum / count));
+
+        List<QualitySummaryVO.InspectorRow> inspectors = new ArrayList<>(inspectorRows.values());
+        inspectors.sort(Comparator.comparingLong(QualitySummaryVO.InspectorRow::getTotal).reversed()
+                .thenComparing(QualitySummaryVO.InspectorRow::getInspector));
+        inspectors.forEach(item -> item.setAvgScore(round1(item.getAvgScore())));
+        summary.setInspectors(inspectors);
+        return summary;
+    }
+
+    /** 新增一条均值：滚动平均，避免每行都维护累加字段 */
+    private double addAvg(double currentAvg, long newCount, int value) {
+        return currentAvg + (value - currentAvg) / newCount;
+    }
+
+    private double round1(double value) {
+        return Math.round(value * 10.0) / 10.0;
+    }
+
+    /** 支持 yyyy-MM-dd 与 yyyy-MM-dd HH:mm:ss 两种入参；结束时间只给日期时补到当天最后一刻 */
+    private LocalDateTime parseTime(String value, boolean endOfDay) {
+        if (Fc.isBlank(value)) {
+            return null;
+        }
+        String text = value.trim();
+        try {
+            if (text.length() <= 10) {
+                LocalDate date = LocalDate.parse(text, DATE_FORMAT);
+                return endOfDay ? date.atTime(23, 59, 59) : date.atStartOfDay();
+            }
+            return LocalDateTime.parse(text, DATETIME_FORMAT);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("时间格式应为 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss：" + value);
+        }
     }
 
     @Override

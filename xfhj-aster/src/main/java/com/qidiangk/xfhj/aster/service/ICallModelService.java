@@ -5,6 +5,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.model.ModelVoiceDO;
 import com.qidiangk.xfhj.aster.pojo.vo.SelectCodeVo;
 import com.qidiangk.xfhj.aster.pojo.vo.model.CallModelListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.model.ModelProbeVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelVoiceQueryVO;
 import top.jpower.core.dbs.service.BaseService;
 import top.jpower.core.util.rsp.Pg;
@@ -23,6 +24,9 @@ public interface ICallModelService extends BaseService<ModelDO> {
 
     /** 模型详情，含 API Key，供编辑回填 */
     ModelDO detail(Long id);
+
+    /** 连通性探测：解析域名并做 TCP 建连，不发送业务报文 */
+    ModelProbeVO probe(Long id);
 
     boolean create(ModelDO model);
 

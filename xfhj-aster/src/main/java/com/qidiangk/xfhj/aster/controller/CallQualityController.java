@@ -2,6 +2,7 @@ package com.qidiangk.xfhj.aster.controller;
 
 import com.qidiangk.xfhj.aster.dbs.entity.quality.QualityInspectDO;
 import com.qidiangk.xfhj.aster.pojo.vo.quality.QualityInspectQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.quality.QualitySummaryVO;
 import com.qidiangk.xfhj.aster.service.ICallQualityService;
 import com.qidiangk.xfhj.common.validated.group.Validation;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,6 +34,14 @@ public class CallQualityController extends BaseController {
     @GetMapping("/page")
     public R<Pg<QualityInspectDO>> page(QualityInspectQueryVO query) {
         return R.data(callQualityService.page(query));
+    }
+
+    @Operation(summary = "质检汇总", description = "按质检时间区间统计总量、等级分布、五项均分与质检人工作量；时间格式 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss")
+    @GetMapping("/summary")
+    public R<QualitySummaryVO> summary(
+            @Parameter(description = "开始时间") @RequestParam(value = "beginTime", required = false) String beginTime,
+            @Parameter(description = "结束时间") @RequestParam(value = "endTime", required = false) String endTime) {
+        return R.data(callQualityService.summary(beginTime, endTime));
     }
 
     @Operation(summary = "质检详情")

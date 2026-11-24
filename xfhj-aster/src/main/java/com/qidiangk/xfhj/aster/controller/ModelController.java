@@ -4,6 +4,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
 import com.qidiangk.xfhj.aster.dbs.entity.model.ModelVoiceDO;
 import com.qidiangk.xfhj.aster.pojo.vo.SelectCodeVo;
 import com.qidiangk.xfhj.aster.pojo.vo.model.CallModelListVO;
+import com.qidiangk.xfhj.aster.pojo.vo.model.ModelProbeVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelVoiceQueryVO;
 import com.qidiangk.xfhj.aster.service.ICallModelService;
@@ -69,6 +70,12 @@ public class ModelController extends BaseController {
     @DeleteMapping("/{id}")
     public R<Boolean> remove(@Parameter(description = "模型ID") @PathVariable("id") @NotNull Long id) {
         return R.status(callModelService.delete(id));
+    }
+
+    @Operation(summary = "模型连通性探测", description = "解析域名并做 TCP 建连（3 秒超时），只验证网络可达，不校验 Key 与模型名")
+    @PostMapping("/{id}/probe")
+    public R<ModelProbeVO> probe(@Parameter(description = "模型ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callModelService.probe(id));
     }
 
     @Operation(summary = "音色分页", description = "支持按所属模型、名称模糊、创建类型筛选")
