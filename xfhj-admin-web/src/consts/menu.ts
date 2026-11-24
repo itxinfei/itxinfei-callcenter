@@ -19,6 +19,7 @@ export const menuTree: MenuItem[] = [
     children: [
       { key: 'seat', title: '坐席管理', path: '/calling/seat' },
       { key: 'workbench', title: '坐席工作台', path: '/calling/workbench' },
+      { key: 'monitor', title: '实时监控', path: '/calling/monitor' },
       { key: 'skill', title: '技能组', path: '/calling/skill' },
       { key: 'trunk', title: '线路管理', path: '/calling/trunk' },
       { key: 'number', title: '号码管理', path: '/calling/number' },

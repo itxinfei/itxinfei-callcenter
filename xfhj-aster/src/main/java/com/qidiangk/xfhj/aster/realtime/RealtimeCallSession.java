@@ -376,6 +376,11 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         return phase.get() == SessionPhase.TERMINATED;
     }
 
+    /** 当前会话阶段（监控页只读） */
+    public SessionPhase getPhase() {
+        return phase.get();
+    }
+
     /**
      * 外部接口（REST 挂断等）触发的立即挂机：<b>可从任意线程调用</b>，非控制线程。
      */

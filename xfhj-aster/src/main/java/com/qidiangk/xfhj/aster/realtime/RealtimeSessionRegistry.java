@@ -3,6 +3,8 @@ package com.qidiangk.xfhj.aster.realtime;
 import org.springframework.stereotype.Component;
 import top.jpower.core.util.utils.Fc;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -23,6 +25,8 @@ public class RealtimeSessionRegistry {
 
     /** 通道名 → 在途实时会话 */
     private final ConcurrentMap<String, RealtimeCallSession> sessions = new ConcurrentHashMap<>();
+    /** 通道名 → 注册时间戳（毫秒），用于监控页算通话时长 */
+    private final ConcurrentMap<String, Long> startedAt = new ConcurrentHashMap<>();
 
     /**
      * 注册会话（幂等：同通道名后注册者覆盖前者）
@@ -32,6 +36,7 @@ public class RealtimeSessionRegistry {
             return;
         }
         sessions.put(session.getChannelName(), session);
+        startedAt.put(session.getChannelName(), System.currentTimeMillis());
     }
 
     /**
@@ -42,6 +47,25 @@ public class RealtimeSessionRegistry {
             return;
         }
         sessions.remove(session.getChannelName(), session);
+        startedAt.remove(session.getChannelName());
+    }
+
+    /**
+     * 当前所有在途会话快照（监控页只读，返回副本，不暴露内部 map）
+     */
+    public List<RealtimeCallSession> list() {
+        return new ArrayList<>(sessions.values());
+    }
+
+    /**
+     * 会话注册时间（毫秒），未注册或已注销返回 0
+     */
+    public long startedAt(String channelName) {
+        if (Fc.isBlank(channelName)) {
+            return 0L;
+        }
+        Long value = startedAt.get(channelName);
+        return value == null ? 0L : value;
     }
 
     /**

@@ -98,6 +98,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '通话记录' }
       },
       {
+        path: 'calling/monitor',
+        name: 'calling-monitor',
+        component: () => import('@/views/calling/monitor/index.vue'),
+        meta: { title: '实时监控' }
+      },
+      {
         path: 'calling/outbound',
         name: 'calling-outbound',
         component: () => import('@/views/calling/outbound/index.vue'),
