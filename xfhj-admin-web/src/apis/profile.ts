@@ -50,3 +50,17 @@ export function removeAgentProfile(id: Id) {
 export function changeAgentProfileEnabled(id: Id, enabled: boolean) {
   return request.post<boolean>(`/agent-profile/${id}/enabled`, undefined, { params: { enabled } })
 }
+
+export interface ProfilePreviewResult {
+  template?: string
+  rendered?: string
+  placeholders: string[]
+  unresolved: string[]
+  namePlaceholder?: string | null
+  nameValue?: string
+}
+
+/** 渲染预览：取不到的占位符按运行期口径显示「无」 */
+export function previewAgentProfile(id: Id, variables?: Record<string, unknown>) {
+  return request.post<ProfilePreviewResult>(`/agent-profile/${id}/preview`, { variables: variables ?? {} })
+}

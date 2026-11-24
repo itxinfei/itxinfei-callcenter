@@ -155,3 +155,27 @@ export function removeKnowledge(id: Id) {
 export function changeKnowledgeEnabled(id: Id, enabled: boolean) {
   return request.post<boolean>(`/knowledge/${id}/enabled`, undefined, { params: { enabled } })
 }
+
+export interface KbTestChunk {
+  title?: string
+  content?: string
+  score?: number | null
+}
+
+export interface KbTestResult {
+  source: number
+  sourceName: string
+  searchMode: string
+  threshold?: number | null
+  chunks: KbTestChunk[]
+  bestScore?: number | null
+  hit: boolean
+  elapsedMs: number
+  error?: string | null
+  note?: string | null
+}
+
+/** 检索试搜：用当前配置现场调用一次，失败原因在 error 返回 */
+export function testKnowledgeRetrieval(id: Id, data: { query: string; topNumber?: number }) {
+  return request.post<KbTestResult>(`/knowledge/${id}/retrieve-test`, data)
+}

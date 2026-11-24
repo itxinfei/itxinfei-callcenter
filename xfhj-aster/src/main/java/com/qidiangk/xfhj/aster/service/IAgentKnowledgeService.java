@@ -3,6 +3,8 @@ package com.qidiangk.xfhj.aster.service;
 import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentKnowledgeDO;
 import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentKnowledgeListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.knowledge.KnowledgeQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.knowledge.KnowledgeTestDTO;
+import com.qidiangk.xfhj.aster.pojo.vo.knowledge.KnowledgeTestVO;
 import top.jpower.core.dbs.service.BaseService;
 import top.jpower.core.util.rsp.Pg;
 
@@ -28,4 +30,13 @@ public interface IAgentKnowledgeService extends BaseService<AgentKnowledgeDO> {
     boolean delete(Long id);
 
     boolean changeEnabled(Long id, Boolean enabled);
+
+    /**
+     * 检索试搜：用当前知识库配置现场调用一次检索，验证连通性与命中效果
+     *
+     * @param id  知识库ID
+     * @param dto 检索问题与片段数
+     * @return 命中片段与耗时；检索失败在 error 字段返回原因
+     */
+    KnowledgeTestVO testRetrieve(Long id, KnowledgeTestDTO dto);
 }

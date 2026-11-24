@@ -7,9 +7,11 @@ import {
   createAgentProfile,
   getAgentProfile,
   pageAgentProfiles,
+  previewAgentProfile,
   removeAgentProfile,
   updateAgentProfile,
   type ProfilePayload,
+  type ProfilePreviewResult,
   type ProfileRow
 } from '@/apis/profile'
 import { getErrorMessage } from '@/utils/error'
@@ -33,13 +35,14 @@ const query = reactive({
 const PROFILE_PLACEHOLDER = '${用户画像.模版ID.名称}'
 const NAME_SAMPLE = '${phone}'
 const FIELD_SAMPLE = '${变量ID.字段}'
+const SAMPLE_VARS = '{"107261456129000138.姓名": "张三", "phone": "13800000000"}'
 
 const columns = [
   { title: '画像标题', dataIndex: 'title', minWidth: 180 },
   { title: '姓名占位符', key: 'name', width: 200, ellipsis: true },
   { title: '启用', key: 'enabled', width: 90 },
   { title: '创建时间', key: 'createTime', width: 160 },
-  { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
+  { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
 ]
 
 const pagination = computed(() => ({
@@ -202,6 +205,47 @@ async function submit() {
   }
 }
 
+/** ---------------- 渲染预览 ---------------- */
+const previewVisible = ref(false)
+const previewLoading = ref(false)
+const previewTarget = ref<ProfileRow | null>(null)
+const sampleText = ref('')
+const previewResult = ref<ProfilePreviewResult | null>(null)
+
+function openPreview(record: ProfileRow) {
+  previewTarget.value = record
+  sampleText.value = ''
+  previewResult.value = null
+  previewVisible.value = true
+}
+
+async function submitPreview() {
+  if (!previewTarget.value) return
+  let variables: Record<string, unknown> | undefined
+  if (sampleText.value.trim()) {
+    try {
+      const parsed = JSON.parse(sampleText.value)
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        message.warning('样例变量需是 JSON 对象，例如 {"变量ID.姓名": "张三"}')
+        return
+      }
+      variables = parsed as Record<string, unknown>
+    } catch {
+      message.warning('样例变量不是合法 JSON，请检查格式')
+      return
+    }
+  }
+  previewLoading.value = true
+  try {
+    const res = await previewAgentProfile(previewTarget.value.id, variables)
+    previewResult.value = res.data ?? null
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    previewLoading.value = false
+  }
+}
+
 onMounted(fetchList)
 </script>
 
@@ -261,6 +305,7 @@ onMounted(fetchList)
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
+              <a @click="openPreview(record)">预览</a>
               <a class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>
@@ -289,6 +334,7 @@ onMounted(fetchList)
             </div>
             <div class="xf-mcard__actions">
               <a-button size="small" @click="openEdit(item)">编辑</a-button>
+              <a-button size="small" @click="openPreview(item)">预览</a-button>
               <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
             </div>
           </template>
@@ -332,6 +378,45 @@ onMounted(fetchList)
         </div>
       </a-form>
     </a-modal>
+
+    <a-modal
+      v-model:open="previewVisible"
+      :title="`渲染预览 · ${previewTarget?.title ?? ''}`"
+      :confirm-loading="previewLoading"
+      width="680px"
+      ok-text="渲染"
+      cancel-text="关闭"
+      @ok="submitPreview"
+    >
+      <div class="section-tip">
+        用样例变量渲染当前模版正文，不改配置。没给值的占位符按运行期口径显示「无」，方便确认播报内容不会出现原始占位符。
+      </div>
+      <a-form layout="vertical">
+        <a-form-item label="样例变量（JSON 对象，可选）">
+          <a-textarea v-model:value="sampleText" :rows="4" :placeholder="SAMPLE_VARS" />
+        </a-form-item>
+      </a-form>
+      <template v-if="previewResult">
+        <a-alert
+          v-if="previewResult.unresolved.length"
+          type="warning"
+          show-icon
+          message="以下占位符没有提供样例值，已渲染为「无」"
+          :description="previewResult.unresolved.join('、')"
+        />
+        <a-alert
+          v-else
+          type="success"
+          show-icon
+          message="所有占位符都已取到样例值"
+        />
+        <div class="preview-meta">
+          引用占位符 {{ previewResult.placeholders.length }} 个
+          <span v-if="previewResult.namePlaceholder"> · 姓名 {{ previewResult.namePlaceholder }} = {{ previewResult.nameValue || '无' }}</span>
+        </div>
+        <div class="preview-body">{{ previewResult.rendered }}</div>
+      </template>
+    </a-modal>
   </div>
 </template>
 
@@ -348,5 +433,24 @@ onMounted(fetchList)
   margin: -4px 0 16px;
   font-size: 12px;
   color: #9ca3af;
+}
+
+.preview-meta {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.preview-body {
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fafafa;
+  font-size: 12px;
+  line-height: 20px;
+  color: #111827;
+  white-space: pre-wrap;
 }
 </style>
