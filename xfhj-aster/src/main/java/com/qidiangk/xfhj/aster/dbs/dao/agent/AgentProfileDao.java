@@ -6,12 +6,15 @@ import com.qidiangk.xfhj.aster.dbs.dao.agent.mapper.AgentProfileMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentProfileDO;
 import com.qidiangk.xfhj.aster.pojo.SelectVO;
 import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentProfileListVO;
+import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentProfileQueryVO;
 import com.qidiangk.xfhj.user.api.cache.UserCache;
 import com.qidiangk.xfhj.user.api.dto.CoreUserDTO;
 import org.springframework.stereotype.Repository;
 import top.jpower.core.dbs.dbs.dao.BaseDaoWrapper;
 import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
+import top.jpower.core.dbs.page.PaginationContext;
 import top.jpower.core.dbs.support.Wrappers;
+import top.jpower.core.util.rsp.Pg;
 import top.jpower.core.util.utils.Fc;
 
 import java.util.List;
@@ -42,6 +45,20 @@ public class AgentProfileDao extends JpowerServiceImpl<AgentProfileMapper, Agent
                 }
             }
         }
+    }
+
+    /**
+     * 画像模版分页（标题模糊、启用状态过滤，按创建时间倒序）
+     *
+     * @param query 查询条件
+     * @return 分页实体列表
+     **/
+    public Pg<AgentProfileDO> page(AgentProfileQueryVO query) {
+        return getMapper().pageAs(PaginationContext.page(),
+                Wrappers.getQueryWrapper()
+                        .like(AgentProfileDO::getTitle, query.getTitle(), Fc.isNotBlank(query.getTitle()))
+                        .eq(AgentProfileDO::getEnabled, query.getEnabled(), Fc.notNull(query.getEnabled()))
+                        .orderBy(AGENT_PROFILE_DO.CREATE_TIME.desc()), AgentProfileDO.class);
     }
 
     /**

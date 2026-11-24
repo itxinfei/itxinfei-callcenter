@@ -1,0 +1,117 @@
+package com.qidiangk.xfhj.aster.service.impl;
+
+import cn.hutool.core.util.StrUtil;
+import com.qidiangk.xfhj.aster.dbs.dao.agent.AgentProfileDao;
+import com.qidiangk.xfhj.aster.dbs.dao.agent.mapper.AgentProfileMapper;
+import com.qidiangk.xfhj.aster.dbs.dao.agent.mapper.ProfileAdminMapper;
+import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentProfileDO;
+import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentProfileQueryVO;
+import com.qidiangk.xfhj.aster.service.IAgentProfileService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import top.jpower.core.dbs.service.impl.BaseServiceImpl;
+import top.jpower.core.exception.enums.JpowerError;
+import top.jpower.core.exception.throwable.JpowerAssert;
+import top.jpower.core.util.rsp.Pg;
+import top.jpower.core.util.utils.Fc;
+
+import java.util.regex.Pattern;
+
+/**
+ * 用户画像模版 Service 实现
+ * <p>
+ * 画像的运行期口径：智能体提示词里写 {@code ${用户画像.<模版ID>.<名称>}}，通话时整段替换成模版正文；
+ * 模版里的 {@code ${变量ID.字段}} 再由变量取数渲染。{@code name} 是「姓名占位符」，
+ * 命中后落到 {@code call_info_profile.name}。所以保存前要保证模版非空、
+ * 姓名占位符格式是 {@code ${...}}，否则通话里只会得到空串或原始占位符。
+ *
+ * @author 心飞
+ */
+@Service
+@RequiredArgsConstructor
+public class AgentProfileServiceImpl extends BaseServiceImpl<AgentProfileMapper, AgentProfileDO>
+        implements IAgentProfileService {
+
+    private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("^\\$\\{[^}]+}$");
+    private static final int MAX_TITLE = 150;
+    private static final int MAX_TEMPLATE = 10000;
+
+    private final AgentProfileDao agentProfileDao;
+    private final ProfileAdminMapper profileAdminMapper;
+
+    @Override
+    public Pg<AgentProfileDO> page(AgentProfileQueryVO query) {
+        return agentProfileDao.page(query);
+    }
+
+    @Override
+    public AgentProfileDO detail(Long id) {
+        JpowerAssert.notNull(id, JpowerError.Business, "画像模版ID不能为空");
+        AgentProfileDO profile = getById(id);
+        JpowerAssert.notNull(profile, JpowerError.Business, "画像模版不存在");
+        return profile;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean create(AgentProfileDO profile) {
+        profile.setId(null);
+        normalize(profile);
+        return save(profile);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean update(AgentProfileDO profile) {
+        JpowerAssert.notNull(profile.getId(), JpowerError.Business, "画像模版ID不能为空");
+        JpowerAssert.notNull(getById(profile.getId()), JpowerError.Business, "画像模版不存在");
+        normalize(profile);
+        return profileAdminMapper.updateAllFields(profile) > 0;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean delete(Long id) {
+        JpowerAssert.notNull(getById(id), JpowerError.Business, "画像模版不存在");
+        return removeById(id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean changeEnabled(Long id, Boolean enabled) {
+        JpowerAssert.notNull(enabled, JpowerError.Business, "启用状态不能为空");
+        JpowerAssert.notNull(getById(id), JpowerError.Business, "画像模版不存在");
+        return agentProfileDao.enable(id, enabled);
+    }
+
+    /**
+     * 画像保存前统一校验
+     *
+     * @param profile 模版配置
+     */
+    private void normalize(AgentProfileDO profile) {
+        profile.setTitle(StrUtil.trim(profile.getTitle()));
+        JpowerAssert.notEmpty(profile.getTitle(), JpowerError.Business, "画像标题不能为空");
+        JpowerAssert.isTrue(profile.getTitle().length() <= MAX_TITLE, JpowerError.Business,
+                "画像标题不能超过 " + MAX_TITLE + " 个字符");
+
+        String template = StrUtil.trim(profile.getTemplate());
+        JpowerAssert.notEmpty(template, JpowerError.Business,
+                "画像模版正文不能为空，否则提示词里的画像占位符会被替换成空串");
+        JpowerAssert.isTrue(template.length() <= MAX_TEMPLATE, JpowerError.Business,
+                "画像模版正文不能超过 " + MAX_TEMPLATE + " 个字符");
+        profile.setTemplate(template);
+
+        String name = StrUtil.trim(profile.getName());
+        if (Fc.isNotBlank(name)) {
+            JpowerAssert.isTrue(PLACEHOLDER_PATTERN.matcher(name).matches(), JpowerError.Business,
+                    "姓名占位符必须写成 ${...}，例如 ${变量ID.姓名} 或 ${phone}");
+        }
+        profile.setName(name);
+
+        if (Fc.isNull(profile.getEnabled())) {
+            profile.setEnabled(true);
+        }
+    }
+}
