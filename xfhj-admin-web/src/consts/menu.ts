@@ -27,6 +27,7 @@ export const menuTree: MenuItem[] = [
       { key: 'route', title: '路由管理', path: '/calling/route' },
       { key: 'cdr', title: '通话记录', path: '/calling/cdr' },
       { key: 'report', title: '通话报表', path: '/calling/report' },
+      { key: 'quality', title: '录音质检', path: '/calling/quality' },
       { key: 'outbound', title: '外呼任务', path: '/calling/outbound' }
     ]
   },
