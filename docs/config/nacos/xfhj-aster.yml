@@ -28,11 +28,11 @@ asterisk:
   transport: transport-udp
   media:
     stream:
-      host: 127.0.0.1    # Asterisk 可访问的本服务地址（跨机部署必配）
+      host: 192.168.20.88    # Asterisk 可访问的本服务地址（跨机部署必配）
       port: 8091             # 监听端口
       connect-timeout: 5000  # 会话建立超时(ms)
   ami:
-    host: 127.0.0.1
+    host: 192.168.20.88
     port: 5038
     username: admin
     password: a1b2c3
