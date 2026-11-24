@@ -92,6 +92,16 @@ REDIS_PORT=6380
 REDIS_PASSWORD=<REDIS_PASSWORD>
 ```
 
+仓库根目录提供 `scripts/run-boot-vm.ps1`，从 `.env.vm` 读取上述连接参数并启动后端：
+
+```powershell
+# 首次或当前无进程
+.\scripts\run-boot-vm.ps1
+
+# 停掉旧 xfhj-boot 进程后重启
+.\scripts\run-boot-vm.ps1 -Restart
+```
+
 ## 运维命令
 
 ```bash
