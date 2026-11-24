@@ -4,6 +4,7 @@ import com.qidiangk.xfhj.aster.constants.SeatStatusEnum;
 import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.ExtensionCredentialVO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatWorkbenchVO;
 import com.qidiangk.xfhj.aster.service.ICallSeatService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -68,6 +69,30 @@ public class SeatController extends BaseController {
                                    @Parameter(description = "状态 0:离线 1:空闲 2:通话中 3:小休 4:话后处理")
                                    @RequestParam("status") @NotNull Integer status) {
         return R.status(callSeatService.changeStatus(id, SeatStatusEnum.valueOf(status)));
+    }
+
+    @Operation(summary = "坐席工作台看板", description = "坐席在岗状态、今日话务量、技能组队列人数，前端轮询")
+    @GetMapping("/workbench/board")
+    public R<SeatWorkbenchVO> board() {
+        return R.data(callSeatService.board());
+    }
+
+    @Operation(summary = "坐席签入", description = "离线且已绑定分机才能签入，签入后置为空闲")
+    @PostMapping("/workbench/{id}/check-in")
+    public R<Boolean> checkIn(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
+        return R.status(callSeatService.checkIn(id));
+    }
+
+    @Operation(summary = "坐席签出", description = "通话中不允许签出，签出后置为离线")
+    @PostMapping("/workbench/{id}/check-out")
+    public R<Boolean> checkOut(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
+        return R.status(callSeatService.checkOut(id));
+    }
+
+    @Operation(summary = "恢复空闲", description = "小休或话后处理结束后回到空闲")
+    @PostMapping("/workbench/{id}/resume")
+    public R<Boolean> resume(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
+        return R.status(callSeatService.resume(id));
     }
 
     @Operation(summary = "绑定分机", description = "写入 ps_aors / ps_auths / ps_endpoints 后返回注册凭据")

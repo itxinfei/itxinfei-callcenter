@@ -44,6 +44,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '坐席管理' }
       },
       {
+        path: 'calling/workbench',
+        name: 'calling-workbench',
+        component: () => import('@/views/calling/workbench/index.vue'),
+        meta: { title: '坐席工作台' }
+      },
+      {
         path: 'calling/skill',
         name: 'calling-skill',
         component: () => import('@/views/calling/skill/index.vue'),

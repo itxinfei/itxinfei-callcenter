@@ -4,6 +4,7 @@ import com.qidiangk.xfhj.aster.constants.SeatStatusEnum;
 import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.ExtensionCredentialVO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatWorkbenchVO;
 import top.jpower.core.dbs.service.BaseService;
 import top.jpower.core.util.rsp.Pg;
 
@@ -41,4 +42,24 @@ public interface ICallSeatService extends BaseService<CallSeatDO> {
      * 查询分机注册凭据
      */
     ExtensionCredentialVO getExtensionCredential(Long id);
+
+    /**
+     * 工作台看板：坐席在岗状态、今日话务量、技能组队列人数
+     */
+    SeatWorkbenchVO board();
+
+    /**
+     * 签入：必须在离线状态且已绑定分机
+     */
+    boolean checkIn(Long id);
+
+    /**
+     * 签出：通话中不允许签出，签出后状态置离线
+     */
+    boolean checkOut(Long id);
+
+    /**
+     * 恢复空闲：小休或话后处理结束后回到空闲，其他状态不允许
+     */
+    boolean resume(Long id);
 }

@@ -2,14 +2,20 @@ package com.qidiangk.xfhj.aster.service.impl;
 
 import com.qidiangk.xfhj.aster.constants.CallRouteTargetEnum;
 import com.qidiangk.xfhj.aster.constants.SeatStatusEnum;
+import com.qidiangk.xfhj.aster.dbs.dao.asterisk.QueueMembersDao;
+import com.qidiangk.xfhj.aster.dbs.dao.cdr.CdrDao;
 import com.qidiangk.xfhj.aster.dbs.dao.route.CallRouteDao;
 import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
 import com.qidiangk.xfhj.aster.dbs.dao.seat.mapper.CallSeatMapper;
 import com.qidiangk.xfhj.aster.dbs.dao.skill.CallSeatSkillDao;
+import com.qidiangk.xfhj.aster.dbs.dao.skill.CallSkillGroupDao;
+import com.qidiangk.xfhj.aster.dbs.entity.asterisk.QueueMembersDO;
 import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.qidiangk.xfhj.aster.dbs.entity.skill.CallSeatSkillDO;
+import com.qidiangk.xfhj.aster.dbs.entity.skill.CallSkillGroupDO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.ExtensionCredentialVO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatWorkbenchVO;
 import com.qidiangk.xfhj.aster.service.ICallSeatService;
 import com.qidiangk.xfhj.aster.service.ICallSkillGroupService;
 import com.qidiangk.xfhj.aster.service.support.ExtensionProvisioner;
@@ -20,12 +26,23 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import top.jpower.core.dbs.service.impl.BaseServiceImpl;
+import top.jpower.core.dbs.support.Wrappers;
 import top.jpower.core.exception.enums.JpowerError;
 import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.rsp.Pg;
 import top.jpower.core.util.utils.Fc;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -52,6 +69,9 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     private final ExtensionProvisioner extensionProvisioner;
     private final PhysicalNameResolver physicalNameResolver;
     private final ICallSkillGroupService callSkillGroupService;
+    private final CallSkillGroupDao callSkillGroupDao;
+    private final QueueMembersDao queueMembersDao;
+    private final CdrDao cdrDao;
 
     @Override
     public Pg<CallSeatDO> page(SeatQueryVO query) {
@@ -261,4 +281,153 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public SeatWorkbenchVO board() {
+        List<CallSeatDO> seats = callSeatDao.list(Wrappers.getQueryWrapper()
+                .orderBy(CallSeatDO::getStatus, true)
+                .orderBy(CallSeatDO::getSeatNo, true));
+
+        List<CallSeatSkillDO> seatSkills = callSeatSkillDao.list(Wrappers.getQueryWrapper());
+        List<CallSkillGroupDO> groups = callSkillGroupDao.list(Wrappers.getQueryWrapper());
+        Map<Long, String> groupNameById = groups.stream()
+                .filter(g -> g.getId() != null)
+                .collect(Collectors.toMap(CallSkillGroupDO::getId,
+                        g -> Fc.isBlank(g.getName()) ? g.getQueueName() : g.getName(), (a, b) -> a));
+        Map<Long, List<String>> queuesBySeat = new HashMap<>();
+        for (CallSeatSkillDO relation : seatSkills) {
+            if (relation.getSeatId() == null || relation.getSkillId() == null) {
+                continue;
+            }
+            String queue = groupNameById.get(relation.getSkillId());
+            if (queue != null) {
+                queuesBySeat.computeIfAbsent(relation.getSeatId(), k -> new ArrayList<>()).add(queue);
+            }
+        }
+
+        Map<String, Map<String, Object>> todayByExtension = todaySeatStats();
+        SeatWorkbenchVO result = new SeatWorkbenchVO();
+        SeatWorkbenchVO.Summary summary = result.getSummary();
+        summary.setTotal(seats.size());
+        for (CallSeatDO seat : seats) {
+            SeatWorkbenchVO.SeatRow row = new SeatWorkbenchVO.SeatRow();
+            row.setId(seat.getId());
+            row.setSeatNo(seat.getSeatNo());
+            row.setName(seat.getName());
+            row.setExtension(seat.getExtension());
+            row.setStatus(seat.getStatus() == null ? 0 : seat.getStatus().getValue());
+            row.setStatusName(seat.getStatus() == null ? "离线" : seat.getStatus().getName());
+            row.setQueues(queuesBySeat.getOrDefault(seat.getId(), new ArrayList<>()));
+            applyTodayStats(row, seat.getExtension(), todayByExtension);
+            switch (row.getStatus()) {
+                case 1 -> summary.setIdle(summary.getIdle() + 1);
+                case 2 -> summary.setBusy(summary.getBusy() + 1);
+                case 3 -> summary.setRest(summary.getRest() + 1);
+                case 4 -> summary.setAfterCall(summary.getAfterCall() + 1);
+                default -> { }
+            }
+            if (row.getStatus() != 0) {
+                summary.setOnline(summary.getOnline() + 1);
+            }
+            result.getSeats().add(row);
+        }
+
+        List<QueueMembersDO> members = queueMembersDao.list(Wrappers.getQueryWrapper());
+        Map<String, List<QueueMembersDO>> membersByQueue = members.stream()
+                .filter(m -> m.getQueueName() != null)
+                .collect(Collectors.groupingBy(QueueMembersDO::getQueueName));
+        for (CallSkillGroupDO group : groups) {
+            String physical = physicalNameResolver.queueName(group.getQueueName(), group.getTenantCode());
+            SeatWorkbenchVO.QueueRow row = new SeatWorkbenchVO.QueueRow();
+            row.setSkillId(group.getId());
+            row.setQueueName(physical);
+            row.setShowName(Fc.isBlank(group.getName()) ? group.getQueueName() : group.getName());
+            List<QueueMembersDO> queueMemberList = membersByQueue.getOrDefault(physical, new ArrayList<>());
+            row.setMembers(queueMemberList.size());
+            int paused = (int) queueMemberList.stream()
+                    .filter(m -> Boolean.TRUE.equals(m.getPaused())).count();
+            row.setPaused(paused);
+            row.setAvailable(queueMemberList.size() - paused);
+            result.getQueues().add(row);
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean checkIn(Long id) {
+        CallSeatDO seat = getById(id);
+        JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
+        JpowerAssert.isTrue(Boolean.TRUE.equals(seat.getEnabled()), JpowerError.Business, "坐席已停用，不能签入");
+        JpowerAssert.notEmpty(seat.getExtension(), JpowerError.Business, "坐席还没有绑定分机，不能签入");
+        JpowerAssert.isTrue(seat.getStatus() == null || seat.getStatus() == SeatStatusEnum.OFFLINE,
+                JpowerError.Business, "坐席当前状态为「" + statusName(seat) + "」，无需重复签入");
+        seat.setStatus(SeatStatusEnum.IDLE);
+        return updateById(seat);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean checkOut(Long id) {
+        CallSeatDO seat = getById(id);
+        JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
+        JpowerAssert.isTrue(seat.getStatus() != SeatStatusEnum.BUSY, JpowerError.Business,
+                "坐席正在通话中，不能签出，请先结束通话");
+        seat.setStatus(SeatStatusEnum.OFFLINE);
+        return updateById(seat);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean resume(Long id) {
+        CallSeatDO seat = getById(id);
+        JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
+        JpowerAssert.isTrue(seat.getStatus() == SeatStatusEnum.REST || seat.getStatus() == SeatStatusEnum.AFTER_CALL,
+                JpowerError.Business, "只有小休或话后处理状态可以恢复空闲，当前状态为「" + statusName(seat) + "」");
+        seat.setStatus(SeatStatusEnum.IDLE);
+        return updateById(seat);
+    }
+
+    /** 今日各分机的通话量，key 为分机号；按坐席报表口径聚合，避免前端再算一遍 */
+    private Map<String, Map<String, Object>> todaySeatStats() {
+        Date start = Date.from(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant());
+        Date end = Date.from(LocalDateTime.of(LocalDate.now(), LocalTime.MAX).atZone(ZoneId.systemDefault()).toInstant());
+        return cdrDao.seatReport(start, end, 200).stream()
+                .filter(row -> row.get("dim_key") != null)
+                .collect(Collectors.toMap(row -> String.valueOf(row.get("dim_key")), row -> row, (a, b) -> a));
+    }
+
+    private void applyTodayStats(SeatWorkbenchVO.SeatRow row, String extension,
+                                Map<String, Map<String, Object>> todayByExtension) {
+        if (Fc.isBlank(extension)) {
+            return;
+        }
+        Map<String, Object> stats = todayByExtension.get(extension.trim());
+        if (stats == null) {
+            return;
+        }
+        row.setTodayCalls(toLong(stats.get("total")));
+        row.setTodayAnswered(toLong(stats.get("answered")));
+        row.setTodayTalkSeconds(toLong(stats.get("talk_seconds")));
+        row.setTodayAnswerRate(row.getTodayCalls() == 0 ? 0D
+                : BigDecimal.valueOf(row.getTodayAnswered() * 100D / row.getTodayCalls())
+                .setScale(2, RoundingMode.HALF_UP).doubleValue());
+    }
+
+    private long toLong(Object value) {
+        if (value == null) {
+            return 0L;
+        }
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        try {
+            return Long.parseLong(String.valueOf(value));
+        } catch (NumberFormatException ignored) {
+            return 0L;
+        }
+    }
+
+    private String statusName(CallSeatDO seat) {
+        return seat.getStatus() == null ? "离线" : seat.getStatus().getName();
+    }
 }

@@ -1,0 +1,378 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { message } from 'ant-design-vue'
+import { ReloadOutlined } from '@ant-design/icons-vue'
+import {
+  checkInSeat,
+  checkOutSeat,
+  fetchSeatBoard,
+  resumeSeat,
+  type WorkbenchBoard,
+  type WorkbenchQueue,
+  type WorkbenchSeat
+} from '@/apis/seatWorkbench'
+import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import { useViewport } from '@/composables/useViewport'
+
+const STATUS_COLOR: Record<number, string> = {
+  0: 'default',
+  1: 'green',
+  2: 'blue',
+  3: 'orange',
+  4: 'purple'
+}
+
+const { isMobile } = useViewport()
+const loading = ref(false)
+const actingId = ref<string | number | null>(null)
+const board = ref<WorkbenchBoard>({ summary: emptySummary(), seats: [], queues: [] })
+let timer: number | undefined
+
+const seatColumns = [
+  { title: '工号', dataIndex: 'seatNo', width: 105 },
+  { title: '姓名', dataIndex: 'name', width: 110 },
+  { title: '分机', dataIndex: 'extension', width: 90 },
+  { title: '状态', key: 'status', width: 95 },
+  { title: '技能组', key: 'queues', width: 160, ellipsis: true },
+  { title: '今日通话', dataIndex: 'todayCalls', width: 95 },
+  { title: '已接听', dataIndex: 'todayAnswered', width: 90 },
+  { title: '接通率', key: 'todayAnswerRate', width: 90 },
+  { title: '通话时长', key: 'todayTalkSeconds', width: 100 },
+  { title: '操作', key: 'action', width: 220 }
+]
+
+const queueColumns = [
+  { title: '技能组', dataIndex: 'showName', width: 150 },
+  { title: '物理队列', dataIndex: 'queueName', width: 180 },
+  { title: '成员', dataIndex: 'members', width: 80 },
+  { title: '可接听', dataIndex: 'available', width: 85 },
+  { title: '暂停', dataIndex: 'paused', width: 80 }
+]
+
+const summaryCards = computed(() => [
+  { label: '坐席总数', value: board.value.summary.total, foot: '含离线' },
+  { label: '已签入', value: board.value.summary.online, foot: '非离线状态' },
+  { label: '空闲', value: board.value.summary.idle, foot: '可接听' },
+  { label: '通话中', value: board.value.summary.busy, foot: '正在服务' },
+  { label: '小休 / 话后', value: `${board.value.summary.rest} / ${board.value.summary.afterCall}`, foot: '暂停接听' }
+])
+
+function emptySummary() {
+  return { total: 0, online: 0, idle: 0, busy: 0, rest: 0, afterCall: 0 }
+}
+
+function formatSeconds(seconds?: number) {
+  const total = Math.max(0, Math.round(seconds || 0))
+  const hour = Math.floor(total / 3600)
+  const minute = Math.floor((total % 3600) / 60)
+  const second = String(total % 60).padStart(2, '0')
+  return hour > 0 ? `${hour}:${minute.toString().padStart(2, '0')}:${second}` : `${minute}:${second}`
+}
+
+async function fetchBoard(showError = true) {
+  loading.value = true
+  try {
+    const res = await fetchSeatBoard()
+    board.value = {
+      summary: res.data?.summary ?? emptySummary(),
+      seats: res.data?.seats ?? [],
+      queues: res.data?.queues ?? []
+    }
+  } catch (e) {
+    if (showError) message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+async function act(seat: WorkbenchSeat, action: 'in' | 'out' | 'resume') {
+  actingId.value = seat.id
+  try {
+    const call = action === 'in' ? checkInSeat : action === 'out' ? checkOutSeat : resumeSeat
+    await call(seat.id)
+    message.success(action === 'in' ? '已签入' : action === 'out' ? '已签出' : '已恢复空闲')
+    await fetchBoard(false)
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    actingId.value = null
+  }
+}
+
+function canCheckOut(seat: WorkbenchSeat) {
+  return seat.status !== 0 && seat.status !== 2
+}
+
+onMounted(() => {
+  fetchBoard()
+  timer = window.setInterval(() => fetchBoard(false), 20000)
+})
+
+onBeforeUnmount(() => {
+  if (timer) window.clearInterval(timer)
+})
+</script>
+
+<template>
+  <div class="workbench-page">
+    <div class="stat-grid">
+      <div v-for="card in summaryCards" :key="card.label" class="xf-card stat-card">
+        <div class="stat-card__label">{{ card.label }}</div>
+        <div class="stat-card__value">{{ card.value }}</div>
+        <div class="stat-card__foot">{{ card.foot }}</div>
+      </div>
+    </div>
+
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <div class="toolbar__title">坐席在岗与今日话务</div>
+        <a-button :loading="loading" @click="fetchBoard()">
+          <ReloadOutlined />
+          刷新
+        </a-button>
+      </div>
+      <div class="hint">每 20 秒自动刷新。签入要求坐席已启用并绑定分机；通话中不允许签出；小休或话后处理可恢复空闲。</div>
+
+      <a-table
+        v-if="!isMobile"
+        :columns="seatColumns"
+        :data-source="board.seats"
+        :loading="loading"
+        :pagination="false"
+        row-key="id"
+        size="middle"
+        :scroll="{ x: 1150 }"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'status'">
+            <a-tag :color="STATUS_COLOR[record.status] ?? 'default'">{{ record.statusName }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'queues'">
+            <span v-if="record.queues?.length">{{ record.queues.join('、') }}</span>
+            <span v-else class="muted">未加入技能组</span>
+          </template>
+          <template v-else-if="column.key === 'todayAnswerRate'">{{ record.todayAnswerRate }}%</template>
+          <template v-else-if="column.key === 'todayTalkSeconds'">{{ formatSeconds(record.todayTalkSeconds) }}</template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a-button
+                v-if="record.status === 0"
+                type="link"
+                size="small"
+                :disabled="!record.extension"
+                :loading="actingId === record.id"
+                @click="act(record, 'in')"
+              >
+                签入
+              </a-button>
+              <a-button
+                v-if="record.status === 1"
+                type="link"
+                size="small"
+                :loading="actingId === record.id"
+                @click="act(record, 'out')"
+              >
+                签出
+              </a-button>
+              <a-button
+                v-if="record.status === 3 || record.status === 4"
+                type="link"
+                size="small"
+                :loading="actingId === record.id"
+                @click="act(record, 'resume')"
+              >
+                恢复空闲
+              </a-button>
+              <a-button
+                v-if="record.status === 3 || record.status === 4"
+                type="link"
+                size="small"
+                danger
+                @click="act(record, 'out')"
+              >
+                签出
+              </a-button>
+              <span v-if="record.status === 2" class="muted">通话中</span>
+            </a-space>
+          </template>
+        </template>
+      </a-table>
+
+      <MobileCardList v-else :items="board.seats" :loading="loading" empty-description="暂无坐席">
+        <template #item="{ item }">
+          <div class="seat-card">
+            <div class="seat-card__head">
+              <div class="seat-card__title">{{ item.name }} · {{ item.seatNo }}</div>
+              <a-tag :color="STATUS_COLOR[item.status] ?? 'default'">{{ item.statusName }}</a-tag>
+            </div>
+            <div class="seat-card__meta">分机 {{ item.extension || '未绑定' }}</div>
+            <div class="seat-card__meta">技能组：{{ item.queues?.length ? item.queues.join('、') : '未加入' }}</div>
+            <div class="seat-card__meta">
+              今日 {{ item.todayCalls }} 通 / 接听 {{ item.todayAnswered }} / {{ item.todayAnswerRate }}% / {{ formatSeconds(item.todayTalkSeconds) }}
+            </div>
+            <div class="seat-card__actions">
+              <a-button
+                v-if="item.status === 0"
+                size="small"
+                type="primary"
+                :disabled="!item.extension"
+                :loading="actingId === item.id"
+                @click="act(item, 'in')"
+              >
+                签入
+              </a-button>
+              <a-button
+                v-if="canCheckOut(item)"
+                size="small"
+                :loading="actingId === item.id"
+                @click="act(item, 'out')"
+              >
+                签出
+              </a-button>
+              <a-button
+                v-if="item.status === 3 || item.status === 4"
+                size="small"
+                :loading="actingId === item.id"
+                @click="act(item, 'resume')"
+              >
+                恢复空闲
+              </a-button>
+            </div>
+          </div>
+        </template>
+      </MobileCardList>
+    </div>
+
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <div class="toolbar__title">技能组队列</div>
+        <span class="muted">成员与暂停状态来自 Asterisk realtime 的 queue_members</span>
+      </div>
+      <a-table
+        v-if="!isMobile"
+        :columns="queueColumns"
+        :data-source="board.queues"
+        :pagination="false"
+        row-key="queueName"
+        size="middle"
+        :scroll="{ x: 700 }"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.dataIndex === 'available'">
+            <a-tag :color="record.available > 0 ? 'green' : 'red'">{{ record.available }}</a-tag>
+          </template>
+        </template>
+      </a-table>
+      <div v-else class="queue-list">
+        <EmptyState v-if="!board.queues.length" description="还没有技能组队列" />
+        <div v-for="row in board.queues" :key="row.queueName" class="queue-card">
+          <div class="seat-card__head">
+            <div class="seat-card__title">{{ row.showName }}</div>
+            <a-tag :color="row.available > 0 ? 'green' : 'red'">可接听 {{ row.available }}</a-tag>
+          </div>
+          <div class="seat-card__meta">{{ row.queueName }}</div>
+          <div class="seat-card__meta">成员 {{ row.members }} / 暂停 {{ row.paused }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="less">
+.workbench-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.stat-card {
+  padding: 16px;
+}
+
+.stat-card__label {
+  color: var(--xf-text-secondary);
+  font-size: 12px;
+}
+
+.stat-card__value {
+  margin: 6px 0 2px;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.stat-card__foot {
+  color: var(--xf-text-secondary);
+  font-size: 12px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.toolbar__title {
+  font-weight: 600;
+}
+
+.hint {
+  margin-bottom: 12px;
+  color: var(--xf-text-secondary);
+  font-size: 12px;
+}
+
+.muted {
+  color: var(--xf-text-secondary);
+}
+
+.seat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.seat-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.seat-card__title {
+  font-weight: 600;
+}
+
+.seat-card__meta {
+  color: var(--xf-text-secondary);
+}
+
+.seat-card__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.queue-card {
+  padding: 14px;
+  border: 1px solid var(--xf-border);
+  border-radius: var(--xf-radius-sm);
+}
+</style>
