@@ -1,0 +1,555 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import dayjs from 'dayjs'
+import {
+  QUALITY_DIMENSIONS,
+  QUALITY_LEVEL_COLORS,
+  QUALITY_LEVEL_LABELS,
+  QUALITY_LEVEL_OPTIONS,
+  createQuality,
+  getQuality,
+  pageQuality,
+  removeQuality,
+  scoreLevel,
+  updateQuality,
+  type QualityInspect
+} from '@/apis/quality'
+import { getCdrDetail, getCdrRecording, type CdrDetail } from '@/apis/cdr'
+import { getErrorMessage } from '@/utils/error'
+import { getUser } from '@/utils/auth'
+import type { Id } from '@/apis/types'
+import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
+
+const { isMobile } = useViewport()
+const loading = ref(false)
+const list = ref<QualityInspect[]>([])
+const total = ref(0)
+const query = reactive({
+  callId: '' as string,
+  extension: '',
+  level: undefined as number | undefined,
+  inspector: '',
+  pageNum: 1,
+  pageSize: 20
+})
+
+const columns = [
+  { title: '通话ID', dataIndex: 'callId', width: 180, ellipsis: true },
+  { title: '客户号码', dataIndex: 'phone', width: 130 },
+  { title: '分机', dataIndex: 'extension', width: 100 },
+  { title: '通话时间', key: 'callTime', width: 160 },
+  { title: '总分', key: 'totalScore', width: 90 },
+  { title: '等级', key: 'level', width: 90 },
+  { title: '质检人', dataIndex: 'inspector', width: 110 },
+  { title: '质检时间', key: 'createTime', width: 160 },
+  { title: '操作', key: 'action', width: 180, fixed: 'right' as const }
+]
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+function levelLabel(value?: number | string) {
+  if (value === undefined || value === '') return '—'
+  return QUALITY_LEVEL_LABELS[Number(value)] ?? `等级 ${value}`
+}
+
+function levelColor(value?: number | string) {
+  return QUALITY_LEVEL_COLORS[Number(value)] ?? 'default'
+}
+
+function formatTime(value?: string) {
+  if (!value) return '—'
+  const parsed = dayjs(value)
+  return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : value
+}
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const res = await pageQuality({
+      ...query,
+      callId: query.callId.trim() || undefined
+    })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchList()
+}
+
+function resetQuery() {
+  query.callId = ''
+  query.extension = ''
+  query.level = undefined
+  query.inspector = ''
+  query.pageNum = 1
+  fetchList()
+}
+
+function onTableChange(page: { current?: number; pageSize?: number }) {
+  query.pageNum = page.current ?? 1
+  query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
+  fetchList()
+}
+
+const formVisible = ref(false)
+const formLoading = ref(false)
+const callLoading = ref(false)
+const editingId = ref<Id | null>(null)
+const callSummary = ref<CdrDetail | null>(null)
+const recordingUrl = ref('')
+const form = reactive({
+  callId: '',
+  scoreService: 16,
+  scoreBusiness: 16,
+  scoreStandard: 16,
+  scoreEmotion: 16,
+  scoreRecord: 16,
+  inspector: '',
+  comment: ''
+})
+
+const totalScore = computed(
+  () =>
+    Number(form.scoreService || 0) +
+    Number(form.scoreBusiness || 0) +
+    Number(form.scoreStandard || 0) +
+    Number(form.scoreEmotion || 0) +
+    Number(form.scoreRecord || 0)
+)
+
+const previewLevel = computed(() => scoreLevel(totalScore.value))
+
+function resetForm() {
+  form.callId = ''
+  form.scoreService = 16
+  form.scoreBusiness = 16
+  form.scoreStandard = 16
+  form.scoreEmotion = 16
+  form.scoreRecord = 16
+  form.inspector = getUser()?.userName || getUser()?.loginId || ''
+  form.comment = ''
+  callSummary.value = null
+  recordingUrl.value = ''
+}
+
+/** 读通话摘要与录音地址；录音缺失时只给提示，不挡质检填写 */
+async function loadCall(callId: string) {
+  if (!callId) {
+    message.warning('先填写通话记录ID')
+    return
+  }
+  callLoading.value = true
+  callSummary.value = null
+  recordingUrl.value = ''
+  try {
+    const res = await getCdrDetail(callId)
+    callSummary.value = res.data ?? null
+    if (res.data?.fileId) {
+      try {
+        const rec = await getCdrRecording(callId)
+        recordingUrl.value = rec.data?.url ?? ''
+      } catch (e) {
+        recordingUrl.value = ''
+      }
+    }
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    callLoading.value = false
+  }
+}
+
+function openCreate() {
+  editingId.value = null
+  resetForm()
+  formVisible.value = true
+}
+
+async function openEdit(record: QualityInspect) {
+  if (!record.id) return
+  editingId.value = record.id
+  resetForm()
+  formVisible.value = true
+  try {
+    const res = await getQuality(record.id)
+    const detail = res.data
+    if (detail) {
+      form.callId = String(detail.callId)
+      form.scoreService = Number(detail.scoreService ?? 0)
+      form.scoreBusiness = Number(detail.scoreBusiness ?? 0)
+      form.scoreStandard = Number(detail.scoreStandard ?? 0)
+      form.scoreEmotion = Number(detail.scoreEmotion ?? 0)
+      form.scoreRecord = Number(detail.scoreRecord ?? 0)
+      form.inspector = detail.inspector ?? ''
+      form.comment = detail.comment ?? ''
+      callSummary.value = {
+        id: String(detail.callId),
+        phone: detail.phone,
+        extension: detail.extension,
+        callTime: detail.callTime,
+        fileId: detail.fileId
+      } as CdrDetail
+      if (detail.fileId) {
+        const rec = await getCdrRecording(String(detail.callId)).catch(() => null)
+        recordingUrl.value = rec?.data?.url ?? ''
+      }
+    }
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function validateForm() {
+  if (!form.callId.trim()) return '请填写通话记录ID'
+  if (!/^\d+$/.test(form.callId.trim())) return '通话记录ID 只能是数字'
+  for (const dim of QUALITY_DIMENSIONS) {
+    const value = Number(form[dim.key])
+    if (Number.isNaN(value) || value < 0 || value > 20) return `「${dim.label}」得分需在 0-20 之间`
+  }
+  return ''
+}
+
+async function submit() {
+  const error = validateForm()
+  if (error) {
+    message.warning(error)
+    return
+  }
+  if (!callSummary.value) {
+    message.warning('请先点“读取通话”确认这通电话存在')
+    return
+  }
+  formLoading.value = true
+  try {
+    const payload: QualityInspect = {
+      callId: form.callId.trim(),
+      scoreService: Number(form.scoreService),
+      scoreBusiness: Number(form.scoreBusiness),
+      scoreStandard: Number(form.scoreStandard),
+      scoreEmotion: Number(form.scoreEmotion),
+      scoreRecord: Number(form.scoreRecord),
+      inspector: form.inspector.trim(),
+      comment: form.comment.trim()
+    }
+    if (editingId.value) {
+      payload.id = editingId.value
+      await updateQuality(payload)
+      message.success('质检已更新')
+    } else {
+      await createQuality(payload)
+      message.success('质检已提交')
+    }
+    formVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+function confirmRemove(record: QualityInspect) {
+  if (!record.id) return
+  Modal.confirm({
+    title: '删除质检记录',
+    content: `确认删除通话 ${record.callId} 的质检记录？删除后该通话可重新质检。`,
+    okText: '删除',
+    okType: 'danger',
+    async onOk() {
+      try {
+        await removeQuality(record.id as Id)
+        message.success('质检记录已删除')
+        if (list.value.length === 1 && query.pageNum > 1) {
+          query.pageNum -= 1
+        }
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+onMounted(fetchList)
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-input v-model:value="query.callId" allow-clear placeholder="通话记录ID" style="width: 190px" />
+        <a-input v-model:value="query.extension" allow-clear placeholder="分机号" style="width: 130px" />
+        <a-select
+          v-model:value="query.level"
+          allow-clear
+          placeholder="等级"
+          style="width: 130px"
+          :options="QUALITY_LEVEL_OPTIONS"
+        />
+        <a-input v-model:value="query.inspector" allow-clear placeholder="质检人" style="width: 130px" />
+        <a-button type="primary" @click="search">
+          <SearchOutlined />
+          查询
+        </a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <div class="toolbar__right">
+          <a-button type="primary" @click="openCreate">
+            <PlusOutlined />
+            新建质检
+          </a-button>
+        </div>
+      </div>
+
+      <a-alert
+        type="info"
+        show-icon
+        message="质检按固定五项打分（各 0-20 分）：服务态度、业务准确、沟通规范、情绪控制、信息记录。总分由服务端求和，≥90 优秀、70-89 合格、<70 待改进；一通电话只保留一条有效记录。"
+        style="margin-bottom: 16px"
+      />
+
+      <a-table
+        v-if="!isMobile"
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        :pagination="pagination"
+        row-key="id"
+        size="middle"
+        @change="onTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'callTime'">
+            {{ formatTime(record.callTime) }}
+          </template>
+          <template v-else-if="column.key === 'totalScore'">
+            <b>{{ record.totalScore ?? '—' }}</b>
+          </template>
+          <template v-else-if="column.key === 'level'">
+            <a-tag :color="levelColor(record.level)">{{ levelLabel(record.level) }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'createTime'">
+            {{ formatTime(record.createTime) }}
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a @click="openEdit(record)">编辑</a>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </a-space>
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="还没有质检记录，从一通有录音的通话开始" />
+        </template>
+      </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有质检记录">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div class="xf-mcard__title">通话 {{ item.callId }}</div>
+              <div class="xf-mcard__sub">
+                {{ item.phone || '未知号码' }} · 分机 {{ item.extension || '—' }}
+              </div>
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row"><span>总分 / 等级</span><b>{{ item.totalScore }} · {{ levelLabel(item.level) }}</b></div>
+              <div class="xf-mcard__row"><span>通话时间</span><b>{{ formatTime(item.callTime) }}</b></div>
+              <div class="xf-mcard__row"><span>质检人</span><b>{{ item.inspector || '—' }}</b></div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a-button size="small" @click="openEdit(item)">编辑</a-button>
+              <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager
+          :page-num="query.pageNum"
+          :page-size="query.pageSize"
+          :total="total"
+          @change="handleMobilePage"
+        />
+      </template>
+    </div>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId ? '编辑质检' : '新建质检'"
+      :confirm-loading="formLoading"
+      width="720px"
+      ok-text="提交"
+      @ok="submit"
+    >
+      <a-form layout="vertical">
+        <a-row :gutter="16">
+          <a-col :span="14">
+            <a-form-item label="通话记录ID" required>
+              <a-input
+                v-model:value="form.callId"
+                :disabled="!!editingId"
+                placeholder="如 112355269826000148"
+              >
+                <template #addonAfter>
+                  <a class="read-call" @click="loadCall(form.callId.trim())">
+                    {{ callLoading ? '读取中' : '读取通话' }}
+                  </a>
+                </template>
+              </a-input>
+            </a-form-item>
+          </a-col>
+          <a-col :span="10">
+            <a-form-item label="质检人">
+              <a-input v-model:value="form.inspector" placeholder="默认当前登录人" :maxlength="64" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+
+        <div v-if="callSummary" class="call-summary">
+          <div class="call-summary__row">
+            <span>客户号码</span><b>{{ callSummary.phone || '—' }}</b>
+            <span>分机</span><b>{{ callSummary.extension || '—' }}</b>
+            <span>通话时间</span><b>{{ formatTime(callSummary.callTime) }}</b>
+          </div>
+          <div v-if="recordingUrl" class="call-summary__audio">
+            <audio :src="recordingUrl" controls preload="none" />
+          </div>
+          <div v-else class="call-summary__tip">这通电话没有可用录音地址，仍可凭人工听记打分。</div>
+        </div>
+
+        <div class="score-grid">
+          <div v-for="dim in QUALITY_DIMENSIONS" :key="dim.key" class="score-item">
+            <div class="score-item__label">
+              {{ dim.label }}
+              <small>{{ dim.hint }}</small>
+            </div>
+            <a-input-number v-model:value="form[dim.key]" :min="0" :max="20" :step="1" style="width: 100%" />
+          </div>
+        </div>
+
+        <div class="score-total">
+          总分 <b>{{ totalScore }}</b> / 100
+          <a-tag :color="QUALITY_LEVEL_COLORS[previewLevel]" style="margin-left: 8px">
+            {{ QUALITY_LEVEL_LABELS[previewLevel] }}
+          </a-tag>
+        </div>
+
+        <a-form-item label="质检意见">
+          <a-textarea v-model:value="form.comment" :rows="3" :maxlength="999" placeholder="扣分点、亮点、整改建议" />
+        </a-form-item>
+      </a-form>
+    </a-modal>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar__right {
+  margin-left: auto;
+}
+
+.danger-link {
+  color: var(--xf-danger, #dc2626);
+}
+
+.read-call {
+  cursor: pointer;
+}
+
+.call-summary {
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.call-summary__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 13px;
+}
+
+.call-summary__row b {
+  font-weight: 600;
+}
+
+.call-summary__audio {
+  margin-top: 10px;
+}
+
+.call-summary__audio audio {
+  width: 100%;
+}
+
+.call-summary__tip {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.score-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.score-item__label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.score-item__label small {
+  color: #9ca3af;
+  font-size: 12px;
+}
+
+.score-total {
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  background: #f0f5ff;
+  font-size: 14px;
+}
+
+.score-total b {
+  font-size: 20px;
+  color: #1d4ed8;
+}
+
+@media (max-width: 900px) {
+  .score-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
