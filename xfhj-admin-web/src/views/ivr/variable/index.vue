@@ -1,0 +1,484 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { DeleteOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import {
+  VARIABLE_METHOD_OPTIONS,
+  VARIABLE_TYPE_LABELS,
+  VARIABLE_TYPE_OPTIONS,
+  changeAgentVariableStatus,
+  createAgentVariable,
+  getAgentVariable,
+  pageAgentVariables,
+  removeAgentVariable,
+  updateAgentVariable,
+  type VariableDetail,
+  type VariableField,
+  type VariablePayload,
+  type VariableRow
+} from '@/apis/variable'
+import { getErrorMessage } from '@/utils/error'
+import type { Id } from '@/apis/types'
+import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
+
+const { isMobile } = useViewport()
+const loading = ref(false)
+const list = ref<VariableRow[]>([])
+const total = ref(0)
+const PLACEHOLDER_TIP = '${变量ID.字段}'
+const BUILTIN_TIP = '${phone} / ${callId} / ${agentId} / ${callType}'
+const SAMPLE_PLACEHOLDER = '${107261456129000138.姓名}'
+const FORMS_SAMPLE = '{"phone": "${phone}"}'
+const URL_SAMPLE = 'https://api.example.com/user'
+const query = reactive({
+  name: '',
+  status: undefined as boolean | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const columns = [
+  { title: '变量名称', dataIndex: 'name', minWidth: 140 },
+  { title: '接口地址', dataIndex: 'url', ellipsis: true },
+  { title: '请求方式', key: 'method', width: 100 },
+  { title: '状态', key: 'status', width: 90 },
+  { title: '创建时间', key: 'createTime', width: 160 },
+  { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
+]
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const res = await pageAgentVariables({ ...query, name: query.name.trim() || undefined })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchList()
+}
+
+function resetQuery() {
+  query.name = ''
+  query.status = undefined
+  query.pageNum = 1
+  fetchList()
+}
+
+function onTableChange(pag: { current?: number; pageSize?: number }) {
+  query.pageNum = pag.current ?? 1
+  query.pageSize = pag.pageSize ?? 20
+  fetchList()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
+  fetchList()
+}
+
+async function toggleStatus(record: VariableRow, checked: boolean) {
+  try {
+    await changeAgentVariableStatus(record.id, checked)
+    record.status = checked
+    message.success(checked ? '已启用，占位符开始取数' : '已停用，占位符直接使用「无」')
+  } catch (e) {
+    message.error(getErrorMessage(e))
+    fetchList()
+  }
+}
+
+function confirmRemove(record: VariableRow) {
+  Modal.confirm({
+    title: '删除变量',
+    content: `确认删除变量「${record.name}」？删除后提示词里的 ${PLACEHOLDER_TIP} 占位符会渲染不出来，通话中统一显示「无」。`,
+    okText: '删除',
+    okType: 'danger',
+    async onOk() {
+      try {
+        await removeAgentVariable(record.id)
+        message.success('变量已删除')
+        if (list.value.length === 1 && query.pageNum > 1) query.pageNum -= 1
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+/** ---------------- 弹窗表单 ---------------- */
+const formVisible = ref(false)
+const formLoading = ref(false)
+const editingId = ref<Id | null>(null)
+const headersText = ref('')
+const formsText = ref('')
+
+const form = reactive({
+  name: '',
+  url: '',
+  method: 'GET',
+  status: false,
+  fields: [] as VariableField[]
+})
+
+function newField(): VariableField {
+  return { label: '', value: '', type: 'string' }
+}
+
+function resetForm() {
+  form.name = ''
+  form.url = ''
+  form.method = 'GET'
+  form.status = false
+  form.fields = [newField()]
+  headersText.value = ''
+  formsText.value = ''
+}
+
+function openCreate() {
+  editingId.value = null
+  resetForm()
+  formVisible.value = true
+}
+
+function applyDetail(detail: VariableDetail) {
+  form.name = detail.name ?? ''
+  form.url = detail.url ?? ''
+  form.method = detail.method || 'GET'
+  form.status = detail.status ?? false
+  form.fields = (detail.variableInfo ?? []).map((item) => ({
+    label: item.label ?? '',
+    value: item.value ?? '',
+    type: item.type || 'string'
+  }))
+  if (!form.fields.length) form.fields = [newField()]
+  headersText.value = detail.headers && Object.keys(detail.headers).length ? JSON.stringify(detail.headers, null, 2) : ''
+  formsText.value = detail.forms && Object.keys(detail.forms).length ? JSON.stringify(detail.forms, null, 2) : ''
+}
+
+async function openEdit(record: VariableRow) {
+  editingId.value = record.id
+  resetForm()
+  formVisible.value = true
+  try {
+    const res = await getAgentVariable(record.id)
+    if (res.data) applyDetail(res.data)
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function parseJsonObject(text: string, label: string): Record<string, unknown> {
+  if (!text.trim()) return {}
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch (e) {
+    throw new Error(`${label} 不是合法 JSON`)
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`${label} 必须是 JSON 对象，例如 {"key":"value"}`)
+  }
+  return parsed as Record<string, unknown>
+}
+
+function validateForm(): string {
+  if (!form.name.trim()) return '请填写变量名称'
+  if (form.name.trim().length > 30) return '变量名称不能超过 30 个字符'
+  if (!form.url.trim()) return '请填写接口地址'
+  if (!/^https?:\/\/[^\s]+$/i.test(form.url.trim())) return '接口地址必须是 http(s) 地址'
+  if (!form.fields.length) return '至少要定义一个变量字段'
+  for (const field of form.fields) {
+    if (!field.label.trim()) return '变量字段的标签不能为空'
+    if (!field.value.trim()) return `变量字段「${field.label}」的 JSON 路径不能为空，例如 data.name`
+    if (!field.type) return `变量字段「${field.label}」需要选择类型`
+  }
+  try {
+    parseJsonObject(headersText.value, '请求头')
+    parseJsonObject(formsText.value, '请求参数')
+  } catch (e) {
+    return getErrorMessage(e)
+  }
+  return ''
+}
+
+async function submit() {
+  const error = validateForm()
+  if (error) {
+    message.warning(error)
+    return
+  }
+  formLoading.value = true
+  try {
+    const payload: VariablePayload = {
+      name: form.name.trim(),
+      url: form.url.trim(),
+      method: form.method,
+      status: form.status,
+      headers: parseJsonObject(headersText.value, '请求头') as Record<string, string>,
+      forms: parseJsonObject(formsText.value, '请求参数'),
+      variableInfo: form.fields.map((field) => ({
+        label: field.label.trim(),
+        value: field.value.trim(),
+        type: field.type
+      }))
+    }
+    if (editingId.value !== null) {
+      payload.id = editingId.value
+      await updateAgentVariable(payload)
+      message.success('变量已更新')
+    } else {
+      await createAgentVariable(payload)
+      message.success('变量已创建')
+    }
+    formVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+function addField() {
+  form.fields.push(newField())
+}
+
+function removeField(index: number) {
+  form.fields.splice(index, 1)
+  if (!form.fields.length) form.fields.push(newField())
+}
+
+onMounted(fetchList)
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <a-input v-model:value="query.name" allow-clear placeholder="变量名称" style="width: 180px" />
+        <a-select
+          v-model:value="query.status"
+          allow-clear
+          placeholder="启用状态"
+          style="width: 130px"
+          :options="[
+            { label: '已启用', value: true },
+            { label: '已停用', value: false }
+          ]"
+        />
+        <a-button type="primary" @click="search">
+          <SearchOutlined />
+          查询
+        </a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <div class="toolbar__right">
+          <a-button type="primary" @click="openCreate">
+            <PlusOutlined />
+            新建变量
+          </a-button>
+        </div>
+      </div>
+
+      <div class="section-tip">
+        变量是「提示词取数」：配置一个第三方接口和字段映射，提示词里写 {{ PLACEHOLDER_TIP }}，通话前并发拉取并替换；取不到值统一显示「无」，不会让占位符被原样播报。
+      </div>
+
+      <a-table
+        v-if="!isMobile"
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        :pagination="pagination"
+        row-key="id"
+        size="middle"
+        :scroll="{ x: 900 }"
+        @change="onTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'method'">
+            <a-tag>{{ record.method }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'status'">
+            <a-switch :checked="record.status" size="small" @change="(checked: boolean) => toggleStatus(record, checked)" />
+          </template>
+          <template v-else-if="column.key === 'createTime'">{{ record.createTime || '—' }}</template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a @click="openEdit(record)">编辑</a>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </a-space>
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="还没有变量，先配一个能返回 JSON 的接口" />
+        </template>
+      </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有变量">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div class="xf-mcard__title">{{ item.name }}</div>
+              <div class="xf-mcard__sub">{{ item.method }} · {{ item.status ? '已启用' : '已停用' }}</div>
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row">
+                <span>接口地址</span>
+                <b class="ellipsis">{{ item.url }}</b>
+              </div>
+              <div class="xf-mcard__row">
+                <span>启用</span>
+                <a-switch :checked="item.status" size="small" @change="(checked: boolean) => toggleStatus(item, checked)" />
+              </div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a-button size="small" @click="openEdit(item)">编辑</a-button>
+              <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager :page-num="query.pageNum" :page-size="query.pageSize" :total="total" @change="handleMobilePage" />
+      </template>
+    </div>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId !== null ? '编辑变量' : '新建变量'"
+      :confirm-loading="formLoading"
+      width="820px"
+      ok-text="保存"
+      @ok="submit"
+    >
+      <a-form layout="vertical">
+        <div class="section-title">接口</div>
+        <a-row :gutter="16">
+          <a-col :span="10">
+            <a-form-item label="变量名称" required>
+              <a-input v-model:value="form.name" :maxlength="30" placeholder="如 用户资料" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="请求方式" required>
+              <a-select v-model:value="form.method" :options="VARIABLE_METHOD_OPTIONS" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="6">
+            <a-form-item label="启用">
+              <a-switch v-model:checked="form.status" checked-children="启用" un-checked-children="停用" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <a-form-item label="接口地址" required>
+          <a-input v-model:value="form.url" :maxlength="599" :placeholder="URL_SAMPLE" />
+        </a-form-item>
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="请求头 JSON（可选）">
+              <a-textarea v-model:value="headersText" :rows="3" placeholder="&#123;&quot;Authorization&quot;: &quot;Bearer xxx&quot;&#125;" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="请求参数 JSON（可选）">
+              <a-textarea v-model:value="formsText" :rows="3" :placeholder="FORMS_SAMPLE" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <div class="section-tip">
+          请求头与请求参数的值支持内置占位符 {{ BUILTIN_TIP }}，请求前替换。
+        </div>
+
+        <div class="section-title">字段映射</div>
+        <div class="section-tip">
+          路径按接口返回的 JSON 写，例如 data.name；type 决定播报形态，date/datetime 会转成中文日期。
+        </div>
+        <div v-for="(field, index) in form.fields" :key="index" class="field-row">
+          <a-input v-model:value="field.label" :maxlength="50" placeholder="字段标签，如 姓名" style="width: 180px" />
+          <a-input v-model:value="field.value" placeholder="JSON 路径，如 data.name" style="width: 240px" />
+          <a-select v-model:value="field.type" :options="VARIABLE_TYPE_OPTIONS" style="width: 140px" />
+          <a-button type="text" danger @click="removeField(index)">
+            <DeleteOutlined />
+          </a-button>
+        </div>
+        <a-button type="dashed" block @click="addField">
+          <PlusOutlined />
+          添加字段
+        </a-button>
+
+        <div class="section-tip placeholder-tip">
+          提示词引用：{{ PLACEHOLDER_TIP }}，例如 {{ SAMPLE_PLACEHOLDER }}；类型标记：{{ form.fields.map((item) => VARIABLE_TYPE_LABELS[item.type] ?? item.type).join(' / ') || '未配置' }}
+        </div>
+      </a-form>
+    </a-modal>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar__right {
+  margin-left: auto;
+}
+
+.danger-link {
+  color: var(--xf-danger, #dc2626);
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  margin: 6px 0 12px;
+  padding-left: 8px;
+  border-left: 3px solid #2563eb;
+}
+
+.section-tip {
+  margin: -4px 0 16px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.field-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placeholder-tip {
+  margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+  .field-row {
+    flex-wrap: wrap;
+  }
+}
+</style>
