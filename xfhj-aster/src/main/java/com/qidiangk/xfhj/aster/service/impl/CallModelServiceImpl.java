@@ -13,6 +13,7 @@ import com.qidiangk.xfhj.aster.pojo.vo.model.CallModelListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelVoiceQueryVO;
 import com.qidiangk.xfhj.aster.service.ICallModelService;
+import com.qidiangk.xfhj.aster.support.crypto.SecretCipher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -51,6 +52,8 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
         JpowerAssert.notNull(id, JpowerError.Business, "模型ID不能为空");
         ModelDO model = getById(id);
         JpowerAssert.notNull(model, JpowerError.Business, "模型不存在");
+        // 详情不回显明文 Key，只给掩码；前端编辑时留空即表示不修改
+        model.setApiKey(SecretCipher.mask(model.getApiKey()));
         return model;
     }
 
@@ -59,6 +62,7 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
     public boolean create(ModelDO model) {
         model.setId(null);
         normalize(model);
+        JpowerAssert.isTrue(!Fc.isBlank(model.getApiKey()), JpowerError.Business, "模型KEY不能为空");
         checkUnique(model.getName(), null);
         return save(model);
     }
@@ -70,6 +74,10 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
         ModelDO existing = getById(model.getId());
         JpowerAssert.notNull(existing, JpowerError.Business, "模型不存在");
         normalize(model);
+        // 编辑时 Key 留空表示沿用原值，updateById 会跳过 null 字段
+        if (Fc.isBlank(model.getApiKey())) {
+            model.setApiKey(null);
+        }
         checkUnique(model.getName(), model.getId());
         return updateById(model);
     }

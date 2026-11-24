@@ -93,4 +93,37 @@ public interface CdrStatsMapper {
                                                @Param("end") Date end,
                                                @Param("tenantCode") String tenantCode,
                                                @Param("limit") int limit);
+
+    /**
+     * 队列维度统计：按转接腿上的队列聚合（一次转接算一条），空队列单列一行。
+     * <p>
+     * 队列信息只在 {@code call_transfer_info.queue} 有落库（电话接通即为 AI 服务，不先进队列），
+     * 所以这里统计的是「转人工进入队列」的转接次数，不是整通电话数，看板上要按腿解读。
+     */
+    @Select("""
+            SELECT COALESCE(NULLIF(t.queue, ''), '(未指定队列)') AS dim_key,
+                   COUNT(*) AS total,
+                   COALESCE(SUM(CASE WHEN t.answer_time IS NOT NULL THEN 1 ELSE 0 END), 0) AS answered,
+                   COALESCE(SUM(CASE WHEN t.answer_time IS NULL THEN 1 ELSE 0 END), 0) AS missed,
+                   COALESCE(SUM(CASE WHEN ci.type = 1 THEN 1 ELSE 0 END), 0) AS inbound,
+                   COALESCE(SUM(CASE WHEN ci.type = 2 THEN 1 ELSE 0 END), 0) AS outbound,
+                   COALESCE(SUM(CASE WHEN t.answer_time IS NOT NULL THEN 1 ELSE 0 END), 0) AS transferred,
+                   COALESCE(SUM(CASE WHEN t.answer_time IS NOT NULL AND t.hangup_time IS NOT NULL
+                                     THEN TIMESTAMPDIFF(SECOND, t.answer_time, t.hangup_time) ELSE 0 END), 0) AS talk_seconds,
+                   COALESCE(AVG(CASE WHEN t.answer_time IS NOT NULL AND t.hangup_time IS NOT NULL
+                                     THEN TIMESTAMPDIFF(SECOND, t.answer_time, t.hangup_time) END), 0) AS avg_seconds
+            FROM call_transfer_info t
+            INNER JOIN call_info ci ON ci.id = t.call_info_id
+            WHERE ci.call_time >= #{start} AND ci.call_time < #{end}
+              AND ci.delete_time = 0
+              AND t.delete_time = 0
+              AND (#{tenantCode} IS NULL OR ci.tenant_code = #{tenantCode})
+            GROUP BY dim_key
+            ORDER BY total DESC
+            LIMIT #{limit}
+            """)
+    List<Map<String, Object>> selectQueueReport(@Param("start") Date start,
+                                                @Param("end") Date end,
+                                                @Param("tenantCode") String tenantCode,
+                                                @Param("limit") int limit);
 }

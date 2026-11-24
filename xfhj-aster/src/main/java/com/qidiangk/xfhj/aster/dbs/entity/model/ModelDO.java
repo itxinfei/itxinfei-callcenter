@@ -1,10 +1,12 @@
 package com.qidiangk.xfhj.aster.dbs.entity.model;
 
+import com.mybatisflex.annotation.Column;
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import com.mybatisflex.core.keygen.KeyGenerators;
 import com.qidiangk.xfhj.aster.constants.DictTypeConstants;
+import com.qidiangk.xfhj.aster.support.crypto.ApiKeyTypeHandler;
 import com.qidiangk.xfhj.common.validated.group.Validation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -64,10 +66,11 @@ public class ModelDO extends TenantEntity {
     @NotBlank(groups = {Validation.Create.class, Validation.Update.class}, message = "模型地址 不能为空")
     private String url;
     /**
-     * 模型KEY
+     * 模型KEY，落库自动加密（enc:v1: 前缀），读取自动解密；存量明文按原值兼容
      */
     @Schema(description = "模型KEY")
-    @NotBlank(groups = {Validation.Create.class, Validation.Update.class}, message = "模型KEY 不能为空")
+    @NotBlank(groups = Validation.Create.class, message = "模型KEY 不能为空")
+    @Column(typeHandler = ApiKeyTypeHandler.class)
     private String apiKey;
 
 }
