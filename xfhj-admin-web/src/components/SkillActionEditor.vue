@@ -1,0 +1,332 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue'
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons-vue'
+import {
+  ACTION_TYPE_LABELS,
+  ACTION_TYPE_OPTIONS,
+  BODY_TYPE_OPTIONS,
+  type ActionConfig,
+  type SkillActionType
+} from '@/apis/agentSkill'
+
+const props = withDefaults(
+  defineProps<{
+    model?: ActionConfig | null
+    allowed?: SkillActionType[]
+  }>(),
+  { model: null, allowed: () => ACTION_TYPE_OPTIONS.map((item) => item.value as SkillActionType) }
+)
+
+const typeOptions = computed(() =>
+  ACTION_TYPE_OPTIONS.filter((item) => props.allowed.includes(item.value as SkillActionType))
+)
+
+/** 动作类型与父级 model.type 双向同步：挂载点变更时父级才能拿到当前真实动作做合法性判定 */
+const type = computed<SkillActionType>({
+  get: () => {
+    const current = props.model?.type as SkillActionType | undefined
+    if (current && props.allowed.includes(current)) return current
+    return (typeOptions.value[0]?.value ?? 'SAY') as SkillActionType
+  },
+  set: (value: SkillActionType) => {
+    if (props.model) props.model.type = value
+  }
+})
+
+// 挂载点收窄可选动作后，把已经不合法的动作落到第一个合法动作上，避免提交时被后端打回
+watch(
+  () => props.allowed,
+  () => {
+    const current = props.model?.type as SkillActionType | undefined
+    const first = typeOptions.value[0]?.value as SkillActionType | undefined
+    if (props.model && (!current || !props.allowed.includes(current)) && first) {
+      props.model.type = first
+    }
+  },
+  { deep: true }
+)
+const contentType = ref('')
+const instructionContent = ref('')
+const hangupMessage = ref('')
+const seatName = ref('')
+const ringTime = ref(10)
+const smsCode = ref('')
+const smsPhone = ref('${phone}')
+const smsParamsText = ref('')
+const variableRows = ref<Array<{ name: string; value: string }>>([{ name: '', value: '' }])
+const url = ref('')
+const method = ref<'GET' | 'POST'>('GET')
+const bodyType = ref<'FORM' | 'JSON' | 'RAW'>('FORM')
+const timeoutMs = ref(5000)
+const replaceAi = ref(false)
+const httpContent = ref('')
+const headersText = ref('')
+const contextParamsText = ref('')
+const httpVariablesText = ref('')
+const parametersText = ref('')
+
+function reset() {
+  const action = props.model
+  const nextType = action?.type && props.allowed.includes(action.type) ? action.type : typeOptions.value[0]?.value
+  type.value = (nextType ?? 'SAY') as SkillActionType
+  contentType.value = action?.say?.content ?? ''
+  instructionContent.value = action?.instruction?.content ?? ''
+  hangupMessage.value = action?.hangup?.message ?? ''
+  seatName.value = action?.transfer?.seatName ?? ''
+  ringTime.value = action?.transfer?.ringTime ?? 10
+  smsCode.value = action?.sms?.smsCode ?? ''
+  smsPhone.value = action?.sms?.phone ?? '${phone}'
+  smsParamsText.value = action?.sms?.templateParams ? JSON.stringify(action.sms.templateParams, null, 2) : ''
+  variableRows.value = action?.variable?.variables?.length
+    ? action.variable.variables.map((item) => ({ name: item.name ?? '', value: item.value ?? '' }))
+    : [{ name: '', value: '' }]
+  url.value = action?.http?.url ?? ''
+  method.value = (action?.http?.method as 'GET' | 'POST') ?? 'GET'
+  bodyType.value = (action?.http?.bodyType as 'FORM' | 'JSON' | 'RAW') ?? 'FORM'
+  timeoutMs.value = action?.http?.timeoutMs ?? 5000
+  replaceAi.value = action?.http?.replaceAi ?? false
+  httpContent.value = action?.http?.content ?? ''
+  headersText.value = action?.http?.headers && Object.keys(action.http.headers).length
+    ? JSON.stringify(action.http.headers, null, 2)
+    : ''
+  contextParamsText.value = action?.http?.contextParams && Object.keys(action.http.contextParams).length
+    ? JSON.stringify(action.http.contextParams, null, 2)
+    : ''
+  httpVariablesText.value = action?.http?.variables && Object.keys(action.http.variables).length
+    ? JSON.stringify(action.http.variables, null, 2)
+    : ''
+  parametersText.value = action?.parameters ? JSON.stringify(action.parameters, null, 2) : '{"type":"object","properties":{},"required":[]}'
+}
+
+watch(() => props.model, reset, { immediate: true, deep: true })
+
+function parseJson(text: string, label: string): unknown {
+  if (!text.trim()) return undefined
+  try {
+    return JSON.parse(text)
+  } catch (e) {
+    throw new Error(`${label} 不是合法 JSON`)
+  }
+}
+
+/** 页面提交时调用：把表单拼回后端 ActionDTO 结构，JSON 不合法时抛错 */
+function collect(): ActionConfig {
+  const parameters = (parseJson(parametersText.value, '模型入参') ?? { type: 'object', properties: {}, required: [] }) as Record<string, unknown>
+  const action: ActionConfig = { type: type.value, parameters: parameters as ActionConfig['parameters'] }
+
+  if (type.value === 'SAY') {
+    action.say = { content: contentType.value.trim() }
+  } else if (type.value === 'INSTRUCTION_SAY') {
+    action.instruction = { content: instructionContent.value.trim() }
+  } else if (type.value === 'HANGUP') {
+    action.hangup = { message: hangupMessage.value.trim() || undefined }
+  } else if (type.value === 'TRANSFER') {
+    action.transfer = { seatName: seatName.value.trim(), ringTime: Number(ringTime.value) }
+  } else if (type.value === 'SMS') {
+    action.sms = {
+      smsCode: smsCode.value.trim(),
+      phone: smsPhone.value.trim(),
+      templateParams: (parseJson(smsParamsText.value, '短信模板参数') ?? {}) as Record<string, string>
+    }
+  } else if (type.value === 'VARIABLE') {
+    action.variable = {
+      variables: variableRows.value
+        .map((item) => ({ name: item.name.trim(), value: item.value.trim() }))
+        .filter((item) => item.name || item.value)
+    }
+  } else if (type.value === 'HTTP') {
+    action.http = {
+      url: url.value.trim(),
+      method: method.value,
+      bodyType: bodyType.value,
+      timeoutMs: Number(timeoutMs.value),
+      replaceAi: replaceAi.value,
+      content: httpContent.value.trim(),
+      headers: (parseJson(headersText.value, '请求头') ?? {}) as Record<string, string>,
+      contextParams: (parseJson(contextParamsText.value, '上下文参数') ?? {}) as Record<string, string>,
+      variables: (parseJson(httpVariablesText.value, '返回变量映射') ?? {}) as Record<string, unknown>
+    }
+  }
+  return action
+}
+
+defineExpose({ collect })
+
+function addVariable() {
+  variableRows.value.push({ name: '', value: '' })
+}
+
+function removeVariable(index: number) {
+  variableRows.value.splice(index, 1)
+}
+</script>
+
+<template>
+  <div class="action-editor">
+    <a-form-item label="执行动作类型" required>
+      <a-select v-model:value="type" :options="typeOptions" style="width: 220px" />
+      <span class="action-editor__hint">可选项按挂载点过滤，运行期不允许的动作这里直接不出现</span>
+    </a-form-item>
+
+    <div v-if="type === 'SAY'" class="action-box">
+      <a-form-item label="播放内容" required>
+        <a-textarea v-model:value="contentType" :rows="2" :maxlength="999" placeholder="直接朗读给用户，支持 \${变量} 占位符" />
+      </a-form-item>
+    </div>
+
+    <div v-else-if="type === 'INSTRUCTION_SAY'" class="action-box">
+      <a-form-item label="播读指令" required>
+        <a-textarea
+          v-model:value="instructionContent"
+          :rows="2"
+          :maxlength="999"
+          placeholder="作为系统指令交给模型，由模型结合上下文自然表达"
+        />
+      </a-form-item>
+    </div>
+
+    <div v-else-if="type === 'HANGUP'" class="action-box">
+      <a-form-item label="结束语（可选）">
+        <a-input v-model:value="hangupMessage" :maxlength="200" placeholder="挂机前最后一句，可留空" />
+      </a-form-item>
+    </div>
+
+    <div v-else-if="type === 'TRANSFER'" class="action-box">
+      <a-row :gutter="16">
+        <a-col :span="14">
+          <a-form-item label="转接坐席组" required>
+            <a-input v-model:value="seatName" :maxlength="100" placeholder="技能组名称或队列名，支持 \${变量}" />
+          </a-form-item>
+        </a-col>
+        <a-col :span="10">
+          <a-form-item label="振铃时长（秒）">
+            <a-input-number v-model:value="ringTime" :min="1" :max="60" style="width: 100%" />
+          </a-form-item>
+        </a-col>
+      </a-row>
+    </div>
+
+    <div v-else-if="type === 'SMS'" class="action-box">
+      <a-row :gutter="16">
+        <a-col :span="10">
+          <a-form-item label="短信编码" required>
+            <a-input v-model:value="smsCode" placeholder="短信模板编码" />
+          </a-form-item>
+        </a-col>
+        <a-col :span="14">
+          <a-form-item label="手机号码" required>
+            <a-input v-model:value="smsPhone" placeholder="固定号码或 \${phone} 占位符" />
+          </a-form-item>
+        </a-col>
+      </a-row>
+      <a-form-item label="模板参数 JSON">
+        <a-textarea v-model:value="smsParamsText" :rows="2" placeholder="可选，如 姓名 与占位符映射" />
+      </a-form-item>
+    </div>
+
+    <div v-else-if="type === 'VARIABLE'" class="action-box">
+      <div class="action-editor__label">写入变量（至少一条）</div>
+      <div v-for="(row, index) in variableRows" :key="index" class="var-row">
+        <a-input v-model:value="row.name" placeholder="变量名" style="width: 180px" />
+        <a-input v-model:value="row.value" placeholder="变量值，支持 \${变量}" style="width: 240px" />
+        <a class="var-row__remove" @click="removeVariable(index)">
+          <DeleteOutlined />
+        </a>
+      </div>
+      <a-button type="dashed" size="small" @click="addVariable">
+        <PlusOutlined />
+        添加变量
+      </a-button>
+    </div>
+
+    <div v-else-if="type === 'HTTP'" class="action-box">
+      <a-form-item label="接口地址" required>
+        <a-input v-model:value="url" placeholder="http 或 https 开头" />
+      </a-form-item>
+      <a-row :gutter="16">
+        <a-col :span="6">
+          <a-form-item label="请求方式">
+            <a-select v-model:value="method" :options="[{ label: 'GET', value: 'GET' }, { label: 'POST', value: 'POST' }]" />
+          </a-form-item>
+        </a-col>
+        <a-col :span="6">
+          <a-form-item label="请求体形态">
+            <a-select v-model:value="bodyType" :options="BODY_TYPE_OPTIONS" />
+          </a-form-item>
+        </a-col>
+        <a-col :span="6">
+          <a-form-item label="超时（毫秒）">
+            <a-input-number v-model:value="timeoutMs" :min="500" :max="30000" :step="500" style="width: 100%" />
+          </a-form-item>
+        </a-col>
+        <a-col :span="6">
+          <a-form-item label="代替 AI 回复">
+            <a-switch v-model:checked="replaceAi" />
+          </a-form-item>
+        </a-col>
+      </a-row>
+      <a-form-item v-if="replaceAi" label="代播内容" required>
+        <a-textarea v-model:value="httpContent" :rows="2" placeholder="接口返回后直接播报的内容，支持 \${变量}" />
+      </a-form-item>
+      <a-row :gutter="12">
+        <a-col :span="8">
+          <a-form-item label="请求头 JSON">
+            <a-textarea v-model:value="headersText" :rows="3" placeholder="可选，如鉴权头" />
+          </a-form-item>
+        </a-col>
+        <a-col :span="8">
+          <a-form-item label="上下文参数 JSON">
+            <a-textarea v-model:value="contextParamsText" :rows="3" placeholder="参数名与 \${变量} 映射" />
+          </a-form-item>
+        </a-col>
+        <a-col :span="8">
+          <a-form-item label="返回变量映射 JSON">
+            <a-textarea v-model:value="httpVariablesText" :rows="3" placeholder="变量名与返回路径映射" />
+          </a-form-item>
+        </a-col>
+      </a-row>
+    </div>
+
+    <a-form-item label="模型入参结构（JSON Schema）">
+      <a-textarea
+        v-model:value="parametersText"
+        :rows="4"
+        placeholder="工具型技能才需要；链路型留默认空结构即可"
+      />
+      <span class="action-editor__hint">required 里的参数必须在 properties 中定义，保存时后端会校验</span>
+    </a-form-item>
+  </div>
+</template>
+
+<style scoped lang="less">
+.action-editor__hint {
+  margin-left: 10px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.action-editor__label {
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+
+.action-box {
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border: 1px solid #eef0f4;
+  border-radius: 8px;
+  background: #fafbfc;
+}
+
+.var-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.var-row__remove {
+  color: #dc2626;
+}
+</style>
