@@ -20,7 +20,9 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import VoicePanel from './VoicePanel.vue'
 
+const activeTab = ref('model')
 const { isMobile } = useViewport()
 const loading = ref(false)
 const list = ref<CallModel[]>([])
@@ -228,6 +230,8 @@ onMounted(fetchList)
 <template>
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
+      <a-tabs v-model:activeKey="activeTab">
+        <a-tab-pane key="model" tab="模型">
       <div class="toolbar">
         <a-input v-model:value="query.name" allow-clear placeholder="模型名称，支持模糊" style="width: 200px" />
         <a-select
@@ -324,6 +328,11 @@ onMounted(fetchList)
           @change="handleMobilePage"
         />
       </template>
+        </a-tab-pane>
+        <a-tab-pane key="voice" tab="音色">
+          <VoicePanel />
+        </a-tab-pane>
+      </a-tabs>
     </div>
 
     <a-modal

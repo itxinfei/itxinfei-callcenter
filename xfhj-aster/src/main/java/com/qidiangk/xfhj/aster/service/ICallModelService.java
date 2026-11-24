@@ -1,9 +1,11 @@
 package com.qidiangk.xfhj.aster.service;
 
 import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
+import com.qidiangk.xfhj.aster.dbs.entity.model.ModelVoiceDO;
 import com.qidiangk.xfhj.aster.pojo.vo.SelectCodeVo;
 import com.qidiangk.xfhj.aster.pojo.vo.model.CallModelListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.model.ModelVoiceQueryVO;
 import top.jpower.core.dbs.service.BaseService;
 import top.jpower.core.util.rsp.Pg;
 
@@ -31,4 +33,16 @@ public interface ICallModelService extends BaseService<ModelDO> {
 
     /** 下拉选项：智能体装配模型时使用 */
     List<SelectCodeVo> dropdown();
+
+    /** 音色分页列表 */
+    Pg<ModelVoiceDO> pageVoices(ModelVoiceQueryVO query);
+
+    ModelVoiceDO voiceDetail(Long id);
+
+    boolean createVoice(ModelVoiceDO voice);
+
+    boolean updateVoice(ModelVoiceDO voice);
+
+    /** 删除前校验是否仍被智能体选用 */
+    boolean deleteVoice(Long id);
 }

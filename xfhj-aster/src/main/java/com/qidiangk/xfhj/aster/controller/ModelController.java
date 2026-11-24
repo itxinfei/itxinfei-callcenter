@@ -1,9 +1,11 @@
 package com.qidiangk.xfhj.aster.controller;
 
 import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
+import com.qidiangk.xfhj.aster.dbs.entity.model.ModelVoiceDO;
 import com.qidiangk.xfhj.aster.pojo.vo.SelectCodeVo;
 import com.qidiangk.xfhj.aster.pojo.vo.model.CallModelListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.model.ModelVoiceQueryVO;
 import com.qidiangk.xfhj.aster.service.ICallModelService;
 import com.qidiangk.xfhj.common.validated.group.Validation;
 import io.swagger.v3.oas.annotations.Operation;
@@ -67,5 +69,35 @@ public class ModelController extends BaseController {
     @DeleteMapping("/{id}")
     public R<Boolean> remove(@Parameter(description = "模型ID") @PathVariable("id") @NotNull Long id) {
         return R.status(callModelService.delete(id));
+    }
+
+    @Operation(summary = "音色分页", description = "支持按所属模型、名称模糊、创建类型筛选")
+    @GetMapping("/voice/page")
+    public R<Pg<ModelVoiceDO>> voicePage(ModelVoiceQueryVO query) {
+        return R.data(callModelService.pageVoices(query));
+    }
+
+    @Operation(summary = "音色详情")
+    @GetMapping("/voice/{id}")
+    public R<ModelVoiceDO> voiceDetail(@Parameter(description = "音色ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callModelService.voiceDetail(id));
+    }
+
+    @Operation(summary = "新增音色", description = "同一模型下 voiceId 不能重复；voiceFile 可为资源文件ID或可访问地址")
+    @PostMapping("/voice")
+    public R<Boolean> saveVoice(@Validated(Validation.Create.class) @RequestBody ModelVoiceDO voice) {
+        return R.status(callModelService.createVoice(voice));
+    }
+
+    @Operation(summary = "编辑音色")
+    @PutMapping("/voice")
+    public R<Boolean> updateVoice(@Validated(Validation.Update.class) @RequestBody ModelVoiceDO voice) {
+        return R.status(callModelService.updateVoice(voice));
+    }
+
+    @Operation(summary = "删除音色", description = "仍被智能体选用时拒绝删除")
+    @DeleteMapping("/voice/{id}")
+    public R<Boolean> removeVoice(@Parameter(description = "音色ID") @PathVariable("id") @NotNull Long id) {
+        return R.status(callModelService.deleteVoice(id));
     }
 }

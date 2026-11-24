@@ -41,7 +41,6 @@ public class ModelVoiceDO extends TenantEntity {
      * 音色描述
      */
     @Schema(description = "音色描述")
-    @NotBlank(groups = {Validation.Create.class, Validation.Update.class}, message = "音色描述 不能为空")
     private String description;
     /**
      * 模型ID
@@ -53,7 +52,7 @@ public class ModelVoiceDO extends TenantEntity {
      * 音色文件
      */
     @Schema(description = "音色文件")
-    @NotNull(groups = Validation.Update.class, message = "音色文件 不能为空")
+    @NotBlank(groups = {Validation.Create.class, Validation.Update.class}, message = "音色文件 不能为空")
     private String voiceFile;
     /**
      * 音色ID，传递给模型的值

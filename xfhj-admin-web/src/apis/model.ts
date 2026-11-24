@@ -69,3 +69,57 @@ export interface ModelOption {
 export function listModelOptions() {
   return request.get<ModelOption[]>('/model/dropdown')
 }
+
+/** 音色创建类型，与底座字典 VOICE_CREATE_TYPE 一致 */
+export const VOICE_CREATE_TYPE_OPTIONS = [
+  { label: '模型内置', value: 0 },
+  { label: '音色克隆', value: 1 },
+  { label: '音色设计', value: 2 }
+]
+
+export const VOICE_CREATE_TYPE_LABELS: Record<number, string> = {
+  0: '模型内置',
+  1: '音色克隆',
+  2: '音色设计'
+}
+
+export interface CallModelVoice {
+  id?: Id
+  name: string
+  description?: string
+  modelId: Id
+  /** 资源文件ID或可直接访问的音频地址 */
+  voiceFile: string
+  /** 真正传给模型的音色值，如 Raymond */
+  voiceId: string
+  createType?: number | string
+  createTime?: string
+}
+
+export interface CallModelVoiceQuery {
+  modelId?: Id
+  name?: string
+  createType?: number
+  pageNum?: number
+  pageSize?: number
+}
+
+export function pageModelVoices(params: CallModelVoiceQuery) {
+  return request.get<Pg<CallModelVoice>>('/model/voice/page', params as Record<string, unknown>)
+}
+
+export function getModelVoice(id: Id) {
+  return request.get<CallModelVoice>(`/model/voice/${id}`)
+}
+
+export function createModelVoice(data: CallModelVoice) {
+  return request.post<boolean>('/model/voice', data)
+}
+
+export function updateModelVoice(data: CallModelVoice) {
+  return request.put<boolean>('/model/voice', data)
+}
+
+export function removeModelVoice(id: Id) {
+  return request.delete<boolean>(`/model/voice/${id}`)
+}

@@ -1,0 +1,428 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import dayjs from 'dayjs'
+import {
+  VOICE_CREATE_TYPE_LABELS,
+  VOICE_CREATE_TYPE_OPTIONS,
+  createModelVoice,
+  getModelVoice,
+  listModelOptions,
+  pageModelVoices,
+  removeModelVoice,
+  updateModelVoice,
+  type CallModelVoice
+} from '@/apis/model'
+import { getErrorMessage } from '@/utils/error'
+import type { Id } from '@/apis/types'
+import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
+
+const { isMobile } = useViewport()
+const loading = ref(false)
+const list = ref<CallModelVoice[]>([])
+const total = ref(0)
+const modelOptions = ref<{ label: string; value: Id }[]>([])
+const query = reactive({
+  modelId: undefined as Id | undefined,
+  name: '',
+  createType: undefined as number | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const columns = [
+  { title: '音色名称', dataIndex: 'name', width: 150 },
+  { title: '所属模型', key: 'modelName', width: 190 },
+  { title: '创建类型', key: 'createType', width: 110 },
+  { title: '音色ID', dataIndex: 'voiceId', width: 240, ellipsis: true },
+  { title: '音色文件', key: 'voiceFile', width: 150 },
+  { title: '描述', dataIndex: 'description', ellipsis: true },
+  { title: '创建时间', key: 'createTime', width: 160 },
+  { title: '操作', key: 'action', width: 130, fixed: 'right' as const }
+]
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+function modelName(value?: Id) {
+  if (value === undefined || value === null) return '—'
+  const hit = modelOptions.value.find((item) => String(item.value) === String(value))
+  return hit?.label ?? `模型 ${value}`
+}
+
+function createTypeLabel(value?: number | string) {
+  if (value === undefined || value === '') return '—'
+  const key = Number(value)
+  return VOICE_CREATE_TYPE_LABELS[key] ?? `类型 ${value}`
+}
+
+function isUrl(value?: string) {
+  return !!value && /^(https?|wss?):\/\//.test(value)
+}
+
+function fileKind(value?: string) {
+  if (!value) return '—'
+  return isUrl(value) ? '外链地址' : '资源文件'
+}
+
+function shortId(value?: string) {
+  if (!value) return '—'
+  return value.length > 18 ? `${value.slice(0, 8)}…${value.slice(-6)}` : value
+}
+
+function formatTime(value?: string) {
+  if (!value) return '—'
+  const parsed = dayjs(value)
+  return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : value
+}
+
+async function fetchModels() {
+  try {
+    const res = await listModelOptions()
+    modelOptions.value = (res.data ?? []).map((item) => ({ label: item.name, value: item.id }))
+  } catch (e) {
+    modelOptions.value = []
+    message.error(getErrorMessage(e))
+  }
+}
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const res = await pageModelVoices({ ...query })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    list.value = []
+    total.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchList()
+}
+
+function resetQuery() {
+  query.modelId = undefined
+  query.name = ''
+  query.createType = undefined
+  query.pageNum = 1
+  fetchList()
+}
+
+function onTableChange(page: { current?: number; pageSize?: number }) {
+  query.pageNum = page.current ?? 1
+  query.pageSize = page.pageSize ?? 20
+  fetchList()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
+  fetchList()
+}
+
+const formVisible = ref(false)
+const formLoading = ref(false)
+const editingId = ref<Id | null>(null)
+const voiceForm = reactive({
+  name: '',
+  description: '',
+  modelId: undefined as Id | undefined,
+  voiceId: '',
+  voiceFile: '',
+  createType: 0 as number | undefined
+})
+
+function resetForm() {
+  voiceForm.name = ''
+  voiceForm.description = ''
+  voiceForm.modelId = undefined
+  voiceForm.voiceId = ''
+  voiceForm.voiceFile = ''
+  voiceForm.createType = 0
+}
+
+function openCreate() {
+  editingId.value = null
+  resetForm()
+  formVisible.value = true
+}
+
+async function openEdit(record: CallModelVoice) {
+  if (!record.id) return
+  resetForm()
+  editingId.value = record.id
+  formVisible.value = true
+  try {
+    const res = await getModelVoice(record.id)
+    const detail = res.data
+    if (detail) {
+      voiceForm.name = detail.name
+      voiceForm.description = detail.description ?? ''
+      voiceForm.modelId = detail.modelId
+      voiceForm.voiceId = detail.voiceId
+      voiceForm.voiceFile = detail.voiceFile
+      voiceForm.createType = Number(detail.createType ?? 0)
+    }
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function validateForm() {
+  if (!voiceForm.modelId) return '请选择所属模型'
+  if (!voiceForm.name.trim()) return '请填写音色名称'
+  if (!voiceForm.voiceId.trim()) return '请填写音色ID，这是传给模型的实际音色值'
+  const voiceFile = voiceForm.voiceFile.trim()
+  if (!voiceFile) return '请填写音色文件，资源ID或可访问地址均可'
+  if (!isUrl(voiceFile) && /\s/.test(voiceFile)) return '音色文件ID不能包含空格'
+  return ''
+}
+
+async function submit() {
+  const error = validateForm()
+  if (error) {
+    message.warning(error)
+    return
+  }
+  formLoading.value = true
+  try {
+    const payload: CallModelVoice = {
+      name: voiceForm.name.trim(),
+      description: voiceForm.description.trim(),
+      modelId: voiceForm.modelId as Id,
+      voiceId: voiceForm.voiceId.trim(),
+      voiceFile: voiceForm.voiceFile.trim(),
+      createType: voiceForm.createType
+    }
+    if (editingId.value) {
+      payload.id = editingId.value
+      await updateModelVoice(payload)
+      message.success('音色已更新')
+    } else {
+      await createModelVoice(payload)
+      message.success('音色已创建')
+    }
+    formVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    formLoading.value = false
+  }
+}
+
+function confirmRemove(record: CallModelVoice) {
+  if (!record.id) return
+  Modal.confirm({
+    title: '删除音色',
+    content: `确认删除「${record.name}」？被智能体选用时会拒绝删除。`,
+    okText: '删除',
+    okType: 'danger',
+    async onOk() {
+      try {
+        await removeModelVoice(record.id as Id)
+        message.success('音色已删除')
+        if (list.value.length === 1 && query.pageNum > 1) {
+          query.pageNum -= 1
+        }
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+onMounted(() => {
+  fetchModels()
+  fetchList()
+})
+</script>
+
+<template>
+  <div class="voice-panel">
+    <div class="toolbar">
+      <a-select
+        v-model:value="query.modelId"
+        allow-clear
+        placeholder="所属模型"
+        style="width: 200px"
+        :options="modelOptions"
+      />
+      <a-input v-model:value="query.name" allow-clear placeholder="音色名称，支持模糊" style="width: 200px" />
+      <a-select
+        v-model:value="query.createType"
+        allow-clear
+        placeholder="创建类型"
+        style="width: 150px"
+        :options="VOICE_CREATE_TYPE_OPTIONS"
+      />
+      <a-button type="primary" @click="search">
+        <SearchOutlined />
+        查询
+      </a-button>
+      <a-button @click="resetQuery">
+        <ReloadOutlined />
+        重置
+      </a-button>
+      <div class="toolbar__right">
+        <a-button type="primary" @click="openCreate">
+          <PlusOutlined />
+          新建音色
+        </a-button>
+      </div>
+    </div>
+
+    <a-alert
+      type="info"
+      show-icon
+      message="音色ID 是真正传给模型的取值（如 Raymond、qwen-audio-…-scvoice-…）；音色文件放资源文件ID或可访问的音频地址，用于试听与克隆留档。同一模型下音色ID 不可重复。"
+      style="margin-bottom: 16px"
+    />
+
+    <a-table
+      v-if="!isMobile"
+      :columns="columns"
+      :data-source="list"
+      :loading="loading"
+      :pagination="pagination"
+      row-key="id"
+      size="middle"
+      @change="onTableChange"
+    >
+      <template #bodyCell="{ column, record }">
+        <template v-if="column.key === 'modelName'">
+          {{ modelName(record.modelId) }}
+        </template>
+        <template v-else-if="column.key === 'createType'">
+          <a-tag>{{ createTypeLabel(record.createType) }}</a-tag>
+        </template>
+        <template v-else-if="column.key === 'voiceFile'">
+          <template v-if="isUrl(record.voiceFile)">
+            <a :href="record.voiceFile" target="_blank" rel="noreferrer">试听</a>
+          </template>
+          <template v-else>
+            <span :title="record.voiceFile">{{ shortId(record.voiceFile) }}</span>
+          </template>
+        </template>
+        <template v-else-if="column.key === 'createTime'">
+          {{ formatTime(record.createTime) }}
+        </template>
+        <template v-else-if="column.key === 'action'">
+          <a-space>
+            <a @click="openEdit(record)">编辑</a>
+            <a class="danger-link" @click="confirmRemove(record)">删除</a>
+          </a-space>
+        </template>
+      </template>
+      <template #emptyText>
+        <EmptyState description="还没有音色，先新建一条" />
+      </template>
+    </a-table>
+
+    <template v-else>
+      <MobileCardList :items="list" :loading="loading" empty-description="还没有音色">
+        <template #item="{ item }">
+          <div class="xf-mcard__head">
+            <div class="xf-mcard__title">{{ item.name }}</div>
+            <div class="xf-mcard__sub">{{ modelName(item.modelId) }} · {{ createTypeLabel(item.createType) }}</div>
+          </div>
+          <div class="xf-mcard__rows">
+            <div class="xf-mcard__row"><span>音色ID</span><b>{{ item.voiceId }}</b></div>
+            <div class="xf-mcard__row"><span>音色文件</span><b>{{ shortId(item.voiceFile) }}</b></div>
+            <div class="xf-mcard__row"><span>描述</span><b>{{ item.description || '—' }}</b></div>
+          </div>
+          <div class="xf-mcard__actions">
+            <a-button size="small" @click="openEdit(item)">编辑</a-button>
+            <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
+          </div>
+        </template>
+      </MobileCardList>
+      <MobilePager
+        :page-num="query.pageNum"
+        :page-size="query.pageSize"
+        :total="total"
+        @change="handleMobilePage"
+      />
+    </template>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId ? '编辑音色' : '新建音色'"
+      :confirm-loading="formLoading"
+      width="600px"
+      ok-text="保存"
+      @ok="submit"
+    >
+      <a-form layout="vertical">
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="音色名称" required>
+              <a-input v-model:value="voiceForm.name" placeholder="如 林川野-客服女声" :maxlength="60" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="所属模型" required>
+              <a-select v-model:value="voiceForm.modelId" :options="modelOptions" placeholder="选择所属模型" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="创建类型" required>
+              <a-select v-model:value="voiceForm.createType" :options="VOICE_CREATE_TYPE_OPTIONS" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="音色ID" required>
+              <a-input v-model:value="voiceForm.voiceId" placeholder="传给模型的值，如 Raymond" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="音色文件" required>
+              <a-input
+                v-model:value="voiceForm.voiceFile"
+                placeholder="资源文件ID 或 http(s) 音频地址，用于试听留档"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="描述">
+              <a-textarea v-model:value="voiceForm.description" :rows="3" placeholder="音色特点、适用场景" :maxlength="200" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+      </a-form>
+    </a-modal>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.toolbar__right {
+  margin-left: auto;
+}
+
+.danger-link {
+  color: var(--xf-danger, #dc2626);
+}
+</style>
