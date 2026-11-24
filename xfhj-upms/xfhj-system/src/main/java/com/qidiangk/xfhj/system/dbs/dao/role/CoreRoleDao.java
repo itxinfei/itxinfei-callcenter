@@ -9,6 +9,7 @@ import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
 import top.jpower.core.dbs.support.Wrappers;
 import top.jpower.core.util.constants.StringPool;
 import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.common.enums.YN01Enum;
 import com.qidiangk.xfhj.system.dbs.dao.role.mapper.CoreRoleMapper;
 import com.qidiangk.xfhj.system.dbs.entity.role.CoreRole;
 import com.qidiangk.xfhj.system.dbs.entity.tenant.CoreTenant;
@@ -75,6 +76,19 @@ public class CoreRoleDao extends JpowerServiceImpl<CoreRoleMapper, CoreRole> {
 	 */
 	public List<String> getRoleNameByIds(List<Long> roleIds) {
 		return super.objListAs(Wrappers.getQueryWrapper().select(CoreRole::getName).in(CoreRole::getId,roleIds), String.class);
+	}
+
+	/**
+	 * 查询可删除的角色ID，系统内置角色不参与删除
+	 *
+	 * @param ids 角色ID集合
+	 * @return 可删除的角色ID列表
+	 */
+	public List<Long> listRemovableIds(List<Long> ids) {
+		return super.objListAs(Wrappers.getQueryWrapper()
+				.select(CoreRole::getId)
+				.in(CoreRole::getId, ids)
+				.eq(CoreRole::getIsSysRole, YN01Enum.N.getValue()), Long.class);
 	}
 
 	/**

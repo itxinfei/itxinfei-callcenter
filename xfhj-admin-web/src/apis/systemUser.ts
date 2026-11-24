@@ -68,6 +68,19 @@ export function setUserRoles(userIds: Id[], roleIds: Id[]) {
   return userRequest.post<boolean>('/core/user/addRole', { userIds, roleIds })
 }
 
+/** 按角色查成员：roleIdEq=已在该角色，roleIdNe=尚未加入该角色 */
+export function pageUsersByRole(params: SystemUserQuery & { roleIdEq?: Id; roleIdNe?: Id }) {
+  return userRequest.get<Pg<SystemUser>>('/core/user/listByRole', params as Record<string, unknown>)
+}
+
+export function addRoleUsers(roleId: Id, userIds: Id[]) {
+  return userRequest.post<boolean>('/core/user/addRoleUser', { roleId, userIds })
+}
+
+export function removeRoleUsers(roleId: Id, userIds: Id[]) {
+  return userRequest.post<boolean>('/core/user/deleteRoleUser', { roleId, userIds })
+}
+
 export interface TreeOption {
   id: Id
   parentId?: Id

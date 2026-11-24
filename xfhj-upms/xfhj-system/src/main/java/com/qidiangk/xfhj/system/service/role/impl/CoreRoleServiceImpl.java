@@ -4,6 +4,7 @@ import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.lang.tree.Tree;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.qidiangk.xfhj.common.constants.CacheNames;
 import com.qidiangk.xfhj.common.enums.YN01Enum;
 import top.jpower.core.dbs.service.impl.BaseServiceImpl;
@@ -15,6 +16,7 @@ import top.jpower.core.util.constants.StringPool;
 import top.jpower.core.util.utils.Fc;
 import com.qidiangk.xfhj.system.dbs.dao.role.CoreFunctionDao;
 import com.qidiangk.xfhj.system.dbs.dao.role.CoreRoleDao;
+import com.qidiangk.xfhj.system.dbs.dao.role.CoreRoleDataDao;
 import com.qidiangk.xfhj.system.dbs.dao.role.CoreRoleFunctionDao;
 import com.qidiangk.xfhj.system.dbs.dao.role.CoreRoleMenuDao;
 import com.qidiangk.xfhj.system.dbs.dao.role.mapper.CoreRoleMapper;
@@ -44,6 +46,7 @@ public class CoreRoleServiceImpl extends BaseServiceImpl<CoreRoleMapper, CoreRol
     private final CoreRoleFunctionDao coreRoleFunctionDao;
     private final CoreFunctionDao coreFunctionDao;
     private final CoreRoleMenuDao coreRoleMenuDao;
+    private final CoreRoleDataDao coreRoleDataDao;
 
 	/**
 	 * 构建角色的z祖级ID
@@ -73,17 +76,33 @@ public class CoreRoleServiceImpl extends BaseServiceImpl<CoreRoleMapper, CoreRol
         return false;
     }
 
+	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public boolean removeByIds(List<Long> ids) {
 		JpowerAssert.notTrue(coreRoleDao.existsInField(CoreRole::getParentId, ids), JpowerError.Business, DELETE_EXIST_CHILD);
+
+		List<Long> removableIds = coreRoleDao.listRemovableIds(ids);
+		if (Fc.isEmpty(removableIds)) {
+			return false;
+		}
+		boolean removed = coreRoleDao.remove(Wrappers.getQueryWrapper()
+				.in(CoreRole::getId, ids)
+				.eq(CoreRole::getIsSysRole, YN01Enum.N.getValue()));
+		if (!removed) {
+			return false;
+		}
+		// 角色逻辑删除后同步清理授权关系，避免 tb_core_role_function/menu/data 留下孤儿行
+		removableIds.forEach(roleId -> {
+			coreRoleFunctionDao.removeRealByRoleId(roleId);
+			coreRoleMenuDao.removeRealByRoleId(roleId);
+			coreRoleDataDao.removeRealByRoleId(roleId);
+		});
 
 		CacheUtil.clear(CacheNames.ROLE_KEY);
 		CacheUtil.clear(CacheNames.FUNCTION_KEY);
 		CacheUtil.clear(CacheNames.DATASCOPE_KEY);
 		CacheUtil.clear(CacheNames.USER_KEY);
-		return coreRoleDao.remove(Wrappers.getQueryWrapper()
-				.in(CoreRole::getId, ids)
-				.eq(CoreRole::getIsSysRole, YN01Enum.N.getValue()));
+		return true;
 	}
 
 	@Override

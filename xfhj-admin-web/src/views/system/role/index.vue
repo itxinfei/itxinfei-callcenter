@@ -3,9 +3,18 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import { addRole, deleteRoles, listRoleTree, updateRole, type SystemRole } from '@/apis/systemRole'
+import {
+  addRoleUsers,
+  pageUsersByRole,
+  removeRoleUsers,
+  type SystemUser
+} from '@/apis/systemUser'
 import EmptyState from '@/components/EmptyState.vue'
+import { useViewport } from '@/composables/useViewport'
 import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
+
+const { isMobile } = useViewport()
 
 const loading = ref(false)
 const tree = ref<SystemRole[]>([])
@@ -18,7 +27,7 @@ const columns = [
   { title: '类型', key: 'isSysRole', width: 100 },
   { title: '排序', dataIndex: 'sort', width: 80 },
   { title: '备注', dataIndex: 'remark', width: 260, ellipsis: true },
-  { title: '操作', key: 'action', width: 200, fixed: 'right' as const }
+  { title: '操作', key: 'action', width: 240, fixed: 'right' as const }
 ]
 
 function flattenRoles(nodes: SystemRole[] = [], depth = 0): Array<{ label: string; value: Id }> {
@@ -160,6 +169,175 @@ function onExpand(expanded: boolean, record: SystemRole) {
     : expandedRowKeys.value.filter((key) => key !== record.id)
 }
 
+const memberColumns = [
+  { title: '登录账号', dataIndex: 'loginId', width: 140, ellipsis: true },
+  { title: '昵称', dataIndex: 'nickName', width: 140, ellipsis: true },
+  { title: '手机号', dataIndex: 'telephone', width: 140, ellipsis: true },
+  { title: '组织', dataIndex: 'orgName', width: 150, ellipsis: true },
+  { title: '状态', key: 'status', width: 90 },
+  { title: '创建时间', dataIndex: 'createTime', width: 170 },
+  { title: '操作', key: 'action', width: 90, fixed: 'right' as const }
+]
+
+const membersOpen = ref(false)
+const memberRole = ref<SystemRole | null>(null)
+const members = ref<SystemUser[]>([])
+const memberLoading = ref(false)
+const memberKeyword = ref('')
+const memberPage = reactive({ pageNum: 1, pageSize: 10, total: 0 })
+
+const memberPagination = computed(() => ({
+  current: memberPage.pageNum,
+  pageSize: memberPage.pageSize,
+  total: memberPage.total,
+  showSizeChanger: true,
+  pageSizeOptions: ['10', '20', '50'],
+  showTotal: (total: number) => `共 ${total} 人`
+}))
+
+async function fetchMembers() {
+  const id = memberRole.value?.id
+  if (id === undefined) return
+  memberLoading.value = true
+  try {
+    const res = await pageUsersByRole({
+      roleIdEq: id,
+      loginId: memberKeyword.value.trim() || undefined,
+      pageNum: memberPage.pageNum,
+      pageSize: memberPage.pageSize
+    })
+    members.value = res.data?.list ?? []
+    memberPage.total = res.data?.total ?? 0
+  } catch (e) {
+    members.value = []
+    message.error(getErrorMessage(e))
+  } finally {
+    memberLoading.value = false
+  }
+}
+
+function openMembers(record: SystemRole) {
+  if (record.id === undefined) return
+  memberRole.value = record
+  memberKeyword.value = ''
+  memberPage.pageNum = 1
+  membersOpen.value = true
+  fetchMembers()
+}
+
+function onMemberTableChange(pagination: { current?: number; pageSize?: number }) {
+  memberPage.pageNum = pagination.current ?? 1
+  memberPage.pageSize = pagination.pageSize ?? 10
+  fetchMembers()
+}
+
+function searchMembers() {
+  memberPage.pageNum = 1
+  fetchMembers()
+}
+
+function confirmRemoveMember(user: SystemUser) {
+  if (memberRole.value?.id === undefined || user.id === undefined) return
+  Modal.confirm({
+    title: '移出角色',
+    content: `确认将「${user.nickName || user.loginId}」移出角色「${memberRole.value.name}」？`,
+    okText: '移出',
+    okType: 'danger',
+    async onOk() {
+      try {
+        await removeRoleUsers(memberRole.value!.id!, [user.id!])
+        message.success('已移出角色')
+        fetchMembers()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+const addOpen = ref(false)
+const addLoading = ref(false)
+const candidates = ref<SystemUser[]>([])
+const candidateLoading = ref(false)
+const candidateKeyword = ref('')
+const selectedUserIds = ref<Array<string | number>>([])
+const candidatePage = reactive({ pageNum: 1, pageSize: 10, total: 0 })
+
+const candidatePagination = computed(() => ({
+  current: candidatePage.pageNum,
+  pageSize: candidatePage.pageSize,
+  total: candidatePage.total,
+  showSizeChanger: true,
+  pageSizeOptions: ['10', '20', '50'],
+  showTotal: (total: number) => `共 ${total} 人`
+}))
+
+const candidateRowSelection = computed(() => ({
+  selectedRowKeys: selectedUserIds.value,
+  onChange: (keys: Array<string | number>) => {
+    selectedUserIds.value = keys
+  }
+}))
+
+async function fetchCandidates() {
+  const id = memberRole.value?.id
+  if (id === undefined) return
+  candidateLoading.value = true
+  try {
+    const res = await pageUsersByRole({
+      roleIdNe: id,
+      loginId: candidateKeyword.value.trim() || undefined,
+      pageNum: candidatePage.pageNum,
+      pageSize: candidatePage.pageSize
+    })
+    candidates.value = res.data?.list ?? []
+    candidatePage.total = res.data?.total ?? 0
+  } catch (e) {
+    candidates.value = []
+    message.error(getErrorMessage(e))
+  } finally {
+    candidateLoading.value = false
+  }
+}
+
+function openAddMembers() {
+  selectedUserIds.value = []
+  candidateKeyword.value = ''
+  candidatePage.pageNum = 1
+  addOpen.value = true
+  fetchCandidates()
+}
+
+function onCandidateTableChange(pagination: { current?: number; pageSize?: number }) {
+  candidatePage.pageNum = pagination.current ?? 1
+  candidatePage.pageSize = pagination.pageSize ?? 10
+  fetchCandidates()
+}
+
+function searchCandidates() {
+  candidatePage.pageNum = 1
+  fetchCandidates()
+}
+
+async function submitAddMembers() {
+  if (memberRole.value?.id === undefined) return
+  if (!selectedUserIds.value.length) {
+    message.warning('请选择要添加的用户')
+    return
+  }
+  addLoading.value = true
+  try {
+    await addRoleUsers(memberRole.value.id, selectedUserIds.value as Id[])
+    message.success(`已添加 ${selectedUserIds.value.length} 位成员`)
+    addOpen.value = false
+    fetchMembers()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    addLoading.value = false
+  }
+}
+
 onMounted(fetchTree)
 </script>
 
@@ -202,6 +380,7 @@ onMounted(fetchTree)
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(record)">新增下级</a>
+              <a v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(record)">成员</a>
               <a v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(record)">编辑</a>
               <a
                 v-permission="'SYSTEM_ROLE_DELETE'"
@@ -253,12 +432,108 @@ onMounted(fetchTree)
         </a-form-item>
       </a-form>
     </a-modal>
+
+    <a-drawer
+      v-model:open="membersOpen"
+      :width="isMobile ? '100%' : 820"
+      :title="`角色成员 · ${memberRole?.name ?? ''}`"
+      destroy-on-close
+    >
+      <div class="toolbar member-toolbar">
+        <a-input-search
+          v-model:value="memberKeyword"
+          allow-clear
+          placeholder="按登录账号搜索"
+          style="max-width: 260px"
+          @search="searchMembers"
+        />
+        <a-button v-permission="'SYSTEM_ROLE_ADDUSER'" type="primary" @click="openAddMembers">添加成员</a-button>
+      </div>
+      <a-table
+        :columns="memberColumns"
+        :data-source="members"
+        :loading="memberLoading"
+        :pagination="memberPagination"
+        row-key="id"
+        size="middle"
+        :scroll="{ x: 900 }"
+        @change="onMemberTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'status'">
+            <a-tag :color="record.activationStatus === false ? 'default' : 'green'">
+              {{ record.activationStatus === false ? '停用' : '正常' }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a v-permission="'SYSTEM_ROLE_DELUSER'" class="danger-link" @click="confirmRemoveMember(record)">移出</a>
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="该角色还没有成员" />
+        </template>
+      </a-table>
+    </a-drawer>
+
+    <a-modal
+      v-model:open="addOpen"
+      :title="`添加成员 · ${memberRole?.name ?? ''}`"
+      :width="isMobile ? '100%' : 760"
+      :confirm-loading="addLoading"
+      ok-text="添加"
+      @ok="submitAddMembers"
+    >
+      <a-alert
+        type="info"
+        show-icon
+        :message="`已选择 ${selectedUserIds.length} 位用户；只提交当前勾选，跨页后需重新选择。`"
+        style="margin-bottom: 12px"
+      />
+      <div class="toolbar member-toolbar">
+        <a-input-search
+          v-model:value="candidateKeyword"
+          allow-clear
+          placeholder="按登录账号搜索"
+          style="max-width: 260px"
+          @search="searchCandidates"
+        />
+      </div>
+      <a-table
+        :columns="memberColumns.slice(0, 5)"
+        :data-source="candidates"
+        :loading="candidateLoading"
+        :pagination="candidatePagination"
+        :row-selection="candidateRowSelection"
+        row-key="id"
+        size="small"
+        :scroll="{ x: 700 }"
+        @change="onCandidateTableChange"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'status'">
+            <a-tag :color="record.activationStatus === false ? 'default' : 'green'">
+              {{ record.activationStatus === false ? '停用' : '正常' }}
+            </a-tag>
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="没有可添加的用户" />
+        </template>
+      </a-table>
+    </a-modal>
   </div>
 </template>
 
 <style scoped lang="less">
 .toolbar {
   align-items: center;
+}
+
+.member-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
 .danger-link {
