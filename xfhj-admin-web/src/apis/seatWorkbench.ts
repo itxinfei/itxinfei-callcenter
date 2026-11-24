@@ -1,0 +1,57 @@
+import request from '@/utils/request'
+import type { Id } from './types'
+
+export interface WorkbenchSeat {
+  id: Id
+  seatNo: string
+  name: string
+  extension?: string
+  /** 0 离线 1 空闲 2 通话中 3 小休 4 话后处理 */
+  status: number
+  statusName: string
+  queues: string[]
+  todayCalls: number
+  todayAnswered: number
+  todayTalkSeconds: number
+  todayAnswerRate: number
+}
+
+export interface WorkbenchQueue {
+  skillId: Id
+  queueName: string
+  showName: string
+  members: number
+  paused: number
+  available: number
+}
+
+export interface WorkbenchSummary {
+  total: number
+  online: number
+  idle: number
+  busy: number
+  rest: number
+  afterCall: number
+}
+
+export interface WorkbenchBoard {
+  summary: WorkbenchSummary
+  seats: WorkbenchSeat[]
+  queues: WorkbenchQueue[]
+}
+
+export function fetchSeatBoard() {
+  return request.get<WorkbenchBoard>('/seat/workbench/board')
+}
+
+export function checkInSeat(id: Id) {
+  return request.post<boolean>(`/seat/workbench/${id}/check-in`)
+}
+
+export function checkOutSeat(id: Id) {
+  return request.post<boolean>(`/seat/workbench/${id}/check-out`)
+}
+
+export function resumeSeat(id: Id) {
+  return request.post<boolean>(`/seat/workbench/${id}/resume`)
+}
