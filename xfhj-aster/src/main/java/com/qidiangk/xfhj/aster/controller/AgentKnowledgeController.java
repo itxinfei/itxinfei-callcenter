@@ -3,6 +3,8 @@ package com.qidiangk.xfhj.aster.controller;
 import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentKnowledgeDO;
 import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentKnowledgeListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.knowledge.KnowledgeQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.knowledge.KnowledgeTestDTO;
+import com.qidiangk.xfhj.aster.pojo.vo.knowledge.KnowledgeTestVO;
 import com.qidiangk.xfhj.aster.service.IAgentKnowledgeService;
 import com.qidiangk.xfhj.common.validated.group.Validation;
 import io.swagger.v3.oas.annotations.Operation;
@@ -68,5 +70,12 @@ public class AgentKnowledgeController extends BaseController {
     public R<Boolean> changeEnabled(@Parameter(description = "知识库ID") @PathVariable("id") @NotNull Long id,
                                     @Parameter(description = "是否启用") @RequestParam("enabled") @NotNull Boolean enabled) {
         return R.status(agentKnowledgeService.changeEnabled(id, enabled));
+    }
+
+    @Operation(summary = "知识库检索试搜", description = "用当前知识库配置现场检索一次，校验地址/凭证连通性与命中效果；失败原因在 error 返回")
+    @PostMapping("/{id}/retrieve-test")
+    public R<KnowledgeTestVO> retrieveTest(@Parameter(description = "知识库ID") @PathVariable("id") @NotNull Long id,
+                                           @Validated @RequestBody KnowledgeTestDTO dto) {
+        return R.data(agentKnowledgeService.testRetrieve(id, dto));
     }
 }

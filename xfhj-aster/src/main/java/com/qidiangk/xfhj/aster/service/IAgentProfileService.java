@@ -2,6 +2,8 @@ package com.qidiangk.xfhj.aster.service;
 
 import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentProfileDO;
 import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentProfileQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.agent.ProfilePreviewDTO;
+import com.qidiangk.xfhj.aster.pojo.vo.agent.ProfilePreviewVO;
 import top.jpower.core.dbs.service.BaseService;
 import top.jpower.core.util.rsp.Pg;
 
@@ -60,4 +62,13 @@ public interface IAgentProfileService extends BaseService<AgentProfileDO> {
      * @return 是否更新成功
      */
     boolean changeEnabled(Long id, Boolean enabled);
+
+    /**
+     * 渲染预览：用样例变量把模版正文渲染一遍，取不到的占位符按运行期口径显示「无」
+     *
+     * @param id  画像模版ID
+     * @param dto 样例变量
+     * @return 渲染结果与未解析占位符
+     */
+    ProfilePreviewVO preview(Long id, ProfilePreviewDTO dto);
 }

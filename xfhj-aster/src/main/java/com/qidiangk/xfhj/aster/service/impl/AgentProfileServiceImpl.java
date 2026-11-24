@@ -6,6 +6,8 @@ import com.qidiangk.xfhj.aster.dbs.dao.agent.mapper.AgentProfileMapper;
 import com.qidiangk.xfhj.aster.dbs.dao.agent.mapper.ProfileAdminMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentProfileDO;
 import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentProfileQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.agent.ProfilePreviewDTO;
+import com.qidiangk.xfhj.aster.pojo.vo.agent.ProfilePreviewVO;
 import com.qidiangk.xfhj.aster.service.IAgentProfileService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,6 +18,10 @@ import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.rsp.Pg;
 import top.jpower.core.util.utils.Fc;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -34,6 +40,8 @@ public class AgentProfileServiceImpl extends BaseServiceImpl<AgentProfileMapper,
         implements IAgentProfileService {
 
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("^\\$\\{[^}]+}$");
+    /** 模版正文里的占位符 token（不带首尾锚定，find 逐段匹配） */
+    private static final Pattern PLACEHOLDER_TOKEN_PATTERN = Pattern.compile("\\$\\{([^}]+)}");
     private static final int MAX_TITLE = 150;
     private static final int MAX_TEMPLATE = 10000;
 
@@ -83,6 +91,49 @@ public class AgentProfileServiceImpl extends BaseServiceImpl<AgentProfileMapper,
         JpowerAssert.notNull(enabled, JpowerError.Business, "启用状态不能为空");
         JpowerAssert.notNull(getById(id), JpowerError.Business, "画像模版不存在");
         return agentProfileDao.enable(id, enabled);
+    }
+
+    @Override
+    public ProfilePreviewVO preview(Long id, ProfilePreviewDTO dto) {
+        AgentProfileDO profile = detail(id);
+        ProfilePreviewVO vo = new ProfilePreviewVO();
+        vo.setTemplate(profile.getTemplate());
+        vo.setNamePlaceholder(profile.getName());
+
+        Map<String, Object> variables = Fc.isNull(dto) || Fc.isNull(dto.getVariables()) ? Map.of() : dto.getVariables();
+        List<String> placeholders = new ArrayList<>();
+        List<String> unresolved = new ArrayList<>();
+        StringBuilder rendered = new StringBuilder();
+        Matcher matcher = PLACEHOLDER_TOKEN_PATTERN.matcher(StrUtil.blankToDefault(profile.getTemplate(), ""));
+        while (matcher.find()) {
+            String key = matcher.group(1);
+            if (!placeholders.contains(key)) {
+                placeholders.add(key);
+            }
+            Object value = variables.get(key);
+            String replacement;
+            if (Fc.isNull(value) || Fc.isBlank(String.valueOf(value))) {
+                replacement = "无";
+                if (!unresolved.contains(key)) {
+                    unresolved.add(key);
+                }
+            } else {
+                replacement = String.valueOf(value);
+            }
+            matcher.appendReplacement(rendered, Matcher.quoteReplacement(replacement));
+        }
+        matcher.appendTail(rendered);
+        vo.setRendered(rendered.toString());
+        vo.setPlaceholders(placeholders);
+        vo.setUnresolved(unresolved);
+
+        String nameKey = StrUtil.isBlank(profile.getName()) ? "" : profile.getName().trim();
+        if (nameKey.startsWith("${") && nameKey.endsWith("}") && nameKey.length() > 3) {
+            nameKey = nameKey.substring(2, nameKey.length() - 1);
+        }
+        Object nameValue = Fc.isBlank(nameKey) ? null : variables.get(nameKey);
+        vo.setNameValue(Fc.isNull(nameValue) ? "" : String.valueOf(nameValue));
+        return vo;
     }
 
     /**

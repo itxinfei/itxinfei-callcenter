@@ -15,7 +15,9 @@ import {
   getKnowledge,
   pageKnowledges,
   removeKnowledge,
+  testKnowledgeRetrieval,
   updateKnowledge,
+  type KbTestResult,
   type KnowledgeDetail,
   type KnowledgePayload,
   type KnowledgeRow,
@@ -64,7 +66,7 @@ const columns = [
   { title: '阈值 / 片段', key: 'retrieval', width: 120 },
   { title: '启用', key: 'enabled', width: 90 },
   { title: '创建时间', key: 'createTime', width: 160 },
-  { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
+  { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
 ]
 
 const pagination = computed(() => ({
@@ -427,6 +429,42 @@ function confirmRemove(record: KnowledgeRow) {
   })
 }
 
+/** ---------------- 检索试搜 ---------------- */
+const retVisible = ref(false)
+const retLoading = ref(false)
+const retTarget = ref<KnowledgeRow | null>(null)
+const retQuery = ref('')
+const retTop = ref<number | undefined>(undefined)
+const retResult = ref<KbTestResult | null>(null)
+
+function openRetrieve(record: KnowledgeRow) {
+  retTarget.value = record
+  retQuery.value = ''
+  retTop.value = undefined
+  retResult.value = null
+  retVisible.value = true
+}
+
+async function submitRetrieve() {
+  if (!retTarget.value) return
+  if (!retQuery.value.trim()) {
+    message.warning('请填写要检索的问题')
+    return
+  }
+  retLoading.value = true
+  try {
+    const res = await testKnowledgeRetrieval(retTarget.value.id, {
+      query: retQuery.value.trim(),
+      topNumber: retTop.value
+    })
+    retResult.value = res.data ?? null
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    retLoading.value = false
+  }
+}
+
 onMounted(() => {
   loadAgents()
   fetchList()
@@ -528,6 +566,7 @@ onMounted(() => {
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
+              <a @click="openRetrieve(record)">试搜</a>
               <a class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>
@@ -562,6 +601,7 @@ onMounted(() => {
             </div>
             <div class="xf-mcard__actions">
               <a-button size="small" @click="openEdit(item)">编辑</a-button>
+              <a-button size="small" @click="openRetrieve(item)">试搜</a-button>
               <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
             </div>
           </template>
@@ -812,6 +852,62 @@ onMounted(() => {
         <div class="section-tip">阈值低于该值视为未命中，交给模型自答；混合检索综合得分可大于 1，所以上限留到 2。</div>
       </a-form>
     </a-modal>
+
+    <a-modal
+      v-model:open="retVisible"
+      :title="`检索试搜 · ${retTarget?.name ?? ''}`"
+      :confirm-loading="retLoading"
+      width="640px"
+      ok-text="开始检索"
+      cancel-text="关闭"
+      @ok="submitRetrieve"
+    >
+      <div class="section-tip">
+        用当前保存的地址、凭证、检索方式现场调用一次，只验证连通性与命中效果，不会改动任何配置。
+      </div>
+      <a-form layout="vertical">
+        <a-form-item label="检索问题" required>
+          <a-textarea v-model:value="retQuery" :rows="3" placeholder="如 你们门店周末几点关门" />
+        </a-form-item>
+        <a-form-item label="返回片段数（可选，覆盖知识库配置）">
+          <a-input-number v-model:value="retTop" :min="1" :max="20" placeholder="默认用知识库配置" style="width: 220px" />
+        </a-form-item>
+      </a-form>
+
+      <template v-if="retResult">
+        <a-alert
+          v-if="retResult.error"
+          type="error"
+          show-icon
+          message="检索失败"
+          :description="retResult.error"
+        />
+        <template v-else>
+          <a-alert
+            :type="retResult.hit ? 'success' : 'warning'"
+            show-icon
+            :message="retResult.hit ? `命中 ${retResult.chunks.length} 个片段` : '未达到阈值，真实通话会交给模型自答'"
+          >
+            <template #description>
+              <div class="ret-meta">
+                来源 {{ retResult.sourceName }} · {{ retResult.searchMode }} · 阈值 {{ retResult.threshold ?? '—' }} ·
+                最高分 {{ retResult.bestScore ?? '无' }} · 耗时 {{ retResult.elapsedMs }}ms
+                <div v-if="retResult.note">{{ retResult.note }}</div>
+              </div>
+            </template>
+          </a-alert>
+          <div v-if="retResult.chunks.length" class="ret-chunks">
+            <div v-for="(chunk, index) in retResult.chunks" :key="index" class="ret-chunk">
+              <div class="ret-chunk__head">
+                <b>{{ chunk.title || `片段 ${index + 1}` }}</b>
+                <span v-if="chunk.score !== null && chunk.score !== undefined">score {{ chunk.score }}</span>
+              </div>
+              <div class="ret-chunk__body">{{ chunk.content || '（无正文）' }}</div>
+            </div>
+          </div>
+        </template>
+      </template>
+    </a-modal>
   </div>
 </template>
 
@@ -822,6 +918,43 @@ onMounted(() => {
 
 .danger-link {
   color: var(--xf-danger, #dc2626);
+}
+
+.ret-meta {
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.ret-chunks {
+  margin-top: 12px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.ret-chunk {
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.ret-chunk__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #111827;
+}
+
+.ret-chunk__head span {
+  color: #6b7280;
+}
+
+.ret-chunk__body {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: #4b5563;
+  white-space: pre-wrap;
 }
 
 .section-title {

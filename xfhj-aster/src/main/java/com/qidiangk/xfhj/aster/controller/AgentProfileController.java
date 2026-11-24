@@ -2,6 +2,8 @@ package com.qidiangk.xfhj.aster.controller;
 
 import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentProfileDO;
 import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentProfileQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.agent.ProfilePreviewDTO;
+import com.qidiangk.xfhj.aster.pojo.vo.agent.ProfilePreviewVO;
 import com.qidiangk.xfhj.aster.service.IAgentProfileService;
 import com.qidiangk.xfhj.common.validated.group.Validation;
 import io.swagger.v3.oas.annotations.Operation;
@@ -64,5 +66,12 @@ public class AgentProfileController extends BaseController {
     public R<Boolean> changeEnabled(@Parameter(description = "模版ID") @PathVariable("id") @NotNull Long id,
                                     @Parameter(description = "是否启用") @RequestParam("enabled") @NotNull Boolean enabled) {
         return R.status(agentProfileService.changeEnabled(id, enabled));
+    }
+
+    @Operation(summary = "画像模版渲染预览", description = "用样例变量渲染正文，取不到的占位符按运行期口径显示「无」")
+    @PostMapping("/{id}/preview")
+    public R<ProfilePreviewVO> preview(@Parameter(description = "模版ID") @PathVariable("id") @NotNull Long id,
+                                        @Validated @RequestBody(required = false) ProfilePreviewDTO dto) {
+        return R.data(agentProfileService.preview(id, dto));
     }
 }

@@ -12,8 +12,13 @@ import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentDO;
 import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentKnowledgeDO;
 import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentKnowledgeListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.knowledge.KnowledgeQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.knowledge.KnowledgeTestDTO;
+import com.qidiangk.xfhj.aster.pojo.vo.knowledge.KnowledgeTestVO;
 import com.qidiangk.xfhj.aster.realtime.knowledge.dto.KbTriggerConfig;
 import com.qidiangk.xfhj.aster.realtime.knowledge.dto.SearchConfig;
+import com.qidiangk.xfhj.aster.realtime.knowledge.retriever.KbQuery;
+import com.qidiangk.xfhj.aster.realtime.knowledge.retriever.KbResult;
+import com.qidiangk.xfhj.aster.realtime.knowledge.retriever.KbRetrieverFactory;
 import com.qidiangk.xfhj.aster.service.IAgentKnowledgeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -52,6 +57,7 @@ public class AgentKnowledgeServiceImpl extends BaseServiceImpl<AgentKnowledgeMap
     private final AgentKnowledgeDao agentKnowledgeDao;
     private final CallAgentDao callAgentDao;
     private final KnowledgeAdminMapper knowledgeAdminMapper;
+    private final KbRetrieverFactory kbRetrieverFactory;
 
     @Override
     public Pg<AgentKnowledgeListVO> page(KnowledgeQueryVO query) {
@@ -219,6 +225,43 @@ public class AgentKnowledgeServiceImpl extends BaseServiceImpl<AgentKnowledgeMap
                     "轮次窗口下界不能大于上界");
         }
         kb.setTriggerConfig(config);
+    }
+
+    @Override
+    public KnowledgeTestVO testRetrieve(Long id, KnowledgeTestDTO dto) {
+        AgentKnowledgeDO kb = detail(id);
+        KnowledgeTestVO vo = new KnowledgeTestVO();
+        vo.setSource(kb.getSource());
+        KbSourceEnum source = KbSourceEnum.of(kb.getSource());
+        vo.setSourceName(source == null ? "未知" : source.getName());
+        vo.setSearchMode(kb.getSearchMode());
+        vo.setThreshold(kb.getSimilarity());
+        if (KbSourceEnum.SYSTEM == source) {
+            vo.setNote("系统知识库检索来源本期未接入，试搜只返回空结果；接入后本页可直接验证。");
+        }
+
+        KbQuery query = new KbQuery()
+                .setQuery(dto.getQuery().trim())
+                .setTopK(Fc.notNull(dto.getTopNumber()) ? dto.getTopNumber() : kb.getTopNumber())
+                .setSimilarity(kb.getSimilarity())
+                .setMode(SearchModeEnum.of(kb.getSearchMode()))
+                .setConfig(kb.getSearchConfig());
+
+        long start = System.currentTimeMillis();
+        try {
+            KbResult result = kbRetrieverFactory.get(source).retrieve(query);
+            vo.setElapsedMs(System.currentTimeMillis() - start);
+            vo.setBestScore(result == null ? null : result.getBestScore());
+            vo.setChunks(result == null ? List.of() : KbResult.filterByScore(result.getChunks(), kb.getSimilarity()));
+            vo.setHit(result != null && result.hit(Fc.toDouble(kb.getSimilarity(), 0D)));
+        } catch (Exception e) {
+            // 试搜要能把失败原因带回来，方便排查地址/凭证/token 配置，不能像运行期那样 fail-open 吞掉
+            vo.setElapsedMs(System.currentTimeMillis() - start);
+            vo.setChunks(List.of());
+            vo.setHit(Boolean.FALSE);
+            vo.setError("检索调用失败：" + (Fc.isBlank(e.getMessage()) ? e.getClass().getSimpleName() : e.getMessage()));
+        }
+        return vo;
     }
 
     private String trim(String value) {
