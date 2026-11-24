@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { message, Modal } from 'ant-design-vue'
 import { ReloadOutlined } from '@ant-design/icons-vue'
-import { fetchRealtimeMonitor, type RealtimeMonitor } from '@/apis/monitor'
+import {
+  fetchRealtimeMonitor,
+  hangupRealtimeSession,
+  type RealtimeMonitor,
+  type RealtimeSession
+} from '@/apis/monitor'
 import type { WorkbenchSeat } from '@/apis/seatWorkbench'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
@@ -27,6 +32,7 @@ const PHASE_LABELS: Record<string, string> = {
 const { isMobile } = useViewport()
 const loading = ref(false)
 const snapshot = ref<RealtimeMonitor>(emptySnapshot())
+const actingChannel = ref<string | null>(null)
 let timer: number | undefined
 
 const sessionColumns = [
@@ -36,7 +42,8 @@ const sessionColumns = [
   { title: '阶段', key: 'phase', width: 95 },
   { title: '开始', dataIndex: 'startedAt', width: 90 },
   { title: '已持续', key: 'durationSeconds', width: 90 },
-  { title: '用户最后一句话', dataIndex: 'lastUserText', ellipsis: true }
+  { title: '用户最后一句话', dataIndex: 'lastUserText', ellipsis: true },
+  { title: '操作', key: 'action', width: 80, fixed: 'right' as const }
 ]
 
 const seatColumns = [
@@ -123,6 +130,31 @@ function seatQueues(seat: WorkbenchSeat) {
   return seat.queues?.length ? seat.queues.join('、') : '未加入'
 }
 
+function hangup(row: RealtimeSession) {
+  Modal.confirm({
+    title: '强制挂断会话',
+    content: `确认挂断通道 ${row.channel}？AI 会立即停止对话并释放通话。`,
+    okText: '挂断',
+    okType: 'danger',
+    async onOk() {
+      actingChannel.value = row.channel
+      try {
+        const res = await hangupRealtimeSession(row.channel)
+        if (res.data === false) {
+          message.warning('会话已结束或不存在，刷新即可')
+        } else {
+          message.success('已触发挂断')
+        }
+        await fetchSnapshot(false)
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      } finally {
+        actingChannel.value = null
+      }
+    }
+  })
+}
+
 onMounted(() => {
   fetchSnapshot()
   timer = window.setInterval(() => fetchSnapshot(false), 10000)
@@ -171,6 +203,15 @@ onBeforeUnmount(() => {
             <a-tag color="blue">{{ phaseLabel(record.phase) }}</a-tag>
           </template>
           <template v-else-if="column.key === 'durationSeconds'">{{ formatSeconds(record.durationSeconds) }}</template>
+          <template v-else-if="column.key === 'action'">
+            <a
+              class="danger-link"
+              :class="{ disabled: actingChannel === record.channel }"
+              @click="actingChannel ? undefined : hangup(record)"
+            >
+              挂断
+            </a>
+          </template>
         </template>
         <template #emptyText>
           <EmptyState description="当前没有 AI 实时会话；来电接通后会在这里出现" />
@@ -195,6 +236,11 @@ onBeforeUnmount(() => {
               开始 {{ item.startedAt || '—' }} · 已持续 {{ formatSeconds(item.durationSeconds) }}
             </div>
             <div class="mono-card__text">{{ item.lastUserText || '用户尚未说话' }}</div>
+            <div class="mono-card__actions">
+              <a-button size="small" danger :loading="actingChannel === item.channel" @click="hangup(item)">
+                挂断
+              </a-button>
+            </div>
           </div>
         </template>
       </MobileCardList>
@@ -361,5 +407,18 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   background: #f7f8fa;
   color: #4b5563;
+}
+
+.danger-link {
+  color: #dc2626;
+}
+
+.danger-link.disabled {
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.mono-card__actions {
+  margin-top: 8px;
 }
 </style>

@@ -26,3 +26,8 @@ export interface RealtimeMonitor {
 export function fetchRealtimeMonitor() {
   return request.get<RealtimeMonitor>('/monitor/realtime')
 }
+
+/** 主管强制挂断指定通道上的 AI 实时会话 */
+export function hangupRealtimeSession(channel: string) {
+  return request.post<boolean>(`/monitor/session/hangup?channel=${encodeURIComponent(channel)}`)
+}

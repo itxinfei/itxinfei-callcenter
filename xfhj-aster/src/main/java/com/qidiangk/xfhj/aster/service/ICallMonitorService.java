@@ -11,4 +11,7 @@ public interface ICallMonitorService {
 
     /** 当前租户的坐席/队列快照 + 进程内 AI 实时会话 */
     RealtimeMonitorVO realtime();
+
+    /** 主管强制挂断指定通道上的 AI 实时会话；会话不存在时返回 false */
+    boolean hangupSession(String channel);
 }
