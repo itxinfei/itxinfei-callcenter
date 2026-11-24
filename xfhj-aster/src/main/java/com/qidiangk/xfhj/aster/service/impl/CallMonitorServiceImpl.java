@@ -73,6 +73,20 @@ public class CallMonitorServiceImpl implements ICallMonitorService {
         return vo;
     }
 
+    @Override
+    public boolean hangupSession(String channel) {
+        if (Fc.isBlank(channel)) {
+            return false;
+        }
+        RealtimeCallSession session = sessionRegistry.get(channel.trim());
+        if (session == null || session.isOver()) {
+            return false;
+        }
+        session.forceHangup();
+        log.info("[Monitor] 主管强制挂断实时会话, channel={}", channel);
+        return true;
+    }
+
     private String truncate(String text) {
         if (Fc.isBlank(text)) {
             return "";
