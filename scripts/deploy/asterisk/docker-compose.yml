@@ -1,7 +1,9 @@
 services:
   asterisk:
-    # 多架构镜像（amd64/arm64），Docker 会根据宿主机架构自动选择对应层
-    image: docker.qidiangk.com/xfhj/asterisk:22
+    # 本地构建，基础镜像 andrius/asterisk:22.11.0_debian-trixie
+    build:
+      context: ./image
+    image: xfhj/asterisk:22
     hostname: "xfhj-asterisk"
     container_name: "asterisk"
     network_mode: "host"
@@ -9,20 +11,20 @@ services:
 #      - "host.docker.internal:host-gateway"
     environment:
       - TZ=Asia/Shanghai
-      # 数据库地址
-      - DB_HOST=127.0.0.1
+      # 数据库地址（VM 本机）
+      - DB_HOST=192.168.20.88
       # 数据库端口
       - DB_PORT=3306
       # 数据库用户名
-      - DB_USERNAME=root
+      - DB_USERNAME=xf
       # 数据库密码
       - DB_PASSWORD=123456
       # 数据库名称
-      - DB_DATABASE=asterisk
-      # 外网地址，如果和pbx、vos等下游服务部署在同一局域网可去掉这个配置，如果需要互联网访问需要配置成本服务部署机器的外网地址
-      - EXTERNAL_ADDRESS=192.168.1.100
-      # AGI地址，填入呼叫中心服务访问地址
-      - AGI_HOST=192.168.1.100
+      - DB_DATABASE=smartaster_asterisk
+      # 本机对外地址（纯 LAN）
+      - EXTERNAL_ADDRESS=192.168.20.88
+      # Java 服务地址（Windows 宿主机在 VMnet8 的地址）
+      - AGI_HOST=192.168.20.1
     # host 网络模式下 ports 映射会被忽略，如需 bridge 网络请去掉 network_mode 并取消下面注释
 #    ports:
 #      - "5060:5060/udp"
