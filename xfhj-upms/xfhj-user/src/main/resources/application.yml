@@ -12,7 +12,7 @@ spring:
     nacos:
       server-addr: 192.168.20.88:8848
       username: nacos
-      password: nacos
+      password: 123456
       config:
         import-check:
           enabled: false

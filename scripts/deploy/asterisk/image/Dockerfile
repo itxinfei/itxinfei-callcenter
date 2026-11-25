@@ -16,27 +16,34 @@ FROM --platform=$TARGETPLATFORM ${ASTERISK_IMAGE} AS g729-builder
 # buildx 自动注入 TARGETPLATFORM / TARGETARCH / BUILDPLATFORM
 ARG TARGETPLATFORM
 ARG TARGETARCH
+ARG APT_MIRROR=mirrors.aliyun.com
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN echo "[g729-builder] target=${TARGETPLATFORM} arch=${TARGETARCH}" && \
+    echo 'Acquire::ForceIPv4 "true";' > /etc/apt/apt.conf.d/99force-ipv4 && \
+    sed -i -e "s|deb.debian.org|${APT_MIRROR}|g" -e "s|security.debian.org|${APT_MIRROR}/debian-security|g" \
+        /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true && \
     apt-get update && \
     apt-get install -y --no-install-recommends build-essential cmake git curl ca-certificates pkg-config \
-        libedit-dev libjansson-dev uuid-dev libxml2-dev libssl-dev libsqlite3-dev && \
+        libedit-dev libjansson-dev uuid-dev libxml2-dev libssl-dev libsqlite3-dev libncurses-dev && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
-RUN ASTERISK_VERSION=$(asterisk -V | awk '/^Asterisk/ {print $2; exit}') && \
-    echo "Building G.729 headers against Asterisk ${ASTERISK_VERSION}" && \
-    test -n "${ASTERISK_VERSION}" && \
-    mkdir -p /usr/src/asterisk && \
-    (curl -fsSL -o /tmp/asterisk.tar.gz "https://downloads.asterisk.org/pub/telephony/asterisk/asterisk-${ASTERISK_VERSION}.tar.gz" || \
-     curl -fsSL -o /tmp/asterisk.tar.gz "https://downloads.asterisk.org/pub/telephony/asterisk/old-releases/asterisk-${ASTERISK_VERSION}.tar.gz") && \
+COPY vendor/asterisk-22.11.0.tar.gz /tmp/asterisk.tar.gz
+
+RUN mkdir -p /usr/src/asterisk && \
     tar xz -f /tmp/asterisk.tar.gz -C /usr/src/asterisk --strip-components=1 && \
-    rm -f /tmp/asterisk.tar.gz && \
     cd /usr/src/asterisk && \
     ./configure --quiet --without-pjproject && \
     make include/asterisk/build.h include/asterisk/buildopts.h
 
-RUN git clone --recurse-submodules https://github.com/ioanmario/asterisk-codec-g729.git /usr/src/asterisk-codec-g729 && \
+COPY vendor/asterisk-codec-g729.tar.gz /tmp/asterisk-codec-g729.tar.gz
+COPY vendor/bcg729.tar.gz /tmp/bcg729.tar.gz
+
+RUN mkdir -p /usr/src/asterisk-codec-g729 && \
+    tar xz -f /tmp/asterisk-codec-g729.tar.gz -C /usr/src/asterisk-codec-g729 --strip-components=1 && \
+    rm -rf /usr/src/asterisk-codec-g729/third_party/bcg729 && \
+    mkdir -p /usr/src/asterisk-codec-g729/third_party/bcg729 && \
+    tar xz -f /tmp/bcg729.tar.gz -C /usr/src/asterisk-codec-g729/third_party/bcg729 --strip-components=1 && \
     cd /usr/src/asterisk-codec-g729 && \
     make ASTERISK_INCLUDE=/usr/src/asterisk/include install
 
@@ -44,10 +51,14 @@ RUN git clone --recurse-submodules https://github.com/ioanmario/asterisk-codec-g
 FROM --platform=$TARGETPLATFORM ${ASTERISK_IMAGE}
 
 ARG TARGETARCH
+ARG APT_MIRROR=mirrors.aliyun.com
 ENV DEBIAN_FRONTEND=noninteractive
 
 # 安装依赖（curl 用于录音结束后将完整录音回传到 Java 服务）
-RUN apt-get update && \
+RUN echo 'Acquire::ForceIPv4 "true";' > /etc/apt/apt.conf.d/99force-ipv4 && \
+    sed -i -e "s|deb.debian.org|${APT_MIRROR}|g" -e "s|security.debian.org|${APT_MIRROR}/debian-security|g" \
+        /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true && \
+    apt-get update && \
     apt-get install -y odbc-mariadb curl && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 

@@ -33,6 +33,9 @@ logs/
 # 数据库备份（含业务数据，禁止入库）
 backup/
 
+# Asterisk 构建源码包（由 download-sources.sh 生成）
+scripts/deploy/asterisk/image/vendor/
+
 # 环境与密钥
 .env
 .env.*

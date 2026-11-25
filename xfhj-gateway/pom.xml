@@ -67,6 +67,18 @@
             <artifactId>spring-cloud-starter-gateway-server-webflux</artifactId>
         </dependency>
 
+        <!-- Boot 4 将 WebClient 支持从 webflux starter 拆出，需显式引入 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webclient</artifactId>
+        </dependency>
+
+        <!-- Boot 4 中 HttpMessageConverters 位于独立模块 spring-boot-http-converter -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-http-converter</artifactId>
+        </dependency>
+
     </dependencies>
 
     <build>

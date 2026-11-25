@@ -10,17 +10,17 @@ services:
       - ./file/:/data/file/
       - xfhj_voice_data:/data/
     environment:
-      - REDIS_HOST=host.docker.internal
-      - REDIS_PASSWORD=xxxxx
+      - REDIS_HOST=192.168.20.88
+      - REDIS_PASSWORD=123456
       - REDIS_PORT=6379
-      - REDIS_DATABASE=3
+      - REDIS_DATABASE=0
       - DASHSCOPE_API_KEY=xxxxxxxxxx
       - DEEPSEEK_API_KEY=xxxxxxxxxxxx
-      - DB_MASTER_ADDRESS=host.docker.internal:3306
-      - DB_MASTER_PASSWORD=xxxxxxx
-      - DB_ASTERISK_ADDRESS=host.docker.internal:3306
-      - DB_ASTERISK_PASSWORD=xxxxxxx
-      - ASTERISK_AMI_HOST=host.docker.internal
+      - DB_MASTER_ADDRESS=192.168.20.88:3306
+      - DB_MASTER_PASSWORD=123456
+      - DB_ASTERISK_ADDRESS=192.168.20.88:3306
+      - DB_ASTERISK_PASSWORD=123456
+      - ASTERISK_AMI_HOST=192.168.20.88
       - MAXKB_BASE_URL=http://host.docker.internal:5001/
       - MAXKB_EXTERNAL_BASE_URL=https://maxkb.xxxx.com/
       - JPOWER_FILE_SERVER_PATH=/data/file/
