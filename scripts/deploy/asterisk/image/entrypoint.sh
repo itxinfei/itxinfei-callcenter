@@ -57,12 +57,14 @@ fi
 # 4. 替换 extensions.conf 中的 AGI 地址
 # -------------------------------------------------------
 if [ -f /etc/asterisk/extensions.conf ]; then
-    if mountpoint -q /etc/asterisk/extensions.conf 2>/dev/null; then
-        echo "SKIP: extensions.conf is bind-mounted, no changes made."
-    else
-        export AGI_HOST_VALUE="${AGI_HOST:-xfhj-boot}"
+    # 注意：/etc/asterisk 通常是命名卷，mountpoint 对卷内文件也会判定为"已挂载"，
+    # 用它做跳过条件会导致 {{AGI_HOST}} 永远不被渲染、AGI 解析不到主机（实测 200 路全 603）。
+    export AGI_HOST_VALUE="${AGI_HOST:-xfhj-boot}"
+    if grep -q '{{AGI_HOST}}' /etc/asterisk/extensions.conf 2>/dev/null; then
         perl -pi -e 's/\{\{AGI_HOST\}\}/$ENV{AGI_HOST_VALUE}/g' /etc/asterisk/extensions.conf
-        echo "extensions.conf: AGI host set to ${AGI_HOST:-xfhj-boot}"
+        echo "extensions.conf: AGI host set to ${AGI_HOST_VALUE}"
+    else
+        echo "WARN: extensions.conf 内已无 {{AGI_HOST}} 占位符，跳过渲染，请自行确认 AGI 地址"
     fi
 fi
 

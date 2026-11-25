@@ -23,8 +23,13 @@ services:
       - DB_DATABASE=smartaster_asterisk
       # 本机对外地址（纯 LAN）
       - EXTERNAL_ADDRESS=192.168.20.88
-      # Java 服务地址（Windows 宿主机在 VMnet8 的地址）
-      - AGI_HOST=192.168.20.1
+      # Java 服务地址：默认 Windows 宿主机（VMnet8）；VM 同机部署时传 AGI_HOST=192.168.20.88
+      - AGI_HOST=${AGI_HOST:-192.168.20.1}
+    # 200 路以上放开文件句柄，避免 SIP/RTP socket 耗尽
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     # host 网络模式下 ports 映射会被忽略，如需 bridge 网络请去掉 network_mode 并取消下面注释
 #    ports:
 #      - "5060:5060/udp"

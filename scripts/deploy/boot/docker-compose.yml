@@ -3,6 +3,10 @@ services:
     image: docker.qidiangk.com/xfhj/xfhj-boot:1.0.9
     container_name: xfhj-boot
     restart: always
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -21,13 +25,19 @@ services:
       - DB_ASTERISK_ADDRESS=192.168.20.88:3306
       - DB_ASTERISK_PASSWORD=123456
       - ASTERISK_AMI_HOST=192.168.20.88
+      # 与 Asterisk 同机部署：Asterisk 经宿主 IP 访问容器映射的 18091（8091 被同机 Seata 占用）
+      - ASTERISK_MEDIA_HOST=${ASTERISK_MEDIA_HOST:-192.168.20.88}
+      - ASTERISK_MEDIA_PORT=${ASTERISK_MEDIA_PORT:-18091}
+      - ASTERISK_MEDIA_CAPTURE=${ASTERISK_MEDIA_CAPTURE:-true}
+      # 200 路基线：堆 2G、栈 512K，按实测再调
+      - JAVA_TOOL_OPTIONS=-Xmx2g -Xss512k -XX:+UseG1GC
       - MAXKB_BASE_URL=http://host.docker.internal:5001/
       - MAXKB_EXTERNAL_BASE_URL=https://maxkb.xxxx.com/
       - JPOWER_FILE_SERVER_PATH=/data/file/
     ports:
       - "9999:9999"
       - "4573:4573"
-      - "8091:8091"
+      - "18091:18091"
 
 volumes:
   xfhj_voice_data:
