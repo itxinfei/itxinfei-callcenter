@@ -1,6 +1,7 @@
 package com.qidiangk.xfhj.aster.service.support;
 
 import com.mybatisflex.core.tenant.TenantManager;
+import com.mybatisflex.core.update.UpdateWrapper;
 import com.qidiangk.xfhj.aster.constants.EndpointsAuthTypeEnum;
 import com.qidiangk.xfhj.aster.constants.EndpointsDtmfModeEnum;
 import com.qidiangk.xfhj.aster.constants.EndpointsTypeEnum;
@@ -211,7 +212,19 @@ public class ExtensionProvisioner {
     }
 
     private void ensureAor(String extension) {
-        if (aorsDao.getById(extension) != null) {
+        AorsDO existing = aorsDao.getById(extension);
+        if (existing != null) {
+            // 存量分机可能还是 remove_existing=0：话机换 IP/端口重注册时会被 403。
+            // 坐席 AOR 固定单联系人，补成 yes 后才能让新 Contact 顶掉旧 Contact。
+            if (!"yes".equalsIgnoreCase(existing.getRemoveExisting())) {
+                // 只更新 remove_existing，避免 updateById 连带把 remove_unavailable 等枚举列
+                // 用 Boolean/空值回写，触发 "Data truncated for column"。
+                aorsDao.update(UpdateWrapper.of(AorsDO.class)
+                                .set(AorsDO::getRemoveExisting, "yes")
+                                .toEntity(),
+                        Wrappers.getQueryWrapper().eq(AorsDO::getId, extension));
+                log.info("分机 AOR 已改为允许替换联系人：endpoint={}", extension);
+            }
             return;
         }
         AorsDO aor = AorsDO.builder()
