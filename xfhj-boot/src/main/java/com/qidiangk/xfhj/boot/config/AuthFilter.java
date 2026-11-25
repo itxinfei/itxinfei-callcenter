@@ -72,11 +72,15 @@ public class AuthFilter implements Filter {
     @Value("${jpower.test.is-login:false}")
     private boolean isLogin;
 
+    /** 是否允许开发/测试环境跳过鉴权，默认关闭，避免环境标识决定安全策略 **/
+    @Value("${jpower.auth.dev-bypass:false}")
+    private boolean devBypass;
+
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
         HttpServletRequest httpRequest = (HttpServletRequest)request;
-//        开发环境不走鉴权，测试环境判断是否开启了鉴权
-        if (Fc.equals(jpowerProperties.getEnv(), JpowerConstants.DEV_CODE) || (Fc.equals(jpowerProperties.getEnv(), JpowerConstants.TEST_CODE) && Fc.equals(isLogin,false))){
+//        仅在显式开启 dev-bypass 时，开发/测试环境才跳过鉴权；默认强制走令牌校验
+        if (devBypass && (Fc.equals(jpowerProperties.getEnv(), JpowerConstants.DEV_CODE) || (Fc.equals(jpowerProperties.getEnv(), JpowerConstants.TEST_CODE) && Fc.equals(isLogin,false)))){
             chain.doFilter(request, response);
             return;
         }
@@ -102,6 +106,7 @@ public class AuthFilter implements Filter {
             UserInfo user = ShieldUtil.getUser(httpRequest);
             if (Fc.isNull(user) || !isAuthByToken(token, currentPath)) {
                 R<String> responseData = R.print(HttpStatus.FORBIDDEN.value(),"请求未授权",false);
+                ((HttpServletResponse) response).setStatus(HttpStatus.FORBIDDEN.value());
                 WebUtil.renderJson((HttpServletResponse) response,responseData);
                 return;
             }
@@ -119,7 +124,14 @@ public class AuthFilter implements Filter {
             }
 
             //匿名用户
-            List<String> listUrl = coreFunctionService.getUrlsByRoleIds(Collections.singletonList(ANONYMOUS_ID), ShieldUtil.getClientCodeFromHeader());
+            String clientCode = resolveClientCode();
+            if (Fc.isBlank(clientCode)) {
+                R<String> responseData = R.print(HttpStatus.UNAUTHORIZED.value(),"缺失令牌，鉴权失败",false);
+                ((HttpServletResponse) response).setStatus(HttpStatus.UNAUTHORIZED.value());
+                WebUtil.renderJson((HttpServletResponse) response,responseData);
+                return;
+            }
+            List<String> listUrl = coreFunctionService.getUrlsByRoleIds(Collections.singletonList(ANONYMOUS_ID), clientCode);
             if(isAuth(listUrl, currentPath)){
 
                 String menuCode = httpRequest.getHeader(HEADER_MENU);
@@ -135,8 +147,21 @@ public class AuthFilter implements Filter {
         }
 
         R<String> responseData = R.print(HttpStatus.UNAUTHORIZED.value(),"缺失令牌，鉴权失败",false);
+        ((HttpServletResponse) response).setStatus(HttpStatus.UNAUTHORIZED.value());
         WebUtil.renderJson((HttpServletResponse) response,responseData);
 
+    }
+
+    /**
+     * 解析客户端信息；未携带客户端请求头时返回 null，避免匿名接口鉴权抛 500
+     */
+    private String resolveClientCode() {
+        try {
+            return ShieldUtil.getClientCodeFromHeader();
+        } catch (IllegalArgumentException e) {
+            log.debug("请求未携带客户端信息，跳过匿名接口匹配: {}", e.getMessage());
+            return null;
+        }
     }
 
     /**
