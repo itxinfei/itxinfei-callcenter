@@ -117,6 +117,7 @@ cd xfhj
 mysql -uroot -p smartaster < sql/base/mysql_create_core.sql
 mysql -uroot -p smartaster < sql/base/mysql_smartaster.sql
 mysql -uroot -p smartaster_asterisk < sql/base/mysql_asterisk.sql
+mysql -uroot -p smartaster_asterisk < sql/xfhj-db-cdr-time-columns.sql
 mysql -uroot -p smartaster < sql/xfhj-db-call-center.sql
 
 # 增量脚本只执行一次
