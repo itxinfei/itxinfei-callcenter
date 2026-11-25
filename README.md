@@ -2,7 +2,10 @@
   <a href="https://gitee.com/itxinfei/xfhj">
     <img src="docs/images/brand/readme-banner.jpg" alt="心飞呼叫 · 开源 AI 呼叫中心" width="100%" />
   </a>
-  <p><strong>开源 AI 呼叫中心 · Asterisk 22 内核 · AI 与人工坐席同一条通话链 · 多租户运营台</strong></p>
+
+  <h3>心飞呼叫 · 开源 AI 呼叫中心</h3>
+  <p><strong>Asterisk 22 内核 · AI 与人工同一条通话链 · 多租户运营台 · 单仓单包交付</strong></p>
+
   <p>
     <a href="https://gitee.com/itxinfei/xfhj"><img src="https://img.shields.io/badge/Gitee-xfhj-c71d23?style=flat-square&logo=gitee&logoColor=white" alt="Gitee"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2563eb?style=flat-square" alt="License"></a>
@@ -12,39 +15,24 @@
     <img src="https://img.shields.io/badge/Vue-3.5-42b883?style=flat-square&logo=vuedotjs&logoColor=white" alt="Vue">
     <img src="https://img.shields.io/badge/status-v1.0.9%20%C2%B7%20alpha-f59e0b?style=flat-square" alt="Status">
   </p>
+
   <p>
-    <a href="#快速开始">快速开始</a> ·
-    <a href="#界面预览">界面预览</a> ·
-    <a href="#项目状态">项目状态</a> ·
-    <a href="#架构">架构</a> ·
-    <a href="#路线图">路线图</a> ·
-    <a href="#文档">文档</a>
+    <a href="#二界面">界面</a> ·
+    <a href="#五坐席怎么用">坐席上手</a> ·
+    <a href="#七八种对接方式">对接方式</a> ·
+    <a href="#八架构">架构</a> ·
+    <a href="#十快速开始">快速开始</a> ·
+    <a href="#十三路线图">路线图</a>
   </p>
 </div>
 
-心飞呼叫不是把两个开源项目做代码级拼接，而是把 **Asterisk 语音内核、AI 实时语音、人工坐席运营和多租户平台** 收进一套可编译、可打包、可继续演进的工程。后端、管理端、SQL、部署脚本同仓维护，不依赖外部底座，也没有补丁层。
+## 一、一句话
 
-| Maven 模块 | 接口路由 | 真实页面 | 多租户断言 |
-| :---: | :---: | :---: | :---: |
-| **17** | **110** | **13** | **21** |
-| 后端 + 前端单仓构建 | 登录、话务、外呼、平台接口 | 坐席、路由、话单、智能体等 | 隔离、跨租户、停用拦截 |
+电话进来，交给 AI 或人工，记好账、分好租户——全在一套能编译、能打包、能继续演进的工程里。
 
-## 为什么是心飞呼叫
+后端、管理端、SQL、部署脚本、压测工具、验收文档同仓维护。**17 个 Maven 模块、110 条接口路由、13 个真实页面、21 项多租户隔离断言。**
 
-开源呼叫中心常见两个极端：传统 PBX 管理台有话务、没 AI；AI 语音项目有模型、没运营台。多租户又大多停在应用层过滤，队列、中继、分机仍然共用。心飞呼叫把这三件事落到同一条链路上。
-
-| 维度 | 心飞呼叫 | 常见做法 |
-| --- | --- | --- |
-| **语音内核** | Asterisk 22 LTS，PJSIP / AGI / AudioSocket / AMI 全链路；信令、媒体、队列、录音、CDR 都在 PBX 里完成 | 管理台功能齐全，但 AI 实时语音要另起一套 |
-| **AI 与人工** | AI 语音和人工坐席共用中继、路由、录音与话单，不分成两套系统记账 | AI 外呼 Demo 与人工坐席各自一套，数据对不上 |
-| **多租户** | 业务表按 `tenant_code` 隔离，队列、分机、中继、DID 带租户命名空间；跨租户写 401，停用租户业务 403 | 只做查询过滤，物理资源仍混用 |
-| **交付方式** | 单仓库、单 JAR、单部署包；`build.ps1` + `package.ps1` 固化构建与打包 | 多仓库、补丁覆盖、升级靠手工同步 |
-| **技术栈** | JDK 25、Spring Boot 3.5.16、MyBatis-Flex 1.11.8、Vue 3.5.46、Vite 8.3.8 | 为了兼容旧环境把版本压回去，二次开发先背历史包袱 |
-| **可验证性** | 环境自检、接口清单、进度台账、多租户验收报告、构建打包脚本全部入库 | 只有功能截图，没有验收证据和真实边界 |
-
-当前版本：**能编译、能启动、能打包，核心链路已联调；真实运营商外线和生产级实时坐席仍未验收。** 边界写在[项目状态](#项目状态)里，不藏在文档角落。
-
-## 界面预览
+## 二、界面
 
 <table>
   <tr>
@@ -52,58 +40,158 @@
     <td width="50%"><img src="docs/images/readme-outbound.png" alt="外呼任务" /></td>
   </tr>
   <tr>
-    <td align="center"><b>坐席管理</b><br><sub>工号、分机、SIP 账号、并发与启停</sub></td>
-    <td align="center"><b>外呼任务</b><br><sub>任务状态、号码进度、并发与时间窗</sub></td>
+    <td align="center"><b>坐席管理</b> · 工号、分机、SIP 账号、并发、启停</td>
+    <td align="center"><b>外呼任务</b> · 并发、间隔、时间窗、号码进度</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/readme-agent.png" alt="AI 智能体" /></td>
-    <td width="50%"><img src="docs/images/readme-tenant.png" alt="多租户平台" /></td>
+    <td width="50%"><img src="docs/images/readme-tenant.png" alt="租户后台" /></td>
   </tr>
   <tr>
-    <td align="center"><b>AI 智能体</b><br><sub>模型、音色、提示词与启停配置</sub></td>
-    <td align="center"><b>多租户平台</b><br><sub>租户、配额、资源用量与审计</sub></td>
+    <td align="center"><b>智能体管理</b> · 厂商、模型、音色、提示词、启停</td>
+    <td align="center"><b>租户后台</b> · 租户、配额、资源用量、操作审计</td>
   </tr>
 </table>
 
-## 项目状态
+## 三、八个硬指标
 
-**状态说明：** 🟢 可用　🟡 代码完成，待真实 PBX / 外线验收　🔵 规划中
+**一、Asterisk 22 LTS 全链路打通。** PJSIP 信令、AGI 控制、AudioSocket 媒体流、AMI 事件四件套齐活，呼入、呼出、排队、录音、话单全在 PBX 里完成，不在应用层模拟电话。
 
-| 模块 | 状态 | 已经落地 | 待补 |
-| --- | :---: | --- | --- |
-| 话务资源 | 🟢 | 坐席、技能组、队列、号码池、中继、DID、路由、语音文件、日程 | 号码在中继上的可用性校验 |
-| 呼入链路 | 🟡 | `call_route` 分派坐席/技能组/SIP/IVR，DID 归属优先 | 真实振铃、排队、放音目标、挂断原因 |
-| 外呼任务 | 🟡 | 任务配置、导入去重、并发/间隔/时间窗、Originate、AMI 回写、超时回收、自动结束 | 真实 Asterisk / PJSIP / 运营商外线 |
-| AI 智能体 | 🟡 | 模型、音色、开场语、提示词、VAD、启停 | 技能、知识库、画像、变量管理 |
-| 多租户与平台 | 🟢 | 租户隔离、启停、配额、作用域令牌、平台审计、登录停用校验、后端删除守卫；21 项回归通过 | 专用平台生命周期接口、真实 PBX 联调 |
-| 管理端 | 🟢 | 13 个业务页接真实接口，前后端 110 个路由已对齐 | 系统页、软电话、实时看板、报表 |
-| 坐席工作台 | 🔵 | — | 签入签出、示忙示闲、接听挂断、保持转接会议、WebRTC |
-| 实时监控 | 🔵 | — | 坐席/队列/中继状态、监听/耳语/强插 |
-| 报表与 IVR 编排 | 🔵 | 底座已有 `ivr_call_route.flow` JSON | 呼叫趋势、AI/人工占比、坐席效能、节点编辑器 |
+**二、AI 和人工坐席共用一条腿。** 同一个中继、同一套路由、同一份录音、同一张话单。AI 转人工不是换系统，是换接听对象。
 
-### 这个版本的真实边界
+**三、多租户做到物理资源级。** 队列、分机、中继、DID 全部带租户命名空间，跨租户写 401、停用租户 403、作用域令牌带审计，21 项隔离断言全部通过。
 
-| 边界 | 说明 |
-| --- | --- |
-| 真实 PBX 未验收 | 外呼调度器用仿真 AMI 跑通 Originate 和结果回写；真实 Asterisk/PJSIP、运营商中继、媒体质量还没接 |
-| DID 存量不自动迁移 | `call_number.type=2` 与 `call_did` 并存，上线前要按实际归属人工生成 `call_did` |
-| 容器镜像未实测 | Jib 基础镜像已切到 `eclipse-temurin:25-jre`，和 `release 25` 对齐；本机未跑镜像构建，当前仍以 JAR/ZIP 部署为主 |
+**四、单仓单包，一条命令出交付物。** `build.ps1` 后端 + 前端一起构建，`package.ps1` 直接产出 `release/xfhj-*.zip`；前端类型不过不产包。
 
-## 架构
+**五、技术栈不将就。** JDK 25、Spring Boot 3.5.16、MyBatis-Flex 1.11.8、Vue 3.5、Vite 8、Ant Design Vue 4。不为了兼容旧环境把版本压回去。
+
+**六、实时语音是 20ms 帧级。** AudioPacer 匀速投喂、实时打断、静默引导、挂机结束语全链路跑通，实时模型适配器可插拔，换厂商不改主流程。
+
+**七、容量有实测，不是估算。** 单机 16 vCPU 跑 200 路 AI 并发、20cps 起呼：SIPp **200/200 全通、媒体建连 0 失败、会话 0 错误**；300 路压出真实拐点。数据在 [`docs/16`](docs/16-模拟压测工具与首轮基线.md)。
+
+**八、门面是设计过的。** Logo、App 图标、Banner、空状态插画、16 枚模块图标全套输出 512px 母版，一套视觉语言覆盖全站。
+
+## 四、模块全景
+
+<img src="docs/images/brand/icon-set-sheet.png" alt="心飞呼叫模块图标" width="100%" />
+
+## 五、坐席怎么用
+
+坐席不用装插件、不用学 PBX：一个 13MB 的 MicroSIP 便携版，填四个字段，底部变绿就能拨号。仓库自带免安装副本 `docs/MicroSIP-3.23.6/`，账号凭据由 `POST /xfhj-aster/seat/{seatId}/client-profile` 现取现用。
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/readme-microsip-account.png" alt="MicroSIP 账号配置" width="290" /></td>
+    <td width="50%" align="center"><img src="docs/images/readme-microsip-main.png" alt="MicroSIP 注册在线" width="300" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>第一步 · 填账号</b><br><sub>服务器 192.168.20.88，用户名 / 登录名 2002，传输 UDP</sub></td>
+    <td align="center"><b>第二步 · 在线</b><br><sub>底部绿灯、右下角分机 2002，号码框已填 8888</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/readme-microsip-call.png" alt="MicroSIP 通话日志" width="420" /></td>
+    <td width="50%" align="center"><img src="docs/images/readme-microsip-cdr.png" alt="MicroSIP 呼叫记录" width="300" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>第三步 · 接通 AI</b><br><sub>已连接 8888，PCMU 8 kHz / 64 Kbit/s<br>多通话模式（singleMode=0）的通话窗口</sub></td>
+    <td align="center"><b>第四步 · 通话留痕</b><br><sub>8888 两通、70001 会议、1001 / 3003 分机</sub></td>
+  </tr>
+</table>
+
+**四步上线：**
+
+第一，打开 `docs/MicroSIP-3.23.6/MicroSIP.exe`，点右上角箭头选「编辑账户」，快捷键 `Ctrl+M`。
+
+第二，照着账号页填四行：账户名称、用户名、登录名都填分机号（`2002`），SIP 服务器与域名填 `192.168.20.88`，密码从接入配置 API 取，传输固定 `UDP`。
+
+第三，点「保存」，底部状态灯变绿、右下角显示分机号，就是注册成功。刷新注册 `300` 秒、保持在线 `15` 秒是默认值，NAT 环境别改小。
+
+第四，拨号：4 位分机内部互拨，`70001` 进会议，`8888` 直连 AI 智能体。
+
+四张图都是现场截的，不是设计稿：账号页写着 `SIP 服务器 192.168.20.88 / 用户名 2002 / 传输 UDP`；通话窗口那行日志是 `已连接 8888（192.168.20.88 B: PCMU @ 8 kHz, 64Kbit/s, 未加密）`；呼叫记录里 `8888` 两通、`70001` 会议、`1001 / 3003` 内部分机全部真实拨出。
+
+**通话界面有两种模式，坐席默认用单通话。** 上面那张「8888」窗口是 `singleMode=0` 的多通话模式（Call Manager）：每通电话占一个标签，暂停 / 转移 / 会议 / 结束呼叫单独一块面板，多占一屏。改成 `singleMode=1` 后，拨号、通话状态、挂断都在主窗口里完成，不再弹第二个窗口。
+
+<img src="docs/images/microsip-single-mode.png" alt="单通话模式" width="240" />
+
+*单通话模式现场截图：拨 8888 后同窗口显示「已连接 1:09」，红色「结束呼叫」，底部绿灯 2002。*
+
+| 模式 | 配置 | 界面 | 能力取舍 |
+| --- | --- | --- | --- |
+| 单通话（坐席默认） | `singleMode=1` | 一个窗口，拨号盘上方直接显示通话状态 | 不支持多路并发、咨询转、会议 |
+| 多通话 Call Manager | `singleMode=0` | 主窗口 + 通话窗口，带通话标签和状态日志 | 支持多路、咨询转、会议 |
+
+改模式必须退出程序再改 ini，否则退出时会被内存里的旧值覆盖：
+
+```powershell
+Stop-Process -Name MicroSIP
+(Get-Content 'docs/MicroSIP-3.23.6/MicroSIP.ini') -replace '^singleMode=0$','singleMode=1' | Set-Content 'docs/MicroSIP-3.23.6/MicroSIP.ini'
+```
+
+只做呼入呼出和盲转的坐席选单通话；要做咨询转、会议、多路同时接听，保留 Call Manager。多出来的那个窗口是 MicroSIP 自带的通话管理器，不是第三方插件。
+
+坐席侧无软电话也能用：浏览器打开 `xfhj-admin-web/softphone.html`，拉取接入配置、点注册，麦克风授权后直接在网页里接听，凭据与桌面软电话是两套、互不冲突。
+
+## 六、适合这些场景
+
+- **客服热线**：DID 呼入 → 路由 → 技能组队列 → 坐席接听，录音和话单自动落库。
+- **AI 外呼**：名单导入去重，按并发、间隔、时间窗自动拨，接通后先由 AI 跑首轮筛选，有意向再转人工。
+- **7×24 AI 接听**：夜间、节假日没人值守，智能体接单、报价、预约，复杂问题转人工坐席。
+- **多租户 SaaS**：一套平台卖给多家客户，租户各自的分机、中继、DID、配额、操作审计互相隔离。
+- **质检与回访**：录音、CDR、通话时长、挂断原因全量入库，支撑抽检和回访任务。
+- **企业总机**：分机互拨、会议、盲转、点击外呼，一套 Asterisk 顶掉传统程控交换机。
+- **CRM 集成**：业务系统一行 REST 调用就能让坐席电话先响、接起后自动外呼客户并桥接。
+
+## 七、八种对接方式
+
+| # | 对接方式 | 入口 | 状态 |
+| :---: | --- | --- | :---: |
+| 1 | **运营商 SIP 中继** | 中继端点 `trunk_<ID>`、`outbound-dialer` 出局 | 🟡 待真线 |
+| 2 | **桌面 SIP 软电话** | `UDP 5060`，标准 REGISTER | 🟢 MicroSIP 实测 |
+| 3 | **SIP 硬话机** | 同软电话，物理端点独立凭据 | 🟢 协议兼容 |
+| 4 | **浏览器 WebRTC** | `ws://:8092/ws`、`wss://:8093/ws` | 🟢 H5 实测 |
+| 5 | **AI 智能体直连** | AGI + AudioSocket，`8888` 直连号 | 🟢 实测 |
+| 6 | **REST 呼叫控制** | `/xfhj-aster/call-control/*` | 🟢 实测 |
+| 7 | **坐席配置下发** | `POST /seat/{id}/client-profile` | 🟢 实测 |
+| 8 | **事件与话单** | AMI 事件 JSON 增量 + `cdr` 表 | 🟢 实测 |
+
+**方式 6 · REST 呼叫控制**——业务系统控制通话的四个动作：
+
+```http
+POST /xfhj-aster/call-control/originate
+{"seatId": 114999725355000111, "target": "3001", "device": "auto"}
+
+POST /xfhj-aster/call-control/{callId}/hangup
+POST /xfhj-aster/call-control/{callId}/transfer   {"target": "3002"}
+GET  /xfhj-aster/call-control/events?afterId=0&limit=50
+```
+
+`device` 支持 `web`（走浏览器坐席）、`udp`（走话机）、`auto`（先找已注册的 WebRTC 再找物理端点）。点击外呼的真实时序：坐席先振铃 → 接听 → 自动呼被叫 → 桥接，AMI 事件按 `ORIGINATE_SENT → RINGING → ANSWERED → HUNGUP` 增量返回。详见 [`docs/16-呼叫控制API`](docs/16-呼叫控制API-2026-11-25.md)。
+
+**方式 7 · 坐席配置下发**——一次调用返回 UDP 与 WebRTC 两套完整凭据：`extension / username / password / sipHost / wsUrl / wssUrl / iceServers`。客户端不需要知道 PBX 在哪，照着返回的字段填即可。
+
+**方式 8 · 事件与话单**——通话中靠 AMI 事件流（7 种事件、`afterId` 增量轮询），通话后靠 `cdr` 表（`uniqueid / duration / billsec / disposition`），不维护第二套通话记录。
+
+## 八、架构
 
 <img src="docs/images/readme-architecture.jpg" alt="心飞呼叫架构图" width="100%" />
 
-分层原则只有三条：
+- **Asterisk 管通话**：信令、媒体、排队、录音、CDR。
+- **xfhj-aster 管链路**：AGI、AudioSocket、AMI、AI 会话、业务规则。
+- **管理端管运营**：坐席、技能组、号码、路由、中继、外呼、话单、智能体。
 
-- **Asterisk 管通话**：信令、媒体、排队、录音交给 PBX，不在应用层模拟电话。
-- **xfhj-aster 管链路**：AGI、AudioSocket、AMI、AI 会话与业务规则。
-- **管理端管运营**：坐席、技能组、号码、路由、中继、外呼、话单、智能体配置。
+## 九、技术栈
 
-业务表和实时配置分开：`call_*` 存业务口径，`ps_*`、`queues`、`queue_members` 由服务端下发到 Asterisk realtime，避免“页面一套、PBX 一套”。
+| 层 | 技术 |
+| --- | --- |
+| 管理端 | Vue 3.5.46、Vite 8.3.8、TypeScript 5.9.3、Ant Design Vue 4.2.6、Pinia |
+| 服务端 | JDK 25、Spring Boot 3.5.16、MyBatis-Flex 1.11.8、jpower 3.0.7 |
+| 话务 | Asterisk 22 LTS、PJSIP、AGI、AMI、AudioSocket |
+| 数据 | MySQL 8.0+、Redis 7.x |
 
-## 快速开始
+## 十、快速开始
 
-前置：JDK 25、Maven 3.9.x、Node 22.12+、MySQL 8.0+、Redis 7.x；完整联调再准备 Asterisk 22。
+前置：JDK 25、Maven 3.9.x、Node 22.12+、MySQL 8.0+、Redis 7.x；联调再准备 Asterisk 22。
 
 ```powershell
 git clone https://gitee.com/itxinfei/xfhj.git
@@ -113,111 +201,112 @@ cd xfhj
 ### 1. 建库
 
 ```powershell
-# 顺序不能反：底座表要先存在
 mysql -uroot -p smartaster < sql/base/mysql_create_core.sql
 mysql -uroot -p smartaster < sql/base/mysql_smartaster.sql
 mysql -uroot -p smartaster_asterisk < sql/base/mysql_asterisk.sql
 mysql -uroot -p smartaster_asterisk < sql/xfhj-db-cdr-time-columns.sql
 mysql -uroot -p smartaster < sql/xfhj-db-call-center.sql
-
-# 增量脚本只执行一次
 mysql -uroot -p smartaster < sql/xfhj-db-outbound-scheduler.sql
 ```
 
-### 2. 编译并启动后端
+### 2. 后端
 
 ```powershell
 .\scripts\check-env.ps1
 mvn -B -pl xfhj-boot -am -DskipTests package
 java -jar .\xfhj-boot\target\xfhj-boot-exec.jar
-# 默认 http://127.0.0.1:9999
+# http://127.0.0.1:9999
 ```
 
-数据库和 Redis 连接按 [`docs/04-中间件版本要求.md`](docs/04-中间件版本要求.md) 配置。默认演示账号由底座种子数据创建，首次登录后请改密。
-
-### 3. 启动管理端
+### 3. 管理端
 
 ```powershell
 cd xfhj-admin-web
 npm ci
 npm run dev
-# http://localhost:3008，/api 代理到 127.0.0.1:9999
+# http://localhost:3008
 ```
 
-### 4. 构建与打包
+### 4. 打包
 
 ```powershell
-.\scripts\build.ps1              # 后端 + 前端
-.\scripts\build.ps1 -SkipFrontend # 只构建后端
-.\scripts\package.ps1            # 生成 release/xfhj-*.zip
+.\scripts\build.ps1
+.\scripts\package.ps1   # release/xfhj-*.zip
 ```
 
-`build.ps1` 固定 JDK 25 与 Maven 3.9.16；前端构建会先跑 `vue-tsc --noEmit`，类型不过不会产出 `dist`。
+数据库、Redis、Asterisk 的端口与版本见 [`docs/04-中间件版本要求.md`](docs/04-中间件版本要求.md)。
 
-## 关键约定
+## 十一、当前进度
 
-| 约定 | 原因 |
+| 模块 | 状态 | 落地内容 |
+| --- | :---: | --- |
+| 话务资源 | 🟢 | 坐席、技能组、队列、号码池、中继、DID、路由、语音文件、日程 |
+| 呼入链路 | 🟡 | `call_route` 分派坐席/技能组/SIP/IVR，DID 归属优先 |
+| 外呼任务 | 🟡 | 任务配置、导入去重、并发/间隔/时间窗、Originate、AMI 回写、超时回收 |
+| AI 智能体 | 🟢 | 模型、音色、开场语、提示词、VAD、实时会话、打断、静默、挂机 |
+| 多租户平台 | 🟢 | 租户隔离、启停、配额、作用域令牌、平台审计、21 项回归 |
+| 管理端 | 🟢 | 13 个业务页接真实接口，110 条路由前后端对齐 |
+| 坐席工作台 | 🔵 | 签入签出、示忙示闲、保持转接、WebRTC |
+| 报表与 IVR 编排 | 🔵 | 底座已有 `ivr_call_route.flow` JSON，待节点编辑器 |
+
+🟢 已跑通　🟡 代码完成、待真实运营商外线验收　🔵 规划中
+
+## 十二、实测记录
+
+| 项目 | 结果 |
 | --- | --- |
-| `call_seat` 是人工坐席，`call_agent` 是 AI 智能体 | 接口、页面和权限模型分开，不混成一个“坐席”概念 |
-| `call_route` 决定号码进哪条业务线，`ivr_call_route` 决定进线后走哪张流程图 | 两层路由职责不同，排障时先看号码归属再看流程 |
-| 外呼中继统一 `trunk_<中继ID>` | 拨号串为 `PJSIP/<被叫>@trunk_<ID>`，与底座 `OutAgiHandler` 一致 |
-| DID 归属只认 `call_did` | DID 全局唯一，绑定租户、入站中继和可选路由；`call_number` 只做外呼显号 |
-| 入站租户在录音前判定 | `XFHJ_TENANT` → 中继端点 `tenantid` → `call_did`，冲突拒绝 |
-| 可清空字段走全字段 SQL | `updateById` 会忽略 null，清空开场语、周末时段要用专用 Mapper |
+| 桌面软电话 | MicroSIP 3.23.6 注册 2002 在线，拨 8888 接通 9.5 秒正常挂断 |
+| WebRTC 坐席 | `2002web → 3001web` 双方 Established，CDR 22 秒 ANSWERED |
+| 开源客户端 | baresip 1.0.0 用 API 下发的 UDP 凭据注册，呼叫 H5 坐席 44 秒，双向 RTP 64 kbps |
+| 点击外呼 | 坐席 2002web 接听后自动呼 3001 并桥接，事件五连、CDR 落库 |
+| 盲转 | 已接通通话转 3002，原坐席腿释放、无残留通道 |
+| 200 路 AI 并发 @20cps | SIPp 200/200 成功，媒体建连 0 失败，会话错误 0，CPU 约 1.4 核 |
+| 300 路 AI 并发 @15cps | 255/300，定位出 AudioSocket 建连速率拐点 |
+| 信令层 800 路 | 798 成功，约 3 核 |
 
-## 技术栈
+完整方法与根因复盘见 [`docs/16-模拟压测工具与首轮基线.md`](docs/16-模拟压测工具与首轮基线.md)。
 
-| 层 | 技术 |
-| --- | --- |
-| 管理端 | Vue 3.5.46、Vite 8.3.8、TypeScript 5.9.3、Ant Design Vue 4.2.6、Pinia |
-| 服务端 | JDK 25、Spring Boot 3.5.16、MyBatis-Flex 1.11.8、jpower 3.0.7 |
-| 话务 | Asterisk 22 LTS、PJSIP、AGI、AMI、AudioSocket |
-| 数据 | MySQL 8.0+、Redis 7.x |
-
-## 路线图
+## 十三、路线图
 
 | 优先级 | 事项 | 完成标志 |
 | :---: | --- | --- |
-| P0 | 外呼调度器真实 PBX 验收 | 真实号码按并发/时段/重呼拨出并回写；崩溃或事件丢失后不永久卡在 `status=2` |
-| P0 | AMI 实时状态 | 坐席、队列、中继状态可查询并推送到管理端 |
-| P0 | 呼入路由真实 PBX 验收 | 按 `call_route` 落到坐席/队列/IVR，振铃、排队、挂断原因、CDR 全链路可验 |
-| P0 | 坐席工作台与 WebRTC 软电话 | 签入签出、示忙示闲、接听挂断、保持转接会议、浏览器双向音频 |
+| P0 | 外呼调度器真实外线验收 | 真实号码按并发/时段/重呼拨出并回写，不卡 `status=2` |
+| P0 | AMI 实时状态 | 坐席、队列、中继状态可查可推 |
+| P0 | 呼入路由真实外线验收 | 振铃、排队、挂断原因、CDR 全链路可验 |
+| P0 | 坐席工作台 + WebRTC | 签入签出、接听挂断、保持转接、浏览器双向音频 |
 | P1 | 统计报表 | 呼叫趋势、AI/人工占比、坐席效能、外呼达成 |
-| P2 | IVR 可视化编排 | 基于 `ivr_call_route.flow` 的节点编辑器与 schema 导出 |
-| P2 | AI 技能与知识库 | 技能、知识库、模型、音色、画像、变量可配 |
-| P2 | 权限码与 CI | 菜单/按钮码对齐 `tb_core_function`，JDK 25 + Node 22 流水线 |
+| P2 | IVR 可视化编排 | `ivr_call_route.flow` 节点编辑器与 schema 导出 |
+| P2 | AI 技能与知识库 | 技能、知识库、画像、变量可配 |
+| P2 | 权限码与 CI | 菜单/按钮码对齐 `tb_core_function`，JDK 25 流水线 |
 
-## 文档
+## 十四、文档
 
 | 文档 | 内容 |
 | --- | --- |
-| [`docs/02-管理端接口清单.md`](docs/02-管理端接口清单.md) | 各模块接口、字段、校验与未完成项 |
-| [`docs/03-技术栈基线.md`](docs/03-技术栈基线.md) | 版本矩阵、升级踩坑与回退 |
-| [`docs/04-中间件版本要求.md`](docs/04-中间件版本要求.md) | MySQL/Redis/Asterisk/Node 版本、端口与验收清单 |
-| [`docs/05-外呼调度器.md`](docs/05-外呼调度器.md) | 外呼链路、时间窗、并发重呼与 AMI 回写 |
-| [`docs/07-项目进度台账.md`](docs/07-项目进度台账.md) | 阶段进度、模块状态与下一阶段计划 |
-| [`docs/08-待办功能与测试清单.md`](docs/08-待办功能与测试清单.md) | P0 验收、租户隔离用例、UI 用例与风险清单 |
-| [`docs/10-管理端对接与完成度评估.md`](docs/10-管理端对接与完成度评估.md) | 逐页对接、接口覆盖与完成度加权 |
-| [`docs/12-多租户隔离验收报告.md`](docs/12-多租户隔离验收报告.md) | 21 项接口断言、浏览器场景与迁移演练 |
-| [`docs/images/brand/README.md`](docs/images/brand/README.md) | Logo、App 图标、16 枚模块图标、Banner 与空状态插画 |
-
-构建、自检、打包分别见 [`scripts/build.ps1`](scripts/build.ps1)、[`scripts/check-env.ps1`](scripts/check-env.ps1)、[`scripts/package.ps1`](scripts/package.ps1)；后端模块说明见 [`docs/后端说明.md`](docs/后端说明.md)。
+| [`docs/02`](docs/02-管理端接口清单.md) | 模块接口、字段、校验与未完成项 |
+| [`docs/04`](docs/04-中间件版本要求.md) | MySQL/Redis/Asterisk/Node 版本、端口与验收清单 |
+| [`docs/05`](docs/05-外呼调度器.md) | 外呼链路、时间窗、并发重呼与 AMI 回写 |
+| [`docs/12`](docs/12-多租户隔离验收报告.md) | 21 项接口断言、浏览器场景与迁移演练 |
+| [`docs/15-呼叫控制API`](docs/16-呼叫控制API-2026-11-25.md) | 点击外呼、挂断、盲转、AMI 事件流 |
+| [`docs/17`](docs/17-队列H5坐席与桌面SIP客户端选型-2026-11-25.md) | H5 坐席与桌面 SIP 客户端选型、MicroSIP 配置 |
+| [`docs/16`](docs/16-模拟压测工具与首轮基线.md) | 模拟线路、全链路打通与容量基线 |
+| [`docs/18`](docs/18-测试账号与人工测试手册.md) | 测试账号、人工测试清单与实测结果 |
 
 ## 参与贡献
 
-- **报 Bug / 提需求**：在 [Gitee Issues](https://gitee.com/itxinfei/xfhj/issues) 附版本、日志和复现步骤。
-- **提 PR**：一个 PR 只做一件事；先跑通后端构建或前端 `npm run build`，别把编译问题留给维护者。
-- **改协议/表结构**：先开 Issue 对齐兼容范围、迁移方式和回滚方式，再动代码。
+- **报 Bug / 提需求**：[Gitee Issues](https://gitee.com/itxinfei/xfhj/issues)，附版本、日志、复现步骤。
+- **提 PR**：一个 PR 只做一件事，先跑通构建再提交。
+- **改协议 / 表结构**：先开 Issue 对齐兼容、迁移与回滚。
 
-如果这个项目对你有用，欢迎 Star、提 Issue，或者把真实 Asterisk 联调踩坑补进文档。
+如果这个项目对你有用，Star 一下，或者把真实 Asterisk 联调的坑补进文档。
 
 ## 致谢
 
-- [SmartCall](https://gitee.com/gdzWork/SmartCall)：Asterisk AI 语音内核与 jpower 底座，本仓库后端模块的上游来源。
-- [openCallHub](https://gitee.com/itxinfei/openCallHub-master)：坐席、技能组、号码池、路由等运营模型参考。
-- jpower：权限、租户、菜单与微服务骨架。
+- [SmartCall](https://gitee.com/gdzWork/SmartCall)：Asterisk AI 语音内核与 jpower 底座。
+- [openCallHub](https://gitee.com/itxinfei/openCallHub-master)：坐席、技能组、号码池、路由等运营模型。
+- [MicroSIP](https://www.microsip.org/)：开源 Windows SIP 软电话，仓库内置便携版。
 - [Asterisk](https://www.asterisk.org/)：开源 PBX 与媒体能力。
 
 ## 许可
 
-仓库根目录包含 Apache License 2.0 的 [`LICENSE`](LICENSE)。底座 SmartCall 与参考项目 openCallHub 同为 Apache License 2.0，二次开发与分发需保留原版权声明、LICENSE 与 NOTICE；商用前请自行确认上游依赖的授权范围。
+Apache License 2.0，见 [`LICENSE`](LICENSE)。上游 SmartCall 与 openCallHub 同为 Apache 2.0，二次开发与分发需保留原版权声明、LICENSE 与 NOTICE；商用前请自行确认上游依赖授权范围。
