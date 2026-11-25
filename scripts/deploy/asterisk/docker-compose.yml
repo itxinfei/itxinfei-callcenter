@@ -33,6 +33,7 @@ services:
 #      - "5038:5038/tcp"
     volumes:
 #      - ./conf/:/etc/asterisk
+      - ./manager.conf:/etc/asterisk/manager.conf:ro
       - ./log:/var/log/asterisk
       - /data/:/data
     restart: always

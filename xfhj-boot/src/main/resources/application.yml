@@ -295,7 +295,7 @@ asterisk:
     host: ${ASTERISK_AMI_HOST:192.168.20.88}
     port: ${ASTERISK_AMI_PORT:5038}
     username: ${ASTERISK_AMI_USERNAME:admin}
-    password: ${ASTERISK_AMI_PASSWORD:a1b2c3}
+    password: ${ASTERISK_AMI_PASSWORD:123456}
     event: true
   agi:
     port: ${ASTERISK_AGI_PORT:4573}
