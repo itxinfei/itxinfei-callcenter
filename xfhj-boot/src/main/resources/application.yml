@@ -16,11 +16,6 @@ server:
       dir: logs
 
 spring:
-  # 单体模式 Sentinel 已关闭，排除其依赖 actuator 的端点自动配置，避免启动期类加载失败
-  autoconfigure:
-    exclude:
-      - com.alibaba.cloud.sentinel.endpoint.SentinelEndpointAutoConfiguration
-      - com.alibaba.druid.spring.boot3.autoconfigure.DruidDataSourceAutoConfigure
   task:
     execution:
       pool:
