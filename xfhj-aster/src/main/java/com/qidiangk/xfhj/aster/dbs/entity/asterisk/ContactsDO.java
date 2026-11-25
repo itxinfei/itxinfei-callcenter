@@ -88,8 +88,9 @@ public class ContactsDO extends BaseEntity {
      */
     private String pruneOnBoot;
     /**
-     *
+     * 实际列名是 qualify_2xx_only，数字 2xx 不能按驼峰直接转成 qualify2xx_only。
      */
+    @Column("qualify_2xx_only")
     private String qualify2xxOnly;
 
     @Column(ignore = true, isLogicDelete = false)

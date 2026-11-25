@@ -1,0 +1,64 @@
+package com.qidiangk.xfhj.aster.pojo.vo.call;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+/**
+ * 呼叫控制会话快照。
+ *
+ * @author 心飞
+ */
+@Data
+@Schema(description = "呼叫控制会话")
+public class CallControlCallVO {
+
+    @Schema(description = "呼叫ID，点击外呼接口返回，后续挂断与事件关联都使用它")
+    private String callId;
+
+    @Schema(description = "坐席ID")
+    private Long seatId;
+
+    @Schema(description = "坐席工号")
+    private String seatNo;
+
+    @Schema(description = "坐席姓名")
+    private String seatName;
+
+    @Schema(description = "坐席逻辑分机号")
+    private String extension;
+
+    @Schema(description = "实际使用的坐席端点 ID")
+    private String agentEndpoint;
+
+    @Schema(description = "坐席终端类型 web/udp")
+    private String device;
+
+    @Schema(description = "坐席通道名，Originate 响应后回填")
+    private String agentChannel;
+
+    @Schema(description = "被叫号码")
+    private String target;
+
+    @Schema(description = "被叫通道名，DialBegin 后回填")
+    private String targetChannel;
+
+    @Schema(description = "Asterisk linkedId")
+    private String linkedId;
+
+    @Schema(description = "状态：ORIGINATING/RINGING/ANSWERED/HUNGUP/FAILED")
+    private String status;
+
+    @Schema(description = "最近一次状态说明")
+    private String detail;
+
+    @Schema(description = "创建时间")
+    private LocalDateTime createdAt;
+
+    @Schema(description = "接通时间")
+    private LocalDateTime answeredAt;
+
+    @Schema(description = "结束时间")
+    private LocalDateTime endedAt;
+}
