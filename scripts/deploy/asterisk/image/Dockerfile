@@ -59,7 +59,7 @@ RUN echo 'Acquire::ForceIPv4 "true";' > /etc/apt/apt.conf.d/99force-ipv4 && \
     sed -i -e "s|deb.debian.org|${APT_MIRROR}|g" -e "s|security.debian.org|${APT_MIRROR}/debian-security|g" \
         /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true && \
     apt-get update && \
-    apt-get install -y odbc-mariadb curl && \
+    apt-get install -y odbc-mariadb curl openssl && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # 构建阶段产出的 G.729 转码模块，启动后由 modules.conf 的 autoload=yes 自动加载

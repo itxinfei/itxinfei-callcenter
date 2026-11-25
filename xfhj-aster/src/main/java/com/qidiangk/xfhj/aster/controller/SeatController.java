@@ -5,6 +5,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.ExtensionCredentialVO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatWorkbenchVO;
+import com.qidiangk.xfhj.aster.pojo.vo.seat.SipClientProfileVO;
 import com.qidiangk.xfhj.aster.service.ICallSeatService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -108,6 +109,12 @@ public class SeatController extends BaseController {
     public R<ExtensionCredentialVO> extensionCredential(
             @Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
         return R.data(callSeatService.getExtensionCredential(id));
+    }
+
+    @PostMapping("/{id}/client-profile")
+    public R<SipClientProfileVO> clientProfile(
+            @Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callSeatService.getSipClientProfile(id));
     }
 
     @Operation(summary = "重置分机密码", description = "重建 ps_auths 记录并返回新密码，旧密码立即失效")

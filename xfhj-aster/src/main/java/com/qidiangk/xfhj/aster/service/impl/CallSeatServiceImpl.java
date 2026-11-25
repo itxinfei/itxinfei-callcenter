@@ -1,5 +1,6 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
+import com.qidiangk.xfhj.aster.config.SipClientProperties;
 import com.qidiangk.xfhj.aster.constants.CallRouteTargetEnum;
 import com.qidiangk.xfhj.aster.constants.SeatStatusEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.QueueMembersDao;
@@ -16,6 +17,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.skill.CallSkillGroupDO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.ExtensionCredentialVO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatWorkbenchVO;
+import com.qidiangk.xfhj.aster.pojo.vo.seat.SipClientProfileVO;
 import com.qidiangk.xfhj.aster.service.ICallSeatService;
 import com.qidiangk.xfhj.aster.service.ICallSkillGroupService;
 import com.qidiangk.xfhj.aster.service.support.ExtensionProvisioner;
@@ -72,6 +74,7 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     private final CallSkillGroupDao callSkillGroupDao;
     private final QueueMembersDao queueMembersDao;
     private final CdrDao cdrDao;
+    private final SipClientProperties sipClientProperties;
 
     @Override
     public Pg<CallSeatDO> page(SeatQueryVO query) {
@@ -263,6 +266,42 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
         JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
         JpowerAssert.notEmpty(seat.getExtension(), JpowerError.Business, "坐席还没有绑定分机");
         return extensionProvisioner.getCredential(seat.getExtension(), seat.getTenantCode());
+    }
+
+    @Override
+    public SipClientProfileVO getSipClientProfile(Long id) {
+        CallSeatDO seat = getById(id);
+        JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
+        JpowerAssert.notEmpty(seat.getExtension(), JpowerError.Business, "坐席还没有绑定分机");
+
+        ExtensionCredentialVO udp = extensionProvisioner.getCredential(seat.getExtension(), seat.getTenantCode());
+        SipClientProfileVO profile = new SipClientProfileVO();
+        profile.setSeatId(seat.getId());
+        profile.setSeatNo(seat.getSeatNo());
+        profile.setSeatName(seat.getName());
+        profile.setExtension(udp.getExtension());
+        profile.setEndpointId(udp.getEndpointId());
+        profile.setUsername(udp.getUsername());
+        profile.setPassword(udp.getPassword());
+        profile.setContext(udp.getContext());
+        profile.setSipHost(sipClientProperties.getHost());
+        profile.setSipPort(sipClientProperties.getUdpPort());
+        profile.setSipTransport(udp.getTransport());
+        profile.setDomain(sipClientProperties.resolveDomain());
+        profile.setWsUrl(sipClientProperties.resolveWsUrl());
+        profile.setWssUrl(sipClientProperties.resolveWssUrl());
+        profile.setWebrtcEnabled(sipClientProperties.getWebrtcEnabled());
+        profile.setIceServers(sipClientProperties.getIceServers());
+
+        if (Boolean.TRUE.equals(sipClientProperties.getWebrtcEnabled())) {
+            ExtensionCredentialVO web = extensionProvisioner.provisionWeb(
+                    seat.getExtension(), seat.getName(), seat.getTenantCode());
+            profile.setWebEndpointId(web.getEndpointId());
+            profile.setWebUsername(web.getUsername());
+            profile.setWebPassword(web.getPassword());
+            profile.setWebTransport(web.getTransport());
+        }
+        return profile;
     }
 
     /**

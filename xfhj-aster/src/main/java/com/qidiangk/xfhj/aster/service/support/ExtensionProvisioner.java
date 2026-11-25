@@ -4,6 +4,7 @@ import com.mybatisflex.core.tenant.TenantManager;
 import com.mybatisflex.core.update.UpdateWrapper;
 import com.qidiangk.xfhj.aster.constants.EndpointsAuthTypeEnum;
 import com.qidiangk.xfhj.aster.constants.EndpointsDtmfModeEnum;
+import com.qidiangk.xfhj.aster.constants.EndpointsMediaEncryptionEnum;
 import com.qidiangk.xfhj.aster.constants.EndpointsTypeEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.AorsDao;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.AuthsDao;
@@ -46,6 +47,12 @@ public class ExtensionProvisioner {
     private static final Pattern EXTENSION_PATTERN = Pattern.compile("^[0-9]{2,16}$");
 
     private static final String DEFAULT_TRANSPORT = "transport-udp";
+    /**
+     * H5 软电话独立端点后缀，避免把物理话机端点改成 WebRTC 后话机媒体不通。
+     */
+    private static final String WEB_ENDPOINT_SUFFIX = "web";
+    private static final String WEB_TRANSPORT = "transport-wss";
+    private static final String WEB_CODECS = "ulaw,alaw,opus";
     /**
      * 坐席话机呼出时进入的上下文。内部互拨由 from-internal 按主叫端点做租户前缀解析，
      * 非分机号码仍回落到 outbound-dialer。
@@ -136,6 +143,99 @@ public class ExtensionProvisioner {
     }
 
     /**
+     * 开通 H5/WebRTC 端点。与 UDP 分机端点分离，物理话机仍走 transport-udp，
+     * 浏览器走 transport-wss + DTLS-SRTP；两者共用同一个租户逻辑分机。
+     *
+     * @param extension   逻辑分机号
+     * @param displayName 坐席显示名
+     * @param tenantCode  租户编码
+     * @return WebRTC 端点凭据
+     */
+    public ExtensionCredentialVO provisionWeb(String extension, String displayName, String tenantCode) {
+        String ext = normalize(extension);
+        String tenant = physicalNameResolver.normalizeTenant(tenantCode);
+        String webEndpointId = webEndpointId(ext, tenant);
+        String callerId = Fc.isBlank(displayName) ? ext : displayName.trim() + " <" + ext + ">";
+        String tenantVariable = "TENANT_ID=" + tenant;
+
+        String password = ensureAuth(webEndpointId);
+        ensureAor(webEndpointId, 0);
+
+        EndpointsDO existing = lookupEndpoint(webEndpointId);
+        if (existing == null) {
+            EndpointsDO created = EndpointsDO.builder()
+                    .id(webEndpointId)
+                    .businessType(EndpointsTypeEnum.ATTEND.getName())
+                    .transport(WEB_TRANSPORT)
+                    .aors(webEndpointId)
+                    .auth(webEndpointId)
+                    .context(DEFAULT_CONTEXT)
+                    .disallow("all")
+                    .allow(WEB_CODECS)
+                    .directMedia(Boolean.FALSE)
+                    .dtmfMode(EndpointsDtmfModeEnum.RFC4733)
+                    .callerid(callerId)
+                    .rewriteContact(Boolean.TRUE)
+                    .forceRport(Boolean.TRUE)
+                    .iceSupport(Boolean.TRUE)
+                    .rtpSymmetric(Boolean.TRUE)
+                    .mediaEncryption(EndpointsMediaEncryptionEnum.DTLS)
+                    .mediaUseReceivedTransport("yes")
+                    .dtlsAutoGenerateCert("yes")
+                    .webrtc("yes")
+                    .setVar(tenantVariable)
+                    .tenantid(tenant)
+                    .build();
+            endpointsDao.save(created);
+            log.info("WebRTC 分机开通完成：extension={}, endpoint={}, tenant={}", ext, webEndpointId, tenant);
+        } else {
+            JpowerAssert.isTrue(EndpointsTypeEnum.ATTEND.getName().equals(existing.getBusinessType()),
+                    JpowerError.Business, "WebRTC 端点已被非坐席资源占用：" + webEndpointId);
+            JpowerAssert.isTrue(Objects.equals(resolveTenant(existing.getTenantid()), tenant),
+                    JpowerError.Business, "WebRTC 端点已被其他租户占用：" + webEndpointId);
+            endpointsDao.update(UpdateWrapper.of(EndpointsDO.class)
+                            .set(EndpointsDO::getTransport, WEB_TRANSPORT)
+                            .set(EndpointsDO::getContext, DEFAULT_CONTEXT)
+                            .set(EndpointsDO::getCallerid, callerId)
+                            .set(EndpointsDO::getSetVar, tenantVariable)
+                            .set(EndpointsDO::getWebrtc, "yes")
+                            .set(EndpointsDO::getMediaEncryption, EndpointsMediaEncryptionEnum.DTLS)
+                            .set(EndpointsDO::getIceSupport, Boolean.TRUE)
+                            .set(EndpointsDO::getRtpSymmetric, Boolean.TRUE)
+                            .set(EndpointsDO::getMediaUseReceivedTransport, "yes")
+                            .set(EndpointsDO::getDtlsAutoGenerateCert, "yes")
+                            .toEntity(),
+                    Wrappers.getQueryWrapper().eq(EndpointsDO::getId, webEndpointId));
+            log.info("WebRTC 分机已复用：extension={}, endpoint={}, tenant={}", ext, webEndpointId, tenant);
+        }
+
+        return buildCredential(ext, webEndpointId, password, false, WEB_TRANSPORT);
+    }
+
+    /**
+     * 查询 H5/WebRTC 端点凭据。
+     */
+    public ExtensionCredentialVO getWebCredential(String extension, String tenantCode) {
+        String ext = normalize(extension);
+        String tenant = physicalNameResolver.normalizeTenant(tenantCode);
+        String webEndpointId = webEndpointId(ext, tenant);
+        EndpointsDO endpoint = lookupEndpoint(webEndpointId);
+        assertTenant(endpoint, ext, tenant);
+        AuthsDO auth = authsDao.getOne(Wrappers.getQueryWrapper().eq(AuthsDO::getId, webEndpointId));
+        JpowerAssert.notNull(auth, JpowerError.Business, "WebRTC 分机缺少认证配置：" + ext);
+        return buildCredential(ext, webEndpointId, auth.getPassword(), true, WEB_TRANSPORT);
+    }
+
+    /**
+     * H5/WebRTC 端点的物理 ID，默认租户 {@code 1002web}，其他租户 {@code t000001_1002web}。
+     */
+    public String webEndpointId(String extension, String tenantCode) {
+        String ext = normalize(extension);
+        String tenant = physicalNameResolver.normalizeTenant(tenantCode);
+        return physicalNameResolver.endpointId(ext, tenant) + WEB_ENDPOINT_SUFFIX;
+    }
+
+    /**
      * 重置分机密码：删掉原 AUTH 记录后按同 ID 重建，PJSIP realtime 下一次认证即生效。
      */
     public ExtensionCredentialVO resetPassword(String extension, String tenantCode) {
@@ -197,7 +297,18 @@ public class ExtensionProvisioner {
         endpointsDao.remove(Wrappers.getQueryWrapper().eq(EndpointsDO::getId, endpointId));
         removeAuth(endpointId);
         aorsDao.remove(Wrappers.getQueryWrapper().eq(AorsDO::getId, endpointId));
+        removeWebEndpoint(webEndpointId(ext, tenant), tenant);
         log.info("分机已回收：extension={}, endpoint={}", ext, endpointId);
+    }
+
+    private void removeWebEndpoint(String webEndpointId, String tenant) {
+        EndpointsDO web = lookupEndpoint(webEndpointId);
+        if (web == null || !Objects.equals(resolveTenant(web.getTenantid()), tenant)) {
+            return;
+        }
+        endpointsDao.remove(Wrappers.getQueryWrapper().eq(EndpointsDO::getId, webEndpointId));
+        removeAuth(webEndpointId);
+        aorsDao.remove(Wrappers.getQueryWrapper().eq(AorsDO::getId, webEndpointId));
     }
 
     private void assertTenant(EndpointsDO endpoint, String extension, String tenantCode) {
@@ -224,6 +335,10 @@ public class ExtensionProvisioner {
     }
 
     private void ensureAor(String extension) {
+        ensureAor(extension, 60);
+    }
+
+    private void ensureAor(String extension, int qualifyFrequency) {
         AorsDO existing = aorsDao.getById(extension);
         if (existing != null) {
             // 存量分机可能还是 remove_existing=0：话机换 IP/端口重注册时会被 403。
@@ -237,13 +352,20 @@ public class ExtensionProvisioner {
                         Wrappers.getQueryWrapper().eq(AorsDO::getId, extension));
                 log.info("分机 AOR 已改为允许替换联系人：endpoint={}", extension);
             }
+            if (!Objects.equals(existing.getQualifyFrequency(), qualifyFrequency)) {
+                aorsDao.update(UpdateWrapper.of(AorsDO.class)
+                                .set(AorsDO::getQualifyFrequency, qualifyFrequency)
+                                .toEntity(),
+                        Wrappers.getQueryWrapper().eq(AorsDO::getId, extension));
+                log.info("分机 AOR 探测频率已调整：endpoint={}, qualify={}", extension, qualifyFrequency);
+            }
             return;
         }
         AorsDO aor = AorsDO.builder()
                 .id(extension)
                 .maxContacts(1)
                 .removeExisting("yes")
-                .qualifyFrequency(60)
+                .qualifyFrequency(qualifyFrequency)
                 .build();
         aorsDao.save(aor);
     }
@@ -285,12 +407,17 @@ public class ExtensionProvisioner {
 
     private ExtensionCredentialVO buildCredential(String extension, String endpointId,
                                                   String password, boolean reused) {
+        return buildCredential(extension, endpointId, password, reused, DEFAULT_TRANSPORT);
+    }
+
+    private ExtensionCredentialVO buildCredential(String extension, String endpointId,
+                                                  String password, boolean reused, String transport) {
         ExtensionCredentialVO vo = new ExtensionCredentialVO();
         vo.setExtension(extension);
         vo.setEndpointId(endpointId);
         vo.setUsername(endpointId);
         vo.setPassword(password);
-        vo.setTransport(DEFAULT_TRANSPORT);
+        vo.setTransport(transport);
         vo.setContext(DEFAULT_CONTEXT);
         vo.setReused(reused);
         return vo;

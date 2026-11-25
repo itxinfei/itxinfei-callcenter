@@ -67,7 +67,24 @@ if [ -f /etc/asterisk/extensions.conf ]; then
 fi
 
 # -------------------------------------------------------
-# 5. 其他固定操作
+# 5. 生成 WSS 自签证书（仅内网联调；生产应挂载正式证书）
+# -------------------------------------------------------
+KEYS_DIR=/etc/asterisk/keys
+if [ ! -s "$KEYS_DIR/asterisk.pem" ] || [ ! -s "$KEYS_DIR/asterisk.key" ]; then
+    mkdir -p "$KEYS_DIR"
+    CERT_CN="${WSS_CERT_CN:-xfhj.local}"
+    CERT_IP="${WSS_CERT_IP:-192.168.20.88}"
+    openssl req -x509 -newkey rsa:2048 -nodes -days 825 \
+        -keyout "$KEYS_DIR/asterisk.key" \
+        -out "$KEYS_DIR/asterisk.pem" \
+        -subj "/CN=${CERT_CN}" \
+        -addext "subjectAltName=IP:${CERT_IP},DNS:${CERT_CN}" >/dev/null 2>&1
+    chmod 600 "$KEYS_DIR/asterisk.key"
+    echo "WSS self-signed certificate generated: CN=${CERT_CN}, IP=${CERT_IP}"
+fi
+
+# -------------------------------------------------------
+# 6. 其他固定操作
 # -------------------------------------------------------
 # 避免重复添加 hosts 记录
 if ! grep -q "127.0.0.1 $(hostname)" /etc/hosts 2>/dev/null; then

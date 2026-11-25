@@ -24,6 +24,14 @@ export default defineConfig(({ mode }) => {
           rewrite: (path) => path.replace(/^\/api/, '')
         }
       }
+    },
+    build: {
+      rollupOptions: {
+        input: {
+          main: fileURLToPath(new URL('index.html', import.meta.url)),
+          softphone: fileURLToPath(new URL('softphone.html', import.meta.url))
+        }
+      }
     }
   }
 })
