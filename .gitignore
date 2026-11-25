@@ -109,3 +109,7 @@ unpackage/
 *.keystore
 *.p12
 *.key
+
+# 桌面客户端安装包：解压目录不入库，压缩包入库
+docs/MicroSIP-3.23.6/
+!docs/MicroSIP-3.23.6.zip
