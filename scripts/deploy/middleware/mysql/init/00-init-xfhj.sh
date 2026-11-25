@@ -23,6 +23,7 @@ run_sql smartaster /sql/base/mysql_create_core.sql
 run_sql smartaster /sql/base/mysql_smartaster.sql
 # Asterisk 实时库必须单独指定 database，脚本自身不含 USE
 run_sql smartaster_asterisk /sql/base/mysql_asterisk.sql
+run_sql smartaster_asterisk /sql/xfhj-db-cdr-time-columns.sql
 
 # xfhj 业务增量，按外键与数据依赖顺序执行
 run_sql smartaster /sql/xfhj-db-call-center.sql
