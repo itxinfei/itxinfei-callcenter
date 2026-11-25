@@ -1,0 +1,613 @@
+package com.qidiangk.xfhj.aster.service.impl;
+
+import com.qidiangk.xfhj.aster.dbs.dao.asterisk.ContactsDao;
+import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
+import com.qidiangk.xfhj.aster.dbs.entity.asterisk.ContactsDO;
+import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
+import com.qidiangk.xfhj.aster.pojo.dto.CallControlOriginateDTO;
+import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlCallVO;
+import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventPageVO;
+import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventVO;
+import com.qidiangk.xfhj.aster.service.ICallControlService;
+import com.qidiangk.xfhj.aster.service.support.ExtensionProvisioner;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.asteriskjava.manager.EventTimeoutException;
+import org.asteriskjava.manager.ManagerConnection;
+import org.asteriskjava.manager.ManagerConnectionState;
+import org.asteriskjava.manager.ResponseEvents;
+import org.asteriskjava.manager.action.CoreShowChannelsAction;
+import org.asteriskjava.manager.action.HangupAction;
+import org.asteriskjava.manager.action.OriginateAction;
+import org.asteriskjava.manager.event.CoreShowChannelEvent;
+import org.asteriskjava.manager.event.ResponseEvent;
+import org.asteriskjava.manager.response.ManagerResponse;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Service;
+import top.jpower.core.dbs.support.Wrappers;
+import top.jpower.core.exception.enums.JpowerError;
+import top.jpower.core.exception.throwable.JpowerAssert;
+import top.jpower.core.util.utils.Fc;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * 呼叫控制实现。
+ * <p>
+ * 点击外呼走 AMI {@code Originate}：先振铃坐席终端，坐席接听后 Asterisk 进入
+ * {@code from-internal} 拨叫被叫，最终由 Asterisk 桥接两路。服务端只保留最近会话与事件，
+ * 不写业务库，避免把实时通话状态污染成第二套 CDR。
+ *
+ * @author 心飞
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class CallControlServiceImpl implements ICallControlService {
+
+    private static final String ACTION_ID_PREFIX = "xfhj-ct-";
+    private static final String STATUS_ORIGINATING = "ORIGINATING";
+    private static final String STATUS_RINGING = "RINGING";
+    private static final String STATUS_ANSWERED = "ANSWERED";
+    private static final String STATUS_HUNGUP = "HUNGUP";
+    private static final String STATUS_FAILED = "FAILED";
+    private static final int MAX_EVENTS = 500;
+    private static final int MAX_RETAINED_CALLS = 500;
+
+    private final ObjectProvider<ManagerConnection> managerConnectionProvider;
+    private final CallSeatDao callSeatDao;
+    private final ContactsDao contactsDao;
+    private final ExtensionProvisioner extensionProvisioner;
+
+    /**
+     * callId -> 会话。会话字段在 AMI 线程与 HTTP 线程之间更新，统一用对象锁保护。
+     */
+    private final Map<String, CallControlCallVO> calls = new ConcurrentHashMap<>();
+
+    /**
+     * uniqueId / linkedId / channel 反查 callId，AMI 事件的通道标识并不总是带 ActionId。
+     */
+    private final Map<String, String> callIdByChannelKey = new ConcurrentHashMap<>();
+
+    private final AtomicLong eventSequence = new AtomicLong();
+    private final Deque<CallControlEventVO> events = new ArrayDeque<>();
+
+    @Override
+    public CallControlCallVO originate(CallControlOriginateDTO request) {
+        cleanupSessions();
+        CallSeatDO seat = callSeatDao.getById(request.getSeatId());
+        JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
+        JpowerAssert.notEmpty(seat.getExtension(), JpowerError.Business, "坐席还没有绑定分机");
+
+        String device = Fc.isBlank(request.getDevice()) ? "auto" : request.getDevice().trim().toLowerCase();
+        String endpoint = resolveAgentEndpoint(seat, device);
+        String target = request.getTarget().trim();
+        String callerId = Fc.isBlank(request.getCallerId()) ? seat.getExtension() : request.getCallerId().trim();
+        int timeout = request.getTimeout() == null ? 30 : request.getTimeout();
+
+        String callId = UUID.randomUUID().toString().replace("-", "");
+        String actionId = ACTION_ID_PREFIX + callId;
+
+        CallControlCallVO call = new CallControlCallVO();
+        call.setCallId(callId);
+        call.setSeatId(seat.getId());
+        call.setSeatNo(seat.getSeatNo());
+        call.setSeatName(seat.getName());
+        call.setExtension(seat.getExtension());
+        call.setAgentEndpoint(endpoint);
+        call.setDevice("web".equals(device) ? "web"
+                : "udp".equals(device) ? "udp"
+                : endpoint.endsWith("web") ? "web" : "udp");
+        call.setTarget(target);
+        call.setStatus(STATUS_ORIGINATING);
+        call.setDetail("Originate 已下发");
+        call.setCreatedAt(now());
+        calls.put(callId, call);
+        emit(call, "ORIGINATE_SENT", "坐席端点=" + endpoint + ", 被叫=" + target);
+
+        OriginateAction action = new OriginateAction();
+        action.setActionId(actionId);
+        action.setChannel("PJSIP/" + endpoint);
+        action.setContext("from-internal");
+        action.setExten(target);
+        action.setPriority(1);
+        action.setCallerId(callerId);
+        action.setTimeout((long) timeout * 1000L);
+        action.setAsync(Boolean.TRUE);
+        action.setAccount(actionId);
+
+        ManagerConnection connection = managerConnectionProvider.getIfAvailable();
+        if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
+            fail(call, "AMI 连接未就绪");
+            JpowerAssert.isTrue(false, JpowerError.Business, "AMI 连接未就绪");
+        }
+        try {
+            ManagerResponse response = connection.sendAction(action, 5000L);
+            if (response == null || !"Success".equalsIgnoreCase(response.getResponse())) {
+                fail(call, "Originate 被 Asterisk 拒绝: " + (response == null ? "空响应" : response.getMessage()));
+                JpowerAssert.isTrue(false, JpowerError.Business,
+                        "Originate 被 Asterisk 拒绝: " + (response == null ? "空响应" : response.getMessage()));
+            }
+            // OriginateAction 是 EventGeneratingAction，响应本身带 UniqueId；不能只等 AMI 事件，
+            // 部分连接实现会把响应事件消费掉，不再次分发给 @AmiListener。
+            String channel = response.getAttribute("Channel");
+            String uniqueId = response.getUniqueId();
+            if (Fc.isBlank(channel) || Fc.isBlank(uniqueId)) {
+                String[] fromChannels = findChannelByActionId(actionId);
+                if (Fc.isBlank(channel)) {
+                    channel = fromChannels[0];
+                }
+                if (Fc.isBlank(uniqueId)) {
+                    uniqueId = fromChannels[1];
+                }
+            }
+            onOriginateResponse(actionId, true, channel, uniqueId, 0, "sendAction response");
+            log.info("[CallControl] Originate 已下发, call={}, seat={}, endpoint={}, target={}, channel={}, uniqueId={}",
+                    callId, seat.getId(), endpoint, target, channel, uniqueId);
+            return copy(call);
+        } catch (Exception exception) {
+            if (!STATUS_FAILED.equals(call.getStatus())) {
+                fail(call, "Originate 下发失败: " + exception.getMessage());
+            }
+            throw exception instanceof RuntimeException runtime
+                    ? runtime : new IllegalStateException("Originate 下发失败", exception);
+        }
+    }
+
+    @Override
+    public CallControlCallVO hangup(String callId, String channel) {
+        CallControlCallVO call = calls.get(callId);
+        if (call == null) {
+            JpowerAssert.notEmpty(channel, JpowerError.Business, "通话不存在且未提供 channel");
+            ManagerResponse response = sendHangup(channel);
+            JpowerAssert.isTrue(response != null && "Success".equalsIgnoreCase(response.getResponse()),
+                    JpowerError.Business, "挂断失败: " + (response == null ? "空响应" : response.getMessage()));
+            CallControlCallVO orphan = new CallControlCallVO();
+            orphan.setCallId(callId);
+            orphan.setAgentChannel(channel);
+            orphan.setStatus(STATUS_HUNGUP);
+            orphan.setDetail("按 channel 挂断");
+            orphan.setCreatedAt(now());
+            orphan.setEndedAt(now());
+            emit(orphan, "HUNGUP", "按 channel 挂断: " + channel);
+            return orphan;
+        }
+
+        synchronized (call) {
+            if (isTerminal(call.getStatus())) {
+                return copy(call);
+            }
+            List<String> channels = new ArrayList<>();
+            if (Fc.isNotBlank(channel)) {
+                channels.add(channel);
+            } else {
+                if (Fc.isNotBlank(call.getAgentChannel())) {
+                    channels.add(call.getAgentChannel());
+                }
+                if (Fc.isNotBlank(call.getTargetChannel()) && !channels.contains(call.getTargetChannel())) {
+                    channels.add(call.getTargetChannel());
+                }
+            }
+            JpowerAssert.isTrue(!channels.isEmpty(), JpowerError.Business, "通话还没有通道，无法挂断");
+
+            for (String item : channels) {
+                ManagerResponse response = sendHangup(item);
+                if (response == null || !"Success".equalsIgnoreCase(response.getResponse())) {
+                    log.warn("[CallControl] 挂断通道失败, call={}, channel={}, response={}",
+                            callId, item, response == null ? "空响应" : response.getMessage());
+                }
+            }
+            call.setStatus(STATUS_HUNGUP);
+            call.setDetail("API 挂断");
+            call.setEndedAt(now());
+            emit(call, "HUNGUP", "API 挂断: " + String.join(",", channels));
+            return copy(call);
+        }
+    }
+
+    @Override
+    public List<CallControlCallVO> calls(boolean includeEnded) {
+        return calls.values().stream()
+                .filter(call -> includeEnded || !isTerminal(call.getStatus()))
+                .sorted(Comparator.comparing(CallControlCallVO::getCreatedAt,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(this::copy)
+                .toList();
+    }
+
+    @Override
+    public CallControlCallVO call(String callId) {
+        CallControlCallVO call = calls.get(callId);
+        JpowerAssert.notNull(call, JpowerError.Business, "通话不存在");
+        return copy(call);
+    }
+
+    @Override
+    public CallControlEventPageVO events(long afterId, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 200));
+        CallControlEventPageVO page = new CallControlEventPageVO();
+        page.setLastId(afterId);
+        synchronized (events) {
+            for (CallControlEventVO event : events) {
+                if (event.getId() <= afterId) {
+                    continue;
+                }
+                if (page.getEvents().size() >= safeLimit) {
+                    break;
+                }
+                page.getEvents().add(event);
+                page.setLastId(event.getId());
+            }
+        }
+        return page;
+    }
+
+    @Override
+    public void onOriginateResponse(String actionId, boolean success, String channel, String uniqueId,
+                                    Integer reason, String detail) {
+        if (actionId == null || !actionId.startsWith(ACTION_ID_PREFIX)) {
+            return;
+        }
+        String callId = actionId.substring(ACTION_ID_PREFIX.length());
+        CallControlCallVO call = calls.get(callId);
+        if (call == null) {
+            return;
+        }
+        synchronized (call) {
+            if (!success) {
+                if (!STATUS_FAILED.equals(call.getStatus())) {
+                    failLocked(call, "Originate 失败, reason=" + reason + ", " + Fc.toStr(detail, ""));
+                }
+                return;
+            }
+            boolean changed = false;
+            if (Fc.isNotBlank(channel) && !channel.equals(call.getAgentChannel())) {
+                bindChannel(callId, channel, call);
+                call.setAgentChannel(channel);
+                changed = true;
+            }
+            if (Fc.isNotBlank(uniqueId) && Fc.isBlank(call.getLinkedId())) {
+                callIdByChannelKey.put(uniqueId, callId);
+                call.setLinkedId(uniqueId);
+                changed = true;
+            }
+            if (changed || STATUS_ORIGINATING.equals(call.getStatus()) && Fc.isBlank(call.getDetail())) {
+                call.setDetail("坐席通道已创建");
+                emit(call, "ORIGINATE_RESPONSE", "坐席通道=" + Fc.toStr(channel, "")
+                        + ", uniqueId=" + Fc.toStr(uniqueId, ""));
+            }
+        }
+    }
+
+    @Override
+    public void onDialBegin(String linkedId, String targetChannel, String targetUniqueId, String dialString) {
+        CallControlCallVO call = find(linkedId, targetUniqueId, targetChannel);
+        if (call == null) {
+            return;
+        }
+        synchronized (call) {
+            // 坐席腿自己也会产生 DialBegin/DialEnd；它不是被叫，不能把整通电话提前标成接通。
+            if (Fc.isNotBlank(targetChannel) && targetChannel.equals(call.getAgentChannel())) {
+                return;
+            }
+            if (Fc.isNotBlank(targetChannel)) {
+                bindChannel(call.getCallId(), targetChannel, call);
+                call.setTargetChannel(targetChannel);
+            }
+            if (Fc.isNotBlank(targetUniqueId)) {
+                callIdByChannelKey.put(targetUniqueId, call.getCallId());
+            }
+            if (STATUS_ORIGINATING.equals(call.getStatus())) {
+                call.setStatus(STATUS_RINGING);
+                call.setDetail("被叫振铃中");
+            }
+            emit(call, "RINGING", "dialString=" + Fc.toStr(dialString, ""));
+        }
+    }
+
+    @Override
+    public void onDialEnd(String linkedId, String targetChannel, String dialStatus) {
+        CallControlCallVO call = find(linkedId, null, targetChannel);
+        if (call == null) {
+            return;
+        }
+        synchronized (call) {
+            if (Fc.isNotBlank(targetChannel) && targetChannel.equals(call.getAgentChannel())) {
+                return;
+            }
+            if (Fc.isNotBlank(targetChannel)) {
+                bindChannel(call.getCallId(), targetChannel, call);
+                call.setTargetChannel(targetChannel);
+            }
+            if ("ANSWER".equalsIgnoreCase(dialStatus)) {
+                if (call.getAnsweredAt() == null) {
+                    call.setAnsweredAt(now());
+                }
+                call.setStatus(STATUS_ANSWERED);
+                call.setDetail("被叫已接听");
+                emit(call, "ANSWERED", "DialEnd ANSWER");
+                return;
+            }
+            if (Fc.isNotBlank(dialStatus) && !STATUS_ANSWERED.equals(call.getStatus())) {
+                failLocked(call, "被叫未接通: " + dialStatus);
+            }
+        }
+    }
+
+    @Override
+    public void onBridge(String uniqueId1, String uniqueId2, String channel1, String channel2) {
+        CallControlCallVO call = find(null, uniqueId1, channel1);
+        if (call == null) {
+            call = find(null, uniqueId2, channel2);
+        }
+        if (call == null) {
+            return;
+        }
+        synchronized (call) {
+            if (STATUS_ANSWERED.equals(call.getStatus())) {
+                return;
+            }
+            if (Fc.isNotBlank(channel1)) {
+                bindChannel(call.getCallId(), channel1, call);
+                if (Fc.isBlank(call.getAgentChannel())) {
+                    call.setAgentChannel(channel1);
+                }
+            }
+            if (Fc.isNotBlank(channel2)) {
+                bindChannel(call.getCallId(), channel2, call);
+                if (Fc.isBlank(call.getTargetChannel())) {
+                    call.setTargetChannel(channel2);
+                }
+            }
+            if (call.getAnsweredAt() == null) {
+                call.setAnsweredAt(now());
+            }
+            call.setStatus(STATUS_ANSWERED);
+            call.setDetail("两路已桥接");
+            emit(call, "ANSWERED", "Bridge 已建立");
+        }
+    }
+
+    @Override
+    public void onHangup(String linkedId, String uniqueId, String channel, Integer cause, String causeTxt) {
+        CallControlCallVO call = find(linkedId, uniqueId, channel);
+        if (call == null) {
+            return;
+        }
+        synchronized (call) {
+            if (isTerminal(call.getStatus())) {
+                return;
+            }
+            if (!STATUS_FAILED.equals(call.getStatus())) {
+                call.setStatus(STATUS_HUNGUP);
+            }
+            call.setDetail("挂机: " + Fc.toStr(causeTxt, "") + (cause == null ? "" : " (" + cause + ")"));
+            call.setEndedAt(now());
+            emit(call, "HUNGUP", "channel=" + Fc.toStr(channel, "") + ", cause="
+                    + Fc.toStr(causeTxt, "") + (cause == null ? "" : " (" + cause + ")"));
+        }
+    }
+
+    /**
+     * Asterisk-Java 的异步 Originate 响应不一定带 Channel/UniqueId，直接读一次
+     * core show channels concise。AccountCode 是 actionId，能精确匹配本次外呼。
+     */
+    private String[] findChannelByActionId(String actionId) {
+        ManagerConnection connection = managerConnectionProvider.getIfAvailable();
+        if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
+            return new String[]{"", ""};
+        }
+        try {
+            // Originate 的 Success 响应可能早于通道真正创建，短轮询几次再判定失败。
+            for (int attempt = 0; attempt < 4; attempt++) {
+                ResponseEvents responseEvents = connection.sendEventGeneratingAction(new CoreShowChannelsAction(), 3000L);
+                for (ResponseEvent responseEvent : responseEvents.getEvents()) {
+                    if (!(responseEvent instanceof CoreShowChannelEvent channelEvent)) {
+                        continue;
+                    }
+                    if (actionId.equals(channelEvent.getAccountcode())) {
+                        return new String[]{channelEvent.getChannel(), channelEvent.getUniqueid()};
+                    }
+                }
+                Thread.sleep(250L);
+            }
+            log.info("[CallControl] 通道列表未匹配 actionId={}", actionId);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            log.warn("[CallControl] 通道列表轮询被中断, actionId={}", actionId);
+        } catch (EventTimeoutException exception) {
+            log.warn("[CallControl] 读取通道列表超时, actionId={}", actionId);
+        } catch (Exception exception) {
+            log.warn("[CallControl] 读取通道列表失败, actionId={}: {}", actionId, exception.getMessage());
+        }
+        return new String[]{"", ""};
+    }
+
+    private ManagerResponse sendHangup(String channel) {
+        ManagerConnection connection = managerConnectionProvider.getIfAvailable();
+        if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
+            JpowerAssert.isTrue(false, JpowerError.Business, "AMI 连接未就绪");
+        }
+        try {
+            return connection.sendAction(new HangupAction(channel), 3000L);
+        } catch (Exception exception) {
+            log.warn("[CallControl] 挂断 AMI 请求异常, channel={}: {}", channel, exception.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * 解析坐席终端。auto 优先已注册的 WebRTC，其次 UDP，避免把 H5 坐席拨到未注册的物理端点。
+     */
+    private String resolveAgentEndpoint(CallSeatDO seat, String device) {
+        String web = extensionProvisioner.webEndpointId(seat.getExtension(), seat.getTenantCode());
+        String physical = seat.getEndpointId();
+        if (Fc.isBlank(physical)) {
+            try {
+                physical = extensionProvisioner.getCredential(seat.getExtension(), seat.getTenantCode()).getEndpointId();
+            } catch (Exception exception) {
+                log.warn("[CallControl] 读取物理端点失败, seat={}, extension={}: {}",
+                        seat.getId(), seat.getExtension(), exception.getMessage());
+            }
+        }
+        boolean webRegistered = registered(web);
+        boolean physicalRegistered = Fc.isNotBlank(physical) && registered(physical);
+
+        if ("web".equals(device)) {
+            JpowerAssert.isTrue(webRegistered, JpowerError.Business, "坐席 WebRTC 端点未注册，请先打开 H5 软电话");
+            return web;
+        }
+        if ("udp".equals(device)) {
+            JpowerAssert.isTrue(physicalRegistered, JpowerError.Business, "坐席 UDP 话机未注册，请先登录 SIP 客户端");
+            return physical;
+        }
+        if (webRegistered) {
+            return web;
+        }
+        if (physicalRegistered) {
+            return physical;
+        }
+        JpowerAssert.isTrue(false, JpowerError.Business, "坐席终端未注册，请先登录 H5 软电话或 SIP 客户端");
+        return web;
+    }
+
+    private boolean registered(String endpoint) {
+        if (Fc.isBlank(endpoint)) {
+            return false;
+        }
+        ContactsDO contact = contactsDao.getOne(Wrappers.getQueryWrapper()
+                .eq(ContactsDO::getEndpoint, endpoint));
+        if (contact == null) {
+            return false;
+        }
+        Long expiration = contact.getExpirationTime();
+        return expiration == null || expiration <= 0 || expiration > Instant.now().getEpochSecond();
+    }
+
+    private CallControlCallVO find(String linkedId, String uniqueId, String channel) {
+        Map<String, String> keys = callIdByChannelKey;
+        if (Fc.isNotBlank(linkedId) && keys.containsKey(linkedId)) {
+            return calls.get(keys.get(linkedId));
+        }
+        if (Fc.isNotBlank(uniqueId) && keys.containsKey(uniqueId)) {
+            return calls.get(keys.get(uniqueId));
+        }
+        if (Fc.isNotBlank(channel) && keys.containsKey(channel)) {
+            return calls.get(keys.get(channel));
+        }
+        return null;
+    }
+
+    private void bindChannel(String callId, String channel, CallControlCallVO call) {
+        if (Fc.isBlank(channel)) {
+            return;
+        }
+        callIdByChannelKey.put(channel, callId);
+        if (Fc.isNotBlank(call.getLinkedId())) {
+            callIdByChannelKey.put(call.getLinkedId(), callId);
+        }
+        // Asterisk 通道名带 -000000xx 后缀，按前缀也放一份，兼容挂机事件只带通道名的情况
+        String base = channel;
+        int dash = channel.lastIndexOf('-');
+        if (dash > 0) {
+            base = channel.substring(0, dash);
+            callIdByChannelKey.put(base, callId);
+        }
+    }
+
+    private void fail(CallControlCallVO call, String detail) {
+        synchronized (call) {
+            failLocked(call, detail);
+        }
+    }
+
+    private void failLocked(CallControlCallVO call, String detail) {
+        call.setStatus(STATUS_FAILED);
+        call.setDetail(detail);
+        call.setEndedAt(now());
+        emit(call, "FAILED", detail);
+    }
+
+    private boolean isTerminal(String status) {
+        return STATUS_HUNGUP.equals(status) || STATUS_FAILED.equals(status);
+    }
+
+    /**
+     * 内存会话只保留最近记录，避免长期运行把 callId/通道映射撑爆。
+     */
+    private void cleanupSessions() {
+        if (calls.size() < MAX_RETAINED_CALLS) {
+            return;
+        }
+        List<CallControlCallVO> ended = calls.values().stream()
+                .filter(call -> isTerminal(call.getStatus()))
+                .sorted(Comparator.comparing(CallControlCallVO::getCreatedAt,
+                        Comparator.nullsFirst(Comparator.naturalOrder())))
+                .toList();
+        int removeCount = Math.max(0, calls.size() - (MAX_RETAINED_CALLS * 4 / 5));
+        for (int index = 0; index < Math.min(removeCount, ended.size()); index++) {
+            String callId = ended.get(index).getCallId();
+            calls.remove(callId);
+            callIdByChannelKey.values().removeIf(value -> value.equals(callId));
+        }
+    }
+
+    private void emit(CallControlCallVO call, String type, String detail) {
+        CallControlEventVO event = new CallControlEventVO();
+        event.setId(eventSequence.incrementAndGet());
+        event.setCallId(call.getCallId());
+        event.setType(type);
+        event.setStatus(call.getStatus());
+        event.setSeatId(call.getSeatId());
+        event.setAgentChannel(call.getAgentChannel());
+        event.setTarget(call.getTarget());
+        event.setTargetChannel(call.getTargetChannel());
+        event.setLinkedId(call.getLinkedId());
+        event.setDetail(detail);
+        event.setTimestamp(now());
+        synchronized (events) {
+            events.addLast(event);
+            while (events.size() > MAX_EVENTS) {
+                events.removeFirst();
+            }
+        }
+    }
+
+    private CallControlCallVO copy(CallControlCallVO source) {
+        synchronized (source) {
+            CallControlCallVO target = new CallControlCallVO();
+            target.setCallId(source.getCallId());
+            target.setSeatId(source.getSeatId());
+            target.setSeatNo(source.getSeatNo());
+            target.setSeatName(source.getSeatName());
+            target.setExtension(source.getExtension());
+            target.setAgentEndpoint(source.getAgentEndpoint());
+            target.setDevice(source.getDevice());
+            target.setAgentChannel(source.getAgentChannel());
+            target.setTarget(source.getTarget());
+            target.setTargetChannel(source.getTargetChannel());
+            target.setLinkedId(source.getLinkedId());
+            target.setStatus(source.getStatus());
+            target.setDetail(source.getDetail());
+            target.setCreatedAt(source.getCreatedAt());
+            target.setAnsweredAt(source.getAnsweredAt());
+            target.setEndedAt(source.getEndedAt());
+            return target;
+        }
+    }
+
+    private LocalDateTime now() {
+        return LocalDateTime.now(ZoneId.of("Asia/Shanghai"));
+    }
+}
