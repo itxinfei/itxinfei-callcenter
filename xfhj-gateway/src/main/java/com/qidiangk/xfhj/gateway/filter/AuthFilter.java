@@ -153,7 +153,14 @@ public class AuthFilter implements GlobalFilter, Ordered {
             return Mono.just(true);
         }
 
-        String clientCode = TokenUtil.getClientCodeFromHeader(request);
+        String clientCode;
+        try {
+            clientCode = TokenUtil.getClientCodeFromHeader(request);
+        } catch (IllegalArgumentException e) {
+            // 未携带客户端信息时不进入匿名接口匹配，直接按缺失令牌处理，避免异常被网关包装成 502
+            log.debug("请求未携带客户端信息，跳过匿名接口匹配: {}", e.getMessage());
+            return Mono.just(false);
+        }
 
         //获取匿名用户的权限
         return roleClient.queryUrlByRole(ANONYMOUS_ID, clientCode)

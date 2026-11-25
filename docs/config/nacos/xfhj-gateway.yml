@@ -34,3 +34,7 @@ spring:
           uri: ${XFHJ_BOOT_URI:http://127.0.0.1:9999}
           predicates:
             - Path=/xfhj-maxkb/**
+# 覆盖 smart.yml 的 127.0.0.1 白名单；网关必须靠令牌鉴权
+jpower:
+  auth:
+    whileIp: []

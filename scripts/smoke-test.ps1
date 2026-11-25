@@ -10,12 +10,6 @@ param(
 $ErrorActionPreference = "Stop"
 $script:checks = 0
 $script:failures = 0
-$script:warnings = 0
-
-function Warn([string]$name, [string]$detail) {
-    $script:warnings++
-    Write-Host "[WARN] $name — $detail" -ForegroundColor Yellow
-}
 
 function Record([string]$name, [bool]$ok, [string]$detail) {
     $script:checks++
@@ -85,11 +79,10 @@ $null = Check "当前租户配额" "GET" "/xfhj-aster/tenant/quota" $token
 $null = Check "平台租户分页" "GET" "/xfhj-aster/platform/tenant/page?pageNum=1&pageSize=5" $token
 
 $noToken = Call $BaseUrl "GET" "/xfhj-aster/seat/page?pageNum=1&pageSize=1" $null
-if ($noToken.Status -eq 200) {
-    Warn "未带令牌访问被本地白名单放行" "status=200；127.0.0.1 命中 jpower.auth.whileIp，且 jpower.env=dev。生产必须移除白名单并改 prod，否则鉴权形同虚设。"
-} else {
-    Record "未带令牌被拒绝" ($noToken.Status -eq 401 -or $noToken.Status -eq 407) "status=$($noToken.Status)"
-}
+Record "单体未带令牌被拒绝" ($noToken.Status -eq 401) "status=$($noToken.Status)"
+
+$gwNoToken = Call $GatewayUrl "GET" "/xfhj-aster/seat/page?pageNum=1&pageSize=1" $null
+Record "网关未带令牌被拒绝" ($gwNoToken.Status -eq 401 -or $gwNoToken.Status -eq 407) "status=$($gwNoToken.Status)"
 
 $wrong = Login $BaseUrl $LoginId "wrong-password" $TenantCode
 Record "错误密码被拒绝" (-not ($wrong.Status -eq 200 -and $wrong.Json.code -eq 200)) "status=$($wrong.Status), code=$($wrong.Json.code)"
@@ -108,5 +101,5 @@ $null = Check "坐席分页（网关 9000）" "GET" "/xfhj-aster/seat/page?pageN
 $admin = Invoke-WebRequest -Uri "$AdminUrl/login" -SkipHttpErrorCheck
 Record "Admin 登录页（8868）" ($admin.StatusCode -eq 200) "status=$($admin.StatusCode)"
 
-"验收结果：$($script:checks - $script:failures)/$($script:checks) 通过，$($script:warnings) 项环境性告警"
+"验收结果：$($script:checks - $script:failures)/$($script:checks) 通过"
 if ($script:failures -gt 0) { exit 1 }

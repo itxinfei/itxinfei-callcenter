@@ -146,6 +146,8 @@ knife4j:
 
 jpower:
   server: BOOT
+  # 实际 env 由 active profile 推导；是否跳过鉴权由 jpower.auth.dev-bypass 决定
+  env: ${JPOWER_ENV:test}
   demo:
     enable: ${JPOWER_DEMO_ENABLE:false}
   #swagger公共信息
@@ -188,7 +190,7 @@ jpower:
 #      destination: localhost:9000
   test:
     # 是否需要权限认证
-    is-login: false
+    is-login: ${JPOWER_TEST_IS_LOGIN:true}
   tenant:
     # 是否启用多租户
     enable: ${JPOWER_TENANT_ENABLE:true}
@@ -223,6 +225,8 @@ jpower:
 #    sql:
 #      print: false
   auth:
+    # 开发/测试环境是否允许跳过鉴权；默认 false，安全策略不再由环境标识单独决定
+    dev-bypass: ${JPOWER_AUTH_DEV_BYPASS:false}
     skipUrl:
       - /home/**
 #      - /auth/**
@@ -233,9 +237,8 @@ jpower:
 ##需要客户端校验的URL
 #        path:
 #          - /core/user/**
-##鉴权需要过滤的白名单地址
-    whileIp:
-      - 127.0.0.1
+##鉴权需要过滤的白名单地址；默认不放行 127.0.0.1，生产/测试都走令牌
+    whileIp: []
 #      - 192.168.1.2
 #      - 0:0:0:0:0:0:0:1
 #    enable-function: false

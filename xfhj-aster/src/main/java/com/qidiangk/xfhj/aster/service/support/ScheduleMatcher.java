@@ -68,10 +68,14 @@ public class ScheduleMatcher {
             return true;
         }
         LocalTime start = Fc.isBlank(startText) ? LocalTime.MIN : parseTime(startText);
-        LocalTime end = Fc.isBlank(endText) ? LocalTime.MAX : parseTime(endText);
-        if (end.equals(LocalTime.MIN) && !Fc.isBlank(endText)) {
-            // 24:00 不是合法 LocalTime，调用方应写成 23:59:59；这里按当天结束兜底
+        LocalTime end;
+        if (Fc.isBlank(endText)
+                || "24:00".equals(endText.trim())
+                || "24:00:00".equals(endText.trim())) {
+            // 24:00 不是合法 LocalTime，按当天结束处理
             end = LocalTime.MAX;
+        } else {
+            end = parseTime(endText);
         }
         return !now.isBefore(start) && !now.isAfter(end);
     }

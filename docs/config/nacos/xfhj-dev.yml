@@ -30,3 +30,10 @@ mybatis-flex:
       password: ${DB_ASTERISK_PASSWORD:123456}
   type-aliases-super-type: top.jpower.core.dbs.dbs.entity.base.BaseEntity
   mapper-locations: classpath*:com/qidiangk/xfhj/**/dbs/dao/mapper/**/*Mapper.xml
+# 共享 smart.yml 里仍有 127.0.0.1 白名单，这里按 xfhj 单独覆盖为强制鉴权
+jpower:
+  env: test
+  test:
+    is-login: true
+  auth:
+    whileIp: []
