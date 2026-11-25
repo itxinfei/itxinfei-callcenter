@@ -47,9 +47,10 @@ public class ExtensionProvisioner {
 
     private static final String DEFAULT_TRANSPORT = "transport-udp";
     /**
-     * 坐席话机呼出时进入的上下文。与底座已有 attend 分机保持一致
+     * 坐席话机呼出时进入的上下文。内部互拨由 from-internal 按主叫端点做租户前缀解析，
+     * 非分机号码仍回落到 outbound-dialer。
      */
-    private static final String DEFAULT_CONTEXT = "outbound-dialer";
+    private static final String DEFAULT_CONTEXT = "from-internal";
     private static final String DEFAULT_CODECS = "ulaw,alaw,g729,gsm";
     private static final String DEFAULT_TENANT = "000000";
     /**
@@ -92,6 +93,7 @@ public class ExtensionProvisioner {
 
         String password = ensureAuth(endpointId);
         ensureAor(endpointId);
+        String tenantVariable = "TENANT_ID=" + tenant;
         if (!reused) {
             EndpointsDO created = EndpointsDO.builder()
                     .id(endpointId)
@@ -107,17 +109,27 @@ public class ExtensionProvisioner {
                     .callerid(callerId)
                     .rewriteContact(Boolean.TRUE)
                     .forceRport(Boolean.TRUE)
+                    .setVar(tenantVariable)
                     .tenantid(tenant)
                     .build();
             endpointsDao.save(created);
             log.info("分机开通完成：extension={}, endpoint={}, tenant={}", ext, endpointId, tenant);
         } else {
-            if (!Objects.equals(endpoint.getCallerid(), callerId)) {
-                // 复用端点时保留现场调过的传输/编码，只把坐席显示名同步过去
-                endpoint.setCallerid(callerId);
-                endpointsDao.updateById(endpoint);
+            // 复用端点时保留现场调过的传输/编码，只同步坐席显示名、内部互拨上下文和租户变量。
+            // 用 UpdateWrapper 只写这几列，避免把其它未适配的枚举列一起回写。
+            boolean contextChanged = !DEFAULT_CONTEXT.equals(endpoint.getContext());
+            boolean callerIdChanged = !Objects.equals(endpoint.getCallerid(), callerId);
+            boolean setVarChanged = !Objects.equals(endpoint.getSetVar(), tenantVariable);
+            if (contextChanged || callerIdChanged || setVarChanged) {
+                endpointsDao.update(UpdateWrapper.of(EndpointsDO.class)
+                                .set(EndpointsDO::getContext, DEFAULT_CONTEXT)
+                                .set(EndpointsDO::getCallerid, callerId)
+                                .set(EndpointsDO::getSetVar, tenantVariable)
+                                .toEntity(),
+                        Wrappers.getQueryWrapper().eq(EndpointsDO::getId, endpointId));
             }
-            log.info("复用已存在分机：extension={}, endpoint={}", ext, endpointId);
+            log.info("复用已存在分机：extension={}, endpoint={}, context={}, tenantVar={}",
+                    ext, endpointId, DEFAULT_CONTEXT, tenantVariable);
         }
 
         return buildCredential(ext, endpointId, password, reused);
