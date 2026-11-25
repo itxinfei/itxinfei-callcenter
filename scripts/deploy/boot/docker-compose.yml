@@ -13,7 +13,7 @@ services:
       - REDIS_HOST=192.168.20.88
       - REDIS_PASSWORD=123456
       - REDIS_PORT=6379
-      - REDIS_DATABASE=0
+      - REDIS_DATABASE=1
       - DASHSCOPE_API_KEY=xxxxxxxxxx
       - DEEPSEEK_API_KEY=xxxxxxxxxxxx
       - DB_MASTER_ADDRESS=192.168.20.88:3306

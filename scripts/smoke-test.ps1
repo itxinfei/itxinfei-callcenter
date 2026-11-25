@@ -1,0 +1,112 @@
+param(
+    [string]$BaseUrl = "http://127.0.0.1:9999",
+    [string]$GatewayUrl = "http://127.0.0.1:9000",
+    [string]$AdminUrl = "http://127.0.0.1:8868",
+    [string]$LoginId = "root",
+    [string]$Password = "123456",
+    [string]$TenantCode = "000000"
+)
+
+$ErrorActionPreference = "Stop"
+$script:checks = 0
+$script:failures = 0
+$script:warnings = 0
+
+function Warn([string]$name, [string]$detail) {
+    $script:warnings++
+    Write-Host "[WARN] $name — $detail" -ForegroundColor Yellow
+}
+
+function Record([string]$name, [bool]$ok, [string]$detail) {
+    $script:checks++
+    if ($ok) {
+        Write-Host "[PASS] $name — $detail" -ForegroundColor Green
+    } else {
+        $script:failures++
+        Write-Host "[FAIL] $name — $detail" -ForegroundColor Red
+    }
+}
+
+function Login([string]$base, [string]$loginId, [string]$password, [string]$tenantCode) {
+    $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+    $headers = @{ "Content-Type" = "application/json"; "jpower-auth" = "Basic $basic" }
+    $body = @{ loginId = $loginId; passWord = $password; grantType = "password"; tenantCode = $tenantCode } | ConvertTo-Json
+    $response = Invoke-WebRequest -Uri "$base/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck
+    $json = $null
+    try { $json = $response.Content | ConvertFrom-Json } catch { }
+    return [pscustomobject]@{ Status = [int]$response.StatusCode; Json = $json; Content = $response.Content }
+}
+
+function Call([string]$base, [string]$method, [string]$path, [string]$token, $body = $null) {
+    $headers = @{ "Content-Type" = "application/json" }
+    if ($token) { $headers["Authorization"] = "jpower $token" }
+    $params = @{ Uri = "$base$path"; Method = $method; Headers = $headers; SkipHttpErrorCheck = $true }
+    if ($null -ne $body) { $params.Body = ($body | ConvertTo-Json -Depth 6) }
+    $response = Invoke-WebRequest @params
+    $json = $null
+    try { $json = $response.Content | ConvertFrom-Json } catch { }
+    return [pscustomobject]@{ Status = [int]$response.StatusCode; Json = $json; Content = $response.Content }
+}
+
+function Check([string]$name, [string]$method, [string]$path, [string]$token, $body = $null, [string]$base = $BaseUrl) {
+    $r = Call $base $method $path $token $body
+    $ok = $r.Status -eq 200 -and ($null -eq $r.Json -or $r.Json.code -eq 200)
+    $detail = "status=$($r.Status)"
+    if ($r.Json -and $r.Json.code) { $detail += ", code=$($r.Json.code)" }
+    if ($r.Json -and $r.Json.data -and $r.Json.data.total) { $detail += ", total=$($r.Json.data.total)" }
+    Record $name $ok $detail
+    return $r
+}
+
+$login = Login $BaseUrl $LoginId $Password $TenantCode
+$token = $null
+if ($login.Json -and $login.Json.data) { $token = $login.Json.data.accessToken }
+Record "登录（单体 9999）" ($login.Status -eq 200 -and $login.Json.code -eq 200 -and $token) "status=$($login.Status), code=$($login.Json.code)"
+
+$null = Check "按钮权限码" "GET" "/xfhj-system/core/function/but/code" $token
+$null = Check "坐席分页" "GET" "/xfhj-aster/seat/page?pageNum=1&pageSize=5" $token
+$null = Check "技能组分页" "GET" "/xfhj-aster/skill/page?pageNum=1&pageSize=5" $token
+$null = Check "AI 智能体分页" "GET" "/xfhj-aster/agent/page?pageNum=1&pageSize=5" $token
+$null = Check "路由分页" "GET" "/xfhj-aster/route/page?pageNum=1&pageSize=5" $token
+$null = Check "日程分页" "GET" "/xfhj-aster/schedule/page?pageNum=1&pageSize=5" $token
+$null = Check "语音分页" "GET" "/xfhj-aster/voice/page?pageNum=1&pageSize=5" $token
+$null = Check "中继分页" "GET" "/xfhj-aster/trunk/page?pageNum=1&pageSize=5" $token
+$null = Check "号码分页" "GET" "/xfhj-aster/number/page?pageNum=1&pageSize=5" $token
+$null = Check "通话记录分页" "GET" "/xfhj-aster/cdr/page?pageNum=1&pageSize=5" $token
+$null = Check "通话统计" "GET" "/xfhj-aster/cdr/stats" $token
+$null = Check "外呼任务分页" "GET" "/xfhj-aster/outbound/page?pageNum=1&pageSize=5" $token
+$null = Check "IVR 流程分页" "GET" "/xfhj-aster/ivr-flow/page?pageNum=1&pageSize=5" $token
+$null = Check "知识库分页" "GET" "/xfhj-aster/knowledge/page?pageNum=1&pageSize=5" $token
+$null = Check "录音质检分页" "GET" "/xfhj-aster/quality/page?pageNum=1&pageSize=5" $token
+$null = Check "实时监控快照" "GET" "/xfhj-aster/monitor/realtime" $token
+$null = Check "坐席工作台看板" "GET" "/xfhj-aster/seat/workbench/board" $token
+$null = Check "当前租户" "GET" "/xfhj-aster/tenant/current" $token
+$null = Check "当前租户配额" "GET" "/xfhj-aster/tenant/quota" $token
+$null = Check "平台租户分页" "GET" "/xfhj-aster/platform/tenant/page?pageNum=1&pageSize=5" $token
+
+$noToken = Call $BaseUrl "GET" "/xfhj-aster/seat/page?pageNum=1&pageSize=1" $null
+if ($noToken.Status -eq 200) {
+    Warn "未带令牌访问被本地白名单放行" "status=200；127.0.0.1 命中 jpower.auth.whileIp，且 jpower.env=dev。生产必须移除白名单并改 prod，否则鉴权形同虚设。"
+} else {
+    Record "未带令牌被拒绝" ($noToken.Status -eq 401 -or $noToken.Status -eq 407) "status=$($noToken.Status)"
+}
+
+$wrong = Login $BaseUrl $LoginId "wrong-password" $TenantCode
+Record "错误密码被拒绝" (-not ($wrong.Status -eq 200 -and $wrong.Json.code -eq 200)) "status=$($wrong.Status), code=$($wrong.Json.code)"
+
+$basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+$noPrefixBody = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
+$noPrefix = Invoke-WebRequest -Uri "$BaseUrl/auth/login" -Method Post -Headers @{ "Content-Type" = "application/json"; "jpower-auth" = "Basic $basic" } -Body $noPrefixBody -SkipHttpErrorCheck
+Record "无前缀 /auth/login 预期 404" ($noPrefix.StatusCode -eq 404) "status=$($noPrefix.StatusCode)"
+
+$gwLogin = Login $GatewayUrl $LoginId $Password $TenantCode
+$gwToken = $null
+if ($gwLogin.Json -and $gwLogin.Json.data) { $gwToken = $gwLogin.Json.data.accessToken }
+Record "登录（网关 9000）" ($gwLogin.Status -eq 200 -and $gwLogin.Json.code -eq 200 -and $gwToken) "status=$($gwLogin.Status), code=$($gwLogin.Json.code)"
+$null = Check "坐席分页（网关 9000）" "GET" "/xfhj-aster/seat/page?pageNum=1&pageSize=5" $gwToken $null $GatewayUrl
+
+$admin = Invoke-WebRequest -Uri "$AdminUrl/login" -SkipHttpErrorCheck
+Record "Admin 登录页（8868）" ($admin.StatusCode -eq 200) "status=$($admin.StatusCode)"
+
+"验收结果：$($script:checks - $script:failures)/$($script:checks) 通过，$($script:warnings) 项环境性告警"
+if ($script:failures -gt 0) { exit 1 }
