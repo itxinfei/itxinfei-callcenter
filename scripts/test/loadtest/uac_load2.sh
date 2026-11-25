@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# SIPp 并发呼叫压测（带 digest 认证，打到 Asterisk 的 Echo 测试号 4000）
+# 用法：uac_load2.sh [host] [被叫] [总数] [并发] [速率cps]
+HOST=${1:-192.168.20.88}
+TARGET=${2:-4000}
+TOTAL=${3:-200}
+CONC=${4:-200}
+RATE=${5:-100}
+SC=$HOME/loadtest/scenarios/uac_auth.xml
+
+echo "== 参数 =="
+echo "host=$HOST target=$TARGET total=$TOTAL concurrency=$CONC rate=$RATE cps"
+
+t0=$(date +%s)
+sipp "$HOST:5060" -sf "$SC" -s "$TARGET" -au 9000 -ap lt123456 \
+  -m "$TOTAL" -l "$CONC" -r "$RATE" > /tmp/uac_load.log 2>&1 &
+SPID=$!
+
+sleep 3
+echo "== 起压 3s 后通道 =="
+docker exec asterisk asterisk -rx 'core show channels count' 2>&1
+
+wait $SPID
+rc=$?
+t1=$(date +%s)
+echo "== sipp 结束 rc=$rc 耗时 $((t1 - t0))s =="
+grep -E 'Successful|Failed|Total Calls|Call Rate|Test Terminated' /tmp/uac_load.log | head -8
+echo "== 结束通道 =="
+docker exec asterisk asterisk -rx 'core show channels count' 2>&1
+echo "== 本轮 CDR 统计 =="
+docker exec -i mysql mysql -uroot -p123456 -N smartaster_asterisk -e "select count(*) total, sum(disposition='ANSWERED') answered, avg(billsec) avg_billsec from cdr where calldate >= now() - interval 10 minute" 2>/dev/null

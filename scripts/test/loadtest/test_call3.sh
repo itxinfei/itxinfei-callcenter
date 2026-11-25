@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+A() { docker exec asterisk asterisk -rx "$1" 2>&1; }
+SC=/tmp/sipp-3.7.3/sipp_scenarios
+
+echo "== 自带场景 =="
+ls "$SC" 2>/dev/null | head -15
+
+echo "== 带 auth 的场景 =="
+grep -l '401' "$SC"/*.xml 2>/dev/null | head -5
+
+echo "== 用 uac_auth 单路呼叫 =="
+sipp 192.168.20.88:5060 -sf "$SC"/uac_auth.xml -s 4000 -au 9000 -ap lt123456 -m 1 \
+  2>&1 | grep -E 'Successful|Failed|Call Length' | head -4
+
+echo "== 通道 =="
+A "core show channels count"
