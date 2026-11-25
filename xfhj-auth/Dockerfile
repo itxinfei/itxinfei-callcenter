@@ -1,4 +1,4 @@
-FROM registry.cn-hangzhou.aliyuncs.com/dockerhub_mirror/java:17-anolis
+FROM eclipse-temurin:25-jre
 
 MAINTAINER mr.g
 
