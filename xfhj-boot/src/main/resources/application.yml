@@ -289,11 +289,15 @@ mybatis-flex:
 
 asterisk:
   transport: transport-udp
+  realtime:
+    mock: ${ASTERISK_REALTIME_MOCK:false}         # 压测替身开关：无真实模型时把 AudioSocket 链路跑通，生产必须 false
   media:
     stream:
-      host: ${ASTERISK_MEDIA_HOST:192.168.20.1}    # Asterisk 可访问的本服务地址（跨机部署必配）
-      port: ${ASTERISK_MEDIA_PORT:8091}             # 监听端口
+      host: ${ASTERISK_MEDIA_HOST:192.168.20.1}    # Asterisk 可访问的本服务地址；VM 同机部署设 192.168.20.88
+      port: ${ASTERISK_MEDIA_PORT:18091}            # 监听端口；8091 已被 VM 上的 Seata 与 ASR 占用，统一用 18091
       connect-timeout: 5000  # 会话建立超时(ms)
+    capture:
+      enabled: ${ASTERISK_MEDIA_CAPTURE:true}       # 音频留档开关；容量压测置 false，生产按质检需求保持 true
   ami:
     host: ${ASTERISK_AMI_HOST:192.168.20.88}
     port: ${ASTERISK_AMI_PORT:5038}
