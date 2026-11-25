@@ -5,6 +5,7 @@ import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.ContactsDO;
 import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlOriginateDTO;
+import com.qidiangk.xfhj.aster.pojo.dto.CallControlTransferDTO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlCallVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventPageVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventVO;
@@ -19,6 +20,7 @@ import org.asteriskjava.manager.ResponseEvents;
 import org.asteriskjava.manager.action.CoreShowChannelsAction;
 import org.asteriskjava.manager.action.HangupAction;
 import org.asteriskjava.manager.action.OriginateAction;
+import org.asteriskjava.manager.action.RedirectAction;
 import org.asteriskjava.manager.event.CoreShowChannelEvent;
 import org.asteriskjava.manager.event.ResponseEvent;
 import org.asteriskjava.manager.response.ManagerResponse;
@@ -62,6 +64,7 @@ public class CallControlServiceImpl implements ICallControlService {
     private static final String STATUS_ANSWERED = "ANSWERED";
     private static final String STATUS_HUNGUP = "HUNGUP";
     private static final String STATUS_FAILED = "FAILED";
+    private static final String STATUS_TRANSFERRED = "TRANSFERRED";
     private static final int MAX_EVENTS = 500;
     private static final int MAX_RETAINED_CALLS = 500;
 
@@ -214,6 +217,36 @@ public class CallControlServiceImpl implements ICallControlService {
             emit(call, "HUNGUP", "API 挂断: " + String.join(",", channels));
             return copy(call);
         }
+    }
+
+    @Override
+    public CallControlCallVO transfer(String callId, CallControlTransferDTO request) {
+        CallControlCallVO call = calls.get(callId);
+        JpowerAssert.notNull(call, JpowerError.Business, "通话不存在: " + callId);
+        JpowerAssert.isTrue(!isTerminal(call.getStatus()), JpowerError.Business, "通话已结束，无法转接");
+        JpowerAssert.isTrue("ANSWERED".equals(call.getStatus()), JpowerError.Business, "只有已接通的通话才能转接");
+        JpowerAssert.isTrue(Fc.isNotBlank(call.getTargetChannel()), JpowerError.Business, "被叫通道为空，无法转接");
+
+        String target = request.getTarget();
+        ManagerResponse response = sendRedirect(call.getTargetChannel(), target);
+        JpowerAssert.isTrue(response != null && "Success".equalsIgnoreCase(response.getResponse()),
+                JpowerError.Business, "转接被 Asterisk 拒绝: " + (response == null ? "空响应" : response.getMessage()));
+
+        // 被叫腿已经重定向到新目标，坐席腿留在桥里没有意义，主动挂断。
+        if (Fc.isNotBlank(call.getAgentChannel())) {
+            ManagerResponse hangup = sendHangup(call.getAgentChannel());
+            if (hangup == null || !"Success".equalsIgnoreCase(hangup.getResponse())) {
+                log.warn("[CallControl] 转接后挂断坐席失败, call={}, channel={}, response={}",
+                        callId, call.getAgentChannel(), hangup == null ? "空响应" : hangup.getMessage());
+            }
+        }
+        call.setStatus(STATUS_TRANSFERRED);
+        call.setDetail("盲转至 " + target);
+        call.setEndedAt(now());
+        emit(call, "TRANSFERRED", "盲转: " + call.getTargetChannel() + " -> " + target + "@from-internal");
+        log.info("[CallControl] 盲转完成, call={}, transferee={}, target={}, agent={}",
+                callId, call.getTargetChannel(), target, call.getAgentChannel());
+        return copy(call);
     }
 
     @Override
@@ -434,6 +467,20 @@ public class CallControlServiceImpl implements ICallControlService {
         return new String[]{"", ""};
     }
 
+    private ManagerResponse sendRedirect(String channel, String target) {
+        ManagerConnection connection = managerConnectionProvider.getIfAvailable();
+        if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
+            JpowerAssert.isTrue(false, JpowerError.Business, "AMI 连接未就绪");
+        }
+        try {
+            RedirectAction action = new RedirectAction(channel, "from-internal", target, 1);
+            return connection.sendAction(action, 3000L);
+        } catch (Exception exception) {
+            log.warn("[CallControl] 转接 AMI 请求异常, channel={}, target={}: {}", channel, target, exception.getMessage());
+            return null;
+        }
+    }
+
     private ManagerResponse sendHangup(String channel) {
         ManagerConnection connection = managerConnectionProvider.getIfAvailable();
         if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
@@ -540,7 +587,7 @@ public class CallControlServiceImpl implements ICallControlService {
     }
 
     private boolean isTerminal(String status) {
-        return STATUS_HUNGUP.equals(status) || STATUS_FAILED.equals(status);
+        return STATUS_HUNGUP.equals(status) || STATUS_FAILED.equals(status) || STATUS_TRANSFERRED.equals(status);
     }
 
     /**

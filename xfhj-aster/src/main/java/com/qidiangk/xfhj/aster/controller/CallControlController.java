@@ -1,6 +1,7 @@
 package com.qidiangk.xfhj.aster.controller;
 
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlOriginateDTO;
+import com.qidiangk.xfhj.aster.pojo.dto.CallControlTransferDTO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlCallVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventPageVO;
 import com.qidiangk.xfhj.aster.service.ICallControlService;
@@ -45,6 +46,14 @@ public class CallControlController extends BaseController {
                                        @Parameter(description = "可选，直接指定 Asterisk 通道名")
                                        @RequestParam(value = "channel", required = false) String channel) {
         return R.data(callControlService.hangup(callId, channel));
+    }
+
+    @Operation(summary = "盲转", description = "把被叫腿重定向到 target，并挂断坐席腿；仅已接通的通话可转接")
+    @PostMapping("/{callId}/transfer")
+    public R<CallControlCallVO> transfer(
+            @Parameter(description = "呼叫ID") @PathVariable("callId") @NotNull String callId,
+            @Valid @RequestBody CallControlTransferDTO request) {
+        return R.data(callControlService.transfer(callId, request));
     }
 
     @Operation(summary = "活动通话", description = "默认只返回未结束会话；includeEnded=true 返回保留的最近会话")

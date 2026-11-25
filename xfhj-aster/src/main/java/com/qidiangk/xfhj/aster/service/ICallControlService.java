@@ -1,6 +1,7 @@
 package com.qidiangk.xfhj.aster.service;
 
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlOriginateDTO;
+import com.qidiangk.xfhj.aster.pojo.dto.CallControlTransferDTO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlCallVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventPageVO;
 
@@ -22,6 +23,11 @@ public interface ICallControlService {
      * 挂断呼叫。优先使用服务端记录的坐席/被叫通道，未知 callId 时可用 channel 直接挂断。
      */
     CallControlCallVO hangup(String callId, String channel);
+
+    /**
+     * 盲转：把被叫腿重定向到 target，并挂断坐席腿。
+     */
+    CallControlCallVO transfer(String callId, CallControlTransferDTO request);
 
     /**
      * 活动通话；includeEnded=true 时返回最近保留的全部会话。
