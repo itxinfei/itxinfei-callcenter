@@ -33,7 +33,7 @@ spring:
       host: ${REDIS_HOST:192.168.20.88}
       password: ${REDIS_PASSWORD:123456}
       port: ${REDIS_PORT:6379}
-      database: ${REDIS_DATABASE:0}
+      database: ${REDIS_DATABASE:1}
       ##redis 集群环境配置
     #    cluster:
     #      nodes:
