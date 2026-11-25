@@ -3,6 +3,7 @@ package com.qidiangk.xfhj.aster.service.impl;
 import com.qidiangk.xfhj.aster.constants.CallRouteTargetEnum;
 import com.qidiangk.xfhj.aster.constants.FullBusyTypeEnum;
 import com.qidiangk.xfhj.aster.constants.OverflowTypeEnum;
+import com.qidiangk.xfhj.aster.constants.SeatTypeEnum;
 import com.qidiangk.xfhj.aster.constants.SkillStrategyEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.route.CallRouteDao;
 import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
@@ -330,6 +331,10 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
             String endpointId = Fc.isBlank(seat.getEndpointId())
                     ? physicalNameResolver.endpointId(seat.getExtension(), seat.getTenantCode())
                     : seat.getEndpointId();
+            // 网页坐席没有物理话机，队列成员必须是 *web 端点，否则队列会拨到未注册的 UDP 端点。
+            if (SeatTypeEnum.WEB == seat.getSeatType()) {
+                endpointId = endpointId + "web";
+            }
             members.add(new QueueProvisioner.QueueMemberSpec(endpointId, seat.getName(), relation.getLevel()));
         }
         queueProvisioner.syncMembers(physicalQueueName, members);
