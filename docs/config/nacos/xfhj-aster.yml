@@ -26,6 +26,15 @@ logging:
 
 asterisk:
   transport: transport-udp
+  client:
+    host: 192.168.20.88
+    domain: 192.168.20.88
+    udp-port: 5060
+    ws-url: ws://192.168.20.88:8092/ws
+    wss-url: wss://192.168.20.88:8093/ws
+    webrtc-enabled: true
+    web-transport: transport-wss
+    ice-servers: []
   media:
     stream:
       host: 192.168.20.1    # Asterisk 可访问的本服务地址（跨机部署必配）

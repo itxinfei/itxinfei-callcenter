@@ -5,6 +5,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.ExtensionCredentialVO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatWorkbenchVO;
+import com.qidiangk.xfhj.aster.pojo.vo.seat.SipClientProfileVO;
 import top.jpower.core.dbs.service.BaseService;
 import top.jpower.core.util.rsp.Pg;
 
@@ -42,6 +43,11 @@ public interface ICallSeatService extends BaseService<CallSeatDO> {
      * 查询分机注册凭据
      */
     ExtensionCredentialVO getExtensionCredential(Long id);
+
+    /**
+     * 第三方客户端 / H5 接入配置：UDP 与 WebRTC 两套参数
+     */
+    SipClientProfileVO getSipClientProfile(Long id);
 
     /**
      * 工作台看板：坐席在岗状态、今日话务量、技能组队列人数
