@@ -35,19 +35,30 @@ public class RealtimeMediaPipeline {
     private static final long BOT_AUDIO_TAIL_MS = 200L;
 
     /**
-     * 用户音频留档容量上限（字节）：约 20 秒 8kHz/16bit/单声道 PCM。
+     * 用户音频留档容量上限（字节）：约 6 秒 8kHz/16bit/单声道 PCM。
      * <br/>
      * 用户音频每帧都累积，仅在转写到达时 drain；若出现"有音频但 ASR 始终不返回转写"
      * （单向音频、持续线路噪声、VAD 误触发无有效语音），缓冲会随通话时长无界增长。
      * 超上限即整体丢弃最旧数据并告警，把单通电话的留档内存钉死在可控范围内。
      */
-    private static final int USER_ARCHIVE_MAX_BYTES = 320_000;
+    private static final int USER_ARCHIVE_MAX_BYTES = 96_000;
 
     /**
-     * 模型音频留档容量上限（字节）：约 60 秒 24kHz/16bit/单声道 PCM。
+     * 模型音频留档容量上限（字节）：约 20 秒 24kHz/16bit/单声道 PCM。
      * 单轮响应正常远小于此值，仅作异常长响应下的兜底防膨胀。
      */
-    private static final int BOT_ARCHIVE_MAX_BYTES = 2_880_000;
+    private static final int BOT_ARCHIVE_MAX_BYTES = 960_000;
+
+    /** 音频采集总开关：压测或无需质检留档时关闭，跳过缓冲累积与 WAV 拼装 */
+    private static volatile boolean captureEnabled = true;
+
+    /** 采集关闭时 drain 返回的空数组，保持调用方 length 判断语义不变 */
+    private static final byte[] EMPTY_AUDIO = new byte[0];
+
+    /** 设置采集开关，由 {@link MediaCaptureSwitch} 在启动时调用 */
+    public static void setCaptureEnabled(boolean enabled) {
+        captureEnabled = enabled;
+    }
 
     /**
      * 实时媒体流会话（AudioSocket 全双工音频流）
@@ -154,6 +165,9 @@ public class RealtimeMediaPipeline {
      * 累积一块模型音频到留档缓冲（含被打断前已生成的部分）
      */
     public void archiveBotAudio(byte[] pcm) {
+        if (!captureEnabled) {
+            return;
+        }
         if (Fc.notNull(pcm) && pcm.length > 0) {
             synchronized (botAudioBuffer) {
                 if (botAudioBuffer.size() + pcm.length > BOT_ARCHIVE_MAX_BYTES) {
@@ -170,6 +184,9 @@ public class RealtimeMediaPipeline {
      * 取出并清空当前轮次的模型音频留档数据
      */
     public byte[] drainBotAudio() {
+        if (!captureEnabled) {
+            return EMPTY_AUDIO;
+        }
         synchronized (botAudioBuffer) {
             byte[] data = botAudioBuffer.toByteArray();
             botAudioBuffer.reset();
@@ -241,6 +258,9 @@ public class RealtimeMediaPipeline {
      * 累积一块用户音频到留档缓冲（8kHz 16位单声道 PCM，仅存档）
      */
     public void archiveUserAudio(byte[] pcm) {
+        if (!captureEnabled) {
+            return;
+        }
         if (Fc.notNull(pcm) && pcm.length > 0) {
             synchronized (userAudioBuffer) {
                 if (userAudioBuffer.size() + pcm.length > USER_ARCHIVE_MAX_BYTES) {
@@ -257,6 +277,9 @@ public class RealtimeMediaPipeline {
      * 取出并清空用户音频留档数据（与转写文本对应的一段语音）
      */
     public byte[] drainUserAudio() {
+        if (!captureEnabled) {
+            return EMPTY_AUDIO;
+        }
         synchronized (userAudioBuffer) {
             byte[] data = userAudioBuffer.toByteArray();
             userAudioBuffer.reset();

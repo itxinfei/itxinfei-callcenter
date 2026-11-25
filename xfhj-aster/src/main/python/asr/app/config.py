@@ -35,8 +35,8 @@ class ServerConfig:
     """WebSocket 服务端运行参数"""
 
     host: str = "0.0.0.0"
-    # 与 v3ws(8090) 错开，避免同机部署端口冲突
-    port: int = 8091
+    # 与 v3ws(8090) 错开；8091 已被同机 Seata 占用，统一改用 18091
+    port: int = 18091
     # 百炼 Omni Realtime 官方路径；Java SDK 直接拼接 ?model=，故默认接受任意路径
     path: str = "/api-ws/v1/realtime"
     accept_any_path: bool = True
