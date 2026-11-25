@@ -33,7 +33,7 @@ services:
       - xfhj-middleware
 
   redis:
-    image: redis:7.4-alpine
+    image: redis:8.10.3-alpine
     container_name: xfhj-redis
     restart: unless-stopped
     environment:
