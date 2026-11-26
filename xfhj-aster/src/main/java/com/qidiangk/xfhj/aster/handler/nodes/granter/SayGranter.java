@@ -1,8 +1,10 @@
 package com.qidiangk.xfhj.aster.handler.nodes.granter;
 
 import cn.hutool.core.util.ObjectUtil;
+import com.qidiangk.xfhj.aster.service.support.VoicePathResolver;
 import jakarta.validation.constraints.NotNull;
 import jodd.util.StringPool;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
@@ -21,15 +23,17 @@ import static com.qidiangk.xfhj.aster.constants.ConstantUtil.IVR_LAST_MSG;
  */
 @Slf4j
 @Component(SayGranter.GRANT_TYPE)
+@RequiredArgsConstructor
 public class SayGranter implements NodeGranter<UserIntent.Node.SayNode> {
     public static final String GRANT_TYPE = "say";
     private final SpelExpressionParser parser = new JpowerSpelExpressionParser();
+    private final VoicePathResolver voicePathResolver;
 
     @Override
     public @NotNull NodeResult grant(NodeContext nodeContext, Object lastResult, UserIntent.Node.SayNode node) {
 
         Expression expression = parser.parseExpression(node.getPlay());
-        String play = expression.getValue(nodeContext.getContext(), String.class);
+        String play = voicePathResolver.resolve(expression.getValue(nodeContext.getContext(), String.class));
         nodeContext.getSupport().playback(play);
         nodeContext.put(IVR_LAST_MSG, play);
 

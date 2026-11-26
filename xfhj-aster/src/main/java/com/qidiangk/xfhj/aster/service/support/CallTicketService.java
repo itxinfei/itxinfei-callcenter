@@ -1,9 +1,13 @@
 package com.qidiangk.xfhj.aster.service.support;
 
 import cn.hutool.core.date.DateUtil;
+import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
+import com.qidiangk.xfhj.aster.dbs.dao.skill.CallSeatSkillDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ticket.CallTicketDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ticket.CallTicketLogDao;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
+import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
+import com.qidiangk.xfhj.aster.dbs.entity.skill.CallSeatSkillDO;
 import com.qidiangk.xfhj.aster.utils.PhoneMasker;
 import com.qidiangk.xfhj.aster.dbs.entity.ticket.CallTicketDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ticket.CallTicketLogDO;
@@ -18,7 +22,9 @@ import top.jpower.core.util.rsp.Pg;
 import top.jpower.core.util.utils.Fc;
 
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 轻量工单：建单、派单、处理、关闭。
@@ -47,6 +53,8 @@ public class CallTicketService {
     private final CallTicketDao ticketDao;
     private final CallTicketLogDao logDao;
     private final ScreenPopService screenPopService;
+    private final CallSeatDao seatDao;
+    private final CallSeatSkillDao seatSkillDao;
 
     /**
      * 评价低分自动建单。同一通话只建一次，重复回调不会刷出一串工单。
@@ -182,6 +190,9 @@ public class CallTicketService {
         int from = ticket.getStatus();
         boolean changed = from != STATUS_HANDLING;
         if (changed) {
+            // 待派 + 挂在组上 = 认领动作，只有组内成员能认领；
+            // 已经处理中的单子谁都能补记录（主管查进度、同事帮记，别卡死）
+            assertGroupMember(ticket, operator);
             ticket.setStatus(STATUS_HANDLING);
             if (Fc.isNull(ticket.getAssignee())) {
                 ticket.setAssignee(operator);
@@ -244,6 +255,37 @@ public class CallTicketService {
                 .orderBy(CallTicketLogDO::getCreateTime, true));
         vo.setLogs(logs);
         return vo;
+    }
+
+    /**
+     * 组内认领校验：操作人绑定的坐席必须在这个处理组里。
+     *
+     * <p>为什么找不到绑定就放行：坐席和系统用户是两层数据（坐席只管分机、人是登录账号），
+     * 老数据里大量坐席没绑用户。这时候掐死校验会让建单的人自己都认领不了，
+     * 比"不校验"更糟。所以能判定就拦，判不了就放行并留日志，等坐席绑了用户自动生效。</p>
+     */
+    private void assertGroupMember(CallTicketDO ticket, Long operator) {
+        Long groupId = ticket.getAssigneeGroup();
+        if (Fc.isNull(groupId)) {
+            return;
+        }
+        List<CallSeatDO> mySeats = seatDao.listByUserId(operator);
+        if (mySeats.isEmpty()) {
+            log.info("操作人未绑定坐席，无法判定处理组归属，放行认领：ticket={}, operator={}",
+                    ticket.getTicketNo(), operator);
+            return;
+        }
+        Set<Long> mySeatIds = new HashSet<>();
+        mySeats.forEach(seat -> {
+            if (!Fc.isNull(seat.getId())) {
+                mySeatIds.add(seat.getId());
+            }
+        });
+        List<CallSeatSkillDO> members = seatSkillDao.listBySkill(groupId);
+        boolean inGroup = members.stream().anyMatch(rel -> mySeatIds.contains(rel.getSeatId()));
+        if (!inGroup) {
+            throw new IllegalStateException("你不属于该处理组，不能认领这张工单；请让组内成员处理，或由管理员改派");
+        }
     }
 
     private CallTicketDO require(Long id) {

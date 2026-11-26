@@ -29,6 +29,8 @@ export interface Seat {
   registered?: boolean
   enabled?: boolean
   maxConcurrent?: number
+  /** 绑定的系统用户ID：工单派给组后，靠这个判断认领人是否在组里 */
+  userId?: Id
   orgid?: Id
 }
 

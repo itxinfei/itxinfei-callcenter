@@ -14,8 +14,10 @@ import com.qidiangk.xfhj.aster.handler.nodes.NodeContext;
 import com.qidiangk.xfhj.aster.handler.nodes.NodeGranter;
 import com.qidiangk.xfhj.aster.handler.nodes.NodeResult;
 import com.qidiangk.xfhj.aster.pojo.UserIntent;
+import com.qidiangk.xfhj.aster.service.support.VoicePathResolver;
 import jakarta.validation.constraints.NotNull;
 import jodd.util.StringPool;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.text.StringSubstitutor;
 import org.springframework.stereotype.Component;
@@ -29,9 +31,11 @@ import java.util.Map;
  */
 @Slf4j
 @Component(ServiceGranter.GRANT_TYPE)
+@RequiredArgsConstructor
 public class ServiceGranter implements NodeGranter<UserIntent.Node.ServiceNode> {
     public static final String GRANT_TYPE = "service";
 
+    private final VoicePathResolver voicePathResolver;
 
     /**
      * 不支持嵌套，例如 ${var${name}}
@@ -68,7 +72,7 @@ public class ServiceGranter implements NodeGranter<UserIntent.Node.ServiceNode> 
         }
 
         if (Fc.isNotBlank(node.getPlayWait())){
-            nodeContext.getSupport().playback(node.getPlayWait());
+            nodeContext.getSupport().playback(voicePathResolver.resolve(node.getPlayWait()));
         }
 
         String url = formatParams(node.getUrl(), nodeContext.getParams());

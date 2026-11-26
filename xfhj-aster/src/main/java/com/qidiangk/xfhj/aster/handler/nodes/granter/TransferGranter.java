@@ -9,6 +9,7 @@ import com.qidiangk.xfhj.aster.handler.nodes.NodeResult;
 import com.qidiangk.xfhj.aster.pojo.UserIntent;
 import com.qidiangk.xfhj.aster.service.IProcessService;
 import com.qidiangk.xfhj.aster.service.support.ServiceEvalService;
+import com.qidiangk.xfhj.aster.service.support.VoicePathResolver;
 import com.qidiangk.xfhj.aster.utils.RecordUtil;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class TransferGranter implements NodeGranter<UserIntent.Node.TransferNode
 
     private final IProcessService processService;
     private final ServiceEvalService serviceEvalService;
+    private final VoicePathResolver voicePathResolver;
 
     /**
      * QueueWithdrawCaller: 将呼叫者从队列中撤回至拨号计划。 <a href="https://docs.asterisk.org/Asterisk_22_Documentation/API_Documentation/AMI_Actions/QueueWithdrawCaller/">文档</a>
@@ -40,7 +42,7 @@ public class TransferGranter implements NodeGranter<UserIntent.Node.TransferNode
     @Override
     public @NotNull NodeResult grant(NodeContext nodeContext, Object lastResult, UserIntent.Node.TransferNode node) {
         if (Fc.isNotBlank(node.getStartAnswer())){
-            nodeContext.getSupport().playback(node.getStartAnswer());
+            nodeContext.getSupport().playback(voicePathResolver.resolve(node.getStartAnswer()));
         }
 
         // 生成转人工以后的录音文件

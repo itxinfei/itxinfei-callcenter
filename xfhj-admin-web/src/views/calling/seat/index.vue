@@ -18,6 +18,7 @@ import {
   type Seat
 } from '@/apis/seat'
 import { getErrorMessage } from '@/utils/error'
+import { pageUsers } from '@/apis/systemUser'
 import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
@@ -119,6 +120,21 @@ const form = reactive<Seat>({
   enabled: true
 })
 
+/** 关联系统用户下拉：坐席和登录账号是两层数据，绑上才能校验工单认领归属 */
+const userOptions = ref<{ label: string; value: number }[]>([])
+
+async function searchUsers(keyword: string) {
+  try {
+    const res = await pageUsers({ nickName: keyword || undefined, pageSize: 20 })
+    userOptions.value = (res.data?.list ?? []).map((user) => ({
+      label: user.nickName || user.loginId,
+      value: Number(user.id)
+    }))
+  } catch {
+    userOptions.value = []
+  }
+}
+
 function openCreate() {
   editingId.value = null
   editingExtension.value = ''
@@ -129,8 +145,10 @@ function openCreate() {
     extension: '',
     seatType: 1,
     maxConcurrent: 1,
-    enabled: true
+    enabled: true,
+    userId: undefined
   })
+  searchUsers('')
   formVisible.value = true
 }
 
@@ -144,8 +162,10 @@ function openEdit(record: Seat) {
     extension: record.extension ?? '',
     seatType: record.seatType ?? 1,
     maxConcurrent: record.maxConcurrent ?? 1,
-    enabled: record.enabled !== false
+    enabled: record.enabled !== false,
+    userId: record.userId
   })
+  searchUsers('')
   formVisible.value = true
 }
 
@@ -384,7 +404,6 @@ onMounted(fetchList)
         :data-source="list"
         :loading="loading"
         :pagination="pagination"
-        :scroll="{ x: 1180 }"
         row-key="id"
         size="small"
         @change="handleTableChange"
@@ -536,7 +555,22 @@ onMounted(fetchList)
               <a-switch v-model:checked="form.enabled" />
             </a-form-item>
           </a-col>
+          <a-col :span="12">
+            <a-form-item label="关联系统用户">
+              <a-select
+                v-model:value="form.userId"
+                show-search
+                allow-clear
+                placeholder="选登录账号"
+                :options="userOptions"
+                :filter-option="false"
+                @search="searchUsers"
+                @focus="searchUsers('')"
+              />
+            </a-form-item>
+          </a-col>
         </a-row>
+        <p class="tip">关联系统用户用于工单"派给组"后的认领校验：账号绑了坐席、坐席在组里，才算组内成员；没绑账号的坐席不受校验。</p>
         <p class="tip">保存后会同步写入 Asterisk 的 ps_aors / ps_auths / ps_endpoints，分机号只能是 2-16 位数字。非默认租户会自动生成 t{租户编码}_分机号 的 SIP 账号，避免租户间分机冲突。</p>
       </a-form>
     </a-modal>
