@@ -65,6 +65,13 @@ public class CallSeatDO extends TenantEntity {
     @Schema(description = "所属组织")
     private Long orgId;
 
+    /**
+     * 绑定的系统用户。坐席本身只管分机和状态，用户是登录后台的人；
+     * 工单"派给组"后要靠这层关系判断认领的人是否真在组里。
+     */
+    @Schema(description = "绑定的系统用户ID")
+    private Long userId;
+
     @Schema(description = "是否启用")
     private Boolean enabled;
 }

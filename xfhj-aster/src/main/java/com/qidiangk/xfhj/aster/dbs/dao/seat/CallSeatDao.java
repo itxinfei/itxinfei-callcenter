@@ -36,6 +36,18 @@ public class CallSeatDao extends JpowerServiceImpl<CallSeatMapper, CallSeatDO> {
     }
 
     /**
+     * 系统用户绑定的坐席。一个用户理论上可以绑多个坐席（比如分机轮换），所以是列表。
+     */
+    public java.util.List<CallSeatDO> listByUserId(Long userId) {
+        if (Fc.isNull(userId)) {
+            return java.util.Collections.emptyList();
+        }
+        return super.list(Wrappers.getQueryWrapper()
+                .eq(CallSeatDO::getUserId, userId)
+                .eq(CallSeatDO::getEnabled, true));
+    }
+
+    /**
      * 工号是否已在同一租户存在；excludeId 用于编辑时排除自身
      */
     public boolean existsSeatNo(String seatNo, Long excludeId, String tenantCode) {

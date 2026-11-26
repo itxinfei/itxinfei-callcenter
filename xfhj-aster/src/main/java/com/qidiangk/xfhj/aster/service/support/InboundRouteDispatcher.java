@@ -46,6 +46,7 @@ public class InboundRouteDispatcher {
     private final CallRouteDao ivrRouteDao;
     private final PhysicalNameResolver physicalNameResolver;
     private final ServiceEvalService serviceEvalService;
+    private final VoicePathResolver voicePathResolver;
 
     /**
      * @param handled 分派动作是否真正执行；未执行时由调用方挂断
@@ -171,6 +172,15 @@ public class InboundRouteDispatcher {
         String queueName = physicalNameResolver.queueName(group.getQueueName().trim(), group.getTenantCode());
         if (queuesDao.getById(queueName) == null) {
             return DispatchResult.fail("queue", queueName, "QUEUE_NOT_PROVISIONED");
+        }
+
+        // 转坐席提示音：进队列前播给客户听（"正在为您转接"这类），没配就不播，别硬塞默认音
+        if (!Fc.isNull(group.getAgentVoice())) {
+            try {
+                support.playback(voicePathResolver.resolve(String.valueOf(group.getAgentVoice())));
+            } catch (Exception e) {
+                log.warn("转坐席提示音播放失败，直接进队列：queue={}, error={}", queueName, e.getMessage());
+            }
         }
 
         // group.timeOut 是 queues.timeout（单个成员振铃秒数），不是 Queue() 的 caller 等待时长。
