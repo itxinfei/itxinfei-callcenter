@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons-vue'
+import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons-vue'
 import {
   TRUNK_CONNECT_OPTIONS,
   TRUNK_TRANSPORT_OPTIONS,
@@ -30,6 +30,8 @@ const showMore = ref(false)
 const list = ref<CallTrunk[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出线路列表 */
+const filtersOpen = ref(false)
 const query = reactive({
   name: '',
   host: '',
@@ -299,34 +301,40 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <div class="xf-field">
-          <span class="xf-field__label">线路</span>
-          <a-input class="xf-w-150" v-model:value="query.name" allow-clear placeholder="全部" />
-        </div>
-        <div class="xf-field">
-          <span class="xf-field__label">对端</span>
-          <a-input class="xf-w-150" v-model:value="query.host" allow-clear placeholder="全部" />
-        </div>
-        <div class="xf-field">
-          <span class="xf-field__label">用途</span>
-          <a-select class="xf-w-110"
-            v-model:value="query.trunkType"
-            allow-clear
-            placeholder="全部"
-            :options="TRUNK_TYPE_OPTIONS"
-          />
-        </div>
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <FilterOutlined />
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">线路</span>
+            <a-input class="xf-w-150" v-model:value="query.name" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">对端</span>
+            <a-input class="xf-w-150" v-model:value="query.host" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">用途</span>
+            <a-select class="xf-w-110"
+              v-model:value="query.trunkType"
+              allow-clear
+              placeholder="全部"
+              :options="TRUNK_TYPE_OPTIONS"
+            />
+          </div>
+        </template>
         <a-button type="primary" @click="search">查询</a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
-        <a-button type="link" @click="showMore = !showMore">
+        <a-button v-if="!isMobile" type="link" @click="showMore = !showMore">
           {{ showMore ? '收起筛选' : '更多筛选' }}
         </a-button>
         <div class="toolbar__right">
           <a-tooltip title="线路直接对应 Asterisk PJSIP 端点，端点标识为 trunk_<ID>，外呼拨号串为 PJSIP/被叫号码@trunk_<ID>。IP 对接按对端 IP/CIDR 识别；账号认证可承接对端注册并用于出局鉴权。停用即回收端点，删除前会检查是否仍被路由引用。">
-            <a-button type="text" aria-label="线路说明">
+            <a-button v-if="!isMobile" type="text" aria-label="线路说明">
               <QuestionCircleOutlined />
             </a-button>
           </a-tooltip>

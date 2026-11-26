@@ -191,6 +191,33 @@
   }
 }
 
+/* 窄屏：筛选字段一行一个、控件占满，操作区靠右，避免半截控件与挤成三行 */
+@media (max-width: 900px) {
+  .toolbar {
+    gap: var(--xf-gap-xs);
+    row-gap: var(--xf-gap-xs);
+  }
+
+  .toolbar .xf-field {
+    flex: 1 1 100%;
+  }
+
+  .toolbar .xf-field :where(.ant-input-affix-wrapper, .ant-input, .ant-select, .ant-picker) {
+    width: 100%;
+  }
+
+  .toolbar > .ant-btn {
+    flex: 0 0 auto;
+  }
+
+  .toolbar__right,
+  .toolbar__actions {
+    flex: 0 0 auto;
+    width: auto;
+    margin-left: auto;
+  }
+}
+
 /* 全局空状态：表格/列表用插画，窄容器用紧凑文字版 */
 .xf-empty {
   display: flex;
@@ -233,10 +260,6 @@
 
 .ant-table-placeholder .ant-empty {
   margin: var(--xf-gap-md) 0;
-}
-
-.ant-table-placeholder .ant-empty-image {
-  height: 64px;
 }
 
 /* ------------------------------------------------------------------
@@ -425,10 +448,6 @@
 
 @media (max-width: 900px) {
   .xf-w-range {
-    width: 100%;
-  }
-
-  .toolbar__actions {
     width: 100%;
   }
 

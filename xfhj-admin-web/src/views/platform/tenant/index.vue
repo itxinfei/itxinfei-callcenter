@@ -6,6 +6,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import {
   ApartmentOutlined,
   ExportOutlined,
+  FilterOutlined,
   PlusOutlined,
   ReloadOutlined,
   SafetyCertificateOutlined
@@ -30,6 +31,8 @@ import { useViewport } from '@/composables/useViewport'
 
 const router = useRouter()
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出租户列表 */
+const filtersOpen = ref(false)
 
 const checking = ref(true)
 const allowed = ref(false)
@@ -108,15 +111,15 @@ const actionOptions = [
 ]
 
 function formatTime(value?: number | string | null) {
-  if (value === null || value === undefined || value === '') return '-'
+  if (value === null || value === undefined || value === '') return '—'
   const parsed = dayjs(value)
-  return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : '-'
+  return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : '—'
 }
 
 function formatDate(value?: number | string | null) {
-  if (value === null || value === undefined || value === '') return '-'
+  if (value === null || value === undefined || value === '') return '—'
   const parsed = dayjs(value)
-  return parsed.isValid() ? parsed.format('YYYY-MM-DD') : '-'
+  return parsed.isValid() ? parsed.format('YYYY-MM-DD') : '—'
 }
 
 function isEnabled(record: PlatformTenant) {
@@ -455,46 +458,52 @@ onMounted(async () => {
         <a-tabs v-model:activeKey="activeTab" @change="onTabChange">
           <a-tab-pane key="tenant" tab="租户列表">
             <div class="toolbar">
-              <div class="xf-field">
-                <span class="xf-field__label">编码</span>
-                <a-input class="xf-w-130"
-                  v-model:value="tenantQuery.tenantCode"
-                  allow-clear
-                  placeholder="全部"
-                  @press-enter="searchTenants"
-                />
-              </div>
-              <div class="xf-field">
-                <span class="xf-field__label">名称</span>
-                <a-input class="xf-w-160"
-                  v-model:value="tenantQuery.tenantName"
-                  allow-clear
-                  placeholder="全部"
-                  @press-enter="searchTenants"
-                />
-              </div>
-              <div class="xf-field">
-                <span class="xf-field__label">状态</span>
-                <a-select class="xf-w-105"
-                  v-model:value="tenantQuery.enabled"
-                  allow-clear
-                  placeholder="全部"
-                  :options="[
-                    { label: '启用', value: 1 },
-                    { label: '停用', value: 0 }
-                  ]"
-                />
-              </div>
+              <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+                <FilterOutlined />
+                {{ filtersOpen ? '收起' : '筛选' }}
+              </a-button>
+              <template v-if="!isMobile || filtersOpen">
+                <div class="xf-field">
+                  <span class="xf-field__label">编码</span>
+                  <a-input class="xf-w-130"
+                    v-model:value="tenantQuery.tenantCode"
+                    allow-clear
+                    placeholder="全部"
+                    @press-enter="searchTenants"
+                  />
+                </div>
+                <div class="xf-field">
+                  <span class="xf-field__label">名称</span>
+                  <a-input class="xf-w-160"
+                    v-model:value="tenantQuery.tenantName"
+                    allow-clear
+                    placeholder="全部"
+                    @press-enter="searchTenants"
+                  />
+                </div>
+                <div class="xf-field">
+                  <span class="xf-field__label">状态</span>
+                  <a-select class="xf-w-105"
+                    v-model:value="tenantQuery.enabled"
+                    allow-clear
+                    placeholder="全部"
+                    :options="[
+                      { label: '启用', value: 1 },
+                      { label: '停用', value: 0 }
+                    ]"
+                  />
+                </div>
+              </template>
               <a-button type="primary" @click="searchTenants">查询</a-button>
-              <a-button @click="resetTenants">重置</a-button>
+              <a-button v-if="!isMobile || filtersOpen" @click="resetTenants">重置</a-button>
               <div class="toolbar__right">
-                <a-button @click="fetchTenants(); fetchAudits()">
+                <a-button :aria-label="isMobile ? '刷新' : undefined" @click="fetchTenants(); fetchAudits()">
                   <ReloadOutlined />
-                  刷新
+                  <span v-if="!isMobile">刷新</span>
                 </a-button>
                 <a-button type="primary" @click="openCreate">
                   <PlusOutlined />
-                  新建租户
+                  {{ isMobile ? '新建' : '新建租户' }}
                 </a-button>
               </div>
             </div>

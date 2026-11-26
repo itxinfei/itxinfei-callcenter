@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { FilterOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import {
   bindSeatExtension,
   changeSeatStatus,
@@ -32,6 +32,8 @@ const loading = ref(false)
 const list = ref<Seat[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出列表 */
+const filtersOpen = ref(false)
 
 const query = reactive({
   seatNo: '',
@@ -319,37 +321,43 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <div class="xf-field">
-          <span class="xf-field__label">工号</span>
-          <a-input class="xf-w-130" v-model:value="query.seatNo" allow-clear placeholder="全部" />
-        </div>
-        <div class="xf-field">
-          <span class="xf-field__label">姓名</span>
-          <a-input class="xf-w-130" v-model:value="query.name" allow-clear placeholder="全部" />
-        </div>
-        <div class="xf-field">
-          <span class="xf-field__label">状态</span>
-          <a-select class="xf-w-120"
-            v-model:value="query.status"
-            allow-clear
-            placeholder="全部"
-            :options="SEAT_STATUS_OPTIONS"
-          />
-        </div>
-        <div class="xf-field">
-          <span class="xf-field__label">启用</span>
-          <a-select class="xf-w-110"
-            v-model:value="query.enabled"
-            allow-clear
-            placeholder="全部"
-            :options="[
-              { label: '启用', value: true },
-              { label: '停用', value: false }
-            ]"
-          />
-        </div>
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <FilterOutlined />
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">工号</span>
+            <a-input class="xf-w-130" v-model:value="query.seatNo" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">姓名</span>
+            <a-input class="xf-w-130" v-model:value="query.name" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">状态</span>
+            <a-select class="xf-w-120"
+              v-model:value="query.status"
+              allow-clear
+              placeholder="全部"
+              :options="SEAT_STATUS_OPTIONS"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">启用</span>
+            <a-select class="xf-w-110"
+              v-model:value="query.enabled"
+              allow-clear
+              placeholder="全部"
+              :options="[
+                { label: '启用', value: true },
+                { label: '停用', value: false }
+              ]"
+            />
+          </div>
+        </template>
         <a-button type="primary" @click="search">查询</a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
@@ -616,4 +624,5 @@ onMounted(fetchList)
   gap: var(--xf-gap);
   margin-top: var(--xf-gap-md);
 }
+
 </style>
