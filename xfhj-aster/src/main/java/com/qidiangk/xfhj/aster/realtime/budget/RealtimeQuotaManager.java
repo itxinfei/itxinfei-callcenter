@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -87,20 +88,22 @@ public class RealtimeQuotaManager {
     }
 
     /**
-     * 上报本通电话的 token 用量（只做成本统计，不参与闸门判定）
+     * 上报本通电话的 token 用量与成本（只做成本统计，不参与闸门判定）
      *
      * @param agentId          智能体ID
      * @param promptTokens     输入 token
      * @param completionTokens 输出 token
+     * @param cost             本通成本（元），单价未配时为 0
      */
-    public void addTokens(Long agentId, long promptTokens, long completionTokens) {
+    public void addTokens(Long agentId, long promptTokens, long completionTokens, BigDecimal cost) {
         if (promptTokens <= 0 && completionTokens <= 0) {
             return;
         }
         Counter c = counter(agentId);
         c.ensureLoaded(agentId, store);
-        store.addTokens(agentId, c.date, promptTokens, completionTokens);
-        log.info("[Quota] 通话结束上报 token in={}, out={}, agent={}", promptTokens, completionTokens, agentId);
+        store.addTokens(agentId, c.date, promptTokens, completionTokens, cost);
+        log.info("[Quota] 通话结束上报 token in={}, out={}, cost={}, agent={}",
+                promptTokens, completionTokens, cost, agentId);
     }
 
     /**

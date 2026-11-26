@@ -16,6 +16,8 @@ import lombok.EqualsAndHashCode;
 import top.jpower.core.dbs.dictbind.annotation.Dict;
 import top.jpower.core.dbs.tenant.entity.TenantEntity;
 
+import java.math.BigDecimal;
+
 /**
  * 模型
  *
@@ -108,5 +110,23 @@ public class ModelDO extends TenantEntity {
      */
     @Schema(description = "单日额度上限（秒），null 继承，0 不限")
     private Integer maxDailySeconds;
+
+    /**
+     * 输入 token 单价（元 / 千 token）
+     * <p>
+     * 用于通话结束算单通成本。厂商价格随时调整，所以按模型存一份，后台可改；
+     * 0 表示未配置，前端展示「未配置单价」而不是算成 0 元。
+     * </p>
+     */
+    @Schema(description = "输入 token 千 token 单价（元）")
+    @Column("prompt_price_per_1k")
+    private BigDecimal promptPricePer1k;
+
+    /**
+     * 输出 token 单价（元 / 千 token）
+     */
+    @Schema(description = "输出 token 千 token 单价（元）")
+    @Column("completion_price_per_1k")
+    private BigDecimal completionPricePer1k;
 
 }

@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -70,7 +71,8 @@ public class DbRealtimeUsageStore implements RealtimeUsageStore {
     }
 
     @Override
-    public void addTokens(Long agentId, LocalDate date, long promptTokens, long completionTokens) {
+    public void addTokens(Long agentId, LocalDate date, long promptTokens, long completionTokens,
+                          BigDecimal cost) {
         if (promptTokens <= 0 && completionTokens <= 0) {
             return;
         }
@@ -78,10 +80,11 @@ public class DbRealtimeUsageStore implements RealtimeUsageStore {
         final String day = date.toString();
         final long prompt = Math.max(0L, promptTokens);
         final long completion = Math.max(0L, completionTokens);
+        final BigDecimal money = cost == null ? BigDecimal.ZERO : cost;
         try {
             writer.execute(() -> {
                 try {
-                    mapper.accumulateTokens(bucket, day, prompt, completion);
+                    mapper.accumulateTokens(bucket, day, prompt, completion, money);
                 } catch (Exception e) {
                     log.warn("[Quota] token 用量落库失败（不影响闸门，仅影响成本报表）：{}", e.getMessage());
                 }
