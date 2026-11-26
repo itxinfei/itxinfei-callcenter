@@ -1,5 +1,5 @@
-﻿<script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import { getCdrStats, reportCdr, type CdrDimensionStat } from '@/apis/cdr'
 import { pageSeats } from '@/apis/seat'
@@ -12,10 +12,22 @@ import { pageDids } from '@/apis/did'
 import { pageSkillGroups } from '@/apis/skill'
 import { pageOutboundTasks } from '@/apis/outbound'
 import { getUser } from '@/utils/auth'
+import { dashboardHero, resetDashboardHero } from '@/composables/useDashboardHero'
 
 const user = getUser()
 const loading = ref(false)
 const updatedAt = ref('')
+
+/** 顶栏欢迎区跟随页面刷新状态，刷新按钮仍调用本页 load */
+watch(
+  [updatedAt, loading],
+  () => {
+    dashboardHero.updatedAt = updatedAt.value
+    dashboardHero.loading = loading.value
+  },
+  { immediate: true }
+)
+
 const warning = ref('')
 let inFlight = false
 let timer: number | undefined
@@ -228,29 +240,21 @@ function scheduleRefresh() {
 }
 
 onMounted(() => {
+  dashboardHero.onRefresh = load
   load()
   scheduleRefresh()
 })
 
-onBeforeUnmount(() => window.clearInterval(timer))
+onBeforeUnmount(() => {
+  window.clearInterval(timer)
+  resetDashboardHero()
+})
 </script>
 
 <template>
   <div class="xf-page">
-    <div class="xf-card xf-card--solid hero">
-      <div>
-        <h1 class="hero__title">你好，{{ user?.userName || user?.loginId || '管理员' }}</h1>
-        <p class="hero__desc">
-          全域运行概览：租户、账号、坐席、今日通话与线路状态，15 秒自动刷新。
-        </p>
-      </div>
-      <div class="hero__actions">
-        <span class="hero__stamp">更新于 {{ updatedAt || '—' }}</span>
-        <a-button size="small" :loading="loading" @click="load">刷新</a-button>
-      </div>
-    </div>
-
     <a-spin :spinning="loading">
+      <div class="stack">
       <div class="kpis">
         <div v-for="item in kpis" :key="item.key" class="xf-card kpi">
           <div class="kpi__label">{{ item.label }}</div>
@@ -264,7 +268,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
           <div class="xf-card">
             <div class="card__head">
               <h3 class="card__title">线路运行</h3>
-              <span class="card__meta">启用 {{ resources.trunkEnabled }} / 共 {{ resources.trunk }} 条，今日呼叫 {{ lineCalls }} 通</span>
+              <span class="card__meta">启用 {{ resources.trunkEnabled }} / 共 {{ resources.trunk }} 条 · 今日 {{ lineCalls }} 通</span>
             </div>
             <a-table
               :columns="lineColumns"
@@ -272,7 +276,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
               :pagination="false"
               :scroll="lineScroll"
               row-key="id"
-              size="middle"
+              size="small"
               class="line-table"
             >
               <template #bodyCell="{ column, record }">
@@ -288,17 +292,44 @@ onBeforeUnmount(() => window.clearInterval(timer))
                 <a-empty description="还没有配置中继线路" />
               </template>
             </a-table>
+
+            <div class="line-foot">
+              <div v-for="row in callMix" :key="row.label" class="foot-item">
+                <span class="foot-item__label">{{ row.label }}</span>
+                <span class="foot-item__value">{{ row.value }}</span>
+              </div>
+              <div class="foot-item">
+                <span class="foot-item__label">接通</span>
+                <span class="foot-item__value">{{ calls.answered }}</span>
+              </div>
+            </div>
           </div>
 
           <div class="xf-card">
             <div class="card__head">
-              <h3 class="card__title">今日通话结构</h3>
-              <span class="card__meta">接通 {{ calls.answered }} / 共 {{ calls.total }}</span>
+              <h3 class="card__title">资源配置</h3>
+              <span class="card__meta">号码池 · DID · 技能组 · 外呼任务</span>
             </div>
-            <div class="mix">
-              <div v-for="row in callMix" :key="row.label" class="mix__item">
-                <span class="mix__label">{{ row.label }}</span>
-                <span class="mix__value">{{ row.value }}</span>
+            <div class="resources">
+              <div class="resource">
+                <span class="resource__label">线路</span>
+                <span class="resource__value">{{ resources.trunkEnabled }} / {{ resources.trunk }}</span>
+              </div>
+              <div class="resource">
+                <span class="resource__label">号码</span>
+                <span class="resource__value">{{ resources.number }}</span>
+              </div>
+              <div class="resource">
+                <span class="resource__label">DID</span>
+                <span class="resource__value">{{ resources.did }}</span>
+              </div>
+              <div class="resource">
+                <span class="resource__label">技能组</span>
+                <span class="resource__value">{{ resources.skill }}</span>
+              </div>
+              <div class="resource">
+                <span class="resource__label">进行中任务</span>
+                <span class="resource__value">{{ resources.outboundRunning }}</span>
               </div>
             </div>
           </div>
@@ -337,47 +368,18 @@ onBeforeUnmount(() => window.clearInterval(timer))
         </div>
       </div>
 
-      <div class="xf-card">
-        <div class="card__head">
-          <h3 class="card__title">资源配置</h3>
-          <span class="card__meta">号码池、DID、技能组与外呼任务</span>
-        </div>
-        <div class="resources">
-          <div class="resource">
-            <span class="resource__label">线路</span>
-            <span class="resource__value">{{ resources.trunkEnabled }} / {{ resources.trunk }}</span>
-          </div>
-          <div class="resource">
-            <span class="resource__label">号码</span>
-            <span class="resource__value">{{ resources.number }}</span>
-          </div>
-          <div class="resource">
-            <span class="resource__label">DID</span>
-            <span class="resource__value">{{ resources.did }}</span>
-          </div>
-          <div class="resource">
-            <span class="resource__label">技能组</span>
-            <span class="resource__value">{{ resources.skill }}</span>
-          </div>
-          <div class="resource">
-            <span class="resource__label">进行中任务</span>
-            <span class="resource__value">{{ resources.outboundRunning }}</span>
-          </div>
-        </div>
-      </div>
-
       <div v-if="tenants.length" class="xf-card">
         <div class="card__head">
           <h3 class="card__title">租户用量</h3>
-          <span class="card__meta">共 {{ tenantTotal }} 个租户，启用 {{ tenantEnabled }} 个</span>
+          <span class="card__meta">共 {{ tenantTotal }} 个租户 · 启用 {{ tenantEnabled }} 个</span>
         </div>
         <a-table
           :columns="tenantColumns"
           :data-source="tenants"
           :pagination="false"
-          :scroll="{ y: 240 }"
+          :scroll="{ y: 200 }"
           row-key="tenantCode"
-          size="middle"
+          size="small"
         >
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'enabled'">
@@ -394,46 +396,25 @@ onBeforeUnmount(() => window.clearInterval(timer))
       </div>
 
       <p v-if="warning" class="warn">{{ warning }}</p>
+      </div>
     </a-spin>
   </div>
 </template>
 
 <style scoped lang="less">
-.hero {
+/* 页面统一紧凑口径：卡片内边距 16，区块间距 12，卡片内标题到内容 12 */
+.xf-page .xf-card {
+  padding: var(--xf-gap-md);
+}
+
+.stack {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: var(--xf-gap);
   min-width: 0;
-  gap: var(--xf-gap-md);
-
-  > div {
-    min-width: 0;
-  }
 }
 
-.hero__title {
-  font-size: var(--xf-font-lg);
-}
-
-.hero__desc {
-  margin-top: var(--xf-gap-xs);
-  font-size: var(--xf-font-sm);
-  color: var(--xf-text-3);
-}
-
-.hero__actions {
-  display: flex;
-  align-items: center;
-  flex: none;
-  gap: var(--xf-gap-xs);
-}
-
-.hero__stamp {
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-  font-variant-numeric: tabular-nums;
-}
-
+/* KPI 六列等宽，宽屏不拉伸单卡、窄屏按断点降列 */
 .kpis {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -442,31 +423,45 @@ onBeforeUnmount(() => window.clearInterval(timer))
   min-width: 0;
 }
 
-.kpi {
+/* KPI 数字与标签上下左右居中，六块等高 */
+.xf-page .kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
-  padding: var(--xf-gap-md);
+  padding: var(--xf-gap) var(--xf-gap);
+  text-align: center;
 }
 
 .kpi__label {
   font-size: var(--xf-font-xs);
+  line-height: 16px;
   color: var(--xf-text-3);
 }
 
 .kpi__value {
   margin-top: var(--xf-gap-2xs);
   font-size: var(--xf-font-xl);
+  line-height: 26px;
   font-weight: 600;
   color: var(--xf-text-1);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .kpi__sub {
   margin-top: var(--xf-gap-hair);
   font-size: var(--xf-font-xs);
+  line-height: 16px;
   color: var(--xf-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .grid {
@@ -493,7 +488,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 
 .card__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--xf-gap);
   min-width: 0;
@@ -520,14 +515,46 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 
 .line-table {
-  margin-top: var(--xf-gap-md);
+  margin-top: var(--xf-gap);
+}
+
+/* 线路卡底部四项通话构成，用一条细线分隔，不再单开一张卡 */
+.line-foot {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  margin-top: var(--xf-gap);
+  padding-top: var(--xf-gap);
+  border-top: 1px solid var(--xf-border);
+  gap: var(--xf-gap-xs);
+  min-width: 0;
+}
+
+.foot-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--xf-gap-2xs);
+  min-width: 0;
+}
+
+.foot-item__label {
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.foot-item__value {
+  font-size: var(--xf-font-md);
+  font-weight: 600;
+  color: var(--xf-text-1);
+  font-variant-numeric: tabular-nums;
 }
 
 .seats {
   display: flex;
   flex-direction: column;
   gap: var(--xf-gap-xs);
-  margin-top: var(--xf-gap-md);
+  margin-top: var(--xf-gap);
 }
 
 .seat {
@@ -583,7 +610,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
   display: flex;
   flex-direction: column;
   gap: var(--xf-gap-xs);
-  margin-top: var(--xf-gap-md);
+  margin-top: var(--xf-gap);
 }
 
 .queue {
@@ -613,46 +640,22 @@ onBeforeUnmount(() => window.clearInterval(timer))
   font-variant-numeric: tabular-nums;
 }
 
-.mix {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--xf-gap-md);
-  margin-top: var(--xf-gap-md);
-  min-width: 0;
-}
-
-.mix__item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xf-gap-hair);
-  min-width: 0;
-}
-
-.mix__label {
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-}
-
-.mix__value {
-  font-size: var(--xf-font-lg);
-  font-weight: 600;
-  color: var(--xf-text-1);
-  font-variant-numeric: tabular-nums;
-}
-
 .resources {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--xf-gap-md);
-  margin-top: var(--xf-gap-md);
+  gap: var(--xf-gap-xs);
+  margin-top: var(--xf-gap);
   min-width: 0;
 }
 
 .resource {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--xf-gap-hair);
   min-width: 0;
+  padding: var(--xf-gap-xs) var(--xf-gap-2xs);
+  text-align: center;
 }
 
 .resource__label {
@@ -661,7 +664,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 
 .resource__value {
-  font-size: var(--xf-font-lg);
+  font-size: var(--xf-font-md);
   font-weight: 600;
   color: var(--xf-text-1);
   font-variant-numeric: tabular-nums;
@@ -695,15 +698,12 @@ onBeforeUnmount(() => window.clearInterval(timer))
   }
 
   .resources {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .mix {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .hero {
-    flex-direction: column;
+  .line-foot {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: var(--xf-gap-xs);
   }
 }
 </style>

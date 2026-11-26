@@ -16,6 +16,7 @@ import { logout } from '@/apis/auth'
 import { getCurrentTenant, type PlatformTenant } from '@/apis/platform'
 import { ensurePermissions, resetPermissions } from '@/utils/permission'
 import { navPrefs, saveNavPrefs } from '@/composables/useNavPrefs'
+import { dashboardHero } from '@/composables/useDashboardHero'
 import SideNav from '@/components/SideNav.vue'
 import NavDrawer from '@/components/NavDrawer.vue'
 import NavSettings from '@/components/NavSettings.vue'
@@ -39,6 +40,8 @@ const visibleGroups = computed(() =>
 const pageTitle = computed(() => (route.meta.title as string) || '')
 const currentGroup = computed(() => findGroupByPath(route.path))
 const pageGroup = computed(() => currentGroup.value?.title || '')
+/** 工作台的欢迎区直接挂在顶栏，页内不再重复一张欢迎卡 */
+const isDashboard = computed(() => route.path === '/dashboard')
 
 /** 层级路径；相邻同名的段去掉，避免 /dashboard 出现「工作台/工作台/工作台」 */
 const crumbs = computed(() => {
@@ -136,7 +139,7 @@ async function onLogout() {
     />
 
     <div class="main">
-      <a-layout-header class="header">
+      <a-layout-header class="header" :class="{ 'header--hero': isDashboard }">
         <div class="header__left">
           <button
             v-if="isMobile"
@@ -150,12 +153,27 @@ async function onLogout() {
             <MenuUnfoldOutlined />
           </button>
 
-          <p class="header__crumb">
+          <p v-if="!isDashboard" class="header__crumb">
             <template v-for="(label, index) in headerCrumbs" :key="label">
               <span v-if="index > 0" class="header__sep">/</span>
               <span :class="{ 'header__crumb-current': index === headerCrumbs.length - 1 }">{{ label }}</span>
             </template>
           </p>
+        </div>
+
+        <div v-if="isDashboard" class="header__hero">
+          <div class="hero">
+            <div class="hero__main">
+              <h1 class="hero__title">你好，{{ user?.userName || user?.loginId || '管理员' }}</h1>
+              <span class="hero__desc">全域运行概览 · 租户、账号、坐席、通话与线路</span>
+            </div>
+            <div class="hero__actions">
+              <span class="hero__stamp">更新 {{ dashboardHero.updatedAt || '—' }}</span>
+              <a-button size="small" :loading="dashboardHero.loading" @click="dashboardHero.onRefresh()">
+                刷新
+              </a-button>
+            </div>
+          </div>
         </div>
 
         <div class="header__right">
@@ -252,8 +270,8 @@ async function onLogout() {
   gap: var(--xf-gap);
   height: 64px;
   flex: none;
-  /* 左内边距与内容区对齐（原来 20 会让面包屑比页面标题左移 4px） */
-  padding: 0 var(--xf-gap-lg);
+  /* 左右 16 与内容区卡片对齐，面包屑/欢迎区不再比卡片多缩进 8px */
+  padding: 0 var(--xf-gap-md);
   background: var(--xf-surface);
 
   /* 下边线用伪元素画，表头内容才是精确的 64px 居中 */
@@ -273,6 +291,71 @@ async function onLogout() {
   align-items: center;
   gap: var(--xf-gap-xs);
   min-width: 0;
+}
+
+/* 工作台欢迎区进顶栏：顶栏按内容自适应高度，欢迎区在剩余空间里居中 */
+.header--hero {
+  height: auto;
+  min-height: 56px;
+  padding-block: 0;
+  align-items: center;
+}
+
+/* 工作台不显示面包屑，空的左槽位不再吃掉一个 12px 间距 */
+.header--hero .header__left {
+  display: none;
+}
+
+.header__hero {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+  gap: var(--xf-gap);
+}
+
+.hero__main {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  min-width: 0;
+}
+
+.hero__title {
+  flex: none;
+  font-size: var(--xf-font-md);
+  line-height: 22px;
+}
+
+.hero__desc {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.hero__actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--xf-gap-xs);
+}
+
+.hero__stamp {
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+  font-variant-numeric: tabular-nums;
 }
 
 .header__crumb {
@@ -387,6 +470,22 @@ async function onLogout() {
   .header {
     height: 56px;
     padding: 0 var(--xf-gap);
+  }
+
+  .header--hero {
+    height: auto;
+    min-height: 56px;
+    padding-block: var(--xf-gap-hair);
+  }
+
+  /* 手机上工作台仍需要抽屉入口，左槽位保留 */
+  .header--hero .header__left {
+    display: flex;
+  }
+
+  .hero__desc,
+  .hero__stamp {
+    display: none;
   }
 
   .header__username,
