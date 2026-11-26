@@ -50,15 +50,15 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '通话时间', key: 'callTime' },
-  { title: '类型', key: 'type' },
-  { title: '号码', dataIndex: 'phone' },
-  { title: '坐席/分机', dataIndex: 'extension' },
-  { title: '线路', dataIndex: 'channelLine' },
-  { title: '状态', key: 'state' },
-  { title: '挂断原因', key: 'hangup' },
-  { title: '通话时长', key: 'duration' },
-  { title: '转人工', key: 'transfer' },
+  { title: '通话时间', key: 'callTime', width: 116 },
+  { title: '类型', key: 'type', width: 96 },
+  { title: '号码', dataIndex: 'phone', width: 130 },
+  { title: '坐席/分机', dataIndex: 'extension', width: 110 },
+  { title: '线路', dataIndex: 'channelLine', width: 120 },
+  { title: '状态', key: 'state', width: 92 },
+  { title: '挂断原因', key: 'hangup', width: 130 },
+  { title: '通话时长', key: 'duration', width: 100 },
+  { title: '转人工', key: 'transfer', width: 80 },
   { title: '操作', key: 'action', width: 90, fixed: 'right' as const }
 ]
 
@@ -233,6 +233,12 @@ function formatTime(value?: string | number) {
   return parsed ? parsed.format('YYYY-MM-DD HH:mm:ss') : String(value)
 }
 
+function formatListTime(value?: string | number) {
+  if (!value) return '—'
+  const parsed = parseCallTime(value)
+  return parsed ? parsed.format('MM-DD HH:mm') : String(value)
+}
+
 function callDuration(record?: CdrRecord | CdrDetail | null) {
   const answered = parseCallTime(record?.answerTime)
   const hangup = parseCallTime(record?.hangupTime)
@@ -309,6 +315,13 @@ onMounted(() => {
 
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
+        <span v-if="!isMobile" class="xf-help">
+          <a-tooltip title="通话记录由 Asterisk 呼叫链路自动写入，这里只读查询。录音数字标识对应文件服务记录，路径标识为 Asterisk 本地录音路径。">
+            <a-button type="text" shape="circle" aria-label="通话记录说明">
+              <QuestionCircleOutlined />
+            </a-button>
+          </a-tooltip>
+        </span>
         <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           <FilterOutlined />
           {{ filtersOpen ? '收起' : '筛选' }}
@@ -331,8 +344,8 @@ onMounted(() => {
             <span class="xf-field__label">时间</span>
             <a-range-picker
               v-model:value="range"
-              show-time
-              :format="isMobile ? 'MM-DD HH:mm' : 'YYYY-MM-DD HH:mm:ss'"
+              :show-time="{ format: 'HH:mm' }"
+              :format="isMobile ? 'MM-DD HH:mm' : 'YYYY-MM-DD HH:mm'"
               :placeholder="['开始时间', '结束时间']"
               class="xf-w-range"
               :allow-clear="false"
@@ -351,11 +364,6 @@ onMounted(() => {
           {{ showMore ? '收起筛选' : '更多筛选' }}
         </a-button>
         <div class="toolbar__actions">
-          <a-tooltip title="通话记录由 Asterisk 呼叫链路自动写入，这里只读查询。录音数字标识对应文件服务记录，路径标识为 Asterisk 本地录音路径。">
-            <a-button v-if="!isMobile" type="text" aria-label="通话记录说明">
-              <QuestionCircleOutlined />
-            </a-button>
-          </a-tooltip>
           <a-button :loading="exporting" :aria-label="isMobile ? '导出' : undefined" @click="exportCsv">
             <DownloadOutlined />
             <span v-if="!isMobile">导出</span>
@@ -409,7 +417,7 @@ onMounted(() => {
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'callTime'">
-            {{ formatTime(record.callTime) }}
+            <a-tooltip :title="formatTime(record.callTime)">{{ formatListTime(record.callTime) }}</a-tooltip>
           </template>
           <template v-else-if="column.key === 'type'">
             <a-tag>{{ typeLabel(record.type) }}</a-tag>
