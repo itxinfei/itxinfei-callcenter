@@ -56,6 +56,7 @@ const columns = [
   { title: 'SIP 账号', dataIndex: 'endpointId', ellipsis: true },
   { title: '坐席类型', key: 'seatType' },
   { title: '状态', key: 'status' },
+  { title: '设备注册', key: 'device', width: 110 },
   { title: '最大并发', dataIndex: 'maxConcurrent' },
   { title: '启用', key: 'enabled' },
   { title: '操作', key: 'action', width: 240, fixed: 'right' as const }
@@ -359,7 +360,7 @@ onMounted(fetchList)
         :data-source="list"
         :loading="loading"
         :pagination="pagination"
-        :scroll="{ x: 1070 }"
+        :scroll="{ x: 1180 }"
         row-key="id"
         size="middle"
         @change="handleTableChange"
@@ -372,6 +373,11 @@ onMounted(fetchList)
             <a-tag :color="STATUS_COLOR[record.status ?? 0]">
               {{ SEAT_STATUS_OPTIONS.find((item) => item.value === record.status)?.label || '离线' }}
             </a-tag>
+          </template>
+          <template v-else-if="column.key === 'device'">
+            <a-tag v-if="!record.endpointId" color="default">无分机</a-tag>
+            <a-tag v-else-if="record.registered" color="green">已注册</a-tag>
+            <a-tag v-else color="red">未注册</a-tag>
           </template>
           <template v-else-if="column.key === 'enabled'">
             {{ record.enabled === false ? '停用' : '启用' }}

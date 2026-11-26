@@ -25,6 +25,8 @@ export interface Seat {
   endpointId?: string
   seatType?: number
   status?: number
+  /** 分机设备注册状态：true 话机已注册在 Asterisk，false 未注册。只读，与 status 不是一回事 */
+  registered?: boolean
   enabled?: boolean
   maxConcurrent?: number
   orgid?: Id
