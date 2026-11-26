@@ -359,6 +359,12 @@
 /* 表单/弹窗里把控件撑满一行 */
 .xf-w-full { width: 100%; }
 
+/* 弹窗正文不出现横向滚动条：Ant Design 栅格用负外边距实现 gutter，
+   正文右侧会多出 8px 透明可滚动区。clip 只裁这段列间距，不裁正文。 */
+.ant-modal-body {
+  overflow-x: clip;
+}
+
 /* 弹窗正文滚动区：标题与底部按钮固定，只有正文滚。
    用法：<a-modal wrap-class-name="xf-modal-scroll">（菜单编辑弹窗再加 --short） */
 .xf-modal-scroll .ant-modal-body {
