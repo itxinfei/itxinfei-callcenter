@@ -14,7 +14,7 @@ import {
 import { getErrorMessage } from '@/utils/error'
 import { fetchLiveCalls, hangupCall, holdCall, unholdCall, type CallControlCall } from '@/apis/callControl'
 import { fetchScreenPop, type ScreenPop } from '@/apis/screenPop'
-import { CUSTOMER_LEVEL_COLORS, CUSTOMER_LEVEL_LABELS } from '@/apis/customer'
+import { CUSTOMER_LEVEL_COLORS, CUSTOMER_LEVEL_LABELS, saveCustomerFromSeat } from '@/apis/customer'
 import { createTicketFromSeat } from '@/apis/ticket'
 import { getUser } from '@/utils/auth'
 import EmptyState from '@/components/EmptyState.vue'
@@ -60,11 +60,11 @@ const queueColumns = [
 ]
 
 const summaryCards = computed(() => [
-  { label: '坐席总数', value: board.value.summary.total, foot: '含离线' },
-  { label: '已签入', value: board.value.summary.online, foot: '非离线状态' },
-  { label: '设备在线', value: board.value.summary.devicesOnline, foot: '话机已注册' },
-  { label: '空闲', value: board.value.summary.idle, foot: '可接听' },
-  { label: '通话中', value: board.value.summary.busy, foot: '正在服务' },
+  { label: '坐席总数', value: board.value.summary.total, foot: '本租户 · 含离线' },
+  { label: '已签入', value: board.value.summary.online, foot: '本租户 · 非离线' },
+  { label: '设备在线', value: board.value.summary.devicesOnline, foot: '本租户 · 话机已注册' },
+  { label: '空闲', value: board.value.summary.idle, foot: '本租户 · 可接听' },
+  { label: '通话中', value: board.value.summary.busy, foot: '本租户 · 正在服务' },
   { label: '小休 / 话后', value: `${board.value.summary.rest} / ${board.value.summary.afterCall}`, foot: '无停接听' }
 ])
 
@@ -135,7 +135,8 @@ async function refreshLiveCalls() {
 
 /**
  * 拉弹屏数据。callId 传入时记录为"已弹过"，手动点资料不记录。
- */async function openPop(seatId: number | string, callId?: string) {
+ */
+async function openPop(seatId: number | string, callId?: string) {
   if (callId) poppedCallIds.add(callId)
   popVisible.value = true
   popLoading.value = true
@@ -167,6 +168,55 @@ async function createTicketForPop() {
     message.success('已建单，可到"工单"里跟进')
   } catch (e) {
     message.error(getErrorMessage(e))
+  }
+}
+
+/**
+ * 弹屏就地建档。号码不让填——屏幕上只有脱敏值，后端会从这通电话取全号，
+ * 填了反而会存成假号码。
+ */
+const custVisible = ref(false)
+const custSaving = ref(false)
+const custForm = reactive({
+  name: '',
+  company: '',
+  tags: '',
+  level: 1,
+  remark: ''
+})
+
+function openCustomerForm() {
+  custForm.name = ''
+  custForm.company = ''
+  custForm.tags = ''
+  custForm.level = 1
+  custForm.remark = ''
+  custVisible.value = true
+}
+
+async function submitCustomer() {
+  const pop = screenPop.value
+  if (!pop) return
+  custSaving.value = true
+  try {
+    await saveCustomerFromSeat(
+      pop.seatId,
+      {
+        name: custForm.name.trim(),
+        company: custForm.company.trim(),
+        tags: custForm.tags.trim(),
+        level: custForm.level,
+        remark: custForm.remark.trim()
+      },
+      getUser()?.userId
+    )
+    message.success('已建档，弹屏会显示客户姓名')
+    custVisible.value = false
+    await openPop(pop.seatId)
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    custSaving.value = false
   }
 }
 
@@ -242,7 +292,10 @@ onBeforeUnmount(() => {
           </a-space>
           <div v-if="screenPop.customer.remark" class="pop-remark">{{ screenPop.customer.remark }}</div>
         </div>
-        <div v-else class="pop-meta">陌生号码，还没建档</div>
+        <div v-else class="pop-stranger">
+          <span class="pop-meta">陌生号码，还没建档</span>
+          <a-button type="link" size="small" @click="openCustomerForm">建档</a-button>
+        </div>
         <div class="pop-meta">
           {{ screenPop.seatName }}
           <span v-if="screenPop.extension">· 分机 {{ screenPop.extension }}</span>
