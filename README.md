@@ -86,7 +86,7 @@
 
 **八、门面是设计过的。** Logo、App 图标、Banner、空状态插画、16 枚模块图标全套输出 512px 母版，一套视觉语言覆盖全站；导航是抽屉式（点汉堡滑出，不常驻占宽），二级页统一标题 + 面包屑，390px 窄屏筛选换行、表格转卡片，一屏到手机都不用改代码。设计规范与 token 写死在 `DESIGN.md`，配色、间距、圆角只用变量，stylelint 卡裸值和 `!important`。
 
-**九、一个大模型 Key 都不填，也能跑起来。** 这是很多 AI 项目死在第一屏的地方：Spring AI 的模型自动配置拿不到 Key 就直接抛异常，服务连起来的机会都没有。这里在启动最早期按厂商逐个判断，没配 Key 的厂商自动配置整体排除（当前依赖下 12 个），话务、坐席、工单、话单、报表照常工作，只有意图识别、情绪分析、槽位抽取退化成规则匹配；配了 Key 重启即自动装载，代码和镜像一个字节都不用改。无 Key 14.3 秒起、有 Key 13.4 秒起，`/model/ai-status` 同步翻转，管理端据此给配置引导而不是报错。
+**九、一个大模型 Key 都不填，也能跑起来。** 这是很多 AI 项目死在第一屏的地方：Spring AI 的模型自动配置拿不到 Key 就直接抛异常，服务连起来的机会都没有。这里在启动最早期按厂商逐个判断，没配 Key 的厂商自动配置整体排除（当前依赖下 12 个），话务、坐席、工单、话单、报表照常工作，只有意图识别、情绪分析、槽位抽取退化成规则匹配；配了 Key 重启即自动装载，代码和镜像一个字节都不用改。无 Key 14.3 秒起、有 Key 13.4 秒起，`/model/ai-status` 同步翻转，管理端据此给配置引导而不是报错；带 `probe=true` 能真实打一次模型，实测千问首字返回 1.05 秒。
 
 ## 四、模块全景
 
@@ -235,11 +235,23 @@ java -jar .\xfhj-boot\target\xfhj-boot-exec.jar
 # http://127.0.0.1:9999
 ```
 
-**大模型是可选项。** 不填 `DASHSCOPE_API_KEY` 也能直接起，日志会写明跳过了多少个 AI 自动配置；填了重启即自动装载，业务代码不用改。
+**大模型是可选项。** 不填 `DASHSCOPE_API_KEY` 也能直接起，日志会写明跳过了多少个 AI 自动配置；填了重启即自动装载，业务代码不用改。三个变量：
+
+```powershell
+DASHSCOPE_API_KEY=                # 百炼 API Key，留空即关闭 AI
+DASHSCOPE_BASE_URL=               # 只填域名，如 https://llm-<空间ID>.cn-beijing.maas.aliyuncs.com
+DASHSCOPE_COMPLETIONS_PATH=       # /compatible-mode/v1/chat/completions
+```
+
+**为什么 base-url 和 completions-path 要拆开写：** 百炼「默认业务空间」下发的专属网关会丢掉 base-url 里的路径段，只保留域名。全写进 base-url 会 404，报错还是空 body，很难查。拆开配之后两种拼接语义下都能落到同一个 URL。配好可以用 `GET /xfhj-aster/model/ai-status?probe=true` 真实调一次模型，返回耗时和回答首句。
 
 <img src="docs/images/ai-degrade-agent.png" alt="智能体页：未接入大模型时给配置引导" width="100%" />
 
 <img src="docs/images/ai-degrade-model.png" alt="模型配置页：区分实时模型与环境 Key 两套配置" width="100%" />
+
+配好 Key 之后同一页自动变干净，提示条不再出现：
+
+<img src="docs/images/ai-configured-agent.png" alt="配好 Key 后智能体页无告警，可直接创建智能体" width="100%" />
 
 ### 3. 管理端
 

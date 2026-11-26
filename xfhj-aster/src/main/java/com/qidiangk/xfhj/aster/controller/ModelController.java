@@ -42,10 +42,39 @@ public class ModelController extends BaseController {
     /** 大模型客户端按需取用：没配 Key 的部署里这个 Bean 根本不存在 */
     private final ObjectProvider<ChatClients> chatClientsProvider;
 
-    @Operation(summary = "AI 能力状态", description = "未配置大模型 API Key 时返回 false，管理端据此展示配置引导而不是报错")
+    @Operation(summary = "AI 能力状态", description = "未配置大模型 API Key 时返回 false，管理端据此展示配置引导而不是报错；probe=true 时真实调用一次模型，用来确认 Key 与网关是否通")
     @GetMapping("/ai-status")
-    public R<AiStatusVO> aiStatus() {
-        return R.data(new AiStatusVO(chatClientsProvider.getIfAvailable() != null));
+    public R<AiStatusVO> aiStatus(@Parameter(description = "是否真实调用一次模型探活")
+                                  @RequestParam(value = "probe", required = false) Boolean probe) {
+        ChatClients clients = chatClientsProvider.getIfAvailable();
+        if (clients == null) {
+            return R.data(new AiStatusVO(false, Boolean.TRUE.equals(probe) ? "未装载大模型客户端，跳过探活" : null));
+        }
+        if (!Boolean.TRUE.equals(probe)) {
+            return R.data(new AiStatusVO(true, null));
+        }
+        long start = System.nanoTime();
+        try {
+            String reply = clients.client()
+                    .prompt()
+                    .system("你是连通性探针，只回答一句话，不超过 20 个字。")
+                    .user(u -> u.text("请用一句话说明你是谁"))
+                    .call()
+                    .content();
+            long ms = (System.nanoTime() - start) / 1_000_000;
+            String text = reply == null ? "（空响应）" : reply.replaceAll("\\s+", " ").trim();
+            if (text.length() > 60) {
+                text = text.substring(0, 60) + "…";
+            }
+            return R.data(new AiStatusVO(true, "探活成功 " + ms + "ms：" + text));
+        } catch (Exception e) {
+            long ms = (System.nanoTime() - start) / 1_000_000;
+            String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            if (msg.length() > 200) {
+                msg = msg.substring(0, 200) + "…";
+            }
+            return R.data(new AiStatusVO(true, "探活失败 " + ms + "ms：" + msg));
+        }
     }
 
     @Operation(summary = "模型分页", description = "支持名称模糊、厂商、类型筛选；列表不返回 API Key")
