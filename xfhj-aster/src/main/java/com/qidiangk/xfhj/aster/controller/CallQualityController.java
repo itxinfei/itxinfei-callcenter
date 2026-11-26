@@ -1,6 +1,7 @@
 package com.qidiangk.xfhj.aster.controller;
 
 import com.qidiangk.xfhj.aster.dbs.entity.quality.QualityInspectDO;
+import com.qidiangk.xfhj.aster.dbs.entity.quality.QualitySettingDO;
 import com.qidiangk.xfhj.aster.pojo.vo.quality.QualityInspectQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.quality.QualitySummaryVO;
 import com.qidiangk.xfhj.aster.service.ICallQualityService;
@@ -66,5 +67,23 @@ public class CallQualityController extends BaseController {
     @DeleteMapping("/{id}")
     public R<Boolean> remove(@Parameter(description = "质检记录ID") @PathVariable("id") @NotNull Long id) {
         return R.status(callQualityService.delete(id));
+    }
+
+    @Operation(summary = "质检设置", description = "读当前租户的自动质检设置：开关、质检模型、文本来源、署名、时长门槛、评分要求")
+    @GetMapping("/setting")
+    public R<QualitySettingDO> setting() {
+        return R.data(callQualityService.getSetting());
+    }
+
+    @Operation(summary = "保存质检设置", description = "换质检模型、开关自动质检、改评分要求都走这里，不用改代码")
+    @PutMapping("/setting")
+    public R<Boolean> saveSetting(@RequestBody QualitySettingDO setting) {
+        return R.status(callQualityService.saveSetting(setting));
+    }
+
+    @Operation(summary = "AI 质检", description = "对指定通话按当前设置里的模型自动打分；已有质检记录时不覆盖，返回提示")
+    @PostMapping("/auto/{callId}")
+    public R<QualityInspectDO> autoInspect(@Parameter(description = "通话记录ID") @PathVariable("callId") @NotNull Long callId) {
+        return R.data(callQualityService.autoInspect(callId));
     }
 }

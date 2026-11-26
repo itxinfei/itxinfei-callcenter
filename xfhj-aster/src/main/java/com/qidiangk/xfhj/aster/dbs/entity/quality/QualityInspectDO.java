@@ -71,6 +71,9 @@ public class QualityInspectDO extends TenantEntity {
     @Schema(description = "等级 1:优秀 2:合格 3:待改进，服务端按总分计算")
     private Integer level;
 
+    @Schema(description = "质检来源：1 人工，2 自动")
+    private Integer source;
+
     @Schema(description = "质检人")
     private String inspector;
 

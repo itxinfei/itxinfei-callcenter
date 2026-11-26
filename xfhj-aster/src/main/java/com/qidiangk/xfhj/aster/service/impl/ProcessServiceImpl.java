@@ -51,6 +51,7 @@ import com.qidiangk.xfhj.aster.realtime.budget.RealtimeQuotaManager;
 import com.qidiangk.xfhj.aster.realtime.model.RealtimeSessionConfig;
 import top.jpower.core.util.utils.SpringUtil;
 import com.qidiangk.xfhj.aster.realtime.skill.SkillRegistry;
+import com.qidiangk.xfhj.aster.service.ICallQualityService;
 import com.qidiangk.xfhj.aster.service.IProcessService;
 import com.qidiangk.xfhj.aster.service.IVariableService;
 import com.qidiangk.xfhj.aster.utils.RecordUtil;
@@ -112,6 +113,7 @@ public class ProcessServiceImpl implements IProcessService {
     private final RealtimeSessionRunner sessionRunner;
     /** 通话记录骨架（接通落占位行、挂断补收尾字段） */
     private final CallRecordRecorder callRecordRecorder;
+    private final ICallQualityService callQualityService;
 
     @Async
     @Override
@@ -277,6 +279,8 @@ public class ProcessServiceImpl implements IProcessService {
             doRealtime(agentId, support, outParams);
         } finally {
             callRecordRecorder.finish(callRecord, false, null);
+            // 挂断收尾后按后台设置触发自动质检：开不开、用哪个模型、时长门槛都在「质检设置」里配
+            callQualityService.triggerAutoInspect(callRecord);
         }
     }
 

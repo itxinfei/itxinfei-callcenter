@@ -1,23 +1,31 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
   QUALITY_DIMENSIONS,
   QUALITY_LEVEL_COLORS,
   QUALITY_LEVEL_LABELS,
   QUALITY_LEVEL_OPTIONS,
+  QUALITY_SOURCE_COLORS,
+  QUALITY_SOURCE_LABELS,
+  QUALITY_TEXT_SOURCE_OPTIONS,
+  autoInspectQuality,
   createQuality,
   getQuality,
+  getQualitySetting,
   getQualitySummary,
   pageQuality,
   removeQuality,
+  saveQualitySetting,
   scoreLevel,
   updateQuality,
   type QualityInspect,
+  type QualitySetting,
   type QualitySummary
 } from '@/apis/quality'
+import { listModelOptions, type ModelOption } from '@/apis/model'
 import { getCdrDetail, getCdrRecording, type CdrDetail } from '@/apis/cdr'
 import { getErrorMessage } from '@/utils/error'
 import { getUser } from '@/utils/auth'
@@ -49,6 +57,7 @@ const columns = [
   { title: '通话时间', key: 'callTime' },
   { title: '总分', key: 'totalScore' },
   { title: '等级', key: 'level' },
+  { title: '来源', key: 'source', width: 80 },
   { title: '质检人', dataIndex: 'inspector' },
   { title: '质检时间', key: 'createTime' },
   { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
@@ -69,6 +78,17 @@ function levelLabel(value?: number | string) {
 
 function levelColor(value?: number | string) {
   return QUALITY_LEVEL_COLORS[Number(value)] ?? 'default'
+}
+
+/** 来源：历史记录没有 source 字段，一律按人工展示 */
+function sourceLabel(value?: number | string) {
+  const key = value === undefined || value === '' ? 1 : Number(value)
+  return QUALITY_SOURCE_LABELS[key] ?? '人工'
+}
+
+function sourceColor(value?: number | string) {
+  const key = value === undefined || value === '' ? 1 : Number(value)
+  return QUALITY_SOURCE_COLORS[key] ?? 'default'
 }
 
 function formatTime(value?: string | number) {
@@ -199,6 +219,96 @@ async function loadCall(callId: string) {
     message.error(getErrorMessage(e))
   } finally {
     callLoading.value = false
+  }
+}
+
+// ── 质检设置：用哪家模型、开不开自动质检，全部在后台改，不动代码 ──
+const settingVisible = ref(false)
+const settingLoading = ref(false)
+const settingSaving = ref(false)
+const modelOptions = ref<ModelOption[]>([])
+const settingForm = reactive<QualitySetting>({
+  enabled: 0,
+  modelId: null,
+  source: 'TEXT',
+  inspector: 'AI质检',
+  prompt: '',
+  minSeconds: 10
+})
+
+async function openSetting() {
+  settingVisible.value = true
+  settingLoading.value = true
+  try {
+    const [settingRes, modelRes] = await Promise.all([
+      getQualitySetting(),
+      listModelOptions().catch(() => null)
+    ])
+    modelOptions.value = modelRes?.data ?? []
+    const setting = settingRes.data
+    if (setting) {
+      settingForm.enabled = Number(setting.enabled ?? 0)
+      settingForm.modelId = setting.modelId ?? null
+      settingForm.source = setting.source || 'TEXT'
+      settingForm.inspector = setting.inspector || 'AI质检'
+      settingForm.prompt = setting.prompt || ''
+      settingForm.minSeconds = Number(setting.minSeconds ?? 10)
+    }
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    settingLoading.value = false
+  }
+}
+
+function toggleEnabled(checked: boolean) {
+  settingForm.enabled = checked ? 1 : 0
+}
+
+async function submitSetting() {
+  if (Number(settingForm.enabled) === 1 && !settingForm.modelId) {
+    message.warning('开启自动质检前先选一个质检模型')
+    return
+  }
+  settingSaving.value = true
+  try {
+    await saveQualitySetting({ ...settingForm })
+    message.success('质检设置已保存')
+    settingVisible.value = false
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    settingSaving.value = false
+  }
+}
+
+// ── AI 质检：对某一通电话手动打分，走设置里选定的模型 ──
+const autoVisible = ref(false)
+const autoLoading = ref(false)
+const autoCallId = ref('')
+
+function openAuto() {
+  autoCallId.value = ''
+  autoVisible.value = true
+}
+
+async function submitAuto() {
+  const callId = autoCallId.value.trim()
+  if (!callId || !/^\d+$/.test(callId)) {
+    message.warning('请填写数字形式的通话记录ID')
+    return
+  }
+  autoLoading.value = true
+  try {
+    const res = await autoInspectQuality(callId)
+    message.success(`AI 质检完成：总分 ${res.data?.totalScore ?? 0}`)
+    autoVisible.value = false
+    fetchList()
+    fetchSummary()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    autoLoading.value = false
   }
 }
 
@@ -344,6 +454,14 @@ onMounted(() => {
           重置
         </a-button>
         <div class="toolbar__right">
+          <a-button @click="openAuto">
+            <ThunderboltOutlined />
+            AI 质检
+          </a-button>
+          <a-button @click="openSetting">
+            <SettingOutlined />
+            质检设置
+          </a-button>
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
             新建质检
@@ -406,6 +524,9 @@ onMounted(() => {
           <template v-else-if="column.key === 'level'">
             <a-tag :color="levelColor(record.level)">{{ levelLabel(record.level) }}</a-tag>
           </template>
+          <template v-else-if="column.key === 'source'">
+            <a-tag :color="sourceColor(record.source)">{{ sourceLabel(record.source) }}</a-tag>
+          </template>
           <template v-else-if="column.key === 'createTime'">
             {{ formatTime(record.createTime) }}
           </template>
@@ -432,6 +553,7 @@ onMounted(() => {
             </div>
             <div class="xf-mcard__rows">
               <div class="xf-mcard__row"><span>总分 / 等级</span><b>{{ item.totalScore }} · {{ levelLabel(item.level) }}</b></div>
+              <div class="xf-mcard__row"><span>来源</span><b>{{ sourceLabel(item.source) }}</b></div>
               <div class="xf-mcard__row"><span>通话时间</span><b>{{ formatTime(item.callTime) }}</b></div>
               <div class="xf-mcard__row"><span>质检人</span><b>{{ item.inspector || '—' }}</b></div>
             </div>
@@ -449,6 +571,75 @@ onMounted(() => {
         />
       </template>
     </div>
+
+    <a-modal
+      v-model:open="settingVisible"
+      title="质检设置"
+      :confirm-loading="settingSaving"
+      width="640px"
+      ok-text="保存"
+      @ok="submitSetting"
+    >
+      <a-spin :spinning="settingLoading">
+        <a-form layout="vertical">
+          <a-form-item label="挂断后自动质检">
+            <a-switch
+              :checked="Number(settingForm.enabled) === 1"
+              checked-children="开启"
+              un-checked-children="关闭"
+              @change="toggleEnabled"
+            />
+            <div class="setting-hint">开启后每通电话挂断即按下面的模型打分；已有记录不重复打。</div>
+          </a-form-item>
+          <a-form-item label="质检模型">
+            <a-select
+              v-model:value="settingForm.modelId"
+              allow-clear
+              show-search
+              option-filter-prop="label"
+              placeholder="选择用于质检的文本大模型"
+              :options="modelOptions.map((item) => ({ label: item.name, value: item.id }))"
+            />
+            <div class="setting-hint">这里选的是「读对话、写评语」的文本模型，和接电话用的语音模型分开配。</div>
+          </a-form-item>
+          <a-form-item label="文本来源">
+            <a-select v-model:value="settingForm.source" :options="QUALITY_TEXT_SOURCE_OPTIONS" />
+            <div class="setting-hint">AI 通话自带逐句对话文本，用 TEXT 即可；人工坐席才需要录音转写。</div>
+          </a-form-item>
+          <a-form-item label="质检人署名">
+            <a-input v-model:value="settingForm.inspector" :maxlength="64" placeholder="默认 AI质检" />
+          </a-form-item>
+          <a-form-item label="最短通话时长（秒）">
+            <a-input-number v-model:value="settingForm.minSeconds" :min="0" :max="3600" class="xf-w-130" />
+            <div class="setting-hint">低于这个秒数不自动质检，避免接通即挂断的无效通话刷分。</div>
+          </a-form-item>
+          <a-form-item label="评分要求">
+            <a-textarea
+              v-model:value="settingForm.prompt"
+              :rows="5"
+              :maxlength="2000"
+              placeholder="留空使用内置要求：五项各 0-20 分，只输出 JSON"
+            />
+          </a-form-item>
+        </a-form>
+      </a-spin>
+    </a-modal>
+
+    <a-modal
+      v-model:open="autoVisible"
+      title="AI 质检"
+      :confirm-loading="autoLoading"
+      width="480px"
+      ok-text="开始质检"
+      @ok="submitAuto"
+    >
+      <a-form layout="vertical">
+        <a-form-item label="通话记录ID" required>
+          <a-input v-model:value="autoCallId" placeholder="如 2125927000000000001" />
+        </a-form-item>
+        <div class="setting-hint">按「质检设置」里选定的模型给这通电话打分，只读已有对话文本，不覆盖人工质检结果。</div>
+      </a-form>
+    </a-modal>
 
     <a-modal
       v-model:open="formVisible"
@@ -607,6 +798,13 @@ onMounted(() => {
 }
 
 .call-summary__tip {
+  margin-top: var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+/* 设置项说明：只做弱提示，不抢表单主信息 */
+.setting-hint {
   margin-top: var(--xf-gap-xs);
   font-size: var(--xf-font-xs);
   color: var(--xf-text-3);

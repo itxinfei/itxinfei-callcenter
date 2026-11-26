@@ -1,13 +1,24 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
+import cn.hutool.core.thread.ThreadUtil;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mybatisflex.core.query.QueryWrapper;
+import com.qidiangk.xfhj.aster.constants.CallMessageTypeEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.cdr.CallInfoDao;
+import com.qidiangk.xfhj.aster.dbs.dao.cdr.CallInfoDetailDao;
+import com.qidiangk.xfhj.aster.dbs.dao.model.CallModelDao;
 import com.qidiangk.xfhj.aster.dbs.dao.quality.QualityInspectDao;
+import com.qidiangk.xfhj.aster.dbs.dao.quality.QualitySettingDao;
 import com.qidiangk.xfhj.aster.dbs.dao.quality.mapper.QualityInspectMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
+import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
+import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
 import com.qidiangk.xfhj.aster.dbs.entity.quality.QualityInspectDO;
+import com.qidiangk.xfhj.aster.dbs.entity.quality.QualitySettingDO;
 import com.qidiangk.xfhj.aster.pojo.vo.quality.QualityInspectQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.quality.QualitySummaryVO;
+import com.qidiangk.xfhj.aster.realtime.cascaded.OpenAiChatClient;
 import com.qidiangk.xfhj.aster.service.ICallQualityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import top.jpower.core.dbs.service.impl.BaseServiceImpl;
 import top.jpower.core.dbs.support.Wrappers;
+import top.jpower.core.dbs.tenant.TenantBroker;
 import top.jpower.core.exception.enums.JpowerError;
 import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.rsp.Pg;
@@ -47,9 +59,31 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
     private static final int ITEM_MAX = 20;
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final DateTimeFormatter DATETIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    /** 自动质检内置评分要求；后台设置里填了 prompt 就用后台的 */
+    private static final String DEFAULT_PROMPT = """
+            你是呼叫中心质检员。根据下面这通电话的对话记录按五个维度打分，每项 0-20 分的整数：
+            service 服务态度、business 业务准确、standard 沟通规范、emotion 情绪控制、record 信息记录。
+            只输出一个 JSON 对象，不要任何解释、不要代码块标记，格式：
+            {"service":18,"business":16,"standard":17,"emotion":19,"record":15,"comment":"一句话点评"}""";
+    /** 设置没配置时的兜底署名 */
+    private static final String DEFAULT_INSPECTOR = "AI质检";
+    private static final String SOURCE_TEXT = "TEXT";
+    private static final int DEFAULT_MIN_SECONDS = 10;
+    /** 质检来源：人工 */
+    private static final int SOURCE_MANUAL = 1;
+    /** 质检来源：自动 */
+    private static final int SOURCE_AUTO = 2;
 
     private final QualityInspectDao qualityInspectDao;
     private final CallInfoDao callInfoDao;
+    private final CallInfoDetailDao callInfoDetailDao;
+    private final QualitySettingDao qualitySettingDao;
+    private final CallModelDao callModelDao;
+    private final ObjectMapper objectMapper;
+
+    /** 文本大模型客户端按需创建：质检是低频动作，复用同一个 HttpClient 即可 */
+    private volatile OpenAiChatClient chatClient;
+
 
     @Override
     public Pg<QualityInspectDO> page(QualityInspectQueryVO query) {
@@ -169,6 +203,7 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
     @Transactional(rollbackFor = Exception.class)
     public boolean create(QualityInspectDO inspect) {
         inspect.setId(null);
+        inspect.setSource(Fc.isNull(inspect.getSource()) ? SOURCE_MANUAL : inspect.getSource());
         fillFromCall(inspect);
         computeScore(inspect);
         checkCallUnique(inspect.getCallId(), null);
@@ -240,5 +275,208 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         }
         JpowerAssert.isTrue(qualityInspectDao.list(wrapper).isEmpty(), JpowerError.Business,
                 "该通话已存在质检记录，请直接编辑原记录");
+    }
+
+    // ─────────────────────────── 自动质检 ───────────────────────────
+
+    @Override
+    public QualitySettingDO getSetting() {
+        QualitySettingDO setting = qualitySettingDao.getCurrent();
+        if (setting == null) {
+            return defaultSetting();
+        }
+        // 存量行字段可能为空，读取时补齐，前端表单不用处理 null
+        setting.setEnabled(Fc.isNull(setting.getEnabled()) ? 0 : setting.getEnabled());
+        setting.setSource(Fc.isBlank(setting.getSource()) ? SOURCE_TEXT : setting.getSource());
+        setting.setInspector(Fc.isBlank(setting.getInspector()) ? DEFAULT_INSPECTOR : setting.getInspector());
+        setting.setMinSeconds(Fc.isNull(setting.getMinSeconds()) ? DEFAULT_MIN_SECONDS : setting.getMinSeconds());
+        return setting;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean saveSetting(QualitySettingDO setting) {
+        JpowerAssert.notNull(setting, JpowerError.Business, "质检设置不能为空");
+        if (Fc.notNull(setting.getModelId())) {
+            JpowerAssert.notNull(callModelDao.getById(setting.getModelId()), JpowerError.Business,
+                    "质检模型不存在：" + setting.getModelId());
+        }
+        setting.setEnabled(Fc.notNull(setting.getEnabled()) && setting.getEnabled() == 1 ? 1 : 0);
+        setting.setSource(Fc.isBlank(setting.getSource()) ? SOURCE_TEXT : setting.getSource().trim().toUpperCase());
+        setting.setInspector(Fc.isBlank(setting.getInspector()) ? DEFAULT_INSPECTOR : setting.getInspector().trim());
+        setting.setMinSeconds(Fc.isNull(setting.getMinSeconds()) || setting.getMinSeconds() < 0
+                ? DEFAULT_MIN_SECONDS : setting.getMinSeconds());
+
+        QualitySettingDO current = qualitySettingDao.getCurrent();
+        if (current != null) {
+            setting.setId(current.getId());
+            return qualitySettingDao.updateById(setting);
+        }
+        setting.setId(null);
+        return qualitySettingDao.save(setting);
+    }
+
+    @Override
+    public QualityInspectDO autoInspect(Long callId) {
+        JpowerAssert.notNull(callId, JpowerError.Business, "通话记录ID不能为空");
+        QualitySettingDO setting = getSetting();
+        JpowerAssert.notNull(setting.getModelId(), JpowerError.Business,
+                "还没有配置质检模型，请先在「质检设置」里选择用于质检的模型");
+        ModelDO model = callModelDao.getById(setting.getModelId());
+        JpowerAssert.notNull(model, JpowerError.Business, "质检模型不存在：" + setting.getModelId());
+        JpowerAssert.isTrue(Fc.isNotBlank(model.getUrl()) && Fc.isNotBlank(model.getModel()),
+                JpowerError.Business, "质检模型的地址或模型名未填完整：" + model.getName());
+        CallInfoDO call = callInfoDao.getById(callId);
+        JpowerAssert.notNull(call, JpowerError.Business, "通话记录不存在：" + callId);
+        JpowerAssert.isTrue(!existsInspect(callId), JpowerError.Business,
+                "该通话已存在质检记录，请直接编辑原记录");
+        String dialog = dialogText(callId);
+        JpowerAssert.isTrue(Fc.isNotBlank(dialog), JpowerError.Business,
+                "该通话没有对话文本，暂无内容可质检（人工坐席需先开通录音转写）");
+
+        String prompt = Fc.isBlank(setting.getPrompt()) ? DEFAULT_PROMPT : setting.getPrompt();
+        String reply = chat().chat(model.getUrl(), model.getApiKey(), model.getModel(),
+                List.of(
+                        Map.of("role", "system", "content", prompt),
+                        Map.of("role", "user", "content", "通话对话记录：\n" + dialog)),
+                0.2);
+        JsonNode scores = parseScores(reply);
+
+        QualityInspectDO inspect = new QualityInspectDO();
+        inspect.setCallId(callId);
+        inspect.setScoreService(clamp(scores.path("service").asInt(0)));
+        inspect.setScoreBusiness(clamp(scores.path("business").asInt(0)));
+        inspect.setScoreStandard(clamp(scores.path("standard").asInt(0)));
+        inspect.setScoreEmotion(clamp(scores.path("emotion").asInt(0)));
+        inspect.setScoreRecord(clamp(scores.path("record").asInt(0)));
+        inspect.setComment(Fc.isBlank(scores.path("comment").asText(null))
+                ? "AI 自动质检" : scores.path("comment").asText());
+        inspect.setInspector(setting.getInspector());
+        inspect.setSource(SOURCE_AUTO);
+        create(inspect);
+        log.info("[Quality] 自动质检完成==>>callId={}, model={}, total={}, level={}",
+                callId, model.getName(), inspect.getTotalScore(), inspect.getLevel());
+        return inspect;
+    }
+
+    @Override
+    public void triggerAutoInspect(CallInfoDO call) {
+        if (call == null || Fc.isNull(call.getId())) {
+            return;
+        }
+        try {
+            QualitySettingDO setting = getSetting();
+            if (Fc.isNull(setting.getEnabled()) || setting.getEnabled() != 1) {
+                return;
+            }
+            if (Fc.isNull(setting.getModelId())) {
+                log.info("[Quality] 自动质检已开启但未配置模型，跳过==>>callId={}", call.getId());
+                return;
+            }
+            int minSeconds = Fc.isNull(setting.getMinSeconds()) ? DEFAULT_MIN_SECONDS : setting.getMinSeconds();
+            if (call.getCallTime() == null || call.getHangupTime() == null) {
+                return;
+            }
+            long seconds = (call.getHangupTime().getTime() - call.getCallTime().getTime()) / 1000;
+            if (seconds < minSeconds) {
+                log.info("[Quality] 通话时长 {} 秒低于门槛 {} 秒，跳过自动质检==>>callId={}", seconds, minSeconds, call.getId());
+                return;
+            }
+            if (existsInspect(call.getId())) {
+                return;
+            }
+            if (Fc.isBlank(dialogText(call.getId()))) {
+                log.info("[Quality] 通话无对话文本，跳过自动质检==>>callId={}", call.getId());
+                return;
+            }
+            // 写库放到异步线程，挂断收尾不被模型响应时间拖住；异步线程没有租户上下文，显式补上
+            final String tenantCode = Fc.isBlank(call.getTenantCode()) ? "000000" : call.getTenantCode();
+            final Long callId = call.getId();
+            ThreadUtil.execAsync(() -> {
+                try {
+                    TenantBroker.runAs(tenantCode, tenant -> autoInspect(callId));
+                } catch (Exception e) {
+                    log.warn("[Quality] 自动质检失败==>>callId={}, error={}", callId, e.getMessage(), e);
+                }
+            });
+        } catch (Exception e) {
+            log.warn("[Quality] 自动质检调度失败==>>callId={}, error={}", call.getId(), e.getMessage(), e);
+        }
+    }
+
+    private QualitySettingDO defaultSetting() {
+        QualitySettingDO setting = new QualitySettingDO();
+        setting.setEnabled(0);
+        setting.setSource(SOURCE_TEXT);
+        setting.setInspector(DEFAULT_INSPECTOR);
+        setting.setMinSeconds(DEFAULT_MIN_SECONDS);
+        return setting;
+    }
+
+    /** 对话文本：明细按时间正序拼成「客户：…／机器人：…」，AI 通话本身就有，不需要再转写录音 */
+    private String dialogText(Long callId) {
+        List<CallInfoDetailDO> details = callInfoDetailDao.listByCallInfoId(callId);
+        if (details.isEmpty()) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (CallInfoDetailDO detail : details) {
+            if (Fc.isBlank(detail.getMessage())) {
+                continue;
+            }
+            sb.append(role(detail.getType())).append("：").append(detail.getMessage().trim()).append('\n');
+        }
+        return sb.length() == 0 ? null : sb.toString();
+    }
+
+    private String role(Integer type) {
+        if (Fc.isNull(type)) {
+            return "通话";
+        }
+        if (Fc.equalsValue(type, CallMessageTypeEnum.USER.toValue())) {
+            return "客户";
+        }
+        if (Fc.equalsValue(type, CallMessageTypeEnum.TRANSFER.toValue())) {
+            return "坐席";
+        }
+        return "机器人";
+    }
+
+    /** 模型回复可能带 ```json 包裹或前后废话，只截第一个 { 到最后一个 } 解析，字段缺失按 0 分 */
+    private JsonNode parseScores(String reply) {
+        JpowerAssert.isTrue(Fc.isNotBlank(reply), JpowerError.Business, "质检模型没有返回内容");
+        int start = reply.indexOf('{');
+        int end = reply.lastIndexOf('}');
+        JpowerAssert.isTrue(start >= 0 && end > start, JpowerError.Business,
+                "质检模型返回的不是 JSON：" + abbreviate(reply));
+        try {
+            return objectMapper.readTree(reply.substring(start, end + 1));
+        } catch (Exception e) {
+            throw new IllegalArgumentException("质检模型返回的 JSON 无法解析：" + abbreviate(reply), e);
+        }
+    }
+
+    private String abbreviate(String text) {
+        String value = text == null ? "" : text.trim();
+        return value.length() <= 200 ? value : value.substring(0, 200) + "…";
+    }
+
+    private int clamp(int value) {
+        return Math.max(0, Math.min(ITEM_MAX, value));
+    }
+
+    private boolean existsInspect(Long callId) {
+        return !qualityInspectDao.list(Wrappers.getQueryWrapper().eq(QualityInspectDO::getCallId, callId)).isEmpty();
+    }
+
+    private OpenAiChatClient chat() {
+        if (chatClient == null) {
+            synchronized (this) {
+                if (chatClient == null) {
+                    chatClient = new OpenAiChatClient(objectMapper);
+                }
+            }
+        }
+        return chatClient;
     }
 }

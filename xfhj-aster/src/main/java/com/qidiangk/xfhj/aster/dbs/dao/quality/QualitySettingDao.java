@@ -1,0 +1,30 @@
+package com.qidiangk.xfhj.aster.dbs.dao.quality;
+
+import com.mybatisflex.core.query.QueryWrapper;
+import com.qidiangk.xfhj.aster.dbs.dao.quality.mapper.QualitySettingMapper;
+import com.qidiangk.xfhj.aster.dbs.entity.quality.QualitySettingDO;
+import org.springframework.stereotype.Repository;
+import top.jpower.core.dbs.dbs.dao.BaseDaoWrapper;
+import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
+import top.jpower.core.dbs.support.Wrappers;
+
+/**
+ * 录音质检设置 Dao
+ *
+ * @author 心飞
+ */
+@Repository
+public class QualitySettingDao extends JpowerServiceImpl<QualitySettingMapper, QualitySettingDO>
+        implements BaseDaoWrapper<QualitySettingDO> {
+
+    /**
+     * 取当前租户的设置行；没有就返回 null，由上层给默认值
+     *
+     * @return 设置行，可能为 null
+     **/
+    public QualitySettingDO getCurrent() {
+        QueryWrapper wrapper = Wrappers.getQueryWrapper();
+        wrapper.orderBy(QualitySettingDO::getId);
+        return getOne(wrapper);
+    }
+}
