@@ -87,6 +87,10 @@ public class CdrDao {
         return cdrStatsMapper.selectStats(start, end, TenantContextHolder.getTenantCode());
     }
 
+    public List<Map<String, Object>> hourly(Date start, Date end) {
+        return cdrStatsMapper.selectHourly(start, end, TenantContextHolder.getTenantCode());
+    }
+
     public List<Map<String, Object>> seatReport(Date start, Date end, int limit) {
         return cdrStatsMapper.selectSeatReport(openStart(start), openEnd(end), TenantContextHolder.getTenantCode(), limit);
     }
