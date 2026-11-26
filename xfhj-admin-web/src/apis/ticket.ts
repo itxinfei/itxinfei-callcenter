@@ -13,6 +13,8 @@ export interface Ticket {
   priority?: number
   status?: number
   assignee?: number
+  /** 处理组（技能组ID），与 assignee 二选一 */
+  assigneeGroup?: number
   creator?: number
   deadline?: string
   closeTime?: string
@@ -85,6 +87,11 @@ export function createTicket(data: Partial<Ticket>, operator?: number) {
 
 export function assignTicket(id: Id, assignee: number, operator?: number) {
   return request.post<boolean>('/ticket/assign', null, { params: { id, assignee, operator } })
+}
+
+/** 派给处理组：单子挂在组下，组内谁都能用"处理"认领 */
+export function assignGroupTicket(id: Id, groupId: number, operator?: number) {
+  return request.post<boolean>('/ticket/assign-group', null, { params: { id, groupId, operator } })
 }
 
 export function handleTicket(id: Id, remark: string, operator?: number) {
