@@ -104,6 +104,7 @@
 
 ## 7. 布局
 
+- **外壳铺满，页内才限宽**：`.layout` / `.main` / `.content__inner` 宽度全部 `100%`，**禁止给内容区写 `max-width`**（历史上一行 `max-width:1600px` 让 2560 屏右侧空了 360px）。需要读起来不散的长文、表单页在页面自己的容器里限宽并居中，外壳永远铺满侧栏之外的全部宽度。`npm run build` 末尾的 `scripts/check-shell-width.mjs` 会拦 ≥600px 的外壳上限。
 - 侧栏常驻左侧（见 §5）：`240px`，收起态 `64px`，用原生 `<aside>` + `width` 过渡，**不要用 `a-layout-sider`**（它按 `collapsed-width` 写内联宽度，和收起动画、抽屉都会打架）。
 - 1px 分隔线一律用 `::after` 伪元素画（`position:absolute` + 1px 宽/高，不参与内容盒），不用 `border` 也不用 `box-shadow: inset`：border 会占掉内容盒的 1px，logo 与表头元素会各差 0.5px 而不居中；box-shadow 又会落进 stylelint 的裸值守卫。
 - 二级页统一页头：面包屑 `工作台 / 分组 / 当前页` 三段（12px，左端与内容区同为 24px），页面内只留标题 20/28，由 `BasicLayout` 按 `route.meta.title` 与菜单结构自动渲染；**相邻同名的层级段自动去重**（`/dashboard` 只出「工作台」一段）；页面自己已有页头的（如租户后台），在该路由 `meta` 上标 `selfHeader: true` 跳过，但页内标题必须是 `h1`。
