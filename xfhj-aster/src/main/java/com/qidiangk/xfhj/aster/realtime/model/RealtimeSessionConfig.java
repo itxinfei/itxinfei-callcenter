@@ -55,6 +55,17 @@ public class RealtimeSessionConfig {
     /** 音色 */
     private String voice;
 
+    /**
+     * 模型配置页填的单通时长上限（秒），null 表示继承智能体 modelParams 或代码默认
+     * <br/>
+     * 与 {@link #modelParams} 里的 maxCallSeconds 是"模型级 > 智能体级"的覆盖关系：
+     * 运维在模型配置页填了数字就以它为准，页面上比 JSON 好改、也不容易写错格式。
+     */
+    private Integer modelMaxCallSeconds;
+
+    /** 模型配置页填的单日累计上限（秒），null 表示继承 */
+    private Integer modelMaxDailySeconds;
+
     /** 系统提示词 */
     private String instructions;
 
@@ -123,7 +134,10 @@ public class RealtimeSessionConfig {
                 .setSilenceDurationMs(agent.getSilenceDurationMs())
                 .setIdleTimeoutMs(agent.getIdleTimeoutMs())
                 .setIdleHangupCount(agent.getIdleHangupCount())
-                .setIdleHangupText(StringSubstitutor.replace(agent.getIdleHangupText(), dynamicVars));
+                .setIdleHangupText(StringSubstitutor.replace(agent.getIdleHangupText(), dynamicVars))
+                // 额度上限：模型配置页优先，null 才回落智能体 modelParams / 代码默认
+                .setModelMaxCallSeconds(modelDO.getMaxCallSeconds())
+                .setModelMaxDailySeconds(modelDO.getMaxDailySeconds());
         if (Fc.notNull(agent.getModelParams())) {
             config.setModelParams(agent.getModelParams());
         }
@@ -166,21 +180,27 @@ public class RealtimeSessionConfig {
     /**
      * 单通电话时长上限（秒）
      * <br/>
-     * 取 {@code modelParams.maxCallSeconds}，缺省 {@link #DEFAULT_MAX_CALL_SECONDS}；
-     * <b>≤0 表示不限</b>（自建模型/内网部署时按需放开）。
+     * 优先级：模型配置页 {@link #modelMaxCallSeconds} → 智能体 {@code modelParams.maxCallSeconds}
+     * → 默认 {@link #DEFAULT_MAX_CALL_SECONDS}；<b>≤0 表示不限</b>（自建模型/内网部署时按需放开）。
      */
     public long maxCallSeconds() {
+        if (modelMaxCallSeconds != null) {
+            return modelMaxCallSeconds;
+        }
         return paramAsLong("maxCallSeconds", DEFAULT_MAX_CALL_SECONDS);
     }
 
     /**
      * 单日累计时长上限（秒）
      * <br/>
-     * 取 {@code modelParams.maxDailySeconds}，缺省
-     * {@link com.qidiangk.xfhj.aster.realtime.budget.RealtimeQuotaManager#DEFAULT_MAX_DAILY_SECONDS}；
+     * 优先级：模型配置页 {@link #modelMaxDailySeconds} → 智能体 {@code modelParams.maxDailySeconds}
+     * → 默认 {@link com.qidiangk.xfhj.aster.realtime.budget.RealtimeQuotaManager#DEFAULT_MAX_DAILY_SECONDS}；
      * <b>≤0 表示不限</b>。
      */
     public long maxDailySeconds() {
+        if (modelMaxDailySeconds != null) {
+            return modelMaxDailySeconds;
+        }
         return paramAsLong("maxDailySeconds",
                 com.qidiangk.xfhj.aster.realtime.budget.RealtimeQuotaManager.DEFAULT_MAX_DAILY_SECONDS);
     }

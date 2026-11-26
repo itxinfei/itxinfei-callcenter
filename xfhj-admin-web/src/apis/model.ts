@@ -88,6 +88,10 @@ export interface CallModel {
   /** 传给模型的实际模型标识，如 qwen3.8-omni-flash-realtime */
   model: string
   url: string
+  /** 单通电话时长上限（秒）；不填=继承智能体配置或默认 300，0=不限 */
+  maxCallSeconds?: number | null
+  /** 单日累计时长上限（秒）；不填=继承或默认 1800，0=不限 */
+  maxDailySeconds?: number | null
   /** 列表接口不返回，详情接口才带 */
   apiKey?: string
   createUser?: Id
@@ -140,6 +144,40 @@ export interface ModelProbeResult {
 /** 连通性探测：仅做域名解析 + TCP 建连，不校验 Key 与模型名 */
 export function probeModel(id: Id) {
   return request.post<ModelProbeResult>(`/model/${id}/probe`)
+}
+
+/** 检测单段结果；ok=null 表示该协议下无法校验，页面显示"跳过" */
+export interface ModelVerifyStep {
+  code: string
+  title: string
+  ok: boolean | null
+  millis?: number
+  detail?: string
+}
+
+export interface ModelVerifyResult {
+  id: Id
+  name: string
+  provider?: string
+  protocol?: string
+  model?: string
+  url?: string
+  host?: string
+  port?: number
+  steps: ModelVerifyStep[]
+  conclusion?: string
+  healthy?: boolean
+  advice?: string
+  checkedAt?: string
+}
+
+/**
+ * 接入检测：DNS → TCP → Key 鉴权 → 模型名。
+ * <br/>
+ * 和 probe 的区别是真的拿 Key 发一次请求，能区分"网络不通 / Key 无效 / 模型名不被认可"。
+ */
+export function verifyModel(id: Id) {
+  return request.post<ModelVerifyResult>(`/model/${id}/verify`)
 }
 
 export interface ModelOption {

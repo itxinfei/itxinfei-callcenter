@@ -6,6 +6,7 @@ import com.qidiangk.xfhj.aster.pojo.vo.SelectCodeVo;
 import com.qidiangk.xfhj.aster.pojo.vo.model.CallModelListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelProbeVO;
+import com.qidiangk.xfhj.aster.pojo.vo.model.ModelVerifyVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelVoiceQueryVO;
 import top.jpower.core.dbs.service.BaseService;
 import top.jpower.core.util.rsp.Pg;
@@ -27,6 +28,16 @@ public interface ICallModelService extends BaseService<ModelDO> {
 
     /** 连通性探测：解析域名并做 TCP 建连，不发送业务报文 */
     ModelProbeVO probe(Long id);
+
+    /**
+     * 接入检测：DNS → TCP → Key 鉴权 → 模型名，四段独立给结论
+     * <br/>
+     * 与 {@link #probe(Long)} 的区别是<b>真的拿 Key 发一次请求</b>，能区分"网络不通 / Key 无效 / 模型名不被认可"。
+     *
+     * @param id 模型ID
+     * @return 分层检测报告
+     */
+    ModelVerifyVO verify(Long id);
 
     boolean create(ModelDO model);
 

@@ -115,4 +115,33 @@ class RealtimeQuotaTest {
         assertEquals(25L * 60L, manager.estimateTokens(60L), "60s 按 25 token/s 粗估为 1500");
         assertTrue(manager.estimateTokens(120L) > manager.estimateTokens(60L));
     }
+
+    @Test
+    void modelLevelValueWinsOverAgentParams() {
+        Map<String, Object> params = new HashMap<>();
+        params.put("maxCallSeconds", 600);
+        params.put("maxDailySeconds", 7200);
+        RealtimeSessionConfig config = new RealtimeSessionConfig()
+                .setModelParams(params)
+                .setModelMaxCallSeconds(180)
+                .setModelMaxDailySeconds(900);
+        assertEquals(180L, config.maxCallSeconds(), "模型配置页填了就以模型为准");
+        assertEquals(900L, config.maxDailySeconds());
+    }
+
+    @Test
+    void modelLevelNullFallsBackToAgentParamsThenDefault() {
+        Map<String, Object> params = new HashMap<>();
+        params.put("maxCallSeconds", 600);
+        RealtimeSessionConfig fromAgent = new RealtimeSessionConfig()
+                .setModelParams(params)
+                .setModelMaxCallSeconds(null);
+        assertEquals(600L, fromAgent.maxCallSeconds(), "模型没填时回落到智能体参数");
+
+        RealtimeSessionConfig fromDefault = new RealtimeSessionConfig()
+                .setModelParams(new HashMap<>())
+                .setModelMaxCallSeconds(null);
+        assertEquals(RealtimeSessionConfig.DEFAULT_MAX_CALL_SECONDS, fromDefault.maxCallSeconds());
+        assertEquals(1800L, fromDefault.maxDailySeconds());
+    }
 }
