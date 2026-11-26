@@ -1,5 +1,36 @@
-import request from '@/utils/request'
+import request, { Request } from '@/utils/request'
 import type { Id, Pg } from './types'
+
+/**
+ * 字典服务挂在 xfhj-system。
+ * <br/>
+ * 后端按 Accept-Language 全等匹配 locale，而浏览器默认发的是 `zh-CN,zh;q=0.9`，
+ * 这里显式固定成 zh-CN，否则字典接口会稳定返回空数组。
+ */
+const dictRequest = new Request({
+  baseURL: '/api/xfhj-system',
+  headers: { 'Accept-Language': 'zh-CN' }
+})
+
+/** 后台字典管理页维护的下拉选项，改字典刷新页面即生效，下面两份常量只作兜底 */
+export interface DictOption {
+  label: string
+  value: string
+}
+
+export async function listDictOptions(dictTypeCode: string): Promise<DictOption[]> {
+  try {
+    const res = await dictRequest.get<Array<{ code?: string; name?: string }>>(
+      '/core/dict/getDictListByType',
+      { dictTypeCode_eq: dictTypeCode }
+    )
+    return (res.data ?? [])
+      .filter((item) => item.code && item.name)
+      .map((item) => ({ label: item.name as string, value: item.code as string }))
+  } catch {
+    return []
+  }
+}
 
 /** 厂商选项，与底座字典 MODEL_PROVIDER 保持一致，未知厂商可在表单里手填 */
 export const MODEL_PROVIDER_OPTIONS = [
