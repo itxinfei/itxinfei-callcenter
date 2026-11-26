@@ -1,0 +1,44 @@
+package com.qidiangk.xfhj.aster.dbs.dao.budget.mapper;
+
+import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+
+/**
+ * 实时通话额度日结 Mapper
+ * <br/>
+ * 这张表只有一个用途：把"某智能体某天已经用掉多少秒"落到库里，
+ * 好让后端重启后仍能接着算，不至于把免费额度聊穿。
+ *
+ * @author mr.g
+ */
+@Mapper
+public interface RealtimeUsageMapper {
+
+    /**
+     * 累加当日用量（行不存在则插入），一条 SQL 完成 upsert，不依赖事务
+     *
+     * @param agentId   智能体ID
+     * @param usageDate 自然日，yyyy-MM-dd
+     * @param seconds   本次新增秒数
+     * @return 影响行数
+     */
+    @Insert("INSERT INTO realtime_usage_daily (agent_id, usage_date, seconds, call_count) "
+            + "VALUES (#{agentId}, #{usageDate}, #{seconds}, 1) "
+            + "ON DUPLICATE KEY UPDATE seconds = seconds + #{seconds}, call_count = call_count + 1")
+    int accumulate(@Param("agentId") Long agentId,
+                   @Param("usageDate") String usageDate,
+                   @Param("seconds") long seconds);
+
+    /**
+     * 查某智能体某日已累计的秒数
+     *
+     * @param agentId   智能体ID
+     * @param usageDate 自然日，yyyy-MM-dd
+     * @return 已累计秒数，无记录返回 null
+     */
+    @Select("SELECT seconds FROM realtime_usage_daily WHERE agent_id = #{agentId} AND usage_date = #{usageDate}")
+    Long findSeconds(@Param("agentId") Long agentId,
+                     @Param("usageDate") String usageDate);
+}
