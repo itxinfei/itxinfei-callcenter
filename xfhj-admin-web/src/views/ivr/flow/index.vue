@@ -604,17 +604,17 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.routeCode" allow-clear placeholder="路由编码" style="width: 150px" />
-        <a-input v-model:value="query.routeName" allow-clear placeholder="路由名称" style="width: 160px" />
-        <a-select v-model:value="query.process" allow-clear placeholder="流程类型" style="width: 120px">
+        <a-input class="xf-w-150" v-model:value="query.routeCode" allow-clear placeholder="路由编码" />
+        <a-input class="xf-w-160" v-model:value="query.routeName" allow-clear placeholder="路由名称" />
+        <a-select class="xf-w-120" v-model:value="query.process" allow-clear placeholder="流程类型">
           <a-select-option :value="1">呼入</a-select-option>
           <a-select-option :value="2">呼出</a-select-option>
         </a-select>
-        <a-select v-model:value="query.type" allow-clear placeholder="配置类型" style="width: 120px">
+        <a-select class="xf-w-120" v-model:value="query.type" allow-clear placeholder="配置类型">
           <a-select-option :value="1">主流程</a-select-option>
           <a-select-option :value="2">子流程</a-select-option>
         </a-select>
-        <a-select v-model:value="query.status" allow-clear placeholder="状态" style="width: 110px">
+        <a-select class="xf-w-110" v-model:value="query.status" allow-clear placeholder="状态">
           <a-select-option :value="true">启用</a-select-option>
           <a-select-option :value="false">停用</a-select-option>
         </a-select>
@@ -638,7 +638,7 @@ onMounted(fetchList)
         type="info"
         show-icon
         message="IVR 流程按节点编码串联执行：运行期从开始节点的 nextNode 进入，节点里的 nextNode 指向下一节点，填 end 表示流程结束。停用后新呼叫不会再进入该流程。"
-        style="margin-bottom: 16px"
+        class="xf-mb-md"
       />
 
       <a-table
@@ -703,7 +703,6 @@ onMounted(fetchList)
       v-model:open="editorOpen"
       :title="editingId ? '编排流程' : '新建流程'"
       width="min(1180px, 96vw)"
-      :body-style="{ paddingBottom: '72px' }"
     >
       <a-spin :spinning="editorLoading">
         <a-form layout="vertical" class="meta-form">
@@ -736,7 +735,7 @@ onMounted(fetchList)
             </a-col>
             <a-col :xs="8" :md="4">
               <a-form-item label="优先级">
-                <a-input-number v-model:value="meta.priority" :min="0" :max="10" style="width: 100%" />
+                <a-input-number class="xf-w-full" v-model:value="meta.priority" :min="0" :max="10" />
               </a-form-item>
             </a-col>
             <a-col :xs="8" :md="5">
@@ -776,7 +775,7 @@ onMounted(fetchList)
                   type="warning"
                   show-icon
                   message="该历史流程缺少开始节点，运行期不会执行。请补一个开始节点并指向第一个业务节点。"
-                  style="margin-bottom: 10px"
+                  class="xf-mb-xs"
                 />
                 <div class="node-list">
                   <template v-for="(node, index) in nodes" :key="node.code">
@@ -844,10 +843,10 @@ onMounted(fetchList)
                     <template v-for="field in currentFields" :key="field.key">
                       <a-form-item :label="field.label">
                         <a-switch v-if="field.kind === 'switch'" v-model:checked="selectedNode[field.key]" />
-                        <a-input-number
+                        <a-input-number class="xf-w-200"
                           v-else-if="field.kind === 'number'"
                           v-model:value="selectedNode[field.key]"
-                          style="width: 200px"
+
                         />
                         <a-select
                           v-else-if="field.kind === 'select'"
@@ -925,7 +924,7 @@ onMounted(fetchList)
   padding: 12px 16px 0;
   border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
-  margin-bottom: 12px;
+  margin-bottom: var(--xf-gap);
 }
 
 .flow-editor {
@@ -939,7 +938,7 @@ onMounted(fetchList)
   width: 320px;
   flex: none;
   border-right: 1px solid var(--xf-border);
-  padding-right: 16px;
+  padding-right: var(--xf-gap-md);
 }
 
 .flow-editor__list-head {
@@ -947,14 +946,14 @@ onMounted(fetchList)
   align-items: center;
   justify-content: space-between;
   margin-bottom: 10px;
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 13px;
 }
 
 .node-list {
   max-height: 560px;
   overflow-y: auto;
-  padding-right: 4px;
+  padding-right: var(--xf-gap-2xs);
 }
 
 .node-item {
@@ -982,8 +981,8 @@ onMounted(fetchList)
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--xf-bg-muted);
-  color: var(--xf-text-secondary);
+  background: var(--xf-bg);
+  color: var(--xf-text-2);
   font-size: 12px;
   display: flex;
   align-items: center;
@@ -1004,7 +1003,7 @@ onMounted(fetchList)
 }
 
 .node-item__meta {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1044,20 +1043,20 @@ onMounted(fetchList)
 }
 
 .detail-sub {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 12px;
 }
 
 .branch-hint,
 .field-hint {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 12px;
   line-height: 1.7;
 }
 
 .json-panel__hint {
   margin-bottom: 10px;
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 13px;
 }
 
@@ -1091,13 +1090,13 @@ onMounted(fetchList)
 }
 
 .flow-card__meta {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
 }
 
 .flow-card__actions {
   display: flex;
   gap: var(--xf-gap-xs);
-  margin-top: 8px;
+  margin-top: var(--xf-gap-xs);
 }
 
 @media (max-width: 767px) {
@@ -1110,7 +1109,7 @@ onMounted(fetchList)
     border-right: none;
     border-bottom: 1px solid var(--xf-border);
     padding-right: 0;
-    padding-bottom: 12px;
+    padding-bottom: var(--xf-gap);
   }
 
   .node-list {

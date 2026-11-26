@@ -446,35 +446,35 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-select
+        <a-select class="xf-w-180"
           v-model:value="query.agentId"
           allow-clear
           show-search
           option-filter-prop="label"
           placeholder="所属智能体"
-          style="width: 180px"
+
           :options="agentOptions"
         />
-        <a-input v-model:value="query.skillName" allow-clear placeholder="技能名称" style="width: 160px" />
-        <a-select
+        <a-input class="xf-w-160" v-model:value="query.skillName" allow-clear placeholder="技能名称" />
+        <a-select class="xf-w-150"
           v-model:value="query.skillType"
           allow-clear
           placeholder="技能类型"
-          style="width: 150px"
+
           :options="SKILL_TYPE_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-140"
           v-model:value="query.hookPoint"
           allow-clear
           placeholder="挂载点"
-          style="width: 140px"
+
           :options="HOOK_POINT_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-120"
           v-model:value="query.enabled"
           allow-clear
           placeholder="启用状态"
-          style="width: 120px"
+
           :options="[
             { label: '已启用', value: true },
             { label: '已停用', value: false }
@@ -500,7 +500,7 @@ onMounted(() => {
         type="info"
         show-icon
         message="链路型技能挂在固定钩子上，条件命中即执行，不消耗模型调用；工具型技能交给模型自行判断何时调用，描述就是模型唯一的判断依据。挂载点决定能做什么动作：电话接通时不能播话术，电话结束时不能挂机。"
-        style="margin-bottom: 16px"
+        class="xf-mb-md"
       />
 
       <a-table
@@ -665,7 +665,7 @@ onMounted(() => {
             </a-col>
             <a-col :span="12">
               <a-form-item label="链内顺序（越小越先执行）">
-                <a-input-number v-model:value="form.orderNo" :min="0" :max="99" style="width: 100%" />
+                <a-input-number class="xf-w-full" v-model:value="form.orderNo" :min="0" :max="99" />
               </a-form-item>
             </a-col>
           </a-row>
@@ -704,12 +704,12 @@ onMounted(() => {
         <a-row :gutter="16">
           <a-col :span="12">
             <a-form-item label="当前轮次">
-              <a-input-number v-model:value="simForm.turnSeq" :min="1" :max="999" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="simForm.turnSeq" :min="1" :max="999" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
             <a-form-item label="已通话分钟数">
-              <a-input-number v-model:value="simForm.durationMinutes" :min="0" :max="1440" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="simForm.durationMinutes" :min="0" :max="1440" />
             </a-form-item>
           </a-col>
         </a-row>
@@ -753,7 +753,7 @@ onMounted(() => {
   font-weight: 600;
   color: var(--xf-text-1);
   margin: 6px 0 12px;
-  padding-left: 8px;
+  padding-left: var(--xf-gap-xs);
   border-left: 3px solid #2563eb;
 }
 
@@ -769,7 +769,7 @@ onMounted(() => {
 
 .section-body {
   padding: 12px 14px;
-  margin-bottom: 12px;
+  margin-bottom: var(--xf-gap);
   border: 1px solid #eef0f4;
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);

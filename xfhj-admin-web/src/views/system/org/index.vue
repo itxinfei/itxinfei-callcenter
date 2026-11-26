@@ -230,7 +230,7 @@ onMounted(fetchTree)
           type="info"
           show-icon
           message="组织树是用户归属与数据权限的基础。编码在租户内应保持唯一，上级机构删除前必须先清空下级。"
-          style="flex: 1; min-width: 240px"
+          class="xf-grow-1 xf-min-w-240"
         />
         <a-button v-permission="'SYSTEM_ORG_ADD'" type="primary" @click="openCreate()">
           <PlusOutlined />
@@ -343,7 +343,7 @@ onMounted(fetchTree)
           </a-col>
           <a-col :span="8">
             <a-form-item label="排序">
-              <a-input-number v-model:value="form.sort" :min="0" :max="9999" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.sort" :min="0" :max="9999" />
             </a-form-item>
           </a-col>
           <a-col :span="16">
@@ -363,7 +363,7 @@ onMounted(fetchTree)
 }
 
 .muted {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 12px;
 }
 

@@ -534,19 +534,19 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.name" allow-clear placeholder="任务名称" style="width: 180px" />
-        <a-select
+        <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="任务名称" />
+        <a-select class="xf-w-130"
           v-model:value="query.startWay"
           allow-clear
           placeholder="启动方式"
-          style="width: 130px"
+
           :options="OUTBOUND_START_WAY_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-130"
           v-model:value="query.status"
           allow-clear
           placeholder="任务状态"
-          style="width: 130px"
+
           :options="OUTBOUND_STATUS_OPTIONS"
         />
         <a-button type="primary" @click="search">查询</a-button>
@@ -669,7 +669,7 @@ onMounted(() => {
       :confirm-loading="formLoading"
       width="820px"
       ok-text="保存"
-      :body-style="{ maxHeight: '72vh', overflowY: 'auto' }"
+      wrap-class-name="xf-modal-scroll"
       @ok="submitForm"
     >
       <a-form layout="vertical">
@@ -686,12 +686,12 @@ onMounted(() => {
           </a-col>
           <a-col :span="6">
             <a-form-item label="优先级" extra="1 最高">
-              <a-input-number v-model:value="form.priorities" :min="1" :max="100" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.priorities" :min="1" :max="100" />
             </a-form-item>
           </a-col>
           <a-col :span="6">
             <a-form-item label="并发机器人">
-              <a-input-number v-model:value="form.robotNum" :min="1" :max="50" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.robotNum" :min="1" :max="50" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
@@ -739,7 +739,7 @@ onMounted(() => {
           </a-col>
           <a-col :span="8">
             <a-form-item label="呼叫间隔（秒）" extra="同一机器人两次呼叫之间的间隔">
-              <a-input-number v-model:value="form.restSeconds" :min="0" :max="3600" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.restSeconds" :min="0" :max="3600" />
             </a-form-item>
           </a-col>
         </a-row>
@@ -794,23 +794,23 @@ onMounted(() => {
           </a-col>
           <a-col :span="9">
             <a-form-item label="重呼次数">
-              <a-input-number
+              <a-input-number class="xf-w-full"
                 v-model:value="form.reCallNum"
                 :min="1"
                 :max="10"
                 :disabled="!form.isReCall"
-                style="width: 100%"
+
               />
             </a-form-item>
           </a-col>
           <a-col :span="9">
             <a-form-item label="重呼间隔（分钟）">
-              <a-input-number
+              <a-input-number class="xf-w-full"
                 v-model:value="form.reCallMinutes"
                 :min="1"
                 :max="1440"
                 :disabled="!form.isReCall"
-                style="width: 100%"
+
               />
             </a-form-item>
           </a-col>
@@ -852,19 +852,19 @@ onMounted(() => {
       </div>
 
       <div class="toolbar">
-        <a-input v-model:value="phoneQuery.phone" allow-clear placeholder="号码" style="width: 150px" />
-        <a-select
+        <a-input class="xf-w-150" v-model:value="phoneQuery.phone" allow-clear placeholder="号码" />
+        <a-select class="xf-w-130"
           v-model:value="phoneQuery.status"
           allow-clear
           placeholder="拨打状态"
-          style="width: 130px"
+
           :options="OUTBOUND_PHONE_STATUS_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-140"
           v-model:value="phoneQuery.callResult"
           allow-clear
           placeholder="拨打结果"
-          style="width: 140px"
+
           :options="OUTBOUND_CALL_RESULT_OPTIONS"
         />
         <a-button type="primary" @click="searchPhones">查询</a-button>
@@ -954,7 +954,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 
   &__right {
     margin-left: auto;
@@ -981,7 +981,7 @@ onMounted(() => {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 }
 
 .stat {
@@ -1007,20 +1007,20 @@ onMounted(() => {
 }
 
 .import-panel {
-  padding: 16px;
-  margin-bottom: 16px;
+  padding: var(--xf-gap-md);
+  margin-bottom: var(--xf-gap-md);
   border-radius: var(--xf-radius);
   background: rgba(15, 23, 42, 0.03);
   border: 1px solid var(--xf-border);
 
   .params {
-    margin-top: 8px;
+    margin-top: var(--xf-gap-xs);
   }
 }
 
 .import-actions {
   display: flex;
   gap: var(--xf-gap);
-  margin-top: 12px;
+  margin-top: var(--xf-gap);
 }
 </style>

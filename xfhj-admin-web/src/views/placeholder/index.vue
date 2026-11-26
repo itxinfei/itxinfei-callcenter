@@ -82,7 +82,7 @@ const modules = computed(() => (route.meta.pending ? ['页面骨架待接入'] :
   .placeholder {
     grid-template-columns: 1fr;
     justify-items: center;
-    padding: 32px 24px;
+    padding: var(--xf-gap-xl) var(--xf-gap-lg);
     text-align: center;
   }
 

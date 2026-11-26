@@ -490,35 +490,35 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-select
+        <a-select class="xf-w-180"
           v-model:value="query.agentId"
           allow-clear
           show-search
           option-filter-prop="label"
           placeholder="所属智能体"
-          style="width: 180px"
+
           :options="agentOptions"
         />
-        <a-input v-model:value="query.name" allow-clear placeholder="知识库名称" style="width: 170px" />
-        <a-select
+        <a-input class="xf-w-170" v-model:value="query.name" allow-clear placeholder="知识库名称" />
+        <a-select class="xf-w-140"
           v-model:value="query.source"
           allow-clear
           placeholder="来源"
-          style="width: 140px"
+
           :options="KB_SOURCE_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-140"
           v-model:value="query.triggerType"
           allow-clear
           placeholder="触发通道"
-          style="width: 140px"
+
           :options="KB_TRIGGER_TYPE_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-120"
           v-model:value="query.enabled"
           allow-clear
           placeholder="启用状态"
-          style="width: 120px"
+
           :options="[
             { label: '已启用', value: true },
             { label: '已停用', value: false }
@@ -544,7 +544,7 @@ onMounted(() => {
         type="info"
         show-icon
         message="拦截器门控走关键词/疑问词命中，不消耗模型调用；工具调用把知识库包装成模型函数，description 就是模型判断是否检索的依据，写清楚适用场景比写漂亮更重要。"
-        style="margin-bottom: 16px"
+        class="xf-mb-md"
       />
 
       <a-table
@@ -713,7 +713,7 @@ onMounted(() => {
         </a-form-item>
         <div v-if="isInterceptor" class="section-body">
           <a-form-item label="门控组合逻辑">
-            <a-select v-model:value="form.gateLogic" :options="KB_GATE_LOGIC_OPTIONS" style="width: 200px" />
+            <a-select class="xf-w-200" v-model:value="form.gateLogic" :options="KB_GATE_LOGIC_OPTIONS" />
           </a-form-item>
           <a-form-item
             label="领域关键词"
@@ -721,61 +721,61 @@ onMounted(() => {
             :validate-status="fieldStatus('keywords')"
             :help="fieldHelp('keywords')"
           >
-            <a-select
+            <a-select class="xf-w-full"
               v-model:value="form.keywords"
               mode="tags"
               placeholder="输入后回车，如 退换、退款、运费"
               :token-separators="[',', '，']"
-              style="width: 100%"
+
             />
           </a-form-item>
           <a-row :gutter="16">
             <a-col :span="12">
               <a-form-item label="疑问词">
-                <a-select
+                <a-select class="xf-w-full"
                   v-model:value="form.questionMarkers"
                   mode="tags"
                   placeholder="如 怎么、能不能、多久"
                   :token-separators="[',', '，']"
-                  style="width: 100%"
+
                 />
               </a-form-item>
             </a-col>
             <a-col :span="12">
               <a-form-item label="停用词">
-                <a-select
+                <a-select class="xf-w-full"
                   v-model:value="form.stopwords"
                   mode="tags"
                   placeholder="出现即不触发，如 你好、谢谢"
                   :token-separators="[',', '，']"
-                  style="width: 100%"
+
                 />
               </a-form-item>
             </a-col>
           </a-row>
           <a-form-item label="排除正则">
-            <a-select
+            <a-select class="xf-w-full"
               v-model:value="form.excludePatterns"
               mode="tags"
               placeholder="命中即跳过，如 转人工、投诉"
               :token-separators="[',', '，']"
-              style="width: 100%"
+
             />
           </a-form-item>
           <a-row :gutter="16">
             <a-col :span="8">
               <a-form-item label="最短实质长度">
-                <a-input-number v-model:value="form.minLength" :min="1" :max="50" style="width: 100%" />
+                <a-input-number class="xf-w-full" v-model:value="form.minLength" :min="1" :max="50" />
               </a-form-item>
             </a-col>
             <a-col :span="8">
               <a-form-item label="轮次窗口下界">
-                <a-input-number v-model:value="form.turnMin" :min="0" placeholder="可不填" style="width: 100%" />
+                <a-input-number class="xf-w-full" v-model:value="form.turnMin" :min="0" placeholder="可不填" />
               </a-form-item>
             </a-col>
             <a-col :span="8">
               <a-form-item label="轮次窗口上界">
-                <a-input-number v-model:value="form.turnMax" :min="0" placeholder="可不填" style="width: 100%" />
+                <a-input-number class="xf-w-full" v-model:value="form.turnMax" :min="0" placeholder="可不填" />
               </a-form-item>
             </a-col>
           </a-row>
@@ -841,7 +841,7 @@ onMounted(() => {
             </a-col>
             <a-col :span="8">
               <a-form-item label="超时毫秒">
-                <a-input-number v-model:value="form.timeoutMs" :min="500" :max="10000" :step="500" style="width: 100%" />
+                <a-input-number class="xf-w-full" v-model:value="form.timeoutMs" :min="500" :max="10000" :step="500" />
               </a-form-item>
             </a-col>
           </a-row>
@@ -895,7 +895,7 @@ onMounted(() => {
               :validate-status="fieldStatus('similarity')"
               :help="fieldHelp('similarity')"
             >
-              <a-input-number v-model:value="form.similarity" :min="0" :max="2" :step="0.01" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.similarity" :min="0" :max="2" :step="0.01" />
             </a-form-item>
           </a-col>
           <a-col :span="8">
@@ -905,7 +905,7 @@ onMounted(() => {
               :validate-status="fieldStatus('topNumber')"
               :help="fieldHelp('topNumber')"
             >
-              <a-input-number v-model:value="form.topNumber" :min="1" :max="20" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.topNumber" :min="1" :max="20" />
             </a-form-item>
           </a-col>
         </a-row>
@@ -930,7 +930,7 @@ onMounted(() => {
           <a-textarea v-model:value="retQuery" :rows="3" placeholder="如 你们门店周末几点关门" />
         </a-form-item>
         <a-form-item label="返回片段数（可选，覆盖知识库配置）">
-          <a-input-number v-model:value="retTop" :min="1" :max="20" placeholder="默认用知识库配置" style="width: 220px" />
+          <a-input-number class="xf-w-220" v-model:value="retTop" :min="1" :max="20" placeholder="默认用知识库配置" />
         </a-form-item>
       </a-form>
 
@@ -986,7 +986,7 @@ onMounted(() => {
 }
 
 .ret-chunks {
-  margin-top: 12px;
+  margin-top: var(--xf-gap);
   max-height: 320px;
   overflow-y: auto;
 }
@@ -995,7 +995,7 @@ onMounted(() => {
   border: 1px solid #e5e7eb;
   border-radius: var(--xf-radius-sm);
   padding: 8px 10px;
-  margin-bottom: 8px;
+  margin-bottom: var(--xf-gap-xs);
 }
 
 .ret-chunk__head {
@@ -1010,7 +1010,7 @@ onMounted(() => {
 }
 
 .ret-chunk__body {
-  margin-top: 4px;
+  margin-top: var(--xf-gap-2xs);
   font-size: 12px;
   line-height: 18px;
   color: var(--xf-text-2);
@@ -1022,13 +1022,13 @@ onMounted(() => {
   font-weight: 600;
   color: var(--xf-text-1);
   margin: 6px 0 12px;
-  padding-left: 8px;
+  padding-left: var(--xf-gap-xs);
   border-left: 3px solid #2563eb;
 }
 
 .section-body {
   padding: 12px 14px;
-  margin-bottom: 12px;
+  margin-bottom: var(--xf-gap);
   border: 1px solid #eef0f4;
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);

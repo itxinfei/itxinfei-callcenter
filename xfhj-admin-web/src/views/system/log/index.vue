@@ -138,21 +138,21 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.title" allow-clear placeholder="操作标题" style="width: 160px" />
-        <a-input v-model:value="query.operName" allow-clear placeholder="操作人" style="width: 130px" />
-        <a-select
+        <a-input class="xf-w-160" v-model:value="query.title" allow-clear placeholder="操作标题" />
+        <a-input class="xf-w-130" v-model:value="query.operName" allow-clear placeholder="操作人" />
+        <a-select class="xf-w-140"
           v-model:value="query.businessType"
           allow-clear
           placeholder="业务类型"
-          style="width: 140px"
+
           :options="BUSINESS_TYPE_OPTIONS"
         />
-        <a-range-picker
+        <a-range-picker class="xf-w-360"
           v-model:value="dateRange"
           show-time
           format="YYYY-MM-DD HH:mm:ss"
           :placeholder="['开始时间', '结束时间']"
-          style="width: 360px"
+
         />
         <a-button type="primary" @click="search">
           <SearchOutlined />
@@ -168,7 +168,7 @@ onMounted(fetchList)
         type="info"
         show-icon
         message="操作日志由底座自动记录增删改、导出等动作；关注异常状态与 IP，排查“谁在什么时候改了什么”。"
-        style="margin-bottom: 16px"
+        class="xf-mb-md"
       />
 
       <a-table
@@ -258,7 +258,7 @@ onMounted(fetchList)
   display: flex;
   flex-wrap: wrap;
   gap: var(--xf-gap-xs);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 }
 
 .log-card {
@@ -280,11 +280,11 @@ onMounted(fetchList)
 }
 
 .log-card__meta {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
 }
 
 .log-card__actions {
-  margin-top: 8px;
+  margin-top: var(--xf-gap-xs);
 }
 
 .log-detail {
@@ -303,7 +303,7 @@ onMounted(fetchList)
 
 .log-detail__row span {
   flex: 0 0 84px;
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
 }
 
 .log-detail__row b {
@@ -319,7 +319,7 @@ onMounted(fetchList)
 .log-detail__label {
   margin-bottom: 6px;
   font-size: 12px;
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
 }
 
 .log-detail__pre {

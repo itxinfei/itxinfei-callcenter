@@ -142,7 +142,7 @@
 }
 
 .xf-page__desc {
-  margin-top: 4px;
+  margin-top: var(--xf-gap-2xs);
   font-size: 13px;
   color: var(--xf-text-3);
 }
@@ -189,7 +189,7 @@
 }
 
 .xf-empty__action {
-  margin-top: 4px;
+  margin-top: var(--xf-gap-2xs);
   font-size: 12px;
 }
 
@@ -313,4 +313,82 @@
 .kpi__value {
   font-variant-numeric: tabular-nums;
 }
+
+/* ------------------------------------------------------------------
+   表单控件宽度阶梯：模板里禁止 style="width: ..."（DESIGN.md §8），
+   一律用这里的类。值集中在 token 定义处，改宽度只改这一处。
+   阶梯只覆盖现在真实用到的档位，新档位先在这里加，不要在页面里另写。
+ ------------------------------------------------------------------ */
+.xf-w-80 { width: 80px; }
+.xf-w-90 { width: 90px; }
+.xf-w-100 { width: 100px; }
+.xf-w-110 { width: 110px; }
+.xf-w-120 { width: 120px; }
+.xf-w-130 { width: 130px; }
+.xf-w-140 { width: 140px; }
+.xf-w-150 { width: 150px; }
+.xf-w-160 { width: 160px; }
+.xf-w-170 { width: 170px; }
+.xf-w-180 { width: 180px; }
+.xf-w-190 { width: 190px; }
+.xf-w-200 { width: 200px; }
+.xf-w-220 { width: 220px; }
+.xf-w-240 { width: 240px; }
+.xf-w-260 { width: 260px; }
+.xf-w-280 { width: 280px; }
+.xf-w-330 { width: 330px; }
+.xf-w-360 { width: 360px; }
+
+/* 日期范围选择器：桌面固定宽度，手机铺满（手机端日期另外拆成两个输入） */
+.xf-w-range { width: 330px; }
+
+/* 表单/弹窗里把控件撑满一行 */
+.xf-w-full { width: 100%; }
+
+/* 弹窗正文滚动区：标题与底部按钮固定，只有正文滚。
+   用法：<a-modal wrap-class-name="xf-modal-scroll">（菜单编辑弹窗再加 --short） */
+.xf-modal-scroll .ant-modal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+/* 语义色调：数据分档（接通率、质检分）用 class，不在模板里拼颜色 */
+.xf-tone-good { color: var(--xf-success); }
+.xf-tone-warn { color: var(--xf-warn); }
+.xf-tone-bad { color: var(--xf-danger); }
+
+/* 工具条右侧动作组：包住查询/重置/导出，换行时整组一起走，手机端独占一行 */
+.toolbar__actions {
+  display: flex;
+  gap: var(--xf-gap-xs);
+}
+
+/* 间距与弹性工具类：替代模板里的 style="margin-*" / flex:1 */.xf-mb-md { margin-bottom: var(--xf-gap-md); }
+.xf-mb-sm { margin-bottom: var(--xf-gap); }
+.xf-mb-xs { margin-bottom: var(--xf-gap-xs); }
+.xf-mt-md { margin-top: var(--xf-gap-md); }
+.xf-my-sm { margin: var(--xf-gap) 0; }
+.xf-ml-xs { margin-left: var(--xf-gap-xs); }
+.xf-grow-1 { flex: 1; }
+.xf-min-w-240 { min-width: 240px; }
+.xf-max-w-260 { max-width: 260px; }
+
+.xf-modal-scroll--short .ant-modal-body {
+  max-height: 64vh;
+}
+
+@media (max-width: 900px) {
+  .xf-w-range {
+    width: 100%;
+  }
+
+  .toolbar__actions {
+    width: 100%;
+  }
+
+  .xf-modal-scroll--short .ant-modal-body {
+    max-height: 58vh;
+  }
+}
+
 

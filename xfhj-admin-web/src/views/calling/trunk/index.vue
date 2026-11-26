@@ -298,27 +298,27 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.name" allow-clear placeholder="中继名称" style="width: 170px" />
-        <a-input v-model:value="query.host" allow-clear placeholder="对端地址" style="width: 170px" />
-        <a-select
+        <a-input class="xf-w-170" v-model:value="query.name" allow-clear placeholder="中继名称" />
+        <a-input class="xf-w-170" v-model:value="query.host" allow-clear placeholder="对端地址" />
+        <a-select class="xf-w-120"
           v-model:value="query.trunkType"
           allow-clear
           placeholder="用途"
-          style="width: 120px"
+
           :options="TRUNK_TYPE_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-130"
           v-model:value="query.connectType"
           allow-clear
           placeholder="对接方式"
-          style="width: 130px"
+
           :options="TRUNK_CONNECT_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-120"
           v-model:value="query.enabled"
           allow-clear
           placeholder="是否启用"
-          style="width: 120px"
+
           :options="[
             { label: '启用', value: true },
             { label: '停用', value: false }
@@ -343,7 +343,7 @@ onMounted(fetchList)
         closable
         close-text="关闭"
         message="中继直接对应 Asterisk PJSIP 端点，端点标识为 trunk_<ID>，外呼拨号串为 PJSIP/被叫号码@trunk_<ID>。IP 对接按对端 IP/CIDR 识别；账号认证可承接对端注册并用于出局鉴权。停用即回收端点，删除前会检查是否仍被路由引用。"
-        style="margin-bottom: 16px"
+        class="xf-mb-md"
       />
 
       <a-table
@@ -492,7 +492,7 @@ onMounted(fetchList)
               :validate-status="fieldStatus('port')"
               :help="fieldHelp('port')"
             >
-              <a-input-number v-model:value="form.port" :min="1" :max="65535" :precision="0" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.port" :min="1" :max="65535" :precision="0" />
             </a-form-item>
           </a-col>
           <a-col :span="6">
@@ -552,12 +552,12 @@ onMounted(fetchList)
           </a-col>
           <a-col v-if="isAuthMode" :span="6">
             <a-form-item label="最大注册数">
-              <a-input-number v-model:value="form.maxContacts" :min="1" :max="10" :precision="0" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.maxContacts" :min="1" :max="10" :precision="0" />
             </a-form-item>
           </a-col>
           <a-col :span="6">
             <a-form-item label="等待接听（秒）">
-              <a-input-number v-model:value="form.waitAnswerSeconds" :min="5" :max="120" :precision="0" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.waitAnswerSeconds" :min="5" :max="120" :precision="0" />
             </a-form-item>
           </a-col>
           <a-col :span="6">
@@ -583,7 +583,7 @@ onMounted(fetchList)
   align-items: center;
   flex-wrap: wrap;
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 
   &__right {
     margin-left: auto;
@@ -595,6 +595,6 @@ onMounted(fetchList)
 }
 
 .muted {
-  color: var(--xf-text-secondary, #8c8c8c);
+  color: var(--xf-text-2, #8c8c8c);
 }
 </style>

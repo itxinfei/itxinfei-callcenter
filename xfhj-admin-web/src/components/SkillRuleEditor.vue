@@ -79,10 +79,10 @@ function addCondition(rule: SkillRule) {
 
     <div v-for="(rule, index) in model.rules" :key="index" class="rule-card">
       <div class="rule-card__head">
-        <a-select
+        <a-select class="xf-w-150"
           :value="rule.type"
           size="small"
-          style="width: 150px"
+
           :options="RULE_TYPE_OPTIONS"
           @change="(value: SkillRuleType) => changeType(rule, value)"
         />
@@ -106,13 +106,13 @@ function addCondition(rule: SkillRule) {
           <a-input v-model:value="rule.regex" size="small" placeholder="如 退(款|货)" />
         </a-form-item>
         <a-form-item v-else label="关键词" class="rule-item rule-item--wide">
-          <a-select
+          <a-select class="xf-w-full"
             v-model:value="rule.keyword"
             mode="tags"
             size="small"
             placeholder="输入后回车"
             :token-separators="[',', '，']"
-            style="width: 100%"
+
           />
         </a-form-item>
       </div>
@@ -132,9 +132,9 @@ function addCondition(rule: SkillRule) {
         <div class="rule-list">
           <div v-for="(turn, turnIndex) in rule.turns" :key="turnIndex" class="rule-list__row">
             <span>第</span>
-            <a-input-number v-model:value="turn.min" :min="0" size="small" style="width: 90px" />
+            <a-input-number class="xf-w-90" v-model:value="turn.min" :min="0" size="small" />
             <span>到</span>
-            <a-input-number v-model:value="turn.max" :min="0" size="small" placeholder="不限" style="width: 90px" />
+            <a-input-number class="xf-w-90" v-model:value="turn.max" :min="0" size="small" placeholder="不限" />
             <span>轮</span>
             <a class="rule-list__remove" @click="rule.turns?.splice(turnIndex, 1)">移除</a>
           </div>
@@ -147,18 +147,18 @@ function addCondition(rule: SkillRule) {
 
       <div v-else-if="rule.type === 'DURATION'" class="rule-card__body">
         <span>通话时长</span>
-        <a-input-number v-model:value="rule.min" :min="0" size="small" style="width: 100px" />
+        <a-input-number class="xf-w-100" v-model:value="rule.min" :min="0" size="small" />
         <span>到</span>
-        <a-input-number v-model:value="rule.max" :min="0" size="small" placeholder="不限" style="width: 100px" />
+        <a-input-number class="xf-w-100" v-model:value="rule.max" :min="0" size="small" placeholder="不限" />
         <span>分钟</span>
       </div>
 
       <div v-else-if="rule.type === 'TIME'" class="rule-card__body">
         <div class="rule-list">
           <div v-for="(slot, slotIndex) in rule.timeSlots" :key="slotIndex" class="rule-list__row">
-            <a-input v-model:value="slot.start" size="small" placeholder="09:00" style="width: 100px" />
+            <a-input class="xf-w-100" v-model:value="slot.start" size="small" placeholder="09:00" />
             <span>至</span>
-            <a-input v-model:value="slot.end" size="small" placeholder="18:00" style="width: 100px" />
+            <a-input class="xf-w-100" v-model:value="slot.end" size="small" placeholder="18:00" />
             <a class="rule-list__remove" @click="rule.timeSlots?.splice(slotIndex, 1)">移除</a>
           </div>
           <a-button type="dashed" size="small" @click="addTimeSlot(rule)">
@@ -177,9 +177,9 @@ function addCondition(rule: SkillRule) {
           </a-radio-group>
         </div>
         <div v-for="(condition, condIndex) in rule.conditions" :key="condIndex" class="rule-list__row">
-          <a-input v-model:value="condition.variableName" size="small" placeholder="变量名" style="width: 150px" />
-          <a-select v-model:value="condition.operator" size="small" :options="VARIABLE_OPERATOR_OPTIONS" style="width: 120px" />
-          <a-input v-model:value="condition.variableValue" size="small" placeholder="变量值" style="width: 150px" />
+          <a-input class="xf-w-150" v-model:value="condition.variableName" size="small" placeholder="变量名" />
+          <a-select class="xf-w-120" v-model:value="condition.operator" size="small" :options="VARIABLE_OPERATOR_OPTIONS" />
+          <a-input class="xf-w-150" v-model:value="condition.variableValue" size="small" placeholder="变量值" />
           <a class="rule-list__remove" @click="rule.conditions?.splice(condIndex, 1)">移除</a>
         </div>
         <a-button type="dashed" size="small" @click="addCondition(rule)">
@@ -234,7 +234,7 @@ function addCondition(rule: SkillRule) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: var(--xf-gap-xs);
 }
 
 .rule-card__remove {

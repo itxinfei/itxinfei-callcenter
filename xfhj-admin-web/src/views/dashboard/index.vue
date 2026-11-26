@@ -213,7 +213,7 @@ onMounted(loadDashboard)
 }
 
 .shortcuts {
-  margin-top: 16px;
+  margin-top: var(--xf-gap-md);
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   width: 100%;
@@ -262,7 +262,7 @@ onMounted(loadDashboard)
 }
 
 .note p {
-  margin-top: 8px;
+  margin-top: var(--xf-gap-xs);
   font-size: 13px;
   line-height: 1.9;
   color: var(--xf-text-2);

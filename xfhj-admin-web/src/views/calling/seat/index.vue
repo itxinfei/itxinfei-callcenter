@@ -321,20 +321,20 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.seatNo" allow-clear placeholder="工号" style="width: 150px" />
-        <a-input v-model:value="query.name" allow-clear placeholder="姓名" style="width: 150px" />
-        <a-select
+        <a-input class="xf-w-150" v-model:value="query.seatNo" allow-clear placeholder="工号" />
+        <a-input class="xf-w-150" v-model:value="query.name" allow-clear placeholder="姓名" />
+        <a-select class="xf-w-130"
           v-model:value="query.status"
           allow-clear
           placeholder="状态"
-          style="width: 130px"
+
           :options="SEAT_STATUS_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-130"
           v-model:value="query.enabled"
           allow-clear
           placeholder="是否启用"
-          style="width: 130px"
+
           :options="[
             { label: '启用', value: true },
             { label: '停用', value: false }
@@ -487,7 +487,7 @@ onMounted(fetchList)
           </a-col>
           <a-col :span="12">
             <a-form-item label="最大并发">
-              <a-input-number v-model:value="form.maxConcurrent" :min="1" :max="10" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.maxConcurrent" :min="1" :max="10" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
@@ -554,7 +554,7 @@ onMounted(fetchList)
       @ok="submitStatus"
     >
       <p class="tip">坐席：{{ statusSeat?.seatNo }} {{ statusSeat?.name }}</p>
-      <a-select v-model:value="statusValue" style="width: 100%" :options="SEAT_STATUS_OPTIONS" />
+      <a-select class="xf-w-full" v-model:value="statusValue" :options="SEAT_STATUS_OPTIONS" />
     </a-modal>
   </div>
 </template>
@@ -564,7 +564,7 @@ onMounted(fetchList)
   display: flex;
   align-items: center;
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 
   &__right {
     margin-left: auto;
@@ -576,7 +576,7 @@ onMounted(fetchList)
 }
 
 .tip {
-  margin-top: 8px;
+  margin-top: var(--xf-gap-xs);
   font-size: 12px;
   line-height: 1.8;
   color: var(--xf-text-3);
@@ -592,6 +592,6 @@ onMounted(fetchList)
 .credential__actions {
   display: flex;
   gap: var(--xf-gap);
-  margin-top: 16px;
+  margin-top: var(--xf-gap-md);
 }
 </style>

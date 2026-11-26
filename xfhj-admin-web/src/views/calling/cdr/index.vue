@@ -293,33 +293,33 @@ onMounted(() => {
 
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.phone" allow-clear placeholder="号码，支持模糊" style="width: 170px" />
-        <a-select
+        <a-input class="xf-w-170" v-model:value="query.phone" allow-clear placeholder="号码，支持模糊" />
+        <a-select class="xf-w-120"
           v-model:value="query.type"
           allow-clear
           placeholder="呼叫类型"
-          style="width: 120px"
+
           :options="CALL_TYPE_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-130"
           v-model:value="query.state"
           allow-clear
           placeholder="通话状态"
-          style="width: 130px"
+
           :options="CALL_STATE_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-140"
           v-model:value="query.hangupState"
           allow-clear
           placeholder="挂断状态"
-          style="width: 140px"
+
           :options="HANGUP_STATE_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-120"
           v-model:value="query.isTransfer"
           allow-clear
           placeholder="是否转人工"
-          style="width: 120px"
+
           :options="[
             { label: '已转人工', value: true },
             { label: '未转人工', value: false }
@@ -330,8 +330,8 @@ onMounted(() => {
           v-model:value="range"
           show-time
           format="YYYY-MM-DD HH:mm:ss"
+          class="xf-w-range"
           :allow-clear="false"
-          :style="'width: 330px'"
         />
         <template v-else>
           <a-date-picker

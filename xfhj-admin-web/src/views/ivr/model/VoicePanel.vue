@@ -256,19 +256,19 @@ onMounted(() => {
 <template>
   <div class="voice-panel">
     <div class="toolbar">
-      <a-select
+      <a-select class="xf-w-200"
         v-model:value="query.modelId"
         allow-clear
         placeholder="所属模型"
-        style="width: 200px"
+
         :options="modelOptions"
       />
-      <a-input v-model:value="query.name" allow-clear placeholder="音色名称，支持模糊" style="width: 200px" />
-      <a-select
+      <a-input class="xf-w-200" v-model:value="query.name" allow-clear placeholder="音色名称，支持模糊" />
+      <a-select class="xf-w-150"
         v-model:value="query.createType"
         allow-clear
         placeholder="创建类型"
-        style="width: 150px"
+
         :options="VOICE_CREATE_TYPE_OPTIONS"
       />
       <a-button type="primary" @click="search">
@@ -291,7 +291,7 @@ onMounted(() => {
       type="info"
       show-icon
       message="音色ID 是真正传给模型的取值（如 Raymond、qwen-audio-…-scvoice-…）；音色文件放资源文件ID或可访问的音频地址，用于试听与克隆留档。同一模型下音色ID 不可重复。"
-      style="margin-bottom: 16px"
+      class="xf-mb-md"
     />
 
     <a-table
@@ -416,7 +416,7 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: var(--xf-gap);
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 }
 
 .toolbar__right {

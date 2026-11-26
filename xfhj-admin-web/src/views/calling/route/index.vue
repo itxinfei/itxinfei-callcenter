@@ -355,27 +355,27 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.name" allow-clear placeholder="路由名称" style="width: 170px" />
-        <a-input v-model:value="query.routeNum" allow-clear placeholder="路由号码" style="width: 170px" />
-        <a-select
+        <a-input class="xf-w-170" v-model:value="query.name" allow-clear placeholder="路由名称" />
+        <a-input class="xf-w-170" v-model:value="query.routeNum" allow-clear placeholder="路由号码" />
+        <a-select class="xf-w-120"
           v-model:value="query.type"
           allow-clear
           placeholder="方向"
-          style="width: 120px"
+
           :options="ROUTE_DIRECTION_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-140"
           v-model:value="query.routeType"
           allow-clear
           placeholder="目标类型"
-          style="width: 140px"
+
           :options="ROUTE_TARGET_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-120"
           v-model:value="query.enabled"
           allow-clear
           placeholder="是否启用"
-          style="width: 120px"
+
           :options="[
             { label: '启用', value: true },
             { label: '停用', value: false }
@@ -404,7 +404,7 @@ onMounted(() => {
         closable
         close-text="关闭"
         message="路由号码支持正则（如 010.*、138[0-9]{8}），整个号码匹配才算命中；同一方向下按优先级从高到低取第一条，日程不在生效时段会跳过。坐席、技能组、放音的目标值填对应对象ID，保存时会校验存在且已启用。"
-        style="margin-bottom: 16px"
+        class="xf-mb-md"
       />
 
       <a-table
@@ -538,7 +538,7 @@ onMounted(() => {
           </a-col>
           <a-col :span="8">
             <a-form-item label="优先级" extra="0-10，越大越先匹配">
-              <a-input-number v-model:value="form.level" :min="0" :max="10" :precision="0" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.level" :min="0" :max="10" :precision="0" />
             </a-form-item>
           </a-col>
           <a-col :span="8">
@@ -604,7 +604,7 @@ onMounted(() => {
         </a-row>
         <a-button type="primary" block :loading="matchLoading" @click="runMatch">开始匹配</a-button>
 
-        <a-descriptions v-if="matchDone && matchResult" bordered size="small" :column="1" style="margin-top: 16px">
+        <a-descriptions v-if="matchDone && matchResult" bordered size="small" :column="1" class="xf-mt-md">
           <a-descriptions-item label="命中路由">{{ matchResult.name }}</a-descriptions-item>
           <a-descriptions-item label="路由号码">{{ matchResult.routeNum }}</a-descriptions-item>
           <a-descriptions-item label="目标">
@@ -616,7 +616,7 @@ onMounted(() => {
           v-else-if="matchDone"
           compact
           description="没有命中任何生效中的路由"
-          style="margin-top: 16px"
+          class="xf-mt-md"
         />
       </a-form>
     </a-modal>
@@ -629,7 +629,7 @@ onMounted(() => {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 
   &__right {
     margin-left: auto;

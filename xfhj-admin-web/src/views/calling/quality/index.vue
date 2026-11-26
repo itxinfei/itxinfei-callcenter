@@ -324,16 +324,16 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.callId" allow-clear placeholder="通话记录ID" style="width: 190px" />
-        <a-input v-model:value="query.extension" allow-clear placeholder="分机号" style="width: 130px" />
-        <a-select
+        <a-input class="xf-w-190" v-model:value="query.callId" allow-clear placeholder="通话记录ID" />
+        <a-input class="xf-w-130" v-model:value="query.extension" allow-clear placeholder="分机号" />
+        <a-select class="xf-w-130"
           v-model:value="query.level"
           allow-clear
           placeholder="等级"
-          style="width: 130px"
+
           :options="QUALITY_LEVEL_OPTIONS"
         />
-        <a-input v-model:value="query.inspector" allow-clear placeholder="质检人" style="width: 130px" />
+        <a-input class="xf-w-130" v-model:value="query.inspector" allow-clear placeholder="质检人" />
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
@@ -381,7 +381,7 @@ onMounted(() => {
         type="info"
         show-icon
         message="质检按固定五项打分（各 0-20 分）：服务态度、业务准确、沟通规范、情绪控制、信息记录。总分由服务端求和，≥90 优秀、70-89 合格、<70 待改进；一通电话只保留一条有效记录。"
-        style="margin-bottom: 16px"
+        class="xf-mb-md"
       />
 
       <a-table
@@ -499,13 +499,13 @@ onMounted(() => {
               {{ dim.label }}
               <small>{{ dim.hint }}</small>
             </div>
-            <a-input-number v-model:value="form[dim.key]" :min="0" :max="20" :step="1" style="width: 100%" />
+            <a-input-number class="xf-w-full" v-model:value="form[dim.key]" :min="0" :max="20" :step="1" />
           </div>
         </div>
 
         <div class="score-total">
           总分 <b>{{ totalScore }}</b> / 100
-          <a-tag :color="QUALITY_LEVEL_COLORS[previewLevel]" style="margin-left: 8px">
+          <a-tag :color="QUALITY_LEVEL_COLORS[previewLevel]" class="xf-ml-xs">
             {{ QUALITY_LEVEL_LABELS[previewLevel] }}
           </a-tag>
         </div>
@@ -527,7 +527,7 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 }
 
 .summary-item {
@@ -579,8 +579,8 @@ onMounted(() => {
 }
 
 .call-summary {
-  padding: 12px 16px;
-  margin-bottom: 16px;
+  padding: var(--xf-gap) var(--xf-gap-md);
+  margin-bottom: var(--xf-gap-md);
   border: 1px solid #e5e7eb;
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);
@@ -606,7 +606,7 @@ onMounted(() => {
 }
 
 .call-summary__tip {
-  margin-top: 8px;
+  margin-top: var(--xf-gap-xs);
   font-size: 12px;
   color: var(--xf-text-3);
 }
@@ -615,7 +615,7 @@ onMounted(() => {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--xf-gap) var(--xf-gap-md);
-  margin-bottom: 12px;
+  margin-bottom: var(--xf-gap);
 }
 
 .score-item__label {
@@ -633,7 +633,7 @@ onMounted(() => {
 
 .score-total {
   padding: 10px 14px;
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
   border-radius: var(--xf-radius-sm);
   background: var(--xf-primary-tint);
   font-size: 14px;

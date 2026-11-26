@@ -112,11 +112,12 @@ function rateText(value?: number) {
   return `${(value ?? 0).toFixed(2)}%`
 }
 
-function rateColor(value?: number) {
+/** 接通率分档：颜色走语义 class，不在模板里拼 hex */
+function rateTone(value?: number) {
   const rate = value ?? 0
-  if (rate >= 80) return '#16a34a'
-  if (rate >= 50) return '#d97706'
-  return '#dc2626'
+  if (rate >= 80) return 'xf-tone-good'
+  if (rate >= 50) return 'xf-tone-warn'
+  return 'xf-tone-bad'
 }
 
 /** 报表是聚合结果，行数有限，直接在前端拼 CSV，不再多开后端接口 */
@@ -191,36 +192,38 @@ onMounted(fetchReport)
           v-model:value="query.type"
           allow-clear
           placeholder="呼叫类型"
-          style="width: 130px"
+          class="xf-w-130"
           :options="CALL_TYPE_OPTIONS"
         />
-        <a-input v-model:value="query.phone" allow-clear placeholder="号码，支持模糊" style="width: 170px" />
+        <a-input v-model:value="query.phone" allow-clear placeholder="号码，支持模糊" class="xf-w-170" />
         <a-range-picker
           v-model:value="range"
           show-time
           format="YYYY-MM-DD HH:mm:ss"
+          class="xf-w-range"
           :allow-clear="false"
-          :style="isMobile ? 'width: 100%' : 'width: 330px'"
         />
-        <a-button type="primary" @click="fetchReport">
-          <SearchOutlined />
-          查询
-        </a-button>
-        <a-button @click="resetQuery">
-          <ReloadOutlined />
-          重置
-        </a-button>
-        <a-button @click="exportReport">
-          <DownloadOutlined />
-          导出本页
-        </a-button>
+        <div class="toolbar__actions">
+          <a-button type="primary" @click="fetchReport">
+            <SearchOutlined />
+            查询
+          </a-button>
+          <a-button @click="resetQuery">
+            <ReloadOutlined />
+            重置
+          </a-button>
+          <a-button @click="exportReport">
+            <DownloadOutlined />
+            导出本页
+          </a-button>
+        </div>
       </div>
 
       <a-alert
         type="info"
         show-icon
         message="报表按当前筛选条件实时聚合通话记录：坐席维度取每条通话最后处理的分机，线路维度取通话实际使用的中继线路，队列维度按转人工记录里的目标队列统计——一次转接算一行，多转接的通话会在多个队列各计一次。未进队列的通话（纯 AI 服务、直接分机）不计入队列维度。"
-        style="margin-bottom: 16px"
+        class="xf-mb-md"
       />
 
       <a-table
@@ -235,7 +238,7 @@ onMounted(fetchReport)
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'answerRate'">
-            <span :style="{ color: rateColor(record.answerRate), fontWeight: 600 }">{{ rateText(record.answerRate) }}</span>
+            <span class="report__rate" :class="rateTone(record.answerRate)">{{ rateText(record.answerRate) }}</span>
           </template>
           <template v-else-if="column.key === 'talkSeconds'">
             {{ formatSeconds(record.talkSeconds) }}
@@ -253,7 +256,7 @@ onMounted(fetchReport)
         <template #item="{ item }">
           <div class="xf-mcard__head">
             <div class="xf-mcard__title">{{ item.key || '(未分配)' }}</div>
-            <div class="xf-mcard__sub" :style="{ color: rateColor(item.answerRate) }">
+            <div class="xf-mcard__sub" :class="rateTone(item.answerRate)">
               接通 {{ rateText(item.answerRate) }}
             </div>
           </div>
@@ -276,7 +279,7 @@ onMounted(fetchReport)
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--xf-gap-md);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 }
 
 @media (max-width: 900px) {
@@ -291,7 +294,7 @@ onMounted(fetchReport)
 }
 
 .stat-card__label {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 13px;
 }
 
@@ -303,14 +306,18 @@ onMounted(fetchReport)
 }
 
 .stat-card__value span {
-  margin-left: 4px;
+  margin-left: var(--xf-gap-2xs);
   font-size: 13px;
   font-weight: 400;
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
 }
 
 .stat-card__foot {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 12px;
+}
+
+.report__rate {
+  font-weight: 600;
 }
 </style>

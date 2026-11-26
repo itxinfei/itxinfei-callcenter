@@ -259,19 +259,19 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.phone" allow-clear placeholder="呼入号码" style="width: 180px" />
-        <a-select
+        <a-input class="xf-w-180" v-model:value="query.phone" allow-clear placeholder="呼入号码" />
+        <a-select class="xf-w-200"
           v-model:value="query.trunkId"
           allow-clear
           placeholder="所属中继"
-          style="width: 200px"
+
           :options="trunkOptions"
         />
-        <a-select
+        <a-select class="xf-w-130"
           v-model:value="query.enabled"
           allow-clear
           placeholder="是否启用"
-          style="width: 130px"
+
           :options="[
             { label: '启用', value: true },
             { label: '停用', value: false }
@@ -466,7 +466,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 
   &__right {
     margin-left: auto;
@@ -480,7 +480,7 @@ onMounted(() => {
 }
 
 .tip {
-  margin-top: 8px;
+  margin-top: var(--xf-gap-xs);
   font-size: 12px;
   line-height: 1.8;
   color: var(--xf-text-3);

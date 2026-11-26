@@ -445,19 +445,19 @@ onMounted(fetchNumbers)
       <a-tabs v-model:activeKey="activeTab" @change="onTabChange">
         <a-tab-pane key="number" tab="号码">
           <div class="toolbar">
-            <a-input v-model:value="numberQuery.phone" allow-clear placeholder="号码" style="width: 170px" />
-            <a-select
+            <a-input class="xf-w-170" v-model:value="numberQuery.phone" allow-clear placeholder="号码" />
+            <a-select class="xf-w-140"
               v-model:value="numberQuery.type"
               allow-clear
               placeholder="号码类型"
-              style="width: 140px"
+
               :options="NUMBER_TYPE_OPTIONS"
             />
-            <a-select
+            <a-select class="xf-w-130"
               v-model:value="numberQuery.enabled"
               allow-clear
               placeholder="是否启用"
-              style="width: 130px"
+
               :options="[
                 { label: '启用', value: true },
                 { label: '停用', value: false }
@@ -551,19 +551,19 @@ onMounted(fetchNumbers)
 
         <a-tab-pane key="pool" tab="号码池">
           <div class="toolbar">
-            <a-input v-model:value="poolQuery.name" allow-clear placeholder="号码池名称" style="width: 180px" />
-            <a-select
+            <a-input class="xf-w-180" v-model:value="poolQuery.name" allow-clear placeholder="号码池名称" />
+            <a-select class="xf-w-140"
               v-model:value="poolQuery.type"
               allow-clear
               placeholder="取号策略"
-              style="width: 140px"
+
               :options="NUMBER_POOL_TYPE_OPTIONS"
             />
-            <a-select
+            <a-select class="xf-w-130"
               v-model:value="poolQuery.enabled"
               allow-clear
               placeholder="是否启用"
-              style="width: 130px"
+
               :options="[
                 { label: '启用', value: true },
                 { label: '停用', value: false }
@@ -749,13 +749,13 @@ onMounted(fetchNumbers)
         <div class="members__hint">
           勾选即加入该池，权重可在下表逐条调整（1-100，越大被抽中概率越高）；保存按覆盖式写入，取消勾选会被移出。
         </div>
-        <a-select
+        <a-select class="xf-w-full"
           v-model:value="selectedIds"
           mode="multiple"
           allow-clear
           placeholder="选择号码"
           option-filter-prop="label"
-          style="width: 100%"
+
           :options="
             options.filter((item) => item.id != null).map((item) => ({
               label: `${item.phone}${item.area ? ' · ' + item.area : ''}`,
@@ -782,13 +782,13 @@ onMounted(fetchNumbers)
               {{ NUMBER_TYPE_OPTIONS.find((item) => item.value === record.type)?.label || '主叫显号' }}
             </template>
             <template v-else-if="column.key === 'weight'">
-              <a-input-number
+              <a-input-number class="xf-w-90"
                 v-model:value="weightMap[record.numberId]"
                 :min="1"
                 :max="100"
                 :precision="0"
                 size="small"
-                style="width: 90px"
+
               />
             </template>
             <template v-else-if="column.key === 'action'">
@@ -809,7 +809,7 @@ onMounted(fetchNumbers)
   display: flex;
   align-items: center;
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 
   &__right {
     margin-left: auto;
@@ -821,7 +821,7 @@ onMounted(fetchNumbers)
 }
 
 .members__hint {
-  margin-bottom: 12px;
+  margin-bottom: var(--xf-gap);
   font-size: 12px;
   line-height: 1.8;
   color: var(--xf-text-3);

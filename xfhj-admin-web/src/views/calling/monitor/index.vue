@@ -342,11 +342,11 @@ onBeforeUnmount(() => {
 }
 
 .stat-card {
-  padding: 16px;
+  padding: var(--xf-gap-md);
 }
 
 .stat-card__label {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 12px;
 }
 
@@ -357,7 +357,7 @@ onBeforeUnmount(() => {
 }
 
 .stat-card__foot {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 12px;
 }
 
@@ -366,7 +366,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: var(--xf-gap);
-  margin-bottom: 12px;
+  margin-bottom: var(--xf-gap);
   flex-wrap: wrap;
 }
 
@@ -375,7 +375,7 @@ onBeforeUnmount(() => {
 }
 
 .muted {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 12px;
 }
 
@@ -398,11 +398,11 @@ onBeforeUnmount(() => {
 }
 
 .mono-card__meta {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
 }
 
 .mono-card__text {
-  margin-top: 4px;
+  margin-top: var(--xf-gap-2xs);
   padding: 6px 8px;
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);
@@ -419,6 +419,6 @@ onBeforeUnmount(() => {
 }
 
 .mono-card__actions {
-  margin-top: 8px;
+  margin-top: var(--xf-gap-xs);
 }
 </style>

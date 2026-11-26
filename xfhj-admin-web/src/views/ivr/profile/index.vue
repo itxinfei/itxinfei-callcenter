@@ -253,12 +253,12 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.title" allow-clear placeholder="画像标题" style="width: 180px" />
-        <a-select
+        <a-input class="xf-w-180" v-model:value="query.title" allow-clear placeholder="画像标题" />
+        <a-select class="xf-w-130"
           v-model:value="query.enabled"
           allow-clear
           placeholder="启用状态"
-          style="width: 130px"
+
           :options="[
             { label: '已启用', value: true },
             { label: '已停用', value: false }

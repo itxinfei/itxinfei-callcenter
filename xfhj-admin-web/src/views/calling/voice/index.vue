@@ -293,19 +293,19 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.name" allow-clear placeholder="文件名称" style="width: 180px" />
-        <a-select
+        <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="文件名称" />
+        <a-select class="xf-w-140"
           v-model:value="query.purpose"
           allow-clear
           placeholder="用途"
-          style="width: 140px"
+
           :options="VOICE_PURPOSE_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-130"
           v-model:value="query.enabled"
           allow-clear
           placeholder="是否启用"
-          style="width: 130px"
+
           :options="[
             { label: '启用', value: true },
             { label: '停用', value: false }
@@ -330,7 +330,7 @@ onMounted(fetchList)
         closable
         close-text="关闭"
         message="语音文件只登记元数据，音频本体存放在文件服务（fileId 对应 tb_resource_file）。放音链路按用途取用：排队音给队列、转坐席音给转接提示、IVR 放音给流程节点。"
-        style="margin-bottom: 16px"
+        class="xf-mb-md"
       />
 
       <a-table
@@ -453,7 +453,7 @@ onMounted(fetchList)
               :validate-status="fieldStatus('fileIdText')"
               :help="fieldHelp('fileIdText')"
             >
-              <a-space direction="vertical" style="width: 100%">
+              <a-space class="xf-w-full" direction="vertical">
                 <a-upload
                   :show-upload-list="false"
                   :before-upload="handleBeforeUpload"
@@ -477,7 +477,7 @@ onMounted(fetchList)
           </a-col>
           <a-col :span="12">
             <a-form-item label="时长（毫秒）">
-              <a-input-number v-model:value="form.duration" :min="0" :precision="0" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.duration" :min="0" :precision="0" />
               <div class="hint">留空表示未知，排队音建议填写用于估算等待时长</div>
             </a-form-item>
           </a-col>
@@ -498,7 +498,7 @@ onMounted(fetchList)
       @cancel="previewUrl = ''"
     >
       <a-spin :spinning="previewLoading">
-        <audio v-if="previewUrl" :src="previewUrl" controls autoplay style="width: 100%" />
+        <audio class="xf-w-full" v-if="previewUrl" :src="previewUrl" controls autoplay />
         <p v-else class="hint">正在获取音频地址…</p>
       </a-spin>
     </a-modal>
@@ -510,7 +510,7 @@ onMounted(fetchList)
   display: flex;
   align-items: center;
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 
   &__right {
     margin-left: auto;
@@ -522,7 +522,7 @@ onMounted(fetchList)
 }
 
 .hint {
-  margin-top: 4px;
+  margin-top: var(--xf-gap-2xs);
   font-size: 12px;
   line-height: 1.6;
   color: var(--xf-text-3);
