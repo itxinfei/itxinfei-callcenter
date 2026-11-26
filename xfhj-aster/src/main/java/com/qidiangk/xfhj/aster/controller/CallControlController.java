@@ -56,6 +56,34 @@ public class CallControlController extends BaseController {
         return R.data(callControlService.transfer(callId, request));
     }
 
+    @Operation(summary = "保持", description = "客户听等待音乐、坐席静默，两条腿同时重定向；来电与点击外呼都可用")
+    @PostMapping("/{callId}/hold")
+    public R<CallControlCallVO> hold(@Parameter(description = "呼叫ID") @PathVariable("callId") @NotNull String callId) {
+        return R.data(callControlService.hold(callId));
+    }
+
+    @Operation(summary = "恢复", description = "退出保持并重新桥接；必须先 hold")
+    @PostMapping("/{callId}/unhold")
+    public R<CallControlCallVO> unhold(@Parameter(description = "呼叫ID") @PathVariable("callId") @NotNull String callId) {
+        return R.data(callControlService.unhold(callId));
+    }
+
+    @Operation(summary = "监听", description = "监听 listen / 耳语 whisper / 强插 barge；先振铃主管终端，接听后进入")
+    @PostMapping("/{callId}/monitor")
+    public R<CallControlCallVO> monitor(
+            @Parameter(description = "呼叫ID") @PathVariable("callId") @NotNull String callId,
+            @Parameter(description = "模式 listen/whisper/barge") @RequestParam(value = "mode", defaultValue = "listen") String mode,
+            @Parameter(description = "主管坐席ID") @RequestParam("supervisorSeat") @NotNull Long supervisorSeat) {
+        return R.data(callControlService.monitor(callId, mode, supervisorSeat));
+    }
+
+    @Operation(summary = "坐席在途通话", description = "呼入通话没有 Originate 会话，按坐席从 Asterisk 通道反查；seatId 为空时返回全部活动会话")
+    @GetMapping("/live")
+    public R<List<CallControlCallVO>> live(
+            @Parameter(description = "坐席ID，可不传") @RequestParam(value = "seatId", required = false) Long seatId) {
+        return R.data(callControlService.live(seatId));
+    }
+
     @Operation(summary = "活动通话", description = "默认只返回未结束会话；includeEnded=true 返回保留的最近会话")
     @GetMapping("/calls")
     public R<List<CallControlCallVO>> calls(

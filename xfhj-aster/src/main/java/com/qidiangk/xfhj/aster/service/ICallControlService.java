@@ -30,6 +30,30 @@ public interface ICallControlService {
     CallControlCallVO transfer(String callId, CallControlTransferDTO request);
 
     /**
+     * 保持：客户腿进等待音乐，坐席腿进静默等待，两条腿同时重定向，避免桥被拆掉时另一端被挂断。
+     */
+    CallControlCallVO hold(String callId);
+
+    /**
+     * 恢复：两条腿同时重定向到等待上下文，再用 AMI Bridge 重建桥接。
+     */
+    CallControlCallVO unhold(String callId);
+
+    /**
+     * 监听坐席正在进行的通话。
+     *
+     * @param mode           listen 只听 / whisper 只对坐席说 / barge 双向强插
+     * @param supervisorSeat 主管坐席，先振铃其终端，接听后进入监听
+     */
+    CallControlCallVO monitor(String callId, String mode, Long supervisorSeat);
+
+    /**
+     * 按坐席取当前在通话中的会话。呼入通话没有 Originate 会话，只能从 Asterisk 通道反查；
+     * 传入 seatId 时优先查该坐席，为空时返回所有坐席的在途通话。
+     */
+    List<CallControlCallVO> live(Long seatId);
+
+    /**
      * 活动通话；includeEnded=true 时返回最近保留的全部会话。
      */
     List<CallControlCallVO> calls(boolean includeEnded);

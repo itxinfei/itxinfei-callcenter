@@ -47,11 +47,20 @@ public class CallControlCallVO {
     @Schema(description = "Asterisk linkedId")
     private String linkedId;
 
-    @Schema(description = "状态：ORIGINATING/RINGING/ANSWERED/HUNGUP/FAILED")
+    @Schema(description = "状态：ORIGINATING/RINGING/ANSWERED/HOLD/HUNGUP/FAILED/TRANSFERRED")
     private String status;
 
     @Schema(description = "最近一次状态说明")
     private String detail;
+
+    @Schema(description = "是否处于保持中")
+    private Boolean held;
+
+    @Schema(description = "保持开始时间")
+    private LocalDateTime heldAt;
+
+    @Schema(description = "当前监听模式：listen/whisper/barge，未监听为空")
+    private String monitorMode;
 
     @Schema(description = "创建时间")
     private LocalDateTime createdAt;

@@ -17,7 +17,10 @@ import org.asteriskjava.manager.EventTimeoutException;
 import org.asteriskjava.manager.ManagerConnection;
 import org.asteriskjava.manager.ManagerConnectionState;
 import org.asteriskjava.manager.ResponseEvents;
+import org.asteriskjava.manager.action.AbstractManagerAction;
+import org.asteriskjava.manager.action.BridgeAction;
 import org.asteriskjava.manager.action.CoreShowChannelsAction;
+import org.asteriskjava.manager.action.GetVarAction;
 import org.asteriskjava.manager.action.HangupAction;
 import org.asteriskjava.manager.action.OriginateAction;
 import org.asteriskjava.manager.action.RedirectAction;
@@ -38,6 +41,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -65,6 +69,24 @@ public class CallControlServiceImpl implements ICallControlService {
     private static final String STATUS_HUNGUP = "HUNGUP";
     private static final String STATUS_FAILED = "FAILED";
     private static final String STATUS_TRANSFERRED = "TRANSFERRED";
+    private static final String STATUS_HOLD = "HOLD";
+    /**
+     * 保持上下文：客户腿入等待音乐，坐席腿入静默等待，两条腿必须同时重定向，
+     * 只重定向一条时 Asterisk 会拆桥并把另一条腿送回拨号计划的下一条 Hangup。
+     */
+    private static final String HOLD_CUSTOMER_CONTEXT = "hold-moh";
+    private static final String HOLD_AGENT_CONTEXT = "hold-agent";
+    /**
+     * 恢复上下文：两条腿都先进等待，再由 AMI Bridge 重新桥接。
+     */
+    private static final String RESUME_CONTEXT = "hold-resume";
+    /**
+     * 监听上下文，坐席接听后按 SPY_MODE 执行 ChanSpy。
+     */
+    private static final String SPY_CONTEXT = "xfhj-spy";
+    private static final String SPY_MODE_LISTEN = "bq";
+    private static final String SPY_MODE_WHISPER = "bwq";
+    private static final String SPY_MODE_BARGE = "bBq";
     private static final int MAX_EVENTS = 500;
     private static final int MAX_RETAINED_CALLS = 500;
 
@@ -247,6 +269,279 @@ public class CallControlServiceImpl implements ICallControlService {
         log.info("[CallControl] 盲转完成, call={}, transferee={}, target={}, agent={}",
                 callId, call.getTargetChannel(), target, call.getAgentChannel());
         return copy(call);
+    }
+
+    @Override
+    public CallControlCallVO hold(String callId) {
+        CallControlCallVO call = requireBridged(callId, "保持");
+        synchronized (call) {
+            if (Boolean.TRUE.equals(call.getHeld())) {
+                return copy(call);
+            }
+            String customerChannel = call.getTargetChannel();
+            String agentChannel = call.getAgentChannel();
+
+            // 两条腿必须一次重定向：只动一条时 Asterisk 会拆桥，另一条腿回到拨号计划下一条 Hangup。
+            RedirectAction action = new RedirectAction();
+            action.setChannel(customerChannel);
+            action.setContext(HOLD_CUSTOMER_CONTEXT);
+            action.setExten(callId);
+            action.setPriority(1);
+            action.setExtraChannel(agentChannel);
+            action.setExtraContext(HOLD_AGENT_CONTEXT);
+            action.setExtraExten(callId);
+            action.setExtraPriority(1);
+            requireSuccess(action, "保持");
+
+            call.setHeld(Boolean.TRUE);
+            call.setHeldAt(now());
+            call.setStatus(STATUS_HOLD);
+            call.setDetail("已保持，客户听等待音乐");
+            emit(call, "HOLD", "客户腿=" + customerChannel + "，坐席腿=" + agentChannel);
+            log.info("[CallControl] 保持成功, call={}, customer={}, agent={}", callId, customerChannel, agentChannel);
+            return copy(call);
+        }
+    }
+
+    @Override
+    public CallControlCallVO unhold(String callId) {
+        CallControlCallVO call = requireBridged(callId, "恢复");
+        synchronized (call) {
+            if (!Boolean.TRUE.equals(call.getHeld())) {
+                return copy(call);
+            }
+            RedirectAction action = new RedirectAction();
+            action.setChannel(call.getTargetChannel());
+            action.setContext(RESUME_CONTEXT);
+            action.setExten(callId);
+            action.setPriority(1);
+            action.setExtraChannel(call.getAgentChannel());
+            action.setExtraContext(RESUME_CONTEXT);
+            action.setExtraExten(callId);
+            action.setExtraPriority(1);
+            requireSuccess(action, "恢复");
+
+            // 两条腿进入 Wait 之后要一点时间完成重定向，立刻 Bridge 会撞上通道还在切换。
+            sleepQuietly(250L);
+            requireSuccess(new BridgeAction(call.getAgentChannel(), call.getTargetChannel()), "恢复桥接");
+
+            call.setHeld(Boolean.FALSE);
+            call.setHeldAt(null);
+            call.setStatus(STATUS_ANSWERED);
+            call.setDetail("已恢复通话");
+            emit(call, "UNHOLD", "重新桥接坐席腿与被叫腿");
+            return copy(call);
+        }
+    }
+
+    @Override
+    public CallControlCallVO monitor(String callId, String mode, Long supervisorSeat) {
+        CallControlCallVO call = requireBridged(callId, "监听");
+        JpowerAssert.notNull(supervisorSeat, JpowerError.Business, "缺少主管坐席");
+        String spyMode = resolveSpyMode(mode);
+        CallSeatDO supervisor = callSeatDao.getById(supervisorSeat);
+        JpowerAssert.notNull(supervisor, JpowerError.Business, "主管坐席不存在");
+        String endpoint = resolveAgentEndpoint(supervisor, "auto");
+
+        // 先振铃主管终端，接听后进入监听上下文；监听是主管侧的动作，坐席与客户都不需要协商。
+        OriginateAction action = new OriginateAction();
+        action.setChannel("PJSIP/" + endpoint);
+        action.setContext(SPY_CONTEXT);
+        action.setExten("s");
+        action.setPriority(1);
+        action.setCallerId(supervisor.getExtension());
+        action.setTimeout(30000L);
+        action.setAsync(Boolean.TRUE);
+        Map<String, String> variables = new HashMap<>(4);
+        variables.put("SPY_TARGET", call.getAgentChannel());
+        variables.put("SPY_MODE", spyMode);
+        action.setVariables(variables);
+        requireSuccess(action, "监听");
+
+        synchronized (call) {
+            call.setMonitorMode(mode);
+            call.setDetail("主管 " + supervisor.getSeatNo() + " 进入监听: " + mode);
+            emit(call, "MONITOR", "主管=" + supervisor.getSeatNo() + ", 目标=" + call.getAgentChannel()
+                    + ", 模式=" + spyMode);
+        }
+        log.info("[CallControl] 监听已下发, call={}, supervisor={}, mode={}, target={}",
+                callId, supervisor.getSeatNo(), spyMode, call.getAgentChannel());
+        return copy(call);
+    }
+
+    @Override
+    public List<CallControlCallVO> live(Long seatId) {
+        if (seatId == null) {
+            return calls(false);
+        }
+        CallSeatDO seat = callSeatDao.getById(seatId);
+        if (seat == null || Fc.isBlank(seat.getExtension())) {
+            return new ArrayList<>();
+        }
+        List<String> endpoints = collectEndpoints(seat);
+        List<String> channels = listChannelNames();
+        List<CallControlCallVO> result = new ArrayList<>();
+        for (String channel : channels) {
+            for (String endpoint : endpoints) {
+                if (Fc.isBlank(endpoint) || !channel.startsWith("PJSIP/" + endpoint + "-")) {
+                    continue;
+                }
+                result.add(attachLive(seat, channel));
+                break;
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 呼入通话没有 Originate 会话，只能靠 core show channels 找到坐席通道，再用 BRIDGEPEER 取对端。
+     * 反复调用时复用同一 callId，避免每次刷新都造一个新会话。
+     */
+    private CallControlCallVO attachLive(CallSeatDO seat, String agentChannel) {
+        String callId = "live-" + seat.getId() + "-" + channelSuffix(agentChannel);
+        CallControlCallVO call = calls.get(callId);
+        if (call == null) {
+            call = new CallControlCallVO();
+            call.setCallId(callId);
+            call.setSeatId(seat.getId());
+            call.setSeatNo(seat.getSeatNo());
+            call.setSeatName(seat.getName());
+            call.setExtension(seat.getExtension());
+            call.setAgentChannel(agentChannel);
+            call.setCreatedAt(now());
+            calls.put(callId, call);
+            bindChannel(callId, agentChannel, call);
+        }
+        String peer = readVar(agentChannel, "BRIDGEPEER");
+        synchronized (call) {
+            call.setAgentChannel(agentChannel);
+            if (Fc.isNotBlank(peer)) {
+                call.setTargetChannel(peer);
+                bindChannel(callId, peer, call);
+                if (call.getAnsweredAt() == null) {
+                    call.setAnsweredAt(now());
+                }
+                if (!STATUS_HOLD.equals(call.getStatus())) {
+                    call.setStatus(STATUS_ANSWERED);
+                }
+                call.setDetail("呼入通话，对端=" + peer);
+            } else if (!STATUS_HOLD.equals(call.getStatus()) && !isTerminal(call.getStatus())) {
+                call.setStatus(STATUS_RINGING);
+                call.setDetail("坐席通道已建立，尚未桥接");
+            }
+        }
+        return copy(call);
+    }
+
+    private List<String> collectEndpoints(CallSeatDO seat) {
+        List<String> endpoints = new ArrayList<>(3);
+        if (Fc.isNotBlank(seat.getEndpointId())) {
+            endpoints.add(seat.getEndpointId());
+        }
+        try {
+            String physical = extensionProvisioner.getCredential(seat.getExtension(), seat.getTenantCode()).getEndpointId();
+            if (Fc.isNotBlank(physical) && !endpoints.contains(physical)) {
+                endpoints.add(physical);
+            }
+        } catch (Exception exception) {
+            log.warn("[CallControl] 读取坐席物理端点失败, seat={}, extension={}: {}",
+                    seat.getId(), seat.getExtension(), exception.getMessage());
+        }
+        String web = extensionProvisioner.webEndpointId(seat.getExtension(), seat.getTenantCode());
+        if (Fc.isNotBlank(web) && !endpoints.contains(web)) {
+            endpoints.add(web);
+        }
+        return endpoints;
+    }
+
+    private List<String> listChannelNames() {
+        List<String> channels = new ArrayList<>();
+        ManagerConnection connection = requireConnection();
+        try {
+            ResponseEvents responseEvents = connection.sendEventGeneratingAction(new CoreShowChannelsAction(), 3000L);
+            for (ResponseEvent responseEvent : responseEvents.getEvents()) {
+                if (responseEvent instanceof CoreShowChannelEvent channelEvent && Fc.isNotBlank(channelEvent.getChannel())) {
+                    channels.add(channelEvent.getChannel());
+                }
+            }
+        } catch (Exception exception) {
+            log.warn("[CallControl] 读取通道列表失败: {}", exception.getMessage());
+        }
+        return channels;
+    }
+
+    private String readVar(String channel, String name) {
+        ManagerConnection connection = requireConnection();
+        try {
+            ManagerResponse response = connection.sendAction(new GetVarAction(channel, name), 3000L);
+            if (response == null || !"Success".equalsIgnoreCase(response.getResponse())) {
+                return "";
+            }
+            return Fc.toStr(response.getAttribute("Value"), "");
+        } catch (Exception exception) {
+            log.warn("[CallControl] 读取通道变量失败, channel={}, name={}: {}", channel, name, exception.getMessage());
+            return "";
+        }
+    }
+
+    private CallControlCallVO requireBridged(String callId, String scene) {
+        CallControlCallVO call = calls.get(callId);
+        JpowerAssert.notNull(call, JpowerError.Business, "通话不存在: " + callId);
+        JpowerAssert.isTrue(!isTerminal(call.getStatus()), JpowerError.Business, "通话已结束，无法" + scene);
+        synchronized (call) {
+            JpowerAssert.isTrue(STATUS_ANSWERED.equals(call.getStatus()) || STATUS_HOLD.equals(call.getStatus()),
+                    JpowerError.Business, "只有已接通的通话才能" + scene);
+            JpowerAssert.isTrue(Fc.isNotBlank(call.getAgentChannel()) && Fc.isNotBlank(call.getTargetChannel()),
+                    JpowerError.Business, "通话缺少坐席腿或被叫腿，无法" + scene);
+        }
+        return call;
+    }
+
+    private String resolveSpyMode(String mode) {
+        String value = Fc.isBlank(mode) ? "listen" : mode.trim().toLowerCase();
+        return switch (value) {
+            case "listen" -> SPY_MODE_LISTEN;
+            case "whisper" -> SPY_MODE_WHISPER;
+            case "barge" -> SPY_MODE_BARGE;
+            default -> throw new IllegalArgumentException("不支持的监听模式: " + mode);
+        };
+    }
+
+    private ManagerResponse requireSuccess(AbstractManagerAction action, String scene) {
+        ManagerConnection connection = requireConnection();
+        try {
+            ManagerResponse response = connection.sendAction(action, 5000L);
+            JpowerAssert.isTrue(response != null && "Success".equalsIgnoreCase(response.getResponse()),
+                    JpowerError.Business, scene + "被 Asterisk 拒绝: "
+                            + (response == null ? "空响应" : Fc.toStr(response.getMessage(), "未知原因")));
+            return response;
+        } catch (Exception exception) {
+            if (exception instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            throw new IllegalStateException(scene + "下发失败: " + exception.getMessage(), exception);
+        }
+    }
+
+    private ManagerConnection requireConnection() {
+        ManagerConnection connection = managerConnectionProvider.getIfAvailable();
+        if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
+            JpowerAssert.isTrue(false, JpowerError.Business, "AMI 连接未就绪");
+        }
+        return connection;
+    }
+
+    private String channelSuffix(String channel) {
+        int dash = channel.lastIndexOf('-');
+        return dash > 0 ? channel.substring(dash + 1) : channel;
+    }
+
+    private void sleepQuietly(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Override
