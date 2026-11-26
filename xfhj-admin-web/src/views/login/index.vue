@@ -25,6 +25,10 @@ async function onSubmit() {
     message.warning('请输入账号和密码')
     return
   }
+  if (!form.tenantCode.trim()) {
+    message.warning('请输入租户编码')
+    return
+  }
   loading.value = true
   try {
     const res = await login({
@@ -51,26 +55,58 @@ async function onSubmit() {
   <div class="login">
     <section class="login__hero">
       <img class="login__visual" :src="loginVisual" alt="" aria-hidden="true" />
-      <div class="login__hero-inner">
+
+      <header class="login__brandbar">
         <BrandMark size="lg" class="login__mark" />
-        <h1 class="login__brand">心飞呼叫</h1>
-        <p class="login__slogan">让每一通电话都有回应，也让每一次回应更聪明。</p>
+        <div class="login__brandtext">
+          <p class="login__brandname">心飞呼叫</p>
+          <p class="login__branden">XINFEI CALL CENTER</p>
+        </div>
+      </header>
+
+      <div class="login__copy">
+        <p class="login__eyebrow">智能呼叫中心 · 管理端</p>
+        <h1 class="login__headline">
+          让每一通电话都有回应，<br />
+          也让每一次回应更聪明。
+        </h1>
+
         <ul class="login__points">
-          <li>AI 语音应答 + IVR 可视化编排</li>
-          <li>坐席、技能组、线路与号码统一管理</li>
-          <li>通话记录、录音与外呼任务全链路留痕</li>
+          <li>
+            <span class="login__index">01</span>
+            <div class="login__point">
+              <strong>AI 语音应答</strong>
+              <span>IVR 可视化编排，流程改完即生效</span>
+            </div>
+          </li>
+          <li>
+            <span class="login__index">02</span>
+            <div class="login__point">
+              <strong>资源统一管理</strong>
+              <span>坐席、技能组、线路与号码集中维护</span>
+            </div>
+          </li>
+          <li>
+            <span class="login__index">03</span>
+            <div class="login__point">
+              <strong>全链路留痕</strong>
+              <span>通话记录、录音与外呼任务随查随用</span>
+            </div>
+          </li>
         </ul>
       </div>
     </section>
 
     <section class="login__panel">
-      <div class="login__form-wrap">
+      <div class="login__card">
         <div class="login__mobile-brand">
           <BrandMark class="login__mark" />
           <span>心飞呼叫</span>
         </div>
-        <h2 class="login__title">登录</h2>
-        <p class="login__subtitle">使用系统账号进入管理端</p>
+
+        <p class="login__kicker">管理端登录</p>
+        <h2 class="login__title">欢迎回来</h2>
+        <p class="login__subtitle">使用系统账号进入呼叫中心</p>
 
         <a-form layout="vertical" :model="form" @submit.prevent="onSubmit">
           <a-form-item label="账号" name="loginId">
@@ -94,7 +130,7 @@ async function onSubmit() {
             <a-input
               v-model:value="form.tenantCode"
               size="large"
-              placeholder="单租户部署可留空"
+              placeholder="请输入租户编码，如 000000"
               allow-clear
             />
           </a-form-item>
@@ -111,7 +147,7 @@ async function onSubmit() {
           </a-button>
         </a-form>
 
-        <p class="login__tip">首次使用请先在服务端导入 sql 并确认 xfhj-boot 已启动。</p>
+        <p class="login__meta">账号由管理员统一分配，无法登录请联系系统管理员。</p>
       </div>
     </section>
   </div>
@@ -120,15 +156,17 @@ async function onSubmit() {
 <style scoped lang="less">
 .login {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: 1.12fr 1fr;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--xf-bg);
 }
 
 .login__hero {
   position: relative;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   padding: var(--xf-gap-3xl);
   overflow: hidden;
   background: var(--xf-overlay-solid);
@@ -137,72 +175,125 @@ async function onSubmit() {
 
 .login__visual {
   position: absolute;
-  right: -60px;
-  bottom: -100px;
-  width: min(46vw, 460px);
-  opacity: 0.5;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  height: min(42vh, 420px);
+  max-height: calc(100vh - 580px);
+  opacity: 0.28;
+  transform: translateY(10%);
   pointer-events: none;
   user-select: none;
 }
 
-.login__hero-inner {
+.login__brandbar {
   position: relative;
   z-index: 1;
-  max-width: 460px;
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-md);
 }
 
 .login__mark {
-  box-shadow: var(--xf-shadow-primary);
+  flex: none;
 }
 
-.login__brand {
-  margin-top: var(--xf-gap-lg);
+.login__brandtext {
+  min-width: 0;
+}
+
+.login__brandname {
   font-size: var(--xf-font-2xl);
+  font-weight: 600;
+  line-height: 1.2;
   letter-spacing: 1px;
 }
 
-.login__slogan {
-  margin-top: var(--xf-gap);
-  font-size: var(--xf-font);
-  line-height: 1.8;
-  color: rgba(255, 255, 255, 0.72);
+.login__branden {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-xs);
+  letter-spacing: 2px;
+  color: var(--xf-text-inverse);
+  opacity: 0.46;
+}
+
+.login__copy {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 560px;
+  margin-top: var(--xf-gap-3xl);
+}
+
+.login__eyebrow {
+  font-size: var(--xf-font-xs);
+  letter-spacing: 2px;
+  color: var(--xf-text-inverse);
+  opacity: 0.56;
+}
+
+.login__headline {
+  margin-top: var(--xf-gap-md);
+  font-size: var(--xf-font-2xl);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
 }
 
 .login__points {
-  margin-top: calc(var(--xf-gap-lg) + var(--xf-gap));
+  margin-top: var(--xf-gap-2xl);
   display: flex;
   flex-direction: column;
+  gap: var(--xf-gap-md);
+}
+
+.login__points li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
   gap: var(--xf-gap);
+  align-items: start;
+}
 
-  li {
-    padding-left: var(--xf-gap-md);
+.login__index {
+  padding-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--xf-text-inverse);
+  opacity: 0.36;
+}
+
+.login__point {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-2xs);
+  min-width: 0;
+
+  strong {
+    font-size: var(--xf-font);
+    font-weight: 600;
+  }
+
+  span {
     font-size: var(--xf-font-sm);
-    color: rgba(255, 255, 255, 0.66);
-    position: relative;
-
-    &::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 7px;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: rgba(106, 164, 255, 0.9);
-    }
+    line-height: 1.6;
+    color: var(--xf-text-inverse);
+    opacity: 0.62;
   }
 }
 
 .login__panel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--xf-gap-2xl);
+  display: grid;
+  place-items: center;
+  padding: var(--xf-gap-3xl);
 }
 
-.login__form-wrap {
+.login__card {
   width: 100%;
-  max-width: 380px;
+  max-width: 420px;
+  padding: var(--xf-gap-xl);
+  background: var(--xf-surface);
+  border: 1px solid var(--xf-border);
+  border-radius: var(--xf-radius);
 }
 
 .login__mobile-brand {
@@ -211,10 +302,6 @@ async function onSubmit() {
   gap: var(--xf-gap);
   margin-bottom: var(--xf-gap-lg);
 
-  .login__mark {
-    box-shadow: none;
-  }
-
   span {
     font-size: var(--xf-font-lg);
     font-weight: 600;
@@ -222,8 +309,16 @@ async function onSubmit() {
   }
 }
 
+.login__kicker {
+  font-size: var(--xf-font-xs);
+  letter-spacing: 1px;
+  color: var(--xf-text-3);
+}
+
 .login__title {
-  font-size: var(--xf-font-xl);
+  margin-top: var(--xf-gap-xs);
+  font-size: var(--xf-font-lg);
+  font-weight: 600;
   color: var(--xf-text-1);
 }
 
@@ -239,11 +334,21 @@ async function onSubmit() {
   border-radius: var(--xf-radius-sm);
 }
 
-.login__tip {
+.login__meta {
   margin-top: var(--xf-gap-lg);
   font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
   line-height: 1.7;
+  color: var(--xf-text-3);
+}
+
+@media (max-width: 1280px) {
+  .login__hero {
+    padding: var(--xf-gap-2xl);
+  }
+
+  .login__panel {
+    padding: var(--xf-gap-xl);
+  }
 }
 
 @media (max-width: 960px) {
@@ -264,17 +369,53 @@ async function onSubmit() {
   }
 }
 
-/* 矮屏缩小插画并压到右下角，避免挤压文案 */
-@media (max-height: 820px) {
-  .login__visual {
-    width: min(34vw, 320px);
-    right: -40px;
-    bottom: -50px;
-    opacity: 0.42;
+@media (min-width: 1600px) {
+  .login__hero {
+    padding: calc(var(--xf-gap-3xl) + var(--xf-gap-md));
+  }
+
+  .login__brandname,
+  .login__headline {
+    font-size: var(--xf-font-3xl);
+  }
+
+  .login__copy {
+    max-width: 640px;
+  }
+
+  .login__card {
+    max-width: 460px;
+    padding: calc(var(--xf-gap-xl) + var(--xf-gap-xs));
   }
 }
 
-@media (max-height: 700px) {
+@media (max-width: 420px) {
+  .login__panel {
+    padding: var(--xf-gap-lg) var(--xf-gap);
+  }
+
+  .login__card {
+    padding: var(--xf-gap-lg);
+  }
+}
+
+/* 矮屏收紧上部节奏，先保住标语与三条能力，再谈装饰 */
+@media (max-height: 760px) {
+  .login__hero {
+    padding: var(--xf-gap-2xl);
+  }
+
+  .login__copy {
+    margin-top: var(--xf-gap-xl);
+  }
+
+  .login__points {
+    margin-top: var(--xf-gap-xl);
+    gap: var(--xf-gap-xs);
+  }
+}
+
+@media (max-height: 680px) {
   .login__visual {
     display: none;
   }
