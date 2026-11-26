@@ -52,4 +52,22 @@ public interface RealtimeUsageMapper {
     @Select("SELECT call_count FROM realtime_usage_daily WHERE agent_id = #{agentId} AND usage_date = #{usageDate}")
     Long findCallCount(@Param("agentId") Long agentId,
                        @Param("usageDate") String usageDate);
+
+    /**
+     * 累加当日 token 用量（行不存在则插入），与 {@link #accumulate} 共用同一行
+     *
+     * @param agentId          智能体ID
+     * @param usageDate        自然日，yyyy-MM-dd
+     * @param promptTokens     本次新增输入 token
+     * @param completionTokens 本次新增输出 token
+     * @return 影响行数
+     */
+    @Insert("INSERT INTO realtime_usage_daily (agent_id, usage_date, prompt_tokens, completion_tokens) "
+            + "VALUES (#{agentId}, #{usageDate}, #{promptTokens}, #{completionTokens}) "
+            + "ON DUPLICATE KEY UPDATE prompt_tokens = prompt_tokens + #{promptTokens}, "
+            + "completion_tokens = completion_tokens + #{completionTokens}")
+    int accumulateTokens(@Param("agentId") Long agentId,
+                         @Param("usageDate") String usageDate,
+                         @Param("promptTokens") long promptTokens,
+                         @Param("completionTokens") long completionTokens);
 }

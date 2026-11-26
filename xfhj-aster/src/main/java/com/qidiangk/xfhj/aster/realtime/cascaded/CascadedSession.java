@@ -206,7 +206,10 @@ public class CascadedSession implements RealtimeModelSession {
             try {
                 List<Map<String, Object>> messages = buildMessages();
                 messages.add(Map.of("role", "user", "content", "（系统指令，请直接播报给用户）" + instruction));
-                reply = chatClient.chat(config.getUrl(), config.getApiKey(), config.getModel(), messages, temperature());
+                OpenAiChatClient.ChatResult result =
+                        chatClient.chatWithUsage(config.getUrl(), config.getApiKey(), config.getModel(), messages, temperature());
+                reportUsage(result);
+                reply = result.text();
             } catch (Exception e) {
                 // 指令生成失败不影响话务：退化为通用兜底文案
                 log.warn("[Cascaded] 指令播报生成失败, 退化固定文案: {}", e.getMessage());
@@ -245,6 +248,14 @@ public class CascadedSession implements RealtimeModelSession {
 
     // ─────────────────────────── 单轮处理 ───────────────────────────
 
+    /** 上报本轮 LLM 的 token 用量；服务端没给 usage 就不报，不本地估算 */
+    private void reportUsage(OpenAiChatClient.ChatResult result) {
+        if (result == null || (result.promptTokens() <= 0 && result.completionTokens() <= 0)) {
+            return;
+        }
+        listener.onUsage(result.promptTokens(), result.completionTokens());
+    }
+
     /** ASR 吐出一句完整的话：进历史 → 调对话模型 → 播报 */
     private void handleUserSentence(String userText) {
         if (closed.get() || Fc.isBlank(userText)) {
@@ -259,8 +270,10 @@ public class CascadedSession implements RealtimeModelSession {
             }
             String reply;
             try {
-                reply = chatClient.chat(config.getUrl(), config.getApiKey(), config.getModel(),
-                        buildMessages(), temperature());
+                OpenAiChatClient.ChatResult result = chatClient.chatWithUsage(config.getUrl(), config.getApiKey(),
+                        config.getModel(), buildMessages(), temperature());
+                reportUsage(result);
+                reply = result.text();
             } catch (Exception e) {
                 log.warn("[Cascaded] 对话接口调用失败: {}", e.getMessage());
                 listener.onError("对话接口调用失败：" + e.getMessage());

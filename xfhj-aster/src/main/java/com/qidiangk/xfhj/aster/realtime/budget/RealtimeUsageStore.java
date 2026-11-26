@@ -30,6 +30,18 @@ public interface RealtimeUsageStore {
      */
     void addSeconds(Long agentId, LocalDate date, long seconds);
 
+    /**
+     * 累加某智能体某日的 token 用量（模型侧上报才调用，拿不到用量就不报）
+     *
+     * @param agentId          智能体ID
+     * @param date             自然日
+     * @param promptTokens     本次新增输入 token
+     * @param completionTokens 本次新增输出 token
+     */
+    default void addTokens(Long agentId, LocalDate date, long promptTokens, long completionTokens) {
+        // 默认不落库：秒数才是额度闸门的依据，token 只用于成本统计
+    }
+
     /** 空实现：不读不写，行为等同纯内存计数（单测与降级用） */
     RealtimeUsageStore MEMORY = new RealtimeUsageStore() {
         @Override

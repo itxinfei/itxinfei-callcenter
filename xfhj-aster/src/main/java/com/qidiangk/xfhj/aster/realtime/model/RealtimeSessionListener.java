@@ -53,6 +53,18 @@ public interface RealtimeSessionListener {
     default void onResponseDone(boolean truncated) { }
 
     /**
+     * 服务端上报的 token 用量（OpenAI 兼容协议的 {@code response.done.response.usage}、
+     * 火山实时语音的 usage 事件等）。
+     * <br/>
+     * 只在协议里真的带了用量时回调；拿不到的厂商保持静默，不做本地估算 ——
+     * 估出来的数进了报表就没法和账单对上。
+     *
+     * @param inputTokens  输入 token（含音频/文本 token）
+     * @param outputTokens 输出 token
+     */
+    default void onUsage(long inputTokens, long outputTokens) { }
+
+    /**
      * 模型请求调用工具（Function Calling）
      * <br/>
      * 会话内部路由到业务侧 {@code FunctionCallHandler} 执行，

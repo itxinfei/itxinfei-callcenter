@@ -69,11 +69,32 @@ public class DbRealtimeUsageStore implements RealtimeUsageStore {
         }
     }
 
+    @Override
+    public void addTokens(Long agentId, LocalDate date, long promptTokens, long completionTokens) {
+        if (promptTokens <= 0 && completionTokens <= 0) {
+            return;
+        }
+        final long bucket = bucketOf(agentId);
+        final String day = date.toString();
+        final long prompt = Math.max(0L, promptTokens);
+        final long completion = Math.max(0L, completionTokens);
+        try {
+            writer.execute(() -> {
+                try {
+                    mapper.accumulateTokens(bucket, day, prompt, completion);
+                } catch (Exception e) {
+                    log.warn("[Quota] token 用量落库失败（不影响闸门，仅影响成本报表）：{}", e.getMessage());
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            log.warn("[Quota] 写队列已关闭，跳过 token 落库：agent={}, in={}, out={}", bucket, prompt, completion);
+        }
+    }
+
     @PreDestroy
     public void shutdown() {
         writer.shutdown();
     }
-
     private long bucketOf(Long agentId) {
         return agentId == null ? 0L : agentId;
     }

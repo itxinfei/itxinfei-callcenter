@@ -44,7 +44,17 @@ public class OpenAiChatClient {
     }
 
     /**
-     * 一轮对话补全
+     * 一轮对话补全的结果
+     *
+     * @param text             模型回复文本（已 trim）
+     * @param promptTokens     输入 token，服务端未上报时为 0
+     * @param completionTokens 输出 token，服务端未上报时为 0
+     */
+    public record ChatResult(String text, long promptTokens, long completionTokens) {
+    }
+
+    /**
+     * 一轮对话补全（只要文本，历史调用方保持原样）
      *
      * @param baseUrl      OpenAI 兼容端点基地址
      * @param apiKey       密钥
@@ -55,6 +65,21 @@ public class OpenAiChatClient {
      */
     public String chat(String baseUrl, String apiKey, String model,
                        List<Map<String, Object>> messages, Double temperature) {
+        return chatWithUsage(baseUrl, apiKey, model, messages, temperature).text();
+    }
+
+    /**
+     * 一轮对话补全，并带回服务端 usage（通话成本统计用）
+     *
+     * @param baseUrl      OpenAI 兼容端点基地址
+     * @param apiKey       密钥
+     * @param model        模型标识
+     * @param messages     消息列表（role/content）
+     * @param temperature  温度，null 走接口默认
+     * @return 回复文本 + token 用量，异常情况抛 RuntimeException
+     */
+    public ChatResult chatWithUsage(String baseUrl, String apiKey, String model,
+                                    List<Map<String, Object>> messages, Double temperature) {
         if (Fc.isBlank(baseUrl)) {
             throw new IllegalArgumentException("级联模式未配置模型地址（需填写 OpenAI 兼容接口基地址）");
         }
@@ -105,7 +130,11 @@ public class OpenAiChatClient {
             if (Fc.isBlank(content)) {
                 throw new IllegalStateException("对话接口返回空内容：" + abbreviate(response.body()));
             }
-            return content.trim();
+            // usage 是可选字段：部分兼容实现不返回，不报错，按 0 记录
+            JsonNode usage = root.path("usage");
+            long promptTokens = usage.path("prompt_tokens").asLong(usage.path("input_tokens").asLong(0L));
+            long completionTokens = usage.path("completion_tokens").asLong(usage.path("output_tokens").asLong(0L));
+            return new ChatResult(content.trim(), promptTokens, completionTokens);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("对话请求被中断", e);

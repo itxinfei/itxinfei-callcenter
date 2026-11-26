@@ -89,4 +89,13 @@ public class CallInfoDO extends TenantEntity {
 
     @Schema(description = "录音文件")
     private String fileId;
+
+    @Schema(description = "输入 token（模型侧上报，拿不到为 0）")
+    private Integer promptTokens;
+
+    @Schema(description = "输出 token（模型侧上报，拿不到为 0）")
+    private Integer completionTokens;
+
+    @Schema(description = "客户打断机器人次数")
+    private Integer interruptCount;
 }

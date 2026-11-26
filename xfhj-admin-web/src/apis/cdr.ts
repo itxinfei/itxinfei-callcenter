@@ -109,6 +109,11 @@ export interface CdrDetail extends CdrRecord {
   usageDate?: string
   usageSecondsToday?: number
   usageCallCountToday?: number
+  /** 模型侧上报的 token，0 表示该协议未采到 */
+  promptTokens?: number
+  completionTokens?: number
+  /** 客户打断机器人次数 */
+  interruptCount?: number
 }
 
 export interface CdrStats {
