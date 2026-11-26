@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons-vue'
 import {
   TRUNK_CONNECT_OPTIONS,
   TRUNK_TRANSPORT_OPTIONS,
@@ -26,6 +26,7 @@ const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fie
   useFieldErrors()
 
 const loading = ref(false)
+const showMore = ref(false)
 const list = ref<CallTrunk[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
@@ -40,12 +41,12 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '中继名称', dataIndex: 'name' },
+  { title: '线路名称', dataIndex: 'name', width: 160, ellipsis: true },
   { title: '用途', key: 'trunkType' },
   { title: '对接方式', key: 'connectType' },
-  { title: '对端地址', key: 'host' },
-  { title: '线路号码', dataIndex: 'lineNumber' },
-  { title: '端点标识', key: 'endpoint' },
+  { title: '对端地址', key: 'host', width: 150 },
+  { title: '线路号码', dataIndex: 'lineNumber', width: 110 },
+  { title: '端点标识', key: 'endpoint', width: 160, ellipsis: true },
   { title: '启用', key: 'enabled' },
   { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
 ]
@@ -193,7 +194,7 @@ function validateHost(): boolean {
       return false
     }
     if (canOutbound.value && host.includes('/')) {
-      failField('host', '需要外呼的中继不能用 CIDR 网段，请填具体对端 IP')
+      failField('host', '需要外呼的线路不能用 CIDR 网段，请填具体对端 IP')
       return false
     }
     return true
@@ -207,7 +208,7 @@ function validateHost(): boolean {
 
 async function submit() {
   resetFieldErrors()
-  if (!form.name.trim()) return failField('name', '中继名称不能为空')
+  if (!form.name.trim()) return failField('name', '线路名称不能为空')
   if (!validateHost()) return
   if (!form.port || form.port < 1 || form.port > 65535) {
     return failField('port', '端口需在 1-65535 之间')
@@ -215,7 +216,7 @@ async function submit() {
   if (isAuthMode.value) {
     if (!form.authUsername?.trim()) return failField('authUsername', '账号认证方式必须填写认证账号')
     if (!editingId.value || originalConnectType.value !== 2) {
-      if (!form.authPassword) return failField('authPassword', '新增账号认证中继必须填写认证密码')
+      if (!form.authPassword) return failField('authPassword', '新增账号认证线路必须填写认证密码')
     }
   }
 
@@ -298,53 +299,67 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-170" v-model:value="query.name" allow-clear placeholder="中继名称" />
-        <a-input class="xf-w-170" v-model:value="query.host" allow-clear placeholder="对端地址" />
-        <a-select class="xf-w-120"
-          v-model:value="query.trunkType"
-          allow-clear
-          placeholder="用途"
-
-          :options="TRUNK_TYPE_OPTIONS"
-        />
-        <a-select class="xf-w-130"
-          v-model:value="query.connectType"
-          allow-clear
-          placeholder="对接方式"
-
-          :options="TRUNK_CONNECT_OPTIONS"
-        />
-        <a-select class="xf-w-120"
-          v-model:value="query.enabled"
-          allow-clear
-          placeholder="是否启用"
-
-          :options="[
-            { label: '启用', value: true },
-            { label: '停用', value: false }
-          ]"
-        />
+        <div class="xf-field">
+          <span class="xf-field__label">线路</span>
+          <a-input class="xf-w-150" v-model:value="query.name" allow-clear placeholder="全部" />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">对端</span>
+          <a-input class="xf-w-150" v-model:value="query.host" allow-clear placeholder="全部" />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">用途</span>
+          <a-select class="xf-w-110"
+            v-model:value="query.trunkType"
+            allow-clear
+            placeholder="全部"
+            :options="TRUNK_TYPE_OPTIONS"
+          />
+        </div>
         <a-button type="primary" @click="search">查询</a-button>
         <a-button @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
+        <a-button type="link" @click="showMore = !showMore">
+          {{ showMore ? '收起筛选' : '更多筛选' }}
+        </a-button>
         <div class="toolbar__right">
+          <a-tooltip title="线路直接对应 Asterisk PJSIP 端点，端点标识为 trunk_<ID>，外呼拨号串为 PJSIP/被叫号码@trunk_<ID>。IP 对接按对端 IP/CIDR 识别；账号认证可承接对端注册并用于出局鉴权。停用即回收端点，删除前会检查是否仍被路由引用。">
+            <a-button type="text" aria-label="线路说明">
+              <QuestionCircleOutlined />
+            </a-button>
+          </a-tooltip>
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
-            新建中继
+            新建线路
           </a-button>
         </div>
       </div>
 
-      <a-alert
-        type="info"
-        show-icon
-        closable
-        close-text="关闭"
-        message="中继直接对应 Asterisk PJSIP 端点，端点标识为 trunk_<ID>，外呼拨号串为 PJSIP/被叫号码@trunk_<ID>。IP 对接按对端 IP/CIDR 识别；账号认证可承接对端注册并用于出局鉴权。停用即回收端点，删除前会检查是否仍被路由引用。"
-        class="xf-mb-md"
-      />
+      <div v-if="showMore" class="toolbar">
+        <div class="xf-field">
+          <span class="xf-field__label">对接</span>
+          <a-select class="xf-w-120"
+            v-model:value="query.connectType"
+            allow-clear
+            placeholder="全部"
+            :options="TRUNK_CONNECT_OPTIONS"
+          />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">状态</span>
+          <a-select class="xf-w-105"
+            v-model:value="query.enabled"
+            allow-clear
+            placeholder="全部"
+            :options="[
+              { label: '启用', value: true },
+              { label: '停用', value: false }
+            ]"
+          />
+        </div>
+      </div>
 
       <a-table
         v-if="!isMobile"
@@ -353,7 +368,7 @@ onMounted(fetchList)
         :loading="loading"
         :pagination="pagination"
         row-key="id"
-        size="middle"
+        size="small"
         :scroll="{ x: 1090 }"
         @change="onTableChange"
       >
@@ -371,7 +386,7 @@ onMounted(fetchList)
             <span class="muted">/ {{ transportLabel(record.transport) }}</span>
           </template>
           <template v-else-if="column.key === 'endpoint'">
-            <a-typography-text code>{{ record.endpoint }}</a-typography-text>
+            <a-tooltip :title="record.endpoint"><span class="endpoint">{{ record.endpoint }}</span></a-tooltip>
           </template>
           <template v-else-if="column.key === 'enabled'">
             <a-switch
@@ -385,18 +400,18 @@ onMounted(fetchList)
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
-              <a @click="resync(record)">重推</a>
+              <a @click="resync(record)">重新下发</a>
               <a class="danger" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有中继" />
+          <EmptyState description="还没有线路" />
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有中继">
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有线路">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -447,7 +462,7 @@ onMounted(fetchList)
 
     <a-modal
       v-model:open="formVisible"
-      :title="editingId ? '编辑中继' : '新建中继'"
+      :title="editingId ? '编辑线路' : '新建线路'"
       :confirm-loading="formLoading"
       width="720px"
       ok-text="保存并下发"
@@ -457,12 +472,12 @@ onMounted(fetchList)
         <a-row :gutter="16">
           <a-col :span="12">
             <a-form-item
-              label="中继名称"
+              label="线路名称"
               required
               :validate-status="fieldStatus('name')"
               :help="fieldHelp('name')"
             >
-              <a-input v-model:value="form.name" placeholder="如 电信主中继" />
+              <a-input v-model:value="form.name" placeholder="如 电信主线路" />
             </a-form-item>
           </a-col>
           <a-col :span="6">
@@ -588,6 +603,18 @@ onMounted(fetchList)
   &__right {
     margin-left: auto;
   }
+}
+
+.endpoint {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  color: var(--xf-text-2);
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: var(--xf-font-xs);
 }
 
 .danger {
