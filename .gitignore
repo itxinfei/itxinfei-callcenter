@@ -43,11 +43,12 @@ scripts/deploy/asterisk/image/vendor/
 application-local.yml
 *-local.yml
 
-# 上传与临时目录
+# 上传与临时目录（file/ 只忽略仓库根的运行目录，别误伤源码里的 service/file 包）
 uploads/
 tmp/
 release/
-file/
+/file/
+!**/src/main/java/**/file/
 out/
 HELP.md
 
