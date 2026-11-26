@@ -244,7 +244,8 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
 
     private void normalizeVoice(ModelVoiceDO voice) {
         voice.setName(Fc.isBlank(voice.getName()) ? null : voice.getName().trim());
-        voice.setDescription(Fc.isBlank(voice.getDescription()) ? null : voice.getDescription().trim());
+        // call_model_voice.description 是 NOT NULL 且无默认值，留空要写空串，不能写 null
+        voice.setDescription(Fc.isBlank(voice.getDescription()) ? "" : voice.getDescription().trim());
         voice.setVoiceId(Fc.isBlank(voice.getVoiceId()) ? null : voice.getVoiceId().trim());
         voice.setVoiceFile(Fc.isBlank(voice.getVoiceFile()) ? null : voice.getVoiceFile().trim());
         JpowerAssert.notNull(voice.getModelId(), JpowerError.Business, "所属模型不能为空");
@@ -253,7 +254,7 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
         JpowerAssert.isTrue(voice.getCreateType() >= 0 && voice.getCreateType() <= 2, JpowerError.Business,
                 "创建类型只支持 0 模型内置、1 音色克隆、2 音色设计");
         JpowerAssert.notNull(voice.getVoiceId(), JpowerError.Business, "音色ID（传给模型的值）不能为空");
-        JpowerAssert.notNull(voice.getVoiceFile(), JpowerError.Business, "音色文件不能为空");
+        // 音色文件只用于试听与克隆留档，火山等厂商只认音色ID，允许留空
     }
 
     /** 同一模型下 voiceId 是模型侧的唯一标识，重复会导致智能体选音色时混淆 */

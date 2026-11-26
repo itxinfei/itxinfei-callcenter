@@ -49,10 +49,12 @@ public class ModelVoiceDO extends TenantEntity {
     @NotNull(groups = {Validation.Create.class, Validation.Update.class}, message = "模型ID 不能为空")
     private Long modelId;
     /**
-     * 音色文件
+     * 音色文件（选填）
+     * <br/>
+     * 资源文件ID 或可访问的音频地址，用于试听与克隆留档；
+     * 火山等只认音色ID（voiceId）的厂商可以不填。
      */
     @Schema(description = "音色文件")
-    @NotBlank(groups = {Validation.Create.class, Validation.Update.class}, message = "音色文件 不能为空")
     private String voiceFile;
     /**
      * 音色ID，传递给模型的值
