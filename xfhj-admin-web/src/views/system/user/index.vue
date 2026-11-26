@@ -301,6 +301,13 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
+        <span v-if="!isMobile" class="xf-help">
+          <a-tooltip title="系统用户来自底座 tb_core_user；新建用户使用系统参数里的默认密码，停用后无法登录。角色决定菜单与按钮权限。">
+            <a-button type="text" shape="circle" aria-label="用户管理说明">
+              <QuestionCircleOutlined />
+            </a-button>
+          </a-tooltip>
+        </span>
         <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           <FilterOutlined />
           {{ filtersOpen ? '收起' : '筛选' }}
@@ -332,11 +339,6 @@ onMounted(() => {
           重置
         </a-button>
         <div class="toolbar__right">
-          <a-tooltip title="系统用户来自底座 tb_core_user；新建用户使用系统参数里的默认密码，停用后无法登录。角色决定菜单与按钮权限。">
-            <a-button v-if="!isMobile" type="text" aria-label="用户管理说明">
-              <QuestionCircleOutlined />
-            </a-button>
-          </a-tooltip>
           <a-button v-permission="'SYSTEM_USER_ADD'" type="primary" @click="openCreate">
             <PlusOutlined />
             新建用户
