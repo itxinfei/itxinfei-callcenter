@@ -144,6 +144,7 @@ public class CallCdrServiceImpl implements ICallCdrService {
             detail.setUsageDate(day);
             detail.setUsageSecondsToday(realtimeUsageMapper.findSeconds(agentId, day));
             detail.setUsageCallCountToday(realtimeUsageMapper.findCallCount(agentId, day));
+            detail.setUsageCostToday(realtimeUsageMapper.findCost(agentId, day));
         } catch (Exception e) {
             log.warn("[Cdr] 组装 AI 通话指标失败，只返回基础字段==>>callId={}, error={}", call.getId(), e.getMessage());
         }

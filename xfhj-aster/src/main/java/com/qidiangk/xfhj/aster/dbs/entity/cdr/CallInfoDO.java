@@ -98,4 +98,10 @@ public class CallInfoDO extends TenantEntity {
 
     @Schema(description = "客户打断机器人次数")
     private Integer interruptCount;
+
+    @Schema(description = "本通 token 成本（元），单价未配时为 0")
+    private java.math.BigDecimal tokenCost;
+
+    @Schema(description = "机器人重复话术次数（连续两轮几乎同话才计）")
+    private Integer repeatCount;
 }

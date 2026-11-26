@@ -36,6 +36,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoProfileDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.CallRouteDO;
+import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
 import com.qidiangk.xfhj.aster.pojo.UserIntent;
 import com.qidiangk.xfhj.aster.realtime.RealtimeCallSession;
 import com.qidiangk.xfhj.aster.realtime.RealtimeSessionRunner;
@@ -75,6 +76,8 @@ import top.jpower.core.util.utils.StringUtil;
 import top.jpower.core.util.utils.WavUtil;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -86,6 +89,9 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class ProcessServiceImpl implements IProcessService {
+
+    /** 千 token 计价的分母，单价按「元 / 千 token」存 */
+    private static final BigDecimal THOUSAND = BigDecimal.valueOf(1000L);
 
     private final CallInfoDao callInfoDao;
     private final CallTransferInfoDao callTransferInfoDao;
@@ -281,8 +287,8 @@ public class ProcessServiceImpl implements IProcessService {
         try {
             doRealtime(agentId, support, outParams, sessionRef);
         } finally {
-            fillUsage(callRecord, sessionRef.get());
-            reportTokens(Convert.toLong(agentId, null), sessionRef.get());
+            BigDecimal tokenCost = reportTokens(Convert.toLong(agentId, null), sessionRef.get());
+            fillUsage(callRecord, sessionRef.get(), tokenCost);
             callRecordRecorder.finish(callRecord, false, null);
             // 挂断收尾后按后台设置触发自动质检：开不开、用哪个模型、时长门槛都在「质检设置」里配
             callQualityService.triggerAutoInspect(callRecord);
@@ -290,36 +296,75 @@ public class ProcessServiceImpl implements IProcessService {
     }
 
     /**
-     * 把 token 用量累加到额度日表（成本报表用，不参与闸门）。
+     * 把 token 用量与成本累加到额度日表（成本报表用，不参与闸门）。
      * <p>模型侧没上报就跳过，不写 0 行。
+     *
+     * @return 本通成本（元），单价未配置或算不出来时为 0
      */
-    private void reportTokens(Long agentId, RealtimeCallSession session) {
+    private BigDecimal reportTokens(Long agentId, RealtimeCallSession session) {
         if (session == null) {
-            return;
+            return BigDecimal.ZERO;
         }
         long prompt = session.promptTokens();
         long completion = session.completionTokens();
         if (prompt <= 0 && completion <= 0) {
-            return;
+            return BigDecimal.ZERO;
         }
+        BigDecimal cost = costOf(agentId, prompt, completion);
         try {
-            SpringUtil.getBean(RealtimeQuotaManager.class).addTokens(agentId, prompt, completion);
+            SpringUtil.getBean(RealtimeQuotaManager.class).addTokens(agentId, prompt, completion, cost);
         } catch (Exception e) {
             log.warn("[Quota] token 用量上报失败: {}", e.getMessage());
+        }
+        return cost;
+    }
+
+    /**
+     * 按模型配置的千 token 单价算本通成本。
+     * <p>单价是给用户在后台按厂商报价填的，没填就返回 0，前端展示「未配置单价」，
+     * 绝不拿一个猜的价格冒充真实成本。
+     */
+    private BigDecimal costOf(Long agentId, long promptTokens, long completionTokens) {
+        try {
+            AgentDO agent = callAgentDao.getById(agentId);
+            if (agent == null || agent.getModelId() == null) {
+                return BigDecimal.ZERO;
+            }
+            ModelDO model = callModelDao.getById(agent.getModelId());
+            if (model == null) {
+                return BigDecimal.ZERO;
+            }
+            BigDecimal promptPrice = model.getPromptPricePer1k();
+            BigDecimal completionPrice = model.getCompletionPricePer1k();
+            boolean noPromptPrice = promptPrice == null || promptPrice.compareTo(BigDecimal.ZERO) <= 0;
+            boolean noCompletionPrice = completionPrice == null || completionPrice.compareTo(BigDecimal.ZERO) <= 0;
+            if (noPromptPrice && noCompletionPrice) {
+                return BigDecimal.ZERO;
+            }
+            BigDecimal in = noPromptPrice ? BigDecimal.ZERO : promptPrice;
+            BigDecimal out = noCompletionPrice ? BigDecimal.ZERO : completionPrice;
+            return in.multiply(BigDecimal.valueOf(promptTokens))
+                    .add(out.multiply(BigDecimal.valueOf(completionTokens)))
+                    .divide(THOUSAND, 4, RoundingMode.HALF_UP);
+        } catch (Exception e) {
+            log.warn("[Quota] 成本计算失败（不影响通话与落库）：{}", e.getMessage());
+            return BigDecimal.ZERO;
         }
     }
 
     /**
-     * 把会话里累计的 token 与打断次数写到通话记录上，随 {@link CallRecordRecorder#finish} 一起落库。
+     * 把会话里累计的 token、打断次数与成本写到通话记录上，随 {@link CallRecordRecorder#finish} 一起落库。
      * <p>模型侧没上报 usage 时保持 0，前端按「—」展示，不拿估算值充数。
      */
-    private void fillUsage(CallInfoDO callRecord, RealtimeCallSession session) {
+    private void fillUsage(CallInfoDO callRecord, RealtimeCallSession session, BigDecimal tokenCost) {
         if (callRecord == null || session == null) {
             return;
         }
         callRecord.setPromptTokens((int) Math.min(Integer.MAX_VALUE, session.promptTokens()))
                 .setCompletionTokens((int) Math.min(Integer.MAX_VALUE, session.completionTokens()))
-                .setInterruptCount(session.interruptCount());
+                .setInterruptCount(session.interruptCount())
+                .setRepeatCount(session.repeatCount())
+                .setTokenCost(tokenCost == null ? BigDecimal.ZERO : tokenCost);
     }
 
     /**

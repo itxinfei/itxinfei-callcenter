@@ -55,6 +55,7 @@ import top.jpower.core.util.utils.WavUtil;
 
 import java.io.ByteArrayOutputStream;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
@@ -96,9 +97,14 @@ import java.util.concurrent.atomic.AtomicReference;
 public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpeaker, RealtimeCallControl {
 
     /** 开场仲裁等待窗口（ms）：接通后先听一拍，窗口内用户已开口则不强行播报开场语 */
-    private static final long GREETING_ARBITRATION_MS = 500L;
-    /** 结束语播报最长等待（ms），异常时绝对兜底挂机，防止 busy 信号卡死饿死挂机 */
+    private static final long GREETING_ARBITRATION_MS = 500L;    /** 结束语播报最长等待（ms），异常时绝对兜底挂机，防止 busy 信号卡死饿死挂机 */
     private static final long CLOSING_MAX_WAIT_MS = 15_000L;
+
+    /**
+     * 判定「机器人重复话术」的相似度线（二元组 Dice）。
+     * <p>0.85 能抓住"同一句话多一两个字或换标点"，又不会把不同回复误判成重复。
+     */
+    private static final double REPEAT_SIMILARITY = 0.85D;
     /** 转人工播报最长等待（ms），异常时绝对兜底强制转接，防止 busy 信号卡死饿死转接（对齐 CLOSING_MAX_WAIT_MS 语义） */
     private static final long TRANSFER_ANNOUNCE_MAX_WAIT_MS = 15_000L;
 
@@ -164,13 +170,16 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
     private boolean interrupted;
     /** 客户打断机器人的次数（同一轮只计一次，系统抢断/关键字拦截不计） */
     private int interruptCount;
+    /** 机器人连续重复话术的次数（念稿循环故障的主要表征，挂断时回写通话记录） */
+    private int repeatCount;
+    /** 上一轮机器人真正发声的文本（已归一化），用于和下一轮比相似度 */
+    private String lastBotSpeech = StringPool.EMPTY;
     /** 模型侧上报的输入 token（回调线程累加，挂断时回写通话记录） */
     private final AtomicLong promptTokens = new AtomicLong();
     /** 模型侧上报的输出 token */
     private final AtomicLong completionTokens = new AtomicLong();
     /** 关键字拦截待取消标记：转写早于 response.created 到达时置位，响应到达即取消 */
-    private boolean pendingIntercept;
-    /** 模型是否正在生成响应（response.created → response.done） */
+    private boolean pendingIntercept;    /** 模型是否正在生成响应（response.created → response.done） */
     private boolean responseGenerating;
     /** 用户是否正在说话（speech_started → speech_stopped） */
     private boolean userSpeaking;
@@ -566,6 +575,82 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         return interruptCount;
     }
 
+    /** 本次通话机器人重复话术次数（连续两轮几乎同话才算，不累计零散重复） */
+    public int repeatCount() {
+        return repeatCount;
+    }
+
+    /**
+     * 检测机器人是否在重复上一轮的话。
+     * <p>念稿循环（模型没接客户话、每轮重念开场白）在通话里很常见，靠人听录音才发现太晚，
+     * 所以在每轮真实发声结束时比一次：归一化去掉标点空白后完全相同，或二元组相似度过线，就记一次重复。
+     * <p>系统播报轮次（开场语、静默提示、结束语）不参与比对，避免把固定播报误判成重复话术。
+     */
+    private void detectRepeat(String speech) {
+        String normalized = normalizeSpeech(speech);
+        if (normalized.isEmpty()) {
+            return;
+        }
+        if (!lastBotSpeech.isEmpty() && similarity(lastBotSpeech, normalized) >= REPEAT_SIMILARITY) {
+            repeatCount++;
+            log.warn("[Realtime] 机器人重复话术, 连续第 {} 次, channel={}, text={}",
+                    repeatCount + 1, channelName, abbreviate(speech, 60));
+        }
+        lastBotSpeech = normalized;
+    }
+
+    /** 去掉标点、空白和语气助词差异，只留可用于比对的汉字数字字母 */
+    private static String normalizeSpeech(String speech) {
+        if (speech == null) {
+            return StringPool.EMPTY;
+        }
+        StringBuilder sb = new StringBuilder(speech.length());
+        for (char ch : speech.toCharArray()) {
+            if (Character.isLetterOrDigit(ch)) {
+                sb.append(Character.toLowerCase(ch));
+            }
+        }
+        return sb.toString();
+    }
+
+    /**
+     * 二元组 Dice 相似度：2|A∩B| / (|A|+|B|)。
+     * <p>用于识别"同一句话换个标点/多两个字"，比编辑距离便宜，对中文短句足够稳。
+     */
+    private static double similarity(String a, String b) {
+        if (a.equals(b)) {
+            return 1.0D;
+        }
+        if (a.length() < 2 || b.length() < 2) {
+            return 0.0D;
+        }
+        Map<String, Integer> grams = new HashMap<>(a.length());
+        for (int i = 0; i + 1 < a.length(); i++) {
+            grams.merge(a.substring(i, i + 2), 1, Integer::sum);
+        }
+        int common = 0;
+        int totalB = 0;
+        for (int i = 0; i + 1 < b.length(); i++) {
+            totalB++;
+            String gram = b.substring(i, i + 2);
+            Integer left = grams.get(gram);
+            if (left != null && left > 0) {
+                common++;
+                grams.put(gram, left - 1);
+            }
+        }
+        int totalA = a.length() - 1;
+        return 2.0D * common / (totalA + totalB);
+    }
+
+    /** 日志里只打前 N 个字，避免长文本刷屏 */
+    private static String abbreviate(String text, int max) {
+        if (text == null) {
+            return StringPool.EMPTY;
+        }
+        return text.length() <= max ? text : text.substring(0, max) + "…";
+    }
+
     @Override
     public void onFunctionCall(FunctionCallRequest request) {
         post(new FunctionCall(request));
@@ -774,6 +859,10 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
             log.debug("[Realtime] 本轮被打断且无音频下发, 机器人实际未发声, 跳过留档, seq={}, channel={}", responseSeq, channelName);
         } else {
             support.realtimeData(true, botAudio, botText);
+            // 只有真实对话轮次才比对重复：系统播报是固定话术，天然重复，不能算故障
+            if (!currentResponseSystemDriven) {
+                detectRepeat(botText);
+            }
         }
         // 系统播报轮次（技能 SAY/挂机结束语/转接引导语/开场语/静默提示等）不触发 afterTurn，仅真实对话轮次收尾才评估后置技能
         if (currentResponseSystemDriven) {

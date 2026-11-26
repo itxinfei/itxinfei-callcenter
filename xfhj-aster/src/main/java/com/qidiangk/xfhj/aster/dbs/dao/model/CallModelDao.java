@@ -1,6 +1,7 @@
 package com.qidiangk.xfhj.aster.dbs.dao.model;
 
 import cn.hutool.core.util.StrUtil;
+import com.mybatisflex.core.query.QueryColumn;
 import com.qidiangk.xfhj.aster.dbs.dao.model.mapper.ModelMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
 import com.qidiangk.xfhj.aster.pojo.vo.SelectCodeVo;
@@ -90,6 +91,8 @@ public class CallModelDao extends JpowerServiceImpl<ModelMapper, ModelDO> implem
                                 MODEL_DO.TYPE.as(CallModelListVO::getType),
                                 MODEL_DO.MODEL.as(CallModelListVO::getModel),
                                 MODEL_DO.URL.as(CallModelListVO::getUrl),
+                                new QueryColumn("prompt_price_per_1k").as(CallModelListVO::getPromptPricePer1k),
+                                new QueryColumn("completion_price_per_1k").as(CallModelListVO::getCompletionPricePer1k),
                                 MODEL_DO.CREATE_TIME.as(CallModelListVO::getCreateTime),
                                 MODEL_DO.CREATE_USER.as(CallModelListVO::getCreateUser))
                         .like(ModelDO::getName, query.getName(), Fc.isNotBlank(query.getName()))

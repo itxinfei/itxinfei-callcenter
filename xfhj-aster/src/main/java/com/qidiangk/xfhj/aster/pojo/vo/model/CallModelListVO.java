@@ -51,6 +51,12 @@ public class CallModelListVO implements Serializable {
     @Schema(description = "模型地址")
     private String url;
 
+    @Schema(description = "输入 token 单价（元/千 token）")
+    private java.math.BigDecimal promptPricePer1k;
+
+    @Schema(description = "输出 token 单价（元/千 token）")
+    private java.math.BigDecimal completionPricePer1k;
+
     @Schema(description = "创建时间")
     @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "GMT+8", pattern = DatePattern.NORM_DATETIME_PATTERN, locale = "zh_CN")
     @JSONField(format = DatePattern.NORM_DATETIME_PATTERN)
