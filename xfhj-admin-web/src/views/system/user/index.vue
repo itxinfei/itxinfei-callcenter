@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
   createUser,
@@ -26,6 +26,8 @@ import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出列表 */
+const filtersOpen = ref(false)
 const loading = ref(false)
 const list = ref<SystemUser[]>([])
 const total = ref(0)
@@ -299,33 +301,39 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <div class="xf-field">
-          <span class="xf-field__label">登录名</span>
-          <a-input class="xf-w-130" v-model:value="query.loginId" allow-clear placeholder="全部" />
-        </div>
-        <div class="xf-field">
-          <span class="xf-field__label">昵称</span>
-          <a-input class="xf-w-120" v-model:value="query.nickName" allow-clear placeholder="全部" />
-        </div>
-        <div class="xf-field">
-          <span class="xf-field__label">姓名</span>
-          <a-input class="xf-w-110" v-model:value="query.userName" allow-clear placeholder="全部" />
-        </div>
-        <div class="xf-field">
-          <span class="xf-field__label">手机</span>
-          <a-input class="xf-w-130" v-model:value="query.telephone" allow-clear placeholder="全部" />
-        </div>
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <FilterOutlined />
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">登录名</span>
+            <a-input class="xf-w-130" v-model:value="query.loginId" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">昵称</span>
+            <a-input class="xf-w-120" v-model:value="query.nickName" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">姓名</span>
+            <a-input class="xf-w-110" v-model:value="query.userName" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">手机</span>
+            <a-input class="xf-w-130" v-model:value="query.telephone" allow-clear placeholder="全部" />
+          </div>
+        </template>
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
         </a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
         <div class="toolbar__right">
           <a-tooltip title="系统用户来自底座 tb_core_user；新建用户使用系统参数里的默认密码，停用后无法登录。角色决定菜单与按钮权限。">
-            <a-button type="text" aria-label="用户管理说明">
+            <a-button v-if="!isMobile" type="text" aria-label="用户管理说明">
               <QuestionCircleOutlined />
             </a-button>
           </a-tooltip>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
   changeIvrFlowStatus,
@@ -33,6 +33,8 @@ interface FieldSchema {
 }
 
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出流程列表 */
+const filtersOpen = ref(false)
 const loading = ref(false)
 const showMore = ref(false)
 const list = ref<IvrFlowItem[]>([])
@@ -605,35 +607,41 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <div class="xf-field">
-          <span class="xf-field__label">编码</span>
-          <a-input class="xf-w-140" v-model:value="query.routeCode" allow-clear placeholder="全部" />
-        </div>
-        <div class="xf-field">
-          <span class="xf-field__label">名称</span>
-          <a-input class="xf-w-150" v-model:value="query.routeName" allow-clear placeholder="全部" />
-        </div>
-        <div class="xf-field">
-          <span class="xf-field__label">类型</span>
-          <a-select class="xf-w-110" v-model:value="query.process" allow-clear placeholder="全部">
-            <a-select-option :value="1">呼入</a-select-option>
-            <a-select-option :value="2">呼出</a-select-option>
-          </a-select>
-        </div>
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <FilterOutlined />
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">编码</span>
+            <a-input class="xf-w-140" v-model:value="query.routeCode" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">名称</span>
+            <a-input class="xf-w-150" v-model:value="query.routeName" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">类型</span>
+            <a-select class="xf-w-110" v-model:value="query.process" allow-clear placeholder="全部">
+              <a-select-option :value="1">呼入</a-select-option>
+              <a-select-option :value="2">呼出</a-select-option>
+            </a-select>
+          </div>
+        </template>
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
         </a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
-        <a-button type="link" @click="showMore = !showMore">
+        <a-button v-if="!isMobile" type="link" @click="showMore = !showMore">
           {{ showMore ? '收起筛选' : '更多筛选' }}
         </a-button>
         <div class="toolbar__right">
           <a-tooltip title="IVR 流程按节点编码串联执行：运行期从开始节点的 nextNode 进入，节点里的 nextNode 指向下一节点，填 end 表示流程结束。停用后新呼叫不会再进入该流程。">
-            <a-button type="text" aria-label="IVR 流程说明">
+            <a-button v-if="!isMobile" type="text" aria-label="IVR 流程说明">
               <QuestionCircleOutlined />
             </a-button>
           </a-tooltip>

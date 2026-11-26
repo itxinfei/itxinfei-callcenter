@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { message } from 'ant-design-vue'
-import { DownloadOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { DownloadOutlined, FilterOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   CALL_OUT_TYPE_OPTIONS,
   CALL_STATE_OPTIONS,
@@ -35,6 +35,8 @@ const range = ref<[Dayjs, Dayjs]>([today.startOf('day'), today.endOf('day')])
 
 const loading = ref(false)
 const showMore = ref(false)
+/* 手机端筛选默认收起，只留「筛选 / 查询」，避免首屏被表单占满 */
+const filtersOpen = ref(false)
 const list = ref<CdrRecord[]>([])
 const total = ref(0)
 const query = reactive({
@@ -292,50 +294,56 @@ onMounted(() => {
 
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <div class="xf-field">
-          <span class="xf-field__label">号码</span>
-          <a-input class="xf-w-150" v-model:value="query.phone" allow-clear placeholder="支持模糊" />
-        </div>
-        <div class="xf-field">
-          <span class="xf-field__label">类型</span>
-          <a-select class="xf-w-115"
-            v-model:value="query.type"
-            allow-clear
-            placeholder="全部"
-            :options="CALL_TYPE_OPTIONS"
-          />
-        </div>
-        <div class="xf-field">
-          <span class="xf-field__label">时间</span>
-          <a-range-picker
-            v-model:value="range"
-            show-time
-            :format="isMobile ? 'MM-DD HH:mm' : 'YYYY-MM-DD HH:mm:ss'"
-            :placeholder="['开始时间', '结束时间']"
-            class="xf-w-range"
-            :allow-clear="false"
-          />
-        </div>
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <FilterOutlined />
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">号码</span>
+            <a-input class="xf-w-150" v-model:value="query.phone" allow-clear placeholder="支持模糊" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">类型</span>
+            <a-select class="xf-w-115"
+              v-model:value="query.type"
+              allow-clear
+              placeholder="全部"
+              :options="CALL_TYPE_OPTIONS"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">时间</span>
+            <a-range-picker
+              v-model:value="range"
+              show-time
+              :format="isMobile ? 'MM-DD HH:mm' : 'YYYY-MM-DD HH:mm:ss'"
+              :placeholder="['开始时间', '结束时间']"
+              class="xf-w-range"
+              :allow-clear="false"
+            />
+          </div>
+        </template>
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
         </a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
-        <a-button type="link" @click="showMore = !showMore">
+        <a-button v-if="!isMobile || filtersOpen" type="link" @click="showMore = !showMore">
           {{ showMore ? '收起筛选' : '更多筛选' }}
         </a-button>
         <div class="toolbar__actions">
           <a-tooltip title="通话记录由 Asterisk 呼叫链路自动写入，这里只读查询。录音数字标识对应文件服务记录，路径标识为 Asterisk 本地录音路径。">
-            <a-button type="text" aria-label="通话记录说明">
+            <a-button v-if="!isMobile" type="text" aria-label="通话记录说明">
               <QuestionCircleOutlined />
             </a-button>
           </a-tooltip>
-          <a-button :loading="exporting" @click="exportCsv">
+          <a-button :loading="exporting" :aria-label="isMobile ? '导出' : undefined" @click="exportCsv">
             <DownloadOutlined />
-            导出
+            <span v-if="!isMobile">导出</span>
           </a-button>
         </div>
       </div>
@@ -699,26 +707,4 @@ onMounted(() => {
   }
 }
 
-@media (max-width: 900px) {
-  .toolbar {
-    gap: var(--xf-gap-xs);
-  }
-
-  .toolbar .xf-field {
-    flex: 1 1 100%;
-  }
-
-  .toolbar .xf-field :where(.xf-w-150, .xf-w-115, .xf-w-130, .xf-w-range) {
-    width: 100%;
-  }
-
-  .toolbar > .ant-btn {
-    flex: 1 1 0;
-  }
-
-  .toolbar__actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
-}
 </style>
