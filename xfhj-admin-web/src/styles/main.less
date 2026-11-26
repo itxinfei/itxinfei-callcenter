@@ -226,6 +226,19 @@
   color: var(--xf-text-3);
 }
 
+/* 表格内空态只占一块，不把卡片撑成半屏 */
+.ant-table-placeholder {
+  padding: 0;
+}
+
+.ant-table-placeholder .ant-empty {
+  margin: var(--xf-gap-md) 0;
+}
+
+.ant-table-placeholder .ant-empty-image {
+  height: 64px;
+}
+
 /* ------------------------------------------------------------------
  * 窄屏记录卡片：≤900px 时表格横向滚动体验差，统一折叠成两列字段卡片。
  * 卡片外壳由 MobileCardList 负责，页面只填写里面的字段与操作。

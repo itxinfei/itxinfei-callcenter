@@ -28,7 +28,7 @@ const query = reactive({
 
 const DIMENSION_LABELS: Record<Dimension, string> = {
   seat: '坐席/分机',
-  line: '中继线路',
+  line: '线路',
   queue: '转接队列'
 }
 
@@ -222,7 +222,7 @@ onMounted(fetchReport)
       <a-alert
         type="info"
         show-icon
-        message="报表按当前筛选条件实时聚合通话记录：坐席维度取每条通话最后处理的分机，线路维度取通话实际使用的中继线路，队列维度按转人工记录里的目标队列统计——一次转接算一行，多转接的通话会在多个队列各计一次。未进队列的通话（纯 AI 服务、直接分机）不计入队列维度。"
+        message="报表按当前筛选条件实时聚合通话记录：坐席维度取每条通话最后处理的分机，线路维度取通话实际使用的线路，队列维度按转人工记录里的目标队列统计——一次转接算一行，多转接的通话会在多个队列各计一次。未进队列的通话（纯 AI 服务、直接分机）不计入队列维度。"
         class="xf-mb-md"
       />
 

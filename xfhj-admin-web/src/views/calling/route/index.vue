@@ -223,7 +223,7 @@ async function submit() {
   if (!form.routeNum?.trim()) return failField('routeNum', '路由号码不能为空')
   if (!form.routeValue?.trim()) return failField('routeValue', '路由目标值不能为空')
   if (form.routeType === 2 && form.type !== 2) {
-    return failField('type', '外呼中继只能用于呼出路由，请把方向改成呼出')
+    return failField('type', '外呼线路只能用于呼出路由，请把方向改成呼出')
   }
   resetFieldErrors()
 
