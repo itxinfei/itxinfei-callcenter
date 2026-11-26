@@ -44,9 +44,12 @@ public class ServiceEvalService {
     private static final String DEFAULT_TENANT = "000000";
     private static final String MAX_DIGITS = "1";
     private static final int CHANNEL_KEY = 1;
+    /** 2 分及以下算低分，两键制的不满意归一化后就是 1 分 */
+    private static final int LOW_SCORE = 2;
 
     private final ServiceEvalSettingDao settingDao;
     private final ServiceEvalRecordDao recordDao;
+    private final CallTicketService callTicketService;
 
     /**
      * 播评价提示并收一位键，结果落库。调用点必须在客户通道仍存活时。
@@ -78,6 +81,10 @@ public class ServiceEvalService {
             int score = toScore(mode, rawKey);
             boolean evaluated = score > 0;
             save(support, extension, mode, rawKey, evaluated ? score : null, evaluated, tenantCode);
+            // 低分自动建单默认关：开了才会落单，避免每次都冒工单
+            if (evaluated && score <= LOW_SCORE && autoTicketEnabled(setting)) {
+                callTicketService.createFromEval(support.getUniqueId(), support.getPhone(), score);
+            }
             log.info("[评价] 通话={} 分机={} 模式={} 原键={} 分值={} 已评价={}",
                     support.getUniqueId(), extension, mode, rawKey, score, evaluated);
         } catch (Exception e) {
@@ -139,6 +146,11 @@ public class ServiceEvalService {
         record.setChannelType(CHANNEL_KEY);
         record.setTenantCode(tenantCode);
         recordDao.save(record);
+    }
+
+    private boolean autoTicketEnabled(ServiceEvalSettingDO setting) {
+        Integer flag = setting.getAutoTicketOnLow();
+        return flag != null && flag == 1;
     }
 
     /**

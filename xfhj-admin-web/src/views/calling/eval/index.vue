@@ -10,6 +10,7 @@ const form = reactive({
   keyTimeoutSeconds: 5,
   repeatTimes: 1,
   allowComment: false,
+  autoTicketOnLow: 0,
   enabled: true
 })
 const loading = ref(false)
@@ -27,6 +28,7 @@ async function load() {
       form.keyTimeoutSeconds = setting.keyTimeoutSeconds ?? 5
       form.repeatTimes = setting.repeatTimes ?? 1
       form.allowComment = !!setting.allowComment
+      form.autoTicketOnLow = setting.autoTicketOnLow ?? 0
       form.enabled = setting.enabled !== false
     }
     summary.value = statRes.data ?? null
@@ -115,6 +117,13 @@ onMounted(load)
             <span class="form-hint inline">开启后客户可按 # 留言，用于追问不满意的原因</span>
           </a-form-item>
 
+          <a-form-item label="低分自动建单">
+            <a-switch
+              :checked="form.autoTicketOnLow === 1"
+              @change="(checked: boolean) => (form.autoTicketOnLow = checked ? 1 : 0)"
+            />
+            <div class="form-hint">2 分及以下（两键制的"不满意"）自动生成一张高优先级工单，默认关闭</div>
+          </a-form-item>
           <a-form-item label="是否启用">
             <a-switch v-model:checked="form.enabled" />
           </a-form-item>
