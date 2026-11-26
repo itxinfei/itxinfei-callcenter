@@ -44,7 +44,7 @@ const query = reactive({
 
 const columns = [
   { title: '工号', dataIndex: 'seatNo' },
-  { title: '姓名', dataIndex: 'name' },
+  { title: '姓名', dataIndex: 'name', width: 140, ellipsis: true },
   { title: '分机', dataIndex: 'extension' },
   { title: 'SIP 账号', dataIndex: 'endpointId', ellipsis: true },
   { title: '坐席类型', key: 'seatType' },
@@ -52,7 +52,7 @@ const columns = [
   { title: '设备注册', key: 'device', width: 110 },
   { title: '最大并发', dataIndex: 'maxConcurrent' },
   { title: '启用', key: 'enabled' },
-  { title: '操作', key: 'action', width: 240, fixed: 'right' as const }
+  { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
 ]
 
 const pagination = computed(() => ({
@@ -319,25 +319,35 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-150" v-model:value="query.seatNo" allow-clear placeholder="工号" />
-        <a-input class="xf-w-150" v-model:value="query.name" allow-clear placeholder="姓名" />
-        <a-select class="xf-w-130"
-          v-model:value="query.status"
-          allow-clear
-          placeholder="状态"
-
-          :options="SEAT_STATUS_OPTIONS"
-        />
-        <a-select class="xf-w-130"
-          v-model:value="query.enabled"
-          allow-clear
-          placeholder="是否启用"
-
-          :options="[
-            { label: '启用', value: true },
-            { label: '停用', value: false }
-          ]"
-        />
+        <div class="xf-field">
+          <span class="xf-field__label">工号</span>
+          <a-input class="xf-w-130" v-model:value="query.seatNo" allow-clear placeholder="全部" />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">姓名</span>
+          <a-input class="xf-w-130" v-model:value="query.name" allow-clear placeholder="全部" />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">状态</span>
+          <a-select class="xf-w-120"
+            v-model:value="query.status"
+            allow-clear
+            placeholder="全部"
+            :options="SEAT_STATUS_OPTIONS"
+          />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">启用</span>
+          <a-select class="xf-w-110"
+            v-model:value="query.enabled"
+            allow-clear
+            placeholder="全部"
+            :options="[
+              { label: '启用', value: true },
+              { label: '停用', value: false }
+            ]"
+          />
+        </div>
         <a-button type="primary" @click="search">查询</a-button>
         <a-button @click="resetQuery">
           <ReloadOutlined />
@@ -359,7 +369,7 @@ onMounted(fetchList)
         :pagination="pagination"
         :scroll="{ x: 1180 }"
         row-key="id"
-        size="middle"
+        size="small"
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -382,9 +392,18 @@ onMounted(fetchList)
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
-              <a @click="openBindExtension(record)">绑定分机</a>
-              <a v-if="record.extension" @click="openCredential(record)">凭据</a>
-              <a @click="openChangeStatus(record)">状态</a>
+              <a-dropdown>
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="bind" @click="openBindExtension(record)">绑定分机</a-menu-item>
+                    <a-menu-item v-if="record.extension" key="credential" @click="openCredential(record)">
+                      查看凭据
+                    </a-menu-item>
+                    <a-menu-item key="status" @click="openChangeStatus(record)">改状态</a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
               <a class="danger" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>

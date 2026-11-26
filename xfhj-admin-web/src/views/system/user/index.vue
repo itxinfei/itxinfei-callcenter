@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
   createUser,
@@ -50,8 +50,8 @@ const columns = [
   { title: '手机', dataIndex: 'telephone' },
   { title: '状态', key: 'activationStatus' },
   { title: '登录次数', key: 'loginCount', width: 100 },
-  { title: '最后登录', key: 'lastLoginTime' },
-  { title: '操作', key: 'action', width: 200, fixed: 'right' as const }
+  { title: '最后登录', key: 'lastLoginTime', width: 130 },
+  { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
 ]
 
 const pagination = computed(() => ({
@@ -299,10 +299,22 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-140" v-model:value="query.loginId" allow-clear placeholder="登录名" />
-        <a-input class="xf-w-130" v-model:value="query.nickName" allow-clear placeholder="昵称" />
-        <a-input class="xf-w-120" v-model:value="query.userName" allow-clear placeholder="姓名" />
-        <a-input class="xf-w-140" v-model:value="query.telephone" allow-clear placeholder="手机号" />
+        <div class="xf-field">
+          <span class="xf-field__label">登录名</span>
+          <a-input class="xf-w-130" v-model:value="query.loginId" allow-clear placeholder="全部" />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">昵称</span>
+          <a-input class="xf-w-120" v-model:value="query.nickName" allow-clear placeholder="全部" />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">姓名</span>
+          <a-input class="xf-w-110" v-model:value="query.userName" allow-clear placeholder="全部" />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">手机</span>
+          <a-input class="xf-w-130" v-model:value="query.telephone" allow-clear placeholder="全部" />
+        </div>
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
@@ -312,19 +324,17 @@ onMounted(() => {
           重置
         </a-button>
         <div class="toolbar__right">
+          <a-tooltip title="系统用户来自底座 tb_core_user；新建用户使用系统参数里的默认密码，停用后无法登录。角色决定菜单与按钮权限。">
+            <a-button type="text" aria-label="用户管理说明">
+              <QuestionCircleOutlined />
+            </a-button>
+          </a-tooltip>
           <a-button v-permission="'SYSTEM_USER_ADD'" type="primary" @click="openCreate">
             <PlusOutlined />
             新建用户
           </a-button>
         </div>
       </div>
-
-      <a-alert
-        type="info"
-        show-icon
-        message="系统用户来自底座 tb_core_user；新建用户使用系统参数里的默认密码，停用后无法登录。角色决定菜单与按钮权限。"
-        class="xf-mb-md"
-      />
 
       <a-table
         v-if="!isMobile"
@@ -333,7 +343,7 @@ onMounted(() => {
         :loading="loading"
         :pagination="pagination"
         row-key="id"
-        size="middle"
+        size="small"
         :scroll="{ x: 1090 }"
         @change="onTableChange"
       >
@@ -349,12 +359,28 @@ onMounted(() => {
             </span>
             <span v-else class="muted">—</span>
           </template>
-          <template v-else-if="column.key === 'lastLoginTime'">{{ formatTime(record.lastLoginTime) }}</template>
+          <template v-else-if="column.key === 'lastLoginTime'">
+            <a-tooltip v-if="record.lastLoginTime" :title="formatTime(record.lastLoginTime)">
+              <span>{{ dayjs(record.lastLoginTime).format('MM-DD HH:mm') }}</span>
+            </a-tooltip>
+            <span v-else class="muted">—</span>
+          </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a v-permission="'SYSTEM_USER_UPDATE'" @click="openEdit(record)">编辑</a>
-              <a v-permission="'SYSTEM_USER_RESETPASSWORD'" @click="confirmReset(record)">重置密码</a>
-              <a v-permission="'SYSTEM_USER_ENABLE'" @click="confirmToggle(record)">{{ record.activationStatus === false ? '启用' : '停用' }}</a>
+              <a-dropdown>
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item v-permission="'SYSTEM_USER_RESETPASSWORD'" key="reset" @click="confirmReset(record)">
+                      重置密码
+                    </a-menu-item>
+                    <a-menu-item v-permission="'SYSTEM_USER_ENABLE'" key="toggle" @click="confirmToggle(record)">
+                      {{ record.activationStatus === false ? '启用' : '停用' }}
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
               <a v-permission="'SYSTEM_USER_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>

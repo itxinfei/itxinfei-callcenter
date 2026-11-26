@@ -535,21 +535,28 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="任务名称" />
-        <a-select class="xf-w-130"
-          v-model:value="query.startWay"
-          allow-clear
-          placeholder="启动方式"
-
-          :options="OUTBOUND_START_WAY_OPTIONS"
-        />
-        <a-select class="xf-w-130"
-          v-model:value="query.status"
-          allow-clear
-          placeholder="任务状态"
-
-          :options="OUTBOUND_STATUS_OPTIONS"
-        />
+        <div class="xf-field">
+          <span class="xf-field__label">任务</span>
+          <a-input class="xf-w-160" v-model:value="query.name" allow-clear placeholder="全部" />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">启动</span>
+          <a-select class="xf-w-120"
+            v-model:value="query.startWay"
+            allow-clear
+            placeholder="全部"
+            :options="OUTBOUND_START_WAY_OPTIONS"
+          />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">状态</span>
+          <a-select class="xf-w-120"
+            v-model:value="query.status"
+            allow-clear
+            placeholder="全部"
+            :options="OUTBOUND_STATUS_OPTIONS"
+          />
+        </div>
         <a-button type="primary" @click="search">查询</a-button>
         <a-button @click="resetQuery">
           <ReloadOutlined />

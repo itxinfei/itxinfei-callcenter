@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
   changeIvrFlowStatus,
@@ -34,6 +34,7 @@ interface FieldSchema {
 
 const { isMobile } = useViewport()
 const loading = ref(false)
+const showMore = ref(false)
 const list = ref<IvrFlowItem[]>([])
 const total = ref(0)
 const query = reactive({
@@ -49,13 +50,13 @@ const query = reactive({
 const columns = [
   { title: '路由编码', dataIndex: 'routeCode', ellipsis: true },
   { title: '路由名称', dataIndex: 'routeName', ellipsis: true },
-  { title: '流程类型', key: 'process' },
-  { title: '配置类型', key: 'type' },
+  { title: '流程类型', key: 'process', width: 100 },
+  { title: '配置类型', key: 'type', width: 100 },
   { title: '优先级', dataIndex: 'priority' },
   { title: '主叫正则', dataIndex: 'callingReg', ellipsis: true },
   { title: '被叫正则', dataIndex: 'calledReg', ellipsis: true },
-  { title: '状态', key: 'status' },
-  { title: '更新时间', key: 'updateTime' },
+  { title: '状态', key: 'status', width: 90 },
+  { title: '更新时间', key: 'updateTime', width: 120 },
   { title: '操作', key: 'action', width: 170, fixed: 'right' as const }
 ]
 
@@ -604,20 +605,21 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-150" v-model:value="query.routeCode" allow-clear placeholder="路由编码" />
-        <a-input class="xf-w-160" v-model:value="query.routeName" allow-clear placeholder="路由名称" />
-        <a-select class="xf-w-120" v-model:value="query.process" allow-clear placeholder="流程类型">
-          <a-select-option :value="1">呼入</a-select-option>
-          <a-select-option :value="2">呼出</a-select-option>
-        </a-select>
-        <a-select class="xf-w-120" v-model:value="query.type" allow-clear placeholder="配置类型">
-          <a-select-option :value="1">主流程</a-select-option>
-          <a-select-option :value="2">子流程</a-select-option>
-        </a-select>
-        <a-select class="xf-w-110" v-model:value="query.status" allow-clear placeholder="状态">
-          <a-select-option :value="true">启用</a-select-option>
-          <a-select-option :value="false">停用</a-select-option>
-        </a-select>
+        <div class="xf-field">
+          <span class="xf-field__label">编码</span>
+          <a-input class="xf-w-140" v-model:value="query.routeCode" allow-clear placeholder="全部" />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">名称</span>
+          <a-input class="xf-w-150" v-model:value="query.routeName" allow-clear placeholder="全部" />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">类型</span>
+          <a-select class="xf-w-110" v-model:value="query.process" allow-clear placeholder="全部">
+            <a-select-option :value="1">呼入</a-select-option>
+            <a-select-option :value="2">呼出</a-select-option>
+          </a-select>
+        </div>
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
@@ -626,7 +628,15 @@ onMounted(fetchList)
           <ReloadOutlined />
           重置
         </a-button>
+        <a-button type="link" @click="showMore = !showMore">
+          {{ showMore ? '收起筛选' : '更多筛选' }}
+        </a-button>
         <div class="toolbar__right">
+          <a-tooltip title="IVR 流程按节点编码串联执行：运行期从开始节点的 nextNode 进入，节点里的 nextNode 指向下一节点，填 end 表示流程结束。停用后新呼叫不会再进入该流程。">
+            <a-button type="text" aria-label="IVR 流程说明">
+              <QuestionCircleOutlined />
+            </a-button>
+          </a-tooltip>
           <a-button v-permission="'CALL_ROUTER_CREATE'" type="primary" @click="openCreate">
             <PlusOutlined />
             新建流程
@@ -634,12 +644,22 @@ onMounted(fetchList)
         </div>
       </div>
 
-      <a-alert
-        type="info"
-        show-icon
-        message="IVR 流程按节点编码串联执行：运行期从开始节点的 nextNode 进入，节点里的 nextNode 指向下一节点，填 end 表示流程结束。停用后新呼叫不会再进入该流程。"
-        class="xf-mb-md"
-      />
+      <div v-if="showMore" class="toolbar">
+        <div class="xf-field">
+          <span class="xf-field__label">配置</span>
+          <a-select class="xf-w-110" v-model:value="query.type" allow-clear placeholder="全部">
+            <a-select-option :value="1">主流程</a-select-option>
+            <a-select-option :value="2">子流程</a-select-option>
+          </a-select>
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">状态</span>
+          <a-select class="xf-w-100" v-model:value="query.status" allow-clear placeholder="全部">
+            <a-select-option :value="true">启用</a-select-option>
+            <a-select-option :value="false">停用</a-select-option>
+          </a-select>
+        </div>
+      </div>
 
       <a-table
         v-if="!isMobile"
@@ -648,7 +668,7 @@ onMounted(fetchList)
         :loading="loading"
         :pagination="pagination"
         row-key="id"
-        size="middle"
+        size="small"
         :scroll="{ x: 1090 }"
         @change="onTableChange"
       >
@@ -662,10 +682,15 @@ onMounted(fetchList)
           <template v-else-if="column.key === 'status'">
             <a-tag :color="record.status ? 'green' : 'default'">{{ record.status ? '启用' : '停用' }}</a-tag>
           </template>
-          <template v-else-if="column.key === 'updateTime'">{{ formatTime(record.updateTime) }}</template>
+          <template v-else-if="column.key === 'updateTime'">
+            <a-tooltip v-if="record.updateTime" :title="formatTime(record.updateTime)">
+              <span>{{ dayjs(record.updateTime).format('MM-DD HH:mm') }}</span>
+            </a-tooltip>
+            <span v-else class="muted">—</span>
+          </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
-              <a v-permission="'CALL_ROUTER_CONFIG'" @click="openEdit(record)">编排</a>
+              <a v-permission="'CALL_ROUTER_CONFIG'" @click="openEdit(record)">设计流程</a>
               <a v-permission="'CALL_ROUTER_SWITCH'" @click="confirmToggle(record)">{{ record.status ? '停用' : '启用' }}</a>
               <a v-permission="'CALL_ROUTER_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>

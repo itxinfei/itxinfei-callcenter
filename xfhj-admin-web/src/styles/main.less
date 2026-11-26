@@ -178,6 +178,19 @@
   margin-bottom: var(--xf-gap-md);
 }
 
+/* 筛选控件：标签常驻，填值后仍知道这格是什么 */
+.xf-field {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  &__label {
+    color: var(--xf-text-3);
+    font-size: var(--xf-font-xs);
+    white-space: nowrap;
+  }
+}
+
 /* 全局空状态：表格/列表用插画，窄容器用紧凑文字版 */
 .xf-empty {
   display: flex;

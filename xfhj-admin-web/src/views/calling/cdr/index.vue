@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { message } from 'ant-design-vue'
-import { DownloadOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { DownloadOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   CALL_OUT_TYPE_OPTIONS,
   CALL_STATE_OPTIONS,
@@ -48,6 +48,7 @@ const rangeEnd = computed<Dayjs>({
 })
 
 const loading = ref(false)
+const showMore = ref(false)
 const list = ref<CdrRecord[]>([])
 const total = ref(0)
 const query = reactive({
@@ -293,71 +294,64 @@ onMounted(() => {
 
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-170" v-model:value="query.phone" allow-clear placeholder="号码，支持模糊" />
-        <a-select class="xf-w-120"
-          v-model:value="query.type"
-          allow-clear
-          placeholder="呼叫类型"
-
-          :options="CALL_TYPE_OPTIONS"
-        />
-        <a-select class="xf-w-130"
-          v-model:value="query.state"
-          allow-clear
-          placeholder="通话状态"
-
-          :options="CALL_STATE_OPTIONS"
-        />
-        <a-select class="xf-w-140"
-          v-model:value="query.hangupState"
-          allow-clear
-          placeholder="挂断状态"
-
-          :options="HANGUP_STATE_OPTIONS"
-        />
-        <a-select class="xf-w-120"
-          v-model:value="query.isTransfer"
-          allow-clear
-          placeholder="是否转人工"
-
-          :options="[
-            { label: '已转人工', value: true },
-            { label: '未转人工', value: false }
-          ]"
-        />
-        <a-range-picker
-          v-if="!isMobile"
-          v-model:value="range"
-          show-time
-          format="YYYY-MM-DD HH:mm:ss"
-          class="xf-w-range"
-          :allow-clear="false"
-        />
-        <template v-else>
-          <a-date-picker
-            v-model:value="rangeStart"
-            show-time
-            format="MM-DD HH:mm"
-            :allow-clear="false"
-            placeholder="开始时间"
+        <div class="xf-field">
+          <span class="xf-field__label">号码</span>
+          <a-input class="xf-w-150" v-model:value="query.phone" allow-clear placeholder="支持模糊" />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">类型</span>
+          <a-select class="xf-w-115"
+            v-model:value="query.type"
+            allow-clear
+            placeholder="全部"
+            :options="CALL_TYPE_OPTIONS"
           />
-          <a-date-picker
-            v-model:value="rangeEnd"
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">时间</span>
+          <a-range-picker
+            v-if="!isMobile"
+            v-model:value="range"
             show-time
-            format="MM-DD HH:mm"
+            format="YYYY-MM-DD HH:mm:ss"
+            :placeholder="['开始时间', '结束时间']"
+            class="xf-w-range"
             :allow-clear="false"
-            placeholder="结束时间"
           />
-        </template>
+          <template v-else>
+            <a-date-picker
+              v-model:value="rangeStart"
+              show-time
+              format="MM-DD HH:mm"
+              :allow-clear="false"
+              placeholder="开始时间"
+            />
+            <a-date-picker
+              v-model:value="rangeEnd"
+              show-time
+              format="MM-DD HH:mm"
+              :allow-clear="false"
+              placeholder="结束时间"
+            />
+          </template>
+        </div>
+        <a-button type="primary" @click="search">
+          <SearchOutlined />
+          查询
+        </a-button>
+        <a-button @click="resetQuery">
+          <ReloadOutlined />
+          重置
+        </a-button>
+        <a-button type="link" @click="showMore = !showMore">
+          {{ showMore ? '收起筛选' : '更多筛选' }}
+        </a-button>
         <div class="toolbar__actions">
-          <a-button type="primary" @click="search">
-            <SearchOutlined />
-            查询
-          </a-button>
-          <a-button @click="resetQuery">
-            <ReloadOutlined />
-            重置
-          </a-button>
+          <a-tooltip title="通话记录由 Asterisk 呼叫链路自动写入，这里只读查询。录音数字标识对应文件服务记录，路径标识为 Asterisk 本地录音路径。">
+            <a-button type="text" aria-label="通话记录说明">
+              <QuestionCircleOutlined />
+            </a-button>
+          </a-tooltip>
           <a-button :loading="exporting" @click="exportCsv">
             <DownloadOutlined />
             导出
@@ -365,12 +359,38 @@ onMounted(() => {
         </div>
       </div>
 
-      <a-alert
-        class="cdr-alert"
-        type="info"
-        show-icon
-        message="通话记录由 Asterisk 呼叫链路自动写入，这里只读查询。录音数字标识对应文件服务记录，路径标识为 Asterisk 本地录音路径。"
-      />
+      <div v-if="showMore" class="toolbar toolbar--more">
+        <div class="xf-field">
+          <span class="xf-field__label">状态</span>
+          <a-select class="xf-w-130"
+            v-model:value="query.state"
+            allow-clear
+            placeholder="全部"
+            :options="CALL_STATE_OPTIONS"
+          />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">挂断</span>
+          <a-select class="xf-w-140"
+            v-model:value="query.hangupState"
+            allow-clear
+            placeholder="全部"
+            :options="HANGUP_STATE_OPTIONS"
+          />
+        </div>
+        <div class="xf-field">
+          <span class="xf-field__label">转人工</span>
+          <a-select class="xf-w-120"
+            v-model:value="query.isTransfer"
+            allow-clear
+            placeholder="全部"
+            :options="[
+              { label: '已转人工', value: true },
+              { label: '未转人工', value: false }
+            ]"
+          />
+        </div>
+      </div>
 
       <a-table
         v-if="!isMobile"
@@ -380,7 +400,7 @@ onMounted(() => {
         :pagination="pagination"
         :scroll="{ x: 1000 }"
         row-key="id"
-        size="middle"
+        size="small"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">
