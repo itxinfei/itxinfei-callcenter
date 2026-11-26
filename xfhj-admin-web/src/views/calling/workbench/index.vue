@@ -35,6 +35,7 @@ const seatColumns = [
   { title: '姓名', dataIndex: 'name' },
   { title: '分机', dataIndex: 'extension' },
   { title: '状态', key: 'status' },
+  { title: '设备注册', key: 'device', width: 110 },
   { title: '技能组', key: 'queues', ellipsis: true },
   { title: '今日通话', dataIndex: 'todayCalls' },
   { title: '已接听', dataIndex: 'todayAnswered' },
@@ -54,13 +55,14 @@ const queueColumns = [
 const summaryCards = computed(() => [
   { label: '坐席总数', value: board.value.summary.total, foot: '含离线' },
   { label: '已签入', value: board.value.summary.online, foot: '非离线状态' },
+  { label: '设备在线', value: board.value.summary.devicesOnline, foot: '话机已注册' },
   { label: '空闲', value: board.value.summary.idle, foot: '可接听' },
   { label: '通话中', value: board.value.summary.busy, foot: '正在服务' },
   { label: '小休 / 话后', value: `${board.value.summary.rest} / ${board.value.summary.afterCall}`, foot: '无停接听' }
 ])
 
 function emptySummary() {
-  return { total: 0, online: 0, idle: 0, busy: 0, rest: 0, afterCall: 0 }
+  return { total: 0, online: 0, devicesOnline: 0, idle: 0, busy: 0, rest: 0, afterCall: 0 }
 }
 
 function formatSeconds(seconds?: number) {
@@ -143,11 +145,16 @@ onBeforeUnmount(() => {
         :pagination="false"
         row-key="id"
         size="middle"
-        :scroll="{ x: 1090 }"
+        :scroll="{ x: 1200 }"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
             <a-tag :color="STATUS_COLOR[record.status] ?? 'default'">{{ record.statusName }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'device'">
+            <a-tag v-if="!record.extension" color="default">无分机</a-tag>
+            <a-tag v-else-if="record.registered" color="green">已注册</a-tag>
+            <a-tag v-else color="red">未注册</a-tag>
           </template>
           <template v-else-if="column.key === 'queues'">
             <span v-if="record.queues?.length">{{ record.queues.join('、') }}</span>

@@ -9,6 +9,9 @@ export interface WorkbenchSeat {
   /** 0 离线 1 空闲 2 通话中 3 小休 4 话后处理 */
   status: number
   statusName: string
+  /** 分机设备是否已注册，和 status 是两个概念：status 是签入，registered 是话机在线 */
+  registered?: boolean
+  registerUserAgent?: string
   queues: string[]
   todayCalls: number
   todayAnswered: number
@@ -28,6 +31,8 @@ export interface WorkbenchQueue {
 export interface WorkbenchSummary {
   total: number
   online: number
+  /** 分机设备已注册的坐席数 */
+  devicesOnline: number
   idle: number
   busy: number
   rest: number
