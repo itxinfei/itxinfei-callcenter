@@ -38,12 +38,12 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '文件名称', dataIndex: 'name', width: 220 },
-  { title: '用途', key: 'purpose', width: 120 },
-  { title: '格式', key: 'format', width: 90 },
-  { title: '时长', key: 'duration', width: 100 },
-  { title: '文件ID', dataIndex: 'fileId', width: 150 },
-  { title: '启用', key: 'enabled', width: 90 },
+  { title: '文件名称', dataIndex: 'name' },
+  { title: '用途', key: 'purpose' },
+  { title: '格式', key: 'format' },
+  { title: '时长', key: 'duration' },
+  { title: '文件ID', dataIndex: 'fileId' },
+  { title: '启用', key: 'enabled' },
   { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
 ]
 
@@ -339,6 +339,7 @@ onMounted(fetchList)
         :data-source="list"
         :loading="loading"
         :pagination="pagination"
+        :scroll="{ x: 900 }"
         row-key="id"
         size="middle"
         @change="onTableChange"

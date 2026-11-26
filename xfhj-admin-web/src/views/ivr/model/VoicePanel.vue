@@ -35,13 +35,13 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '音色名称', dataIndex: 'name', width: 150 },
-  { title: '所属模型', key: 'modelName', width: 190 },
-  { title: '创建类型', key: 'createType', width: 110 },
-  { title: '音色ID', dataIndex: 'voiceId', width: 240, ellipsis: true },
-  { title: '音色文件', key: 'voiceFile', width: 150 },
+  { title: '音色名称', dataIndex: 'name' },
+  { title: '所属模型', key: 'modelName' },
+  { title: '创建类型', key: 'createType' },
+  { title: '音色ID', dataIndex: 'voiceId', ellipsis: true },
+  { title: '音色文件', key: 'voiceFile' },
   { title: '描述', dataIndex: 'description', ellipsis: true },
-  { title: '创建时间', key: 'createTime', width: 160 },
+  { title: '创建时间', key: 'createTime' },
   { title: '操作', key: 'action', width: 130, fixed: 'right' as const }
 ]
 
@@ -300,6 +300,7 @@ onMounted(() => {
       :data-source="list"
       :loading="loading"
       :pagination="pagination"
+      :scroll="{ x: 1000 }"
       row-key="id"
       size="middle"
       @change="onTableChange"

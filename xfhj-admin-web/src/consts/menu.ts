@@ -7,17 +7,10 @@ export interface MenuLeaf {
   path: string
 }
 
-/** 分组内的分区（只在条目多的分组里用），例如 呼叫管理 拆成 3 段 */
-export interface MenuSection {
-  key: string
-  title: string
-  items: MenuLeaf[]
-}
-
 /**
- * 一级菜单分组：
- * - path 有值 = 直接跳转的单页入口（工作台、租户后台）
- * - sections / items = 点开才展开的分组
+ * 一级分组：只有两层——分组 → 页面。
+ * - path 有值 = 直接跳转的单页入口（工作台、租户后台），不再挂子项
+ * - items = 点开才展开的页面清单
  */
 export interface MenuGroup {
   key: string
@@ -26,53 +19,49 @@ export interface MenuGroup {
   path?: string
   /** 平台运营专属入口，普通租户看不到 */
   platformOnly?: boolean
-  sections?: MenuSection[]
   items?: MenuLeaf[]
 }
 
 /**
  * 导航唯一数据源。结构按「业务动作」分组，不按后端模块分：
- * 呼叫管理 14 个页面拆成 坐席与技能 / 线路与号码 / 运营与数据 三段。
+ * 呼叫域 14 个页面拆成 坐席与技能 / 线路与号码 / 运营与数据 三个一级分组，
+ * 每个分组直接挂页面，侧栏与面包屑都只有两级。
  */
 export const menuTree: MenuGroup[] = [
   { key: 'dashboard', title: '工作台', icon: 'dashboard', path: '/dashboard' },
   {
-    key: 'calling',
-    title: '呼叫管理',
+    key: 'seatOps',
+    title: '坐席与技能',
     icon: 'seat',
-    sections: [
-      {
-        key: 'seatOps',
-        title: '坐席与技能',
-        items: [
-          { key: 'seat', title: '坐席管理', path: '/calling/seat' },
-          { key: 'workbench', title: '坐席工作台', path: '/calling/workbench' },
-          { key: 'skill', title: '技能组', path: '/calling/skill' },
-          { key: 'monitor', title: '实时监控', path: '/calling/monitor' }
-        ]
-      },
-      {
-        key: 'resource',
-        title: '线路与号码',
-        items: [
-          { key: 'trunk', title: '线路管理', path: '/calling/trunk' },
-          { key: 'number', title: '号码管理', path: '/calling/number' },
-          { key: 'did', title: 'DID 归属', path: '/calling/did' },
-          { key: 'voice', title: '语音文件', path: '/calling/voice' },
-          { key: 'route', title: '路由管理', path: '/calling/route' },
-          { key: 'schedule', title: '日程管理', path: '/calling/schedule' }
-        ]
-      },
-      {
-        key: 'insight',
-        title: '运营与数据',
-        items: [
-          { key: 'outbound', title: '外呼任务', path: '/calling/outbound' },
-          { key: 'cdr', title: '通话记录', path: '/calling/cdr' },
-          { key: 'report', title: '通话报表', path: '/calling/report' },
-          { key: 'quality', title: '录音质检', path: '/calling/quality' }
-        ]
-      }
+    items: [
+      { key: 'seat', title: '坐席管理', path: '/calling/seat' },
+      { key: 'workbench', title: '坐席工作台', path: '/calling/workbench' },
+      { key: 'skill', title: '技能组', path: '/calling/skill' },
+      { key: 'monitor', title: '实时监控', path: '/calling/monitor' }
+    ]
+  },
+  {
+    key: 'resource',
+    title: '线路与号码',
+    icon: 'trunk',
+    items: [
+      { key: 'trunk', title: '线路管理', path: '/calling/trunk' },
+      { key: 'number', title: '号码管理', path: '/calling/number' },
+      { key: 'did', title: 'DID 归属', path: '/calling/did' },
+      { key: 'voice', title: '语音文件', path: '/calling/voice' },
+      { key: 'route', title: '路由管理', path: '/calling/route' },
+      { key: 'schedule', title: '日程管理', path: '/calling/schedule' }
+    ]
+  },
+  {
+    key: 'insight',
+    title: '运营与数据',
+    icon: 'cdr',
+    items: [
+      { key: 'outbound', title: '外呼任务', path: '/calling/outbound' },
+      { key: 'cdr', title: '通话记录', path: '/calling/cdr' },
+      { key: 'report', title: '通话报表', path: '/calling/report' },
+      { key: 'quality', title: '录音质检', path: '/calling/quality' }
     ]
   },
   {
@@ -90,13 +79,6 @@ export const menuTree: MenuGroup[] = [
     ]
   },
   {
-    key: 'platform',
-    title: '租户后台',
-    icon: 'tenant',
-    path: '/platform/tenant',
-    platformOnly: true
-  },
-  {
     key: 'system',
     title: '系统管理',
     icon: 'settings',
@@ -107,12 +89,18 @@ export const menuTree: MenuGroup[] = [
       { key: 'sysOrg', title: '组织机构', path: '/system/org' },
       { key: 'sysLog', title: '操作日志', path: '/system/log' }
     ]
+  },
+  {
+    key: 'platform',
+    title: '租户后台',
+    icon: 'tenant',
+    path: '/platform/tenant',
+    platformOnly: true
   }
 ]
 
-/** 取分组下的全部叶子（sections 与 items 两种写法都兼容） */
+/** 取分组下的全部叶子 */
 export function groupLeaves(group: MenuGroup): MenuLeaf[] {
-  if (group.sections?.length) return group.sections.flatMap((section) => section.items)
   return group.items ?? []
 }
 

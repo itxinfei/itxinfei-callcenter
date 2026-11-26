@@ -62,14 +62,14 @@ function agentName(agentId?: Id) {
 
 const columns = [
   { title: '知识库', dataIndex: 'name', minWidth: 180 },
-  { title: '所属智能体', key: 'agent', width: 150, ellipsis: true },
-  { title: '编码', dataIndex: 'code', width: 150, ellipsis: true },
-  { title: '触发通道', key: 'triggerType', width: 120 },
-  { title: '来源', key: 'source', width: 120 },
-  { title: '检索', key: 'searchMode', width: 100 },
-  { title: '阈值 / 片段', key: 'retrieval', width: 120 },
-  { title: '启用', key: 'enabled', width: 90 },
-  { title: '创建时间', key: 'createTime', width: 160 },
+  { title: '所属智能体', key: 'agent', ellipsis: true },
+  { title: '编码', dataIndex: 'code', ellipsis: true },
+  { title: '触发通道', key: 'triggerType' },
+  { title: '来源', key: 'source' },
+  { title: '检索', key: 'searchMode' },
+  { title: '阈值 / 片段', key: 'retrieval' },
+  { title: '启用', key: 'enabled' },
+  { title: '创建时间', key: 'createTime' },
   { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
 ]
 

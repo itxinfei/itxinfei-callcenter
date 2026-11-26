@@ -39,9 +39,9 @@ const SAMPLE_VARS = '{"107261456129000138.姓名": "张三", "phone": "138000000
 
 const columns = [
   { title: '画像标题', dataIndex: 'title', minWidth: 180 },
-  { title: '姓名占位符', key: 'name', width: 200, ellipsis: true },
-  { title: '启用', key: 'enabled', width: 90 },
-  { title: '创建时间', key: 'createTime', width: 160 },
+  { title: '姓名占位符', key: 'name', ellipsis: true },
+  { title: '启用', key: 'enabled' },
+  { title: '创建时间', key: 'createTime' },
   { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
 ]
 

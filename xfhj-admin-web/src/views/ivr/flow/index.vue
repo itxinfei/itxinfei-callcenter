@@ -47,15 +47,15 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '路由编码', dataIndex: 'routeCode', width: 130, ellipsis: true },
-  { title: '路由名称', dataIndex: 'routeName', width: 140, ellipsis: true },
-  { title: '流程类型', key: 'process', width: 90 },
-  { title: '配置类型', key: 'type', width: 90 },
-  { title: '优先级', dataIndex: 'priority', width: 70 },
-  { title: '主叫正则', dataIndex: 'callingReg', width: 90, ellipsis: true },
-  { title: '被叫正则', dataIndex: 'calledReg', width: 90, ellipsis: true },
-  { title: '状态', key: 'status', width: 80 },
-  { title: '更新时间', key: 'updateTime', width: 140 },
+  { title: '路由编码', dataIndex: 'routeCode', ellipsis: true },
+  { title: '路由名称', dataIndex: 'routeName', ellipsis: true },
+  { title: '流程类型', key: 'process' },
+  { title: '配置类型', key: 'type' },
+  { title: '优先级', dataIndex: 'priority' },
+  { title: '主叫正则', dataIndex: 'callingReg', ellipsis: true },
+  { title: '被叫正则', dataIndex: 'calledReg', ellipsis: true },
+  { title: '状态', key: 'status' },
+  { title: '更新时间', key: 'updateTime' },
   { title: '操作', key: 'action', width: 170, fixed: 'right' as const }
 ]
 

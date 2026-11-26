@@ -5,13 +5,13 @@ import { message } from 'ant-design-vue'
 import { LockOutlined, UserOutlined } from '@ant-design/icons-vue'
 import { login } from '@/apis/auth'
 import { brandAsset } from '@/consts/brand'
+import BrandMark from '@/components/BrandMark.vue'
 import { setToken, setUser } from '@/utils/auth'
 import { resetPermissions } from '@/utils/permission'
 
 const router = useRouter()
 const route = useRoute()
 const loading = ref(false)
-const logoMark = brandAsset('logo-mark-white.png')
 const loginVisual = brandAsset('login-visual.png')
 
 const form = reactive({
@@ -52,9 +52,7 @@ async function onSubmit() {
     <section class="login__hero">
       <img class="login__visual" :src="loginVisual" alt="" aria-hidden="true" />
       <div class="login__hero-inner">
-        <div class="login__mark">
-          <img :src="logoMark" alt="心飞呼叫" />
-        </div>
+        <BrandMark size="lg" class="login__mark" />
         <h1 class="login__brand">心飞呼叫</h1>
         <p class="login__slogan">让每一通电话都有回应，也让每一次回应更聪明。</p>
         <ul class="login__points">
@@ -68,7 +66,7 @@ async function onSubmit() {
     <section class="login__panel">
       <div class="login__form-wrap">
         <div class="login__mobile-brand">
-          <div class="login__mark"><img :src="logoMark" alt="心飞呼叫" /></div>
+          <BrandMark class="login__mark" />
           <span>心飞呼叫</span>
         </div>
         <h2 class="login__title">登录</h2>
@@ -154,19 +152,7 @@ async function onSubmit() {
 }
 
 .login__mark {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--xf-radius);
-  background: var(--xf-primary);
   box-shadow: var(--xf-shadow-primary);
-
-  img {
-    width: 30px;
-    height: 30px;
-    object-fit: contain;
-  }
 }
 
 .login__brand {
@@ -226,14 +212,7 @@ async function onSubmit() {
   margin-bottom: 28px;
 
   .login__mark {
-    width: 40px;
-    height: 40px;
     box-shadow: none;
-
-    img {
-      width: 28px;
-      height: 28px;
-    }
   }
 
   span {

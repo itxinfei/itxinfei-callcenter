@@ -61,15 +61,15 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '通话时间', key: 'callTime', width: 170 },
-  { title: '类型', key: 'type', width: 90 },
-  { title: '号码', dataIndex: 'phone', width: 140 },
-  { title: '坐席/分机', dataIndex: 'extension', width: 110 },
-  { title: '中继线路', dataIndex: 'channelLine', width: 130 },
-  { title: '状态', key: 'state', width: 100 },
-  { title: '挂断原因', key: 'hangup', width: 160 },
-  { title: '通话时长', key: 'duration', width: 100 },
-  { title: '转人工', key: 'transfer', width: 90 },
+  { title: '通话时间', key: 'callTime' },
+  { title: '类型', key: 'type' },
+  { title: '号码', dataIndex: 'phone' },
+  { title: '坐席/分机', dataIndex: 'extension' },
+  { title: '中继线路', dataIndex: 'channelLine' },
+  { title: '状态', key: 'state' },
+  { title: '挂断原因', key: 'hangup' },
+  { title: '通话时长', key: 'duration' },
+  { title: '转人工', key: 'transfer' },
   { title: '操作', key: 'action', width: 90, fixed: 'right' as const }
 ]
 
@@ -257,6 +257,15 @@ onMounted(() => {
 
 <template>
   <div class="xf-page">
+    <div class="stats-head">
+      <span class="stats-head__hint">统计日期</span>
+      <a-date-picker
+        v-model:value="statsDate"
+        :allow-clear="false"
+        @change="fetchStats"
+      />
+    </div>
+
     <div class="stats-grid">
       <div class="xf-card stat-card">
         <div class="stat-card__label">通话总量</div>
@@ -352,22 +361,13 @@ onMounted(() => {
           <DownloadOutlined />
           导出
         </a-button>
-        <div class="toolbar__right">
-          <span class="toolbar__label">统计日期</span>
-          <a-date-picker
-            v-model:value="statsDate"
-            :allow-clear="false"
-            placeholder="统计日期"
-            @change="fetchStats"
-          />
-        </div>
       </div>
 
       <a-alert
+        class="cdr-alert"
         type="info"
         show-icon
         message="通话记录由 Asterisk 呼叫链路自动写入，这里只读查询。录音数字标识对应文件服务记录，路径标识为 Asterisk 本地录音路径。"
-        style="margin-bottom: 16px"
       />
 
       <a-table
@@ -376,6 +376,7 @@ onMounted(() => {
         :data-source="list"
         :loading="loading"
         :pagination="pagination"
+        :scroll="{ x: 1000 }"
         row-key="id"
         size="middle"
         @change="onTableChange"
@@ -549,6 +550,24 @@ onMounted(() => {
 </template>
 
 <style scoped lang="less">
+/* 统计口径归 KPI 卡自己，不再混进筛选工具条 */
+.stats-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--xf-gap-xs);
+  margin-bottom: var(--xf-gap-xs);
+}
+
+.stats-head__hint {
+  font-size: 13px;
+  color: var(--xf-text-3);
+}
+
+.cdr-alert {
+  margin-bottom: var(--xf-gap-md);
+}
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

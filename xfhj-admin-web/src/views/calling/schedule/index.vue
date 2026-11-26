@@ -37,13 +37,13 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '日程名称', dataIndex: 'name', width: 200 },
-  { title: '优先级', dataIndex: 'level', width: 90 },
-  { title: '类型', key: 'type', width: 110 },
-  { title: '生效日期', key: 'day', width: 210 },
-  { title: '生效时段', key: 'time', width: 150 },
-  { title: '生效周期', key: 'cycle', width: 220 },
-  { title: '启用', key: 'enabled', width: 90 },
+  { title: '日程名称', dataIndex: 'name' },
+  { title: '优先级', dataIndex: 'level' },
+  { title: '类型', key: 'type' },
+  { title: '生效日期', key: 'day' },
+  { title: '生效时段', key: 'time' },
+  { title: '生效周期', key: 'cycle' },
+  { title: '启用', key: 'enabled' },
   { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
 ]
 
@@ -309,6 +309,7 @@ onMounted(fetchList)
         :data-source="list"
         :loading="loading"
         :pagination="pagination"
+        :scroll="{ x: 1000 }"
         row-key="id"
         size="middle"
         @change="onTableChange"

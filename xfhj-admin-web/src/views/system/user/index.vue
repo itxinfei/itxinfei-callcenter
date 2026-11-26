@@ -42,15 +42,15 @@ const roleOptions = ref<Array<{ label: string; value: Id }>>([])
 const orgOptions = ref<Array<{ label: string; value: Id }>>([])
 
 const columns = [
-  { title: '登录名', dataIndex: 'loginId', width: 100, ellipsis: true },
-  { title: '昵称', dataIndex: 'nickName', width: 95, ellipsis: true },
-  { title: '姓名', dataIndex: 'userName', width: 85 },
-  { title: '部门', dataIndex: 'orgName', width: 115, ellipsis: true },
-  { title: '角色', dataIndex: 'roleName', width: 110, ellipsis: true },
-  { title: '手机', dataIndex: 'telephone', width: 115 },
-  { title: '状态', key: 'activationStatus', width: 75 },
-  { title: '在线', key: 'onLine', width: 55 },
-  { title: '最后登录', key: 'lastLoginTime', width: 140 },
+  { title: '登录名', dataIndex: 'loginId', ellipsis: true },
+  { title: '昵称', dataIndex: 'nickName', ellipsis: true },
+  { title: '姓名', dataIndex: 'userName' },
+  { title: '部门', dataIndex: 'orgName', ellipsis: true },
+  { title: '角色', dataIndex: 'roleName', ellipsis: true },
+  { title: '手机', dataIndex: 'telephone' },
+  { title: '状态', key: 'activationStatus' },
+  { title: '在线', key: 'onLine' },
+  { title: '最后登录', key: 'lastLoginTime' },
   { title: '操作', key: 'action', width: 200, fixed: 'right' as const }
 ]
 

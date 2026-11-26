@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CloseOutlined, DownOutlined, SearchOutlined, StarFilled } from '@ant-design/icons-vue'
-import { groupLeaves, type MenuGroup, type MenuLeaf, type MenuSection } from '@/consts/menu'
-import { brandAsset, moduleIcon, type ModuleIconName } from '@/consts/brand'
+import { groupLeaves, type MenuGroup, type MenuLeaf } from '@/consts/menu'
+import { moduleIcon, type ModuleIconName } from '@/consts/brand'
 import type { NavExpand } from '@/composables/useNavPrefs'
+import BrandMark from '@/components/BrandMark.vue'
 
 const props = defineProps<{
   open: boolean
@@ -22,7 +23,6 @@ const panelEl = ref<HTMLElement | null>(null)
 const bodyEl = ref<HTMLElement | null>(null)
 const keyword = ref('')
 const expanded = ref<string[]>([])
-const logoMark = brandAsset('logo-mark-white.png')
 
 const favoriteSet = computed(() => new Set(props.favorites))
 
@@ -46,11 +46,6 @@ const searchGroups = computed(() => {
     }))
     .filter((group) => group.items.length > 0)
 })
-
-function sectionsOf(group: MenuGroup): MenuSection[] {
-  if (group.sections?.length) return group.sections
-  return [{ key: 'all', title: '', items: group.items ?? [] }]
-}
 
 function iconOf(name?: ModuleIconName) {
   return name ? moduleIcon(name) : ''
@@ -119,9 +114,7 @@ onBeforeUnmount(() => {
     >
       <header class="navdrawer__head">
         <div class="brand">
-          <div class="brand__mark">
-            <img :src="logoMark" alt="心飞呼叫" />
-          </div>
+          <BrandMark size="sm" />
           <span class="brand__name">心飞呼叫</span>
         </div>
         <button class="navdrawer__close" type="button" aria-label="关闭菜单" @click="close">
@@ -191,19 +184,16 @@ onBeforeUnmount(() => {
             </button>
 
             <div v-if="!group.path && expanded.includes(group.key)" class="navdrawer__items">
-              <template v-for="section in sectionsOf(group)" :key="section.key">
-                <p v-if="section.title" class="navdrawer__section">{{ section.title }}</p>
-                <button
-                  v-for="leaf in section.items"
-                  :key="`${section.key}-${leaf.key}`"
-                  class="navdrawer__item"
-                  :class="{ 'is-active': leaf.path === activePath }"
-                  type="button"
-                  @click="pick(leaf)"
-                >
-                  {{ leaf.title }}
-                </button>
-              </template>
+              <button
+                v-for="leaf in group.items"
+                :key="leaf.key"
+                class="navdrawer__item"
+                :class="{ 'is-active': leaf.path === activePath }"
+                type="button"
+                @click="pick(leaf)"
+              >
+                {{ leaf.title }}
+              </button>
             </div>
           </section>
         </template>
@@ -253,12 +243,23 @@ onBeforeUnmount(() => {
   flex-direction: column;
   width: 240px;
   background: var(--xf-surface);
-  border-right: 1px solid var(--xf-border);
   box-shadow: var(--xf-shadow);
   outline: none;
   visibility: hidden;
   transform: translateX(-100%);
   transition: transform 0.2s ease, visibility 0.2s ease;
+
+  /* 分隔线走伪元素：border 会吃掉内容盒 1px，头部品牌块就偏 0.5px */
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--xf-border);
+    pointer-events: none;
+  }
 
   &:focus-visible {
     outline: none;
@@ -271,36 +272,33 @@ onBeforeUnmount(() => {
 }
 
 .navdrawer__head {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   height: 64px;
-  padding: 0 12px 0 18px;
-  border-bottom: 1px solid var(--xf-border);
+  padding: 0 48px;
+  flex: none;
+
+  /* 与侧栏一致：1px 底线用伪元素，28px 的 logo 正好上下居中 */
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 1px;
+    background: var(--xf-border);
+  }
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: var(--xf-gap-xs);
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-
-  &__mark {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    flex: 0 0 28px;
-    border-radius: var(--xf-radius-sm);
-    background: var(--xf-primary);
-
-    img {
-      width: 20px;
-      height: 20px;
-      object-fit: contain;
-    }
-  }
 
   &__name {
     font-size: 16px;
@@ -310,6 +308,10 @@ onBeforeUnmount(() => {
 }
 
 .navdrawer__close {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
   display: grid;
   place-items: center;
   width: 32px;
@@ -413,7 +415,7 @@ onBeforeUnmount(() => {
   gap: var(--xf-gap-2xs);
   width: 100%;
   height: 36px;
-  padding: 0 8px 0 16px;
+  padding: 0 8px 0 36px;
   border: none;
   border-radius: var(--xf-radius-sm);
   background: transparent;
@@ -431,6 +433,11 @@ onBeforeUnmount(() => {
     background: var(--xf-primary-tint);
     color: var(--xf-primary-ink);
     font-weight: 600;
+  }
+
+  /* 常用项与分组标题左对齐，星标落在分组图标那一列 */
+  &.is-fav {
+    padding-left: 8px;
   }
 }
 

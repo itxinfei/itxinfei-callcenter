@@ -57,23 +57,23 @@ const auditQuery = reactive({
 })
 
 const tenantColumns = [
-  { title: '租户', key: 'tenant', width: 180 },
-  { title: '联系人', key: 'contact', width: 145 },
-  { title: '状态', key: 'enabled', width: 75 },
-  { title: '账号额度', dataIndex: 'accountNumber', width: 85 },
-  { title: '资源用量', key: 'usage', width: 185 },
-  { title: '到期时间', key: 'expireTime', width: 155 },
+  { title: '租户', key: 'tenant' },
+  { title: '联系人', key: 'contact' },
+  { title: '状态', key: 'enabled' },
+  { title: '账号额度', dataIndex: 'accountNumber' },
+  { title: '资源用量', key: 'usage' },
+  { title: '到期时间', key: 'expireTime' },
   { title: '操作', key: 'action', width: 195, fixed: 'right' }
 ]
 
 const auditColumns = [
-  { title: '时间', key: 'createTime', width: 170 },
-  { title: '操作人', key: 'operator', width: 95 },
-  { title: '来源 → 目标', key: 'tenant', width: 150 },
-  { title: '动作', key: 'action', width: 155 },
-  { title: '原因', dataIndex: 'reason', width: 150, ellipsis: true },
-  { title: '说明', dataIndex: 'detail', width: 160, ellipsis: true },
-  { title: '令牌指纹', dataIndex: 'tokenFingerprint', width: 140, ellipsis: true }
+  { title: '时间', key: 'createTime' },
+  { title: '操作人', key: 'operator' },
+  { title: '来源 → 目标', key: 'tenant' },
+  { title: '动作', key: 'action' },
+  { title: '原因', dataIndex: 'reason', ellipsis: true },
+  { title: '说明', dataIndex: 'detail', ellipsis: true },
+  { title: '令牌指纹', dataIndex: 'tokenFingerprint', ellipsis: true }
 ]
 
 /** 桌面端列宽能放下就不挂横向滚动，避免空表格也出现滚动条；窄屏再退回表格内滚动 */

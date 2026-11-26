@@ -68,14 +68,14 @@ const pagination = computed(() => ({
 }))
 
 const columns = [
-  { title: '任务名称', dataIndex: 'name', width: 140 },
-  { title: '状态', key: 'status', width: 80 },
-  { title: '呼出模板', dataIndex: 'routeName', width: 130 },
-  { title: '外呼线路', key: 'line', width: 130 },
-  { title: '启动方式', key: 'startWay', width: 88 },
-  { title: '号码进度', key: 'progress', width: 130 },
-  { title: '并发', dataIndex: 'robotNum', width: 72 },
-  { title: '创建时间', dataIndex: 'createTime', width: 120 },
+  { title: '任务名称', dataIndex: 'name' },
+  { title: '状态', key: 'status' },
+  { title: '呼出模板', dataIndex: 'routeName' },
+  { title: '外呼线路', key: 'line' },
+  { title: '启动方式', key: 'startWay' },
+  { title: '号码进度', key: 'progress' },
+  { title: '并发', dataIndex: 'robotNum' },
+  { title: '创建时间', dataIndex: 'createTime' },
   { title: '操作', key: 'action', width: 200, fixed: 'right' as const }
 ]
 
@@ -912,12 +912,12 @@ onMounted(() => {
 
       <a-table
         :columns="[
-          { title: '号码', dataIndex: 'phone', width: 140 },
-          { title: '拨打状态', key: 'status', width: 100 },
-          { title: '拨打结果', key: 'result', width: 120 },
-          { title: '次数', dataIndex: 'count', width: 70 },
-          { title: '拨打时间', dataIndex: 'callTime', width: 170 },
-          { title: '链路ID', dataIndex: 'linkedId', width: 220 },
+          { title: '号码', dataIndex: 'phone' },
+          { title: '拨打状态', key: 'status' },
+          { title: '拨打结果', key: 'result' },
+          { title: '次数', dataIndex: 'count' },
+          { title: '拨打时间', dataIndex: 'callTime' },
+          { title: '链路ID', dataIndex: 'linkedId' },
           { title: '操作', key: 'action', width: 90 }
         ]"
         :data-source="phoneList"

@@ -29,13 +29,13 @@ const query = reactive({
 const dateRange = ref<[Dayjs, Dayjs] | undefined>()
 
 const columns = [
-  { title: '操作时间', key: 'createTime', width: 165 },
-  { title: '操作人', dataIndex: 'operName', width: 110 },
-  { title: '操作标题', dataIndex: 'title', width: 180, ellipsis: true },
-  { title: '业务类型', key: 'businessType', width: 105 },
-  { title: '状态', key: 'status', width: 85 },
-  { title: 'IP', dataIndex: 'operIp', width: 135 },
-  { title: '服务', dataIndex: 'serverName', width: 130, ellipsis: true },
+  { title: '操作时间', key: 'createTime' },
+  { title: '操作人', dataIndex: 'operName' },
+  { title: '操作标题', dataIndex: 'title', ellipsis: true },
+  { title: '业务类型', key: 'businessType' },
+  { title: '状态', key: 'status' },
+  { title: 'IP', dataIndex: 'operIp' },
+  { title: '服务', dataIndex: 'serverName', ellipsis: true },
   { title: '操作', key: 'action', width: 80, fixed: 'right' as const }
 ]
 

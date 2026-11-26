@@ -50,10 +50,10 @@ const numberQuery = reactive({
 })
 
 const numberColumns = [
-  { title: '号码', dataIndex: 'phone', width: '40%' },
-  { title: '类型', key: 'type', width: '20%' },
-  { title: '归属地', dataIndex: 'area', width: '20%' },
-  { title: '启用', key: 'enabled', width: '10%' },
+  { title: '号码', dataIndex: 'phone' },
+  { title: '类型', key: 'type' },
+  { title: '归属地', dataIndex: 'area' },
+  { title: '启用', key: 'enabled' },
   { title: '操作', key: 'action', width: 180, fixed: 'right' as const }
 ]
 
@@ -188,10 +188,10 @@ const poolQuery = reactive({
 })
 
 const poolColumns = [
-  { title: '号码池名称', dataIndex: 'name', width: 200 },
-  { title: '取号策略', key: 'type', width: 120 },
+  { title: '号码池名称', dataIndex: 'name' },
+  { title: '取号策略', key: 'type' },
   { title: '描述', dataIndex: 'description' },
-  { title: '启用', key: 'enabled', width: 90 },
+  { title: '启用', key: 'enabled' },
   { title: '操作', key: 'action', width: 220, fixed: 'right' as const }
 ]
 
@@ -335,9 +335,9 @@ const selectedIds = ref<Id[]>([])
 const weightMap = reactive<Record<Id, number>>({})
 
 const memberColumns = [
-  { title: '号码', dataIndex: 'phone', width: 170 },
-  { title: '类型', key: 'type', width: 110 },
-  { title: '权重', key: 'weight', width: 110 },
+  { title: '号码', dataIndex: 'phone' },
+  { title: '类型', key: 'type' },
+  { title: '权重', key: 'weight' },
   { title: '操作', key: 'action', width: 80 }
 ]
 
@@ -482,6 +482,7 @@ onMounted(fetchNumbers)
             :data-source="numbers"
             :loading="numberLoading"
             :pagination="numberPagination"
+            :scroll="{ x: 800 }"
             row-key="id"
             size="middle"
             @change="onNumberTableChange"
@@ -587,6 +588,7 @@ onMounted(fetchNumbers)
             :data-source="pools"
             :loading="poolLoading"
             :pagination="poolPagination"
+            :scroll="{ x: 800 }"
             row-key="id"
             size="middle"
             @change="onPoolTableChange"

@@ -51,13 +51,13 @@ const voices = ref<VoiceFile[]>([])
 const trunks = ref<CallTrunk[]>([])
 
 const columns = [
-  { title: '路由名称', dataIndex: 'name', width: 160 },
-  { title: '路由号码', key: 'routeNum', width: 170 },
-  { title: '方向', key: 'type', width: 90 },
-  { title: '目标', key: 'target', width: 190 },
-  { title: '生效日程', key: 'schedule', width: 140 },
-  { title: '优先级', dataIndex: 'level', width: 90 },
-  { title: '启用', key: 'enabled', width: 90 },
+  { title: '路由名称', dataIndex: 'name' },
+  { title: '路由号码', key: 'routeNum' },
+  { title: '方向', key: 'type' },
+  { title: '目标', key: 'target' },
+  { title: '生效日程', key: 'schedule' },
+  { title: '优先级', dataIndex: 'level' },
+  { title: '启用', key: 'enabled' },
   { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
 ]
 

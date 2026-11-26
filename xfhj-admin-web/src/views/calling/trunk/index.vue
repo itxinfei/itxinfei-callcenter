@@ -40,13 +40,13 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '中继名称', dataIndex: 'name', width: 150 },
-  { title: '用途', key: 'trunkType', width: 90 },
-  { title: '对接方式', key: 'connectType', width: 110 },
-  { title: '对端地址', key: 'host', width: 180 },
-  { title: '线路号码', dataIndex: 'lineNumber', width: 130 },
-  { title: '端点标识', key: 'endpoint', width: 140 },
-  { title: '启用', key: 'enabled', width: 90 },
+  { title: '中继名称', dataIndex: 'name' },
+  { title: '用途', key: 'trunkType' },
+  { title: '对接方式', key: 'connectType' },
+  { title: '对端地址', key: 'host' },
+  { title: '线路号码', dataIndex: 'lineNumber' },
+  { title: '端点标识', key: 'endpoint' },
+  { title: '启用', key: 'enabled' },
   { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
 ]
 

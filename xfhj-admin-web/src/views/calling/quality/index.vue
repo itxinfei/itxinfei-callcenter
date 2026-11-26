@@ -43,14 +43,14 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '通话ID', dataIndex: 'callId', width: 150, ellipsis: true },
-  { title: '客户号码', dataIndex: 'phone', width: 120 },
-  { title: '分机', dataIndex: 'extension', width: 90 },
-  { title: '通话时间', key: 'callTime', width: 150 },
-  { title: '总分', key: 'totalScore', width: 90 },
-  { title: '等级', key: 'level', width: 90 },
-  { title: '质检人', dataIndex: 'inspector', width: 100 },
-  { title: '质检时间', key: 'createTime', width: 140 },
+  { title: '通话ID', dataIndex: 'callId', ellipsis: true },
+  { title: '客户号码', dataIndex: 'phone' },
+  { title: '分机', dataIndex: 'extension' },
+  { title: '通话时间', key: 'callTime' },
+  { title: '总分', key: 'totalScore' },
+  { title: '等级', key: 'level' },
+  { title: '质检人', dataIndex: 'inspector' },
+  { title: '质检时间', key: 'createTime' },
   { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
 ]
 
