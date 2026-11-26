@@ -854,14 +854,14 @@ onMounted(() => {
 
 .dict-types__title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--xf-font);
   font-weight: 600;
   color: var(--xf-text-1);
 }
 
 .dict-types__hint {
   margin: var(--xf-gap-2xs) 0 0;
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
@@ -884,7 +884,7 @@ onMounted(() => {
 .dict-types__loading {
   margin: 0;
   padding: var(--xf-gap-xs) var(--xf-gap);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
@@ -929,7 +929,7 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
   line-height: 18px;
 }
 
@@ -938,7 +938,7 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 16px;
   color: var(--xf-text-3);
 }
@@ -971,7 +971,7 @@ onMounted(() => {
 }
 
 .dict-head__title {
-  font-size: 16px;
+  font-size: var(--xf-font-md);
   font-weight: 600;
   color: var(--xf-text-1);
 }
@@ -981,14 +981,14 @@ onMounted(() => {
   border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-xs);
   background: var(--xf-bg);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 20px;
   color: var(--xf-text-2);
 }
 
 .dict-head__sub {
   margin: var(--xf-gap-2xs) 0 0;
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
@@ -1013,7 +1013,7 @@ onMounted(() => {
 
 .form-hint {
   margin: var(--xf-gap-2xs) 0 0;
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 18px;
   color: var(--xf-text-3);
 }
