@@ -66,6 +66,16 @@
     <dependencyManagement>
         <dependencies>
 
+            <!-- Jackson 2 安全补丁：2.21.4 存在反序列化绕过与前向引用复杂度问题，统一锁到 2.21.8。
+                 必须放在 Boot BOM 之前，避免被 Boot 管理回 2.21.4 -->
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>2.21.8</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
             <!-- Spring Boot 依赖必须放在 jpower BOM 之前：jpower 内部把 spring-boot 版本写死为 3.5.8，
                  导入顺序决定优先级，先导入的生效 -->
             <dependency>
@@ -74,6 +84,38 @@
                 <version>${spring-boot.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <!-- 以下三个补丁不受 Boot BOM 管理，直接声明覆盖传递版本 -->
+            <dependency>
+                <groupId>io.undertow</groupId>
+                <artifactId>undertow-core</artifactId>
+                <version>2.3.25.Final</version>
+            </dependency>
+            <dependency>
+                <groupId>io.undertow</groupId>
+                <artifactId>undertow-servlet</artifactId>
+                <version>2.3.25.Final</version>
+            </dependency>
+            <dependency>
+                <groupId>io.undertow</groupId>
+                <artifactId>undertow-websockets-jsr</artifactId>
+                <version>2.3.25.Final</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcprov-jdk18on</artifactId>
+                <version>1.87</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcpkix-jdk18on</artifactId>
+                <version>1.87</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcutil-jdk18on</artifactId>
+                <version>1.87</version>
             </dependency>
 
             <!-- xfhj 为 Boot 3.5 老工程，Spring Cloud 与 Gateway 统一对齐到 2025.0.3 -->
