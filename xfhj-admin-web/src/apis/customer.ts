@@ -1,0 +1,48 @@
+import request from '@/utils/request'
+import type { Id, Pg } from './types'
+
+export interface Customer {
+  id: Id
+  /** 脱敏号码，全号只在服务端 */
+  maskedPhone: string
+  name?: string
+  company?: string
+  tags?: string
+  level?: number
+  remark?: string
+  updateTime?: string
+}
+
+export const CUSTOMER_LEVEL_LABELS: Record<number, string> = {
+  1: '普通',
+  2: '重点',
+  3: 'VIP'
+}
+
+export const CUSTOMER_LEVEL_COLORS: Record<number, string> = {
+  1: 'default',
+  2: 'blue',
+  3: 'red'
+}
+
+export function pageCustomer(params: {
+  keyword?: string
+  level?: number
+  pageNum?: number
+  pageSize?: number
+}) {
+  return request.get<Pg<Customer>>('/customer/page', { params })
+}
+
+/** 建档：同一号码重复提交，后端按更新处理 */
+export function saveCustomer(data: Partial<Customer> & { phone: string }, operator?: number) {
+  return request.post<Customer>('/customer/save', data, { params: { operator } })
+}
+
+export function updateCustomer(data: Partial<Customer> & { id: Id }, operator?: number) {
+  return request.post<Customer>('/customer/update', data, { params: { operator } })
+}
+
+export function removeCustomer(id: Id) {
+  return request.post<boolean>('/customer/remove', null, { params: { id } })
+}

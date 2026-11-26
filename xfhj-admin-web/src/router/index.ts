@@ -122,6 +122,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '工单' }
       },
       {
+        path: 'calling/customer',
+        name: 'calling-customer',
+        component: () => import('@/views/calling/customer/index.vue'),
+        meta: { title: '客户档案' }
+      },
+      {
         path: 'ivr/agent',
         name: 'ivr-agent',
         component: () => import('@/views/ivr/agent/index.vue'),
