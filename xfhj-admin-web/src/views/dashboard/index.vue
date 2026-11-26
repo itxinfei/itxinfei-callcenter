@@ -634,8 +634,8 @@ onBeforeUnmount(() => {
               <h3 class="card__title">会话阶段</h3>
               <RouterLink to="/calling/monitor" class="card__link">实时监控</RouterLink>
             </div>
-            <p class="tile__sub">
-              {{ sourceOk.monitor ? `当前 ${phaseTotal} 通 AI 会话在进行 · 最长已持续 ${formatDuration(longestSession)}` : '实时数据未取到' }}
+            <p v-if="phaseTotal" class="tile__sub">
+              当前 {{ phaseTotal }} 通 AI 会话在进行 · 最长已持续 {{ formatDuration(longestSession) }}
             </p>
             <div v-if="sourceOk.monitor && phaseTotal" class="phases">
               <div v-for="row in phaseGroups" :key="row.key" class="phase">
