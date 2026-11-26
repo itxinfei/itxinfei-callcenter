@@ -28,12 +28,12 @@ const liveCalls = ref<Record<string, CallControlCall | undefined>>({})
 let timer: number | undefined
 
 const seatColumns = [
-  { title: '工号', dataIndex: 'seatNo' },
-  { title: '姓名', dataIndex: 'name' },
-  { title: '分机', dataIndex: 'extension' },
-  { title: '状态', key: 'status' },
+  { title: '工号', dataIndex: 'seatNo', width: 84 },
+  { title: '姓名', dataIndex: 'name', width: 120 },
+  { title: '分机', dataIndex: 'extension', width: 72 },
+  { title: '状态', key: 'status', width: 84 },
   { title: '设备注册', key: 'device', width: 110 },
-  { title: '技能组', key: 'queues', ellipsis: true },
+  { title: '技能组', key: 'queues', width: 120, ellipsis: true },
   { title: '今日通话', dataIndex: 'todayCalls' },
   { title: '已接听', dataIndex: 'todayAnswered' },
   { title: '接通率', key: 'todayAnswerRate' },
