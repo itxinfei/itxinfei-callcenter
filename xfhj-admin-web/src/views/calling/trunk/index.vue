@@ -301,6 +301,13 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
+        <span v-if="!isMobile" class="xf-help">
+          <a-tooltip title="线路直接对应 Asterisk PJSIP 端点，端点标识为 trunk_<ID>，外呼拨号串为 PJSIP/被叫号码@trunk_<ID>。IP 对接按对端 IP/CIDR 识别；账号认证可承接对端注册并用于出局鉴权。停用即回收端点，删除前会检查是否仍被路由引用。">
+            <a-button type="text" shape="circle" aria-label="线路说明">
+              <QuestionCircleOutlined />
+            </a-button>
+          </a-tooltip>
+        </span>
         <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           <FilterOutlined />
           {{ filtersOpen ? '收起' : '筛选' }}
@@ -333,11 +340,6 @@ onMounted(fetchList)
           {{ showMore ? '收起筛选' : '更多筛选' }}
         </a-button>
         <div class="toolbar__right">
-          <a-tooltip title="线路直接对应 Asterisk PJSIP 端点，端点标识为 trunk_<ID>，外呼拨号串为 PJSIP/被叫号码@trunk_<ID>。IP 对接按对端 IP/CIDR 识别；账号认证可承接对端注册并用于出局鉴权。停用即回收端点，删除前会检查是否仍被路由引用。">
-            <a-button v-if="!isMobile" type="text" aria-label="线路说明">
-              <QuestionCircleOutlined />
-            </a-button>
-          </a-tooltip>
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
             新建线路
