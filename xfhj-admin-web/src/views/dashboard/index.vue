@@ -144,7 +144,12 @@ onMounted(loadDashboard)
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  min-width: 0;
   gap: var(--xf-gap-md);
+
+  > div {
+    min-width: 0;
+  }
 }
 
 .welcome__title {
@@ -160,12 +165,17 @@ onMounted(loadDashboard)
 .stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   gap: var(--xf-gap);
 }
 
 .stat {
   display: flex;
   align-items: center;
+  min-width: 0;
+  overflow: hidden;
   gap: var(--xf-gap-md);
   padding: 20px;
 }
@@ -206,12 +216,17 @@ onMounted(loadDashboard)
   margin-top: 16px;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   gap: var(--xf-gap);
 }
 
 .shortcut {
   display: flex;
   align-items: center;
+  min-width: 0;
+  overflow: hidden;
   gap: var(--xf-gap);
   height: 64px;
   padding: 0 14px;
@@ -237,6 +252,13 @@ onMounted(loadDashboard)
   flex: 0 0 32px;
   border-radius: var(--xf-radius-sm);
   object-fit: contain;
+}
+
+.shortcut span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .note p {

@@ -18,13 +18,13 @@ const typeOptions = [
 ]
 
 const columns = [
-  { title: '机构名称', dataIndex: 'name', width: 210 },
-  { title: '编 码', dataIndex: 'code', width: 130 },
-  { title: '类型', key: 'type', width: 90 },
-  { title: '负责人', key: 'head', width: 120 },
-  { title: '联系人', key: 'contact', width: 130 },
-  { title: '联系电话', dataIndex: 'contactPhone', width: 125 },
-  { title: '排序', dataIndex: 'sort', width: 80 },
+  { title: '机构名称', dataIndex: 'name' },
+  { title: '编 码', dataIndex: 'code' },
+  { title: '类型', key: 'type' },
+  { title: '负责人', key: 'head' },
+  { title: '联系人', key: 'contact' },
+  { title: '联系电话', dataIndex: 'contactPhone' },
+  { title: '排序', dataIndex: 'sort' },
   { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
 ]
 

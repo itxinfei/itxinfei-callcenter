@@ -31,24 +31,24 @@ const board = ref<WorkbenchBoard>({ summary: emptySummary(), seats: [], queues: 
 let timer: number | undefined
 
 const seatColumns = [
-  { title: '工号', dataIndex: 'seatNo', width: 105 },
-  { title: '姓名', dataIndex: 'name', width: 110 },
-  { title: '分机', dataIndex: 'extension', width: 90 },
-  { title: '状态', key: 'status', width: 95 },
-  { title: '技能组', key: 'queues', width: 135, ellipsis: true },
-  { title: '今日通话', dataIndex: 'todayCalls', width: 90 },
-  { title: '已接听', dataIndex: 'todayAnswered', width: 85 },
-  { title: '接通率', key: 'todayAnswerRate', width: 90 },
-  { title: '通话时长', key: 'todayTalkSeconds', width: 100 },
+  { title: '工号', dataIndex: 'seatNo' },
+  { title: '姓名', dataIndex: 'name' },
+  { title: '分机', dataIndex: 'extension' },
+  { title: '状态', key: 'status' },
+  { title: '技能组', key: 'queues', ellipsis: true },
+  { title: '今日通话', dataIndex: 'todayCalls' },
+  { title: '已接听', dataIndex: 'todayAnswered' },
+  { title: '接通率', key: 'todayAnswerRate' },
+  { title: '通话时长', key: 'todayTalkSeconds' },
   { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
 ]
 
 const queueColumns = [
-  { title: '技能组', dataIndex: 'showName', width: 150 },
-  { title: '物理队列', dataIndex: 'queueName', width: 180 },
-  { title: '成员', dataIndex: 'members', width: 80 },
-  { title: '可接听', dataIndex: 'available', width: 85 },
-  { title: '无停', dataIndex: 'paused', width: 80 }
+  { title: '技能组', dataIndex: 'showName' },
+  { title: '物理队列', dataIndex: 'queueName' },
+  { title: '成员', dataIndex: 'members' },
+  { title: '可接听', dataIndex: 'available' },
+  { title: '无停', dataIndex: 'paused' }
 ]
 
 const summaryCards = computed(() => [

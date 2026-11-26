@@ -7,8 +7,9 @@ import {
   type MenuGroup,
   type MenuLeaf
 } from '@/consts/menu'
-import { brandAsset, moduleIcon, type ModuleIconName } from '@/consts/brand'
+import { moduleIcon, type ModuleIconName } from '@/consts/brand'
 import type { NavExpand } from '@/composables/useNavPrefs'
+import BrandMark from '@/components/BrandMark.vue'
 
 const props = defineProps<{
   groups: MenuGroup[]
@@ -23,10 +24,7 @@ const emit = defineEmits<{
   (event: 'update:collapsed', value: boolean): void
 }>()
 
-const logoMark = brandAsset('logo-mark-white.png')
 const expanded = ref<string[]>([])
-/** 分区默认只开当前页所在的那一段，避免分组一展开就 18 行铺满侧栏 */
-const openSections = ref<string[]>([])
 
 const favoriteSet = computed(() => new Set(props.favorites))
 
@@ -39,27 +37,14 @@ const currentGroupKey = computed(
     props.groups.find((group) => groupLeaves(group).some((leaf) => leaf.path === props.activePath))?.key
 )
 
-const sectionKeysOfActive = computed(() => {
-  const group = props.groups.find((item) =>
-    groupLeaves(item).some((leaf) => leaf.path === props.activePath)
-  )
-  if (!group?.sections?.length) return []
-  return group.sections
-    .filter((section) => section.items.some((leaf) => leaf.path === props.activePath))
-    .map((section) => section.key)
-})
-
 /** 展开策略由设置决定：只开当前分组 / 全部展开 */
 function syncExpanded() {
   if (props.collapsed) return
   if (props.expand === 'all') {
-    const groups = props.groups.filter((group) => !group.path)
-    expanded.value = groups.map((group) => group.key)
-    openSections.value = groups.flatMap((group) => (group.sections ?? []).map((section) => section.key))
+    expanded.value = props.groups.filter((group) => !group.path).map((group) => group.key)
     return
   }
   expanded.value = currentGroupKey.value ? [currentGroupKey.value] : []
-  openSections.value = [...sectionKeysOfActive.value]
 }
 
 watch(() => [props.expand, props.collapsed, currentGroupKey.value, props.groups.length], syncExpanded, {
@@ -68,11 +53,6 @@ watch(() => [props.expand, props.collapsed, currentGroupKey.value, props.groups.
 
 function isGroupActive(group: MenuGroup) {
   return group.path === props.activePath || groupLeaves(group).some((leaf) => leaf.path === props.activePath)
-}
-
-function sectionsOf(group: MenuGroup) {
-  if (group.sections?.length) return group.sections
-  return [{ key: 'all', title: '', items: group.items ?? [] }]
 }
 
 function iconOf(name?: ModuleIconName) {
@@ -97,23 +77,9 @@ function toggle(group: MenuGroup, event?: MouseEvent) {
       ? [group.key]
       : [...expanded.value, group.key]
 
-  // 新展开的分组里，只开当前页所在的分区
-  if (!open && group.sections?.length) {
-    const active = group.sections
-      .filter((section) => section.items.some((leaf) => leaf.path === props.activePath))
-      .map((section) => section.key)
-    openSections.value = active.length ? active : [group.sections[0].key]
-  }
-
   // 展开后把分组标题留在视野内，避免长菜单把刚点的分组顶出可视区
   const head = event?.currentTarget as HTMLElement | undefined
   if (head) setTimeout(() => head.scrollIntoView({ block: 'nearest' }), 80)
-}
-
-function toggleSection(key: string) {
-  openSections.value = openSections.value.includes(key)
-    ? openSections.value.filter((item) => item !== key)
-    : [...openSections.value, key]
 }
 
 function pick(leaf: MenuLeaf) {
@@ -129,9 +95,7 @@ function pick(leaf: MenuLeaf) {
   >
     <header class="side__head">
       <div class="side__brand">
-        <div class="side__mark">
-          <img :src="logoMark" alt="心飞呼叫" />
-        </div>
+        <BrandMark size="sm" />
         <span v-if="!collapsed" class="side__name">心飞呼叫</span>
       </div>
     </header>
@@ -167,31 +131,16 @@ function pick(leaf: MenuLeaf) {
           </button>
 
           <div v-if="!group.path && expanded.includes(group.key)" class="side__children">
-            <template v-for="section in sectionsOf(group)" :key="section.key">
-              <button
-                v-if="section.title"
-                class="side__section"
-                :class="{ 'is-open': openSections.includes(section.key) }"
-                type="button"
-                :aria-expanded="openSections.includes(section.key)"
-                @click="toggleSection(section.key)"
-              >
-                <span class="side__section-title">{{ section.title }}</span>
-                <DownOutlined class="side__caret" :class="{ 'is-open': openSections.includes(section.key) }" />
-              </button>
-              <div v-if="!section.title || openSections.includes(section.key)" class="side__items">
-                <RouterLink
-                  v-for="leaf in section.items"
-                  :key="`${section.key}-${leaf.key}`"
-                  :to="leaf.path"
-                  class="side__item"
-                  :class="{ 'is-active': leaf.path === activePath }"
-                  @click="pick(leaf)"
-                >
-                  <span class="side__item-text">{{ leaf.title }}</span>
-                </RouterLink>
-              </div>
-            </template>
+            <RouterLink
+              v-for="leaf in group.items"
+              :key="leaf.key"
+              :to="leaf.path"
+              class="side__item"
+              :class="{ 'is-active': leaf.path === activePath }"
+              @click="pick(leaf)"
+            >
+              <span class="side__item-text">{{ leaf.title }}</span>
+            </RouterLink>
           </div>
         </section>
       </template>
@@ -292,23 +241,6 @@ function pick(leaf: MenuLeaf) {
   white-space: nowrap;
 }
 
-.side__mark {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  flex: none;
-  border-radius: var(--xf-radius-sm);
-  background: var(--xf-primary);
-
-  img {
-    /* 源图自带约 14% 透明边，20px 显得发虚；放到 24px 才在蓝底里视觉居中 */
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
-  }
-}
-
 .side__name {
   font-size: 16px;
   font-weight: 600;
@@ -400,45 +332,6 @@ function pick(leaf: MenuLeaf) {
   padding: 2px 0 6px;
 }
 
-.side__section {
-  display: flex;
-  align-items: center;
-  gap: var(--xf-gap-2xs);
-  width: 100%;
-  height: 32px;
-  padding: 0 8px 0 36px;
-  border: none;
-  border-radius: var(--xf-radius-sm);
-  background: transparent;
-  color: var(--xf-text-3);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-
-  &:hover {
-    background: var(--xf-bg);
-    color: var(--xf-text-2);
-  }
-
-  &:active {
-    background: var(--xf-primary-tint);
-  }
-
-  &.is-open {
-    color: var(--xf-text-2);
-  }
-}
-
-.side__section-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .side__items {
   padding: 0;
 }
@@ -449,7 +342,7 @@ function pick(leaf: MenuLeaf) {
   gap: var(--xf-gap-2xs);
   width: 100%;
   height: 34px;
-  padding: 0 8px 0 44px;
+  padding: 0 8px 0 36px;
   border: none;
   border-radius: var(--xf-radius-sm);
   background: transparent;

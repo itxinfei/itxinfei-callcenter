@@ -47,9 +47,9 @@ const query = reactive({
 const columns = [
   { title: '变量名称', dataIndex: 'name', minWidth: 140 },
   { title: '接口地址', dataIndex: 'url', ellipsis: true },
-  { title: '请求方式', key: 'method', width: 100 },
-  { title: '状态', key: 'status', width: 90 },
-  { title: '创建时间', key: 'createTime', width: 160 },
+  { title: '请求方式', key: 'method' },
+  { title: '状态', key: 'status' },
+  { title: '创建时间', key: 'createTime' },
   { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
 ]
 

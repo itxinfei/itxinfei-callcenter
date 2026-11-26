@@ -50,14 +50,14 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '工号', dataIndex: 'seatNo', width: 105 },
-  { title: '姓名', dataIndex: 'name', width: 125 },
-  { title: '分机', dataIndex: 'extension', width: 85 },
-  { title: 'SIP 账号', dataIndex: 'endpointId', width: 150, ellipsis: true },
-  { title: '坐席类型', key: 'seatType', width: 105 },
-  { title: '状态', key: 'status', width: 85 },
-  { title: '最大并发', dataIndex: 'maxConcurrent', width: 90 },
-  { title: '启用', key: 'enabled', width: 75 },
+  { title: '工号', dataIndex: 'seatNo' },
+  { title: '姓名', dataIndex: 'name' },
+  { title: '分机', dataIndex: 'extension' },
+  { title: 'SIP 账号', dataIndex: 'endpointId', ellipsis: true },
+  { title: '坐席类型', key: 'seatType' },
+  { title: '状态', key: 'status' },
+  { title: '最大并发', dataIndex: 'maxConcurrent' },
+  { title: '启用', key: 'enabled' },
   { title: '操作', key: 'action', width: 240, fixed: 'right' as const }
 ]
 

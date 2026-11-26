@@ -35,12 +35,12 @@ const keyword = ref('')
 const activeTab = ref('function')
 
 const columns = [
-  { title: '功能名称', key: 'name', width: 230 },
-  { title: '编 码', dataIndex: 'code', width: 160 },
-  { title: '类型', key: 'type', width: 90 },
-  { title: '页面 / 接口地址', dataIndex: 'url', width: 230, ellipsis: true },
-  { title: '排序', dataIndex: 'sort', width: 70 },
-  { title: '显示', key: 'hide', width: 80 },
+  { title: '功能名称', key: 'name' },
+  { title: '编 码', dataIndex: 'code' },
+  { title: '类型', key: 'type' },
+  { title: '页面 / 接口地址', dataIndex: 'url', ellipsis: true },
+  { title: '排序', dataIndex: 'sort' },
+  { title: '显示', key: 'hide' },
   { title: '操作', key: 'action', width: 230, fixed: 'right' as const }
 ]
 

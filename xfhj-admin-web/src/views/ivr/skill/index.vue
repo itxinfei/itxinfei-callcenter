@@ -66,15 +66,15 @@ function agentName(agentId?: Id) {
 }
 
 const columns = [
-  { title: '技能名称', dataIndex: 'skillName', width: 120 },
-  { title: '所属智能体', key: 'agent', width: 110, ellipsis: true },
-  { title: '编码', dataIndex: 'skillCode', width: 110, ellipsis: true },
-  { title: '类型', key: 'skillType', width: 90 },
-  { title: '挂载点', key: 'hookPoint', width: 100 },
-  { title: '动作', key: 'actionType', width: 100 },
-  { title: '顺序', dataIndex: 'orderNo', width: 70 },
-  { title: '启用', key: 'enabled', width: 80 },
-  { title: '创建时间', key: 'createTime', width: 130 },
+  { title: '技能名称', dataIndex: 'skillName' },
+  { title: '所属智能体', key: 'agent', ellipsis: true },
+  { title: '编码', dataIndex: 'skillCode', ellipsis: true },
+  { title: '类型', key: 'skillType' },
+  { title: '挂载点', key: 'hookPoint' },
+  { title: '动作', key: 'actionType' },
+  { title: '顺序', dataIndex: 'orderNo' },
+  { title: '启用', key: 'enabled' },
+  { title: '创建时间', key: 'createTime' },
   { title: '操作', key: 'action', width: 170, fixed: 'right' as const }
 ]
 

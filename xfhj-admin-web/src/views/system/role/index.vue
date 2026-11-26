@@ -21,12 +21,12 @@ const tree = ref<SystemRole[]>([])
 const expandedRowKeys = ref<Array<string | number>>([])
 
 const columns = [
-  { title: '角色名称', dataIndex: 'name', width: 180 },
-  { title: '别 名', dataIndex: 'alias', width: 140, ellipsis: true },
-  { title: '租户', dataIndex: 'tenantName', width: 130, ellipsis: true },
-  { title: '类型', key: 'isSysRole', width: 100 },
-  { title: '排序', dataIndex: 'sort', width: 80 },
-  { title: '备注', dataIndex: 'remark', width: 220, ellipsis: true },
+  { title: '角色名称', dataIndex: 'name' },
+  { title: '别 名', dataIndex: 'alias', ellipsis: true },
+  { title: '租户', dataIndex: 'tenantName', ellipsis: true },
+  { title: '类型', key: 'isSysRole' },
+  { title: '排序', dataIndex: 'sort' },
+  { title: '备注', dataIndex: 'remark', ellipsis: true },
   { title: '操作', key: 'action', width: 240, fixed: 'right' as const }
 ]
 
@@ -170,12 +170,12 @@ function onExpand(expanded: boolean, record: SystemRole) {
 }
 
 const memberColumns = [
-  { title: '登录账号', dataIndex: 'loginId', width: 140, ellipsis: true },
-  { title: '昵称', dataIndex: 'nickName', width: 140, ellipsis: true },
-  { title: '手机号', dataIndex: 'telephone', width: 140, ellipsis: true },
-  { title: '组织', dataIndex: 'orgName', width: 150, ellipsis: true },
-  { title: '状态', key: 'status', width: 90 },
-  { title: '创建时间', dataIndex: 'createTime', width: 170 },
+  { title: '登录账号', dataIndex: 'loginId', ellipsis: true },
+  { title: '昵称', dataIndex: 'nickName', ellipsis: true },
+  { title: '手机号', dataIndex: 'telephone', ellipsis: true },
+  { title: '组织', dataIndex: 'orgName', ellipsis: true },
+  { title: '状态', key: 'status' },
+  { title: '创建时间', dataIndex: 'createTime' },
   { title: '操作', key: 'action', width: 90, fixed: 'right' as const }
 ]
 

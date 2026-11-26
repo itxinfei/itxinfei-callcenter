@@ -51,11 +51,11 @@ const SEAT_STATUS: Record<number, string> = {
 }
 
 const seatColumns = [
-  { title: '工号', dataIndex: 'seatNo', width: 110 },
-  { title: '姓名', dataIndex: 'name', width: 110 },
-  { title: '分机', dataIndex: 'extension', width: 100 },
-  { title: '等级', key: 'level', width: 100 },
-  { title: '状态', key: 'status', width: 100 },
+  { title: '工号', dataIndex: 'seatNo' },
+  { title: '姓名', dataIndex: 'name' },
+  { title: '分机', dataIndex: 'extension' },
+  { title: '等级', key: 'level' },
+  { title: '状态', key: 'status' },
   { title: '操作', key: 'action', width: 80 }
 ]
 
@@ -73,13 +73,13 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '技能组名称', dataIndex: 'name', width: 180 },
-  { title: '逻辑队列名', dataIndex: 'queueName', width: 140 },
-  { title: '分配策略', key: 'strategyType', width: 130 },
-  { title: '全忙处理', key: 'fullBusyType', width: 110 },
-  { title: '成员振铃', key: 'timeOut', width: 110 },
-  { title: '最大排队', key: 'queueLength', width: 110 },
-  { title: '状态', key: 'enabled', width: 90 },
+  { title: '技能组名称', dataIndex: 'name' },
+  { title: '逻辑队列名', dataIndex: 'queueName' },
+  { title: '分配策略', key: 'strategyType' },
+  { title: '全忙处理', key: 'fullBusyType' },
+  { title: '成员振铃', key: 'timeOut' },
+  { title: '最大排队', key: 'queueLength' },
+  { title: '状态', key: 'enabled' },
   { title: '操作', key: 'action', width: 220, fixed: 'right' as const }
 ]
 

@@ -39,12 +39,6 @@ const visibleGroups = computed(() =>
 const pageTitle = computed(() => (route.meta.title as string) || '')
 const currentGroup = computed(() => findGroupByPath(route.path))
 const pageGroup = computed(() => currentGroup.value?.title || '')
-const pageSection = computed(
-  () =>
-    currentGroup.value?.sections?.find((section) =>
-      section.items.some((item) => item.path === route.path)
-    )?.title || ''
-)
 const showPageHead = computed(
   () => !!pageTitle.value && !route.meta.selfHeader && route.path !== '/dashboard'
 )
@@ -53,12 +47,11 @@ const showPageHead = computed(
 const crumbs = computed(() => {
   const raw: string[] = ['工作台']
   if (pageGroup.value) raw.push(pageGroup.value)
-  if (pageSection.value) raw.push(pageSection.value)
   if (pageTitle.value) raw.push(pageTitle.value)
   return raw.filter((label, index) => index === 0 || label !== raw[index - 1])
 })
 
-/** 手机表头放不下四级路径，只留当前页名，避免被截成「工作台 / 呼叫管理 / 坐席与技能 / 坐席…」 */
+/** 手机表头放不下完整路径，只留当前页名，避免被截成「工作台 / 线路与号码 / 线路…」 */
 const headerCrumbs = computed(() => (isMobile.value ? crumbs.value.slice(-1) : crumbs.value))
 
 function syncViewport() {
@@ -239,16 +232,22 @@ async function onLogout() {
 <style scoped lang="less">
 .layout {
   display: flex;
+  width: 100%;
+  max-width: 100vw;
   height: 100vh;
+  overflow: hidden;
   background: var(--xf-bg);
 }
 
 .main {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 0;
+  width: 0;
   min-width: 0;
+  max-width: 100%;
   height: 100vh;
+  overflow: hidden;
 }
 
 .header {
@@ -256,6 +255,8 @@ async function onLogout() {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
+  min-width: 0;
   gap: var(--xf-gap);
   height: 64px;
   flex: none;
@@ -369,9 +370,13 @@ async function onLogout() {
 }
 
 .content {
-  flex: 1;
+  flex: 1 1 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 0;
   padding: var(--xf-gap-lg);
+  overflow-x: hidden;
   overflow-y: auto;
   background: var(--xf-bg);
 }
@@ -379,6 +384,8 @@ async function onLogout() {
 /* 内容区铺满侧栏之外的全部宽度；超宽屏不再固定 1600px 居中，避免右侧出现整块空白 */
 .content__inner {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* 页头只保留标题，位置提示统一由表头面包屑承担 */
