@@ -107,7 +107,7 @@
 - **外壳铺满，页内才限宽**：`.layout` / `.main` / `.content__inner` 宽度全部 `100%`，**禁止给内容区写 `max-width`**（历史上一行 `max-width:1600px` 让 2560 屏右侧空了 360px）。需要读起来不散的长文、表单页在页面自己的容器里限宽并居中，外壳永远铺满侧栏之外的全部宽度。`npm run build` 末尾的 `scripts/check-shell-width.mjs` 会拦 ≥600px 的外壳上限。
 - 侧栏常驻左侧（见 §5）：`240px`，收起态 `64px`，用原生 `<aside>` + `width` 过渡，**不要用 `a-layout-sider`**（它按 `collapsed-width` 写内联宽度，和收起动画、抽屉都会打架）。
 - 1px 分隔线一律用 `::after` 伪元素画（`position:absolute` + 1px 宽/高，不参与内容盒），不用 `border` 也不用 `box-shadow: inset`：border 会占掉内容盒的 1px，logo 与表头元素会各差 0.5px 而不居中；box-shadow 又会落进 stylelint 的裸值守卫。
-- 二级页统一页头：面包屑 `工作台 / 分组 / 当前页` 三段（12px，左端与内容区同为 24px），页面内只留标题 20/28，由 `BasicLayout` 按 `route.meta.title` 与菜单结构自动渲染；**相邻同名的层级段自动去重**（`/dashboard` 只出「工作台」一段）；页面自己已有页头的（如租户后台），在该路由 `meta` 上标 `selfHeader: true` 跳过，但页内标题必须是 `h1`。
+- 二级页不再有页内大标题：位置只由表头面包屑 `工作台 / 分组 / 当前页` 承担（12px，左端与内容区同为 24px），由 `BasicLayout` 按 `route.meta.title` 与菜单结构自动渲染；**相邻同名的层级段自动去重**（`/dashboard` 只出「工作台」一段）。内容区直接从卡片/工具栏开始，禁止在卡片上方再写一层与末段面包屑同名的 `h1`（2026-11-26 起删掉 `.page-head`，之前「面包屑 + 页内 20/28 标题」重复两层）。页面自己必须带大标题的（如租户后台），页内标题用 `h1`，其余页面无页头。
 - 内容区默认铺满侧栏之外的剩余宽度（左右各 24px），**不再固定 1600px 居中**；超宽屏（2560）下也不留整块右侧空白。表单、详情等阅读型页面在页内自行限宽（≤960px），列表、看板、工作台必须铺满。
 - **宽度链必须能收缩**：`.layout/.main/.content/.content__inner/.xf-page` 每层都带 `min-width:0`；`.main` 用 `flex:1 1 0; width:0`，`.content` 与内容层用 `width:100%; max-width:100%`。网格统一 `repeat(n, minmax(0, 1fr))`，卡片/网格项补 `min-width:0`。任何一层缺收缩约束，超宽内容都会把内容区顶出视口，右侧卡片/操作列被裁掉。
 - 断点：`≤900px` 侧栏放不下，改单列 + 抽屉；`≤420px` 隐藏租户标签。窄屏筛选行必须能换行（`.toolbar` 全局兜底 `flex-wrap: wrap`），不允许整页横向滚动。
