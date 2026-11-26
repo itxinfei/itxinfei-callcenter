@@ -40,6 +40,22 @@ public class QueueProvisioner {
      */
     private static final int DEFAULT_RETRY = 1;
 
+    /**
+     * 等待音乐类。镜像里 musiconhold.conf 只启用了 httpMusic，default 段是注释状态，
+     * musiconhold 留空时 Asterisk 会去找 default，找不到就是静音排队——之前"排队没声音"就是这条。
+     */
+    private static final String DEFAULT_MOH_CLASS = "httpMusic";
+
+    /**
+     * 服务水平口径（秒）。20 秒接听率是行业默认值，报表统计也用这个口径。
+     */
+    private static final int SERVICE_LEVEL_SECONDS = 20;
+
+    /**
+     * 排队播报间隔（秒）
+     */
+    private static final int ANNOUNCE_FREQUENCY = 30;
+
     private final QueuesDao queuesDao;
     private final QueueMembersDao queueMembersDao;
     private final PhysicalNameResolver physicalNameResolver;
@@ -91,6 +107,13 @@ public class QueueProvisioner {
         queue.setRetry(DEFAULT_RETRY);
         queue.setWrapuptime(0);
         queue.setRinginuse(Boolean.FALSE);
+        // 这四个字段之前一直是 NULL，Asterisk 回落到不存在的 default 音乐类，客户排队全程无声
+        queue.setMusiconhold(DEFAULT_MOH_CLASS);
+        queue.setServicelevel(SERVICE_LEVEL_SECONDS);
+        queue.setAnnouncePosition("yes");
+        queue.setAnnounceFrequency(ANNOUNCE_FREQUENCY);
+        queue.setAnnounceHoldtime("no");
+        queue.setAnnounceToFirstUser("no");
         // maxlen 为空表示不限长度；必须显式写 0，否则旧队列的长度限制会一直留着
         queue.setMaxlen(Fc.isNull(group.getQueueLength()) ? 0 : group.getQueueLength());
         if (existing == null) {
