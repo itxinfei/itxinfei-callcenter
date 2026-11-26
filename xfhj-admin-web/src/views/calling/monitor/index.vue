@@ -10,17 +10,12 @@ import {
 } from '@/apis/monitor'
 import type { WorkbenchSeat } from '@/apis/seatWorkbench'
 import { getErrorMessage } from '@/utils/error'
+import { getUser, isTenantScope } from '@/utils/auth'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
 import { SEAT_STATUS_COLOR } from '@/consts/status'
-
-const PHASE_LABELS: Record<string, string> = {
-  CONVERSING: '对话中',
-  TRANSFERRING: '转人工中',
-  HANGUP: '挂机中',
-  TERMINATED: '已结束'
-}
+import { phaseLabel } from '@/consts/realtime'
 
 const { isMobile } = useViewport()
 const loading = ref(false)
@@ -61,8 +56,13 @@ const availableTotal = computed(() =>
   snapshot.value.queues.reduce((sum, queue) => sum + (queue.available || 0), 0)
 )
 
+const scopeLabel = (() => {
+  const user = getUser()
+  return isTenantScope() || (!!user?.tenantCode && user.tenantCode !== '000000') ? '本租户' : '全域'
+})()
+
 const summaryCards = computed(() => [
-  { label: '在线坐席', value: snapshot.value.summary.online, foot: `总数 ${snapshot.value.summary.total}` },
+  { label: '在线坐席', value: snapshot.value.summary.online, foot: `${scopeLabel} · 总数 ${snapshot.value.summary.total}` },
   { label: '空闲', value: snapshot.value.summary.idle, foot: '可接听' },
   { label: '通话中', value: snapshot.value.summary.busy, foot: '坐席占用' },
   { label: 'AI 实时会话', value: snapshot.value.sessionCount, foot: '进程内在途' },
@@ -90,11 +90,6 @@ function formatSeconds(seconds?: number) {
   const minute = Math.floor((total % 3600) / 60)
   const second = String(total % 60).padStart(2, '0')
   return hour > 0 ? `${hour}:${minute.toString().padStart(2, '0')}:${second}` : `${minute}:${second}`
-}
-
-function phaseLabel(value?: string) {
-  if (!value) return '—'
-  return PHASE_LABELS[value] ?? value
 }
 
 async function fetchSnapshot(showError = true) {
