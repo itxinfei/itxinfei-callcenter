@@ -724,7 +724,7 @@ onMounted(() => {
             >
               <a-select
                 v-model:value="form.lineId"
-                placeholder="选择启用且支持呼出的中继"
+                placeholder="选择启用且支持呼出的线路"
                 :options="lineOptions"
               />
             </a-form-item>

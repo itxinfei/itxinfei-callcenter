@@ -33,20 +33,6 @@ const stats = ref<CdrStats | null>(null)
 const statsLoading = ref(false)
 const range = ref<[Dayjs, Dayjs]>([today.startOf('day'), today.endOf('day')])
 
-/* 手机屏放不下「范围选择」的双栏面板，拆成开始/结束两个输入；两者仍回写到 range，查询逻辑不变 */
-const rangeStart = computed<Dayjs>({
-  get: () => range.value?.[0],
-  set: (v) => {
-    range.value = [v ?? today.startOf('day'), range.value?.[1] ?? today.endOf('day')]
-  }
-})
-const rangeEnd = computed<Dayjs>({
-  get: () => range.value?.[1],
-  set: (v) => {
-    range.value = [range.value?.[0] ?? today.startOf('day'), v ?? today.endOf('day')]
-  }
-})
-
 const loading = ref(false)
 const showMore = ref(false)
 const list = ref<CdrRecord[]>([])
@@ -66,7 +52,7 @@ const columns = [
   { title: '类型', key: 'type' },
   { title: '号码', dataIndex: 'phone' },
   { title: '坐席/分机', dataIndex: 'extension' },
-  { title: '中继线路', dataIndex: 'channelLine' },
+  { title: '线路', dataIndex: 'channelLine' },
   { title: '状态', key: 'state' },
   { title: '挂断原因', key: 'hangup' },
   { title: '通话时长', key: 'duration' },
@@ -268,12 +254,15 @@ onMounted(() => {
 <template>
   <div class="xf-page">
     <div class="stats-head">
-      <span class="stats-head__hint">统计日期</span>
-      <a-date-picker
-        v-model:value="statsDate"
-        :allow-clear="false"
-        @change="fetchStats"
-      />
+      <span class="stats-head__title">通话概览</span>
+      <div class="stats-head__right">
+        <span class="stats-head__hint">统计日期</span>
+        <a-date-picker
+          v-model:value="statsDate"
+          :allow-clear="false"
+          @change="fetchStats"
+        />
+      </div>
     </div>
 
     <div class="stats-grid">
@@ -319,30 +308,13 @@ onMounted(() => {
         <div class="xf-field">
           <span class="xf-field__label">时间</span>
           <a-range-picker
-            v-if="!isMobile"
             v-model:value="range"
             show-time
-            format="YYYY-MM-DD HH:mm:ss"
+            :format="isMobile ? 'MM-DD HH:mm' : 'YYYY-MM-DD HH:mm:ss'"
             :placeholder="['开始时间', '结束时间']"
             class="xf-w-range"
             :allow-clear="false"
           />
-          <template v-else>
-            <a-date-picker
-              v-model:value="rangeStart"
-              show-time
-              format="MM-DD HH:mm"
-              :allow-clear="false"
-              placeholder="开始时间"
-            />
-            <a-date-picker
-              v-model:value="rangeEnd"
-              show-time
-              format="MM-DD HH:mm"
-              :allow-clear="false"
-              placeholder="结束时间"
-            />
-          </template>
         </div>
         <a-button type="primary" @click="search">
           <SearchOutlined />
@@ -509,7 +481,7 @@ onMounted(() => {
             </a-descriptions-item>
             <a-descriptions-item label="号码">{{ detail.phone || '—' }}</a-descriptions-item>
             <a-descriptions-item label="坐席/分机">{{ detail.extension || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="中继线路">{{ detail.channelLine || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="线路">{{ detail.channelLine || '—' }}</a-descriptions-item>
             <a-descriptions-item label="通话链路">{{ detail.linkedId || '—' }}</a-descriptions-item>
             <a-descriptions-item label="响铃时间">{{ formatTime(detail.ringTime) }}</a-descriptions-item>
             <a-descriptions-item label="接听时间">{{ formatTime(detail.answerTime) }}</a-descriptions-item>
@@ -585,9 +557,21 @@ onMounted(() => {
 .stats-head {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: var(--xf-gap-xs);
   margin-bottom: var(--xf-gap-xs);
+}
+
+.stats-head__title {
+  font-size: var(--xf-font-sm);
+  font-weight: 600;
+  color: var(--xf-text-1);
+}
+
+.stats-head__right {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
 }
 
 .stats-head__hint {
@@ -716,8 +700,25 @@ onMounted(() => {
 }
 
 @media (max-width: 900px) {
+  .toolbar {
+    gap: var(--xf-gap-xs);
+  }
+
+  .toolbar .xf-field {
+    flex: 1 1 100%;
+  }
+
+  .toolbar .xf-field :where(.xf-w-150, .xf-w-115, .xf-w-130, .xf-w-range) {
+    width: 100%;
+  }
+
+  .toolbar > .ant-btn {
+    flex: 1 1 0;
+  }
+
   .toolbar__actions {
     width: 100%;
+    justify-content: flex-end;
   }
 }
 </style>

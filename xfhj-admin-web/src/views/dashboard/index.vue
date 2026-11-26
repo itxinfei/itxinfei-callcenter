@@ -500,7 +500,7 @@ onBeforeUnmount(() => {
                 </template>
               </template>
               <template #emptyText>
-                <a-empty :description="sourceOk.trunks ? '还没有配置中继线路' : '线路数据暂时取不到，稍后自动重试'" />
+                <a-empty :description="sourceOk.trunks ? '还没有配置线路' : '线路数据暂时取不到，稍后自动重试'" />
               </template>
             </a-table>
 

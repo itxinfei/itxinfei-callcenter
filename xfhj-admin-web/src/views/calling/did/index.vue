@@ -52,7 +52,7 @@ const routeOptions = computed(() =>
 
 const columns = [
   { title: '呼入号码', dataIndex: 'phone', width: 180 },
-  { title: '所属中继', dataIndex: 'trunkName', width: 180 },
+  { title: '所属线路', dataIndex: 'trunkName', width: 180 },
   { title: '绑定路由', dataIndex: 'routeName', width: 180 },
   { title: '说明', dataIndex: 'description', ellipsis: true },
   { title: '启用', key: 'enabled', width: 90 },
@@ -158,7 +158,7 @@ function openEdit(record: CallDid) {
 
 async function submitForm() {
   if (!form.phone?.trim()) return failField('phone', '呼入号码不能为空')
-  if (!form.trunkId) return failField('trunkId', '请选择所属中继')
+  if (!form.trunkId) return failField('trunkId', '请选择所属线路')
   resetFieldErrors()
   formLoading.value = true
   try {
@@ -263,7 +263,7 @@ onMounted(() => {
         <a-select class="xf-w-200"
           v-model:value="query.trunkId"
           allow-clear
-          placeholder="所属中继"
+          placeholder="所属线路"
 
           :options="trunkOptions"
         />
@@ -388,12 +388,12 @@ onMounted(() => {
           <a-input v-model:value="form.phone" placeholder="运营商分配的 DID，全局唯一" />
         </a-form-item>
         <a-form-item
-          label="所属中继"
+          label="所属线路"
           required
           :validate-status="fieldStatus('trunkId')"
           :help="fieldHelp('trunkId')"
         >
-          <a-select v-model:value="form.trunkId" placeholder="只能选择呼入或双向中继" :options="trunkOptions" />
+          <a-select v-model:value="form.trunkId" placeholder="只能选择呼入或双向线路" :options="trunkOptions" />
         </a-form-item>
         <a-form-item label="绑定呼入路由">
           <a-select
@@ -411,7 +411,7 @@ onMounted(() => {
         </a-form-item>
       </a-form>
       <p class="tip">
-        DID 全局唯一，一个号码只能属于一个租户和一个中继。非默认租户的呼入必须先在 DID 归属里登记，否则会被拒绝。
+        DID 全局唯一，一个号码只能属于一个租户和一条线路。非默认租户的呼入必须先在 DID 归属里登记，否则会被拒绝。
       </p>
     </a-modal>
 
