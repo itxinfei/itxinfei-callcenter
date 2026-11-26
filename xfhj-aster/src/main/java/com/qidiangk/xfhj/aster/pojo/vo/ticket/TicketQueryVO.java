@@ -20,6 +20,9 @@ public class TicketQueryVO {
     @Schema(description = "处理人")
     private Long assignee;
 
+    @Schema(description = "处理组（技能组ID）")
+    private Long assigneeGroup;
+
     @Schema(description = "是否只看已超 SLA 未关闭的")
     private Boolean overdue;
 }

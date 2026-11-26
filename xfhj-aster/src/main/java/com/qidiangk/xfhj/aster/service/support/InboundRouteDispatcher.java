@@ -1,6 +1,8 @@
 package com.qidiangk.xfhj.aster.service.support;
 
 import com.qidiangk.xfhj.aster.constants.CallRouteTargetEnum;
+import com.qidiangk.xfhj.aster.constants.FullBusyTypeEnum;
+import com.qidiangk.xfhj.aster.constants.OverflowTypeEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.QueuesDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.CallRouteDao;
 import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
@@ -30,6 +32,13 @@ import top.jpower.core.util.utils.Fc;
 public class InboundRouteDispatcher {
 
     private static final int DEFAULT_RING_SECONDS = 30;
+
+    /**
+     * 未接通状态集合：队列满、无坐席、排队超时、坐席全部掉线，都算"这通没接上"。
+     * 判断用 QUEUESTATUS 而不是只看 ABANDONED，因为超时场景下 ABANDONED 有时不写入。
+     */
+    private static final java.util.Set<String> MISSED_QUEUE_STATUS = java.util.Set.of(
+            "TIMEOUT", "FULL", "JOINEMPTY", "LEAVEEMPTY", "JOINUNAVAIL", "LEAVEUNAVAIL");
 
     private final CallSeatDao callSeatDao;
     private final CallSkillGroupDao callSkillGroupDao;
@@ -73,13 +82,16 @@ public class InboundRouteDispatcher {
         };
     }
 
+    private DispatchResult resolveIvr(CallRouteDO route) {
+        return resolveIvrTarget(route.getRouteValue());
+    }
+
     /**
-     * 把 call_route.route_value 解析成 ivr_call_route.id。
-     * 支持两种配置：直接填数字 ID，或填 ivr_call_route.route_code。
+     * 把 IVR 目标值解析成 ivr_call_route.id。支持直接填数字 ID 或填 route_code。
+     * 号码路由的 route_value 和技能组的 overflow_value 共用这一套解析，避免两处口径不一。
      * 只做解析和状态校验，真正执行流程由 AgiHandler 完成。
      */
-    private DispatchResult resolveIvr(CallRouteDO route) {
-        String value = route.getRouteValue();
+    private DispatchResult resolveIvrTarget(String value) {
         if (Fc.isBlank(value)) {
             return DispatchResult.fail("ivr", null, "IVR_TARGET_INVALID");
         }
@@ -173,18 +185,48 @@ public class InboundRouteDispatcher {
         if (result < 0) {
             return DispatchResult.fail("queue", queueName, "QUEUE_ERROR");
         }
-        if ("TRUE".equalsIgnoreCase(abandoned)) {
-            return DispatchResult.ok("queue", queueName, "QUEUE_ABANDONED");
-        }
-        if ("FULL".equals(queueStatus)) {
-            return DispatchResult.fail("queue", queueName, "QUEUE_FULL");
-        }
-        if ("JOINEMPTY".equals(queueStatus)) {
-            return DispatchResult.fail("queue", queueName, "QUEUE_EMPTY");
+        boolean missed = "TRUE".equalsIgnoreCase(abandoned) || MISSED_QUEUE_STATUS.contains(queueStatus);
+        if (missed) {
+            return handleMissed(support, group, queueName, queueStatus, abandoned);
         }
         // 走到这里说明客户被坐席接过（没放弃、没全忙、没空队列），队列返回后客户通道仍活着
         serviceEvalService.evaluate(support, queueName);
         return DispatchResult.ok("queue", queueName, "QUEUE_" + queueStatus);
+    }
+
+    /**
+     * 队列没接上时的处理。技能组上的"全忙处理"决定走向：
+     * <ul>
+     *   <li>{@code QUEUE}(0，存量默认)：不做额外动作，交回上层按老行为挂机——存量 10 条技能组全配的 0，不能因为加功能改掉它们的表现；</li>
+     *   <li>{@code OVERFLOW}(1)：按 {@code overflow_type} 转 IVR 或挂机；</li>
+     *   <li>{@code HANGUP}(2)：直接挂机。</li>
+     * </ul>
+     * 客户自己挂断时通道已失，任何溢出都无从谈起，先判存活再谈策略。
+     */
+    private DispatchResult handleMissed(AgiSupport support, CallSkillGroupDO group,
+                                        String queueName, String queueStatus, String abandoned) {
+        if (support.isHangup()) {
+            return DispatchResult.ok("queue", queueName, "QUEUE_CALLER_HANGUP");
+        }
+        String reason = "TRUE".equalsIgnoreCase(abandoned) ? "QUEUE_ABANDONED" : "QUEUE_" + queueStatus;
+        FullBusyTypeEnum fullBusy = group.getFullBusyType() == null
+                ? FullBusyTypeEnum.QUEUE : group.getFullBusyType();
+        if (fullBusy != FullBusyTypeEnum.OVERFLOW) {
+            return DispatchResult.fail("queue", queueName, reason);
+        }
+        OverflowTypeEnum overflow = group.getOverflowType() == null
+                ? OverflowTypeEnum.HANGUP : group.getOverflowType();
+        if (overflow != OverflowTypeEnum.IVR) {
+            log.info("[溢出] 队列 {} 未接通（{}），按配置挂机", queueName, queueStatus);
+            return DispatchResult.fail("queue", queueName, "OVERFLOW_HANGUP");
+        }
+        DispatchResult ivr = resolveIvrTarget(group.getOverflowValue());
+        if (!ivr.handled()) {
+            log.warn("[溢出] 队列 {} 想转 IVR，但溢出目标不可用：{}", queueName, ivr.reason());
+            return DispatchResult.fail("queue", queueName, "OVERFLOW_IVR_" + ivr.reason());
+        }
+        log.info("[溢出] 队列 {} 未接通（{}），转 IVR 路由 {}", queueName, queueStatus, ivr.target());
+        return DispatchResult.ok("ivr", ivr.target(), "OVERFLOW_IVR");
     }
 
     private DispatchResult dialSip(AgiSupport support, CallRouteDO route) {

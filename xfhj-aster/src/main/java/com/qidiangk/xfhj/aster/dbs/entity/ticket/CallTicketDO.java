@@ -60,6 +60,9 @@ public class CallTicketDO extends TenantEntity {
     @Schema(description = "处理人")
     private Long assignee;
 
+    @Schema(description = "处理组（技能组ID），与处理人二选一；派给组的单子组内谁都能认领")
+    private Long assigneeGroup;
+
     @Schema(description = "创建人")
     private Long creator;
 

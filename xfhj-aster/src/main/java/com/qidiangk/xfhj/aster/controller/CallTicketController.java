@@ -55,6 +55,14 @@ public class CallTicketController {
         return R.status(ticketService.assign(id, assignee, operator));
     }
 
+    @Operation(summary = "派给处理组")
+    @PostMapping("/assign-group")
+    public R<Boolean> assignGroup(@RequestParam Long id,
+                                  @RequestParam Long groupId,
+                                  @RequestParam(required = false) Long operator) {
+        return R.status(ticketService.assignGroup(id, groupId, operator));
+    }
+
     @Operation(summary = "登记处理")
     @PostMapping("/handle")
     public R<Boolean> handle(@RequestParam Long id,

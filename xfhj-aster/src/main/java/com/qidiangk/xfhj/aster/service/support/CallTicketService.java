@@ -119,6 +119,7 @@ public class CallTicketService {
         ticket.setPriority(priority);
         ticket.setCreator(operator);
         ticket.setAssignee(form.getAssignee());
+        ticket.setAssigneeGroup(form.getAssigneeGroup());
         ticket.setStatus(Fc.isNull(form.getAssignee()) ? STATUS_PENDING : STATUS_HANDLING);
         ticket.setDeadline(slaDeadline(priority));
         ticketDao.save(ticket);
@@ -143,6 +144,30 @@ public class CallTicketService {
         ticket.setStatus(STATUS_HANDLING);
         ticketDao.updateById(ticket);
         writeLog(ticket, "assign", from, STATUS_HANDLING, operator, "派单给 " + assignee);
+        return true;
+    }
+
+    /**
+     * 派给组：单子挂在技能组下，组里谁都能用"处理"认领。
+     * <p>只用于还没指派到人的单子——已经有人负责的单子要换归属，用 {@link #assign} 改派人，
+     * 否则一条单子同时挂着人和组，谁也不清楚该谁做。</p>
+     */
+    public boolean assignGroup(Long id, Long groupId, Long operator) {
+        if (Fc.isNull(groupId)) {
+            throw new IllegalStateException("处理组不能为空");
+        }
+        CallTicketDO ticket = require(id);
+        if (ticket.getStatus() == STATUS_CLOSED) {
+            throw new IllegalStateException("工单已关闭，不能再派单");
+        }
+        if (!Fc.isNull(ticket.getAssignee())) {
+            throw new IllegalStateException("这张单已经有处理人，改派请选人，不要派给组");
+        }
+        int from = ticket.getStatus();
+        ticket.setAssigneeGroup(groupId);
+        ticket.setStatus(STATUS_PENDING);
+        ticketDao.updateById(ticket);
+        writeLog(ticket, "assign", from, STATUS_PENDING, operator, "派给处理组 #" + groupId + "，待认领");
         return true;
     }
 
@@ -200,6 +225,7 @@ public class CallTicketService {
             }
             wrapper.eq(CallTicketDO::getStatus, query.getStatus(), !Fc.isNull(query.getStatus()));
             wrapper.eq(CallTicketDO::getAssignee, query.getAssignee(), !Fc.isNull(query.getAssignee()));
+            wrapper.eq(CallTicketDO::getAssigneeGroup, query.getAssigneeGroup(), !Fc.isNull(query.getAssigneeGroup()));
             if (Boolean.TRUE.equals(query.getOverdue())) {
                 wrapper.ne(CallTicketDO::getStatus, STATUS_CLOSED)
                         .lt(CallTicketDO::getDeadline, new Date());

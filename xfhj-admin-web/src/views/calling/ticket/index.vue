@@ -8,6 +8,7 @@ import {
   TICKET_PRIORITY_LABELS,
   TICKET_STATUS_COLORS,
   TICKET_STATUS_LABELS,
+  assignGroupTicket,
   assignTicket,
   closeTicket,
   createTicket,
@@ -18,8 +19,13 @@ import {
   type TicketLog
 } from '@/apis/ticket'
 import { getUser } from '@/utils/auth'
+import { listSkillGroups } from '@/apis/skill'
+import { pageUsers } from '@/apis/systemUser'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import { useViewport } from '@/composables/useViewport'
+
+const { isMobile } = useViewport()
 
 const operator = getUser()?.userId
 const loading = ref(false)
@@ -39,7 +45,7 @@ const columns = [
   { title: '客户号码', dataIndex: 'phone', width: 130 },
   { title: '优先级', key: 'priority', width: 84 },
   { title: '状态', key: 'status', width: 96 },
-  { title: '处理人', dataIndex: 'assignee', width: 100 },
+  { title: '处理人', key: 'assignee', width: 110 },
   { title: 'SLA 截止', key: 'deadline', width: 170 },
   { title: '操作', key: 'action', width: 190 }
 ]
@@ -103,6 +109,7 @@ function openCreate() {
   createForm.category = ''
   createForm.priority = 2
   createForm.assignee = undefined
+  searchUsers('')
   createVisible.value = true
 }
 
@@ -143,6 +150,35 @@ const actionMode = ref<ActionMode>('handle')
 const actionTicket = ref<Ticket | null>(null)
 const actionRemark = ref('')
 const actionAssignee = ref<number | undefined>(undefined)
+/* 派单目标：派人还是派给组。已经指派到人的单子只能改派人，不允许再挂组 */
+const assignMode = ref<'user' | 'group'>('user')
+const actionGroup = ref<number | undefined>(undefined)
+const userOptions = ref<{ label: string; value: number }[]>([])
+const groupOptions = ref<{ label: string; value: number }[]>([])
+
+async function searchUsers(keyword: string) {
+  try {
+    const res = await pageUsers({ nickName: keyword || undefined, pageSize: 20 })
+    userOptions.value = (res.data?.list ?? []).map((user) => ({
+      label: user.nickName || user.loginId,
+      value: Number(user.id)
+    }))
+  } catch {
+    userOptions.value = []
+  }
+}
+
+async function loadGroups() {
+  try {
+    const res = await listSkillGroups()
+    groupOptions.value = (res.data ?? []).map((group) => ({
+      label: group.name,
+      value: Number(group.id)
+    }))
+  } catch {
+    groupOptions.value = []
+  }
+}
 
 const actionTitleMap: Record<ActionMode, string> = {
   assign: '派单',
@@ -155,6 +191,12 @@ function openAction(row: Ticket, mode: ActionMode) {
   actionMode.value = mode
   actionRemark.value = ''
   actionAssignee.value = row.assignee
+  actionGroup.value = row.assigneeGroup
+  assignMode.value = row.assignee ? 'user' : row.assigneeGroup ? 'group' : 'user'
+  if (mode === 'assign') {
+    searchUsers('')
+    loadGroups()
+  }
   actionVisible.value = true
 }
 
@@ -164,11 +206,19 @@ async function submitAction() {
   actionSaving.value = true
   try {
     if (actionMode.value === 'assign') {
-      if (!actionAssignee.value) {
-        message.warning('请填写处理人 ID')
-        return
+      if (assignMode.value === 'user') {
+        if (!actionAssignee.value) {
+          message.warning('请选择处理人')
+          return
+        }
+        await assignTicket(id, actionAssignee.value, operator)
+      } else {
+        if (!actionGroup.value) {
+          message.warning('请选择处理组')
+          return
+        }
+        await assignGroupTicket(id, actionGroup.value, operator)
       }
-      await assignTicket(id, actionAssignee.value, operator)
     } else if (actionMode.value === 'close') {
       if (!actionRemark.value.trim()) {
         message.warning('关闭必须写处理结果')
@@ -261,6 +311,11 @@ onMounted(load)
               {{ TICKET_STATUS_LABELS[record.status ?? 1] }}
             </a-tag>
           </template>
+          <template v-else-if="column.key === 'assignee'">
+            <span v-if="record.assignee">{{ record.assignee }}</span>
+            <a-tag v-else-if="record.assigneeGroup" color="blue">组内待认领</a-tag>
+            <span v-else class="muted">未指派</span>
+          </template>
           <template v-else-if="column.key === 'deadline'">
             <span>{{ formatTime(record.deadline) }}</span>
             <a-tag v-if="overdueOf(record)" color="red" class="overdue-tag">已超时</a-tag>
@@ -302,7 +357,7 @@ onMounted(load)
       </a-table>
     </div>
 
-    <a-modal v-model:open="createVisible" title="新建工单" :confirm-loading="creating" @ok="submitCreate">
+    <a-modal v-model:open="createVisible" title="新建工单" width="640px" :confirm-loading="creating" @ok="submitCreate">
       <a-form layout="vertical">
         <a-form-item label="标题" required>
           <a-input v-model:value="createForm.title" placeholder="例如：客户要求补发发票" />
@@ -323,21 +378,46 @@ onMounted(load)
             <a-radio :value="3">高（2 小时）</a-radio>
           </a-radio-group>
         </a-form-item>
-        <a-form-item label="处理人用户 ID">
-          <a-input-number v-model:value="createForm.assignee" placeholder="留空则进入待派" />
+        <a-form-item label="处理人（留空进待派）">
+          <a-select
+            v-model:value="createForm.assignee"
+            show-search
+            :filter-option="false"
+            placeholder="输入姓名搜索"
+            :options="userOptions"
+            allow-clear
+            @search="searchUsers"
+          />
         </a-form-item>
       </a-form>
     </a-modal>
 
     <a-modal
+      width="480px"
       v-model:open="actionVisible"
       :title="actionTitleMap[actionMode]"
       :confirm-loading="actionSaving"
       @ok="submitAction"
     >
       <a-form layout="vertical">
-        <a-form-item v-if="actionMode === 'assign'" label="处理人用户 ID" required>
-          <a-input-number v-model:value="actionAssignee" />
+        <a-form-item v-if="actionMode === 'assign'" label="派给">
+          <a-radio-group v-model:value="assignMode" :disabled="!!actionTicket?.assignee">
+            <a-radio value="user">派给人</a-radio>
+            <a-radio value="group">派给组（组内谁都能认领）</a-radio>
+          </a-radio-group>
+        </a-form-item>
+        <a-form-item v-if="actionMode === 'assign' && assignMode === 'user'" label="处理人" required>
+          <a-select
+            v-model:value="actionAssignee"
+            show-search
+            :filter-option="false"
+            placeholder="输入姓名搜索"
+            :options="userOptions"
+            @search="searchUsers"
+          />
+        </a-form-item>
+        <a-form-item v-if="actionMode === 'assign' && assignMode === 'group'" label="处理组" required>
+          <a-select v-model:value="actionGroup" placeholder="选择技能组" :options="groupOptions" />
         </a-form-item>
         <a-form-item v-if="actionMode !== 'assign'" :label="actionMode === 'close' ? '处理结果' : '处理进展'" :required="actionMode === 'close'">
           <a-textarea v-model:value="actionRemark" :rows="3" />
@@ -345,7 +425,7 @@ onMounted(load)
       </a-form>
     </a-modal>
 
-    <a-drawer v-model:open="detailVisible" title="工单详情" placement="right" width="420">
+    <a-drawer v-model:open="detailVisible" title="工单详情" placement="right" :width="isMobile ? '100%' : 480">
       <a-spin :spinning="detailLoading">
         <template v-if="detail?.ticket">
           <div class="detail-title">{{ detail.ticket.title }}</div>
@@ -386,6 +466,10 @@ onMounted(load)
 
 .overdue-tag {
   margin-left: var(--xf-gap-xs);
+}
+
+.muted {
+  color: var(--xf-text-3);
 }
 
 .detail-title {
