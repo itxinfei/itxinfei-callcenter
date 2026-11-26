@@ -176,6 +176,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '组织机构' }
       },
       {
+        path: 'system/dict',
+        name: 'system-dict',
+        component: () => import('@/views/system/dict/index.vue'),
+        meta: { title: '字典管理' }
+      },
+      {
         path: 'system/log',
         name: 'system-log',
         component: () => import('@/views/system/log/index.vue'),

@@ -87,6 +87,7 @@ export const menuTree: MenuGroup[] = [
       { key: 'sysRole', title: '角色管理', path: '/system/role' },
       { key: 'sysMenu', title: '菜单权限', path: '/system/menu' },
       { key: 'sysOrg', title: '组织机构', path: '/system/org' },
+      { key: 'sysDict', title: '字典管理', path: '/system/dict' },
       { key: 'sysLog', title: '操作日志', path: '/system/log' }
     ]
   },
