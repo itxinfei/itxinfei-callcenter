@@ -36,6 +36,7 @@ public class InboundRouteDispatcher {
     private final QueuesDao queuesDao;
     private final CallRouteDao ivrRouteDao;
     private final PhysicalNameResolver physicalNameResolver;
+    private final ServiceEvalService serviceEvalService;
 
     /**
      * @param handled 分派动作是否真正执行；未执行时由调用方挂断
@@ -133,6 +134,8 @@ public class InboundRouteDispatcher {
             return DispatchResult.fail("dial", endpointId, "DIAL_ERROR");
         }
         if ("ANSWER".equals(dialStatus)) {
+            // 坐席接了电话，Dial 返回时客户通道已经回到 AGI 手里，正是播评价的时点
+            serviceEvalService.evaluate(support, endpointId);
             return DispatchResult.ok("dial", endpointId, "DIAL_ANSWER");
         }
         return DispatchResult.fail("dial", endpointId, "DIAL_" + dialStatus);
@@ -179,6 +182,8 @@ public class InboundRouteDispatcher {
         if ("JOINEMPTY".equals(queueStatus)) {
             return DispatchResult.fail("queue", queueName, "QUEUE_EMPTY");
         }
+        // 走到这里说明客户被坐席接过（没放弃、没全忙、没空队列），队列返回后客户通道仍活着
+        serviceEvalService.evaluate(support, queueName);
         return DispatchResult.ok("queue", queueName, "QUEUE_" + queueStatus);
     }
 
@@ -197,6 +202,7 @@ public class InboundRouteDispatcher {
             return DispatchResult.fail("dial", dialTarget, "SIP_DIAL_ERROR");
         }
         if ("ANSWER".equals(dialStatus)) {
+            serviceEvalService.evaluate(support, dialTarget);
             return DispatchResult.ok("dial", dialTarget, "SIP_DIAL_ANSWER");
         }
         return DispatchResult.fail("dial", dialTarget, "SIP_DIAL_" + dialStatus);
