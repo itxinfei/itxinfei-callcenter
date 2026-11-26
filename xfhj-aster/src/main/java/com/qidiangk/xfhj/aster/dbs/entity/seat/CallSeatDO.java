@@ -1,5 +1,6 @@
 package com.qidiangk.xfhj.aster.dbs.entity.seat;
 
+import com.mybatisflex.annotation.Column;
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
@@ -47,6 +48,16 @@ public class CallSeatDO extends TenantEntity {
 
     @Schema(description = "状态 0:离线 1:空闲 2:通话中 3:小休 4:话后处理")
     private SeatStatusEnum status;
+
+    /**
+     * 分机设备的真实注册状态，来自 Asterisk ps_contacts，只读展示，不落库。
+     * <p>和 {@link #status} 是两个概念：status 是坐席签入（人是否在岗），
+     * registered 是话机是否真的注册在 Asterisk 上。设备没注册时电话打不到人，
+     * 但坐席可能仍然显示空闲，看板必须把两者分开呈现。</p>
+     */
+    @Column(ignore = true)
+    @Schema(description = "分机设备注册状态：true 已注册在线，false 未注册")
+    private Boolean registered;
 
     @Schema(description = "最大并发通话数")
     private Integer maxConcurrent;

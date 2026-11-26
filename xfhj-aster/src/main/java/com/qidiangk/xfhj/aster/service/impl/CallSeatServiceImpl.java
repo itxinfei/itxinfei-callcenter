@@ -3,6 +3,7 @@ package com.qidiangk.xfhj.aster.service.impl;
 import com.qidiangk.xfhj.aster.config.SipClientProperties;
 import com.qidiangk.xfhj.aster.constants.CallRouteTargetEnum;
 import com.qidiangk.xfhj.aster.constants.SeatStatusEnum;
+import com.qidiangk.xfhj.aster.dbs.dao.asterisk.ContactsDao;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.QueueMembersDao;
 import com.qidiangk.xfhj.aster.dbs.dao.cdr.CdrDao;
 import com.qidiangk.xfhj.aster.dbs.dao.route.CallRouteDao;
@@ -10,6 +11,7 @@ import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
 import com.qidiangk.xfhj.aster.dbs.dao.seat.mapper.CallSeatMapper;
 import com.qidiangk.xfhj.aster.dbs.dao.skill.CallSeatSkillDao;
 import com.qidiangk.xfhj.aster.dbs.dao.skill.CallSkillGroupDao;
+import com.qidiangk.xfhj.aster.dbs.entity.asterisk.ContactsDO;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.QueueMembersDO;
 import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.qidiangk.xfhj.aster.dbs.entity.skill.CallSeatSkillDO;
@@ -41,6 +43,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -73,12 +76,15 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     private final ICallSkillGroupService callSkillGroupService;
     private final CallSkillGroupDao callSkillGroupDao;
     private final QueueMembersDao queueMembersDao;
+    private final ContactsDao contactsDao;
     private final CdrDao cdrDao;
     private final SipClientProperties sipClientProperties;
 
     @Override
     public Pg<CallSeatDO> page(SeatQueryVO query) {
-        return callSeatDao.page(query);
+        Pg<CallSeatDO> page = callSeatDao.page(query);
+        applyRegistered(page.getList());
+        return page;
     }
 
     @Override
@@ -344,6 +350,10 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
         }
 
         Map<String, Map<String, Object>> todayByExtension = todaySeatStats();
+        Map<String, ContactsDO> registrations = activeContacts(seats.stream()
+                .map(CallSeatDO::getEndpointId)
+                .filter(Fc::isNotBlank)
+                .collect(Collectors.toSet()));
         SeatWorkbenchVO result = new SeatWorkbenchVO();
         SeatWorkbenchVO.Summary summary = result.getSummary();
         summary.setTotal(seats.size());
@@ -355,6 +365,12 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
             row.setExtension(seat.getExtension());
             row.setStatus(seat.getStatus() == null ? 0 : seat.getStatus().getValue());
             row.setStatusName(seat.getStatus() == null ? "离线" : seat.getStatus().getName());
+            ContactsDO registration = Fc.isBlank(seat.getEndpointId()) ? null : registrations.get(seat.getEndpointId());
+            row.setRegistered(registration != null);
+            row.setRegisterUserAgent(registration == null ? null : registration.getUserAgent());
+            if (registration != null) {
+                summary.setDevicesOnline(summary.getDevicesOnline() + 1);
+            }
             row.setQueues(queuesBySeat.getOrDefault(seat.getId(), new ArrayList<>()));
             applyTodayStats(row, seat.getExtension(), todayByExtension);
             switch (row.getStatus()) {
@@ -424,6 +440,41 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
                 JpowerError.Business, "只有小休或话后处理状态可以恢复空闲，当前状态为「" + statusName(seat) + "」");
         seat.setStatus(SeatStatusEnum.IDLE);
         return updateById(seat);
+    }
+
+    /**
+     * 给列表补设备注册状态。只读展示，不回写坐席状态，
+     * 避免把"签入状态"与"设备是否在线"混成一个字段。
+     */
+    private void applyRegistered(List<CallSeatDO> seats) {
+        if (seats == null || seats.isEmpty()) {
+            return;
+        }
+        Map<String, ContactsDO> registrations = activeContacts(seats.stream()
+                .map(CallSeatDO::getEndpointId)
+                .filter(Fc::isNotBlank)
+                .collect(Collectors.toSet()));
+        for (CallSeatDO seat : seats) {
+            seat.setRegistered(Fc.isNotBlank(seat.getEndpointId())
+                    && registrations.containsKey(seat.getEndpointId()));
+        }
+    }
+
+    /**
+     * 查 ps_contacts 里仍在有效期内的注册记录，key 为 endpoint。
+     * 只认 expiration_time 大于当前时间的行：过期行还留在表里，但设备实际已经掉线。
+     */
+    private Map<String, ContactsDO> activeContacts(Collection<String> endpointIds) {
+        if (endpointIds == null || endpointIds.isEmpty()) {
+            return new HashMap<>();
+        }
+        long nowSeconds = System.currentTimeMillis() / 1000;
+        return contactsDao.list(Wrappers.getQueryWrapper()
+                        .in(ContactsDO::getEndpoint, endpointIds)
+                        .gt(ContactsDO::getExpirationTime, nowSeconds))
+                .stream()
+                .filter(contact -> Fc.isNotBlank(contact.getEndpoint()))
+                .collect(Collectors.toMap(ContactsDO::getEndpoint, contact -> contact, (a, b) -> a));
     }
 
     /** 今日各分机的通话量，key 为分机号；按坐席报表口径聚合，避免前端再算一遍 */

@@ -28,6 +28,8 @@ public class SeatWorkbenchVO {
     public static class Summary {
         private int total;
         private int online;
+        @Schema(description = "分机设备已注册的坐席数")
+        private int devicesOnline;
         private int idle;
         private int busy;
         private int rest;
@@ -43,6 +45,10 @@ public class SeatWorkbenchVO {
         @Schema(description = "0 离线 1 空闲 2 通话中 3 小休 4 话后处理")
         private Integer status;
         private String statusName;
+        @Schema(description = "分机设备是否已注册在 Asterisk（与 status 是两个概念）")
+        private Boolean registered;
+        @Schema(description = "注册客户端标识，例如 MicroSIP/3.23.6")
+        private String registerUserAgent;
         @Schema(description = "所属技能组名称")
         private List<String> queues = new ArrayList<>();
         @Schema(description = "今日通话总量")
