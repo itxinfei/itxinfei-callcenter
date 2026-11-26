@@ -1,0 +1,435 @@
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { message } from 'ant-design-vue'
+import dayjs from 'dayjs'
+import {
+  TICKET_ACTION_LABELS,
+  TICKET_PRIORITY_COLORS,
+  TICKET_PRIORITY_LABELS,
+  TICKET_STATUS_COLORS,
+  TICKET_STATUS_LABELS,
+  assignTicket,
+  closeTicket,
+  createTicket,
+  getTicketDetail,
+  handleTicket,
+  pageTicket,
+  type Ticket,
+  type TicketLog
+} from '@/apis/ticket'
+import { getUser } from '@/utils/auth'
+import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
+
+const operator = getUser()?.userId
+const loading = ref(false)
+const list = ref<Ticket[]>([])
+const total = ref(0)
+const query = reactive({
+  keyword: '',
+  status: undefined as number | undefined,
+  overdue: false,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const columns = [
+  { title: '工单号', dataIndex: 'ticketNo', width: 170 },
+  { title: '标题', dataIndex: 'title', ellipsis: true },
+  { title: '客户号码', dataIndex: 'phone', width: 130 },
+  { title: '优先级', key: 'priority', width: 84 },
+  { title: '状态', key: 'status', width: 96 },
+  { title: '处理人', dataIndex: 'assignee', width: 100 },
+  { title: 'SLA 截止', key: 'deadline', width: 170 },
+  { title: '操作', key: 'action', width: 190 }
+]
+
+async function load() {
+  loading.value = true
+  try {
+    const res = await pageTicket({
+      keyword: query.keyword.trim() || undefined,
+      status: query.status,
+      overdue: query.overdue || undefined,
+      pageNum: query.pageNum,
+      pageSize: query.pageSize
+    })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    message.error(getErrorMessage(e))
+    list.value = []
+    total.value = 0
+  } finally {
+    loading.value = false
+  }
+}
+
+function reload() {
+  query.pageNum = 1
+  load()
+}
+
+function onPageChange(page: number, size: number) {
+  query.pageNum = page
+  query.pageSize = size
+  load()
+}
+
+function overdueOf(row: Ticket) {
+  return row.status !== 3 && row.deadline ? dayjs(row.deadline).isBefore(dayjs()) : false
+}
+
+function formatTime(value?: string) {
+  return value ? dayjs(value).format('MM-DD HH:mm') : '-'
+}
+
+/* ── 新建 ── */
+const createVisible = ref(false)
+const creating = ref(false)
+const createForm = reactive({
+  title: '',
+  content: '',
+  phone: '',
+  category: '',
+  priority: 2,
+  assignee: undefined as number | undefined
+})
+
+function openCreate() {
+  createForm.title = ''
+  createForm.content = ''
+  createForm.phone = ''
+  createForm.category = ''
+  createForm.priority = 2
+  createForm.assignee = undefined
+  createVisible.value = true
+}
+
+async function submitCreate() {
+  if (!createForm.title.trim()) {
+    message.warning('标题不能为空')
+    return
+  }
+  creating.value = true
+  try {
+    await createTicket(
+      {
+        title: createForm.title.trim(),
+        content: createForm.content,
+        phone: createForm.phone.trim(),
+        category: createForm.category.trim(),
+        priority: createForm.priority,
+        assignee: createForm.assignee,
+        source: 2
+      },
+      operator
+    )
+    message.success('已建单')
+    createVisible.value = false
+    reload()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    creating.value = false
+  }
+}
+
+/* ── 派单 / 处理 / 关闭 ── */
+type ActionMode = 'assign' | 'handle' | 'close'
+const actionVisible = ref(false)
+const actionSaving = ref(false)
+const actionMode = ref<ActionMode>('handle')
+const actionTicket = ref<Ticket | null>(null)
+const actionRemark = ref('')
+const actionAssignee = ref<number | undefined>(undefined)
+
+const actionTitleMap: Record<ActionMode, string> = {
+  assign: '派单',
+  handle: '登记处理',
+  close: '关闭工单'
+}
+
+function openAction(row: Ticket, mode: ActionMode) {
+  actionTicket.value = row
+  actionMode.value = mode
+  actionRemark.value = ''
+  actionAssignee.value = row.assignee
+  actionVisible.value = true
+}
+
+async function submitAction() {
+  if (!actionTicket.value) return
+  const id = actionTicket.value.id
+  actionSaving.value = true
+  try {
+    if (actionMode.value === 'assign') {
+      if (!actionAssignee.value) {
+        message.warning('请填写处理人 ID')
+        return
+      }
+      await assignTicket(id, actionAssignee.value, operator)
+    } else if (actionMode.value === 'close') {
+      if (!actionRemark.value.trim()) {
+        message.warning('关闭必须写处理结果')
+        return
+      }
+      await closeTicket(id, actionRemark.value.trim(), operator)
+    } else {
+      await handleTicket(id, actionRemark.value.trim(), operator)
+    }
+    message.success('已提交')
+    actionVisible.value = false
+    load()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    actionSaving.value = false
+  }
+}
+
+/* ── 详情 ── */
+const detailVisible = ref(false)
+const detailLoading = ref(false)
+const detail = ref<{ ticket: Ticket; logs: TicketLog[] } | null>(null)
+
+async function openDetail(row: Ticket) {
+  detailVisible.value = true
+  detailLoading.value = true
+  detail.value = null
+  try {
+    const res = await getTicketDetail(row.id)
+    detail.value = res.data ?? null
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <div class="ticket-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <div class="toolbar__title">工单</div>
+        <a-space wrap>
+          <a-input
+            v-model:value="query.keyword"
+            class="toolbar-search"
+            placeholder="工单号 / 标题 / 号码"
+            allow-clear
+            @press-enter="reload"
+          />
+          <a-select v-model:value="query.status" class="toolbar-status" placeholder="全部状态" allow-clear>
+            <a-select-option :value="1">待派</a-select-option>
+            <a-select-option :value="2">处理中</a-select-option>
+            <a-select-option :value="3">已关闭</a-select-option>
+          </a-select>
+          <a-checkbox v-model:checked="query.overdue">只看超时</a-checkbox>
+          <a-button type="primary" @click="reload">查询</a-button>
+          <a-button type="primary" ghost @click="openCreate">新建工单</a-button>
+        </a-space>
+      </div>
+
+      <a-table
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        row-key="id"
+        size="small"
+        :scroll="{ x: 1100 }"
+        :pagination="{
+          current: query.pageNum,
+          pageSize: query.pageSize,
+          total,
+          showSizeChanger: true,
+          showTotal: (value: number) => `共 ${value} 条`
+        }"
+        @change="(pagination: { current?: number; pageSize?: number }) => onPageChange(pagination.current ?? 1, pagination.pageSize ?? 20)"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'priority'">
+            <a-tag :color="TICKET_PRIORITY_COLORS[record.priority ?? 2]">
+              {{ TICKET_PRIORITY_LABELS[record.priority ?? 2] }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'status'">
+            <a-tag :color="TICKET_STATUS_COLORS[record.status ?? 1]">
+              {{ TICKET_STATUS_LABELS[record.status ?? 1] }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'deadline'">
+            <span>{{ formatTime(record.deadline) }}</span>
+            <a-tag v-if="overdueOf(record)" color="red" class="overdue-tag">已超时</a-tag>
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a-button type="link" size="small" @click="openDetail(record)">详情</a-button>
+              <a-button
+                v-if="record.status !== 3"
+                type="link"
+                size="small"
+                @click="openAction(record, 'assign')"
+              >
+                派单
+              </a-button>
+              <a-button
+                v-if="record.status !== 3"
+                type="link"
+                size="small"
+                @click="openAction(record, 'handle')"
+              >
+                处理
+              </a-button>
+              <a-button
+                v-if="record.status !== 3"
+                type="link"
+                size="small"
+                danger
+                @click="openAction(record, 'close')"
+              >
+                关闭
+              </a-button>
+            </a-space>
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="还没有工单" />
+        </template>
+      </a-table>
+    </div>
+
+    <a-modal v-model:open="createVisible" title="新建工单" :confirm-loading="creating" @ok="submitCreate">
+      <a-form layout="vertical">
+        <a-form-item label="标题" required>
+          <a-input v-model:value="createForm.title" placeholder="例如：客户要求补发发票" />
+        </a-form-item>
+        <a-form-item label="问题描述">
+          <a-textarea v-model:value="createForm.content" :rows="3" placeholder="客户说了什么、承诺了什么" />
+        </a-form-item>
+        <a-form-item label="客户号码">
+          <a-input v-model:value="createForm.phone" placeholder="可留空" />
+        </a-form-item>
+        <a-form-item label="分类">
+          <a-input v-model:value="createForm.category" placeholder="例如：售后 / 账务" />
+        </a-form-item>
+        <a-form-item label="优先级">
+          <a-radio-group v-model:value="createForm.priority">
+            <a-radio :value="1">低（24 小时）</a-radio>
+            <a-radio :value="2">中（8 小时）</a-radio>
+            <a-radio :value="3">高（2 小时）</a-radio>
+          </a-radio-group>
+        </a-form-item>
+        <a-form-item label="处理人用户 ID">
+          <a-input-number v-model:value="createForm.assignee" placeholder="留空则进入待派" />
+        </a-form-item>
+      </a-form>
+    </a-modal>
+
+    <a-modal
+      v-model:open="actionVisible"
+      :title="actionTitleMap[actionMode]"
+      :confirm-loading="actionSaving"
+      @ok="submitAction"
+    >
+      <a-form layout="vertical">
+        <a-form-item v-if="actionMode === 'assign'" label="处理人用户 ID" required>
+          <a-input-number v-model:value="actionAssignee" />
+        </a-form-item>
+        <a-form-item v-if="actionMode !== 'assign'" :label="actionMode === 'close' ? '处理结果' : '处理进展'" :required="actionMode === 'close'">
+          <a-textarea v-model:value="actionRemark" :rows="3" />
+        </a-form-item>
+      </a-form>
+    </a-modal>
+
+    <a-drawer v-model:open="detailVisible" title="工单详情" placement="right" width="420">
+      <a-spin :spinning="detailLoading">
+        <template v-if="detail?.ticket">
+          <div class="detail-title">{{ detail.ticket.title }}</div>
+          <div class="detail-meta">{{ detail.ticket.ticketNo }} · {{ TICKET_STATUS_LABELS[detail.ticket.status ?? 1] }}</div>
+          <div class="detail-meta">客户 {{ detail.ticket.phone || '-' }}</div>
+          <div class="detail-meta">SLA {{ formatTime(detail.ticket.deadline) }}</div>
+          <div v-if="detail.ticket.content" class="detail-block">{{ detail.ticket.content }}</div>
+          <div class="detail-section">流转记录</div>
+          <div v-for="log in detail.logs" :key="log.id" class="log-row">
+            <div class="log-head">
+              <span>{{ TICKET_ACTION_LABELS[log.action] || log.action }}</span>
+              <span>{{ formatTime(log.createTime) }}</span>
+            </div>
+            <div v-if="log.remark" class="log-remark">{{ log.remark }}</div>
+          </div>
+          <EmptyState v-if="!detail.logs.length" description="没有流转记录" />
+        </template>
+        <EmptyState v-else description="暂无数据" />
+      </a-spin>
+    </a-drawer>
+  </div>
+</template>
+
+<style scoped lang="less">
+.ticket-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-md);
+}
+
+.toolbar-search {
+  width: 220px;
+}
+
+.toolbar-status {
+  width: 130px;
+}
+
+.overdue-tag {
+  margin-left: var(--xf-gap-xs);
+}
+
+.detail-title {
+  font-size: var(--xf-font-md);
+  font-weight: 600;
+  color: var(--xf-text-1);
+}
+
+.detail-meta {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.detail-block {
+  margin-top: var(--xf-gap-md);
+  padding: var(--xf-gap);
+  background: var(--xf-bg);
+  border-radius: var(--xf-radius-sm);
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+}
+
+.detail-section {
+  margin: var(--xf-gap-lg) 0 var(--xf-gap-xs);
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+}
+
+.log-row {
+  padding: var(--xf-gap-xs) 0;
+  border-bottom: 1px solid var(--xf-border);
+}
+
+.log-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.log-remark {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-1);
+}
+</style>

@@ -97,6 +97,17 @@ public class ScreenPopService {
     }
 
     /**
+     * 取坐席当前在途通话的原始记录，供工单建单复用（建单要真实号码，不能用脱敏值）。
+     *
+     * @param seatId 坐席ID
+     * @return 没有在途通话返回 null
+     */
+    public CallInfoDO currentCallBySeat(Long seatId) {
+        CallSeatDO seat = seatId == null ? null : callSeatDao.getById(seatId);
+        return seat == null ? null : findCurrent(seat.getExtension());
+    }
+
+    /**
      * 找该分机当前未挂断的通话。以 {@code hangup_time} 为空为准，
      * 不靠状态字段判断——状态在振铃、接听、保持之间来回变，只有挂断时间是确定的。
      */

@@ -14,6 +14,8 @@ import {
 import { getErrorMessage } from '@/utils/error'
 import { fetchLiveCalls, hangupCall, holdCall, unholdCall, type CallControlCall } from '@/apis/callControl'
 import { fetchScreenPop, type ScreenPop } from '@/apis/screenPop'
+import { createTicketFromSeat } from '@/apis/ticket'
+import { getUser } from '@/utils/auth'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
@@ -132,8 +134,7 @@ async function refreshLiveCalls() {
 
 /**
  * 拉弹屏数据。callId 传入时记录为"已弹过"，手动点资料不记录。
- */
-async function openPop(seatId: number | string, callId?: string) {
+ */async function openPop(seatId: number | string, callId?: string) {
   if (callId) poppedCallIds.add(callId)
   popVisible.value = true
   popLoading.value = true
@@ -144,6 +145,18 @@ async function openPop(seatId: number | string, callId?: string) {
     message.error(getErrorMessage(e))
   } finally {
     popLoading.value = false
+  }
+}
+
+/** 弹屏一键建单：号码和 LinkedID 由后端从这通电话补齐，前端不传（也传不了）脱敏号码 */
+async function createTicketForPop() {
+  const pop = screenPop.value
+  if (!pop) return
+  try {
+    await createTicketFromSeat(pop.seatId, '', getUser()?.userId)
+    message.success('已建单，可到"工单"里跟进')
+  } catch (e) {
+    message.error(getErrorMessage(e))
   }
 }
 
@@ -211,6 +224,9 @@ onBeforeUnmount(() => {
           <span v-if="screenPop.extension">· 分机 {{ screenPop.extension }}</span>
         </div>
         <div v-if="screenPop.callState" class="pop-meta">本次 {{ screenPop.callState }}</div>
+        <a-button type="primary" size="small" class="pop-ticket" @click="createTicketForPop">
+          一键建单
+        </a-button>
         <div class="pop-stats">
           <div class="pop-stat">
             <b>{{ screenPop.totalCalls }}</b>
@@ -456,6 +472,10 @@ onBeforeUnmount(() => {
   margin-top: var(--xf-gap-2xs);
   font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
+}
+
+.pop-ticket {
+  margin-top: var(--xf-gap-md);
 }
 
 .pop-stats {
