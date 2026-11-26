@@ -445,24 +445,31 @@ onMounted(fetchNumbers)
       <a-tabs v-model:activeKey="activeTab" @change="onTabChange">
         <a-tab-pane key="number" tab="号码">
           <div class="toolbar">
-            <a-input class="xf-w-170" v-model:value="numberQuery.phone" allow-clear placeholder="号码" />
-            <a-select class="xf-w-140"
-              v-model:value="numberQuery.type"
-              allow-clear
-              placeholder="号码类型"
-
-              :options="NUMBER_TYPE_OPTIONS"
-            />
-            <a-select class="xf-w-130"
-              v-model:value="numberQuery.enabled"
-              allow-clear
-              placeholder="是否启用"
-
-              :options="[
-                { label: '启用', value: true },
-                { label: '停用', value: false }
-              ]"
-            />
+            <div class="xf-field">
+              <span class="xf-field__label">号码</span>
+              <a-input class="xf-w-150" v-model:value="numberQuery.phone" allow-clear placeholder="全部" />
+            </div>
+            <div class="xf-field">
+              <span class="xf-field__label">类型</span>
+              <a-select class="xf-w-120"
+                v-model:value="numberQuery.type"
+                allow-clear
+                placeholder="全部"
+                :options="NUMBER_TYPE_OPTIONS"
+              />
+            </div>
+            <div class="xf-field">
+              <span class="xf-field__label">状态</span>
+              <a-select class="xf-w-110"
+                v-model:value="numberQuery.enabled"
+                allow-clear
+                placeholder="全部"
+                :options="[
+                  { label: '启用', value: true },
+                  { label: '停用', value: false }
+                ]"
+              />
+            </div>
             <a-button type="primary" @click="searchNumbers">查询</a-button>
             <a-button @click="resetNumberQuery">
               <ReloadOutlined />
@@ -484,7 +491,7 @@ onMounted(fetchNumbers)
             :pagination="numberPagination"
             :scroll="{ x: 800 }"
             row-key="id"
-            size="middle"
+            size="small"
             @change="onNumberTableChange"
           >
             <template #bodyCell="{ column, record }">
@@ -508,7 +515,11 @@ onMounted(fetchNumbers)
               </template>
             </template>
             <template #emptyText>
-              <EmptyState description="还没有号码" />
+              <EmptyState description="还没有号码">
+                <template #action>
+                  <a-button type="primary" @click="openNumberCreate">新建号码</a-button>
+                </template>
+              </EmptyState>
             </template>
           </a-table>
 
@@ -551,24 +562,31 @@ onMounted(fetchNumbers)
 
         <a-tab-pane key="pool" tab="号码池">
           <div class="toolbar">
-            <a-input class="xf-w-180" v-model:value="poolQuery.name" allow-clear placeholder="号码池名称" />
-            <a-select class="xf-w-140"
-              v-model:value="poolQuery.type"
-              allow-clear
-              placeholder="取号策略"
-
-              :options="NUMBER_POOL_TYPE_OPTIONS"
-            />
-            <a-select class="xf-w-130"
-              v-model:value="poolQuery.enabled"
-              allow-clear
-              placeholder="是否启用"
-
-              :options="[
-                { label: '启用', value: true },
-                { label: '停用', value: false }
-              ]"
-            />
+            <div class="xf-field">
+              <span class="xf-field__label">号码池</span>
+              <a-input class="xf-w-160" v-model:value="poolQuery.name" allow-clear placeholder="全部" />
+            </div>
+            <div class="xf-field">
+              <span class="xf-field__label">策略</span>
+              <a-select class="xf-w-120"
+                v-model:value="poolQuery.type"
+                allow-clear
+                placeholder="全部"
+                :options="NUMBER_POOL_TYPE_OPTIONS"
+              />
+            </div>
+            <div class="xf-field">
+              <span class="xf-field__label">状态</span>
+              <a-select class="xf-w-110"
+                v-model:value="poolQuery.enabled"
+                allow-clear
+                placeholder="全部"
+                :options="[
+                  { label: '启用', value: true },
+                  { label: '停用', value: false }
+                ]"
+              />
+            </div>
             <a-button type="primary" @click="searchPools">查询</a-button>
             <a-button @click="resetPoolQuery">
               <ReloadOutlined />
@@ -590,7 +608,7 @@ onMounted(fetchNumbers)
             :pagination="poolPagination"
             :scroll="{ x: 800 }"
             row-key="id"
-            size="middle"
+            size="small"
             @change="onPoolTableChange"
           >
             <template #bodyCell="{ column, record }">
@@ -618,7 +636,11 @@ onMounted(fetchNumbers)
               </template>
             </template>
             <template #emptyText>
-              <EmptyState description="还没有号码池" />
+              <EmptyState description="还没有号码池">
+                <template #action>
+                  <a-button type="primary" @click="openPoolCreate">新建号码池</a-button>
+                </template>
+              </EmptyState>
             </template>
           </a-table>
 

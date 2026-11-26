@@ -60,7 +60,7 @@ const tenantColumns = [
   { title: '租户', key: 'tenant' },
   { title: '联系人', key: 'contact' },
   { title: '状态', key: 'enabled' },
-  { title: '账号额度', dataIndex: 'accountNumber' },
+  { title: '账号额度', key: 'accountNumber', dataIndex: 'accountNumber' },
   { title: '资源用量', key: 'usage' },
   { title: '到期时间', key: 'expireTime' },
   { title: '操作', key: 'action', width: 195, fixed: 'right' }
@@ -392,7 +392,7 @@ function confirmDelete(record: PlatformTenant) {
   }
   const usage = (record.seatCount ?? 0) + (record.skillCount ?? 0) + (record.didCount ?? 0) + (record.trunkCount ?? 0)
   if (usage > 0) {
-    message.warning(`该租户仍有 ${usage} 项业务数据（坐席/技能组/DID/中继），请先清理再删除`)
+    message.warning(`该租户仍有 ${usage} 项业务数据（坐席/技能组/DID/线路），请先清理再删除`)
     return
   }
   if (record.id === undefined || record.id === null) {
@@ -450,53 +450,53 @@ onMounted(async () => {
     </div>
 
     <template v-else>
-      <div class="page-head">
-        <div>
-          <h1>租户后台</h1>
-          <p>管理租户新建、启停、账号额度与资源用量；跨租户排障必须签发短期作用域令牌并留审计。</p>
-        </div>
-        <a-space>
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
-            新建租户
-          </a-button>
-          <a-button @click="fetchTenants(); fetchAudits()">
-            <ReloadOutlined />
-            刷新
-          </a-button>
-        </a-space>
-      </div>
 
       <div class="xf-card xf-card--solid">
         <a-tabs v-model:activeKey="activeTab" @change="onTabChange">
           <a-tab-pane key="tenant" tab="租户列表">
             <div class="toolbar">
-              <a-input class="xf-w-150"
-                v-model:value="tenantQuery.tenantCode"
-                allow-clear
-                placeholder="租户编码"
-
-                @press-enter="searchTenants"
-              />
-              <a-input class="xf-w-180"
-                v-model:value="tenantQuery.tenantName"
-                allow-clear
-                placeholder="租户名称"
-
-                @press-enter="searchTenants"
-              />
-              <a-select class="xf-w-120"
-                v-model:value="tenantQuery.enabled"
-                allow-clear
-                placeholder="状态"
-
-                :options="[
-                  { label: '启用', value: 1 },
-                  { label: '停用', value: 0 }
-                ]"
-              />
+              <div class="xf-field">
+                <span class="xf-field__label">编码</span>
+                <a-input class="xf-w-130"
+                  v-model:value="tenantQuery.tenantCode"
+                  allow-clear
+                  placeholder="全部"
+                  @press-enter="searchTenants"
+                />
+              </div>
+              <div class="xf-field">
+                <span class="xf-field__label">名称</span>
+                <a-input class="xf-w-160"
+                  v-model:value="tenantQuery.tenantName"
+                  allow-clear
+                  placeholder="全部"
+                  @press-enter="searchTenants"
+                />
+              </div>
+              <div class="xf-field">
+                <span class="xf-field__label">状态</span>
+                <a-select class="xf-w-105"
+                  v-model:value="tenantQuery.enabled"
+                  allow-clear
+                  placeholder="全部"
+                  :options="[
+                    { label: '启用', value: 1 },
+                    { label: '停用', value: 0 }
+                  ]"
+                />
+              </div>
               <a-button type="primary" @click="searchTenants">查询</a-button>
               <a-button @click="resetTenants">重置</a-button>
+              <div class="toolbar__right">
+                <a-button @click="fetchTenants(); fetchAudits()">
+                  <ReloadOutlined />
+                  刷新
+                </a-button>
+                <a-button type="primary" @click="openCreate">
+                  <PlusOutlined />
+                  新建租户
+                </a-button>
+              </div>
             </div>
 
             <a-table
@@ -506,7 +506,7 @@ onMounted(async () => {
               :loading="tenantLoading"
               :pagination="tenantPagination"
               row-key="tenantCode"
-              size="middle"
+              size="small"
               :scroll="tableScroll"
               @change="handleTenantChange"
             >
@@ -523,16 +523,19 @@ onMounted(async () => {
                   <div class="muted">{{ record.contactPhone || '-' }}</div>
                 </template>
                 <template v-else-if="column.key === 'enabled'">
-                  <a-tag :color="isEnabled(record) ? 'green' : 'red'">
+                  <a-tag :color="isEnabled(record) ? 'green' : 'default'">
                     {{ isEnabled(record) ? '启用' : '停用' }}
                   </a-tag>
+                </template>
+                <template v-else-if="column.key === 'accountNumber'">
+                  <span>{{ record.accountNumber === -1 ? '不限' : (record.accountNumber ?? '—') }}</span>
                 </template>
                 <template v-else-if="column.key === 'usage'">
                   <div class="usage">
                     <span>坐席 {{ record.seatCount ?? 0 }}</span>
                     <span>技能组 {{ record.skillCount ?? 0 }}</span>
                     <span>DID {{ record.didCount ?? 0 }}</span>
-                    <span>中继 {{ record.trunkCount ?? 0 }}</span>
+                    <span>线路 {{ record.trunkCount ?? 0 }}</span>
                   </div>
                 </template>
                 <template v-else-if="column.key === 'expireTime'">
@@ -546,7 +549,6 @@ onMounted(async () => {
                     </a>
                     <a @click="openQuota(record)">配额</a>
                     <a
-                      class="danger"
                       :class="{ disabled: record.tenantCode === '000000' && isEnabled(record) }"
                       @click="record.tenantCode !== '000000' && openStatus(record)"
                     >
@@ -566,7 +568,7 @@ onMounted(async () => {
                       <div class="xf-mcard__title">{{ item.tenantName }}</div>
                       <div class="xf-mcard__sub">{{ item.tenantCode }}</div>
                     </div>
-                    <a-tag :color="isEnabled(item) ? 'green' : 'red'">
+                    <a-tag :color="isEnabled(item) ? 'green' : 'default'">
                       {{ isEnabled(item) ? '启用' : '停用' }}
                     </a-tag>
                   </div>
@@ -589,7 +591,7 @@ onMounted(async () => {
                     </div>
                     <div class="xf-mcard__row xf-mcard__row--full">
                       <label>用量</label>
-                      <span>坐席 {{ item.seatCount ?? 0 }} · 技能组 {{ item.skillCount ?? 0 }} · DID {{ item.didCount ?? 0 }} · 中继 {{ item.trunkCount ?? 0 }}</span>
+                      <span>坐席 {{ item.seatCount ?? 0 }} · 技能组 {{ item.skillCount ?? 0 }} · DID {{ item.didCount ?? 0 }} · 线路 {{ item.trunkCount ?? 0 }}</span>
                     </div>
                   </div>
                   <div class="xf-mcard__actions">
@@ -642,7 +644,7 @@ onMounted(async () => {
               :loading="auditLoading"
               :pagination="auditPagination"
               row-key="id"
-              size="middle"
+              size="small"
               :scroll="tableScroll"
               @change="handleAuditChange"
             >
@@ -836,43 +838,19 @@ onMounted(async () => {
 </template>
 
 <style scoped lang="less">
-.page-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--xf-gap-md);
-  margin-bottom: var(--xf-gap);
-
-  h1 {
-    margin: 0;
-    font-size: var(--xf-font-lg);
-    line-height: 28px;
-    color: var(--xf-text-1);
-  }
-
-  p {
-    margin: var(--xf-gap-xs) 0 0;
-    font-size: var(--xf-font-sm);
-    color: var(--xf-text-3);
-  }
-}
-
-@media (max-width: 600px) {
-  .page-head {
-    flex-wrap: wrap;
-  }
-
-  .page-head > :last-child {
-    width: 100%;
-  }
-}
-
 .toolbar {
   display: flex;
   align-items: center;
   gap: var(--xf-gap);
   flex-wrap: wrap;
   margin-bottom: var(--xf-gap);
+
+  &__right {
+    display: flex;
+    align-items: center;
+    gap: var(--xf-gap-xs);
+    margin-left: auto;
+  }
 }
 
 .tenant-name {
