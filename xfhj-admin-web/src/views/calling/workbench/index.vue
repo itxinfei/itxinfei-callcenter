@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { ReloadOutlined } from '@ant-design/icons-vue'
 import {
@@ -330,6 +330,34 @@ onBeforeUnmount(() => {
     </a-spin>
   </a-drawer>
 
+  <a-modal v-model:open="custVisible" title="就地建档" :confirm-loading="custSaving" @ok="submitCustomer">
+    <a-form layout="vertical">
+      <a-form-item label="号码">
+        <a-input :value="screenPop?.maskedPhone" disabled />
+        <div class="form-hint">号码取自这通电话，全号由后端补齐</div>
+      </a-form-item>
+      <a-form-item label="姓名">
+        <a-input v-model:value="custForm.name" placeholder="可留空" />
+      </a-form-item>
+      <a-form-item label="公司">
+        <a-input v-model:value="custForm.company" placeholder="可留空" />
+      </a-form-item>
+      <a-form-item label="标签">
+        <a-input v-model:value="custForm.tags" placeholder="逗号分隔，例如：老客户,催发票" />
+      </a-form-item>
+      <a-form-item label="等级">
+        <a-radio-group v-model:value="custForm.level">
+          <a-radio :value="1">普通</a-radio>
+          <a-radio :value="2">重点</a-radio>
+          <a-radio :value="3">VIP</a-radio>
+        </a-radio-group>
+      </a-form-item>
+      <a-form-item label="备注">
+        <a-textarea v-model:value="custForm.remark" :rows="2" placeholder="客户诉求、忌讳" />
+      </a-form-item>
+    </a-form>
+  </a-modal>
+
   <div class="workbench-page">
     <div class="stat-grid">
       <div v-for="card in summaryCards" :key="card.label" class="xf-card stat-card">
@@ -572,6 +600,17 @@ onBeforeUnmount(() => {
   margin-top: var(--xf-gap-2xs);
   font-size: var(--xf-font-xs);
   color: var(--xf-text-2);
+}
+
+.pop-stranger {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+}
+
+.form-hint {
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
 }
 
 .pop-meta {
