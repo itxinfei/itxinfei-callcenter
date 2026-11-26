@@ -22,6 +22,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const STATUS_COLOR: Record<number, string> = {
   0: 'default',
@@ -47,14 +51,14 @@ const query = reactive({
 
 const columns = [
   { title: '工号', dataIndex: 'seatNo', width: 105 },
-  { title: '姓名', dataIndex: 'name', width: 130 },
+  { title: '姓名', dataIndex: 'name', width: 125 },
   { title: '分机', dataIndex: 'extension', width: 85 },
-  { title: 'SIP 账号', dataIndex: 'endpointId', width: 160, ellipsis: true },
+  { title: 'SIP 账号', dataIndex: 'endpointId', width: 150, ellipsis: true },
   { title: '坐席类型', key: 'seatType', width: 105 },
   { title: '状态', key: 'status', width: 85 },
   { title: '最大并发', dataIndex: 'maxConcurrent', width: 90 },
   { title: '启用', key: 'enabled', width: 75 },
-  { title: '操作', key: 'action', width: 300 }
+  { title: '操作', key: 'action', width: 240, fixed: 'right' as const }
 ]
 
 const pagination = computed(() => ({
@@ -122,6 +126,7 @@ const form = reactive<Seat>({
 function openCreate() {
   editingId.value = null
   editingExtension.value = ''
+  resetFieldErrors()
   Object.assign(form, {
     seatNo: '',
     name: '',
@@ -136,6 +141,7 @@ function openCreate() {
 function openEdit(record: Seat) {
   editingId.value = record.id ?? null
   editingExtension.value = record.extension ?? ''
+  resetFieldErrors()
   Object.assign(form, {
     seatNo: record.seatNo,
     name: record.name,
@@ -148,14 +154,9 @@ function openEdit(record: Seat) {
 }
 
 async function submitForm() {
-  if (!form.seatNo?.trim()) {
-    message.warning('工号不能为空')
-    return
-  }
-  if (!form.name?.trim()) {
-    message.warning('姓名不能为空')
-    return
-  }
+  if (!form.seatNo?.trim()) return failField('seatNo', '工号不能为空')
+  if (!form.name?.trim()) return failField('name', '姓名不能为空')
+  resetFieldErrors()
   formLoading.value = true
   try {
     const previousExtension = editingExtension.value
@@ -211,16 +212,15 @@ const credentialSeat = ref<Seat | null>(null)
 function openBindExtension(record: Seat) {
   extSeat.value = record
   extValue.value = record.extension ?? ''
+  resetFieldErrors()
   extVisible.value = true
 }
 
 async function submitExtension() {
   const extension = extValue.value?.trim()
-  if (!extension) {
-    message.warning('分机号不能为空')
-    return
-  }
+  if (!extension) return failField('extension', '分机号不能为空')
   if (!extSeat.value?.id) return
+  resetFieldErrors()
   extLoading.value = true
   try {
     const res = await bindSeatExtension(extSeat.value.id, extension)
@@ -240,7 +240,7 @@ async function submitExtension() {
 async function openCredential(record: Seat) {
   if (!record.id) return
   if (!record.extension) {
-    message.warning('该坐席还没有绑定分机')
+    message.warning('该坐席没没有绑定分机')
     return
   }
   credentialSeat.value = record
@@ -359,6 +359,7 @@ onMounted(fetchList)
         :data-source="list"
         :loading="loading"
         :pagination="pagination"
+        :scroll="{ x: 1070 }"
         row-key="id"
         size="middle"
         @change="handleTableChange"
@@ -387,7 +388,7 @@ onMounted(fetchList)
         </template>
 
         <template #emptyText>
-          <EmptyState description="暂无坐席数据">
+          <EmptyState description="还没有坐席">
             <template #action>
               <a-button type="link" @click="openCreate">先建一个</a-button>
             </template>
@@ -396,7 +397,7 @@ onMounted(fetchList)
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="暂无坐席数据">
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有坐席">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -455,12 +456,22 @@ onMounted(fetchList)
       <a-form layout="vertical">
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="工号" required>
+            <a-form-item
+              label="工号"
+              required
+              :validate-status="fieldStatus('seatNo')"
+              :help="fieldHelp('seatNo')"
+            >
               <a-input v-model:value="form.seatNo" placeholder="唯一，如 A001" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="姓名" required>
+            <a-form-item
+              label="姓名"
+              required
+              :validate-status="fieldStatus('name')"
+              :help="fieldHelp('name')"
+            >
               <a-input v-model:value="form.name" placeholder="坐席姓名" />
             </a-form-item>
           </a-col>
@@ -498,7 +509,15 @@ onMounted(fetchList)
     >
       <p class="tip">坐席：{{ extSeat?.seatNo }} {{ extSeat?.name }}</p>
       <p class="tip">保存后会写入 Asterisk 三张 realtime 表，并把注册密码返回给你。</p>
-      <a-input v-model:value="extValue" placeholder="分机号，如 1001（2-16 位数字）" />
+      <a-form layout="vertical">
+        <a-form-item
+          label="分机号"
+          :validate-status="fieldStatus('extension')"
+          :help="fieldHelp('extension')"
+        >
+          <a-input v-model:value="extValue" placeholder="2-16 位数字，如 1001" />
+        </a-form-item>
+      </a-form>
     </a-modal>
 
     <a-modal
@@ -553,7 +572,7 @@ onMounted(fetchList)
 }
 
 .danger {
-  color: #d4380d;
+  color: var(--xf-danger);
 }
 
 .tip {
@@ -565,7 +584,7 @@ onMounted(fetchList)
 
 .credential {
   font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.5px;
 }

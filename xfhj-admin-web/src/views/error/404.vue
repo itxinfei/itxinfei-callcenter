@@ -29,7 +29,7 @@ const notFoundVisual = brandAsset('not-found.png')
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--xf-gap);
   width: min(100%, 640px);
   margin: 0 auto;
   padding: 64px 24px;

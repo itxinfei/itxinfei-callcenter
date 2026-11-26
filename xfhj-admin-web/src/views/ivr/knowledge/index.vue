@@ -32,6 +32,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const { isMobile } = useViewport()
 const loading = ref(false)
@@ -229,6 +233,7 @@ function resetForm() {
 
 function openCreate() {
   editingId.value = null
+  resetFieldErrors()
   resetForm()
   formVisible.value = true
 }
@@ -278,6 +283,7 @@ function applyDetail(detail: KnowledgeDetail) {
 async function openEdit(record: KnowledgeRow) {
   if (record.id === undefined) return
   editingId.value = record.id
+  resetFieldErrors()
   resetForm()
   formVisible.value = true
   try {
@@ -297,24 +303,36 @@ function parseJson(text: string, label: string): { value?: unknown; error?: stri
   }
 }
 
-function validateForm(): string {
-  if (!form.agentId) return '请选择所属智能体'
-  if (!form.name.trim()) return '请填写知识库名称'
-  if (!form.description.trim()) return '请填写知识库描述（工具调用时模型靠它判断何时检索）'
+function validateForm(): boolean {
+  if (!form.agentId) return failField('agentId', '请选择所属智能体')
+  if (!form.name.trim()) return failField('name', '请填写知识库名称')
+  if (!form.description.trim()) {
+    return failField('description', '请填写知识库描述（工具调用时模型靠它判断何时检索）')
+  }
   if (form.triggerType === 'function') {
-    if (!form.code.trim()) return '工具调用方式必须填写知识库编码'
-    if (!/^[a-z][a-z0-9_]{0,63}$/.test(form.code.trim())) return '知识库编码只能用蛇形命名，如 kb_refund'
+    if (!form.code.trim()) return failField('code', '工具调用方式必须填写知识库编码')
+    if (!/^[a-z][a-z0-9_]{0,63}$/.test(form.code.trim())) {
+      return failField('code', '知识库编码只能用蛇形命名，如 kb_refund')
+    }
   } else if (form.code.trim() && !/^[a-z][a-z0-9_]{0,63}$/.test(form.code.trim())) {
-    return '知识库编码只能用蛇形命名，如 kb_refund'
+    return failField('code', '知识库编码只能用蛇形命名，如 kb_refund')
   }
   if (form.triggerType === 'interceptor' && !form.keywords.length && !form.questionMarkers.length) {
-    return '门控规则至少填一条领域关键词或疑问词，否则永远不命中'
+    return failField('keywords', '门控规则至少填一条领域关键词或疑问词，否则永远不命中')
   }
-  if (form.source === 1 && !form.knowledgeId.trim()) return 'MaxKB 来源需要填写知识库 UUID'
-  if (form.source === 99 && !form.url.trim()) return '自定义来源需要填写检索接口地址'
-  if (form.similarity === undefined || form.similarity < 0 || form.similarity > 2) return '检索阈值需在 0-2 之间'
-  if (!form.topNumber || form.topNumber < 1 || form.topNumber > 20) return '检索片段数需在 1-20 之间'
-  return ''
+  if (form.source === 1 && !form.knowledgeId.trim()) {
+    return failField('knowledgeId', 'MaxKB 来源需要填写知识库 UUID')
+  }
+  if (form.source === 99 && !form.url.trim()) {
+    return failField('url', '自定义来源需要填写检索接口地址')
+  }
+  if (form.similarity === undefined || form.similarity < 0 || form.similarity > 2) {
+    return failField('similarity', '检索阈值需在 0-2 之间')
+  }
+  if (!form.topNumber || form.topNumber < 1 || form.topNumber > 20) {
+    return failField('topNumber', '检索片段数需在 1-20 之间')
+  }
+  return false
 }
 
 function buildSearchConfig(): KbSearchConfig | null {
@@ -359,11 +377,8 @@ function buildTriggerConfig(): KbTriggerConfig | null {
 }
 
 async function submit() {
-  const error = validateForm()
-  if (error) {
-    message.warning(error)
-    return
-  }
+  resetFieldErrors()
+  if (validateForm()) return
   formLoading.value = true
   try {
     const payload: KnowledgePayload = {
@@ -627,7 +642,12 @@ onMounted(() => {
         <div class="section-title">基本信息</div>
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="所属智能体" required>
+            <a-form-item
+              label="所属智能体"
+              required
+              :validate-status="fieldStatus('agentId')"
+              :help="fieldHelp('agentId')"
+            >
               <a-select
                 v-model:value="form.agentId"
                 show-search
@@ -638,14 +658,24 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="知识库名称" required>
+            <a-form-item
+              label="知识库名称"
+              required
+              :validate-status="fieldStatus('name')"
+              :help="fieldHelp('name')"
+            >
               <a-input v-model:value="form.name" :maxlength="100" placeholder="如 退换货政策" />
             </a-form-item>
           </a-col>
         </a-row>
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="知识库编码" :required="form.triggerType === 'function'">
+            <a-form-item
+              label="知识库编码"
+              :required="form.triggerType === 'function'"
+              :validate-status="fieldStatus('code')"
+              :help="fieldHelp('code')"
+            >
               <a-input
                 v-model:value="form.code"
                 :maxlength="64"
@@ -659,7 +689,12 @@ onMounted(() => {
             </a-form-item>
           </a-col>
         </a-row>
-        <a-form-item label="知识库描述" required>
+        <a-form-item
+          label="知识库描述"
+          required
+          :validate-status="fieldStatus('description')"
+          :help="fieldHelp('description')"
+        >
           <a-textarea
             v-model:value="form.description"
             :rows="3"
@@ -680,7 +715,12 @@ onMounted(() => {
           <a-form-item label="门控组合逻辑">
             <a-select v-model:value="form.gateLogic" :options="KB_GATE_LOGIC_OPTIONS" style="width: 200px" />
           </a-form-item>
-          <a-form-item label="领域关键词" required>
+          <a-form-item
+            label="领域关键词"
+            required
+            :validate-status="fieldStatus('keywords')"
+            :help="fieldHelp('keywords')"
+          >
             <a-select
               v-model:value="form.keywords"
               mode="tags"
@@ -767,7 +807,12 @@ onMounted(() => {
               </a-form-item>
             </a-col>
             <a-col :span="14">
-              <a-form-item label="知识库 UUID" required>
+              <a-form-item
+                label="知识库 UUID"
+                required
+                :validate-status="fieldStatus('knowledgeId')"
+                :help="fieldHelp('knowledgeId')"
+              >
                 <a-input v-model:value="form.knowledgeId" placeholder="MaxKB 知识库 UUID" />
               </a-form-item>
             </a-col>
@@ -775,7 +820,12 @@ onMounted(() => {
         </div>
 
         <div v-else class="section-body">
-          <a-form-item label="检索接口地址" required>
+          <a-form-item
+            label="检索接口地址"
+            required
+            :validate-status="fieldStatus('url')"
+            :help="fieldHelp('url')"
+          >
             <a-input v-model:value="form.url" placeholder="http 或 https 开头，POST 时作为检索入口" />
           </a-form-item>
           <a-row :gutter="16">
@@ -839,12 +889,22 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="8">
-            <a-form-item label="相似度阈值" required>
+            <a-form-item
+              label="相似度阈值"
+              required
+              :validate-status="fieldStatus('similarity')"
+              :help="fieldHelp('similarity')"
+            >
               <a-input-number v-model:value="form.similarity" :min="0" :max="2" :step="0.01" style="width: 100%" />
             </a-form-item>
           </a-col>
           <a-col :span="8">
-            <a-form-item label="返回片段数" required>
+            <a-form-item
+              label="返回片段数"
+              required
+              :validate-status="fieldStatus('topNumber')"
+              :help="fieldHelp('topNumber')"
+            >
               <a-input-number v-model:value="form.topNumber" :min="1" :max="20" style="width: 100%" />
             </a-form-item>
           </a-col>
@@ -933,7 +993,7 @@ onMounted(() => {
 
 .ret-chunk {
   border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  border-radius: var(--xf-radius-sm);
   padding: 8px 10px;
   margin-bottom: 8px;
 }
@@ -942,25 +1002,25 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #111827;
+  color: var(--xf-text-1);
 }
 
 .ret-chunk__head span {
-  color: #6b7280;
+  color: var(--xf-text-3);
 }
 
 .ret-chunk__body {
   margin-top: 4px;
   font-size: 12px;
   line-height: 18px;
-  color: #4b5563;
+  color: var(--xf-text-2);
   white-space: pre-wrap;
 }
 
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #111827;
+  color: var(--xf-text-1);
   margin: 6px 0 12px;
   padding-left: 8px;
   border-left: 3px solid #2563eb;
@@ -970,14 +1030,14 @@ onMounted(() => {
   padding: 12px 14px;
   margin-bottom: 12px;
   border: 1px solid #eef0f4;
-  border-radius: 8px;
-  background: #fafbfc;
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-bg);
 }
 
 .section-tip {
   margin: -4px 0 16px;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--xf-text-3);
 }
 
 @media (max-width: 900px) {

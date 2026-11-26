@@ -19,6 +19,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const loading = ref(false)
 const list = ref<CallSchedule[]>([])
@@ -139,6 +143,7 @@ function syncPickersFromForm() {
 
 function openCreate() {
   editingId.value = null
+  resetFieldErrors()
   Object.assign(form, {
     name: '',
     level: 0,
@@ -155,6 +160,7 @@ function openCreate() {
 }
 
 function openEdit(record: CallSchedule) {
+  resetFieldErrors()
   editingId.value = record.id ?? null
   Object.assign(form, {
     name: record.name,
@@ -172,22 +178,15 @@ function openEdit(record: CallSchedule) {
 }
 
 async function submit() {
-  if (!form.name?.trim()) {
-    message.warning('日程名称不能为空')
-    return
-  }
-  if (!cycle.value.length) {
-    message.warning('生效周期至少选一天')
-    return
-  }
+  if (!form.name?.trim()) return failField('name', '日程名称不能为空')
+  if (!cycle.value.length) return failField('cycle', '生效周期至少选一天')
   if (!timeRange.value || !timeRange.value[0].isValid() || !timeRange.value[1].isValid()) {
-    message.warning('请选择生效时段')
-    return
+    return failField('timeRange', '请选择生效时段')
   }
   if (form.type === 0 && (!dayRange.value || !dayRange.value[0].isValid() || !dayRange.value[1].isValid())) {
-    message.warning('指定时间类型必须选择生效日期')
-    return
+    return failField('dayRange', '指定时间类型必须选择生效日期')
   }
+  resetFieldErrors()
 
   form.workCycle = [...cycle.value].sort((a, b) => a - b).join(',')
   form.startDay = dayRange.value ? dayRange.value[0].format('YYYY-MM-DD') : ''
@@ -299,6 +298,7 @@ onMounted(fetchList)
         type="info"
         show-icon
         closable
+        close-text="关闭"
         message="日程用于描述「什么时候生效」：日期区间 + 每日时段 + 周几。路由与技能组引用后，非生效时段按兜底规则处理。时段不支持跨天，跨天排班请拆成两条（如 09:00-18:00、18:00-23:59）。"
         style="margin-bottom: 16px"
       />
@@ -343,12 +343,12 @@ onMounted(fetchList)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="暂无日程" />
+          <EmptyState description="还没有日程" />
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="暂无日程">
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有日程">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -399,7 +399,12 @@ onMounted(fetchList)
       <a-form layout="vertical">
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="日程名称" required>
+            <a-form-item
+              label="日程名称"
+              required
+              :validate-status="fieldStatus('name')"
+              :help="fieldHelp('name')"
+            >
               <a-input v-model:value="form.name" placeholder="如 工作日白天" />
             </a-form-item>
           </a-col>
@@ -414,12 +419,21 @@ onMounted(fetchList)
             </a-form-item>
           </a-col>
           <a-col :span="24">
-            <a-form-item :label="form.type === 0 ? '生效日期（必填）' : '生效日期（可空，空表示不限）'">
+            <a-form-item
+              :label="form.type === 0 ? '生效日期（必填）' : '生效日期（可空，空表示不限）'"
+              :validate-status="fieldStatus('dayRange')"
+              :help="fieldHelp('dayRange')"
+            >
               <a-range-picker v-model:value="dayRange" style="width: 100%" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="生效时段" required>
+            <a-form-item
+              label="生效时段"
+              required
+              :validate-status="fieldStatus('timeRange')"
+              :help="fieldHelp('timeRange')"
+            >
               <a-time-range-picker
                 v-model:value="timeRange"
                 format="HH:mm"
@@ -433,7 +447,12 @@ onMounted(fetchList)
             </a-form-item>
           </a-col>
           <a-col :span="24">
-            <a-form-item label="生效周期" required>
+            <a-form-item
+              label="生效周期"
+              required
+              :validate-status="fieldStatus('cycle')"
+              :help="fieldHelp('cycle')"
+            >
               <a-checkbox-group v-model:value="cycle" :options="WEEK_OPTIONS" />
             </a-form-item>
           </a-col>
@@ -456,6 +475,6 @@ onMounted(fetchList)
 }
 
 .danger {
-  color: #d4380d;
+  color: var(--xf-danger);
 }
 </style>

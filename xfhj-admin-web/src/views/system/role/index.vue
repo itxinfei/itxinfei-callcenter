@@ -21,12 +21,12 @@ const tree = ref<SystemRole[]>([])
 const expandedRowKeys = ref<Array<string | number>>([])
 
 const columns = [
-  { title: '角色名称', dataIndex: 'name', width: 220 },
-  { title: '别 名', dataIndex: 'alias', width: 160, ellipsis: true },
+  { title: '角色名称', dataIndex: 'name', width: 180 },
+  { title: '别 名', dataIndex: 'alias', width: 140, ellipsis: true },
   { title: '租户', dataIndex: 'tenantName', width: 130, ellipsis: true },
   { title: '类型', key: 'isSysRole', width: 100 },
   { title: '排序', dataIndex: 'sort', width: 80 },
-  { title: '备注', dataIndex: 'remark', width: 260, ellipsis: true },
+  { title: '备注', dataIndex: 'remark', width: 220, ellipsis: true },
   { title: '操作', key: 'action', width: 240, fixed: 'right' as const }
 ]
 
@@ -369,7 +369,7 @@ onMounted(fetchTree)
         :expanded-row-keys="expandedRowKeys"
         row-key="id"
         size="middle"
-        :scroll="{ x: 1100 }"
+        :scroll="{ x: 1090 }"
         @expand="onExpand"
       >
         <template #bodyCell="{ column, record }">
@@ -532,12 +532,12 @@ onMounted(fetchTree)
 .member-toolbar {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--xf-gap);
   margin-bottom: 12px;
 }
 
 .danger-link {
-  color: #dc2626;
+  color: var(--xf-danger);
 
   &.disabled {
     color: var(--xf-text-secondary);

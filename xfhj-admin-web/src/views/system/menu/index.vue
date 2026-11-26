@@ -35,10 +35,10 @@ const keyword = ref('')
 const activeTab = ref('function')
 
 const columns = [
-  { title: '功能名称', key: 'name', width: 260 },
-  { title: '编 码', dataIndex: 'code', width: 170 },
+  { title: '功能名称', key: 'name', width: 230 },
+  { title: '编 码', dataIndex: 'code', width: 160 },
   { title: '类型', key: 'type', width: 90 },
-  { title: '页面 / 接口地址', dataIndex: 'url', width: 260, ellipsis: true },
+  { title: '页面 / 接口地址', dataIndex: 'url', width: 230, ellipsis: true },
   { title: '排序', dataIndex: 'sort', width: 70 },
   { title: '显示', key: 'hide', width: 80 },
   { title: '操作', key: 'action', width: 230, fixed: 'right' as const }
@@ -495,7 +495,7 @@ onMounted(async () => {
             :expanded-row-keys="expandedRowKeys"
             row-key="id"
             size="middle"
-            :scroll="{ x: isMobile ? 1100 : undefined, y: isMobile ? 520 : 560 }"
+            :scroll="isMobile ? { x: 1090, y: 520 } : { x: 1090 }"
             @expand="onExpand"
           >
             <template #bodyCell="{ column, record }">
@@ -682,7 +682,7 @@ onMounted(async () => {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--xf-gap);
 }
 
 .muted {
@@ -692,12 +692,12 @@ onMounted(async () => {
 }
 
 .danger-link {
-  color: #dc2626;
+  color: var(--xf-danger);
 }
 
 .role-layout {
   display: flex;
-  gap: 16px;
+  gap: var(--xf-gap-md);
   min-height: 520px;
 }
 
@@ -725,7 +725,7 @@ onMounted(async () => {
 
 .permission-tree {
   background: var(--xf-fill-color-light);
-  border-radius: 8px;
+  border-radius: var(--xf-radius-sm);
   max-height: 460px;
   min-height: 240px;
   overflow: auto;
@@ -734,7 +734,7 @@ onMounted(async () => {
 
 .permission-actions {
   display: flex;
-  gap: 10px;
+  gap: var(--xf-gap);
   margin-top: 14px;
 }
 

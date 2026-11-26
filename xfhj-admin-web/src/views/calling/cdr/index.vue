@@ -33,6 +33,20 @@ const stats = ref<CdrStats | null>(null)
 const statsLoading = ref(false)
 const range = ref<[Dayjs, Dayjs]>([today.startOf('day'), today.endOf('day')])
 
+/* 手机屏放不下「范围选择」的双栏面板，拆成开始/结束两个输入；两者仍回写到 range，查询逻辑不变 */
+const rangeStart = computed<Dayjs>({
+  get: () => range.value?.[0],
+  set: (v) => {
+    range.value = [v ?? today.startOf('day'), range.value?.[1] ?? today.endOf('day')]
+  }
+})
+const rangeEnd = computed<Dayjs>({
+  get: () => range.value?.[1],
+  set: (v) => {
+    range.value = [range.value?.[0] ?? today.startOf('day'), v ?? today.endOf('day')]
+  }
+})
+
 const loading = ref(false)
 const list = ref<CdrRecord[]>([])
 const total = ref(0)
@@ -303,12 +317,29 @@ onMounted(() => {
           ]"
         />
         <a-range-picker
+          v-if="!isMobile"
           v-model:value="range"
           show-time
           format="YYYY-MM-DD HH:mm:ss"
           :allow-clear="false"
-          :style="isMobile ? 'width: 100%' : 'width: 330px'"
+          :style="'width: 330px'"
         />
+        <template v-else>
+          <a-date-picker
+            v-model:value="rangeStart"
+            show-time
+            format="MM-DD HH:mm"
+            :allow-clear="false"
+            placeholder="开始时间"
+          />
+          <a-date-picker
+            v-model:value="rangeEnd"
+            show-time
+            format="MM-DD HH:mm"
+            :allow-clear="false"
+            placeholder="结束时间"
+          />
+        </template>
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
@@ -322,6 +353,7 @@ onMounted(() => {
           导出
         </a-button>
         <div class="toolbar__right">
+          <span class="toolbar__label">统计日期</span>
           <a-date-picker
             v-model:value="statsDate"
             :allow-clear="false"
@@ -376,12 +408,12 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="暂无通话记录" />
+          <EmptyState description="还没有通话记录" />
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="暂无通话记录">
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有通话记录">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -521,23 +553,11 @@ onMounted(() => {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 }
 
 .stat-card {
-  position: relative;
-  overflow: hidden;
-  padding: 18px 20px;
-
-  &::after {
-    position: absolute;
-    right: -28px;
-    bottom: -36px;
-    width: 110px;
-    height: 110px;
-    content: '';
-    background: radial-gradient(circle, rgba(47, 107, 255, 0.18), transparent 70%);
-  }
+  padding: var(--xf-gap-md) var(--xf-gap-lg);
 
   &__label {
     font-size: 13px;
@@ -545,8 +565,8 @@ onMounted(() => {
   }
 
   &__value {
-    margin-top: 8px;
-    font-size: 30px;
+    margin-top: var(--xf-gap-xs);
+    font-size: 24px;
     font-weight: 600;
     line-height: 1.2;
     color: var(--xf-text-1);
@@ -559,7 +579,7 @@ onMounted(() => {
   }
 
   &__foot {
-    margin-top: 8px;
+    margin-top: var(--xf-gap-xs);
     font-size: 12px;
     color: var(--xf-text-3);
   }
@@ -570,10 +590,18 @@ onMounted(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 
   &__right {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--xf-gap-xs);
     margin-left: auto;
+  }
+
+  &__label {
+    font-size: 13px;
+    color: var(--xf-text-3);
   }
 }
 
@@ -591,7 +619,7 @@ onMounted(() => {
 .message-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--xf-gap);
   max-height: 360px;
   padding: 4px 2px;
   overflow-y: auto;
@@ -600,18 +628,18 @@ onMounted(() => {
 .message-item {
   max-width: 78%;
   padding: 10px 12px;
-  background: #f3f6ff;
-  border-radius: 10px;
+  background: var(--xf-primary-tint);
+  border-radius: var(--xf-radius);
 
   &--agent {
     margin-left: auto;
-    background: #eefaf3;
+    background: var(--xf-success-tint);
   }
 
   &__meta {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--xf-gap-xs);
     margin-bottom: 6px;
     font-size: 12px;
     color: var(--xf-text-3);

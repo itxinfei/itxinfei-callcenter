@@ -408,7 +408,7 @@ onMounted(fetchList)
         </template>
 
         <template #emptyText>
-          <EmptyState description="暂无技能组数据">
+          <EmptyState description="还没有技能组">
             <template #action>
               <a-button type="link" @click="openCreate">先建一个</a-button>
             </template>
@@ -417,7 +417,7 @@ onMounted(fetchList)
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="暂无技能组数据">
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有技能组">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -595,7 +595,7 @@ onMounted(fetchList)
             </template>
           </template>
           <template #emptyText>
-            <EmptyState description="该技能组还没有坐席" />
+            <EmptyState description="该技能组没没有坐席" />
           </template>
         </a-table>
       </div>
@@ -616,7 +616,7 @@ onMounted(fetchList)
 }
 
 .danger {
-  color: #d4380d;
+  color: var(--xf-danger);
 }
 
 .seats__hint {

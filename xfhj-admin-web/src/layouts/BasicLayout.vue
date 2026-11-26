@@ -1,110 +1,79 @@
 <script setup lang="ts">
-import { computed, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
   DownOutlined,
   LogoutOutlined,
-  MenuFoldOutlined,
   MenuUnfoldOutlined,
+  SettingOutlined,
   SwapOutlined
 } from '@ant-design/icons-vue'
-import { menuTree, type MenuItem } from '@/consts/menu'
-import { brandAsset, moduleIcon } from '@/consts/brand'
+import { findGroupByPath, menuTree, type MenuGroup } from '@/consts/menu'
+import { brandAsset } from '@/consts/brand'
 import { clearToken, exitTenantScope, getUser, isTenantScope } from '@/utils/auth'
 import { logout } from '@/apis/auth'
 import { getCurrentTenant, type PlatformTenant } from '@/apis/platform'
 import { ensurePermissions, resetPermissions } from '@/utils/permission'
+import { navPrefs, saveNavPrefs } from '@/composables/useNavPrefs'
+import SideNav from '@/components/SideNav.vue'
+import NavDrawer from '@/components/NavDrawer.vue'
+import NavSettings from '@/components/NavSettings.vue'
 
 const route = useRoute()
 const router = useRouter()
-/** 桌面端默认收起，点击汉堡按钮才滑出抽屉；移动端用 mobileMenuOpen */
-const collapsed = ref(true)
+
+/** 手机（≤900）侧栏放不下，改用抽屉；其余宽度一律常驻左侧栏 */
 const isMobile = ref(window.innerWidth <= 900)
-const mobileMenuOpen = ref(false)
+const drawerOpen = ref(false)
+const settingsOpen = ref(false)
 const tenantInfo = ref<PlatformTenant | null>(null)
 const scoped = ref(isTenantScope())
-const logoMark = brandAsset('logo-mark-white.png')
 const avatarDefault = brandAsset('avatar-default.png')
 
-const siderCollapsed = computed(() => (isMobile.value ? !mobileMenuOpen.value : collapsed.value))
-const showBrandText = computed(() => (isMobile.value ? mobileMenuOpen.value : !collapsed.value))
-/** 抽屉当前是否可见：移动端点开，桌面端未收起 */
-const siderOpen = computed(() => (isMobile.value ? mobileMenuOpen.value : !collapsed.value))
-/** 当前页标题与所属分组，用于内容区统一页头 */
+/** 平台运营入口只对平台根身份可见，普通租户与作用域令牌都看不到 */
+const visibleGroups = computed(() =>
+  menuTree.filter((group: MenuGroup) => !group.platformOnly || tenantInfo.value?.platform === true)
+)
+
 const pageTitle = computed(() => (route.meta.title as string) || '')
-const pageGroup = computed(() => {
-  const hit = menuTree.find((item: MenuItem) => item.children?.some((c) => c.path === route.path))
-  return hit?.title || ''
+const currentGroup = computed(() => findGroupByPath(route.path))
+const pageGroup = computed(() => currentGroup.value?.title || '')
+const pageSection = computed(
+  () =>
+    currentGroup.value?.sections?.find((section) =>
+      section.items.some((item) => item.path === route.path)
+    )?.title || ''
+)
+const showPageHead = computed(
+  () => !!pageTitle.value && !route.meta.selfHeader && route.path !== '/dashboard'
+)
+
+/** 层级路径；相邻同名的段去掉，避免 /dashboard 出现「工作台/工作台/工作台」 */
+const crumbs = computed(() => {
+  const raw: string[] = ['工作台']
+  if (pageGroup.value) raw.push(pageGroup.value)
+  if (pageSection.value) raw.push(pageSection.value)
+  if (pageTitle.value) raw.push(pageTitle.value)
+  return raw.filter((label, index) => index === 0 || label !== raw[index - 1])
 })
+
+/** 手机表头放不下四级路径，只留当前页名，避免被截成「工作台 / 呼叫管理 / 坐席与技能 / 坐席…」 */
+const headerCrumbs = computed(() => (isMobile.value ? crumbs.value.slice(-1) : crumbs.value))
 
 function syncViewport() {
-  const next = window.innerWidth <= 900
-  if (next === isMobile.value) return
-  isMobile.value = next
-  mobileMenuOpen.value = false
+  const nextMobile = window.innerWidth <= 900
+  isMobile.value = nextMobile
+  if (!nextMobile) drawerOpen.value = false
 }
-
-watch(mobileMenuOpen, (open) => {
-  document.body.style.overflow = open ? 'hidden' : ''
-})
 
 watch(
   () => route.path,
   () => {
-    mobileMenuOpen.value = false
+    drawerOpen.value = false
   }
 )
 
-const icons: Record<string, string> = {
-  dashboard: moduleIcon('dashboard'),
-  calling: moduleIcon('seat'),
-  platform: moduleIcon('tenant'),
-  ivr: moduleIcon('agent'),
-  system: moduleIcon('settings')
-}
-
-const selectedKeys = computed(() => [route.path])
-
-/** 平台运营菜单只对平台根身份可见；作用域令牌与普通租户账号都看不到 */
-const visibleMenu = computed(() =>
-  menuTree.filter((item: MenuItem) => item.key !== 'platform' || tenantInfo.value?.platform === true)
-)
-
-/** 静态菜单转 ant-design-vue 的 items 结构 */
-const menuItems = computed(() =>
-  visibleMenu.value.map((item: MenuItem) => {
-    const iconSrc = icons[item.key]
-    return {
-      key: item.path || item.key,
-      label: item.title,
-      icon: iconSrc
-        ? () => h('img', { src: iconSrc, class: 'menu-icon', alt: '', 'aria-hidden': 'true' })
-        : undefined,
-      children: item.children?.map((child) => ({
-        key: child.path || child.key,
-        label: child.title
-      }))
-    }
-  })
-)
-
-const DEFAULT_OPEN_KEYS = ['calling', 'platform', 'ivr', 'system']
-const openKeys = ref<string[]>(isMobile.value ? [] : [...DEFAULT_OPEN_KEYS])
-watch(siderCollapsed, (collapsedNow) => {
-  // 收起时清空展开项，避免 Ant 把展开的子菜单渲染成悬浮层
-  if (collapsedNow) {
-    openKeys.value = []
-    return
-  }
-  // 抽屉打开后恢复默认展开的分组（桌面与移动一致）
-  setTimeout(() => {
-    openKeys.value = [...DEFAULT_OPEN_KEYS]
-  }, 0)
-})
-watch(isMobile, (mobile) => {
-  if (!mobile) openKeys.value = [...DEFAULT_OPEN_KEYS]
-})
 const user = computed(() => getUser())
 const tenantLabel = computed(() => {
   if (!tenantInfo.value) return ''
@@ -124,31 +93,21 @@ onMounted(() => {
   syncViewport()
   window.addEventListener('resize', syncViewport)
 })
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', syncViewport)
-  document.body.style.overflow = ''
-})
+onBeforeUnmount(() => window.removeEventListener('resize', syncViewport))
 onMounted(loadTenant)
 onMounted(() => ensurePermissions())
 
-function toggleSider() {
-  if (isMobile.value) {
-    mobileMenuOpen.value = !mobileMenuOpen.value
-  } else {
-    collapsed.value = !collapsed.value
-  }
+function go(path: string) {
+  drawerOpen.value = false
+  router.push(path)
 }
 
-function closeSider() {
-  mobileMenuOpen.value = false
-  collapsed.value = true
+function openDrawer() {
+  drawerOpen.value = true
 }
 
-function onMenuClick({ key }: { key: string | number }) {
-  mobileMenuOpen.value = false
-  // 桌面端选中菜单后自动收起抽屉，避免菜单常驻挡内容
-  if (!isMobile.value) collapsed.value = true
-  router.push(String(key))
+function setCollapsed(value: boolean) {
+  saveNavPrefs({ ...navPrefs, collapsed: value, favorites: [...navPrefs.favorites] })
 }
 
 function onExitScope() {
@@ -175,38 +134,40 @@ async function onLogout() {
 </script>
 
 <template>
-  <a-layout class="layout">
-    <aside class="layout__sider" :class="{ 'is-open': siderOpen }">
-      <div class="brand">
-        <div class="brand__mark">
-          <img :src="logoMark" alt="心飞呼叫" />
-        </div>
-        <span v-if="showBrandText" class="brand__name">心飞呼叫</span>
-      </div>
-      <a-menu
-        v-if="siderOpen"
-        v-model:openKeys="openKeys"
-        :selected-keys="selectedKeys"
-        mode="inline"
-        :items="menuItems"
-        class="layout__menu"
-        @click="onMenuClick"
-      />
-    </aside>
+  <div class="layout">
+    <SideNav
+      v-if="!isMobile"
+      :groups="visibleGroups"
+      :active-path="route.path"
+      :favorites="navPrefs.favorites"
+      :expand="navPrefs.expand"
+      :collapsed="navPrefs.collapsed"
+      @select="go"
+      @update:collapsed="setCollapsed"
+    />
 
-    <div v-if="siderOpen" class="layout__mask" @click="closeSider" />
-
-    <a-layout>
+    <div class="main">
       <a-layout-header class="header">
-        <button
-          class="header__collapse"
-          type="button"
-          :aria-label="siderCollapsed ? '展开菜单' : '收起菜单'"
-          @click="toggleSider"
-        >
-          <MenuUnfoldOutlined v-if="siderCollapsed" />
-          <MenuFoldOutlined v-else />
-        </button>
+        <div class="header__left">
+          <button
+            v-if="isMobile"
+            class="header__icon-btn"
+            type="button"
+            aria-label="打开菜单"
+            aria-haspopup="dialog"
+            :aria-expanded="drawerOpen"
+            @click="openDrawer"
+          >
+            <MenuUnfoldOutlined />
+          </button>
+
+          <p class="header__crumb">
+            <template v-for="(label, index) in headerCrumbs" :key="label">
+              <span v-if="index > 0" class="header__sep">/</span>
+              <span :class="{ 'header__crumb-current': index === headerCrumbs.length - 1 }">{{ label }}</span>
+            </template>
+          </p>
+        </div>
 
         <div class="header__right">
           <a-tooltip v-if="tenantLabel" title="当前登录租户">
@@ -214,6 +175,18 @@ async function onLogout() {
               {{ tenantLabel }}
             </a-tag>
           </a-tooltip>
+
+          <a-tooltip title="导航设置">
+            <button
+              class="header__icon-btn"
+              type="button"
+              aria-label="导航设置"
+              @click="settingsOpen = true"
+            >
+              <SettingOutlined />
+            </button>
+          </a-tooltip>
+
           <a-dropdown>
             <button class="header__user" type="button">
               <a-avatar :size="28" :src="avatarDefault" alt="用户头像" />
@@ -222,6 +195,10 @@ async function onLogout() {
             </button>
             <template #overlay>
               <a-menu>
+                <a-menu-item key="navSettings" @click="settingsOpen = true">
+                  <SettingOutlined />
+                  导航设置
+                </a-menu-item>
                 <a-menu-item v-if="scoped" key="exitScope" @click="onExitScope">
                   <SwapOutlined />
                   退出租户作用域
@@ -238,221 +215,188 @@ async function onLogout() {
 
       <a-layout-content class="content">
         <div class="content__inner">
-          <header v-if="pageTitle && !route.meta.selfHeader && route.path !== '/dashboard'" class="page-head">
+          <header v-if="showPageHead" class="page-head">
             <h1 class="page-head__title">{{ pageTitle }}</h1>
-            <p class="page-head__crumb">
-              <span>工作台</span>
-              <template v-if="pageGroup">
-                <span class="page-head__sep">/</span>
-                <span>{{ pageGroup }}</span>
-              </template>
-              <span class="page-head__sep">/</span>
-              <span class="page-head__current">{{ pageTitle }}</span>
-            </p>
           </header>
           <RouterView />
         </div>
       </a-layout-content>
-    </a-layout>
-  </a-layout>
+    </div>
+
+    <NavDrawer
+      :open="drawerOpen"
+      :groups="visibleGroups"
+      :active-path="route.path"
+      :favorites="navPrefs.favorites"
+      :expand="navPrefs.expand"
+      @close="drawerOpen = false"
+      @select="go"
+    />
+    <NavSettings :open="settingsOpen" @close="settingsOpen = false" />
+  </div>
 </template>
 
 <style scoped lang="less">
 .layout {
+  display: flex;
+  height: 100vh;
+  background: var(--xf-bg);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
   height: 100vh;
 }
 
-/* 侧栏改为抽屉：默认不占位，点汉堡才滑出，内容区始终满宽 */
-.layout__sider {
-  position: fixed;
-  inset: 0 auto 0 0;
-  width: 220px;
-  z-index: 1001;
-  overflow-x: hidden;
-  overflow-y: auto;
-  background: var(--xf-surface);
-  border-right: 1px solid var(--xf-border);
-  box-shadow: var(--xf-shadow);
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateX(-100%);
-  transition: transform 0.2s ease, visibility 0.2s ease;
-}
-
-.layout__sider.is-open {
-  visibility: visible;
-  pointer-events: auto;
-  transform: translateX(0);
-}
-
-.layout__mask {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: var(--xf-mask);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 64px;
-  padding: 0 18px;
-  overflow: hidden;
-  white-space: nowrap;
-
-  &__mark {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    flex: 0 0 28px;
-    border-radius: 8px;
-    background: var(--xf-primary);
-    box-shadow: var(--xf-shadow);
-
-    img {
-      width: 22px;
-      height: 22px;
-      object-fit: contain;
-    }
-  }
-
-  &__name {
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    color: var(--xf-text-1);
-  }
-}
-
-.layout__menu {
-  max-height: calc(100vh - 64px);
-  overflow-y: auto;
-  background: transparent;
-  border-inline-end: 0;
-
-  :deep(.menu-icon) {
-    width: 18px;
-    height: 18px;
-    object-fit: contain;
-    vertical-align: middle;
-  }
-}
-
 .header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--xf-gap);
   height: 64px;
-  padding: 0 20px;
+  flex: none;
+  /* 左内边距与内容区对齐（原来 20 会让面包屑比页面标题左移 4px） */
+  padding: 0 24px;
   background: var(--xf-surface);
-  border-bottom: 1px solid var(--xf-border);
 
-  &__collapse {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: none;
-    border-radius: var(--xf-radius-sm);
-    background: transparent;
-    color: var(--xf-text-2);
-    font-size: 18px;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--xf-bg);
-      color: var(--xf-primary);
-    }
-  }
-
-  &__right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  &__tenant {
-    margin-inline-end: 0;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__user {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 8px;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--xf-bg);
-    }
-  }
-
-  &__username {
-    font-size: 13px;
-    color: var(--xf-text-2);
-  }
-
-  &__arrow {
-    font-size: 11px;
-    color: var(--xf-text-3);
+  /* 下边线用伪元素画，表头内容才是精确的 64px 居中 */
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 1px;
+    background: var(--xf-border);
   }
 }
 
+.header__left {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  min-width: 0;
+}
+
+.header__crumb {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--xf-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header__sep {
+  margin: 0 6px;
+}
+
+.header__crumb-current {
+  color: var(--xf-text-2);
+}
+
+.header__right {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  flex: none;
+}
+
+.header__icon-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: none;
+  border-radius: var(--xf-radius-sm);
+  background: transparent;
+  color: var(--xf-text-2);
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: var(--xf-bg);
+    color: var(--xf-primary);
+  }
+
+  &:active {
+    background: var(--xf-primary-tint);
+  }
+}
+
+.header__tenant {
+  margin-inline-end: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.header__user {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  height: 36px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--xf-radius-sm);
+  background: transparent;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: var(--xf-bg);
+  }
+
+  &:active {
+    background: var(--xf-primary-tint);
+  }
+}
+
+.header__username {
+  font-size: 13px;
+  color: var(--xf-text-2);
+}
+
+.header__arrow {
+  font-size: 11px;
+  color: var(--xf-text-3);
+}
+
 .content {
+  flex: 1;
+  min-height: 0;
   padding: var(--xf-gap-lg);
   overflow-y: auto;
   background: var(--xf-bg);
 }
 
+/* 内容区铺满侧栏之外的全部宽度；超宽屏不再固定 1600px 居中，避免右侧出现整块空白 */
 .content__inner {
-  max-width: 1600px;
-  margin: 0 auto;
+  width: 100%;
 }
 
-/* 内容区统一页头：标题 + 面包屑，避免二级页一进来只有一行筛选 */
+/* 页头只保留标题，位置提示统一由表头面包屑承担 */
 .page-head {
   margin-bottom: var(--xf-gap);
-  padding: 0 2px;
 
   &__title {
     margin: 0;
     font-size: 20px;
     font-weight: 600;
     line-height: 28px;
+    /* 大字略收紧字距，20px 标题才不散 */
+    letter-spacing: -0.01em;
     color: var(--xf-text-1);
-  }
-
-  &__crumb {
-    margin: 4px 0 0;
-    font-size: 12px;
-    line-height: 18px;
-    color: var(--xf-text-3);
-  }
-
-  &__sep {
-    margin: 0 6px;
-  }
-
-  &__current {
-    color: var(--xf-text-2);
   }
 }
 
-/* 窄屏只调整头部与间距，侧栏抽屉逻辑已全局生效 */
 @media (max-width: 900px) {
-  .brand {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: var(--xf-surface);
-  }
-
   .header {
     height: 56px;
     padding: 0 12px;
@@ -472,10 +416,6 @@ async function onLogout() {
 
   .content {
     padding: 12px;
-  }
-
-  .content__inner {
-    max-width: 100%;
   }
 }
 

@@ -93,10 +93,10 @@ onMounted(loadDashboard)
   <div class="xf-page">
     <div class="xf-card xf-card--solid welcome">
       <div>
-        <h2 class="welcome__title">你好，{{ user?.userName || user?.loginId || '管理员' }}</h2>
+        <h1 class="welcome__title">你好，{{ user?.userName || user?.loginId || '管理员' }}</h1>
         <p class="welcome__desc">这里是心飞呼叫管理端，统计来自今日通话记录与当前在线坐席。</p>
       </div>
-      <a-tag color="blue">{{ dayjs().format('MM-DD') }} 实时概览</a-tag>
+      <a-tag color="blue">{{ dayjs().format('YYYY-MM-DD') }} 实时概览</a-tag>
     </div>
 
     <a-spin :spinning="loading">
@@ -144,7 +144,7 @@ onMounted(loadDashboard)
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--xf-gap-md);
 }
 
 .welcome__title {
@@ -166,7 +166,7 @@ onMounted(loadDashboard)
 .stat {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--xf-gap-md);
   padding: 20px;
 }
 
@@ -175,7 +175,7 @@ onMounted(loadDashboard)
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--xf-radius);
   background: rgba(47, 107, 255, 0.08);
 
   img {
@@ -198,7 +198,7 @@ onMounted(loadDashboard)
 }
 
 .section__title {
-  font-size: 15px;
+  font-size: 16px;
   color: var(--xf-text-1);
 }
 
@@ -212,12 +212,12 @@ onMounted(loadDashboard)
 .shortcut {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--xf-gap);
   height: 64px;
   padding: 0 14px;
   border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
-  background: #fbfcff;
+  background: var(--xf-bg);
   color: var(--xf-text-2);
   font-size: 13px;
   text-align: left;
@@ -235,7 +235,7 @@ onMounted(loadDashboard)
   width: 32px;
   height: 32px;
   flex: 0 0 32px;
-  border-radius: 8px;
+  border-radius: var(--xf-radius-sm);
   object-fit: contain;
 }
 
@@ -248,7 +248,7 @@ onMounted(loadDashboard)
 
 .note code {
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: var(--xf-radius-xs);
   background: rgba(15, 23, 42, 0.05);
   font-size: 12px;
 }

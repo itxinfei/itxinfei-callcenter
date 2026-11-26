@@ -34,11 +34,11 @@ function go(page: number) {
   <div class="xf-mpager">
     <span class="xf-mpager__info">共 {{ total }} {{ unit }} · 第 {{ pageNum }} / {{ pageCount }} 页</span>
     <div class="xf-mpager__ctrl">
-      <a-button size="small" :disabled="pageNum <= 1" @click="go(pageNum - 1)">
+      <a-button :disabled="pageNum <= 1" @click="go(pageNum - 1)">
         <LeftOutlined />
         上一页
       </a-button>
-      <a-button size="small" :disabled="pageNum >= pageCount" @click="go(pageNum + 1)">
+      <a-button :disabled="pageNum >= pageCount" @click="go(pageNum + 1)">
         下一页
         <RightOutlined />
       </a-button>

@@ -23,6 +23,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const { isMobile } = useViewport()
 const loading = ref(false)
@@ -156,6 +160,7 @@ function resetForm() {
 
 function openCreate() {
   editingId.value = null
+  resetFieldErrors()
   resetForm()
   formVisible.value = true
 }
@@ -177,6 +182,7 @@ function applyDetail(detail: VariableDetail) {
 
 async function openEdit(record: VariableRow) {
   editingId.value = record.id
+  resetFieldErrors()
   resetForm()
   formVisible.value = true
   try {
@@ -202,10 +208,6 @@ function parseJsonObject(text: string, label: string): Record<string, unknown> {
 }
 
 function validateForm(): string {
-  if (!form.name.trim()) return '请填写变量名称'
-  if (form.name.trim().length > 30) return '变量名称不能超过 30 个字符'
-  if (!form.url.trim()) return '请填写接口地址'
-  if (!/^https?:\/\/[^\s]+$/i.test(form.url.trim())) return '接口地址必须是 http(s) 地址'
   if (!form.fields.length) return '至少要定义一个变量字段'
   for (const field of form.fields) {
     if (!field.label.trim()) return '变量字段的标签不能为空'
@@ -222,6 +224,13 @@ function validateForm(): string {
 }
 
 async function submit() {
+  resetFieldErrors()
+  if (!form.name.trim()) return failField('name', '请填写变量名称')
+  if (form.name.trim().length > 30) return failField('name', '变量名称不能超过 30 个字符')
+  if (!form.url.trim()) return failField('url', '请填写接口地址')
+  if (!/^https?:\/\/[^\s]+$/i.test(form.url.trim())) {
+    return failField('url', '接口地址必须是 http(s) 地址，例如 https://api.example.com/user')
+  }
   const error = validateForm()
   if (error) {
     message.warning(error)
@@ -376,7 +385,12 @@ onMounted(fetchList)
         <div class="section-title">接口</div>
         <a-row :gutter="16">
           <a-col :span="10">
-            <a-form-item label="变量名称" required>
+            <a-form-item
+              label="变量名称"
+              required
+              :validate-status="fieldStatus('name')"
+              :help="fieldHelp('name')"
+            >
               <a-input v-model:value="form.name" :maxlength="30" placeholder="如 用户资料" />
             </a-form-item>
           </a-col>
@@ -391,7 +405,12 @@ onMounted(fetchList)
             </a-form-item>
           </a-col>
         </a-row>
-        <a-form-item label="接口地址" required>
+        <a-form-item
+          label="接口地址"
+          required
+          :validate-status="fieldStatus('url')"
+          :help="fieldHelp('url')"
+        >
           <a-input v-model:value="form.url" :maxlength="599" :placeholder="URL_SAMPLE" />
         </a-form-item>
         <a-row :gutter="16">
@@ -447,7 +466,7 @@ onMounted(fetchList)
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #111827;
+  color: var(--xf-text-1);
   margin: 6px 0 12px;
   padding-left: 8px;
   border-left: 3px solid #2563eb;
@@ -456,12 +475,12 @@ onMounted(fetchList)
 .section-tip {
   margin: -4px 0 16px;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--xf-text-3);
 }
 
 .field-row {
   display: flex;
-  gap: 8px;
+  gap: var(--xf-gap-xs);
   align-items: center;
   margin-bottom: 8px;
 }

@@ -47,16 +47,16 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '路由编码', dataIndex: 'routeCode', width: 150, ellipsis: true },
-  { title: '路由名称', dataIndex: 'routeName', width: 180, ellipsis: true },
-  { title: '流程类型', key: 'process', width: 95 },
-  { title: '配置类型', key: 'type', width: 95 },
-  { title: '优先级', dataIndex: 'priority', width: 80 },
-  { title: '主叫正则', dataIndex: 'callingReg', width: 110, ellipsis: true },
-  { title: '被叫正则', dataIndex: 'calledReg', width: 110, ellipsis: true },
-  { title: '状态', key: 'status', width: 85 },
-  { title: '更新时间', key: 'updateTime', width: 160 },
-  { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
+  { title: '路由编码', dataIndex: 'routeCode', width: 130, ellipsis: true },
+  { title: '路由名称', dataIndex: 'routeName', width: 140, ellipsis: true },
+  { title: '流程类型', key: 'process', width: 90 },
+  { title: '配置类型', key: 'type', width: 90 },
+  { title: '优先级', dataIndex: 'priority', width: 70 },
+  { title: '主叫正则', dataIndex: 'callingReg', width: 90, ellipsis: true },
+  { title: '被叫正则', dataIndex: 'calledReg', width: 90, ellipsis: true },
+  { title: '状态', key: 'status', width: 80 },
+  { title: '更新时间', key: 'updateTime', width: 140 },
+  { title: '操作', key: 'action', width: 170, fixed: 'right' as const }
 ]
 
 const pagination = computed(() => ({
@@ -649,7 +649,7 @@ onMounted(fetchList)
         :pagination="pagination"
         row-key="id"
         size="middle"
-        :scroll="{ x: 1350 }"
+        :scroll="{ x: 1090 }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -918,19 +918,19 @@ onMounted(fetchList)
 }
 
 .danger-link {
-  color: #dc2626;
+  color: var(--xf-danger);
 }
 
 .meta-form {
   padding: 12px 16px 0;
   border: 1px solid var(--xf-border);
-  border-radius: 8px;
+  border-radius: var(--xf-radius-sm);
   margin-bottom: 12px;
 }
 
 .flow-editor {
   display: flex;
-  gap: 16px;
+  gap: var(--xf-gap-md);
   align-items: stretch;
   min-height: 460px;
 }
@@ -960,22 +960,22 @@ onMounted(fetchList)
 .node-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--xf-gap);
   padding: 10px;
   border: 1px solid var(--xf-border);
-  border-radius: 8px;
+  border-radius: var(--xf-radius-sm);
   cursor: pointer;
-  background: #fff;
+  background: var(--xf-surface);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .node-item.active {
   border-color: var(--xf-primary);
-  box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.12);
+  box-shadow: var(--xf-focus-ring);
 }
 
 .node-item.start {
-  background: #f0f7ff;
+  background: var(--xf-primary-tint);
 }
 
 .node-item__index {
@@ -1069,13 +1069,13 @@ onMounted(fetchList)
 .drawer-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
+  gap: var(--xf-gap);
 }
 
 .flow-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--xf-gap-2xs);
   font-size: 13px;
 }
 
@@ -1083,7 +1083,7 @@ onMounted(fetchList)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--xf-gap-xs);
 }
 
 .flow-card__title {
@@ -1096,7 +1096,7 @@ onMounted(fetchList)
 
 .flow-card__actions {
   display: flex;
-  gap: 8px;
+  gap: var(--xf-gap-xs);
   margin-top: 8px;
 }
 

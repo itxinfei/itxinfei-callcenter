@@ -29,6 +29,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const { isMobile } = useViewport()
 const activeTab = ref('number')
@@ -46,10 +50,10 @@ const numberQuery = reactive({
 })
 
 const numberColumns = [
-  { title: '号码', dataIndex: 'phone', width: 180 },
-  { title: '类型', key: 'type', width: 130 },
-  { title: '归属地', dataIndex: 'area', width: 150 },
-  { title: '启用', key: 'enabled', width: 90 },
+  { title: '号码', dataIndex: 'phone', width: '40%' },
+  { title: '类型', key: 'type', width: '20%' },
+  { title: '归属地', dataIndex: 'area', width: '20%' },
+  { title: '启用', key: 'enabled', width: '10%' },
   { title: '操作', key: 'action', width: 180, fixed: 'right' as const }
 ]
 
@@ -102,6 +106,7 @@ const numberForm = reactive<CallNumber>({ phone: '', type: 1, area: '', enabled:
 
 function openNumberCreate() {
   editingNumberId.value = null
+  resetFieldErrors()
   Object.assign(numberForm, { phone: '', type: 1, area: '', enabled: true })
   numberFormVisible.value = true
 }
@@ -118,10 +123,8 @@ function openNumberEdit(record: CallNumber) {
 }
 
 async function submitNumber() {
-  if (!numberForm.phone?.trim()) {
-    message.warning('号码不能为空')
-    return
-  }
+  if (!numberForm.phone?.trim()) return failField('phone', '号码不能为空')
+  resetFieldErrors()
   numberFormLoading.value = true
   try {
     if (editingNumberId.value) {
@@ -251,12 +254,14 @@ const poolForm = reactive<NumberPool>({ name: '', type: 1, description: '', enab
 
 function openPoolCreate() {
   editingPoolId.value = null
+  resetFieldErrors()
   Object.assign(poolForm, { name: '', type: 1, description: '', enabled: true })
   poolFormVisible.value = true
 }
 
 function openPoolEdit(record: NumberPool) {
   editingPoolId.value = record.id ?? null
+  resetFieldErrors()
   Object.assign(poolForm, {
     name: record.name,
     type: record.type ?? 1,
@@ -267,10 +272,8 @@ function openPoolEdit(record: NumberPool) {
 }
 
 async function submitPool() {
-  if (!poolForm.name?.trim()) {
-    message.warning('号码池名称不能为空')
-    return
-  }
+  if (!poolForm.name?.trim()) return failField('name', '号码池名称不能为空')
+  resetFieldErrors()
   poolFormLoading.value = true
   try {
     if (editingPoolId.value) {
@@ -504,12 +507,12 @@ onMounted(fetchNumbers)
               </template>
             </template>
             <template #emptyText>
-              <EmptyState description="暂无号码" />
+              <EmptyState description="还没有号码" />
             </template>
           </a-table>
 
           <template v-else>
-            <MobileCardList :items="numbers" :loading="numberLoading" empty-description="暂无号码">
+            <MobileCardList :items="numbers" :loading="numberLoading" empty-description="还没有号码">
               <template #item="{ item }">
                 <div class="xf-mcard__head">
                   <div>
@@ -613,12 +616,12 @@ onMounted(fetchNumbers)
               </template>
             </template>
             <template #emptyText>
-              <EmptyState description="暂无号码池" />
+              <EmptyState description="还没有号码池" />
             </template>
           </a-table>
 
           <template v-else>
-            <MobileCardList :items="pools" :loading="poolLoading" empty-description="暂无号码池">
+            <MobileCardList :items="pools" :loading="poolLoading" empty-description="还没有号码池">
               <template #item="{ item }">
                 <div class="xf-mcard__head">
                   <div>
@@ -668,7 +671,12 @@ onMounted(fetchNumbers)
       <a-form layout="vertical">
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="号码" required>
+            <a-form-item
+              label="号码"
+              required
+              :validate-status="fieldStatus('phone')"
+              :help="fieldHelp('phone')"
+            >
               <a-input v-model:value="numberForm.phone" placeholder="如 01088886666" />
             </a-form-item>
           </a-col>
@@ -702,7 +710,12 @@ onMounted(fetchNumbers)
       <a-form layout="vertical">
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="号码池名称" required>
+            <a-form-item
+              label="号码池名称"
+              required
+              :validate-status="fieldStatus('name')"
+              :help="fieldHelp('name')"
+            >
               <a-input v-model:value="poolForm.name" placeholder="如 北京外呼主叫池" />
             </a-form-item>
           </a-col>
@@ -802,7 +815,7 @@ onMounted(fetchNumbers)
 }
 
 .danger {
-  color: #d4380d;
+  color: var(--xf-danger);
 }
 
 .members__hint {

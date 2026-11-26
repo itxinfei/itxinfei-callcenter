@@ -432,13 +432,13 @@ onMounted(fetchList)
 .section-tip {
   margin: -4px 0 16px;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--xf-text-3);
 }
 
 .preview-meta {
   margin: 10px 0 6px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--xf-text-3);
 }
 
 .preview-body {
@@ -446,11 +446,11 @@ onMounted(fetchList)
   overflow-y: auto;
   padding: 10px 12px;
   border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  background: #fafafa;
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-bg);
   font-size: 12px;
   line-height: 20px;
-  color: #111827;
+  color: var(--xf-text-1);
   white-space: pre-wrap;
 }
 </style>

@@ -9,29 +9,41 @@
 | --- | --- | --- | --- |
 | 品牌主色 | `--xf-primary` | `#2f6bff` | 主按钮、选中态、链接、图表主线 |
 | 主色悬停 | `--xf-primary-hover` | `#4d80ff` | hover / focus |
+| 选中面 | `--xf-primary-tint` | `#eef3ff` | 菜单、下拉选中项底色 |
+| 选中文字 | `--xf-primary-ink` | `#1d4ed8` | 选中项文字，压 tint 后对比度 ≥ 4.5:1 |
 | 页面底色 | `--xf-bg` | `#f5f7fb` | 只用于页面背景 |
 | 卡片面 | `--xf-surface` | `#ffffff` | 表格、卡片、抽屉、弹层 |
 | 分割线 | `--xf-border` | `rgba(15,23,42,.08)` | 1px，不要用更深的线 |
 | 主文字 | `--xf-text-1` | `#0f172a` | 标题、关键数值 |
 | 次文字 | `--xf-text-2` | `#475569` | 正文、表头 |
-| 辅助文字 | `--xf-text-3` | `#94a3b8` | 说明、占位、单位 |
+| 辅助文字 | `--xf-text-3` | `#64748b` | 说明、占位、单位；白底 4.75:1，12px 也过 AA |
+| 反白文字 | `--xf-text-inverse` | `#ffffff` | 主色按钮、深底上的文字 |
+| 危险 | `--xf-danger` | `#dc2626` | 删除/停用/出错，白底 4.8:1 |
+| 危险底色 | `--xf-danger-tint` | `#fff1f0` | 危险区块的浅底 |
+| 警告 | `--xf-warn` | `#d97706` | 待改进、阈值告警 |
+| 警告底色 | `--xf-warn-tint` | `#fffbeb` | 警告区块的浅底 |
+| 成功 | `--xf-success` | `#16a34a` | 在线、已接通、优秀 |
+| 成功底色 | `--xf-success-tint` | `#eefaf3` | 成功区块的浅底 |
+| 实色遮罩 | `--xf-overlay-solid` | `#071528` | 登录页等深色底，不用纯黑 |
 
-派生色（状态）只允许语义色，不允许自创：成功 `#16a34a`、警告 `#d97706`、危险 `#dc2626`、信息 `#2f6bff`。全部走 ant 的 `color`/`status` 参数，不在模板里写十六进制。
+派生色（状态）只允许语义色，不允许自创：成功 `--xf-success`、警告 `--xf-warn`、危险 `--xf-danger`、信息 `--xf-primary`。全部走 ant 的 `color`/`status` 参数，不在模板里写十六进制。
 
 **纯色优先。** 禁止渐变背景、渐变文字、紫蓝渐变按钮；禁止半透明毛玻璃（`backdrop-filter`）；禁止用阴影伪造层次。
 
 ## 2. 间距
 
-4 的倍数；页面级只用三档：
+4 的倍数；页面级只用这几档：
 
-| 档 | 值 | 用法 |
-| --- | --- | --- |
-| 紧凑 | `8px` | 行内元素、按钮组内部、标签与文字 |
-| 标准 | `12px` | 卡片内元素间距、表格上下留白、工具栏 gap |
-| 区块 | `24px` | 卡片之间、区块之间、页面左右边距 |
-| 大区块 | `36px` | 页面标题与内容之间、分节之间 |
+| 档 | 变量 | 值 | 用法 |
+| --- | --- | --- | --- |
+| 微间距 | `--xf-gap-2xs` | `4px` | 图标与文字、下拉项之间，不进页面排版 |
+| 紧凑 | `--xf-gap-xs` | `8px` | 行内元素、按钮组内部、标签与文字 |
+| 标准 | `--xf-gap` | `12px` | 卡片内元素间距、表格上下留白、工具栏 gap |
+| 中档 | `--xf-gap-md` | `16px` | 卡片内分组、工具栏与表格之间 |
+| 区块 | `--xf-gap-lg` | `24px` | 卡片之间、区块之间、页面左右边距 |
+| 大区块 | `--xf-gap-xl` | `32px` | 分节之间、大屏留白 |
 
-变量：`--xf-gap`（12）、`--xf-gap-lg`（24）。6/10/14/18/30 这类中间值一律不用。
+6/10/14/18/30 这类中间值一律不用；历史代码里的 6→8、10→12、14→16 已按阶梯吸附。
 
 ## 3. 圆角与阴影
 
@@ -39,6 +51,8 @@
 | --- | --- | --- |
 | 卡片、弹层 | `--xf-radius` | `12px` |
 | 输入框、按钮、标签 | `--xf-radius-sm` | `8px` |
+| 小标签、徽标 | `--xf-radius-xs` | `4px` |
+| 胶囊标签、圆形 | `--xf-radius-pill` | `999px` |
 | 头像、圆形图标底 | — | `50%` |
 
 阴影只有一档：`--xf-shadow` = `0 8px 24px rgba(15,23,42,.06)`，只给浮层和抽屉，不给普通卡片。
@@ -55,17 +69,25 @@
 | 辅助与占位 | 12 / 18 | 400 |
 | 数值强调 | 24 / 32，`tabular-nums` | 600 |
 
-字体：系统栈，不引入网络字体。数字列右对齐并开 `font-variant-numeric: tabular-nums`。
+字体：系统栈，不引入网络字体。数字列右对齐并开 `font-variant-numeric: tabular-nums`（`main.less` 已对 `.ant-table-cell` 与看板数值类全局打开）。
+
+字号只有 12 / 13 / 14 / 16 / 20 / 24 六档；15、18、26、30 这类中间值一律不用（历史代码已收敛）。
 
 ## 5. Components · 组件规范
 
 - **卡片**：`.xf-card` 纯白底 + 1px 边框 + 12px 圆角 + 24px 内边距，无阴影。全站卡片只有这一种。
 - **工具栏**：`.xf-toolbar` 为全站标准；存量页面沿用的 `.toolbar` 由 `main.less` 提供 flex 底座（`display:flex` + 居中 + `gap` + 换行）。页面只补自己的差异（如右置按钮用 `.toolbar__right { margin-left: auto }`），不要重复写 `display:flex`——少写一个就会退化成 block，主操作按钮会掉到第二行。
 - **表格**：表头 `--xf-text-2`、14px；行高 44px；空态用 `.xf-empty` 插画版，窄容器用 `.xf-empty--compact`。
+- **弹窗**：正文超过一屏时只在 `.ant-modal-body` 内滚动（`main.less` 已全局设 `max-height: calc(100vh - 240px)`），标题与底部按钮始终可见；长表单优先拆成分区或分步，不靠遮挡遮罩来滚动。
 - **表单**：标签右对齐或顶对齐二选一，全站统一顶对齐；必填用 `*`，不用红色星号以外的标记。
+- **表单校验**：必填/格式错误必须行内呈现——字段标红 + 下方一条具体提示（`useFieldErrors` 的 `fail(field, msg)`），并自动把第一个错误滚进视野；**禁止只弹顶部 toast**（长表单用户找不到是哪一项）。同一表单一次只标第一个错误，用户改完再提交看下一项。
 - **状态徽标**：只用 `a-tag` 的 `color` 语义色，文字两字以内（启用/停用/在线/离线），不做呼吸灯、不做闪烁圆点。
 - **图标**：业务模块用 `docs/images/brand/icons/` 的 PNG（18px）；操作按钮用 `@ant-design/icons-vue`；禁止 emoji 当图标。
 - **按钮文案**：全站一个动作一个词——保存、删除、启用、停用、导出、查询、重置。不混用「确定/提交/确认」。
+- **导航**：左右结构，常驻左侧栏 240px。分组 40px 行（18px 模块图标 + 14px 标题 + 折叠箭头），点分组展开其下分区；分区行 32px / 13px 灰色标题，再点才展开该段页面，默认只开当前页所在分区；页面项 34px、14px、左缩进 44px，**必须是 `<RouterLink>` 而不是 button**（要能 Ctrl 点开新标签、能复制地址）。常用菜单固定在侧栏顶部带星标。侧栏底部「收起侧栏」按钮可把侧栏收成 64px 图标条（点图标展开侧栏并打开该组）。选中态 = `--xf-primary-tint` 底 + `--xf-primary-ink` 文字 + 600 字重；禁止左侧彩色竖条。手机（≤900px）侧栏放不下，改用 240px 抽屉（带搜索、关闭、Esc）。
+- **按下态与焦点**：可点元素在 `:active` 即给反馈（底色切 `--xf-primary-tint`，不靠位移动画），`transition` 只做 150ms 颜色过渡；键盘焦点统一 2px `--xf-primary` 描边（`main.less` 全局 `:focus-visible`）。`prefers-reduced-motion: reduce` 时关掉侧栏宽度滑动与箭头旋转，状态切换仍即时生效。
+- **热区**：所有可点元素的最小可点区域 `32×32`；纯图标按钮用 32 的盒子装 16–18 的图标，不靠加大图标补热区。输入框的清除按钮（`.ant-input-clear-icon`）与提示条关闭按钮（`.ant-alert-close-*`）由 `main.less` 统一抬到 `24×24` / `32×32`，页面不要各自覆盖。
+- **数值强调**：KPI 卡数值 24/32、`tabular-nums`、600；单位与口径说明用 12/13px `--xf-text-3`，不跟数值同色同号。卡片上不放装饰性渐变光斑，靠留白与层级分节。
 
 ## 6. 五态
 
@@ -75,10 +97,11 @@
 
 ## 7. 布局
 
-- 侧栏为抽屉：默认收起、不占位，点左上角按钮滑出 220px，点遮罩或菜单项自动收回。抽屉是 `position: fixed` 的原生 `<aside>`，**不要用 `a-layout-sider`**（它按 `collapsed-width` 写内联宽度，收起时会与抽屉动画打架）。
-- 二级页统一页头：标题 20/28 + 面包屑 `工作台 / 分组 / 当前页`，由 `BasicLayout` 按 `route.meta.title` 自动渲染；页面自己已有页头的（如租户后台），在该路由 `meta` 上标 `selfHeader: true` 跳过。
-- 内容区最大宽度 1600px 居中，页面内边距 24px。
-- 断点：`≤900px` 单列 + 抽屉；`≤420px` 隐藏租户标签。窄屏筛选行必须能换行（`.toolbar` 全局兜底 `flex-wrap: wrap`），不允许整页横向滚动。
+- 侧栏常驻左侧（见 §5）：`240px`，收起态 `64px`，用原生 `<aside>` + `width` 过渡，**不要用 `a-layout-sider`**（它按 `collapsed-width` 写内联宽度，和收起动画、抽屉都会打架）。
+- 1px 分隔线一律用 `::after` 伪元素画（`position:absolute` + 1px 宽/高，不参与内容盒），不用 `border` 也不用 `box-shadow: inset`：border 会占掉内容盒的 1px，logo 与表头元素会各差 0.5px 而不居中；box-shadow 又会落进 stylelint 的裸值守卫。
+- 二级页统一页头：面包屑 `工作台 / 分组 / 分区 / 当前页` 放在表头左端（12px，左端与内容区同为 24px），页面内只留标题 20/28，由 `BasicLayout` 按 `route.meta.title` 与菜单结构自动渲染；**相邻同名的层级段自动去重**（`/dashboard` 只出「工作台」一段）；页面自己已有页头的（如租户后台），在该路由 `meta` 上标 `selfHeader: true` 跳过，但页内标题必须是 `h1`。
+- 内容区默认铺满侧栏之外的剩余宽度（左右各 24px），**不再固定 1600px 居中**；超宽屏（2560）下也不留整块右侧空白。表单、详情等阅读型页面在页内自行限宽（≤960px），列表、看板、工作台必须铺满。
+- 断点：`≤900px` 侧栏放不下，改单列 + 抽屉；`≤420px` 隐藏租户标签。窄屏筛选行必须能换行（`.toolbar` 全局兜底 `flex-wrap: wrap`），不允许整页横向滚动。
 
 ## 8. 禁止清单
 
@@ -92,17 +115,26 @@ npx stylelint "src/**/*.{vue,less}"
 npx vue-tsc --noEmit
 ```
 
-迁移期 `stylelint.config.mjs` 里两处 severity 为 `warning`，违规清零后改 `error`。守卫已可跑（`stylelint@18 + stylelint-less@5 + postcss-html`，`.vue` 走 `postcss-html` 语法）。当前存量 159 条 warning（裸色、裸间距、`!important`），按页面分批迁移，禁止顺手全局重排。
+`stylelint.config.mjs` 的两处 severity 现为 `error`（存量已清零，不再降级）。守卫已可跑（`stylelint@18 + stylelint-less@5 + postcss-html`，`.vue` 走 `postcss-html` 语法）。裸色、裸间距、`!important` 一律报错；`src/styles/**` 是 token 定义处，放行字面量。
 
-桌面 1440 与手机 390 两个宽度各截一张，看过再交付。
+桌面 1440、2560 与手机 390 三个宽度各截一张，看过再交付。
 
 ## 10. 已知待清理（按页面分批）
 
 | 页面 | 问题 | 优先级 |
 | --- | --- | --- |
-| `views/ivr/knowledge/index.vue` | 19 处内联样式 | P1 |
-| `components/SkillRuleEditor.vue` | 12 处内联样式 | P1 |
-| `views/calling/outbound/index.vue` | 11 处内联样式（表格列宽已收口） | P1 |
+| `views/**` 模板 | 164 处 `style="width: ..."` 内联宽度（DESIGN §8 禁止项；不影响视觉，属写法债） | P2 |
+| `src/softphone/style.css` | 独立话机面板，未纳入字号阶梯（15/26px） | P3 |
+| `views/calling/*` `views/ivr/*` `views/system/*` `components/*` | 154 处裸色值/裸间距全部收敛到 token（主色 tint、语义色、圆角、间距阶梯） | 已修 |
+| `views/*` 表格 | 12 个列表页列宽收口到 ≤1090，1440 下 21 条路由表格内部横向滚动归零（`/ivr/skill` 1080 列宽） | 已修 |
+| `styles/main.less` | 提示条关闭按钮 32×32、输入框清除按钮 24×24；空态文案统一「还没有…」 | 已修 |
+| `views/calling/cdr/index.vue` | KPI 卡去掉径向渐变光斑；手机端日期范围拆成开始/结束两个输入（原来被截断） | 已修 |
+| `views/*` 字号 | 15/26/30px 越界字号收敛到 12/13/14/16/20/24 阶梯 | 已修 |
 | `styles/main.less` `.toolbar` | 缺 `display:flex` 导致模型配置页主按钮掉行 | 已修 |
 | `styles/main.less` `.xf-card` | 毛玻璃已改纯白、阴影已去掉 | 已修 |
-| `layouts/BasicLayout.vue` | 已去 `!important`、毛玻璃、字面量色；侧栏改原生 `<aside>` 抽屉 | 已修 |
+| `layouts/BasicLayout.vue` | 导航回归左右结构：常驻侧栏 + 手机抽屉，拆成 `SideNav` / `NavDrawer` / `NavSettings` | 已修 |
+| `layouts/BasicLayout.vue` | 面包屑相邻重复段、表头左内边距 20→24、表头/侧栏分隔线改内阴影（元素精确居中） | 已修 |
+| `styles/main.less` | `--xf-text-3` 2.56:1 → `#64748b` 4.75:1；全局键盘焦点环；弹窗正文高度上限 | 已修 |
+| `components/SideNav.vue` | 页面项 button → `RouterLink`；品牌图 20→24px；`:active` 按下反馈；减少动效分支 | 已修 |
+| `views/calling/*` `views/ivr/*` | 12 个新建弹窗的必填校验从「顶部 toast」改行内标红 + 自动滚动（`composables/useFieldErrors.ts`） | 已修 |
+| `consts/menu.ts` | 呼叫管理 14 项拆成 3 段，侧栏按段折叠，加常用与搜索入口 | 已修 |

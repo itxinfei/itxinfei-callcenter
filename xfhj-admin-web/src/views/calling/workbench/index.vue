@@ -35,12 +35,12 @@ const seatColumns = [
   { title: '姓名', dataIndex: 'name', width: 110 },
   { title: '分机', dataIndex: 'extension', width: 90 },
   { title: '状态', key: 'status', width: 95 },
-  { title: '技能组', key: 'queues', width: 160, ellipsis: true },
-  { title: '今日通话', dataIndex: 'todayCalls', width: 95 },
-  { title: '已接听', dataIndex: 'todayAnswered', width: 90 },
+  { title: '技能组', key: 'queues', width: 135, ellipsis: true },
+  { title: '今日通话', dataIndex: 'todayCalls', width: 90 },
+  { title: '已接听', dataIndex: 'todayAnswered', width: 85 },
   { title: '接通率', key: 'todayAnswerRate', width: 90 },
   { title: '通话时长', key: 'todayTalkSeconds', width: 100 },
-  { title: '操作', key: 'action', width: 220 }
+  { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
 ]
 
 const queueColumns = [
@@ -48,7 +48,7 @@ const queueColumns = [
   { title: '物理队列', dataIndex: 'queueName', width: 180 },
   { title: '成员', dataIndex: 'members', width: 80 },
   { title: '可接听', dataIndex: 'available', width: 85 },
-  { title: '暂停', dataIndex: 'paused', width: 80 }
+  { title: '无停', dataIndex: 'paused', width: 80 }
 ]
 
 const summaryCards = computed(() => [
@@ -56,7 +56,7 @@ const summaryCards = computed(() => [
   { label: '已签入', value: board.value.summary.online, foot: '非离线状态' },
   { label: '空闲', value: board.value.summary.idle, foot: '可接听' },
   { label: '通话中', value: board.value.summary.busy, foot: '正在服务' },
-  { label: '小休 / 话后', value: `${board.value.summary.rest} / ${board.value.summary.afterCall}`, foot: '暂停接听' }
+  { label: '小休 / 话后', value: `${board.value.summary.rest} / ${board.value.summary.afterCall}`, foot: '无停接听' }
 ])
 
 function emptySummary() {
@@ -143,7 +143,7 @@ onBeforeUnmount(() => {
         :pagination="false"
         row-key="id"
         size="middle"
-        :scroll="{ x: 1150 }"
+        :scroll="{ x: 1090 }"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
@@ -200,7 +200,7 @@ onBeforeUnmount(() => {
         </template>
       </a-table>
 
-      <MobileCardList v-else :items="board.seats" :loading="loading" empty-description="暂无坐席">
+      <MobileCardList v-else :items="board.seats" :loading="loading" empty-description="还没有坐席">
         <template #item="{ item }">
           <div class="seat-card">
             <div class="seat-card__head">
@@ -248,7 +248,7 @@ onBeforeUnmount(() => {
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <div class="toolbar__title">技能组队列</div>
-        <span class="muted">成员与暂停状态来自 Asterisk realtime 的 queue_members</span>
+        <span class="muted">成员与无停状态来自 Asterisk realtime 的 queue_members</span>
       </div>
       <a-table
         v-if="!isMobile"
@@ -266,14 +266,14 @@ onBeforeUnmount(() => {
         </template>
       </a-table>
       <div v-else class="queue-list">
-        <EmptyState v-if="!board.queues.length" description="还没有技能组队列" />
+        <EmptyState v-if="!board.queues.length" description="没没有技能组队列" />
         <div v-for="row in board.queues" :key="row.queueName" class="queue-card">
           <div class="seat-card__head">
             <div class="seat-card__title">{{ row.showName }}</div>
             <a-tag :color="row.available > 0 ? 'green' : 'red'">可接听 {{ row.available }}</a-tag>
           </div>
           <div class="seat-card__meta">{{ row.queueName }}</div>
-          <div class="seat-card__meta">成员 {{ row.members }} / 暂停 {{ row.paused }}</div>
+          <div class="seat-card__meta">成员 {{ row.members }} / 无停 {{ row.paused }}</div>
         </div>
       </div>
     </div>
@@ -284,13 +284,13 @@ onBeforeUnmount(() => {
 .workbench-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--xf-gap-md);
 }
 
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
+  gap: var(--xf-gap);
 }
 
 .stat-card {
@@ -317,7 +317,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--xf-gap);
   margin-bottom: 12px;
   flex-wrap: wrap;
 }
@@ -339,7 +339,7 @@ onBeforeUnmount(() => {
 .seat-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--xf-gap-2xs);
   font-size: 13px;
 }
 
@@ -347,7 +347,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--xf-gap-xs);
 }
 
 .seat-card__title {
@@ -360,14 +360,14 @@ onBeforeUnmount(() => {
 
 .seat-card__actions {
   display: flex;
-  gap: 8px;
+  gap: var(--xf-gap-xs);
   margin-top: 8px;
 }
 
 .queue-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--xf-gap);
 }
 
 .queue-card {

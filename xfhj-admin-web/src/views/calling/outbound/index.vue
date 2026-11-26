@@ -36,6 +36,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const STATUS_COLOR: Record<number, string> = { 0: 'default', 1: 'green', 2: 'blue' }
 const PHONE_STATUS_COLOR: Record<number, string> = { 0: 'default', 1: 'green', 2: 'orange' }
@@ -64,15 +68,15 @@ const pagination = computed(() => ({
 }))
 
 const columns = [
-  { title: '任务名称', dataIndex: 'name', width: 180 },
-  { title: '状态', key: 'status', width: 88 },
-  { title: '呼出模板', dataIndex: 'routeName', width: 150 },
-  { title: '外呼线路', key: 'line', width: 160 },
-  { title: '启动方式', key: 'startWay', width: 96 },
-  { title: '号码进度', key: 'progress', width: 160 },
+  { title: '任务名称', dataIndex: 'name', width: 140 },
+  { title: '状态', key: 'status', width: 80 },
+  { title: '呼出模板', dataIndex: 'routeName', width: 130 },
+  { title: '外呼线路', key: 'line', width: 130 },
+  { title: '启动方式', key: 'startWay', width: 88 },
+  { title: '号码进度', key: 'progress', width: 130 },
   { title: '并发', dataIndex: 'robotNum', width: 72 },
-  { title: '创建时间', dataIndex: 'createTime', width: 150 },
-  { title: '操作', key: 'action', width: 240, fixed: 'right' as const }
+  { title: '创建时间', dataIndex: 'createTime', width: 120 },
+  { title: '操作', key: 'action', width: 200, fixed: 'right' as const }
 ]
 
 const lineOptions = computed(() =>
@@ -184,6 +188,7 @@ function resetForm() {
 
 function openCreate() {
   editingId.value = null
+  resetFieldErrors()
   resetForm()
   formVisible.value = true
 }
@@ -219,6 +224,7 @@ async function openEdit(record: OutboundTask) {
     })
     timesText.value = (detail.times ?? []).map(normalizeRange).join(',')
     weekendTimesText.value = (detail.weekendTimes ?? []).map(normalizeRange).join(',')
+    resetFieldErrors()
     formVisible.value = true
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -240,41 +246,41 @@ function splitTimes(text: string) {
 
 function buildPayload(): OutboundTaskSave | null {
   if (!form.name.trim()) {
-    message.warning('任务名称不能为空')
+    failField('name', '任务名称不能为空')
     return null
   }
   if (!form.agentRouteId) {
-    message.warning('请选择呼出模板')
+    failField('agentRouteId', '请选择呼出模板')
     return null
   }
   if (!form.lineId) {
-    message.warning('请选择外呼线路')
+    failField('lineId', '请选择外呼线路')
     return null
   }
   if (!form.weeks.length) {
-    message.warning('请选择拨打星期')
+    failField('weeks', '请选择拨打星期')
     return null
   }
   if (form.startWay === 2 && !form.startDate) {
-    message.warning('定时启动必须填写开始日期')
+    failField('startDate', '定时启动必须填写开始日期')
     return null
   }
   const times = splitTimes(timesText.value)
   if (!times.length) {
-    message.warning('拨打时间段不能为空')
+    failField('timesText', '拨打时间段不能为空，格式 HH:mm-HH:mm')
     return null
   }
   const weekendTimes = form.isWeekend ? splitTimes(weekendTimesText.value) : []
   if (form.isWeekend && !weekendTimes.length) {
-    message.warning('已开启周末单独设置，请填写周末时间段')
+    failField('weekendTimesText', '已开启周末单独设置，请填写周末时间段')
     return null
   }
   if (form.isWeekend && !form.weeks.some((day) => day === 6 || day === 7)) {
-    message.warning('已开启周末时段，但拨打星期里没有勾选周六或周日，周末不会外呼')
+    failField('weeks', '已开启周末时段，但拨打星期里没有勾选周六或周日，周末不会外呼')
     return null
   }
   if (form.isReCall && !form.reCallStatus.length) {
-    message.warning('开启重呼后必须选择触发重呼的结果')
+    failField('reCallStatus', '开启重呼后必须选择触发重呼的结果')
     return null
   }
 
@@ -303,6 +309,7 @@ function buildPayload(): OutboundTaskSave | null {
 async function submitForm() {
   const payload = buildPayload()
   if (!payload) return
+  resetFieldErrors()
   formLoading.value = true
   try {
     if (editingId.value) {
@@ -563,7 +570,7 @@ onMounted(() => {
         :pagination="pagination"
         row-key="id"
         size="middle"
-        :scroll="{ x: 1296 }"
+        :scroll="{ x: 1090 }"
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -668,7 +675,12 @@ onMounted(() => {
       <a-form layout="vertical">
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="任务名称" required>
+            <a-form-item
+              label="任务名称"
+              required
+              :validate-status="fieldStatus('name')"
+              :help="fieldHelp('name')"
+            >
               <a-input v-model:value="form.name" :maxlength="100" placeholder="如 老客户回访" show-count />
             </a-form-item>
           </a-col>
@@ -683,7 +695,12 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="呼出模板" required>
+            <a-form-item
+              label="呼出模板"
+              required
+              :validate-status="fieldStatus('agentRouteId')"
+              :help="fieldHelp('agentRouteId')"
+            >
               <a-select
                 v-model:value="form.agentRouteId"
                 placeholder="选择启用中的呼出流程"
@@ -692,7 +709,12 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="外呼线路" required>
+            <a-form-item
+              label="外呼线路"
+              required
+              :validate-status="fieldStatus('lineId')"
+              :help="fieldHelp('lineId')"
+            >
               <a-select
                 v-model:value="form.lineId"
                 placeholder="选择启用且支持呼出的中继"
@@ -706,7 +728,12 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="8">
-            <a-form-item label="开始日期" :required="form.startWay === 2">
+            <a-form-item
+              label="开始日期"
+              :required="form.startWay === 2"
+              :validate-status="fieldStatus('startDate')"
+              :help="fieldHelp('startDate')"
+            >
               <a-input v-model:value="form.startDate" type="date" :disabled="form.startWay !== 2" />
             </a-form-item>
           </a-col>
@@ -718,7 +745,13 @@ onMounted(() => {
         </a-row>
 
         <a-divider orientation="left">拨打时间</a-divider>
-        <a-form-item label="工作日拨打时间段" required extra="每段换行或用逗号分隔，格式 HH:mm-HH:mm，不支持跨天">
+        <a-form-item
+          label="工作日拨打时间段"
+          required
+          extra="每段换行或用逗号分隔，格式 HH:mm-HH:mm，不支持跨天"
+          :validate-status="fieldStatus('timesText')"
+          :help="fieldHelp('timesText')"
+        >
           <a-textarea
             v-model:value="timesText"
             :rows="2"
@@ -727,7 +760,12 @@ onMounted(() => {
         </a-form-item>
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="拨打星期" required>
+            <a-form-item
+              label="拨打星期"
+              required
+              :validate-status="fieldStatus('weeks')"
+              :help="fieldHelp('weeks')"
+            >
               <a-checkbox-group v-model:value="form.weeks" :options="WEEK_OPTIONS" />
             </a-form-item>
           </a-col>
@@ -737,7 +775,13 @@ onMounted(() => {
             </a-form-item>
           </a-col>
         </a-row>
-        <a-form-item v-if="form.isWeekend" label="周末拨打时间段" required>
+        <a-form-item
+          v-if="form.isWeekend"
+          label="周末拨打时间段"
+          required
+          :validate-status="fieldStatus('weekendTimesText')"
+          :help="fieldHelp('weekendTimesText')"
+        >
           <a-textarea v-model:value="weekendTimesText" :rows="2" placeholder="10:00-12:00,14:00-17:00" />
         </a-form-item>
 
@@ -771,7 +815,13 @@ onMounted(() => {
             </a-form-item>
           </a-col>
         </a-row>
-        <a-form-item v-if="form.isReCall" label="触发重呼的结果" required>
+        <a-form-item
+          v-if="form.isReCall"
+          label="触发重呼的结果"
+          required
+          :validate-status="fieldStatus('reCallStatus')"
+          :help="fieldHelp('reCallStatus')"
+        >
           <a-checkbox-group v-model:value="form.reCallStatus" :options="OUTBOUND_RECALL_OPTIONS" />
         </a-form-item>
 
@@ -924,22 +974,22 @@ onMounted(() => {
 }
 
 .danger {
-  color: #d4380d;
+  color: var(--xf-danger);
 }
 
 .stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  gap: var(--xf-gap);
   margin-bottom: 16px;
 }
 
 .stat {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--xf-gap-xs);
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: var(--xf-radius);
   background: rgba(15, 23, 42, 0.03);
   border: 1px solid var(--xf-border);
 }
@@ -959,7 +1009,7 @@ onMounted(() => {
 .import-panel {
   padding: 16px;
   margin-bottom: 16px;
-  border-radius: 12px;
+  border-radius: var(--xf-radius);
   background: rgba(15, 23, 42, 0.03);
   border: 1px solid var(--xf-border);
 

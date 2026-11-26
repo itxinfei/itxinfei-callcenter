@@ -413,7 +413,7 @@ onMounted(() => {
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--xf-gap);
   align-items: center;
   margin-bottom: 16px;
 }

@@ -452,7 +452,7 @@ onMounted(async () => {
     <template v-else>
       <div class="page-head">
         <div>
-          <h2>租户后台</h2>
+          <h1>租户后台</h1>
           <p>管理租户新建、启停、账号额度与资源用量；跨租户排障必须签发短期作用域令牌并留审计。</p>
         </div>
         <a-space>
@@ -559,7 +559,7 @@ onMounted(async () => {
             </a-table>
 
             <template v-else>
-              <MobileCardList :items="tenants" :loading="tenantLoading" empty-description="暂无租户">
+              <MobileCardList :items="tenants" :loading="tenantLoading" empty-description="还没有租户">
                 <template #item="{ item }">
                   <div class="xf-mcard__head">
                     <div>
@@ -669,7 +669,7 @@ onMounted(async () => {
             </a-table>
 
             <template v-else>
-              <MobileCardList :items="audits" :loading="auditLoading" empty-description="暂无审计记录">
+              <MobileCardList :items="audits" :loading="auditLoading" empty-description="还没有审计记录">
                 <template #item="{ item }">
                   <div class="xf-mcard__head">
                     <div>
@@ -840,12 +840,13 @@ onMounted(async () => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--xf-gap-md);
   margin-bottom: 12px;
 
-  h2 {
+  h1 {
     margin: 0;
     font-size: 20px;
+    line-height: 28px;
     color: var(--xf-text-1);
   }
 
@@ -869,7 +870,7 @@ onMounted(async () => {
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--xf-gap);
   flex-wrap: wrap;
   margin-bottom: 12px;
 }
@@ -895,13 +896,13 @@ onMounted(async () => {
 .usage {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--xf-gap-2xs) var(--xf-gap);
   font-size: 12px;
   color: var(--xf-text-2);
 }
 
 .danger {
-  color: #cf1322;
+  color: var(--xf-danger);
 }
 
 .disabled {
@@ -926,7 +927,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   min-height: 360px;
-  gap: 12px;
+  gap: var(--xf-gap);
   text-align: center;
 
   &__icon {

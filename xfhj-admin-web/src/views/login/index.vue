@@ -133,8 +133,8 @@ async function onSubmit() {
   align-items: center;
   padding: 64px;
   overflow: hidden;
-  background: #071528;
-  color: #fff;
+  background: var(--xf-overlay-solid);
+  color: var(--xf-text-inverse);
 }
 
 .login__visual {
@@ -158,9 +158,9 @@ async function onSubmit() {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--xf-radius);
   background: var(--xf-primary);
-  box-shadow: 0 8px 24px rgba(47, 107, 255, 0.35);
+  box-shadow: var(--xf-shadow-primary);
 
   img {
     width: 30px;
@@ -177,7 +177,7 @@ async function onSubmit() {
 
 .login__slogan {
   margin-top: 12px;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.8;
   color: rgba(255, 255, 255, 0.72);
 }
@@ -186,7 +186,7 @@ async function onSubmit() {
   margin-top: 36px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--xf-gap);
 
   li {
     padding-left: 18px;
@@ -222,7 +222,7 @@ async function onSubmit() {
 .login__mobile-brand {
   display: none;
   align-items: center;
-  gap: 10px;
+  gap: var(--xf-gap);
   margin-bottom: 28px;
 
   .login__mark {
