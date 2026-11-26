@@ -18,6 +18,9 @@ public class ModelQueryVO {
     @Schema(description = "厂商")
     private String provider;
 
+    @Schema(description = "接入协议")
+    private String protocol;
+
     @Schema(description = "模型类型")
     private Integer type;
 }

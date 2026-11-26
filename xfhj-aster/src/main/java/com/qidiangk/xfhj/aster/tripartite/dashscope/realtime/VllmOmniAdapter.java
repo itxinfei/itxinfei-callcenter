@@ -26,8 +26,11 @@ import top.jpower.core.util.utils.StringUtil;
 @Order(1)
 public class VllmOmniAdapter implements RealtimeModelAdapter {
 
-    /** 厂商标识 */
+    /** 厂商标识（仅作展示与二级兜底） */
     public static final String PROVIDER = "dashscope";
+
+    /** 接入协议：OpenAI Realtime 事件流（百炼 Omni / vLLM-omni / OpenAI 实时 / 任何兼容端点） */
+    public static final String PROTOCOL = "openai-realtime";
 
     /** 固定输入采样率（Hz） */
     public static final int INPUT_RATE = 16000;
@@ -48,6 +51,16 @@ public class VllmOmniAdapter implements RealtimeModelAdapter {
     @Override
     public String provider() {
         return PROVIDER;
+    }
+
+    /**
+     * 本适配器承担 OpenAI Realtime 协议家族，与具体厂商解耦：
+     * 只要后台模型的接入协议填 {@code openai-realtime}，地址指向百炼专属网关、自建 vLLM-omni
+     * 或任何兼容该事件流的端点，都走这里。
+     */
+    @Override
+    public String protocol() {
+        return PROTOCOL;
     }
 
     /**

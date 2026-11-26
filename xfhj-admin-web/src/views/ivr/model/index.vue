@@ -4,6 +4,8 @@ import { message, Modal } from 'ant-design-vue'
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
+  MODEL_PROTOCOL_LABELS,
+  MODEL_PROTOCOL_OPTIONS,
   MODEL_PROVIDER_OPTIONS,
   MODEL_TYPE_LABELS,
   MODEL_TYPE_OPTIONS,
@@ -34,20 +36,22 @@ const aiConfigured = ref(true)
 const query = reactive({
   name: '',
   provider: undefined as string | undefined,
+  protocol: undefined as string | undefined,
   type: undefined as number | undefined,
   pageNum: 1,
   pageSize: 20
 })
 
 const columns = [
-  { title: '模型名称', dataIndex: 'name', width: 150 },
-  { title: '厂商', key: 'provider', width: 170 },
-  { title: '类型', key: 'type', width: 110 },
-  { title: '模型标识', dataIndex: 'model', width: 220, ellipsis: true },
+  { title: '模型名称', dataIndex: 'name', width: 110 },
+  { title: '厂商', key: 'provider', width: 130 },
+  { title: '接入协议', key: 'protocol', width: 110 },
+  { title: '类型', key: 'type', width: 90 },
+  { title: '模型标识', dataIndex: 'model', width: 170, ellipsis: true },
   { title: '模型地址', dataIndex: 'url', ellipsis: true },
-  { title: '创建人', dataIndex: 'createUserName', width: 110 },
-  { title: '创建时间', key: 'createTime', width: 160 },
-  { title: '操作', key: 'action', width: 180, fixed: 'right' as const }
+  { title: '创建人', dataIndex: 'createUserName', width: 90 },
+  { title: '创建时间', key: 'createTime', width: 140 },
+  { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
 ]
 
 const pagination = computed(() => ({
@@ -61,6 +65,11 @@ const pagination = computed(() => ({
 function providerLabel(value?: string) {
   if (!value) return '—'
   return MODEL_PROVIDER_OPTIONS.find((item) => item.value === value)?.label ?? value
+}
+
+function protocolLabel(value?: string) {
+  if (!value) return MODEL_PROTOCOL_LABELS['openai-realtime']
+  return MODEL_PROTOCOL_LABELS[value] ?? value
 }
 
 function typeLabel(value?: number | string) {
@@ -98,6 +107,7 @@ function search() {
 function resetQuery() {
   query.name = ''
   query.provider = undefined
+  query.protocol = undefined
   query.type = undefined
   query.pageNum = 1
   fetchList()
@@ -122,6 +132,7 @@ const apiKeyMask = ref('')
 const modelForm = reactive({
   name: '',
   provider: 'dashscope',
+  protocol: 'openai-realtime',
   type: 4 as number | undefined,
   model: '',
   url: '',
@@ -131,6 +142,7 @@ const modelForm = reactive({
 function resetForm() {
   modelForm.name = ''
   modelForm.provider = 'dashscope'
+  modelForm.protocol = 'openai-realtime'
   modelForm.type = 4
   modelForm.model = ''
   modelForm.url = ''
@@ -155,6 +167,7 @@ async function openEdit(record: CallModel) {
     if (detail) {
       modelForm.name = detail.name
       modelForm.provider = detail.provider
+      modelForm.protocol = detail.protocol || 'openai-realtime'
       modelForm.type = Number(detail.type ?? 4)
       modelForm.model = detail.model
       modelForm.url = detail.url
@@ -169,6 +182,7 @@ async function openEdit(record: CallModel) {
 function validateForm() {
   if (!modelForm.name.trim()) return '请填写模型名称'
   if (!modelForm.provider.trim()) return '请选择厂商'
+  if (!modelForm.protocol.trim()) return '请选择接入协议'
   if (!modelForm.type) return '请选择模型类型'
   if (!modelForm.model.trim()) return '请填写模型标识'
   if (!modelForm.url.trim()) return '请填写模型地址'
@@ -188,6 +202,7 @@ async function submit() {
     const payload: CallModel = {
       name: modelForm.name.trim(),
       provider: modelForm.provider.trim(),
+      protocol: modelForm.protocol.trim(),
       type: modelForm.type,
       model: modelForm.model.trim(),
       url: modelForm.url.trim(),
@@ -309,6 +324,13 @@ onMounted(() => {
           :options="MODEL_PROVIDER_OPTIONS"
         />
         <a-select
+          v-model:value="query.protocol"
+          allow-clear
+          placeholder="接入协议"
+          style="width: 190px"
+          :options="MODEL_PROTOCOL_OPTIONS"
+        />
+        <a-select
           v-model:value="query.type"
           allow-clear
           placeholder="模型类型"
@@ -361,6 +383,9 @@ onMounted(() => {
           <template v-if="column.key === 'provider'">
             {{ providerLabel(record.provider) }}
           </template>
+          <template v-else-if="column.key === 'protocol'">
+            <a-tag color="blue">{{ protocolLabel(record.protocol) }}</a-tag>
+          </template>
           <template v-else-if="column.key === 'type'">
             <a-tag>{{ typeLabel(record.type) }}</a-tag>
           </template>
@@ -385,7 +410,7 @@ onMounted(() => {
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div class="xf-mcard__title">{{ item.name }}</div>
-              <div class="xf-mcard__sub">{{ providerLabel(item.provider) }} · {{ typeLabel(item.type) }}</div>
+              <div class="xf-mcard__sub">{{ providerLabel(item.provider) }} · {{ protocolLabel(item.protocol) }}</div>
             </div>
             <div class="xf-mcard__rows">
               <div class="xf-mcard__row"><span>模型标识</span><b>{{ item.model }}</b></div>
@@ -415,6 +440,7 @@ onMounted(() => {
 
     <a-modal
       v-model:open="formVisible"
+      class="xf-model-modal"
       :title="editingId ? '编辑模型' : '新建模型'"
       :confirm-loading="formLoading"
       width="600px"
@@ -422,7 +448,7 @@ onMounted(() => {
       @ok="submit"
     >
       <a-form layout="vertical">
-        <a-row :gutter="16">
+        <a-row :gutter="16" class="xf-model-form-row">
           <a-col :span="12">
             <a-form-item label="模型名称" required>
               <a-input v-model:value="modelForm.name" placeholder="如 实时多模态-主力" :maxlength="60" />
@@ -439,11 +465,21 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="12">
+            <a-form-item label="接入协议" required>
+              <a-select
+                v-model:value="modelForm.protocol"
+                :options="MODEL_PROTOCOL_OPTIONS"
+                show-search
+                placeholder="选择协议族，决定走哪个适配器"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
             <a-form-item label="模型类型" required>
               <a-select v-model:value="modelForm.type" :options="MODEL_TYPE_OPTIONS" />
             </a-form-item>
           </a-col>
-          <a-col :span="12">
+          <a-col :span="24">
             <a-form-item label="模型标识" required>
               <a-input v-model:value="modelForm.model" placeholder="如 qwen3.8-omni-flash-realtime" />
             </a-form-item>
@@ -480,6 +516,14 @@ onMounted(() => {
 .url-text {
   word-break: break-all;
   text-align: right;
+}
+</style>
+
+<style lang="less">
+/* a-row 的 gutter 通过内联负边距实现，弹窗内容区默认 overflow:auto 时会露出 8px 滚动条；
+   这里只在本页弹窗内裁掉这 8px 补偿，不影响列间距与内容 */
+.xf-model-modal .ant-modal-body {
+  overflow-x: clip;
 }
 </style>
 

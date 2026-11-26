@@ -37,6 +37,10 @@ public class CallModelListVO implements Serializable {
     @Dict(name = DictTypeConstants.MODEL_PROVIDER)
     private String provider;
 
+    @Schema(description = "接入协议")
+    @Dict(name = DictTypeConstants.MODEL_PROTOCOL)
+    private String protocol;
+
     @Schema(description = "模型类型")
     @Dict(name = DictTypeConstants.MODEL_TYPE)
     private String type;

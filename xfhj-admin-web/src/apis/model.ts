@@ -5,9 +5,39 @@ import type { Id, Pg } from './types'
 export const MODEL_PROVIDER_OPTIONS = [
   { label: '阿里云百炼（dashscope）', value: 'dashscope' },
   { label: '火山引擎（volcengine）', value: 'volcengine' },
-  { label: 'OpenAI', value: 'openai' },
-  { label: 'DeepSeek', value: 'deepseek' }
+  { label: '深度求索 DeepSeek', value: 'deepseek' },
+  { label: '智谱 GLM（zhipu）', value: 'zhipu' },
+  { label: '月之暗面 Kimi（moonshot）', value: 'moonshot' },
+  { label: 'MiniMax', value: 'minimax' },
+  { label: '科大讯飞（iflytek）', value: 'iflytek' },
+  { label: '百度千帆（qianfan）', value: 'qianfan' },
+  { label: '腾讯混元（hunyuan）', value: 'hunyuan' },
+  { label: '百川智能（baichuan）', value: 'baichuan' },
+  { label: '阶跃星辰（stepfun）', value: 'stepfun' },
+  { label: '零一万物（lingyiwanwu）', value: 'lingyiwanwu' },
+  { label: 'OpenAI', value: 'openai' }
 ]
+
+/**
+ * 接入协议，与底座字典 MODEL_PROTOCOL 保持一致。
+ * <br/>
+ * 决定运行期用哪个适配器连模型：同协议的厂商换一家只改本页数据，跨协议族才需要新增适配器实现。
+ */
+export const MODEL_PROTOCOL_OPTIONS = [
+  { label: 'OpenAI Realtime', value: 'openai-realtime' },
+  { label: 'OpenAI Chat 兼容', value: 'openai-chat' },
+  { label: '豆包实时语音', value: 'volc-realtime' },
+  { label: '讯飞星火 WebSocket', value: 'iflytek-ws' },
+  { label: '级联（ASR+LLM+TTS）', value: 'cascaded' }
+]
+
+export const MODEL_PROTOCOL_LABELS: Record<string, string> = {
+  'openai-realtime': 'OpenAI Realtime',
+  'openai-chat': 'OpenAI Chat',
+  'volc-realtime': '豆包实时语音',
+  'iflytek-ws': '讯飞星火',
+  cascaded: '级联组合'
+}
 
 /** 模型类型，底座字典 MODEL_TYPE 目前只有 4=多模态模型 */
 export const MODEL_TYPE_OPTIONS = [{ label: '多模态模型', value: 4 }]
@@ -20,6 +50,8 @@ export interface CallModel {
   id?: Id
   name: string
   provider: string
+  /** 接入协议，字典 MODEL_PROTOCOL；为空按 openai-realtime 处理 */
+  protocol?: string
   /** 后端列表接口经全局序列化会把数字写成字符串，这里两种都接受 */
   type?: number | string
   /** 传给模型的实际模型标识，如 qwen3.8-omni-flash-realtime */
@@ -35,6 +67,7 @@ export interface CallModel {
 export interface CallModelQuery {
   name?: string
   provider?: string
+  protocol?: string
   type?: number
   pageNum?: number
   pageSize?: number

@@ -32,8 +32,15 @@ public class RealtimeSessionConfig {
     /** 智能体ID */
     private Long agentId;
 
-    /** 厂商标识（字典 MODEL_PROVIDER，用于策略路由） */
+    /** 厂商标识（字典 MODEL_PROVIDER，用于展示与兜底路由） */
     private String provider;
+
+    /**
+     * 接入协议（字典 MODEL_PROTOCOL，用于策略路由）
+     * <br/>
+     * 为空时由 {@link RealtimeModelAdapterFactory} 按 {@code openai-realtime} 兜底，兼容存量数据。
+     */
+    private String protocol;
 
     /** 模型名称 */
     private String model;
@@ -105,6 +112,7 @@ public class RealtimeSessionConfig {
                 .setGreeting(StringSubstitutor.replace(agent.getGreeting(), dynamicVars))
                 .setAgentId(agent.getId())
                 .setProvider(agent.getProvider())
+                .setProtocol(modelDO.getProtocol())
                 .setModel(modelDO.getModel())
                 .setApiKey(modelDO.getApiKey())
                 .setUrl(modelDO.getUrl())

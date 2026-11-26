@@ -86,6 +86,7 @@ public class CallModelDao extends JpowerServiceImpl<ModelMapper, ModelDO> implem
                         .select(MODEL_DO.ID.as(CallModelListVO::getId),
                                 MODEL_DO.NAME.as(CallModelListVO::getName),
                                 MODEL_DO.PROVIDER.as(CallModelListVO::getProvider),
+                                MODEL_DO.PROTOCOL.as(CallModelListVO::getProtocol),
                                 MODEL_DO.TYPE.as(CallModelListVO::getType),
                                 MODEL_DO.MODEL.as(CallModelListVO::getModel),
                                 MODEL_DO.URL.as(CallModelListVO::getUrl),
@@ -93,6 +94,7 @@ public class CallModelDao extends JpowerServiceImpl<ModelMapper, ModelDO> implem
                                 MODEL_DO.CREATE_USER.as(CallModelListVO::getCreateUser))
                         .like(ModelDO::getName, query.getName(), Fc.isNotBlank(query.getName()))
                         .eq(ModelDO::getProvider, query.getProvider(), Fc.isNotBlank(query.getProvider()))
+                        .eq(ModelDO::getProtocol, query.getProtocol(), Fc.isNotBlank(query.getProtocol()))
                         .eq(ModelDO::getType, query.getType(), !Fc.isNull(query.getType()))
                         .orderBy(ModelDO::getCreateTime).desc(), CallModelListVO.class);
         return pageConvert(pg, this::build);
