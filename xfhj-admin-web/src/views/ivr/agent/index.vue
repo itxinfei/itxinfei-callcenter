@@ -48,12 +48,12 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '智能体名称', dataIndex: 'name' },
-  { title: '厂商', dataIndex: 'provider' },
-  { title: '模型', dataIndex: 'model' },
-  { title: '音色', dataIndex: 'voice' },
+  { title: '智能体名称', dataIndex: 'name', width: 140, ellipsis: true },
+  { title: '厂商', dataIndex: 'provider', width: 100 },
+  { title: '模型', dataIndex: 'model', width: 210, ellipsis: true },
+  { title: '音色', dataIndex: 'voice', width: 100 },
   { title: '状态', key: 'status' },
-  { title: '创建时间', dataIndex: 'createTime' },
+  { title: '创建时间', dataIndex: 'createTime', width: 150 },
   { title: '操作', key: 'action', width: 200, fixed: 'right' as const }
 ]
 

@@ -295,6 +295,13 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
+        <span v-if="!isMobile" class="xf-help">
+          <a-tooltip title="语音文件只登记元数据，音频本体存放在文件服务（fileId 对应 tb_resource_file）。放音链路按用途取用：排队音给队列、转坐席音给转接提示、IVR 放音给流程节点。">
+            <a-button v-if="!isMobile" type="text" aria-label="语音文件说明">
+              <QuestionCircleOutlined />
+            </a-button>
+          </a-tooltip>
+        </span>
         <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           <FilterOutlined />
           {{ filtersOpen ? '收起' : '筛选' }}
@@ -332,11 +339,6 @@ onMounted(fetchList)
           重置
         </a-button>
         <div class="toolbar__right">
-          <a-tooltip title="语音文件只登记元数据，音频本体存放在文件服务（fileId 对应 tb_resource_file）。放音链路按用途取用：排队音给队列、转坐席音给转接提示、IVR 放音给流程节点。">
-            <a-button v-if="!isMobile" type="text" aria-label="语音文件说明">
-              <QuestionCircleOutlined />
-            </a-button>
-          </a-tooltip>
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
             {{ isMobile ? '新建' : '新建语音文件' }}

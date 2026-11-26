@@ -63,15 +63,15 @@ function agentName(agentId?: Id) {
 }
 
 const columns = [
-  { title: '知识库', dataIndex: 'name', minWidth: 180 },
-  { title: '所属智能体', key: 'agent', ellipsis: true },
-  { title: '编码', dataIndex: 'code', ellipsis: true },
-  { title: '触发通道', key: 'triggerType' },
-  { title: '来源', key: 'source' },
-  { title: '检索', key: 'searchMode' },
-  { title: '阈值 / 片段', key: 'retrieval' },
-  { title: '启用', key: 'enabled' },
-  { title: '创建时间', key: 'createTime' },
+  { title: '知识库', dataIndex: 'name', width: 160, ellipsis: true },
+  { title: '所属智能体', key: 'agent', width: 100, ellipsis: true },
+  { title: '编码', dataIndex: 'code', width: 120, ellipsis: true },
+  { title: '触发通道', key: 'triggerType', width: 96 },
+  { title: '来源', key: 'source', width: 84 },
+  { title: '检索', key: 'searchMode', width: 72 },
+  { title: '阈值 / 片段', key: 'retrieval', width: 100 },
+  { title: '启用', key: 'enabled', width: 64 },
+  { title: '创建时间', dataIndex: 'createTime', width: 160 },
   { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
 ]
 
@@ -498,7 +498,7 @@ onMounted(() => {
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">所属智能体</span>
-            <a-select class="xf-w-180"
+            <a-select class="xf-w-130"
               v-model:value="query.agentId"
               allow-clear
               show-search
@@ -509,11 +509,11 @@ onMounted(() => {
           </div>
           <div class="xf-field">
             <span class="xf-field__label">知识库</span>
-            <a-input class="xf-w-170" v-model:value="query.name" allow-clear placeholder="名称" />
+            <a-input class="xf-w-120" v-model:value="query.name" allow-clear placeholder="名称" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">来源</span>
-            <a-select class="xf-w-140"
+            <a-select class="xf-w-90"
               v-model:value="query.source"
               allow-clear
               placeholder="全部"
@@ -522,7 +522,7 @@ onMounted(() => {
           </div>
           <div class="xf-field">
             <span class="xf-field__label">触发通道</span>
-            <a-select class="xf-w-140"
+            <a-select class="xf-w-100"
               v-model:value="query.triggerType"
               allow-clear
               placeholder="全部"
@@ -531,7 +531,7 @@ onMounted(() => {
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启用</span>
-            <a-select class="xf-w-120"
+            <a-select class="xf-w-90"
               v-model:value="query.enabled"
               allow-clear
               placeholder="全部"
@@ -553,7 +553,7 @@ onMounted(() => {
         <div class="toolbar__right">
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
-            {{ isMobile ? '新建' : '新建知识库' }}
+            {{ isMobile ? '新建' : '新建库' }}
           </a-button>
         </div>
       </div>
@@ -573,7 +573,7 @@ onMounted(() => {
         :pagination="pagination"
         row-key="id"
         size="small"
-        :scroll="{ x: 1180 }"
+        :scroll="{ x: 1100 }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">
