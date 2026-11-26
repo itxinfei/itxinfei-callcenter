@@ -82,8 +82,15 @@ export function removeSeat(id: Id) {
   return request.delete<boolean>(`/seat/${id}`)
 }
 
-/** 切换状态：POST /seat/{id}/status?status= */
-export function changeSeatStatus(id: Id, status: number) {
+/**
+ * 解除坐席与系统用户的绑定：POST /seat/{id}/unbind-user
+ * 编辑接口走实体更新，null 字段会被忽略，所以清空绑定必须单独调这一个。
+ */
+export function unbindSeatUser(id: Id) {
+  return request.post<boolean>(`/seat/${id}/unbind-user`)
+}
+
+/** 切换状态：POST /seat/{id}/status?status= */export function changeSeatStatus(id: Id, status: number) {
   return request.post<boolean>(`/seat/${id}/status`, undefined, { params: { status } })
 }
 

@@ -75,6 +75,9 @@ export function pageTicket(params: {
   status?: number
   assignee?: number
   overdue?: boolean
+  /** 可见范围：all 全部 / mine 我的 / group 我们组待认领 */
+  scope?: string
+  operatorId?: number
   pageNum?: number
   pageSize?: number
 }) {

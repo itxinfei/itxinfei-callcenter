@@ -23,6 +23,11 @@ public interface ICallSeatService extends BaseService<CallSeatDO> {
     boolean updateSeat(CallSeatDO seat);
 
     /**
+     * 解除与系统用户的绑定。实体更新忽略 null，解绑必须走这条显式路径。
+     */
+    boolean unbindUser(Long id);
+
+    /**
      * 删除坐席，同时回收其分机在 Asterisk 的端点与认证
      */
     boolean delete(Long id);

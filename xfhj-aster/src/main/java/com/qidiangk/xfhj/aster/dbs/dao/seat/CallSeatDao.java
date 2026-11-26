@@ -36,6 +36,13 @@ public class CallSeatDao extends JpowerServiceImpl<CallSeatMapper, CallSeatDO> {
     }
 
     /**
+     * 解除坐席与系统用户的绑定（显式置 NULL）
+     */
+    public boolean clearUserId(Long id, String tenantCode) {
+        return getMapper().clearUserId(id, tenantCode) > 0;
+    }
+
+    /**
      * 系统用户绑定的坐席。一个用户理论上可以绑多个坐席（比如分机轮换），所以是列表。
      */
     public java.util.List<CallSeatDO> listByUserId(Long userId) {

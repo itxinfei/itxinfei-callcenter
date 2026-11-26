@@ -168,6 +168,13 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
         return updated;
     }
 
+    @Override
+    public boolean unbindUser(Long id) {
+        CallSeatDO seat = getById(id);
+        JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
+        return callSeatDao.clearUserId(id, seat.getTenantCode());
+    }
+
     /**
      * 统一处理分机号与并发上限：分机去空格并校验唯一，并发数必须落在 1-10。
      * <p>

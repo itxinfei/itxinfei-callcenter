@@ -1,6 +1,7 @@
 package com.qidiangk.xfhj.aster.service.support;
 
 import cn.hutool.core.date.DateUtil;
+import com.mybatisflex.core.query.QueryWrapper;
 import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
 import com.qidiangk.xfhj.aster.dbs.dao.skill.CallSeatSkillDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ticket.CallTicketDao;
@@ -234,6 +235,7 @@ public class CallTicketService {
                 // 避免 OR 溢出去影响后面的状态过滤；Lambda 重载在这里会被 and/QueryCondition 抢重载。
                 wrapper.and("(title like ? or ticket_no like ? or phone like ?)", like, like, like);
             }
+            applyScope(wrapper, query);
             wrapper.eq(CallTicketDO::getStatus, query.getStatus(), !Fc.isNull(query.getStatus()));
             wrapper.eq(CallTicketDO::getAssignee, query.getAssignee(), !Fc.isNull(query.getAssignee()));
             wrapper.eq(CallTicketDO::getAssigneeGroup, query.getAssigneeGroup(), !Fc.isNull(query.getAssigneeGroup()));
@@ -244,6 +246,63 @@ public class CallTicketService {
         }
         wrapper.orderBy(CallTicketDO::getCreateTime, false);
         return ticketDao.getMapper().pageAs(PaginationContext.page(), wrapper, CallTicketDO.class);
+    }
+
+    /**
+     * 按人收窄工单可见范围。默认 all（管理员要看全盘），坐席自己切"我的/我们组"。
+     *
+     * <p>用原生 SQL 拼而不是 Lambda 嵌套：OR 里再套 IN + IS NULL，
+     * Lambda 版本要写两层 or 再嵌 and，读的人得在脑子里跑一遍括号，不如直接看清条件。</p>
+     */
+    private void applyScope(QueryWrapper wrapper, TicketQueryVO query) {
+        String scope = query.getScope();
+        Long operatorId = query.getOperatorId();
+        if (Fc.isBlank(scope) || "all".equalsIgnoreCase(scope) || Fc.isNull(operatorId)) {
+            return;
+        }
+        List<Long> myGroups = myGroupIds(operatorId);
+        Object[] groupArgs = myGroups.toArray();
+        String inList = myGroups.isEmpty() ? null : String.join(", ",
+                java.util.Collections.nCopies(myGroups.size(), "?"));
+        if ("mine".equalsIgnoreCase(scope)) {
+            // 我负责的单子 + 我所在组里还没人认领的单子
+            if (myGroups.isEmpty()) {
+                wrapper.eq(CallTicketDO::getAssignee, operatorId);
+                return;
+            }
+            Object[] args = new Object[groupArgs.length + 1];
+            args[0] = operatorId;
+            System.arraycopy(groupArgs, 0, args, 1, groupArgs.length);
+            wrapper.and("(assignee = ? or (assignee_group in (" + inList + ") and assignee is null))", args);
+            return;
+        }
+        if ("group".equalsIgnoreCase(scope)) {
+            if (myGroups.isEmpty()) {
+                // 没绑坐席或不在任何组：这个范围里一张单都不该看见
+                wrapper.and("1 = 0");
+                return;
+            }
+            wrapper.and("(assignee_group in (" + inList + ") and assignee is null)", groupArgs);
+        }
+    }
+
+    /**
+     * 操作人所在技能组：用户 → 绑定的坐席 → 坐席加入的技能组。
+     */
+    private List<Long> myGroupIds(Long operatorId) {
+        List<CallSeatDO> seats = seatDao.listByUserId(operatorId);
+        Set<Long> groupIds = new HashSet<>();
+        for (CallSeatDO seat : seats) {
+            if (Fc.isNull(seat.getId())) {
+                continue;
+            }
+            for (CallSeatSkillDO rel : seatSkillDao.listBySeat(seat.getId())) {
+                if (!Fc.isNull(rel.getSkillId())) {
+                    groupIds.add(rel.getSkillId());
+                }
+            }
+        }
+        return new java.util.ArrayList<>(groupIds);
     }
 
     public TicketDetailVO detail(Long id) {

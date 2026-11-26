@@ -35,9 +35,17 @@ const query = reactive({
   keyword: '',
   status: undefined as number | undefined,
   overdue: false,
+  /** 可见范围：all 全部 / mine 我的 / group 我们组待认领 */
+  scope: 'all',
   pageNum: 1,
   pageSize: 20
 })
+
+const SCOPE_OPTIONS = [
+  { label: '全部工单', value: 'all' },
+  { label: '我的工单', value: 'mine' },
+  { label: '我们组待认领', value: 'group' }
+]
 
 const columns = [
   { title: '工单号', dataIndex: 'ticketNo', width: 170 },
@@ -57,6 +65,8 @@ async function load() {
       keyword: query.keyword.trim() || undefined,
       status: query.status,
       overdue: query.overdue || undefined,
+      scope: query.scope,
+      operatorId: query.scope === 'all' ? undefined : operator,
       pageNum: query.pageNum,
       pageSize: query.pageSize
     })
@@ -278,6 +288,7 @@ onMounted(load)
             <a-select-option :value="2">处理中</a-select-option>
             <a-select-option :value="3">已关闭</a-select-option>
           </a-select>
+          <a-select v-model:value="query.scope" class="toolbar-status" :options="SCOPE_OPTIONS" />
           <a-checkbox v-model:checked="query.overdue">只看超时</a-checkbox>
           <a-button type="primary" @click="reload">查询</a-button>
           <a-button type="primary" ghost @click="openCreate">新建工单</a-button>
