@@ -6,11 +6,13 @@ import com.qidiangk.xfhj.aster.constants.CallRouteProcessEnum;
 import com.qidiangk.xfhj.aster.constants.VariableNameEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.EndpointsDao;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.EndpointsDO;
+import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.route.CallRouteDO;
 import com.qidiangk.xfhj.aster.handler.service.AgiSupportImpl;
 import com.qidiangk.xfhj.aster.pojo.UserIntent;
 import com.qidiangk.xfhj.aster.service.IProcessService;
 import com.qidiangk.xfhj.aster.service.IvrService;
+import com.qidiangk.xfhj.aster.service.impl.CallRecordRecorder;
 import com.qidiangk.xfhj.aster.service.support.CallEntryResolver;
 import com.qidiangk.xfhj.aster.service.support.InboundDidGuard;
 import com.qidiangk.xfhj.aster.service.support.InboundRouteDispatcher;
@@ -61,6 +63,8 @@ public class AgiHandler extends AgiAbstractScript {
     private final CallEntryResolver callEntryResolver;
     private final InboundRouteDispatcher inboundRouteDispatcher;
     private final InboundDidGuard inboundDidGuard;
+    /** 通话记录骨架：智能体链路在 ProcessServiceImpl 里落库，这里只负责 IVR / 号码路由链路 */
+    private final CallRecordRecorder callRecordRecorder;
     @Lazy
     @Autowired
     private AsteriskServer asteriskServer;
@@ -167,23 +171,29 @@ public class AgiHandler extends AgiAbstractScript {
                     type, calledNumber(agiSupport), plan.source(), plan.ivrRouteId(),
                     didRoute == null ? null : didRoute.getId(), plan.reason());
 
-            if (plan.source() == CallEntryResolver.Source.IVR_FLOW) {
-                try {
-                    executeIvr(agiSupport, type, plan.ivrRouteId());
-                } catch (Exception exception) {
-                    log.error("执行 IVR 流程异常，挂断：uniqueid={}, routeId={}, error={}",
-                            agiSupport.getUniqueId(), plan.ivrRouteId(), exception.getMessage(), exception);
-                    agiSupport.hangup();
+            // 非智能体链路（IVR / 号码路由）也落通话记录骨架，后台通话记录才能看到每一通电话
+            CallInfoDO callRecord = callRecordRecorder.begin(agiSupport, plan.ivrRouteId());
+            try {
+                if (plan.source() == CallEntryResolver.Source.IVR_FLOW) {
+                    try {
+                        executeIvr(agiSupport, type, plan.ivrRouteId());
+                    } catch (Exception exception) {
+                        log.error("执行 IVR 流程异常，挂断：uniqueid={}, routeId={}, error={}",
+                                agiSupport.getUniqueId(), plan.ivrRouteId(), exception.getMessage(), exception);
+                        agiSupport.hangup();
+                    }
+                    return;
                 }
-                return;
-            }
-            if (plan.source() == CallEntryResolver.Source.NUMBER_ROUTE) {
-                dispatchNumberRoute(agiSupport, plan.numberRoute());
-                return;
-            }
+                if (plan.source() == CallEntryResolver.Source.NUMBER_ROUTE) {
+                    dispatchNumberRoute(agiSupport, plan.numberRoute());
+                    return;
+                }
 
-            log.warn("[{}]{}未命中呼入路由：reason={}", agiSupport.getPhone(), agiSupport.channel().getName(), plan.reason());
-            agiSupport.hangup();
+                log.warn("[{}]{}未命中呼入路由：reason={}", agiSupport.getPhone(), agiSupport.channel().getName(), plan.reason());
+                agiSupport.hangup();
+            } finally {
+                callRecordRecorder.finish(callRecord, false, null);
+            }
         });
 
     }

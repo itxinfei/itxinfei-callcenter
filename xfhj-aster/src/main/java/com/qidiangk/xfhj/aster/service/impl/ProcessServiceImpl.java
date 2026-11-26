@@ -66,6 +66,7 @@ import org.springframework.stereotype.Service;
 import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
 import top.jpower.core.asterisk.media.MediaStreamSession;
 import top.jpower.core.dbs.support.Wrappers;
+import top.jpower.core.dbs.tenant.TenantBroker;
 import top.jpower.core.util.rsp.R;
 import top.jpower.core.util.utils.Fc;
 import top.jpower.core.util.utils.MapUtil;
@@ -125,9 +126,13 @@ public class ProcessServiceImpl implements IProcessService {
     }
 
     public void saveMessage(String uniqueId, String content, byte[] pcm, Long fileId, CallMessageTypeEnum typeEnum) {
-        CallInfoDO callInfoDO = callInfoDao.getByLinkedId(uniqueId);
+        // @Async 线程可能丢失租户上下文：先按无租户查出通话行，再按行内租户写明细，否则多租户过滤会查不到、写不进
+        CallInfoDO callInfoDO = TenantBroker.noneAs(() -> callInfoDao.getByLinkedId(uniqueId));
         // 正常走到都能查到
-        if (callInfoDO != null && Fc.isNotBlank(content)) {
+        if (callInfoDO == null || Fc.isBlank(content)) {
+            return;
+        }
+        TenantBroker.runAs(callInfoDO.getTenantCode(), tenant -> {
             CallInfoDetailDO callInfoDetailDO = new CallInfoDetailDO();
             callInfoDetailDO.setCallId(callInfoDO.getId());
 
@@ -157,7 +162,7 @@ public class ProcessServiceImpl implements IProcessService {
             }
             callInfoDetailDO.setMessage(content);
             callInfoDetailDao.save(callInfoDetailDO);
-        }
+        });
     }
 
     @Override

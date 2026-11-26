@@ -1,6 +1,7 @@
 package com.qidiangk.xfhj.aster.realtime;
 
 import cn.hutool.core.thread.ThreadUtil;
+import com.qidiangk.xfhj.aster.constants.CallMessageTypeEnum;
 import com.qidiangk.xfhj.aster.realtime.SessionEvent.BotAudio;
 import com.qidiangk.xfhj.aster.realtime.SessionEvent.BotAudioDone;
 import com.qidiangk.xfhj.aster.realtime.SessionEvent.BotTranscript;
@@ -39,6 +40,7 @@ import com.qidiangk.xfhj.aster.realtime.model.RealtimeSessionListener;
 import com.qidiangk.xfhj.aster.realtime.skill.utils.SkillConstants;
 import com.qidiangk.xfhj.aster.realtime.transfer.TransferOutcome;
 import com.qidiangk.xfhj.aster.realtime.transfer.TransferRequest;
+import com.qidiangk.xfhj.aster.service.IProcessService;
 import jodd.util.StringPool;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -283,6 +285,7 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         } else if (e instanceof BotTranscript t) {
             botText = t.text();
             turnContext.setBotText(t.text());
+            saveTranscript(t.text(), CallMessageTypeEnum.KF);
         } else if (e instanceof ResponseDone d) {
             handleResponseDone(d.truncated());
         } else if (e instanceof UserSpeechStarted) {
@@ -292,6 +295,7 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
             lastActivityAt = System.currentTimeMillis();
         } else if (e instanceof UserTranscript t) {
             handleUserTranscript(t.text());
+            saveTranscript(t.text(), CallMessageTypeEnum.USER);
         } else if (e instanceof SessionConfigured c) {
             log.debug("[Realtime] 会话配置已生效, 服务端输出采样率={}, channel={}", c.outputSampleRate(), channelName);
         } else if (e instanceof FunctionCall f) {
@@ -334,6 +338,21 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
             handleTransferRequested(t);
         } else if (e instanceof Resumed r) {
             handleResumed(r.modelSession(), r.outcome());
+        }
+    }
+
+    /**
+     * 对话文本落库：控制线程内提交，实际写库走 {@code saveMessage} 的 @Async 线程，不阻塞音频收发。
+     * <p>通话记录缺失（占位行未落库）时 {@code saveMessage} 自身会跳过，这里只兜异常，不重试。
+     */
+    private void saveTranscript(String text, CallMessageTypeEnum type) {
+        if (Fc.isBlank(text)) {
+            return;
+        }
+        try {
+            SpringUtil.getBean(IProcessService.class).saveMessage(support.getUniqueId(), text, (byte[]) null, type);
+        } catch (Exception ex) {
+            log.warn("[Realtime] 对话文本落库失败, type={}, error={}", type, ex.getMessage());
         }
     }
 
