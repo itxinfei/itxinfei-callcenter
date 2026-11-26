@@ -1,0 +1,294 @@
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { Modal, message } from 'ant-design-vue'
+import dayjs from 'dayjs'
+import {
+  CUSTOMER_LEVEL_COLORS,
+  CUSTOMER_LEVEL_LABELS,
+  pageCustomer,
+  removeCustomer,
+  saveCustomer,
+  updateCustomer,
+  type Customer
+} from '@/apis/customer'
+import { getUser } from '@/utils/auth'
+import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
+
+const operator = getUser()?.userId
+const loading = ref(false)
+const list = ref<Customer[]>([])
+const total = ref(0)
+const query = reactive({
+  keyword: '',
+  level: undefined as number | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const columns = [
+  { title: '客户号码', dataIndex: 'maskedPhone', width: 150 },
+  { title: '姓名', dataIndex: 'name', width: 120 },
+  { title: '公司', dataIndex: 'company', ellipsis: true },
+  { title: '标签', key: 'tags', width: 200 },
+  { title: '等级', key: 'level', width: 90 },
+  { title: '备注', dataIndex: 'remark', ellipsis: true },
+  { title: '更新时间', key: 'updateTime', width: 140 },
+  { title: '操作', key: 'action', width: 120 }
+]
+
+async function load() {
+  loading.value = true
+  try {
+    const res = await pageCustomer({
+      keyword: query.keyword.trim() || undefined,
+      level: query.level,
+      pageNum: query.pageNum,
+      pageSize: query.pageSize
+    })
+    list.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    message.error(getErrorMessage(e))
+    list.value = []
+    total.value = 0
+  } finally {
+    loading.value = false
+  }
+}
+
+function reload() {
+  query.pageNum = 1
+  load()
+}
+
+function onPageChange(page: number, size: number) {
+  query.pageNum = page
+  query.pageSize = size
+  load()
+}
+
+function tagList(tags?: string) {
+  if (!tags) return []
+  return tags
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item)
+}
+
+function formatTime(value?: string) {
+  return value ? dayjs(value).format('MM-DD HH:mm') : '-'
+}
+
+/* ── 建档 / 编辑 ── */
+const formVisible = ref(false)
+const saving = ref(false)
+const editingId = ref<number | string | null>(null)
+const form = reactive({
+  phone: '',
+  name: '',
+  company: '',
+  tags: '',
+  level: 1,
+  remark: ''
+})
+
+function resetForm() {
+  form.phone = ''
+  form.name = ''
+  form.company = ''
+  form.tags = ''
+  form.level = 1
+  form.remark = ''
+}
+
+function openCreate() {
+  editingId.value = null
+  resetForm()
+  formVisible.value = true
+}
+
+function openEdit(row: Customer) {
+  editingId.value = row.id
+  form.phone = ''
+  form.name = row.name ?? ''
+  form.company = row.company ?? ''
+  form.tags = row.tags ?? ''
+  form.level = row.level ?? 1
+  form.remark = row.remark ?? ''
+  formVisible.value = true
+}
+
+async function submitForm() {
+  if (!editingId.value && !form.phone.trim()) {
+    message.warning('号码不能为空')
+    return
+  }
+  saving.value = true
+  const payload = {
+    phone: form.phone.trim(),
+    name: form.name.trim(),
+    company: form.company.trim(),
+    tags: form.tags.trim(),
+    level: form.level,
+    remark: form.remark.trim()
+  }
+  try {
+    if (editingId.value) {
+      await updateCustomer({ id: editingId.value, ...payload }, operator)
+      message.success('已更新')
+    } else {
+      await saveCustomer(payload, operator)
+      message.success('已建档')
+    }
+    formVisible.value = false
+    reload()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    saving.value = false
+  }
+}
+
+function confirmRemove(row: Customer) {
+  Modal.confirm({
+    title: '删除客户档案',
+    content: `确定删除 ${row.maskedPhone} 的档案？删除后弹屏不再显示姓名和标签。`,
+    okText: '删除',
+    okType: 'danger',
+    cancelText: '取消',
+    onOk: async () => {
+      try {
+        await removeCustomer(row.id)
+        message.success('已删除')
+        load()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <div class="customer-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <div class="toolbar__title">客户档案</div>
+        <a-space wrap>
+          <a-input
+            v-model:value="query.keyword"
+            class="toolbar-search"
+            placeholder="姓名 / 公司 / 号码片段 / 标签"
+            allow-clear
+            @press-enter="reload"
+          />
+          <a-select v-model:value="query.level" class="toolbar-level" placeholder="全部等级" allow-clear>
+            <a-select-option :value="1">普通</a-select-option>
+            <a-select-option :value="2">重点</a-select-option>
+            <a-select-option :value="3">VIP</a-select-option>
+          </a-select>
+          <a-button type="primary" @click="reload">查询</a-button>
+          <a-button type="primary" ghost @click="openCreate">新建档案</a-button>
+        </a-space>
+      </div>
+
+      <a-table
+        :columns="columns"
+        :data-source="list"
+        :loading="loading"
+        row-key="id"
+        size="small"
+        :scroll="{ x: 1080 }"
+        :pagination="{
+          current: query.pageNum,
+          pageSize: query.pageSize,
+          total,
+          showSizeChanger: true,
+          showTotal: (value: number) => `共 ${value} 条`
+        }"
+        @change="(pagination: { current?: number; pageSize?: number }) => onPageChange(pagination.current ?? 1, pagination.pageSize ?? 20)"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'tags'">
+            <a-space v-if="tagList(record.tags).length" wrap size="small">
+              <a-tag v-for="tag in tagList(record.tags)" :key="tag">{{ tag }}</a-tag>
+            </a-space>
+            <span v-else class="muted">-</span>
+          </template>
+          <template v-else-if="column.key === 'level'">
+            <a-tag :color="CUSTOMER_LEVEL_COLORS[record.level ?? 1]">
+              {{ CUSTOMER_LEVEL_LABELS[record.level ?? 1] }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'updateTime'">
+            <span class="muted">{{ formatTime(record.updateTime) }}</span>
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a-button type="link" size="small" @click="openEdit(record)">编辑</a-button>
+              <a-button type="link" size="small" danger @click="confirmRemove(record)">删除</a-button>
+            </a-space>
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="还没有客户档案，接完电话顺手记一条" />
+        </template>
+      </a-table>
+    </div>
+
+    <a-modal
+      v-model:open="formVisible"
+      :title="editingId ? '编辑档案' : '新建档案'"
+      :confirm-loading="saving"
+      @ok="submitForm"
+    >
+      <a-form layout="vertical">
+        <a-form-item :label="editingId ? '号码（留空表示不改）' : '号码'" :required="!editingId">
+          <a-input v-model:value="form.phone" placeholder="客户完整号码，档案里存全号，页面只显示脱敏值" />
+        </a-form-item>
+        <a-form-item label="姓名">
+          <a-input v-model:value="form.name" placeholder="可留空" />
+        </a-form-item>
+        <a-form-item label="公司">
+          <a-input v-model:value="form.company" placeholder="可留空" />
+        </a-form-item>
+        <a-form-item label="标签">
+          <a-input v-model:value="form.tags" placeholder="逗号分隔，例如：老客户,售后,催发票" />
+        </a-form-item>
+        <a-form-item label="等级">
+          <a-radio-group v-model:value="form.level">
+            <a-radio :value="1">普通</a-radio>
+            <a-radio :value="2">重点</a-radio>
+            <a-radio :value="3">VIP</a-radio>
+          </a-radio-group>
+        </a-form-item>
+        <a-form-item label="备注">
+          <a-textarea v-model:value="form.remark" :rows="3" placeholder="上次聊了什么、有什么忌讳" />
+        </a-form-item>
+      </a-form>
+    </a-modal>
+  </div>
+</template>
+
+<style scoped lang="less">
+.customer-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-md);
+}
+
+.toolbar-search {
+  width: 240px;
+}
+
+.toolbar-level {
+  width: 130px;
+}
+
+.muted {
+  color: var(--xf-text-3);
+}
+</style>

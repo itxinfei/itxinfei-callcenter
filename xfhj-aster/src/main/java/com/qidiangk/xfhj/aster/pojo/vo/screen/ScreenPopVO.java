@@ -1,5 +1,6 @@
 package com.qidiangk.xfhj.aster.pojo.vo.screen;
 
+import com.qidiangk.xfhj.aster.pojo.vo.customer.CustomerVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -50,6 +51,9 @@ public class ScreenPopVO {
 
     @Schema(description = "最近通话记录")
     private List<Recent> recent;
+
+    @Schema(description = "客户档案，陌生号码为 null")
+    private CustomerVO customer;
 
     /**
      * 最近一条通话摘要

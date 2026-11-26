@@ -38,6 +38,7 @@ public class ScreenPopService {
 
     private final CallSeatDao callSeatDao;
     private final CallInfoDao callInfoDao;
+    private final CallCustomerService callCustomerService;
 
     /**
      * 按坐席取当前这通电话的弹屏数据。
@@ -62,6 +63,8 @@ public class ScreenPopService {
         }
         String phone = current.getPhone();
         vo.setMaskedPhone(PhoneMasker.mask(phone));
+        // 已建档的客户能显示姓名和标签；没档案返回 null，前端提示"陌生号码，可顺手建档"
+        vo.setCustomer(callCustomerService.viewByPhone(phone));
         vo.setCallTime(current.getCallTime());
         vo.setCallState(stateLabel(current.getState()));
 

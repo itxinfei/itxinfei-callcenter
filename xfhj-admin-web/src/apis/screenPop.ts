@@ -1,4 +1,5 @@
 import request from '@/utils/request'
+import type { Customer } from './customer'
 
 export interface ScreenPopRecent {
   callTime?: string
@@ -19,6 +20,8 @@ export interface ScreenPop {
   connectRate: number
   lastCallTime?: string
   recent: ScreenPopRecent[]
+  /** 已建档的客户，陌生号码为 null */
+  customer?: Customer | null
 }
 
 /** 号码一律脱敏返回，全号只在通话详情里出现 */

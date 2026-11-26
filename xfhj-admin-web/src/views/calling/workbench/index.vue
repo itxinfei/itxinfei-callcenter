@@ -14,6 +14,7 @@ import {
 import { getErrorMessage } from '@/utils/error'
 import { fetchLiveCalls, hangupCall, holdCall, unholdCall, type CallControlCall } from '@/apis/callControl'
 import { fetchScreenPop, type ScreenPop } from '@/apis/screenPop'
+import { CUSTOMER_LEVEL_COLORS, CUSTOMER_LEVEL_LABELS } from '@/apis/customer'
 import { createTicketFromSeat } from '@/apis/ticket'
 import { getUser } from '@/utils/auth'
 import EmptyState from '@/components/EmptyState.vue'
@@ -148,6 +149,15 @@ async function refreshLiveCalls() {
   }
 }
 
+/** 弹屏标签是逗号分隔的字符串，拆成数组再渲染 */
+function tagList(tags?: string) {
+  if (!tags) return []
+  return tags
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item)
+}
+
 /** 弹屏一键建单：号码和 LinkedID 由后端从这通电话补齐，前端不传（也传不了）脱敏号码 */
 async function createTicketForPop() {
   const pop = screenPop.value
@@ -219,6 +229,20 @@ onBeforeUnmount(() => {
     <a-spin :spinning="popLoading">
       <template v-if="screenPop">
         <div class="pop-phone">{{ screenPop.maskedPhone || '当前没有在途通话' }}</div>
+        <div v-if="screenPop.customer" class="pop-customer">
+          <div class="pop-customer__head">
+            <span class="pop-customer__name">{{ screenPop.customer.name || '已建档（未填姓名）' }}</span>
+            <a-tag :color="CUSTOMER_LEVEL_COLORS[screenPop.customer.level ?? 1]">
+              {{ CUSTOMER_LEVEL_LABELS[screenPop.customer.level ?? 1] }}
+            </a-tag>
+          </div>
+          <div v-if="screenPop.customer.company" class="pop-meta">{{ screenPop.customer.company }}</div>
+          <a-space v-if="tagList(screenPop.customer.tags).length" wrap size="small" class="pop-tags">
+            <a-tag v-for="tag in tagList(screenPop.customer.tags)" :key="tag">{{ tag }}</a-tag>
+          </a-space>
+          <div v-if="screenPop.customer.remark" class="pop-remark">{{ screenPop.customer.remark }}</div>
+        </div>
+        <div v-else class="pop-meta">陌生号码，还没建档</div>
         <div class="pop-meta">
           {{ screenPop.seatName }}
           <span v-if="screenPop.extension">· 分机 {{ screenPop.extension }}</span>
@@ -466,6 +490,35 @@ onBeforeUnmount(() => {
   font-size: var(--xf-font-xl);
   font-weight: 600;
   color: var(--xf-text-1);
+}
+
+.pop-customer {
+  margin-top: var(--xf-gap-md);
+  padding: var(--xf-gap-xs) var(--xf-gap);
+  background: var(--xf-bg);
+  border-radius: var(--xf-radius-sm);
+}
+
+.pop-customer__head {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+}
+
+.pop-customer__name {
+  font-size: var(--xf-font-md);
+  font-weight: 600;
+  color: var(--xf-text-1);
+}
+
+.pop-tags {
+  margin-top: var(--xf-gap-2xs);
+}
+
+.pop-remark {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-2);
 }
 
 .pop-meta {
