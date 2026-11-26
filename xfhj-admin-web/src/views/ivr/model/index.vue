@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
@@ -14,10 +14,11 @@ import {
   getModel,
   listDictOptions,
   pageModels,
-  probeModel,
   removeModel,
   updateModel,
-  type CallModel
+  verifyModel,
+  type CallModel,
+  type ModelVerifyResult
 } from '@/apis/model'
 import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
@@ -162,7 +163,10 @@ const modelForm = reactive({
   type: 4 as number | undefined,
   model: '',
   url: '',
-  apiKey: ''
+  apiKey: '',
+  /** 额度护栏：null = 继承智能体配置/默认值，0 = 明确不限 */
+  maxCallSeconds: null as number | null,
+  maxDailySeconds: null as number | null
 })
 
 function resetForm() {
@@ -173,6 +177,8 @@ function resetForm() {
   modelForm.model = ''
   modelForm.url = ''
   modelForm.apiKey = ''
+  modelForm.maxCallSeconds = null
+  modelForm.maxDailySeconds = null
   apiKeyMask.value = ''
 }
 
@@ -197,6 +203,8 @@ async function openEdit(record: CallModel) {
       modelForm.type = Number(detail.type ?? 4)
       modelForm.model = detail.model
       modelForm.url = detail.url
+      modelForm.maxCallSeconds = detail.maxCallSeconds ?? null
+      modelForm.maxDailySeconds = detail.maxDailySeconds ?? null
       // 详情只给掩码，输入框留空，避免明文密钥出现在前端表单里
       apiKeyMask.value = detail.apiKey ?? ''
     }
@@ -232,7 +240,10 @@ async function submit() {
       type: modelForm.type,
       model: modelForm.model.trim(),
       url: modelForm.url.trim(),
-      apiKey: modelForm.apiKey?.trim()
+      apiKey: modelForm.apiKey?.trim(),
+      // 显式传 null：后端按"继承"处理，别把 null 当成 0（0 表示不限）
+      maxCallSeconds: modelForm.maxCallSeconds ?? null,
+      maxDailySeconds: modelForm.maxDailySeconds ?? null
     }
     if (editingId.value) {
       payload.id = editingId.value
@@ -255,46 +266,45 @@ async function submit() {
   }
 }
 
-const probingId = ref<Id | null>(null)
+const verifyingId = ref<Id | null>(null)
+const verifyVisible = ref(false)
+const verifyResult = ref<ModelVerifyResult | null>(null)
+const verifyTarget = ref<CallModel | null>(null)
 
-async function probe(record: CallModel) {
-  if (!record.id || probingId.value) return
-  probingId.value = record.id
-  const hide = message.loading(`正在探测「${record.name}」…`, 0)
+/** 单段结论 → 页面文案与样式类；ok 为 null 一律按"跳过"呈现，不当失败 */
+function stepFlag(ok: boolean | null | undefined) {
+  if (ok === true) return { text: '通过', cls: 'verify-step__flag--ok' }
+  if (ok === false) return { text: '未通过', cls: 'verify-step__flag--fail' }
+  return { text: '跳过', cls: 'verify-step__flag--skip' }
+}
+
+function stepTime(millis?: number) {
+  return millis && millis > 0 ? `${millis} ms` : '—'
+}
+
+/**
+ * 接入检测：DNS → TCP → Key 鉴权 → 模型名。
+ * 结果用一个独立弹窗展示四段结论，比原来 Modal.info 的拼字符串更好读、也能放下"跳过"这类状态。
+ */
+async function verify(record: CallModel) {
+  if (!record.id || verifyingId.value) return
+  verifyingId.value = record.id
+  verifyTarget.value = record
+  const hide = message.loading(`正在检测「${record.name}」…`, 0)
   try {
-    const res = await probeModel(record.id)
-    const data = res.data
+    const res = await verifyModel(record.id)
     hide()
-    if (!data) {
-      message.warning('探测没有返回结果')
+    if (!res.data) {
+      message.warning('检测没有返回结果')
       return
     }
-    Modal.info({
-      title: `连通性探测 · ${record.name}`,
-      width: 520,
-      content: h('div', { style: 'line-height:1.9;font-size:13px' }, [
-        h('div', [
-          h('b', '结果：'),
-          h(
-            'span',
-            { style: data.reachable ? 'color:#16a34a' : 'color:#dc2626' },
-            data.reachable ? 'TCP 可达' : '不可达'
-          )
-        ]),
-        h('div', [h('b', '地址：'), h('span', `${data.host || '—'}:${data.port ?? '—'}`)]),
-        h('div', [
-          h('b', '耗时：'),
-          h('span', `域名 ${data.dnsMillis >= 0 ? data.dnsMillis + ' ms' : '失败'} · 建连 ${data.connectMillis >= 0 ? data.connectMillis + ' ms' : '未建立'}`)
-        ]),
-        h('div', [h('b', '说明：'), h('span', data.message)]),
-        h('div', { style: 'color:#8c8c8c;margin-top:6px' }, `探测时间 ${data.checkedAt}；仅验证网络层，不代表 Key 和模型名都正确。`)
-      ])
-    })
+    verifyResult.value = res.data
+    verifyVisible.value = true
   } catch (e) {
     hide()
     message.error(getErrorMessage(e))
   } finally {
-    probingId.value = null
+    verifyingId.value = null
   }
 }
 
@@ -422,7 +432,7 @@ onMounted(() => {
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
-              <a @click="probe(record)">{{ probingId === record.id ? '探测中' : '探测' }}</a>
+              <a @click="verify(record)">{{ verifyingId === record.id ? '检测中' : '检测' }}</a>
               <a @click="openEdit(record)">编辑</a>
               <a class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>
@@ -446,7 +456,7 @@ onMounted(() => {
               <div class="xf-mcard__row"><span>创建时间</span><b>{{ formatTime(item.createTime) }}</b></div>
             </div>
             <div class="xf-mcard__actions">
-              <a-button size="small" :loading="probingId === item.id" @click="probe(item)">探测</a-button>
+              <a-button size="small" :loading="verifyingId === item.id" @click="verify(item)">检测</a-button>
               <a-button size="small" @click="openEdit(item)">编辑</a-button>
               <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
             </div>
@@ -526,8 +536,68 @@ onMounted(() => {
               />
             </a-form-item>
           </a-col>
+          <a-col :span="12">
+            <a-form-item
+              label="单通时长上限（秒）"
+              extra="留空继承智能体配置或默认 300；0 表示不限。到点让模型念完结束语再挂"
+            >
+              <a-input-number
+                v-model:value="modelForm.maxCallSeconds"
+                class="xf-w-full"
+                :min="0"
+                :precision="0"
+                placeholder="默认 300"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item
+              label="单日额度上限（秒）"
+              extra="留空继承或默认 1800；到点直接拒接新通话，不建连接、零计费"
+            >
+              <a-input-number
+                v-model:value="modelForm.maxDailySeconds"
+                class="xf-w-full"
+                :min="0"
+                :precision="0"
+                placeholder="默认 1800"
+              />
+            </a-form-item>
+          </a-col>
         </a-row>
       </a-form>
+    </a-modal>
+
+    <a-modal
+      v-model:open="verifyVisible"
+      :title="`检测结果 · ${verifyTarget?.name ?? ''}`"
+      width="640px"
+      :footer="null"
+    >
+      <div v-if="verifyResult" class="verify-body">
+        <div
+          class="verify-summary"
+          :class="verifyResult.healthy ? 'verify-summary--ok' : 'verify-summary--warn'"
+        >
+          {{ verifyResult.conclusion || '检测完成' }}
+        </div>
+        <div class="verify-meta">
+          {{ verifyResult.protocol || '—' }} · {{ verifyResult.model || '—' }} ·
+          {{ verifyResult.host || '—' }}:{{ verifyResult.port ?? '—' }}
+        </div>
+        <div v-for="item in verifyResult.steps" :key="item.code" class="verify-step">
+          <span class="verify-step__flag" :class="stepFlag(item.ok).cls">{{ stepFlag(item.ok).text }}</span>
+          <div class="verify-step__body">
+            <div class="verify-step__title">
+              <span>{{ item.title }}</span>
+              <span class="verify-step__time">{{ stepTime(item.millis) }}</span>
+            </div>
+            <div class="verify-step__detail">{{ item.detail }}</div>
+          </div>
+        </div>
+        <div v-if="verifyResult.advice" class="verify-advice">建议：{{ verifyResult.advice }}</div>
+        <div class="verify-foot">检测时间 {{ verifyResult.checkedAt }}</div>
+      </div>
     </a-modal>
   </div>
 </template>
@@ -544,6 +614,82 @@ onMounted(() => {
 .url-text {
   word-break: break-all;
   text-align: right;
+}
+
+/* 检测结果：四段结论逐行展示，"跳过"用中性色，避免和"未通过"混淆 */
+.verify-summary {
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+.verify-summary--ok {
+  color: var(--xf-success, #16a34a);
+}
+
+.verify-summary--warn {
+  color: var(--xf-danger, #dc2626);
+}
+
+.verify-meta {
+  color: var(--xf-text-muted, #8c8c8c);
+  margin-bottom: var(--space-3);
+  word-break: break-all;
+}
+
+.verify-step {
+  display: flex;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--xf-border, #f0f0f0);
+}
+
+.verify-step__flag {
+  flex: 0 0 auto;
+  min-width: var(--space-14, 56px);
+  font-weight: 600;
+}
+
+.verify-step__flag--ok {
+  color: var(--xf-success, #16a34a);
+}
+
+.verify-step__flag--fail {
+  color: var(--xf-danger, #dc2626);
+}
+
+.verify-step__flag--skip {
+  color: var(--xf-text-muted, #8c8c8c);
+}
+
+.verify-step__body {
+  flex: 1;
+  min-width: var(--space-0, 0);
+}
+
+.verify-step__title {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.verify-step__time {
+  color: var(--xf-text-muted, #8c8c8c);
+  font-size: var(--xf-font-xs);
+}
+
+.verify-step__detail {
+  color: var(--xf-text-muted, #8c8c8c);
+  word-break: break-all;
+}
+
+.verify-advice {
+  margin-top: var(--space-3);
+}
+
+.verify-foot {
+  margin-top: var(--space-2);
+  color: var(--xf-text-muted, #8c8c8c);
+  font-size: var(--xf-font-xs);
 }
 </style>
 

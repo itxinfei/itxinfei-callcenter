@@ -89,4 +89,24 @@ public class ModelDO extends TenantEntity {
     @Column(typeHandler = ApiKeyTypeHandler.class)
     private String apiKey;
 
+    /**
+     * 单通电话时长上限（秒）
+     * <p>
+     * NULL 表示继承智能体 {@code modelParams.maxCallSeconds}，再缺省走代码默认 300；
+     * {@code 0} 表示明确不限（自建/内网模型才这么填）。到点由会话侧"顺延挂机"礼貌结束。
+     * </p>
+     */
+    @Schema(description = "单通时长上限（秒），null 继承，0 不限")
+    private Integer maxCallSeconds;
+
+    /**
+     * 单日累计时长上限（秒）
+     * <p>
+     * NULL 表示继承智能体配置或默认 1800；{@code 0} 表示不限。
+     * 到点后新来电直接拒接，不建立模型连接（零计费）。
+     * </p>
+     */
+    @Schema(description = "单日额度上限（秒），null 继承，0 不限")
+    private Integer maxDailySeconds;
+
 }

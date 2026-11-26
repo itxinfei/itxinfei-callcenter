@@ -1,5 +1,7 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.qidiangk.xfhj.aster.dbs.dao.agent.CallAgentDao;
 import com.qidiangk.xfhj.aster.dbs.dao.model.CallModelDao;
@@ -12,6 +14,8 @@ import com.qidiangk.xfhj.aster.pojo.vo.SelectCodeVo;
 import com.qidiangk.xfhj.aster.pojo.vo.model.CallModelListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelProbeVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.model.ModelVerifyVO;
+import com.qidiangk.xfhj.aster.pojo.vo.model.ModelVerifyVO.CheckStep;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelVoiceQueryVO;
 import com.qidiangk.xfhj.aster.service.ICallModelService;
 import com.qidiangk.xfhj.aster.support.crypto.SecretCipher;
@@ -32,10 +36,20 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URI;
 import java.net.UnknownHostException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.WebSocket;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 模型配置 Service 实现
@@ -131,6 +145,283 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
             vo.setMessage("TCP 建连失败（" + host + ":" + port + "，" + PROBE_CONNECT_TIMEOUT_MS / 1000 + "s 超时）：" + reason);
         }
         return vo;
+    }
+
+    // ─────────────────────── 接入检测：DNS → TCP → Key 鉴权 → 模型名 ───────────────────────
+
+    /** 鉴权阶段的连接超时：页面按钮触发的短操作，不能拖太久 */
+    private static final Duration VERIFY_CONNECT_TIMEOUT = Duration.ofSeconds(3);
+    /** 单次鉴权请求超时 */
+    private static final Duration VERIFY_REQUEST_TIMEOUT = Duration.ofSeconds(5);
+    /** 模型名不匹配时最多列出的可用项，避免弹窗里刷屏 */
+    private static final int VERIFY_MODEL_SHOWN = 5;
+    /** 模型列表响应解析（只在检测时用，不参与业务序列化） */
+    private static final ObjectMapper VERIFY_MAPPER = new ObjectMapper();
+    private static final String STEP_DNS = "dns";
+    private static final String STEP_TCP = "tcp";
+    private static final String STEP_AUTH = "auth";
+    private static final String STEP_MODEL = "model";
+
+    @Override
+    public ModelVerifyVO verify(Long id) {
+        JpowerAssert.notNull(id, JpowerError.Business, "模型ID不能为空");
+        ModelDO model = getById(id);
+        JpowerAssert.notNull(model, JpowerError.Business, "模型不存在");
+
+        ModelVerifyVO vo = new ModelVerifyVO();
+        vo.setId(model.getId());
+        vo.setName(model.getName());
+        vo.setProvider(model.getProvider());
+        vo.setProtocol(normalizeProtocol(model.getProtocol()));
+        vo.setModel(model.getModel());
+        vo.setUrl(model.getUrl());
+        vo.setCheckedAt(LocalDateTime.now().format(PROBE_TIME_FORMAT));
+
+        // 前两段复用 probe：同样的解析 + 建连逻辑，不重复做两遍
+        ModelProbeVO probe = probe(id);
+        vo.setHost(probe.getHost());
+        vo.setPort(probe.getPort());
+        boolean dnsOk = probe.getDnsMillis() != null && probe.getDnsMillis() >= 0;
+        vo.getSteps().add(new CheckStep(STEP_DNS, "域名解析", dnsOk, probe.getDnsMillis(),
+                dnsOk ? "解析到 " + probe.getHost() : "解析失败，详见 TCP 结论"));
+        vo.getSteps().add(new CheckStep(STEP_TCP, "TCP 建连", probe.getReachable(), probe.getConnectMillis(),
+                Boolean.TRUE.equals(probe.getReachable())
+                        ? "端口可连（" + probe.getHost() + ":" + probe.getPort() + "）"
+                        : probe.getMessage()));
+
+        if (!Boolean.TRUE.equals(probe.getReachable())) {
+            vo.getSteps().add(new CheckStep(STEP_AUTH, "Key 鉴权", null, -1L, "网络未通，跳过鉴权"));
+            vo.getSteps().add(new CheckStep(STEP_MODEL, "模型名", null, -1L, "网络未通，跳过模型名校验"));
+            vo.setHealthy(false);
+            vo.setConclusion("网络层不通，Key 与模型名无法校验");
+            vo.setAdvice("先修网络：确认域名拼写与端口、是否需要 IP 白名单；内网/VPC 地址要确认本机路由可达。");
+            return vo;
+        }
+
+        AuthResult auth = probeAuth(model);
+        vo.getSteps().add(new CheckStep(STEP_AUTH, "Key 鉴权", auth.ok(), auth.millis(), auth.detail()));
+        // Key 没过就拿不到模型列表，这时候说"没有列表接口"会误导，要明确指出是被 Key 挡住的
+        vo.getSteps().add(Boolean.FALSE.equals(auth.ok())
+                ? new CheckStep(STEP_MODEL, "模型名", null, -1L, "Key 鉴权未通过，拿不到模型列表，模型名未校验")
+                : checkModelName(model, auth.models()));
+
+        boolean healthy = !Boolean.FALSE.equals(auth.ok()) && !Boolean.FALSE.equals(stepOf(vo, STEP_MODEL).getOk());
+        vo.setHealthy(healthy);
+        conclude(vo);
+        return vo;
+    }
+
+    /** 鉴权探测结果：ok 为 null 表示本协议下无法校验（页面显示"跳过"） */
+    private record AuthResult(Boolean ok, long millis, String detail, List<String> models) {
+        static AuthResult skipped(String detail) {
+            return new AuthResult(null, -1L, detail, List.of());
+        }
+    }
+
+    /** 按协议分流鉴权：HTTP 走模型列表，WS 走握手，级联跳过 */
+    private AuthResult probeAuth(ModelDO model) {
+        if ("cascaded".equals(normalizeProtocol(model.getProtocol()))) {
+            return AuthResult.skipped("级联模式的语音段（ASR/TTS）各有独立鉴权，这里不合并校验；请分别确认各段 Key");
+        }
+        String key = model.getApiKey();
+        if (Fc.isBlank(key)) {
+            return new AuthResult(Boolean.FALSE, -1L, "模型 Key 为空，无法鉴权", List.of());
+        }
+        URI uri;
+        try {
+            uri = URI.create(model.getUrl().trim());
+        } catch (IllegalArgumentException e) {
+            return AuthResult.skipped("地址格式不合法，跳过鉴权");
+        }
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+        if ("wss".equals(scheme) || "ws".equals(scheme)) {
+            return probeAuthByWebSocket(uri, key);
+        }
+        return probeAuthByModelList(uri, key);
+    }
+
+    /**
+     * HTTP 鉴权：拿 Key 拉一次模型列表
+     * <br/>
+     * 200 = Key 有效（顺带拿到模型名做下一段比对）；401/403 = Key 无效；
+     * 404/405 = 这个网关没有模型列表接口，换候选地址再试，全都不行就标记"跳过"。
+     */
+    private AuthResult probeAuthByModelList(URI uri, String key) {
+        long start = System.nanoTime();
+        HttpClient client = HttpClient.newBuilder().connectTimeout(VERIFY_CONNECT_TIMEOUT).build();
+        String lastError = null;
+        for (String candidate : modelsUrlCandidates(uri)) {
+            try {
+                HttpRequest request = HttpRequest.newBuilder(URI.create(candidate))
+                        .timeout(VERIFY_REQUEST_TIMEOUT)
+                        .header("Authorization", "Bearer " + key)
+                        .header("Accept", "application/json")
+                        .GET()
+                        .build();
+                HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                int code = response.statusCode();
+                if (code >= 200 && code < 300) {
+                    List<String> models = parseModelIds(response.body());
+                    return new AuthResult(Boolean.TRUE, elapsedMillis(start),
+                            "鉴权通过（GET " + candidate + " → 200，返回 " + models.size() + " 个模型）", models);
+                }
+                if (code == 401 || code == 403) {
+                    return new AuthResult(Boolean.FALSE, elapsedMillis(start),
+                            "鉴权失败（HTTP " + code + "）：Key 无效、已过期，或不属于这个业务空间", List.of());
+                }
+                lastError = "GET " + candidate + " → HTTP " + code;
+            } catch (Exception e) {
+                lastError = "GET " + candidate + " → " + e.getClass().getSimpleName()
+                        + (Fc.isBlank(e.getMessage()) ? "" : "：" + shorten(e.getMessage(), 80));
+            }
+        }
+        return AuthResult.skipped("该地址没有可用的模型列表接口（" + (lastError == null ? "无候选" : lastError)
+                + "），无法用 HTTP 校验 Key，只能靠真机拨测");
+    }
+
+    /**
+     * WebSocket 鉴权：握手阶段就把 Key 送上去，服务端要么 101 要么 401
+     * <br/>
+     * 火山 Seeduplex 这类私有实时协议没有 HTTP 模型列表，握手是唯一低成本校验 Key 的手段。
+     * 新版本控制台的 Key 若没开通对应服务，会在握手阶段被直接拒掉。
+     */
+    private AuthResult probeAuthByWebSocket(URI uri, String key) {
+        long start = System.nanoTime();
+        try {
+            HttpClient client = HttpClient.newBuilder().connectTimeout(VERIFY_CONNECT_TIMEOUT).build();
+            CompletableFuture<WebSocket> future = client.newWebSocketBuilder()
+                    .header("X-Api-Key", key)
+                    .connectTimeout(VERIFY_REQUEST_TIMEOUT)
+                    .buildAsync(uri, new WebSocket.Listener() {
+                    });
+            WebSocket socket = future.get(VERIFY_REQUEST_TIMEOUT.toMillis() + 1000L, TimeUnit.MILLISECONDS);
+            socket.sendClose(WebSocket.NORMAL_CLOSURE, "verify");
+            return new AuthResult(Boolean.TRUE, elapsedMillis(start),
+                    "WebSocket 握手成功（101），服务端接受了鉴权头", List.of());
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            String msg = Fc.isBlank(cause.getMessage()) ? cause.getClass().getSimpleName() : cause.getMessage();
+            boolean unauthorized = msg.contains("401") || msg.contains("403");
+            if (unauthorized) {
+                return new AuthResult(Boolean.FALSE, elapsedMillis(start),
+                        "握手被拒（" + shorten(msg, 100) + "）：Key 无效，或该 Key 未开通此服务", List.of());
+            }
+            return AuthResult.skipped("握手未成功（" + shorten(msg, 100) + "），无法判定 Key；请核对地址与协议");
+        } catch (Exception e) {
+            return AuthResult.skipped("握手异常（" + e.getClass().getSimpleName() + "："
+                    + shorten(e.getMessage(), 80) + "）");
+        }
+    }
+
+    /**
+     * 推导可能的模型列表地址（最多 3 个候选）
+     * <br/>
+     * 各家的 base 路径五花八门：`/compatible-mode/v1`、`/v1`、直接写端点、甚至带 query
+     * （实时语音常见 `?model=xxx`）。这里统一合成候选，谁 200 就用谁。
+     */
+    private List<String> modelsUrlCandidates(URI uri) {
+        String scheme = uri.getScheme() == null ? "https" : uri.getScheme().toLowerCase();
+        String authority = uri.getRawAuthority() == null ? "" : uri.getRawAuthority();
+        String path = uri.getPath() == null ? "" : uri.getPath();
+        String origin = scheme + "://" + authority;
+        List<String> candidates = new ArrayList<>(3);
+
+        String replaced = path.replaceAll("/(chat/completions|completions|responses|realtime)$", "/models");
+        if (!replaced.equals(path)) {
+            candidates.add(origin + replaced);
+        }
+        int v1 = path.indexOf("/v1");
+        if (v1 >= 0) {
+            String prefix = path.substring(0, v1 + 3);
+            candidates.add(origin + prefix + "/models");
+        }
+        candidates.add(origin + "/models");
+
+        return new ArrayList<>(new LinkedHashSet<>(candidates)).stream().limit(3).toList();
+    }
+
+    /** 从模型列表响应里抽 id（兼容 data[] 与 models[] 两种形状） */
+    private List<String> parseModelIds(String body) {
+        List<String> ids = new ArrayList<>();
+        if (Fc.isBlank(body)) {
+            return ids;
+        }
+        try {
+            JsonNode root = VERIFY_MAPPER.readTree(body);
+            JsonNode array = root.path("data").isArray() ? root.path("data") : root.path("models");
+            if (array.isArray()) {
+                array.forEach(node -> {
+                    String id = node.path("id").asText("");
+                    if (!id.isBlank()) {
+                        ids.add(id);
+                    }
+                });
+            }
+        } catch (Exception e) {
+            log.debug("[Verify] 模型列表解析失败，按空列表处理：{}", e.getMessage());
+        }
+        return ids;
+    }
+
+    /** 第四段：模型名比对（没有列表就明确说"未校验"，绝不假装通过） */
+    private CheckStep checkModelName(ModelDO model, List<String> available) {
+        String target = model.getModel();
+        if (available.isEmpty()) {
+            return new CheckStep(STEP_MODEL, "模型名", null, -1L,
+                    "该协议没有模型列表接口，模型名未校验（当前填的是 " + target + "）；以真机拨测为准");
+        }
+        if (available.stream().anyMatch(item -> item.equalsIgnoreCase(target))) {
+            return new CheckStep(STEP_MODEL, "模型名", true, -1L, "服务端模型列表里存在 " + target);
+        }
+        List<String> shown = available.stream().limit(VERIFY_MODEL_SHOWN).toList();
+        String more = available.size() > shown.size() ? " 等共 " + available.size() + " 个" : "";
+        return new CheckStep(STEP_MODEL, "模型名", false, -1L,
+                "服务端列表里没有「" + target + "」；可用：" + String.join(", ", shown) + more);
+    }
+
+    /** 汇总成一句人话结论 + 下一步建议 */
+    private void conclude(ModelVerifyVO vo) {
+        CheckStep auth = stepOf(vo, STEP_AUTH);
+        CheckStep modelStep = stepOf(vo, STEP_MODEL);
+        if (Boolean.FALSE.equals(auth.getOk())) {
+            vo.setConclusion("Key 鉴权未通过");
+            vo.setAdvice("核对三件事：Key 是否属于当前业务空间、是否被禁用、是否已开通对应服务"
+                    + "（火山豆包语音要在「开通管理 → 端到端实时语音」单独开通）。");
+            return;
+        }
+        if (Boolean.FALSE.equals(modelStep.getOk())) {
+            vo.setConclusion("模型名不被服务端认可");
+            vo.setAdvice("把模型标识改成列表里存在的值；改完再点一次检测即可确认。");
+            return;
+        }
+        if (Boolean.TRUE.equals(auth.getOk()) && Boolean.TRUE.equals(modelStep.getOk())) {
+            vo.setConclusion("网络、Key、模型名全部通过，可以拨测");
+            vo.setAdvice("分机 2002 拨 8888 打一通，观察日志里的 [Realtime] 行。");
+            return;
+        }
+        vo.setConclusion("网络与 Key 均通，模型名无法比对（该协议无列表接口）");
+        vo.setAdvice("直接拨测一次；若失败，优先核对模型标识与音色 ID。");
+    }
+
+    private CheckStep stepOf(ModelVerifyVO vo, String code) {
+        return vo.getSteps().stream()
+                .filter(item -> code.equals(item.getCode()))
+                .findFirst()
+                .orElse(new CheckStep(code, code, null, -1L, "未执行"));
+    }
+
+    /** 协议为空按 openai-realtime 处理，与适配器工厂的兜底保持一致 */
+    private String normalizeProtocol(String protocol) {
+        return Fc.isBlank(protocol) ? "openai-realtime" : protocol.trim();
+    }
+
+    /** 截断异常消息，避免把网关原始报文整段铺到页面上 */
+    private String shorten(String text, int max) {
+        if (text == null) {
+            return "";
+        }
+        String flat = text.replaceAll("\\s+", " ").trim();
+        return flat.length() <= max ? flat : flat.substring(0, max) + "…";
     }
 
     private int defaultPort(String scheme) {

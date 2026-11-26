@@ -7,6 +7,7 @@ import com.qidiangk.xfhj.aster.pojo.vo.model.AiStatusVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.CallModelListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelProbeVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelQueryVO;
+import com.qidiangk.xfhj.aster.pojo.vo.model.ModelVerifyVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelVoiceQueryVO;
 import com.qidiangk.xfhj.aster.service.ICallModelService;
 import com.qidiangk.xfhj.common.validated.group.Validation;
@@ -117,6 +118,15 @@ public class ModelController extends BaseController {
     @PostMapping("/{id}/probe")
     public R<ModelProbeVO> probe(@Parameter(description = "模型ID") @PathVariable("id") @NotNull Long id) {
         return R.data(callModelService.probe(id));
+    }
+
+    @Operation(summary = "模型接入检测",
+            description = "四段独立结论：DNS 解析 → TCP 建连 → Key 鉴权 → 模型名。"
+                    + "OpenAI 兼容协议拿 Key 拉 /models（同时比对模型名），火山/讯飞等 WS 协议用握手校验 Key，"
+                    + "级联模式跳过鉴权（由 ASR/TTS 各自校验）。无法校验的段落返回 ok=null，页面显示为跳过")
+    @PostMapping("/{id}/verify")
+    public R<ModelVerifyVO> verify(@Parameter(description = "模型ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callModelService.verify(id));
     }
 
     @Operation(summary = "音色分页", description = "支持按所属模型、名称模糊、创建类型筛选")
