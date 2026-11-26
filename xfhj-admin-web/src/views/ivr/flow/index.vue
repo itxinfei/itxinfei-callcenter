@@ -569,7 +569,7 @@ function confirmToggle(record: IvrFlowItem) {
     async onOk() {
       try {
         await changeIvrFlowStatus(record.id, next)
-        message.success(next ? '已启用' : '已停用')
+        message.success(`${next ? '已启用' : '已停用'}流程「${record.routeName}」`)
         fetchList()
       } catch (e) {
         message.error(getErrorMessage(e))
@@ -587,7 +587,7 @@ function confirmRemove(record: IvrFlowItem) {
     async onOk() {
       try {
         await deleteIvrFlow(record.id)
-        message.success('流程已删除')
+        message.success(`已删除流程「${record.routeName}」`)
         if (list.value.length === 1 && query.pageNum > 1) query.pageNum -= 1
         fetchList()
       } catch (e) {
@@ -660,7 +660,7 @@ onMounted(fetchList)
             <a-tag :color="record.type === 1 ? 'green' : 'orange'">{{ record.type === 1 ? '主流程' : '子流程' }}</a-tag>
           </template>
           <template v-else-if="column.key === 'status'">
-            <a-tag :color="record.status ? 'green' : 'red'">{{ record.status ? '启用' : '停用' }}</a-tag>
+            <a-tag :color="record.status ? 'green' : 'default'">{{ record.status ? '启用' : '停用' }}</a-tag>
           </template>
           <template v-else-if="column.key === 'updateTime'">{{ formatTime(record.updateTime) }}</template>
           <template v-else-if="column.key === 'action'">
@@ -682,7 +682,7 @@ onMounted(fetchList)
             <div class="flow-card">
               <div class="flow-card__head">
                 <div class="flow-card__title">{{ item.routeName }}</div>
-                <a-tag :color="item.status ? 'green' : 'red'">{{ item.status ? '启用' : '停用' }}</a-tag>
+                <a-tag :color="item.status ? 'green' : 'default'">{{ item.status ? '启用' : '停用' }}</a-tag>
               </div>
               <div class="flow-card__meta">{{ item.routeCode }} · {{ item.process === 1 ? '呼入' : '呼出' }}</div>
               <div class="flow-card__meta">{{ item.type === 1 ? '主流程' : '子流程' }} · 优先级 {{ item.priority }}</div>
