@@ -272,6 +272,9 @@ const hasAiInsight = computed(() => Boolean(detail.value?.agentName || detail.va
 const hasTokens = computed(() => Boolean((detail.value?.promptTokens ?? 0) > 0 || (detail.value?.completionTokens ?? 0) > 0))
 const totalTokens = computed(() => (detail.value?.promptTokens ?? 0) + (detail.value?.completionTokens ?? 0))
 
+/** 手机端单列时 label 列会被压到两字宽，「客户打断」「接入协议」都会断行，改成不换行让表格自己撑开 */
+const mobileLabelStyle = computed(() => (isMobile.value ? { whiteSpace: 'nowrap' } : undefined))
+
 onMounted(() => {
   fetchStats()
   fetchList()
@@ -508,7 +511,7 @@ onMounted(() => {
     >
       <a-spin :spinning="detailLoading">
         <template v-if="detail">
-          <a-descriptions bordered :column="isMobile ? 1 : 2" size="small">
+          <a-descriptions bordered :column="isMobile ? 1 : 2" size="small" :label-style="mobileLabelStyle">
             <a-descriptions-item label="通话时间">{{ formatTime(detail.callTime) }}</a-descriptions-item>
             <a-descriptions-item label="通话类型">
               {{ typeLabel(detail.type) }}
@@ -539,7 +542,7 @@ onMounted(() => {
 
           <template v-if="hasAiInsight">
             <a-divider orientation="left">AI 通话</a-divider>
-            <a-descriptions bordered :column="isMobile ? 1 : 2" size="small">
+            <a-descriptions bordered :column="isMobile ? 1 : 2" size="small" :label-style="mobileLabelStyle">
               <a-descriptions-item label="智能体">{{ detail.agentName || '—' }}</a-descriptions-item>
               <a-descriptions-item label="模型">{{ detail.modelName || '—' }}</a-descriptions-item>
               <a-descriptions-item label="接入协议">{{ protocolLabel(detail.modelProtocol) }}</a-descriptions-item>
@@ -553,7 +556,7 @@ onMounted(() => {
               <a-descriptions-item label="当日用量">
                 {{ detail.usageDate || '—' }} 已用 {{ formatSeconds(detail.usageSecondsToday) }}，累计 {{ detail.usageCallCountToday ?? 0 }} 通
               </a-descriptions-item>
-              <a-descriptions-item label="token 用量">
+              <a-descriptions-item label="Token">
                 <template v-if="hasTokens">
                   输入 {{ detail.promptTokens }} / 输出 {{ detail.completionTokens }}，合计 {{ totalTokens }}
                 </template>
