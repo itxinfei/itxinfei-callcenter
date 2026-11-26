@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   changeAgentProfileEnabled,
   createAgentProfile,
@@ -22,6 +22,8 @@ import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出画像列表 */
+const filtersOpen = ref(false)
 const loading = ref(false)
 const list = ref<ProfileRow[]>([])
 const total = ref(0)
@@ -253,36 +255,46 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-180" v-model:value="query.title" allow-clear placeholder="画像标题" />
-        <a-select class="xf-w-130"
-          v-model:value="query.enabled"
-          allow-clear
-          placeholder="启用状态"
-
-          :options="[
-            { label: '已启用', value: true },
-            { label: '已停用', value: false }
-          ]"
-        />
+        <span class="xf-help">
+          <a-tooltip title="画像模版是给模型的一段「用户信息」：在智能体提示词里写 {{ PROFILE_PLACEHOLDER }}，通话时整段替换成模版正文；正文里的 {{ FIELD_SAMPLE }} 会按变量取数渲染。姓名占位符命中后落到通话记录的用户画像姓名。">
+            <a-button type="text" shape="circle" aria-label="画像说明"><QuestionCircleOutlined /></a-button>
+          </a-tooltip>
+        </span>
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">画像</span>
+            <a-input class="xf-w-180" v-model:value="query.title" allow-clear placeholder="标题" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">启用</span>
+            <a-select class="xf-w-130"
+              v-model:value="query.enabled"
+              allow-clear
+              placeholder="全部"
+              :options="[
+                { label: '已启用', value: true },
+                { label: '已停用', value: false }
+              ]"
+            />
+          </div>
+        </template>
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
         </a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
         <div class="toolbar__right">
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
-            新建画像
+            {{ isMobile ? '新建' : '新建画像' }}
           </a-button>
         </div>
-      </div>
-
-      <div class="section-tip">
-        画像模版是给模型的一段「用户信息」：在智能体提示词里写 {{ PROFILE_PLACEHOLDER }}，通话时整段替换成模版正文；
-        正文里的 {{ FIELD_SAMPLE }} 会按变量取数渲染。姓名占位符命中后落到通话记录的用户画像姓名。
       </div>
 
       <a-table

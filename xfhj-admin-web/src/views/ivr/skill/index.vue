@@ -43,6 +43,8 @@ const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fie
   useFieldErrors()
 
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出技能列表 */
+const filtersOpen = ref(false)
 const loading = ref(false)
 const list = ref<SkillRow[]>([])
 const total = ref(0)
@@ -446,52 +448,68 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-select class="xf-w-160"
-          v-model:value="query.agentId"
-          allow-clear
-          show-search
-          option-filter-prop="label"
-          placeholder="所属智能体"
-
-          :options="agentOptions"
-        />
-        <a-input class="xf-w-150" v-model:value="query.skillName" allow-clear placeholder="技能名称" />
-        <a-select class="xf-w-150"
-          v-model:value="query.skillType"
-          allow-clear
-          placeholder="技能类型"
-
-          :options="SKILL_TYPE_OPTIONS"
-        />
-        <a-select class="xf-w-140"
-          v-model:value="query.hookPoint"
-          allow-clear
-          placeholder="挂载点"
-
-          :options="HOOK_POINT_OPTIONS"
-        />
-        <a-select class="xf-w-120"
-          v-model:value="query.enabled"
-          allow-clear
-          placeholder="启用状态"
-
-          :options="[
-            { label: '已启用', value: true },
-            { label: '已停用', value: false }
-          ]"
-        />
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">所属智能体</span>
+            <a-select class="xf-w-160"
+              v-model:value="query.agentId"
+              allow-clear
+              show-search
+              option-filter-prop="label"
+              placeholder="全部"
+              :options="agentOptions"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">技能</span>
+            <a-input class="xf-w-150" v-model:value="query.skillName" allow-clear placeholder="名称" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">技能类型</span>
+            <a-select class="xf-w-150"
+              v-model:value="query.skillType"
+              allow-clear
+              placeholder="全部"
+              :options="SKILL_TYPE_OPTIONS"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">挂载点</span>
+            <a-select class="xf-w-140"
+              v-model:value="query.hookPoint"
+              allow-clear
+              placeholder="全部"
+              :options="HOOK_POINT_OPTIONS"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">启用</span>
+            <a-select class="xf-w-120"
+              v-model:value="query.enabled"
+              allow-clear
+              placeholder="全部"
+              :options="[
+                { label: '已启用', value: true },
+                { label: '已停用', value: false }
+              ]"
+            />
+          </div>
+        </template>
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
         </a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
         <div class="toolbar__right">
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
-            新建技能
+            {{ isMobile ? '新建' : '新建技能' }}
           </a-button>
         </div>
       </div>

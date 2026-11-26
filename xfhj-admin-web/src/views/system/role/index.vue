@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import { addRole, deleteRoles, listRoleTree, updateRole, type SystemRole } from '@/apis/systemRole'
 import {
   addRoleUsers,
@@ -22,7 +22,7 @@ const expandedRowKeys = ref<Array<string | number>>([])
 
 const columns = [
   { title: '角色名称', dataIndex: 'name' },
-  { title: '别 名', dataIndex: 'alias', ellipsis: true },
+  { title: '别名', dataIndex: 'alias', ellipsis: true },
   { title: '租户', dataIndex: 'tenantName', ellipsis: true },
   { title: '类型', key: 'isSysRole' },
   { title: '排序', dataIndex: 'sort' },
@@ -345,20 +345,21 @@ onMounted(fetchTree)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-alert
-          type="info"
-          show-icon
-          message="角色决定用户可见菜单与操作按钮。超级管理员、匿名用户为系统内置角色，只能查看不能删除。"
-          class="xf-grow-1 xf-min-w-240"
-        />
-        <a-button v-permission="'SYSTEM_ROLE_ADD'" type="primary" @click="openCreate()">
-          <PlusOutlined />
-          新建角色
-        </a-button>
-        <a-button @click="fetchTree">
-          <ReloadOutlined />
-          刷新
-        </a-button>
+        <span class="xf-help">
+          <a-tooltip title="角色决定用户可见菜单与操作按钮。超级管理员、匿名用户为系统内置角色，只能查看不能删除。">
+            <a-button type="text" shape="circle" aria-label="角色说明"><QuestionCircleOutlined /></a-button>
+          </a-tooltip>
+        </span>
+        <div class="toolbar__right">
+          <a-button v-permission="'SYSTEM_ROLE_ADD'" type="primary" @click="openCreate()">
+            <PlusOutlined />
+            {{ isMobile ? '新建' : '新建角色' }}
+          </a-button>
+          <a-button @click="fetchTree" :aria-label="isMobile ? '刷新' : undefined">
+            <ReloadOutlined />
+            <template v-if="!isMobile">刷新</template>
+          </a-button>
+        </div>
       </div>
 
       <a-table

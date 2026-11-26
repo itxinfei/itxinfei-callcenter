@@ -38,6 +38,8 @@ const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fie
   useFieldErrors()
 
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出知识库列表 */
+const filtersOpen = ref(false)
 const loading = ref(false)
 const list = ref<KnowledgeRow[]>([])
 const total = ref(0)
@@ -490,52 +492,68 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-select class="xf-w-180"
-          v-model:value="query.agentId"
-          allow-clear
-          show-search
-          option-filter-prop="label"
-          placeholder="所属智能体"
-
-          :options="agentOptions"
-        />
-        <a-input class="xf-w-170" v-model:value="query.name" allow-clear placeholder="知识库名称" />
-        <a-select class="xf-w-140"
-          v-model:value="query.source"
-          allow-clear
-          placeholder="来源"
-
-          :options="KB_SOURCE_OPTIONS"
-        />
-        <a-select class="xf-w-140"
-          v-model:value="query.triggerType"
-          allow-clear
-          placeholder="触发通道"
-
-          :options="KB_TRIGGER_TYPE_OPTIONS"
-        />
-        <a-select class="xf-w-120"
-          v-model:value="query.enabled"
-          allow-clear
-          placeholder="启用状态"
-
-          :options="[
-            { label: '已启用', value: true },
-            { label: '已停用', value: false }
-          ]"
-        />
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">所属智能体</span>
+            <a-select class="xf-w-180"
+              v-model:value="query.agentId"
+              allow-clear
+              show-search
+              option-filter-prop="label"
+              placeholder="全部"
+              :options="agentOptions"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">知识库</span>
+            <a-input class="xf-w-170" v-model:value="query.name" allow-clear placeholder="名称" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">来源</span>
+            <a-select class="xf-w-140"
+              v-model:value="query.source"
+              allow-clear
+              placeholder="全部"
+              :options="KB_SOURCE_OPTIONS"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">触发通道</span>
+            <a-select class="xf-w-140"
+              v-model:value="query.triggerType"
+              allow-clear
+              placeholder="全部"
+              :options="KB_TRIGGER_TYPE_OPTIONS"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">启用</span>
+            <a-select class="xf-w-120"
+              v-model:value="query.enabled"
+              allow-clear
+              placeholder="全部"
+              :options="[
+                { label: '已启用', value: true },
+                { label: '已停用', value: false }
+              ]"
+            />
+          </div>
+        </template>
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
         </a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
         <div class="toolbar__right">
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
-            新建知识库
+            {{ isMobile ? '新建' : '新建知识库' }}
           </a-button>
         </div>
       </div>

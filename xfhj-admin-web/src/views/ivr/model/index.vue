@@ -30,6 +30,8 @@ import VoicePanel from './VoicePanel.vue'
 
 const activeTab = ref('model')
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出模型列表 */
+const filtersOpen = ref(false)
 const loading = ref(false)
 const list = ref<CallModel[]>([])
 const total = ref(0)
@@ -52,7 +54,7 @@ const columns = [
   { title: '模型标识', dataIndex: 'model', ellipsis: true },
   { title: '模型地址', dataIndex: 'url', ellipsis: true },
   { title: '创建人', dataIndex: 'createUserName' },
-  { title: '创建时间', key: 'createTime' },
+  { title: '创建时间', key: 'createTime', width: 150 },
   { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
 ]
 
@@ -352,40 +354,54 @@ onMounted(() => {
       <a-tabs v-model:activeKey="activeTab">
         <a-tab-pane key="model" tab="模型">
       <div class="toolbar">
-        <a-input class="xf-w-200" v-model:value="query.name" allow-clear placeholder="模型名称，支持模糊" />
-        <a-select class="xf-w-170"
-          v-model:value="query.provider"
-          allow-clear
-          placeholder="厂商"
-
-          :options="providerOptions"
-        />
-        <a-select class="xf-w-190"
-          v-model:value="query.protocol"
-          allow-clear
-          placeholder="接入协议"
-
-          :options="protocolOptions"
-        />
-        <a-select class="xf-w-150"
-          v-model:value="query.type"
-          allow-clear
-          placeholder="模型类型"
-
-          :options="MODEL_TYPE_OPTIONS"
-        />
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">模型</span>
+            <a-input class="xf-w-170" v-model:value="query.name" allow-clear placeholder="名称，支持模糊" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">厂商</span>
+            <a-select class="xf-w-130"
+              v-model:value="query.provider"
+              allow-clear
+              placeholder="全部"
+              :options="providerOptions"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">接入协议</span>
+            <a-select class="xf-w-150"
+              v-model:value="query.protocol"
+              allow-clear
+              placeholder="全部"
+              :options="protocolOptions"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">模型类型</span>
+            <a-select class="xf-w-120"
+              v-model:value="query.type"
+              allow-clear
+              placeholder="全部"
+              :options="MODEL_TYPE_OPTIONS"
+            />
+          </div>
+        </template>
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
         </a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
         <div class="toolbar__right">
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
-            新建模型
+            {{ isMobile ? '新建' : '新建模型' }}
           </a-button>
         </div>
       </div>

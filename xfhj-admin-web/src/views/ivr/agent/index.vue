@@ -32,6 +32,8 @@ const loading = ref(false)
 const list = ref<AgentRow[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出智能体列表 */
+const filtersOpen = ref(false)
 const models = ref<AgentModelOption[]>([])
 const voices = ref<AgentVoiceOption[]>([])
 /** 后端是否装载了大模型客户端；false 时页面给配置引导，而不是让用户以为是功能坏了 */
@@ -396,33 +398,45 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="智能体名称" />
-        <a-select class="xf-w-150"
-          v-model:value="query.provider"
-          allow-clear
-          placeholder="厂商"
-
-          :options="providerOptions"
-        />
-        <a-select class="xf-w-120"
-          v-model:value="query.status"
-          allow-clear
-          placeholder="状态"
-
-          :options="[
-            { label: '启用', value: true },
-            { label: '停用', value: false }
-          ]"
-        />
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">智能体</span>
+            <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="名称" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">厂商</span>
+            <a-select class="xf-w-150"
+              v-model:value="query.provider"
+              allow-clear
+              placeholder="全部"
+              :options="providerOptions"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">启用</span>
+            <a-select class="xf-w-120"
+              v-model:value="query.status"
+              allow-clear
+              placeholder="全部"
+              :options="[
+                { label: '启用', value: true },
+                { label: '停用', value: false }
+              ]"
+            />
+          </div>
+        </template>
         <a-button type="primary" @click="search">查询</a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
         <div class="toolbar__right">
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
-            新建智能体
+            {{ isMobile ? '新建' : '新建智能体' }}
           </a-button>
         </div>
       </div>

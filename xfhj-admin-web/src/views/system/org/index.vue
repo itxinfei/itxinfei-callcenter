@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import { addOrg, deleteOrgs, listChildOrg, listTopOrg, updateOrg, type SystemOrg } from '@/apis/systemOrg'
 import EmptyState from '@/components/EmptyState.vue'
 import { getErrorMessage } from '@/utils/error'
@@ -19,7 +19,7 @@ const typeOptions = [
 
 const columns = [
   { title: '机构名称', dataIndex: 'name' },
-  { title: '编 码', dataIndex: 'code' },
+  { title: '编码', dataIndex: 'code' },
   { title: '类型', key: 'type' },
   { title: '负责人', key: 'head' },
   { title: '联系人', key: 'contact' },
@@ -226,20 +226,21 @@ onMounted(fetchTree)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-alert
-          type="info"
-          show-icon
-          message="组织树是用户归属与数据权限的基础。编码在租户内应保持唯一，上级机构删除前必须先清空下级。"
-          class="xf-grow-1 xf-min-w-240"
-        />
-        <a-button v-permission="'SYSTEM_ORG_ADD'" type="primary" @click="openCreate()">
-          <PlusOutlined />
-          新建机构
-        </a-button>
-        <a-button @click="fetchTree">
-          <ReloadOutlined />
-          刷新
-        </a-button>
+        <span class="xf-help">
+          <a-tooltip title="组织树是用户归属与数据权限的基础。编码在租户内应保持唯一，上级机构删除前必须先清空下级。">
+            <a-button type="text" shape="circle" aria-label="组织说明"><QuestionCircleOutlined /></a-button>
+          </a-tooltip>
+        </span>
+        <div class="toolbar__right">
+          <a-button v-permission="'SYSTEM_ORG_ADD'" type="primary" @click="openCreate()">
+            <PlusOutlined />
+            新建机构
+          </a-button>
+          <a-button @click="fetchTree">
+            <ReloadOutlined />
+            刷新
+          </a-button>
+        </div>
       </div>
 
       <a-table
