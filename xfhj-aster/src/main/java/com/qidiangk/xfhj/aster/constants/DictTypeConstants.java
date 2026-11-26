@@ -27,6 +27,10 @@ public interface DictTypeConstants {
      **/
     String MODEL_TYPE = "MODEL_TYPE";
     /**
+     * 模型接入协议：openai-realtime / openai-chat / volc-realtime / iflytek-ws / cascaded
+     **/
+    String MODEL_PROTOCOL = "MODEL_PROTOCOL";
+    /**
      * 请求方式
      **/
     String REQUEST_METHODE = "REQUEST_METHODE";

@@ -39,15 +39,24 @@ public class RealtimeModelAdapterFactory {
      * @throws IllegalStateException 未找到匹配适配器
      */
     public RealtimeModelAdapter resolve(RealtimeSessionConfig config) {
-        String provider = config.getProvider();
-        if (Fc.isBlank(provider)) {
-            throw new IllegalStateException("智能体未配置厂商(provider), 无法路由端对端实时模型");
-        }
+        String protocol = Fc.isBlank(config.getProtocol()) ? "openai-realtime" : config.getProtocol().trim();
+        // 一级路由：按接入协议（同协议家族换厂商只改后台数据）
         for (RealtimeModelAdapter adapter : adapters) {
-            if (provider.equalsIgnoreCase(adapter.provider()) && adapter.supports(config)) {
+            if (protocol.equalsIgnoreCase(adapter.protocol()) && adapter.supports(config)) {
                 return adapter;
             }
         }
-        throw new IllegalStateException("未找到厂商[" + provider + "]对应的端对端实时模型适配器, 请确认已注册对应 RealtimeModelAdapter 实现");
+        String provider = config.getProvider();
+        if (Fc.isBlank(provider)) {
+            throw new IllegalStateException("未找到协议[" + protocol + "]对应的实时模型适配器, 且未配置厂商(provider)");
+        }
+        // 二级兜底：按厂商（兼容未填 protocol 的存量数据）
+        for (RealtimeModelAdapter adapter : adapters) {
+            if (provider.equalsIgnoreCase(adapter.provider()) && adapter.supports(config)) {
+                log.warn("[Realtime] 协议[{}]未注册适配器, 按厂商[{}]兜底路由, 建议在模型配置里补齐接入协议", protocol, provider);
+                return adapter;
+            }
+        }
+        throw new IllegalStateException("未找到协议[" + protocol + "]或厂商[" + provider + "]对应的端对端实时模型适配器, 请确认已注册对应 RealtimeModelAdapter 实现");
     }
 }

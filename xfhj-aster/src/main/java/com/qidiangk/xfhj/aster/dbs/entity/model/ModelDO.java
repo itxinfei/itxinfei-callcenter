@@ -54,6 +54,22 @@ public class ModelDO extends TenantEntity {
     @NotNull(groups = {Validation.Create.class, Validation.Update.class}, message = "模型类型 不能为空")
     private Integer type;
     /**
+     * 接入协议 字典：MODEL_PROTOCOL
+     * <p>
+     * 决定运行期用哪个实现去连模型，与本字段解耦的厂商/地址/密钥仍全部走后台配置：
+     * <ul>
+     *   <li>{@code openai-realtime}：OpenAI Realtime 事件流（百炼 Omni、vLLM-omni、OpenAI 实时）</li>
+     *   <li>{@code openai-chat}：OpenAI 兼容 chat/completions（多数文本大模型）</li>
+     *   <li>{@code volc-realtime} / {@code iflytek-ws}：厂商私有实时语音协议</li>
+     *   <li>{@code cascaded}：ASR、LLM、TTS 三段分开组合</li>
+     * </ul>
+     * 为空时按 {@code openai-realtime} 处理，兼容存量数据。
+     * </p>
+     */
+    @Schema(description = "接入协议")
+    @Dict(name = DictTypeConstants.MODEL_PROTOCOL)
+    private String protocol;
+    /**
      * 模型名
      */
     @Schema(description = "模型名")

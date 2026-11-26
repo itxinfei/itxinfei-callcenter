@@ -22,6 +22,18 @@ public interface RealtimeModelAdapter {
     String provider();
 
     /**
+     * 接入协议标识（字典 MODEL_PROTOCOL，不区分大小写）
+     * <br/>
+     * 路由优先级：协议 > 厂商。同一协议家族换厂商只改后台数据、无需改代码；
+     * 跨协议族（如火山/讯飞私有 WebSocket）才需要新增实现类。
+     *
+     * @return 协议标识，默认 {@code openai-realtime}
+     */
+    default String protocol() {
+        return "openai-realtime";
+    }
+
+    /**
      * 是否支持该配置（同厂商多协议时按配置路由，如根据 url scheme 选择 WebSocket/gRPC 实现）
      */
     default boolean supports(RealtimeSessionConfig config) {
