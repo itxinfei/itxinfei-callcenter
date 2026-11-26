@@ -494,7 +494,7 @@ onMounted(async () => {
             :pagination="false"
             :expanded-row-keys="expandedRowKeys"
             row-key="id"
-            size="middle"
+            size="small"
             :scroll="isMobile ? { x: 1090, y: 520 } : { x: 1090 }"
             @expand="onExpand"
           >

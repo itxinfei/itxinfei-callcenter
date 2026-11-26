@@ -623,7 +623,7 @@ onMounted(() => {
             :loading="loading"
             :pagination="pagination"
             row-key="id"
-            size="middle"
+            size="small"
             :scroll="{ x: 920 }"
             @change="onTableChange"
           >

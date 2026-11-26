@@ -301,7 +301,7 @@ onMounted(() => {
         :loading="loading"
         :pagination="pagination"
         row-key="id"
-        size="middle"
+        size="small"
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">

@@ -249,7 +249,7 @@ onMounted(fetchTree)
         :pagination="false"
         :expanded-row-keys="expandedRowKeys"
         row-key="id"
-        size="middle"
+        size="small"
         :scroll="{ x: 1090 }"
         @expand="onExpand"
       >
