@@ -35,7 +35,12 @@ public class VllmOmniAdapter implements RealtimeModelAdapter {
     /** 固定输出采样率（Hz） */
     public static final int OUTPUT_RATE = 24000;
 
-    /** 阿里云百炼服务域名（公网默认 / 海外 / 工作空间专属）：命中即归百炼适配器，本适配器只接管自建地址（如 vLLM） */
+    /**
+     * 阿里云百炼网关域名（公网默认 / 海外 / 工作空间专属）
+     * <br/>
+     * 百炼 Omni 与 vLLM-omni 走的是同一套 OpenAI Realtime 事件流（session.update / input_audio_buffer.append /
+     * response.audio.delta），差别只在地址，所以两类地址共用本适配器，仅日志前缀区分。
+     */
     private static final String[] BAILIAN_DOMAINS = {
             "dashscope.aliyuncs.com", "dashscope-intl.aliyuncs.com", "maas.aliyuncs.com"
     };
@@ -45,14 +50,21 @@ public class VllmOmniAdapter implements RealtimeModelAdapter {
         return PROVIDER;
     }
 
-    /** url 为空表示走厂商默认（百炼公网地址），故仅非空且非百炼域名的自建/第三方地址由本适配器接管 */
+    /**
+     * 一律接管 dashscope 厂商的会话。
+     * <br/>
+     * url 为空时由 SDK 走百炼公网默认地址；url 为百炼专属网关（含 maas.aliyuncs.com）；
+     * url 为自建 vLLM-omni 时由同一 session 实现接管。
+     */
     @Override
     public boolean supports(RealtimeSessionConfig config) {
         if (config == null) {
             return false;
         }
-        String url = config.getUrl();
-        return Fc.isNotBlank(url) && !StringUtil.containsAnyIgnoreCase(url, BAILIAN_DOMAINS);
+        if (Fc.isNotBlank(config.getUrl()) && StringUtil.containsAnyIgnoreCase(config.getUrl(), BAILIAN_DOMAINS)) {
+            log.debug("[Realtime] 命中百炼网关地址，使用 Omni 协议适配器: {}", config.getUrl());
+        }
+        return true;
     }
 
     @Override

@@ -65,6 +65,13 @@ public class VllmOmniSession implements RealtimeModelSession {
     /** 连接关闭标志 */
     private volatile boolean closed = false;
 
+    /**
+     * 会话中是否已存在 user 消息。百炼 Omni 要求 response.create 之前会话里至少有一条 user 消息，
+     * 否则报 {@code Cannot create response: conversation has no messages or no user message}。
+     * 开场播报、系统播报这类由机器触发的应答没有用户语音进来，需要补一条占位 user 消息。
+     */
+    private volatile boolean sessionHasUserMessage = false;
+
     // ─────────────────────────── 构造器 ───────────────────────────
 
     public VllmOmniSession(RealtimeSessionConfig config, RealtimeSessionListener listener) {
@@ -310,6 +317,14 @@ public class VllmOmniSession implements RealtimeModelSession {
             return;
         }
         switch (type) {
+            case "conversation.item.created": {
+                JsonObject item = message.has("item") && message.get("item").isJsonObject()
+                        ? message.getAsJsonObject("item") : null;
+                if (item != null && item.has("role") && "user".equals(getString(item, "role"))) {
+                    sessionHasUserMessage = true;
+                }
+                break;
+            }
             case "input_audio_buffer.speech_started":
                 log.debug("[Bailian-OmniV3] 检测到用户开始说话");
                 listener.onUserSpeechStarted();
@@ -409,6 +424,8 @@ public class VllmOmniSession implements RealtimeModelSession {
      * @param instructions 本轮系统提示词覆写，为空时不携带（如工具结果触发的续答）
      */
     private void sendResponseCreate(String instructions) {
+        // 会话里还没有 user 消息时（开场白/主动播报），先补占位项，否则服务端直接拒绝 response.create
+        ensureUserMessage();
         JSONObject response = new JSONObject()
                 .set("modalities", new JSONArray().set("audio").set("text"));
         if (Fc.isNotBlank(instructions)) {
@@ -424,6 +441,31 @@ public class VllmOmniSession implements RealtimeModelSession {
             createInFlight = false;
             throw e;
         }
+    }
+
+    /**
+     * 保证会话里至少有一条 user 消息：没有就补一条中性占位项。
+     * <p>
+     * 只补占位、不做语义引导——真正的播报内容仍然通过 {@code response.create.instructions} 下发，
+     * 避免占位文本被模型当成用户诉求去回答。
+     * </p>
+     */
+    private void ensureUserMessage() {
+        if (sessionHasUserMessage) {
+            return;
+        }
+        JSONObject item = new JSONObject()
+                .set("type", "message")
+                .set("role", "user")
+                .set("content", new JSONArray().set(new JSONObject()
+                        .set("type", "input_text")
+                        .set("text", "（电话已接通）")));
+        JSONObject event = new JSONObject()
+                .set("type", "conversation.item.create")
+                .set("item", item);
+        conversation.sendRaw(event.toString());
+        sessionHasUserMessage = true;
+        log.debug("[Bailian-OmniV3] 会话无 user 消息，已补占位项以满足 response.create 前置条件");
     }
 
     /** 构建 session.update 事件报文 */
