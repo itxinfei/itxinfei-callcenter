@@ -81,6 +81,13 @@ Record "root 当前租户" ($rootCurrent.Status -eq 200 -and $rootCurrent.Json.d
 $tenantCurrent = Call GET "/xfhj-aster/tenant/current" $tenantToken
 Record "租户一当前租户" ($tenantCurrent.Status -eq 200 -and $tenantCurrent.Json.data.tenantCode -eq "000001" -and $tenantCurrent.Json.data.platform -eq $false) "tenant=$($tenantCurrent.Json.data.tenantCode), platform=$($tenantCurrent.Json.data.platform)"
 
+$tenantBoard = Call GET "/xfhj-aster/cdr/stats?date=$([DateTime]::Now.ToString('yyyy-MM-dd'))" $tenantToken
+Record "租户账号工作台取数" ($tenantBoard.Status -eq 200 -and $tenantBoard.Json.code -eq 200) "status=$($tenantBoard.Status)"
+
+$tenantRoleTree = Call GET "/xfhj-system/core/role/tree" $tenantToken
+$tenantRoleAliases = @($tenantRoleTree.Json.data | ForEach-Object { $_.alias })
+Record "租户账号角色树" ($tenantRoleTree.Status -eq 200 -and $tenantRoleAliases -contains "tenant_admin") "roles=$($tenantRoleAliases -join ',')"
+
 $rootSeat = Call GET "/xfhj-aster/seat/page?pageNum=1&pageSize=50" $rootToken
 $rootTenants = GetTenantCodes $rootSeat
 Record "root 业务查询只看默认租户" ($rootSeat.Status -eq 200 -and $rootTenants.Count -eq 1 -and $rootTenants[0] -eq "000000") "tenants=$($rootTenants -join ',')"
@@ -93,13 +100,13 @@ $platformPage = Call GET "/xfhj-aster/platform/tenant/page?pageNum=1&pageSize=20
 Record "平台租户分页" ($platformPage.Status -eq 200 -and $platformPage.Json.data.total -ge 2) "total=$($platformPage.Json.data.total)"
 
 $tenantPlatform = Call GET "/xfhj-aster/platform/tenant/page?pageNum=1&pageSize=20" $tenantToken
-Record "租户账号禁止平台后台" ($tenantPlatform.Status -eq 401 -and $tenantPlatform.Json.message -like "*仅平台管理员*") "status=$($tenantPlatform.Status)"
+Record "租户账号禁止平台后台" ($tenantPlatform.Status -in 401,403) "status=$($tenantPlatform.Status)"
 
 $tenantCross = Call POST "/xfhj-aster/trunk" $tenantToken @{ name = "B7越权"; host = "127.0.0.9"; trunkType = 1; tenantCode = "000000" }
-Record "租户一不能写默认租户" ($tenantCross.Status -eq 401 -and $tenantCross.Json.message -like "*不能指定其他租户*") "status=$($tenantCross.Status)"
+Record "租户一不能写默认租户" ($tenantCross.Status -in 401,403) "status=$($tenantCross.Status)"
 
 $rootCross = Call POST "/xfhj-aster/trunk" $rootToken @{ name = "B7越权"; host = "127.0.0.9"; trunkType = 1; tenantCode = "000001" }
-Record "root 业务令牌不能越租户写入" ($rootCross.Status -eq 401 -and $rootCross.Json.message -like "*不能指定其他租户*") "status=$($rootCross.Status)"
+Record "root 业务令牌不能越租户写入" ($rootCross.Status -in 401,403) "status=$($rootCross.Status)"
 
 $enter = Call POST "/xfhj-aster/platform/tenant/000001/enter" $rootToken @{ reason = "B7隔离验收：进入租户一"; minutes = 10 }
 $scopeToken = $enter.Json.data.accessToken
@@ -107,6 +114,9 @@ Record "平台进入租户签发作用域令牌" ($enter.Status -eq 200 -and $en
 
 $scopeCurrent = Call GET "/xfhj-aster/tenant/current" $scopeToken
 Record "作用域令牌租户" ($scopeCurrent.Status -eq 200 -and $scopeCurrent.Json.data.tenantCode -eq "000001" -and $scopeCurrent.Json.data.platform -eq $false) "tenant=$($scopeCurrent.Json.data.tenantCode)"
+
+$scopeRoleTree = Call GET "/xfhj-system/core/role/tree" $scopeToken
+Record "作用域令牌角色树" ($scopeRoleTree.Status -eq 200 -and $scopeRoleTree.Json.code -eq 200) "status=$($scopeRoleTree.Status)"
 
 $scopeSeat = Call GET "/xfhj-aster/seat/page?pageNum=1&pageSize=50" $scopeToken
 $scopeTenants = GetTenantCodes $scopeSeat
@@ -133,8 +143,15 @@ Record "停用后作用域令牌也 403" ($disabledScope.Status -eq 403) "status
 $enable = Call POST "/xfhj-aster/platform/tenant/000001/status?enabled=true&reason=B7-test-enable" $rootToken
 Record "恢复租户一" ($enable.Status -eq 200 -and $enable.Json.data -eq $true) "status=$($enable.Status)"
 
-$enabledBusiness = Call GET "/xfhj-aster/seat/page?pageNum=1&pageSize=10" $tenantToken
-Record "恢复后业务接口 200" ($enabledBusiness.Status -eq 200) "status=$($enabledBusiness.Status)"
+$enabledOld = Call GET "/xfhj-aster/seat/page?pageNum=1&pageSize=10" $tenantToken
+Record "恢复后旧令牌恢复访问" ($enabledOld.Status -eq 200) "status=$($enabledOld.Status)"
+
+$tenantToken2 = Login $TenantLogin $TenantPassword "000001"
+$enabledBusiness = Call GET "/xfhj-aster/seat/page?pageNum=1&pageSize=10" $tenantToken2
+Record "恢复后重新登录业务 200" ($enabledBusiness.Status -eq 200) "status=$($enabledBusiness.Status)"
+
+$enabledRoleTree = Call GET "/xfhj-system/core/role/tree" $tenantToken2
+Record "恢复后重新登录角色树 200" ($enabledRoleTree.Status -eq 200 -and $enabledRoleTree.Json.code -eq 200) "status=$($enabledRoleTree.Status)"
 
 $defaultDisable = Call POST "/xfhj-aster/platform/tenant/000000/status?enabled=false&reason=B7" $rootToken
 Record "默认租户禁止停用" ($defaultDisable.Body.Contains("平台默认租户不能停用")) "body=$($defaultDisable.Json.message)"

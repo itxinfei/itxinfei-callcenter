@@ -92,6 +92,9 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
         JpowerAssert.isTrue(platformTenantDao.updateStatus(tenantCode, enabled,
                 ShieldUtil.getUserIdThrow()) > 0, JpowerError.Business, "租户状态未变化");
         CacheUtil.clear(CacheNames.TENANT_KEY);
+        // 停用期间登录会缓存空权限，重新启用时必须清掉，否则新登录仍是 403
+        CacheUtil.clear(CacheNames.FUNCTION_KEY);
+        CacheUtil.clear(CacheNames.DATASCOPE_KEY);
         audit(enabled ? "ENABLE_TENANT" : "DISABLE_TENANT",
                 tenantCode, reason, "enabled=" + enabled, null, null);
         log.info("平台租户状态变更：tenant={}, enabled={}, operator={}", tenantCode, enabled, ShieldUtil.getLoginId());
