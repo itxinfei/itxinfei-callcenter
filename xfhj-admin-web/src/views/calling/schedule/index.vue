@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import {
@@ -230,8 +231,9 @@ async function toggle(record: CallSchedule, enabled: boolean) {
 }
 
 function confirmRemove(record: CallSchedule) {
-  Modal.confirm({
+  confirmAction({
     title: '删除日程',
+    okText: '删除',
     content: `确认删除「${record.name}」？仍被路由引用时后端会拒绝删除。`,
     okType: 'danger',
     onOk: async () => {
@@ -408,7 +410,7 @@ onMounted(fetchList)
       v-model:open="formVisible"
       :title="editingId ? '编辑日程' : '新建日程'"
       :confirm-loading="formLoading"
-      width="600px"
+      width="640px"
       ok-text="保存"
       @ok="submit"
     >

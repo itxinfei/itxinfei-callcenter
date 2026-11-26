@@ -271,6 +271,26 @@
   padding: var(--xf-gap-md) 0;
 }
 
+/* 表格内的 loading 不闪：antd 默认把表体压到 50% 再盖一层白，本地接口几十毫秒就变成「闪一下」。
+   改成表体保持原样，只在表格右上角留一个 14px 的小指示器，数据替换时看不出重绘。 */
+.ant-table-wrapper .ant-spin-container.ant-spin-blur {
+  opacity: 1;
+  pointer-events: none;
+}
+
+.ant-table-wrapper .ant-spin-container.ant-spin-blur::after {
+  opacity: 0;
+}
+
+.ant-table-wrapper .ant-spin-nested-loading > div > .ant-spin .ant-spin-dot {
+  top: 22px;
+  right: 14px;
+  left: auto;
+  margin: 0;
+  transform: scale(0.5);
+  transform-origin: 100% 0;
+}
+
 /* ------------------------------------------------------------------
  * 窄屏记录卡片：≤900px 时表格横向滚动体验差，统一折叠成两列字段卡片。
  * 卡片外壳由 MobileCardList 负责，页面只填写里面的字段与操作。
@@ -428,6 +448,22 @@
 .xf-modal-scroll .ant-modal-body {
   max-height: 70vh;
   overflow-y: auto;
+}
+
+/* 抽屉表单底部操作区：贴底、分割线、只放两个按钮，避免把保存按钮塞在正文末尾 */
+.xf-drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--xf-gap-xs);
+}
+
+/* 手机上抽屉/弹窗里的多列表单统一改单列：390 宽再切两列，标签和输入框都会挤 */
+@media (max-width: 575px) {
+  .ant-drawer .ant-form .ant-col,
+  .ant-modal .ant-form .ant-col {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
 }
 
 /* 语义色调：数据分档（接通率、质检分）用 class，不在模板里拼颜色 */

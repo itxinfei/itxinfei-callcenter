@@ -8,6 +8,9 @@ import {
   saveNavPrefs,
   type NavPrefs
 } from '@/composables/useNavPrefs'
+import { useViewport } from '@/composables/useViewport'
+
+const { isMobile } = useViewport()
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (event: 'close'): void }>()
@@ -41,7 +44,7 @@ function onReset() {
   <a-drawer
     :open="open"
     title="导航设置"
-    width="360"
+    :width="isMobile ? '100%' : 480"
     placement="right"
     @close="emit('close')"
   >

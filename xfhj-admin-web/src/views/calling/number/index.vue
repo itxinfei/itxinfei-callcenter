@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { PlusOutlined, ReloadOutlined, UnorderedListOutlined } from '@ant-design/icons-vue'
 import {
   NUMBER_POOL_TYPE_OPTIONS,
@@ -159,8 +160,9 @@ async function toggleNumber(record: CallNumber, enabled: boolean) {
 }
 
 function confirmRemoveNumber(record: CallNumber) {
-  Modal.confirm({
+  confirmAction({
     title: '删除号码',
+    okText: '删除',
     content: `确认删除「${record.phone}」？该号码会从所有号码池中移除。`,
     okType: 'danger',
     onOk: async () => {
@@ -308,8 +310,9 @@ async function togglePool(record: NumberPool, enabled: boolean) {
 }
 
 function confirmRemovePool(record: NumberPool) {
-  Modal.confirm({
+  confirmAction({
     title: '删除号码池',
+    okText: '删除',
     content: `确认删除「${record.name}」？池内号码关系会一并清理。`,
     okType: 'danger',
     onOk: async () => {
@@ -408,16 +411,25 @@ async function saveMembers() {
   }
 }
 
-async function deleteMember(item: NumberPoolRel) {
-  if (!currentPool.value?.id) return
-  try {
-    await removeNumberPoolNumber(currentPool.value.id, item.numberId)
-    delete weightMap[item.numberId]
-    message.success('已移出号码池')
-    await loadMembers()
-  } catch (e) {
-    message.error(getErrorMessage(e))
-  }
+function deleteMember(item: NumberPoolRel) {
+  const pool = currentPool.value
+  const poolId = pool?.id
+  if (!pool || poolId === undefined) return
+  confirmAction({
+    title: '移出号码池',
+    content: `确认把 ${item.phone || '该号码'} 移出「${pool.name}」？移出后不再参与这个池的分配。`,
+    okText: '移出',
+    onOk: async () => {
+      try {
+        await removeNumberPoolNumber(poolId, item.numberId)
+        delete weightMap[item.numberId]
+        message.success('已移出号码池')
+        await loadMembers()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
 }
 
 function onTabChange(key: string | number) {
@@ -688,7 +700,7 @@ onMounted(fetchNumbers)
       v-model:open="numberFormVisible"
       :title="editingNumberId ? '编辑号码' : '新建号码'"
       :confirm-loading="numberFormLoading"
-      width="520px"
+      width="640px"
       ok-text="保存"
       @ok="submitNumber"
     >
@@ -727,7 +739,7 @@ onMounted(fetchNumbers)
       v-model:open="poolFormVisible"
       :title="editingPoolId ? '编辑号码池' : '新建号码池'"
       :confirm-loading="poolFormLoading"
-      width="520px"
+      width="640px"
       ok-text="保存"
       @ok="submitPool"
     >
@@ -765,7 +777,7 @@ onMounted(fetchNumbers)
     <a-drawer
       v-model:open="membersVisible"
       :title="`号码分配 · ${currentPool?.name || ''}`"
-      width="560"
+      :width="isMobile ? '100%' : 640"
     >
       <div class="members">
         <div class="members__hint">

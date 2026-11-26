@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import {
   changeAgentStatus,
@@ -320,8 +321,9 @@ async function submitForm() {
 }
 
 function confirmRemove(record: AgentRow) {
-  Modal.confirm({
+  confirmAction({
     title: '删除智能体',
+    okText: '删除',
     content: `确认删除「${record.name}」？该智能体下的技能与知识库配置会一并删除。`,
     okType: 'danger',
     onOk: async () => {
@@ -334,6 +336,19 @@ function confirmRemove(record: AgentRow) {
         message.error(getErrorMessage(e))
       }
     }
+  })
+}
+
+function confirmToggleStatus(record: AgentRow) {
+  const next = !record.status
+  confirmAction({
+    title: next ? '启用智能体' : '停用智能体',
+    content: next
+      ? `启用后新的呼入会重新分配「${record.name}」。`
+      : `停用后新呼入不再分配「${record.name}」，正在进行的会话不受影响。`,
+    okText: next ? '启用' : '停用',
+    okType: next ? 'primary' : 'danger',
+    onOk: () => toggleStatus(record, next)
   })
 }
 
@@ -480,12 +495,7 @@ onMounted(() => {
             <a-space>
               <a @click="openEdit(record)">编辑</a>
               <a @click="openDetail(record)">配置</a>
-              <a-popconfirm
-                :title="record.status ? '停用后新呼叫不再使用该智能体，确认？' : '启用该智能体？'"
-                @confirm="toggleStatus(record, !record.status)"
-              >
-                <a>{{ record.status ? '停用' : '启用' }}</a>
-              </a-popconfirm>
+              <a @click="confirmToggleStatus(record)">{{ record.status ? '停用' : '启用' }}</a>
               <a class="danger" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>
@@ -531,7 +541,7 @@ onMounted(() => {
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
               <a @click="openDetail(item)">配置</a>
-              <a @click="toggleStatus(item, !item.status)">{{ item.status ? '停用' : '启用' }}</a>
+              <a @click="confirmToggleStatus(item)">{{ item.status ? '停用' : '启用' }}</a>
               <a class="danger" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
@@ -545,14 +555,11 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
+    <a-drawer
       v-model:open="formVisible"
       :title="editingId ? '编辑智能体' : '新建智能体'"
-      :confirm-loading="formLoading"
-      width="760px"
-      ok-text="保存"
-      wrap-class-name="xf-modal-scroll"
-      @ok="submitForm"
+      :width="isMobile ? '100%' : 720"
+      destroy-on-close
     >
       <a-form layout="vertical">
         <a-row :gutter="16">
@@ -705,9 +712,15 @@ onMounted(() => {
           />
         </a-form-item>
       </a-form>
-    </a-modal>
+      <template #footer>
+        <div class="xf-drawer-footer">
+          <a-button @click="formVisible = false">取消</a-button>
+          <a-button type="primary" :loading="formLoading" @click="submitForm">保存</a-button>
+        </div>
+      </template>
+    </a-drawer>
 
-    <a-drawer v-model:open="detailVisible" title="智能体配置" width="620px">
+    <a-drawer v-model:open="detailVisible" title="智能体配置" :width="isMobile ? '100%' : 640">
       <a-spin :spinning="detailLoading">
         <template v-if="detail">
           <a-descriptions bordered :column="1" size="small">

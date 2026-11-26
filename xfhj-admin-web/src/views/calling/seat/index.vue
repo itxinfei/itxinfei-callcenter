@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import {
   bindSeatExtension,
@@ -175,8 +176,9 @@ async function submitForm() {
 }
 
 function confirmRemove(record: Seat) {
-  Modal.confirm({
+  confirmAction({
     title: '删除坐席',
+    okText: '删除',
     content: `确认删除「${record.seatNo} ${record.name}」？坐席仍被路由引用时后端会拒绝删除。`,
     okType: 'danger',
     onOk: async () => {
@@ -252,19 +254,27 @@ async function openCredential(record: Seat) {
   }
 }
 
-async function resetPassword() {
-  const id = credentialSeat.value?.id
-  if (!id) return
-  credentialLoading.value = true
-  try {
-    const res = await resetSeatExtensionPassword(id)
-    credential.value = res.data ?? null
-    message.success('密码已重置，旧密码立即失效')
-  } catch (e) {
-    message.error(getErrorMessage(e))
-  } finally {
-    credentialLoading.value = false
-  }
+function resetPassword() {
+  const seat = credentialSeat.value
+  const seatId = seat?.id
+  if (!seat || seatId === undefined) return
+  confirmAction({
+    title: '重置分机密码',
+    content: `重置后「${seat.seatNo} ${seat.name}」的旧 SIP 密码立即失效，已注册的话机会掉线，需要用新密码重新注册。`,
+    okText: '重置',
+    onOk: async () => {
+      credentialLoading.value = true
+      try {
+        const res = await resetSeatExtensionPassword(seatId)
+        credential.value = res.data ?? null
+        message.success('密码已重置，旧密码立即失效')
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      } finally {
+        credentialLoading.value = false
+      }
+    }
+  })
 }
 
 async function copyCredential() {
@@ -480,7 +490,7 @@ onMounted(fetchList)
       v-model:open="formVisible"
       :title="editingId ? '编辑坐席' : '新建坐席'"
       :confirm-loading="formLoading"
-      width="560px"
+      width="640px"
       ok-text="保存"
       @ok="submitForm"
     >
@@ -532,6 +542,7 @@ onMounted(fetchList)
     </a-modal>
 
     <a-modal
+      width="480px"
       v-model:open="extVisible"
       title="绑定分机"
       :confirm-loading="extLoading"
@@ -578,6 +589,7 @@ onMounted(fetchList)
     </a-modal>
 
     <a-modal
+      width="480px"
       v-model:open="statusVisible"
       title="切换坐席状态"
       :confirm-loading="statusLoading"

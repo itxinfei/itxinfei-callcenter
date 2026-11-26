@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, PlusOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons-vue'
 import {
   changeDidEnabled,
@@ -201,8 +202,9 @@ async function toggleEnabled(record: CallDid, enabled: boolean) {
 }
 
 function confirmRemove(record: CallDid) {
-  Modal.confirm({
+  confirmAction({
     title: '删除 DID',
+    okText: '删除',
     content: `确认删除「${record.phone}」？删除后该号码呼入会被拒绝。`,
     okType: 'danger',
     onOk: async () => {
@@ -389,7 +391,7 @@ onMounted(() => {
       v-model:open="formVisible"
       :title="editingId ? '编辑 DID' : '新建 DID'"
       :confirm-loading="formLoading"
-      width="560px"
+      width="640px"
       ok-text="保存"
       @ok="submitForm"
     >
@@ -434,7 +436,7 @@ onMounted(() => {
       v-model:open="checkVisible"
       title="入站判定预检"
       :confirm-loading="checkLoading"
-      width="600px"
+      width="640px"
       ok-text="执行预检"
       @ok="submitCheck"
     >
@@ -501,4 +503,3 @@ onMounted(() => {
   color: var(--xf-text-3);
 }
 </style>
-

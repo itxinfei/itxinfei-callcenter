@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { DeleteOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   VARIABLE_METHOD_OPTIONS,
@@ -113,7 +114,7 @@ async function toggleStatus(record: VariableRow, checked: boolean) {
 }
 
 function confirmRemove(record: VariableRow) {
-  Modal.confirm({
+  confirmAction({
     title: '删除变量',
     content: `确认删除变量「${record.name}」？删除后提示词里的 ${PLACEHOLDER_TIP} 占位符会渲染不出来，通话中统一显示「无」。`,
     okText: '删除',
@@ -386,13 +387,11 @@ onMounted(fetchList)
       </template>
     </div>
 
-    <a-modal
+    <a-drawer
       v-model:open="formVisible"
       :title="editingId !== null ? '编辑变量' : '新建变量'"
-      :confirm-loading="formLoading"
-      width="820px"
-      ok-text="保存"
-      @ok="submit"
+      :width="isMobile ? '100%' : 720"
+      destroy-on-close
     >
       <a-form layout="vertical">
         <div class="section-title">接口</div>
@@ -463,7 +462,13 @@ onMounted(fetchList)
           提示词引用：{{ PLACEHOLDER_TIP }}，例如 {{ SAMPLE_PLACEHOLDER }}；类型标记：{{ form.fields.map((item) => VARIABLE_TYPE_LABELS[item.type] ?? item.type).join(' / ') || '未配置' }}
         </div>
       </a-form>
-    </a-modal>
+      <template #footer>
+        <div class="xf-drawer-footer">
+          <a-button @click="formVisible = false">取消</a-button>
+          <a-button type="primary" :loading="formLoading" @click="submit">保存</a-button>
+        </div>
+      </template>
+    </a-drawer>
   </div>
 </template>
 

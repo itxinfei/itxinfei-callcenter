@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, PlusOutlined, ReloadOutlined, TeamOutlined } from '@ant-design/icons-vue'
 import {
   assignSkillSeats,
@@ -225,8 +226,9 @@ async function syncToAsterisk(record: SkillGroup) {
 }
 
 function confirmRemove(record: SkillGroup) {
-  Modal.confirm({
+  confirmAction({
     title: '删除技能组',
+    okText: '删除',
     content: `确认删除「${record.name}」？该组下的坐席关系会一并清理；仍被路由引用时后端会拒绝删除。`,
     okType: 'danger',
     onOk: async () => {
@@ -319,16 +321,25 @@ async function saveSeats() {
   }
 }
 
-async function deleteSeat(item: SeatSkill) {
-  if (!currentGroup.value?.id) return
-  try {
-    await removeSkillSeat(currentGroup.value.id, item.seatId)
-    delete levelMap[item.seatId]
-    message.success('已移出技能组')
-    await loadGroupSeats()
-  } catch (e) {
-    message.error(getErrorMessage(e))
-  }
+function deleteSeat(item: SeatSkill) {
+  const group = currentGroup.value
+  const groupId = group?.id
+  if (!group || groupId === undefined) return
+  confirmAction({
+    title: '移出技能组',
+    content: `确认把坐席 ${item.name || item.seatNo} 移出「${group.name}」？移出后该坐席不再接这个组的排队电话。`,
+    okText: '移出',
+    onOk: async () => {
+      try {
+        await removeSkillSeat(groupId, item.seatId)
+        delete levelMap[item.seatId]
+        message.success('已移出技能组')
+        await loadGroupSeats()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
 }
 
 onMounted(fetchList)
@@ -487,7 +498,7 @@ onMounted(fetchList)
       v-model:open="formVisible"
       :title="editingId ? '编辑技能组' : '新建技能组'"
       :confirm-loading="formLoading"
-      width="620px"
+      width="640px"
       ok-text="保存"
       @ok="submitForm"
     >
@@ -559,7 +570,7 @@ onMounted(fetchList)
     <a-drawer
       v-model:open="seatsVisible"
       :title="`坐席分配 · ${currentGroup?.name || ''}`"
-      width="560"
+      :width="isMobile ? '100%' : 640"
     >
       <div class="seats">
         <div class="seats__hint">

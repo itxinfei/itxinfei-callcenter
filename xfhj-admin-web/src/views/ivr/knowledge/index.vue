@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   KB_GATE_LOGIC_OPTIONS,
@@ -426,7 +427,7 @@ async function toggleEnabled(record: KnowledgeRow, checked: boolean) {
 }
 
 function confirmRemove(record: KnowledgeRow) {
-  Modal.confirm({
+  confirmAction({
     title: '删除知识库',
     content: `确认删除知识库「${record.name}」？删除后该智能体的实时会话将不再携带这份知识。`,
     okText: '删除',
@@ -648,13 +649,11 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
+    <a-drawer
       v-model:open="formVisible"
       :title="editingId !== null ? '编辑知识库' : '新建知识库'"
-      :confirm-loading="formLoading"
-      width="860px"
-      ok-text="保存"
-      @ok="submit"
+      :width="isMobile ? '100%' : 720"
+      destroy-on-close
     >
       <a-form layout="vertical">
         <div class="section-title">基本信息</div>
@@ -929,7 +928,13 @@ onMounted(() => {
         </a-row>
         <div class="section-tip">阈值低于该值视为未命中，交给模型自答；混合检索综合得分可大于 1，所以上限留到 2。</div>
       </a-form>
-    </a-modal>
+      <template #footer>
+        <div class="xf-drawer-footer">
+          <a-button @click="formVisible = false">取消</a-button>
+          <a-button type="primary" :loading="formLoading" @click="submit">保存</a-button>
+        </div>
+      </template>
+    </a-drawer>
 
     <a-modal
       v-model:open="retVisible"

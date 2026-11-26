@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
@@ -237,7 +238,7 @@ async function submit() {
 function confirmToggle(record: SystemUser) {
   if (!record.id) return
   const next = record.activationStatus === false
-  Modal.confirm({
+  confirmAction({
     title: next ? '启用用户' : '停用用户',
     content: `确认${next ? '启用' : '停用'}「${record.loginId}」？`,
     okText: next ? '启用' : '停用',
@@ -256,7 +257,7 @@ function confirmToggle(record: SystemUser) {
 
 function confirmReset(record: SystemUser) {
   if (!record.id) return
-  Modal.confirm({
+  confirmAction({
     title: '重置密码',
     content: `确认把「${record.loginId}」的密码重置为系统默认密码？`,
     okText: '重置',
@@ -273,7 +274,7 @@ function confirmReset(record: SystemUser) {
 
 function confirmRemove(record: SystemUser) {
   if (!record.id) return
-  Modal.confirm({
+  confirmAction({
     title: '删除用户',
     content: `确认删除「${record.loginId}」？删除后不可恢复。`,
     okText: '删除',

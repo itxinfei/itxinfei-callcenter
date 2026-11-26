@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, ImportOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import {
   OUTBOUND_CALL_RESULT_OPTIONS,
@@ -329,8 +330,9 @@ async function submitForm() {
 }
 
 function confirmRemove(record: OutboundTask) {
-  Modal.confirm({
+  confirmAction({
     title: '删除外呼任务',
+    okText: '删除',
     content: `确认删除「${record.name}」？任务下已导入的号码会一并删除。`,
     okType: 'danger',
     onOk: async () => {
@@ -364,10 +366,20 @@ async function changeTaskStatus(record: OutboundTask, action: 'start' | 'pause' 
   }
 }
 
+function confirmStart(record: OutboundTask) {
+  confirmAction({
+    title: '启动外呼任务',
+    content: `启动后会对「${record.name}」中未拨打的号码立即发起外呼，坐席线路会真实占用。确认号码与线路配置无误？`,
+    okText: '启动',
+    onOk: () => changeTaskStatus(record, 'start')
+  })
+}
+
 function confirmFinish(record: OutboundTask) {
-  Modal.confirm({
+  confirmAction({
     title: '结束任务',
     content: `结束后「${record.name}」未拨打的号码不会继续外呼，需要重新导入号码才能再次启动。确认结束？`,
+    okText: '结束',
     onOk: () => changeTaskStatus(record, 'finish')
   })
 }
@@ -501,8 +513,9 @@ async function submitImport() {
 }
 
 function confirmRemovePhone(phone: OutboundPhone) {
-  Modal.confirm({
+  confirmAction({
     title: '删除号码',
+    okText: '删除',
     content: `确认从任务中删除 ${phone.phone}？`,
     okType: 'danger',
     onOk: async () => {
@@ -614,7 +627,7 @@ onMounted(() => {
             <a-space>
               <a @click="openEdit(record)">编辑</a>
               <a @click="openPhones(record)">号码</a>
-              <a v-if="record.status === 0" @click="changeTaskStatus(record, 'start')">启动</a>
+              <a v-if="record.status === 0" @click="confirmStart(record)">启动</a>
               <a v-else-if="record.status === 1" @click="changeTaskStatus(record, 'pause')">暂停</a>
               <a v-if="record.status === 1" @click="confirmFinish(record)">结束</a>
               <a class="danger" @click="confirmRemove(record)">删除</a>
@@ -662,7 +675,7 @@ onMounted(() => {
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
               <a @click="openPhones(item)">号码</a>
-              <a v-if="item.status === 0" @click="changeTaskStatus(item, 'start')">启动</a>
+              <a v-if="item.status === 0" @click="confirmStart(item)">启动</a>
               <a v-else-if="item.status === 1" @click="changeTaskStatus(item, 'pause')">暂停</a>
               <a v-if="item.status === 1" @click="confirmFinish(item)">结束</a>
               <a class="danger" @click="confirmRemove(item)">删除</a>
@@ -678,14 +691,11 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
+    <a-drawer
       v-model:open="formVisible"
       :title="editingId ? '编辑外呼任务' : '新建外呼任务'"
-      :confirm-loading="formLoading"
-      width="820px"
-      ok-text="保存"
-      wrap-class-name="xf-modal-scroll"
-      @ok="submitForm"
+      :width="isMobile ? '100%' : 720"
+      destroy-on-close
     >
       <a-form layout="vertical">
         <a-row :gutter="16">
@@ -844,9 +854,15 @@ onMounted(() => {
           <a-switch v-model:checked="form.isDuplicates" />
         </a-form-item>
       </a-form>
-    </a-modal>
+      <template #footer>
+        <div class="xf-drawer-footer">
+          <a-button @click="formVisible = false">取消</a-button>
+          <a-button type="primary" :loading="formLoading" @click="submitForm">保存</a-button>
+        </div>
+      </template>
+    </a-drawer>
 
-    <a-drawer v-model:open="phoneVisible" :title="`号码管理 · ${phoneTask?.name || ''}`" width="900px">
+    <a-drawer v-model:open="phoneVisible" :title="`号码管理 · ${phoneTask?.name || ''}`" :width="isMobile ? '100%' : 720">
       <div class="stats">
         <div class="stat">
           <span class="stat__label">总号码</span>

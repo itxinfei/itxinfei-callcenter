@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { Modal, message } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import dayjs from 'dayjs'
 import {
   CUSTOMER_LEVEL_COLORS,
@@ -151,7 +152,7 @@ async function submitForm() {
 }
 
 function confirmRemove(row: Customer) {
-  Modal.confirm({
+  confirmAction({
     title: '删除客户档案',
     content: `确定删除 ${row.maskedPhone} 的档案？删除后弹屏不再显示姓名和标签。`,
     okText: '删除',
@@ -242,6 +243,7 @@ onMounted(load)
     <a-modal
       v-model:open="formVisible"
       :title="editingId ? '编辑档案' : '新建档案'"
+      width="640px"
       :confirm-loading="saving"
       @ok="submitForm"
     >

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import { addOrg, deleteOrgs, listChildOrg, listTopOrg, updateOrg, type SystemOrg } from '@/apis/systemOrg'
 import EmptyState from '@/components/EmptyState.vue'
@@ -195,7 +196,7 @@ function confirmRemove(record: SystemOrg) {
     return
   }
   if (record.id === undefined) return
-  Modal.confirm({
+  confirmAction({
     title: '删除机构',
     content: `确认删除「${record.name}」？该机构下的用户会失去部门归属。`,
     okText: '删除',

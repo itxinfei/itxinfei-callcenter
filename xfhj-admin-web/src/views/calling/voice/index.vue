@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SoundOutlined, UploadOutlined } from '@ant-design/icons-vue'
 import {
   VOICE_FORMAT_OPTIONS,
@@ -260,8 +261,9 @@ async function toggle(record: VoiceFile, enabled: boolean) {
 }
 
 function confirmRemove(record: VoiceFile) {
-  Modal.confirm({
+  confirmAction({
     title: '删除语音文件',
+    okText: '删除',
     content: `确认删除「${record.name}」？仍被路由或技能组引用时后端会拒绝删除。`,
     okType: 'danger',
     onOk: async () => {
@@ -438,7 +440,7 @@ onMounted(fetchList)
       v-model:open="formVisible"
       :title="editingId ? '编辑语音文件' : '新建语音文件'"
       :confirm-loading="formLoading"
-      width="560px"
+      width="640px"
       ok-text="保存"
       @ok="submit"
     >
@@ -507,7 +509,7 @@ onMounted(fetchList)
       v-model:open="previewVisible"
       :title="previewTitle"
       :footer="null"
-      width="520px"
+      width="480px"
       @cancel="previewUrl = ''"
     >
       <a-spin :spinning="previewLoading">

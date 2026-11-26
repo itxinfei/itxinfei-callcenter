@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import { addRole, deleteRoles, listRoleTree, updateRole, type SystemRole } from '@/apis/systemRole'
 import {
@@ -145,7 +146,7 @@ function confirmRemove(record: SystemRole) {
     return
   }
   if (record.id === undefined) return
-  Modal.confirm({
+  confirmAction({
     title: '删除角色',
     content: `确认删除角色「${record.name}」？已绑定该角色的用户会失去对应权限。`,
     okText: '删除',
@@ -238,7 +239,7 @@ function searchMembers() {
 
 function confirmRemoveMember(user: SystemUser) {
   if (memberRole.value?.id === undefined || user.id === undefined) return
-  Modal.confirm({
+  confirmAction({
     title: '移出角色',
     content: `确认将「${user.nickName || user.loginId}」移出角色「${memberRole.value.name}」？`,
     okText: '移出',
@@ -404,7 +405,7 @@ onMounted(fetchTree)
       v-model:open="formVisible"
       :title="editingId ? '编辑角色' : '新建角色'"
       :confirm-loading="formLoading"
-      width="560px"
+      width="640px"
       ok-text="保存"
       @ok="submit"
     >
@@ -436,7 +437,7 @@ onMounted(fetchTree)
 
     <a-drawer
       v-model:open="membersOpen"
-      :width="isMobile ? '100%' : 820"
+      :width="isMobile ? '100%' : 720"
       :title="`角色成员 · ${memberRole?.name ?? ''}`"
       destroy-on-close
     >
@@ -476,13 +477,11 @@ onMounted(fetchTree)
       </a-table>
     </a-drawer>
 
-    <a-modal
+    <a-drawer
       v-model:open="addOpen"
       :title="`添加成员 · ${memberRole?.name ?? ''}`"
-      :width="isMobile ? '100%' : 760"
-      :confirm-loading="addLoading"
-      ok-text="添加"
-      @ok="submitAddMembers"
+      :width="isMobile ? '100%' : 640"
+      destroy-on-close
     >
       <a-alert
         type="info"
@@ -521,7 +520,13 @@ onMounted(fetchTree)
           <EmptyState description="没有可添加的用户" />
         </template>
       </a-table>
-    </a-modal>
+      <template #footer>
+        <div class="xf-drawer-footer">
+          <a-button @click="addOpen = false">取消</a-button>
+          <a-button type="primary" :loading="addLoading" @click="submitAddMembers">添加</a-button>
+        </div>
+      </template>
+    </a-drawer>
   </div>
 </template>
 

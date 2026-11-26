@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
@@ -413,7 +414,7 @@ async function submit() {
 
 function confirmRemove(record: QualityInspect) {
   if (!record.id) return
-  Modal.confirm({
+  confirmAction({
     title: '删除质检记录',
     content: `确认删除通话 ${record.callId} 的质检记录？删除后该通话可重新质检。`,
     okText: '删除',
@@ -673,7 +674,7 @@ onMounted(() => {
       v-model:open="formVisible"
       :title="editingId ? '编辑质检' : '新建质检'"
       :confirm-loading="formLoading"
-      width="720px"
+      width="640px"
       ok-text="提交"
       @ok="submit"
     >

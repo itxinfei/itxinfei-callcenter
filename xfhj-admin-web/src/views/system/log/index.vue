@@ -242,7 +242,7 @@ onMounted(fetchList)
       </template>
     </div>
 
-    <a-modal v-model:open="detailVisible" title="操作日志详情" width="760px" :footer="null">
+    <a-drawer v-model:open="detailVisible" title="操作日志详情" :width="isMobile ? '100%' : 640" destroy-on-close>
       <div v-if="current" class="log-detail">
         <div class="log-detail__row"><span>操作时间</span><b>{{ formatTime(current.createTime) }}</b></div>
         <div class="log-detail__row"><span>操作人</span><b>{{ current.operName || '—' }}</b></div>
@@ -266,7 +266,7 @@ onMounted(fetchList)
           <pre class="log-detail__pre">{{ pretty(current.returnContent || current.content) }}</pre>
         </div>
       </div>
-    </a-modal>
+    </a-drawer>
   </div>
 </template>
 
