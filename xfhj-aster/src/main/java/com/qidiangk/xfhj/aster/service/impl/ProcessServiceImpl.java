@@ -46,7 +46,9 @@ import com.qidiangk.xfhj.aster.realtime.media.RealtimeMediaPipeline;
 import com.qidiangk.xfhj.aster.realtime.model.RealtimeModelAdapter;
 import com.qidiangk.xfhj.aster.realtime.model.RealtimeModelAdapterFactory;
 import com.qidiangk.xfhj.aster.realtime.model.RealtimeModelSession;
+import com.qidiangk.xfhj.aster.realtime.budget.RealtimeQuotaManager;
 import com.qidiangk.xfhj.aster.realtime.model.RealtimeSessionConfig;
+import top.jpower.core.util.utils.SpringUtil;
 import com.qidiangk.xfhj.aster.realtime.skill.SkillRegistry;
 import com.qidiangk.xfhj.aster.service.IProcessService;
 import com.qidiangk.xfhj.aster.service.IVariableService;
@@ -291,6 +293,15 @@ public class ProcessServiceImpl implements IProcessService {
 
         // ── 1.2 路由适配策略 ──
         RealtimeSessionConfig config = RealtimeSessionConfig.from(agent, callModelDao.getById(agent.getModelId()), dynamicVars);
+
+        // ── 1.2.1 额度闸门：今日累计时长已用尽则直接拒接，不建模型连接、不产生任何计费 ──
+        RealtimeQuotaManager quotaManager = SpringUtil.getBean(RealtimeQuotaManager.class);
+        if (quotaManager.isExhausted(agent.getId(), config.maxDailySeconds())) {
+            log.error("[Quota] 今日通话额度已用尽，拒接新通话, agent={}, used={}s, max={}s",
+                    agent.getId(), quotaManager.usedToday(agent.getId()), config.maxDailySeconds());
+            support.hangup();
+            return;
+        }
         // ── 1.3 技能装配（处理器/拦截器运行期统一从 TurnContext 属性取值） ──
         SkillRegistry.Bundle skillBundle = skillRegistry.sessionSkills(agentSkillDOList);
         // ── 1.4 知识库装配（与 skill 平行解耦）+ 合并 interceptors（合并后必须按 order 重排）/handlers ──

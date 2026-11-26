@@ -24,6 +24,7 @@ import com.qidiangk.xfhj.aster.realtime.SessionEvent.TransferRequested;
 import com.qidiangk.xfhj.aster.realtime.SessionEvent.UserSpeechStarted;
 import com.qidiangk.xfhj.aster.realtime.SessionEvent.UserSpeechStopped;
 import com.qidiangk.xfhj.aster.realtime.SessionEvent.UserTranscript;
+import com.qidiangk.xfhj.aster.realtime.budget.RealtimeQuotaManager;
 import com.qidiangk.xfhj.aster.realtime.function.FunctionCallHandler;
 import com.qidiangk.xfhj.aster.realtime.function.FunctionCallRequest;
 import com.qidiangk.xfhj.aster.realtime.intercept.RealtimeCallControl;
@@ -119,6 +120,10 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
     private final List<RealtimeTurnInterceptor> interceptors;
     private final List<FunctionCallHandler> functionHandlers;
     private final ManagerConnection managerConnection;
+    /** 通话时长额度守卫（单例 Bean，进程内按智能体 + 自然日累计） */
+    private final RealtimeQuotaManager quotaManager;
+    /** 本通电话开始时刻（ms）：额度计时与上报的唯一基准 */
+    private final long startedAtMs = System.currentTimeMillis();
     @Getter
     private final TurnContext turnContext;
     @Getter
@@ -133,6 +138,11 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
     private final AtomicReference<SessionPhase> phase = new AtomicReference<>(SessionPhase.CONVERSING);
     /** 模型会话（控制线程写；媒体线程 onUserAudio 只读快照，故 volatile） */
     private volatile RealtimeModelSession modelSession;
+    /**
+     * 单通时长额度已触发挂机（媒体线程置位，volatile 让同线程的下一帧立刻看到）。
+     * 置位后 onUserAudio 直接丢弃上行音频：挂机流程还在控制线程排队，这段时间不再产生计费流量。
+     */
+    private volatile boolean quotaHangupPosted;
     /** 用户最后一句话（控制线程写，外部可能读，volatile） */
     private volatile String lastUserText = StringPool.EMPTY;
     /** 巡检心跳器（控制线程与 AGI 线程都可能启停，volatile；转人工回切时换新实例） */
@@ -222,6 +232,7 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         this.support = support;
         this.pipeline = pipeline;
         this.managerConnection = SpringUtil.getBean(ManagerConnection.class);
+        this.quotaManager = SpringUtil.getBean(RealtimeQuotaManager.class);
         this.channelName = support.channel().getName();
         this.interceptors = interceptors.stream()
                 .sorted(Comparator.comparingInt(RealtimeTurnInterceptor::order)).toList();
@@ -351,12 +362,36 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         if (phase.get() == SessionPhase.TERMINATED) {
             return;
         }
+        // 额度到点后挂机请求已在控制线程排队：这一帧直接丢弃，不再向模型投喂（停止计费）
+        if (quotaHangupPosted) {
+            return;
+        }
+        checkCallBudget();
         // 单次快照读，避免多次读 volatile modelSession 途中被置 null 导致 NPE
         RealtimeModelSession session = modelSession;
         if (phase.get() == SessionPhase.CONVERSING && Fc.notNull(session) && !session.isClosed()) {
             session.appendAudio(pcm);
         }
         pipeline.archiveUserAudio(pcm);
+    }
+
+    /**
+     * 单通时长额度硬止损（媒体线程执行，20ms 一次，代价仅一次时间差比较）
+     * <br/>
+     * 到达 {@code modelParams.maxCallSeconds} 后投递一次"顺延型"挂机：让模型把结束语播完再挂，
+     * 用户不会听到半句话被掐断。厂商侧没有总额度封顶开关，这道闸门就是最后一道防线。
+     */
+    private void checkCallBudget() {
+        if (quotaHangupPosted || !config.isCallLimitEnabled()) {
+            return;
+        }
+        long limitMs = config.maxCallSeconds() * 1000L;
+        if (System.currentTimeMillis() - startedAtMs < limitMs) {
+            return;
+        }
+        quotaHangupPosted = true;
+        log.warn("[Quota] 单通时长达到上限 {}s，触发礼貌挂机, channel={}", config.maxCallSeconds(), channelName);
+        post(new HangupRequested(config.quotaHangupText(), true));
     }
 
     /**
@@ -368,6 +403,8 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         control.shutdownNow();
         pipeline.stopPlayback();
         closeModel();
+        // 时长回写额度桶：按真实通话秒数累计，供接听前的日额度判定（同一通话只上报一次）
+        quotaManager.addSeconds(config.getAgentId(), (System.currentTimeMillis() - startedAtMs) / 1000L);
         forEachInterceptor(i -> i.onSessionEnd(turnContext));
     }
 

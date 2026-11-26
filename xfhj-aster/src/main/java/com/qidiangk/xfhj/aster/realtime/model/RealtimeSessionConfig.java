@@ -3,6 +3,7 @@ package com.qidiangk.xfhj.aster.realtime.model;
 import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentDO;
 import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jodd.util.StringPool;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
@@ -152,5 +153,73 @@ public class RealtimeSessionConfig {
     /** 是否配置了静默挂机结束语 */
     public boolean hasIdleHangupText() {
         return Fc.isNotBlank(idleHangupText);
+    }
+
+    // ─────────────────────────── 额度硬止损（零 DB 迁移，全部走 modelParams） ───────────────────────────
+
+    /** 单通电话默认时长上限（秒）：5 分钟，够一轮完整对话，又拦住"聊着聊着忘了挂"的漏损 */
+    public static final long DEFAULT_MAX_CALL_SECONDS = 300L;
+
+    /** 额度超限时的默认结束语 */
+    public static final String DEFAULT_QUOTA_TEXT = "本次通话时长已达上限，我们先聊到这里，再见。";
+
+    /**
+     * 单通电话时长上限（秒）
+     * <br/>
+     * 取 {@code modelParams.maxCallSeconds}，缺省 {@link #DEFAULT_MAX_CALL_SECONDS}；
+     * <b>≤0 表示不限</b>（自建模型/内网部署时按需放开）。
+     */
+    public long maxCallSeconds() {
+        return paramAsLong("maxCallSeconds", DEFAULT_MAX_CALL_SECONDS);
+    }
+
+    /**
+     * 单日累计时长上限（秒）
+     * <br/>
+     * 取 {@code modelParams.maxDailySeconds}，缺省
+     * {@link com.qidiangk.xfhj.aster.realtime.budget.RealtimeQuotaManager#DEFAULT_MAX_DAILY_SECONDS}；
+     * <b>≤0 表示不限</b>。
+     */
+    public long maxDailySeconds() {
+        return paramAsLong("maxDailySeconds",
+                com.qidiangk.xfhj.aster.realtime.budget.RealtimeQuotaManager.DEFAULT_MAX_DAILY_SECONDS);
+    }
+
+    /**
+     * 额度用尽时的结束语
+     * <br/>
+     * 取 {@code modelParams.quotaHangupText}，为空回落 {@link #DEFAULT_QUOTA_TEXT}。
+     */
+    public String quotaHangupText() {
+        Object value = modelParams == null ? null : modelParams.get("quotaHangupText");
+        String text = value == null ? StringPool.EMPTY : String.valueOf(value).trim();
+        return text.isEmpty() ? DEFAULT_QUOTA_TEXT : text;
+    }
+
+    /** 单通时长上限是否生效 */
+    public boolean isCallLimitEnabled() {
+        return maxCallSeconds() > 0;
+    }
+
+    /**
+     * 从 modelParams 读数值参数（JSON 反序列化后可能是 Integer/Long/Double/String，统一容错）
+     */
+    private long paramAsLong(String key, long defaultValue) {
+        if (modelParams == null) {
+            return defaultValue;
+        }
+        Object value = modelParams.get(key);
+        if (value == null) {
+            return defaultValue;
+        }
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        try {
+            return Long.parseLong(String.valueOf(value).trim());
+        } catch (NumberFormatException e) {
+            log.warn("[Realtime] modelParams.{} 不是合法数字（{}），回落默认值 {}", key, value, defaultValue);
+            return defaultValue;
+        }
     }
 }

@@ -680,14 +680,14 @@ onMounted(() => {
 
         <a-form-item
           label="模型特异参数"
-          extra="JSON 对象，留空使用模型默认；填错会保存失败并提示"
+          extra="JSON 对象，留空使用模型默认；额度护栏可填 maxCallSeconds（单通上限秒）/ maxDailySeconds（单日上限秒）/ quotaHangupText（超限结束语），0 表示不限"
           :validate-status="fieldStatus('modelParamsText')"
           :help="fieldHelp('modelParamsText')"
         >
           <a-textarea
             v-model:value="modelParamsText"
             :rows="3"
-            placeholder='例如 {"turnDetectionType":"server_vad","maxHistoryTurns":10}'
+            placeholder='例如 {"turnDetectionType":"server_vad","maxCallSeconds":300,"maxDailySeconds":1800}'
           />
         </a-form-item>
       </a-form>
