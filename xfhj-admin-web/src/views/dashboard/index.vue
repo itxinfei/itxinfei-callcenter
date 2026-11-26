@@ -82,13 +82,6 @@ const sourceOk = ref({
   ai: false
 })
 
-const shortcuts = [
-  { title: '坐席管理', desc: '坐席、分机与状态', path: '/calling/seat' },
-  { title: '号码管理', desc: '号码池与 DID', path: '/calling/number' },
-  { title: '外呼任务', desc: '任务、名单与进度', path: '/calling/outbound' },
-  { title: 'IVR 流程', desc: '流程、节点与语音', path: '/ivr/flow' }
-]
-
 const kpis = computed(() => [
   {
     key: 'tenant',
@@ -170,22 +163,21 @@ const lineCalls = computed(() => lines.value.reduce((sum, line) => sum + line.to
 const lineColumns = computed(() => {
   if (narrow.value) {
     return [
-      { title: '线路', dataIndex: 'name', ellipsis: true },
+      { title: '线路', dataIndex: 'name', width: 150, ellipsis: true },
       { title: '今日呼叫', key: 'todayTotal', width: 84 },
       { title: '接通率', key: 'todayRate', width: 84 },
       { title: '状态', key: 'enabled', width: 72 }
     ]
   }
   return [
-    { title: '线路', dataIndex: 'name', ellipsis: true },
-    { title: '类型', key: 'trunkType', width: 88 },
-    { title: '并发上限', key: 'maxContacts', width: 96 },
-    { title: '今日呼叫', key: 'todayTotal', width: 96 },
-    { title: '接通', key: 'todayAnswered', width: 80 },
-    { title: '未接', key: 'todayMissed', width: 80 },
-    { title: '均长', key: 'todayAvg', width: 88 },
-    { title: '接通率', key: 'todayRate', width: 88 },
-    { title: '状态', key: 'enabled', width: 80 }
+    { title: '线路', dataIndex: 'name', width: 150, ellipsis: true },
+    { title: '类型', key: 'trunkType', width: 80 },
+    { title: '今日呼叫', key: 'todayTotal', width: 84 },
+    { title: '接通', key: 'todayAnswered', width: 72 },
+    { title: '未接', key: 'todayMissed', width: 72 },
+    { title: '均长', key: 'todayAvg', width: 76 },
+    { title: '接通率', key: 'todayRate', width: 80 },
+    { title: '状态', key: 'enabled', width: 72 }
   ]
 })
 
@@ -609,19 +601,6 @@ onBeforeUnmount(() => {
         </p>
       </div>
 
-      <div class="xf-card">
-        <div class="card__head">
-          <h3 class="card__title">快捷操作</h3>
-          <span class="card__meta">常用入口</span>
-        </div>
-        <div class="shortcuts">
-          <RouterLink v-for="item in shortcuts" :key="item.path" :to="item.path" class="shortcut">
-            <span class="shortcut__title">{{ item.title }}</span>
-            <span class="shortcut__desc">{{ item.desc }}</span>
-          </RouterLink>
-        </div>
-      </div>
-
       <div v-if="tenants.length" class="xf-card">
         <div class="card__head">
           <h3 class="card__title">租户用量</h3>
@@ -1013,48 +992,6 @@ onBeforeUnmount(() => {
   text-align: right;
 }
 
-.shortcuts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--xf-gap-xs);
-  margin-top: var(--xf-gap);
-  min-width: 0;
-}
-
-.shortcut {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--xf-gap-hair);
-  min-width: 0;
-  padding: var(--xf-gap) var(--xf-gap-md);
-  border: 1px solid var(--xf-border);
-  border-radius: var(--xf-radius-sm);
-  background: var(--xf-bg);
-  text-decoration: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.shortcut:hover {
-  border-color: var(--xf-primary);
-  background: var(--xf-primary-tint);
-}
-
-.shortcut__title {
-  font-size: var(--xf-font-sm);
-  font-weight: 600;
-  color: var(--xf-text-1);
-}
-
-.shortcut__desc {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-}
-
 .warn {
   margin: 0;
   font-size: var(--xf-font-xs);
@@ -1099,16 +1036,6 @@ onBeforeUnmount(() => {
   .recent__ext,
   .recent__duration {
     display: none;
-  }
-
-  .shortcuts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .shortcuts {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

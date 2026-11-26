@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
+import { FilterOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
   QUALITY_DIMENSIONS,
@@ -36,6 +36,8 @@ import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出质检列表 */
+const filtersOpen = ref(false)
 const loading = ref(false)
 const list = ref<QualityInspect[]>([])
 const total = ref(0)
@@ -51,15 +53,15 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '通话ID', dataIndex: 'callId', ellipsis: true },
-  { title: '客户号码', dataIndex: 'phone' },
-  { title: '分机', dataIndex: 'extension' },
-  { title: '通话时间', key: 'callTime' },
-  { title: '总分', key: 'totalScore' },
-  { title: '等级', key: 'level' },
+  { title: '通话ID', dataIndex: 'callId', width: 150, ellipsis: true },
+  { title: '客户号码', dataIndex: 'phone', width: 120 },
+  { title: '分机', dataIndex: 'extension', width: 70 },
+  { title: '通话时间', key: 'callTime', width: 150 },
+  { title: '总分', key: 'totalScore', width: 64 },
+  { title: '等级', key: 'level', width: 84 },
   { title: '来源', key: 'source', width: 80 },
-  { title: '质检人', dataIndex: 'inspector' },
-  { title: '质检时间', key: 'createTime' },
+  { title: '质检人', dataIndex: 'inspector', width: 84 },
+  { title: '质检时间', key: 'createTime', width: 150 },
   { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
 ]
 
@@ -435,36 +437,54 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-190" v-model:value="query.callId" allow-clear placeholder="通话记录ID" />
-        <a-input class="xf-w-130" v-model:value="query.extension" allow-clear placeholder="分机号" />
-        <a-select class="xf-w-130"
-          v-model:value="query.level"
-          allow-clear
-          placeholder="等级"
-
-          :options="QUALITY_LEVEL_OPTIONS"
-        />
-        <a-input class="xf-w-130" v-model:value="query.inspector" allow-clear placeholder="质检人" />
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <FilterOutlined />
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">通话记录ID</span>
+            <a-input class="xf-w-140" v-model:value="query.callId" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">分机号</span>
+            <a-input class="xf-w-90" v-model:value="query.extension" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">等级</span>
+            <a-select class="xf-w-90"
+              v-model:value="query.level"
+              allow-clear
+              placeholder="全部"
+              :options="QUALITY_LEVEL_OPTIONS"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">质检人</span>
+            <a-input class="xf-w-90" v-model:value="query.inspector" allow-clear placeholder="全部" />
+          </div>
+        </template>
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
         </a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
         <div class="toolbar__right">
           <a-button @click="openAuto">
             <ThunderboltOutlined />
-            AI 质检
+            {{ isMobile ? 'AI' : 'AI 质检' }}
           </a-button>
-          <a-button @click="openSetting">
-            <SettingOutlined />
-            质检设置
-          </a-button>
+          <a-tooltip title="质检设置">
+            <a-button aria-label="质检设置" @click="openSetting">
+              <SettingOutlined />
+            </a-button>
+          </a-tooltip>
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
-            新建质检
+            {{ isMobile ? '新建' : '新建质检' }}
           </a-button>
         </div>
       </div>

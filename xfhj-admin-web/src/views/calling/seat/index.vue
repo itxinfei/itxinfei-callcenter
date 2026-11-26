@@ -23,7 +23,7 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
-import { SEAT_STATUS_COLOR } from '@/consts/status'
+import { SEAT_STATUS_COLOR, enabledTagColor } from '@/consts/status'
 
 const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
   useFieldErrors()
@@ -48,7 +48,6 @@ const columns = [
   { title: '工号', dataIndex: 'seatNo' },
   { title: '姓名', dataIndex: 'name', width: 140, ellipsis: true },
   { title: '分机', dataIndex: 'extension' },
-  { title: 'SIP 账号', dataIndex: 'endpointId', ellipsis: true },
   { title: '坐席类型', key: 'seatType' },
   { title: '状态', key: 'status' },
   { title: '设备注册', key: 'device', width: 110 },
@@ -392,10 +391,12 @@ onMounted(fetchList)
           <template v-else-if="column.key === 'device'">
             <a-tag v-if="!record.endpointId" color="default">无分机</a-tag>
             <a-tag v-else-if="record.registered" color="green">已注册</a-tag>
-            <a-tag v-else color="red">未注册</a-tag>
+            <a-tag v-else color="orange">未注册</a-tag>
           </template>
           <template v-else-if="column.key === 'enabled'">
-            {{ record.enabled === false ? '停用' : '启用' }}
+            <a-tag :color="enabledTagColor(record.enabled)">
+              {{ record.enabled === false ? '停用' : '启用' }}
+            </a-tag>
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space>

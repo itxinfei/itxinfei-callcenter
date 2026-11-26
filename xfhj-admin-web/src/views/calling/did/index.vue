@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons-vue'
+import { FilterOutlined, PlusOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons-vue'
 import {
   changeDidEnabled,
   checkDid,
@@ -29,6 +29,8 @@ const loading = ref(false)
 const list = ref<CallDid[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出号码列表 */
+const filtersOpen = ref(false)
 const query = reactive({
   phone: '',
   trunkId: undefined as LongId | undefined,
@@ -259,37 +261,50 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-180" v-model:value="query.phone" allow-clear placeholder="呼入号码" />
-        <a-select class="xf-w-200"
-          v-model:value="query.trunkId"
-          allow-clear
-          placeholder="所属线路"
-
-          :options="trunkOptions"
-        />
-        <a-select class="xf-w-130"
-          v-model:value="query.enabled"
-          allow-clear
-          placeholder="是否启用"
-
-          :options="[
-            { label: '启用', value: true },
-            { label: '停用', value: false }
-          ]"
-        />
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <FilterOutlined />
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">呼入号码</span>
+            <a-input class="xf-w-180" v-model:value="query.phone" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">所属线路</span>
+            <a-select class="xf-w-200"
+              v-model:value="query.trunkId"
+              allow-clear
+              placeholder="全部"
+              :options="trunkOptions"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">启用</span>
+            <a-select class="xf-w-130"
+              v-model:value="query.enabled"
+              allow-clear
+              placeholder="全部"
+              :options="[
+                { label: '启用', value: true },
+                { label: '停用', value: false }
+              ]"
+            />
+          </div>
+        </template>
         <a-button type="primary" @click="search">查询</a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
         <div class="toolbar__right">
           <a-button @click="openCheck()">
             <SafetyCertificateOutlined />
-            入站预检
+            {{ isMobile ? '预检' : '入站预检' }}
           </a-button>
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
-            新建 DID
+            {{ isMobile ? '新建' : '新建 DID' }}
           </a-button>
         </div>
       </div>

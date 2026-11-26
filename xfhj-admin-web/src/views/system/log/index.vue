@@ -16,6 +16,8 @@ import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出日志列表 */
+const filtersOpen = ref(false)
 const loading = ref(false)
 const list = ref<OperateLog[]>([])
 const total = ref(0)
@@ -138,27 +140,42 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-160" v-model:value="query.title" allow-clear placeholder="操作标题" />
-        <a-input class="xf-w-130" v-model:value="query.operName" allow-clear placeholder="操作人" />
-        <a-select class="xf-w-140"
-          v-model:value="query.businessType"
-          allow-clear
-          placeholder="业务类型"
-
-          :options="BUSINESS_TYPE_OPTIONS"
-        />
-        <a-range-picker class="xf-w-360"
-          v-model:value="dateRange"
-          show-time
-          format="YYYY-MM-DD HH:mm:ss"
-          :placeholder="['开始时间', '结束时间']"
-
-        />
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">操作标题</span>
+            <a-input class="xf-w-120" v-model:value="query.title" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">操作人</span>
+            <a-input class="xf-w-100" v-model:value="query.operName" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">业务类型</span>
+            <a-select class="xf-w-110"
+              v-model:value="query.businessType"
+              allow-clear
+              placeholder="全部"
+              :options="BUSINESS_TYPE_OPTIONS"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">时间</span>
+            <a-range-picker class="xf-w-320"
+              v-model:value="dateRange"
+              :show-time="!isMobile"
+              format="YYYY-MM-DD HH:mm"
+              :placeholder="['开始时间', '结束时间']"
+            />
+          </div>
+        </template>
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
         </a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>

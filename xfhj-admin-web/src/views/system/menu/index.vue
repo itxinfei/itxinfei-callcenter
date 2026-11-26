@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   FUNCTION_TYPE_OPTIONS,
   addFunction,
@@ -36,7 +36,7 @@ const activeTab = ref('function')
 
 const columns = [
   { title: '功能名称', key: 'name' },
-  { title: '编 码', dataIndex: 'code' },
+  { title: '编码', dataIndex: 'code' },
   { title: '类型', key: 'type' },
   { title: '页面 / 接口地址', dataIndex: 'url', ellipsis: true },
   { title: '排序', dataIndex: 'sort' },
@@ -460,32 +460,34 @@ onMounted(async () => {
       <a-tabs v-model:activeKey="activeTab">
         <a-tab-pane key="function" tab="功能菜单">
           <div class="toolbar">
-            <a-input class="xf-w-280"
-              v-model:value="keyword"
-              allow-clear
-              placeholder="搜索名称、别名、编码或地址"
-
-              @press-enter="fetchMenus"
-            >
-              <template #prefix><SearchOutlined /></template>
-            </a-input>
-            <a-button v-permission="'SYSTEM_FUNCTION_ADD'" type="primary" @click="openCreate()">
-              <PlusOutlined />
-              新建菜单
-            </a-button>
-            <a-button v-permission="'SYSTEM_FUNCTION_GENERATE'" @click="confirmGenerate">同步功能点</a-button>
-            <a-button @click="fetchMenus">
-              <ReloadOutlined />
-              刷新
-            </a-button>
+            <span class="xf-help">
+              <a-tooltip title="这里维护后端功能资源（菜单、按钮、接口）。当前管理端左侧导航仍是静态菜单，角色授权会控制后端接口与按钮权限，但不会实时改变左侧导航。">
+                <a-button type="text" shape="circle" aria-label="菜单说明"><QuestionCircleOutlined /></a-button>
+              </a-tooltip>
+            </span>
+            <div class="xf-field">
+              <span class="xf-field__label">菜单</span>
+              <a-input class="xf-w-280"
+                v-model:value="keyword"
+                allow-clear
+                placeholder="名称 / 别名 / 编码 / 地址"
+                @press-enter="fetchMenus"
+              >
+                <template #prefix><SearchOutlined /></template>
+              </a-input>
+            </div>
+            <div class="toolbar__right">
+              <a-button v-permission="'SYSTEM_FUNCTION_ADD'" type="primary" @click="openCreate()">
+                <PlusOutlined />
+                新建菜单
+              </a-button>
+              <a-button v-permission="'SYSTEM_FUNCTION_GENERATE'" @click="confirmGenerate">同步功能点</a-button>
+              <a-button @click="fetchMenus">
+                <ReloadOutlined />
+                刷新
+              </a-button>
+            </div>
           </div>
-
-          <a-alert
-            type="info"
-            show-icon
-            message="这里维护后端功能资源（菜单、按钮、接口）。当前管理端左侧导航仍是静态菜单，角色授权会控制后端接口与按钮权限，但不会实时改变左侧导航。"
-            class="xf-my-sm"
-          />
 
           <a-table
             :columns="columns"

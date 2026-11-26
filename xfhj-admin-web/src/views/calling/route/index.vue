@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
+import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
 import {
   ROUTE_DIRECTION_OPTIONS,
   ROUTE_TARGET_OPTIONS,
@@ -34,6 +34,8 @@ const loading = ref(false)
 const list = ref<CallRoute[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出路由列表 */
+const filtersOpen = ref(false)
 const query = reactive({
   name: '',
   routeNum: '',
@@ -355,57 +357,71 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-170" v-model:value="query.name" allow-clear placeholder="路由名称" />
-        <a-input class="xf-w-170" v-model:value="query.routeNum" allow-clear placeholder="路由号码" />
-        <a-select class="xf-w-120"
-          v-model:value="query.type"
-          allow-clear
-          placeholder="方向"
-
-          :options="ROUTE_DIRECTION_OPTIONS"
-        />
-        <a-select class="xf-w-140"
-          v-model:value="query.routeType"
-          allow-clear
-          placeholder="目标类型"
-
-          :options="ROUTE_TARGET_OPTIONS"
-        />
-        <a-select class="xf-w-120"
-          v-model:value="query.enabled"
-          allow-clear
-          placeholder="是否启用"
-
-          :options="[
-            { label: '启用', value: true },
-            { label: '停用', value: false }
-          ]"
-        />
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <FilterOutlined />
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">路由名称</span>
+            <a-input class="xf-w-170" v-model:value="query.name" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">路由号码</span>
+            <a-input class="xf-w-170" v-model:value="query.routeNum" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">方向</span>
+            <a-select class="xf-w-120"
+              v-model:value="query.type"
+              allow-clear
+              placeholder="全部"
+              :options="ROUTE_DIRECTION_OPTIONS"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">目标类型</span>
+            <a-select class="xf-w-140"
+              v-model:value="query.routeType"
+              allow-clear
+              placeholder="全部"
+              :options="ROUTE_TARGET_OPTIONS"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">启用</span>
+            <a-select class="xf-w-120"
+              v-model:value="query.enabled"
+              allow-clear
+              placeholder="全部"
+              :options="[
+                { label: '启用', value: true },
+                { label: '停用', value: false }
+              ]"
+            />
+          </div>
+        </template>
         <a-button type="primary" @click="search">查询</a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
         <div class="toolbar__right">
+          <a-tooltip title="路由号码支持正则（如 010.*、138[0-9]{8}），整个号码匹配才算命中；同一方向下按优先级从高到低取第一条，日程不在生效时段会跳过。坐席、技能组、放音的目标值填对应对象 ID，保存时会校验存在且已启用。">
+            <a-button v-if="!isMobile" type="text" aria-label="路由说明">
+              <QuestionCircleOutlined />
+            </a-button>
+          </a-tooltip>
           <a-button @click="openMatch">
             <ThunderboltOutlined />
-            匹配试算
+            {{ isMobile ? '试算' : '匹配试算' }}
           </a-button>
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
-            新建路由
+            {{ isMobile ? '新建' : '新建路由' }}
           </a-button>
         </div>
       </div>
-
-      <a-alert
-        type="info"
-        show-icon
-        closable
-        close-text="关闭"
-        message="路由号码支持正则（如 010.*、138[0-9]{8}），整个号码匹配才算命中；同一方向下按优先级从高到低取第一条，日程不在生效时段会跳过。坐席、技能组、放音的目标值填对应对象ID，保存时会校验存在且已启用。"
-        class="xf-mb-md"
-      />
 
       <a-table
         v-if="!isMobile"

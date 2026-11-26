@@ -426,7 +426,32 @@
 .xf-tone-warn { color: var(--xf-warn); }
 .xf-tone-bad { color: var(--xf-danger); }
 
-/* 工具条右侧动作组：包住查询/重置/导出，换行时整组一起走，手机端独占一行 */
+/* 页面内说明文字：蓝色横幅太重，收成一行灰字，仍可读但不抢列表首屏 */
+.xf-card .ant-alert-info {
+  padding: 4px 0 10px;
+  background: transparent;
+  border: 0;
+}
+
+.xf-card .ant-alert-info .ant-alert-message,
+.xf-card .ant-alert-info .ant-alert-icon {
+  color: var(--xf-text-3);
+  font-size: var(--xf-font-xs);
+}
+
+/* 工具条右侧动作组：包住查询/重置/导出，桌面端贴右，手机端整组换行 */
+.toolbar__right {
+  margin-left: auto;
+}
+
+/* 页面说明入口：用问号气泡替代整条蓝色横幅，别让说明吃掉列表首屏 */
+.xf-help .ant-btn {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  color: var(--xf-text-3);
+}
+
 .toolbar__actions {
   display: flex;
   gap: var(--xf-gap-xs);

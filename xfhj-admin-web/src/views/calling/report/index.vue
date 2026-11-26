@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { message } from 'ant-design-vue'
-import { DownloadOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { DownloadOutlined, FilterOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   CALL_TYPE_OPTIONS,
   reportCdr,
@@ -17,6 +17,8 @@ import { useViewport } from '@/composables/useViewport'
 type Dimension = 'seat' | 'line' | 'queue'
 
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出报表 */
+const filtersOpen = ref(false)
 const dimension = ref<Dimension>('seat')
 const loading = ref(false)
 const rows = ref<CdrDimensionStat[]>([])
@@ -183,38 +185,56 @@ onMounted(fetchReport)
 
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-radio-group :value="dimension" button-style="solid" @change="onDimensionChange">
-          <a-radio-button value="seat">按坐席</a-radio-button>
-          <a-radio-button value="line">按线路</a-radio-button>
-          <a-radio-button value="queue">按队列</a-radio-button>
-        </a-radio-group>
-        <a-select
-          v-model:value="query.type"
-          allow-clear
-          placeholder="呼叫类型"
-          class="xf-w-130"
-          :options="CALL_TYPE_OPTIONS"
-        />
-        <a-input v-model:value="query.phone" allow-clear placeholder="号码，支持模糊" class="xf-w-170" />
-        <a-range-picker
-          v-model:value="range"
-          show-time
-          format="YYYY-MM-DD HH:mm:ss"
-          class="xf-w-range"
-          :allow-clear="false"
-        />
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <FilterOutlined />
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">维度</span>
+            <a-radio-group :value="dimension" button-style="solid" @change="onDimensionChange">
+              <a-radio-button value="seat">按坐席</a-radio-button>
+              <a-radio-button value="line">按线路</a-radio-button>
+              <a-radio-button value="queue">按队列</a-radio-button>
+            </a-radio-group>
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">呼叫类型</span>
+            <a-select
+              v-model:value="query.type"
+              allow-clear
+              placeholder="全部"
+              class="xf-w-130"
+              :options="CALL_TYPE_OPTIONS"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">号码</span>
+            <a-input v-model:value="query.phone" allow-clear placeholder="支持模糊" class="xf-w-170" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">统计时间</span>
+            <a-range-picker
+              v-model:value="range"
+              :show-time="!isMobile"
+              :format="isMobile ? 'MM-DD HH:mm' : 'YYYY-MM-DD HH:mm:ss'"
+              class="xf-w-range"
+              :allow-clear="false"
+            />
+          </div>
+        </template>
         <div class="toolbar__actions">
           <a-button type="primary" @click="fetchReport">
             <SearchOutlined />
             查询
           </a-button>
-          <a-button @click="resetQuery">
+          <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
             <ReloadOutlined />
             重置
           </a-button>
           <a-button @click="exportReport">
             <DownloadOutlined />
-            导出本页
+            {{ isMobile ? '导出' : '导出本页' }}
           </a-button>
         </div>
       </div>

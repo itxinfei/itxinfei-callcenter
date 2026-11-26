@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined, SoundOutlined, UploadOutlined } from '@ant-design/icons-vue'
+import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SoundOutlined, UploadOutlined } from '@ant-design/icons-vue'
 import {
   VOICE_FORMAT_OPTIONS,
   VOICE_PURPOSE_OPTIONS,
@@ -29,6 +29,8 @@ const loading = ref(false)
 const list = ref<VoiceFile[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出语音列表 */
+const filtersOpen = ref(false)
 const query = reactive({
   name: '',
   purpose: undefined as number | undefined,
@@ -293,45 +295,54 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="文件名称" />
-        <a-select class="xf-w-140"
-          v-model:value="query.purpose"
-          allow-clear
-          placeholder="用途"
-
-          :options="VOICE_PURPOSE_OPTIONS"
-        />
-        <a-select class="xf-w-130"
-          v-model:value="query.enabled"
-          allow-clear
-          placeholder="是否启用"
-
-          :options="[
-            { label: '启用', value: true },
-            { label: '停用', value: false }
-          ]"
-        />
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <FilterOutlined />
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">文件名称</span>
+            <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">用途</span>
+            <a-select class="xf-w-140"
+              v-model:value="query.purpose"
+              allow-clear
+              placeholder="全部"
+              :options="VOICE_PURPOSE_OPTIONS"
+            />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">启用</span>
+            <a-select class="xf-w-130"
+              v-model:value="query.enabled"
+              allow-clear
+              placeholder="全部"
+              :options="[
+                { label: '启用', value: true },
+                { label: '停用', value: false }
+              ]"
+            />
+          </div>
+        </template>
         <a-button type="primary" @click="search">查询</a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
         <div class="toolbar__right">
+          <a-tooltip title="语音文件只登记元数据，音频本体存放在文件服务（fileId 对应 tb_resource_file）。放音链路按用途取用：排队音给队列、转坐席音给转接提示、IVR 放音给流程节点。">
+            <a-button v-if="!isMobile" type="text" aria-label="语音文件说明">
+              <QuestionCircleOutlined />
+            </a-button>
+          </a-tooltip>
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
-            新建语音文件
+            {{ isMobile ? '新建' : '新建语音文件' }}
           </a-button>
         </div>
       </div>
-
-      <a-alert
-        type="info"
-        show-icon
-        closable
-        close-text="关闭"
-        message="语音文件只登记元数据，音频本体存放在文件服务（fileId 对应 tb_resource_file）。放音链路按用途取用：排队音给队列、转坐席音给转接提示、IVR 放音给流程节点。"
-        class="xf-mb-md"
-      />
 
       <a-table
         v-if="!isMobile"

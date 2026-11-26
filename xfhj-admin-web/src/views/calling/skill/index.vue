@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined, TeamOutlined } from '@ant-design/icons-vue'
+import { FilterOutlined, PlusOutlined, ReloadOutlined, TeamOutlined } from '@ant-design/icons-vue'
 import {
   assignSkillSeats,
   changeSkillGroupEnabled,
@@ -63,6 +63,8 @@ const loading = ref(false)
 const list = ref<SkillGroup[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
+/* 手机端筛选默认收起，首屏优先露出技能组列表 */
+const filtersOpen = ref(false)
 
 const query = reactive({
   name: '',
@@ -336,27 +338,41 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="技能组名称" />
-        <a-input class="xf-w-160" v-model:value="query.queueName" allow-clear placeholder="队列名" />
-        <a-select class="xf-w-120"
-          v-model:value="query.enabled"
-          allow-clear
-          placeholder="状态"
-
-          :options="[
-            { label: '启用', value: true },
-            { label: '停用', value: false }
-          ]"
-        />
+        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <FilterOutlined />
+          {{ filtersOpen ? '收起' : '筛选' }}
+        </a-button>
+        <template v-if="!isMobile || filtersOpen">
+          <div class="xf-field">
+            <span class="xf-field__label">技能组名称</span>
+            <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">队列名</span>
+            <a-input class="xf-w-160" v-model:value="query.queueName" allow-clear placeholder="全部" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">启用</span>
+            <a-select class="xf-w-120"
+              v-model:value="query.enabled"
+              allow-clear
+              placeholder="全部"
+              :options="[
+                { label: '启用', value: true },
+                { label: '停用', value: false }
+              ]"
+            />
+          </div>
+        </template>
         <a-button type="primary" @click="search">查询</a-button>
-        <a-button @click="resetQuery">
+        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <ReloadOutlined />
           重置
         </a-button>
         <div class="toolbar__right">
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
-            新建技能组
+            {{ isMobile ? '新建' : '新建技能组' }}
           </a-button>
         </div>
       </div>
