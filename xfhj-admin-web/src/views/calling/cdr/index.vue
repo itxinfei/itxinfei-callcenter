@@ -349,18 +349,20 @@ onMounted(() => {
             placeholder="结束时间"
           />
         </template>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
-          查询
-        </a-button>
-        <a-button @click="resetQuery">
-          <ReloadOutlined />
-          重置
-        </a-button>
-        <a-button :loading="exporting" @click="exportCsv">
-          <DownloadOutlined />
-          导出
-        </a-button>
+        <div class="toolbar__actions">
+          <a-button type="primary" @click="search">
+            <SearchOutlined />
+            查询
+          </a-button>
+          <a-button @click="resetQuery">
+            <ReloadOutlined />
+            重置
+          </a-button>
+          <a-button :loading="exporting" @click="exportCsv">
+            <DownloadOutlined />
+            导出
+          </a-button>
+        </div>
       </div>
 
       <a-alert
@@ -568,6 +570,12 @@ onMounted(() => {
   margin-bottom: var(--xf-gap-md);
 }
 
+/* 桌面与筛选框同行；手机独占一行，避免「查询」挤在两个日期中间 */
+.toolbar__actions {
+  display: flex;
+  gap: var(--xf-gap-xs);
+}
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -675,6 +683,12 @@ onMounted(() => {
 @media (max-width: 1200px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .toolbar__actions {
+    width: 100%;
   }
 }
 </style>
