@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { ReloadOutlined } from '@ant-design/icons-vue'
 import {
   fetchRealtimeMonitor,
@@ -92,8 +93,9 @@ function formatSeconds(seconds?: number) {
   return hour > 0 ? `${hour}:${minute.toString().padStart(2, '0')}:${second}` : `${minute}:${second}`
 }
 
-async function fetchSnapshot(showError = true) {
-  loading.value = true
+async function fetchSnapshot(showError = true, silent = false) {
+  // 轮询走 silent：不动 loading，表格不遮罩、按钮不转圈，数据直接替换
+  if (!silent) loading.value = true
   try {
     const res = await fetchRealtimeMonitor()
     const data = res.data
@@ -110,7 +112,7 @@ async function fetchSnapshot(showError = true) {
   } catch (e) {
     if (showError) message.error(getErrorMessage(e))
   } finally {
-    loading.value = false
+    if (!silent) loading.value = false
   }
 }
 
@@ -119,7 +121,7 @@ function seatQueues(seat: WorkbenchSeat) {
 }
 
 function hangup(row: RealtimeSession) {
-  Modal.confirm({
+  confirmAction({
     title: '强制挂断会话',
     content: `确认挂断通道 ${row.channel}？AI 会立即停止对话并释放通话。`,
     okText: '挂断',
@@ -145,7 +147,7 @@ function hangup(row: RealtimeSession) {
 
 onMounted(() => {
   fetchSnapshot()
-  timer = window.setInterval(() => fetchSnapshot(false), 10000)
+  timer = window.setInterval(() => fetchSnapshot(false, true), 10000)
 })
 
 onBeforeUnmount(() => {
