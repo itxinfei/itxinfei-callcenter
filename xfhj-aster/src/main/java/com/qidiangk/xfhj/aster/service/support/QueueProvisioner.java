@@ -3,6 +3,7 @@ package com.qidiangk.xfhj.aster.service.support;
 import com.qidiangk.xfhj.aster.constants.SkillStrategyEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.QueueMembersDao;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.QueuesDao;
+import com.qidiangk.xfhj.aster.dbs.dao.media.CallVoiceFileDao;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.QueueMembersDO;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.QueuesDO;
 import com.qidiangk.xfhj.aster.dbs.entity.skill.CallSkillGroupDO;
@@ -58,6 +59,7 @@ public class QueueProvisioner {
 
     private final QueuesDao queuesDao;
     private final QueueMembersDao queueMembersDao;
+    private final CallVoiceFileDao callVoiceFileDao;
     private final PhysicalNameResolver physicalNameResolver;
     private final ObjectProvider<AsteriskServer> asteriskServerProvider;
 
@@ -116,6 +118,7 @@ public class QueueProvisioner {
         queue.setAnnounceToFirstUser("no");
         // maxlen 为空表示不限长度；必须显式写 0，否则旧队列的长度限制会一直留着
         queue.setMaxlen(Fc.isNull(group.getQueueLength()) ? 0 : group.getQueueLength());
+        queue.setAnnounce(queueAnnounce(group));
         if (existing == null) {
             queuesDao.save(queue);
             log.info("队列已创建：queue={}, showName={}, strategy={}", queueName, queue.getShowName(), queue.getStrategy());
@@ -128,6 +131,30 @@ public class QueueProvisioner {
             queuesDao.getMapper().updateTenantCode(queueName, group.getTenantCode());
         }
         reloadQueues();
+    }
+
+    /**
+     * 队列播放的排队音路径。
+     * <p>业务表存的是 {@code call_voice_file.id}，Asterisk 只认本地文件，所以转成
+     * {@code /data/voice/<fileId>}（不带扩展名）。文件由 {@code scripts/deploy/asterisk/sync-voice.sh}
+     * 从后端 {@code /voice/dispatch} 清单拉到 PBX，先拉文件再重推队列。</p>
+     * <p>没配排队音时写空串而不是留 NULL——realtime 里空值等于没配，但 NULL 会让旧值继续生效。</p>
+     */
+    private String queueAnnounce(CallSkillGroupDO group) {
+        if (Fc.isNull(group.getQueueVoice())) {
+            return "";
+        }
+        try {
+            var voice = callVoiceFileDao.getById(group.getQueueVoice());
+            if (voice == null || Fc.isNull(voice.getFileId())) {
+                log.warn("技能组 {} 配置了排队音 {}，但语音文件不存在或没有 fileId", group.getName(), group.getQueueVoice());
+                return "";
+            }
+            return "/data/voice/" + voice.getFileId();
+        } catch (Exception e) {
+            log.warn("读取排队音失败，队列 {} 暂不配 announce：{}", group.getQueueName(), e.getMessage());
+            return "";
+        }
     }
 
     /**
