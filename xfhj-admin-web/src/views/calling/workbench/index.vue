@@ -12,6 +12,7 @@ import {
   type WorkbenchSeat
 } from '@/apis/seatWorkbench'
 import { getErrorMessage } from '@/utils/error'
+import { fetchLiveCalls, hangupCall, holdCall, unholdCall, type CallControlCall } from '@/apis/callControl'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
@@ -22,6 +23,8 @@ const { isMobile } = useViewport()
 const loading = ref(false)
 const actingId = ref<string | number | null>(null)
 const board = ref<WorkbenchBoard>({ summary: emptySummary(), seats: [], queues: [] })
+/** 通话中坐席的在途通话，按坐席 ID 缓存，用于区分"保持中"还是"通话中" */
+const liveCalls = ref<Record<string, CallControlCall | undefined>>({})
 let timer: number | undefined
 
 const seatColumns = [
@@ -76,10 +79,55 @@ async function fetchBoard(showError = true) {
       seats: res.data?.seats ?? [],
       queues: res.data?.queues ?? []
     }
+    await refreshLiveCalls()
   } catch (e) {
     if (showError) message.error(getErrorMessage(e))
   } finally {
     loading.value = false
+  }
+}
+
+/** 只给通话中的坐席拉在途通话，数量通常很少，不做全表请求 */
+async function refreshLiveCalls() {
+  const busy = board.value.seats.filter((seat) => seat.status === 2)
+  const entries = await Promise.all(
+    busy.map(async (seat) => {
+      try {
+        const res = await fetchLiveCalls(seat.id)
+        const calls = res.data ?? []
+        const active = calls.find((item) => item.status === 'ANSWERED' || item.status === 'HOLD') ?? calls[0]
+        return [String(seat.id), active] as const
+      } catch {
+        return [String(seat.id), undefined] as const
+      }
+    })
+  )
+  liveCalls.value = Object.fromEntries(entries)
+}
+
+/** 保持/恢复/挂断都先按坐席反查在途通话，呼入通话没有点击外呼会话 */
+async function actCall(seat: WorkbenchSeat, action: 'hold' | 'unhold' | 'hangup') {
+  actingId.value = seat.id
+  try {
+    const res = await fetchLiveCalls(seat.id)
+    const active = (res.data ?? []).find((item) => item.status === 'ANSWERED' || item.status === 'HOLD')
+    if (!active) {
+      message.warning('该坐席当前没有可操作的桥接通话')
+      return
+    }
+    if (action === 'hold') {
+      await holdCall(active.callId)
+    } else if (action === 'unhold') {
+      await unholdCall(active.callId)
+    } else {
+      await hangupCall(active.callId)
+    }
+    message.success(action === 'hold' ? '已保持' : action === 'unhold' ? '已恢复通话' : '已挂断')
+    await fetchBoard(false)
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    actingId.value = null
   }
 }
 
@@ -195,7 +243,25 @@ onBeforeUnmount(() => {
               >
                 签出
               </a-button>
-              <span v-if="record.status === 2" class="muted">通话中</span>
+              <template v-if="record.status === 2">
+                <a-button
+                  type="link"
+                  size="small"
+                  :loading="actingId === record.id"
+                  @click="actCall(record, liveCalls[String(record.id)]?.held ? 'unhold' : 'hold')"
+                >
+                  {{ liveCalls[String(record.id)]?.held ? '恢复' : '保持' }}
+                </a-button>
+                <a-button
+                  type="link"
+                  size="small"
+                  danger
+                  :loading="actingId === record.id"
+                  @click="actCall(record, 'hangup')"
+                >
+                  挂断
+                </a-button>
+              </template>
             </a-space>
           </template>
         </template>
@@ -240,6 +306,23 @@ onBeforeUnmount(() => {
               >
                 恢复空闲
               </a-button>
+              <template v-if="item.status === 2">
+                <a-button
+                  size="small"
+                  :loading="actingId === item.id"
+                  @click="actCall(item, liveCalls[String(item.id)]?.held ? 'unhold' : 'hold')"
+                >
+                  {{ liveCalls[String(item.id)]?.held ? '恢复' : '保持' }}
+                </a-button>
+                <a-button
+                  size="small"
+                  danger
+                  :loading="actingId === item.id"
+                  @click="actCall(item, 'hangup')"
+                >
+                  挂断
+                </a-button>
+              </template>
             </div>
           </div>
         </template>
