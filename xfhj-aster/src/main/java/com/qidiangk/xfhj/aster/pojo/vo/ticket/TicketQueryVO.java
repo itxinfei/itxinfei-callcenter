@@ -25,4 +25,10 @@ public class TicketQueryVO {
 
     @Schema(description = "是否只看已超 SLA 未关闭的")
     private Boolean overdue;
+
+    @Schema(description = "可见范围：all 全部（默认）/ mine 我的（我负责+我组待认领）/ group 我组待认领")
+    private String scope;
+
+    @Schema(description = "当前操作人ID，scope 非 all 时必填")
+    private Long operatorId;
 }

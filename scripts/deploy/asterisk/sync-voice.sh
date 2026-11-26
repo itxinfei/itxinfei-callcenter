@@ -5,17 +5,19 @@
 #   bash sync-voice.sh                          # 默认 http://192.168.20.1:8080，跳过已存在文件
 #   API=http://x.x.x.x:8080 bash sync-voice.sh  # 指定后端地址
 #   FORCE=1 bash sync-voice.sh                  # 覆盖重下（换了音频文件后用）
+#   RELOAD=1 bash sync-voice.sh                 # 拉到新文件后自动重载队列，新 announce 立即生效
 #
 # 为什么是拉取而不是后端推送：后端和 PBX 可能不在同一台机，让 PBX 主动拉，
 # 后端换机器、加节点都不用改代码，只需要改这里的 API 地址。
 #
-# 注意：文件落地后再让 QueueProvisioner 重推队列，announce 才会指向存在的文件。
+# 定时执行用 install-cron.sh 装一次，之后不用人管。
 
 set -euo pipefail
 
 API="${API:-http://192.168.20.1:8080}"
 TARGET_DIR="${TARGET_DIR:-/data/voice}"
 FORCE="${FORCE:-0}"
+RELOAD="${RELOAD:-0}"
 
 if ! command -v jq >/dev/null 2>&1; then
     echo "需要 jq，先装：apt-get install -y jq" >&2
@@ -28,7 +30,10 @@ PLAN="$(curl -fsS "${API}/voice/dispatch")" || {
     exit 1
 }
 
-echo "$PLAN" | jq -r '.[] | @base64' | while read -r row; do
+CHANGED=0
+
+# 用进程替换而不是管道：管道会开子 shell，循环里的 CHANGED 传不回主进程。
+while read -r row; do
     item="$(echo "$row" | base64 -d)"
     name="$(echo "$item" | jq -r '.name // "未命名"')"
     url="$(echo "$item" | jq -r '.url // empty')"
@@ -51,10 +56,22 @@ echo "$PLAN" | jq -r '.[] | @base64' | while read -r row; do
     mkdir -p "$(dirname "$path")"
     if curl -fsSL "$url" -o "$path.part" && mv "$path.part" "$path"; then
         echo "下载 ${name} -> ${path}"
+        CHANGED=1
     else
         rm -f "$path.part"
         echo "下载失败 ${name}：${url}" >&2
     fi
-done
+done < <(echo "$PLAN" | jq -r '.[] | @base64')
+
+if [ "$RELOAD" = "1" ] && [ "$CHANGED" = "1" ]; then
+    echo "有文件更新，重载队列"
+    if command -v asterisk >/dev/null 2>&1; then
+        asterisk -rx "queue reload all" && echo "queue reload 完成"
+    elif command -v docker >/dev/null 2>&1 && docker ps --format '{{.Names}}' | grep -qx asterisk; then
+        docker exec asterisk asterisk -rx "queue reload all" && echo "queue reload 完成（容器 asterisk）"
+    else
+        echo "找不到 asterisk 命令或容器，队列未重载；需手动 reload 或重推队列" >&2
+    fi
+fi
 
 echo "完成。清单文件在 ${TARGET_DIR}，Asterisk 播放时用不带扩展名的路径。"

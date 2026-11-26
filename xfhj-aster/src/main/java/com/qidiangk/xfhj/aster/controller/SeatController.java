@@ -58,6 +58,12 @@ public class SeatController extends BaseController {
         return R.status(callSeatService.updateSeat(seat));
     }
 
+    @Operation(summary = "解除坐席与系统用户的绑定", description = "实体更新会忽略 null，解绑只能走这个接口")
+    @PostMapping("/{id}/unbind-user")
+    public R<Boolean> unbindUser(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
+        return R.status(callSeatService.unbindUser(id));
+    }
+
     @Operation(summary = "删除坐席", description = "同时回收该坐席分机在 Asterisk 的端点与认证")
     @DeleteMapping("/{id}")
     public R<Boolean> remove(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {

@@ -13,6 +13,7 @@ import {
   resetSeatExtensionPassword,
   SEAT_STATUS_OPTIONS,
   SEAT_TYPE_OPTIONS,
+  unbindSeatUser,
   updateSeat,
   type ExtensionCredential,
   type Seat
@@ -119,6 +120,8 @@ const formVisible = ref(false)
 const formLoading = ref(false)
 const editingId = ref<Id | null>(null)
 const editingExtension = ref('')
+/** 编辑前的关联用户，用来判断这次是不是把绑定清掉了 */
+const editingUserId = ref<Id | undefined>(undefined)
 const form = reactive<Seat>({
   seatNo: '',
   name: '',
@@ -146,6 +149,7 @@ async function searchUsers(keyword: string) {
 function openCreate() {
   editingId.value = null
   editingExtension.value = ''
+  editingUserId.value = undefined
   resetFieldErrors()
   Object.assign(form, {
     seatNo: '',
@@ -163,6 +167,7 @@ function openCreate() {
 function openEdit(record: Seat) {
   editingId.value = record.id ?? null
   editingExtension.value = record.extension ?? ''
+  editingUserId.value = record.userId
   resetFieldErrors()
   Object.assign(form, {
     seatNo: record.seatNo,
@@ -186,6 +191,10 @@ async function submitForm() {
     const previousExtension = editingExtension.value
     if (editingId.value) {
       await updateSeat({ ...form, id: editingId.value })
+      // 编辑接口把 null 当"不修改"，清空关联用户只能靠解绑接口
+      if (editingUserId.value && !form.userId) {
+        await unbindSeatUser(editingId.value)
+      }
     } else {
       await createSeat({ ...form })
     }
