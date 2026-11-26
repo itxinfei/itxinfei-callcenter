@@ -380,6 +380,7 @@ public class VllmOmniSession implements RealtimeModelSession {
                 cancelInFlight = false;
                 // 兜底归位：极端时序下 response.created 可能缺失，避免在途标志滞留把后续注入永久卡死
                 createInFlight = false;
+                reportUsage(message);
                 listener.onResponseDone(isResponseTruncated(message));
                 flushPendingInject();
                 break;
@@ -561,6 +562,41 @@ public class VllmOmniSession implements RealtimeModelSession {
     }
 
     /** response.status 非 completed 即视为截断 */
+    /**
+     * 把 response.done 里的 usage 上报给监听方。
+     * <p>阿里百炼 OmniV3 走 OpenAI 同构的 {@code response.usage}：input_tokens / output_tokens；
+     * 只给 total_tokens 的实现把总量记到输入侧，不拆假数据。取不到用量就静默跳过。
+     */
+    private void reportUsage(JsonObject message) {
+        if (message == null || !message.has("response") || !message.get("response").isJsonObject()) {
+            return;
+        }
+        JsonObject response = message.getAsJsonObject("response");
+        if (!response.has("usage") || !response.get("usage").isJsonObject()) {
+            return;
+        }
+        JsonObject usage = response.getAsJsonObject("usage");
+        long input = longOf(usage, "input_tokens");
+        long output = longOf(usage, "output_tokens");
+        if (input <= 0 && output <= 0) {
+            long total = longOf(usage, "total_tokens");
+            if (total <= 0) {
+                return;
+            }
+            input = total;
+        }
+        listener.onUsage(input, output);
+    }
+
+    /** 取 JsonObject 里的整数字段，缺失或非数字一律按 0 */
+    private static long longOf(JsonObject obj, String key) {
+        if (obj == null || !obj.has(key)) {
+            return 0L;
+        }
+        JsonElement element = obj.get(key);
+        return element != null && element.isJsonPrimitive() ? element.getAsLong() : 0L;
+    }
+
     private static boolean isResponseTruncated(JsonObject message) {
         if (message == null || !message.has("response") || !message.get("response").isJsonObject()) {
             return false;
@@ -570,8 +606,7 @@ public class VllmOmniSession implements RealtimeModelSession {
     }
 
     /** 安全获取 JsonObject 字符串字段（非原始类型视为缺失，不抛异常） */
-    private static String getString(JsonObject obj, String key) {
-        if (obj == null || !obj.has(key)) {
+    private static String getString(JsonObject obj, String key) {        if (obj == null || !obj.has(key)) {
             return null;
         }
         JsonElement element = obj.get(key);

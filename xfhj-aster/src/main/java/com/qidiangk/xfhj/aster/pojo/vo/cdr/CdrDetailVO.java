@@ -55,4 +55,13 @@ public class CdrDetailVO extends CallInfoDO {
 
     @Schema(description = "该智能体当日通话数")
     private Long usageCallCountToday;
+
+    @Schema(description = "输入 token（模型侧上报，0 表示未采到）")
+    private Integer promptTokens;
+
+    @Schema(description = "输出 token（模型侧上报，0 表示未采到）")
+    private Integer completionTokens;
+
+    @Schema(description = "客户打断机器人次数")
+    private Integer interruptCount;
 }

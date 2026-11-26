@@ -76,6 +76,7 @@ import top.jpower.core.util.utils.WavUtil;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 /**
@@ -275,13 +276,50 @@ public class ProcessServiceImpl implements IProcessService {
     public void realtime(String agentId, AgiSupport support, Map<String, Object> outParams) {
         // 通话记录骨架：接通即落占位行，任何退出路径都经 finally 收尾，保证一通电话至少有一条记录
         CallInfoDO callRecord = callRecordRecorder.begin(support, Convert.toLong(agentId, null));
+        // 会话在 doRealtime 内部创建，用引用把 token/打断统计带回收尾处
+        AtomicReference<RealtimeCallSession> sessionRef = new AtomicReference<>();
         try {
-            doRealtime(agentId, support, outParams);
+            doRealtime(agentId, support, outParams, sessionRef);
         } finally {
+            fillUsage(callRecord, sessionRef.get());
+            reportTokens(Convert.toLong(agentId, null), sessionRef.get());
             callRecordRecorder.finish(callRecord, false, null);
             // 挂断收尾后按后台设置触发自动质检：开不开、用哪个模型、时长门槛都在「质检设置」里配
             callQualityService.triggerAutoInspect(callRecord);
         }
+    }
+
+    /**
+     * 把 token 用量累加到额度日表（成本报表用，不参与闸门）。
+     * <p>模型侧没上报就跳过，不写 0 行。
+     */
+    private void reportTokens(Long agentId, RealtimeCallSession session) {
+        if (session == null) {
+            return;
+        }
+        long prompt = session.promptTokens();
+        long completion = session.completionTokens();
+        if (prompt <= 0 && completion <= 0) {
+            return;
+        }
+        try {
+            SpringUtil.getBean(RealtimeQuotaManager.class).addTokens(agentId, prompt, completion);
+        } catch (Exception e) {
+            log.warn("[Quota] token 用量上报失败: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * 把会话里累计的 token 与打断次数写到通话记录上，随 {@link CallRecordRecorder#finish} 一起落库。
+     * <p>模型侧没上报 usage 时保持 0，前端按「—」展示，不拿估算值充数。
+     */
+    private void fillUsage(CallInfoDO callRecord, RealtimeCallSession session) {
+        if (callRecord == null || session == null) {
+            return;
+        }
+        callRecord.setPromptTokens((int) Math.min(Integer.MAX_VALUE, session.promptTokens()))
+                .setCompletionTokens((int) Math.min(Integer.MAX_VALUE, session.completionTokens()))
+                .setInterruptCount(session.interruptCount());
     }
 
     /**
@@ -292,7 +330,8 @@ public class ProcessServiceImpl implements IProcessService {
      * @param outParams
      * @author mr.g
      **/
-    private void doRealtime(String agentId, AgiSupport support, Map<String, Object> outParams) {
+    private void doRealtime(String agentId, AgiSupport support, Map<String, Object> outParams,
+                            AtomicReference<RealtimeCallSession> sessionRef) {
         // ── 1. 加载智能体配置 ──
         AgentDO agent = callAgentDao.getById(agentId);
         if (agent == null) {
@@ -358,6 +397,9 @@ public class ProcessServiceImpl implements IProcessService {
         RealtimeCallSession session = new RealtimeCallSession(adapter, config, support, pipeline,
                 interceptors, handlers,
                 dynamicVars);
+        if (sessionRef != null) {
+            sessionRef.set(session);
+        }
         try {
             RealtimeModelSession modelSession = adapter.createSession(config, session);
             modelSession.connect();

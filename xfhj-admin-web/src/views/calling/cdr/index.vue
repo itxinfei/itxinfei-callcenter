@@ -268,6 +268,10 @@ function protocolLabel(value?: string) {
 /** 只有智能体通话才有 AI 指标，纯 IVR / 人工通话不显示这一块 */
 const hasAiInsight = computed(() => Boolean(detail.value?.agentName || detail.value?.modelName))
 
+/** 模型是否真的上报过 token：0 / 空都算没采到，不拿估算值充数 */
+const hasTokens = computed(() => Boolean((detail.value?.promptTokens ?? 0) > 0 || (detail.value?.completionTokens ?? 0) > 0))
+const totalTokens = computed(() => (detail.value?.promptTokens ?? 0) + (detail.value?.completionTokens ?? 0))
+
 onMounted(() => {
   fetchStats()
   fetchList()
@@ -549,6 +553,13 @@ onMounted(() => {
               <a-descriptions-item label="当日用量">
                 {{ detail.usageDate || '—' }} 已用 {{ formatSeconds(detail.usageSecondsToday) }}，累计 {{ detail.usageCallCountToday ?? 0 }} 通
               </a-descriptions-item>
+              <a-descriptions-item label="token 用量">
+                <template v-if="hasTokens">
+                  输入 {{ detail.promptTokens }} / 输出 {{ detail.completionTokens }}，合计 {{ totalTokens }}
+                </template>
+                <span v-else class="cdr-ai-hint">模型未上报用量</span>
+              </a-descriptions-item>
+              <a-descriptions-item label="客户打断">{{ detail.interruptCount ?? 0 }} 次</a-descriptions-item>
             </a-descriptions>
           </template>
 

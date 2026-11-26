@@ -64,6 +64,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -161,6 +162,12 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
 
     /** 当前模型响应是否已被终止（打断/关键字拦截/技能抢断）：终止后丢弃在途音频 */
     private boolean interrupted;
+    /** 客户打断机器人的次数（同一轮只计一次，系统抢断/关键字拦截不计） */
+    private int interruptCount;
+    /** 模型侧上报的输入 token（回调线程累加，挂断时回写通话记录） */
+    private final AtomicLong promptTokens = new AtomicLong();
+    /** 模型侧上报的输出 token */
+    private final AtomicLong completionTokens = new AtomicLong();
     /** 关键字拦截待取消标记：转写早于 response.created 到达时置位，响应到达即取消 */
     private boolean pendingIntercept;
     /** 模型是否正在生成响应（response.created → response.done） */
@@ -524,6 +531,42 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
     }
 
     @Override
+    public void onUsage(long inputTokens, long outputTokens) {
+        // 回调跑在协议线程，只做原子累加，不碰控制线程状态
+        long prompt = promptTokens.addAndGet(Math.max(0L, inputTokens));
+        long completion = completionTokens.addAndGet(Math.max(0L, outputTokens));
+        log.debug("[Realtime] 本轮 token 上报 in={}, out={}, 累计 in={}, out={}, channel={}",
+                inputTokens, outputTokens, prompt, completion, channelName);
+    }
+
+    /**
+     * 记一次「客户打断机器人」：
+     * 同一轮里 speech_started 与服务端 truncated 可能重复上报，interrupted 已置位就只补状态不重复计数。
+     */
+    private void markInterrupted() {
+        if (!interrupted) {
+            interruptCount++;
+        }
+        interrupted = true;
+        turnContext.setInterrupted(true);
+    }
+
+    /** 本次通话累计输入 token（模型侧上报，拿不到为 0） */
+    public long promptTokens() {
+        return promptTokens.get();
+    }
+
+    /** 本次通话累计输出 token */
+    public long completionTokens() {
+        return completionTokens.get();
+    }
+
+    /** 本次通话客户打断次数 */
+    public int interruptCount() {
+        return interruptCount;
+    }
+
+    @Override
     public void onFunctionCall(FunctionCallRequest request) {
         post(new FunctionCall(request));
     }
@@ -614,8 +657,7 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         // 须用 isBotAudioPlaying 而非 isPlaying——后者因持续补静音帧恒为 true，会把轮次间正常开口误判为打断。
         if (responseGenerating || pipeline.isBotAudioPlaying()) {
             log.info("[Realtime] 检测到用户打断, 停止模型播放, channel={}", channelName);
-            interrupted = true;
-            turnContext.setInterrupted(true);
+            markInterrupted();
             pipeline.interrupt();
             cancelModelResponse();
         }
@@ -721,8 +763,7 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         // 截断时 response.done 可能先于 speech_started 到达（interrupted 仍 false）；truncated 是服务端权威终态，
         // 据此补置打断状态，让 afterTurn 读到正确的 isInterrupted。已置位则跳过，下一轮 created 会复位。
         if (truncated && !interrupted) {
-            interrupted = true;
-            turnContext.setInterrupted(true);
+            markInterrupted();
             log.info("[Realtime] 本轮响应经服务端截断(用户打断/触顶/出错), 已播音频短于完整文本, 据实补置打断状态, seq={}, 接收={}字节, channel={}",
                     responseSeq, receivedBytes, channelName);
         }

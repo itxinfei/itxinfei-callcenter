@@ -440,6 +440,7 @@ public class VolcRealtimeSession implements RealtimeModelSession {
             case "response.done":
                 responseActive = false;
                 responseNotified = false;
+                reportUsage(node);
                 listener.onResponseDone(false);
                 break;
             case "error":
@@ -452,8 +453,42 @@ public class VolcRealtimeSession implements RealtimeModelSession {
         }
     }
 
-    private void markResponseStarted() {
-        responseActive = true;
+    /**
+     * 上报 token 用量。
+     * <p>火山 duplex 协议的 usage 事件位置不统一：可能平铺在事件顶层，也可能在 {@code response.usage} 下；
+     * 字段名两套都有（input_tokens / prompt_tokens），都兼容。取不到就静默跳过，绝不估算。
+     */
+    private void reportUsage(JsonNode node) {
+        JsonNode usage = node.path("usage");
+        if (!usage.isObject()) {
+            usage = node.path("response").path("usage");
+        }
+        if (!usage.isObject()) {
+            return;
+        }
+        long input = firstLong(usage, "input_tokens", "prompt_tokens");
+        long output = firstLong(usage, "output_tokens", "completion_tokens");
+        if (input <= 0 && output <= 0) {
+            long total = firstLong(usage, "total_tokens");
+            if (total <= 0) {
+                return;
+            }
+            input = total;
+        }
+        listener.onUsage(input, output);
+    }
+
+    private static long firstLong(JsonNode node, String... keys) {
+        for (String key : keys) {
+            JsonNode value = node.path(key);
+            if (value.isNumber()) {
+                return value.asLong();
+            }
+        }
+        return 0L;
+    }
+
+    private void markResponseStarted() {        responseActive = true;
         if (!responseNotified) {
             responseNotified = true;
             listener.onResponseCreated();

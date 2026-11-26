@@ -87,6 +87,23 @@ public class RealtimeQuotaManager {
     }
 
     /**
+     * 上报本通电话的 token 用量（只做成本统计，不参与闸门判定）
+     *
+     * @param agentId          智能体ID
+     * @param promptTokens     输入 token
+     * @param completionTokens 输出 token
+     */
+    public void addTokens(Long agentId, long promptTokens, long completionTokens) {
+        if (promptTokens <= 0 && completionTokens <= 0) {
+            return;
+        }
+        Counter c = counter(agentId);
+        c.ensureLoaded(agentId, store);
+        store.addTokens(agentId, c.date, promptTokens, completionTokens);
+        log.info("[Quota] 通话结束上报 token in={}, out={}, agent={}", promptTokens, completionTokens, agentId);
+    }
+
+    /**
      * 今日额度是否已耗尽（接听前判定用）
      *
      * @param agentId         智能体ID
