@@ -253,13 +253,22 @@
   color: var(--xf-text-3);
 }
 
-/* 表格内空态只占一块，不把卡片撑成半屏 */
+/* 表格内空态只占一块，不把卡片撑成半屏：表格里只留一句话，插画留给独立空页 */
 .ant-table-placeholder {
   padding: 0;
 }
 
 .ant-table-placeholder .ant-empty {
   margin: var(--xf-gap-md) 0;
+}
+
+.ant-table-placeholder .xf-empty__img,
+.ant-table-placeholder .ant-empty-image {
+  display: none;
+}
+
+.ant-table-placeholder .xf-empty {
+  padding: var(--xf-gap-md) 0;
 }
 
 /* ------------------------------------------------------------------

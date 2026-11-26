@@ -357,6 +357,13 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
+        <span v-if="!isMobile" class="xf-help">
+          <a-tooltip title="路由号码支持正则（如 010.*、138[0-9]{8}），整个号码匹配才算命中；同一方向下按优先级从高到低取第一条，日程不在生效时段会跳过。坐席、技能组、放音的目标值填对应对象 ID，保存时会校验存在且已启用。">
+            <a-button type="text" shape="circle" aria-label="路由说明">
+              <QuestionCircleOutlined />
+            </a-button>
+          </a-tooltip>
+        </span>
         <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           <FilterOutlined />
           {{ filtersOpen ? '收起' : '筛选' }}
@@ -407,11 +414,6 @@ onMounted(() => {
           重置
         </a-button>
         <div class="toolbar__right">
-          <a-tooltip title="路由号码支持正则（如 010.*、138[0-9]{8}），整个号码匹配才算命中；同一方向下按优先级从高到低取第一条，日程不在生效时段会跳过。坐席、技能组、放音的目标值填对应对象 ID，保存时会校验存在且已启用。">
-            <a-button v-if="!isMobile" type="text" aria-label="路由说明">
-              <QuestionCircleOutlined />
-            </a-button>
-          </a-tooltip>
           <a-button @click="openMatch">
             <ThunderboltOutlined />
             {{ isMobile ? '试算' : '匹配试算' }}

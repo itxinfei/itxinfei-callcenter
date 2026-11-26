@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   ACTION_TYPE_OPTIONS,
   ACTION_TYPE_LABELS,
@@ -68,15 +68,15 @@ function agentName(agentId?: Id) {
 }
 
 const columns = [
-  { title: '技能名称', dataIndex: 'skillName' },
+  { title: '技能名称', dataIndex: 'skillName', width: 130, ellipsis: true },
   { title: '所属智能体', key: 'agent', ellipsis: true },
   { title: '编码', dataIndex: 'skillCode', ellipsis: true },
-  { title: '类型', key: 'skillType' },
-  { title: '挂载点', key: 'hookPoint' },
-  { title: '动作', key: 'actionType' },
-  { title: '顺序', dataIndex: 'orderNo' },
-  { title: '启用', key: 'enabled' },
-  { title: '创建时间', key: 'createTime' },
+  { title: '类型', key: 'skillType', width: 80 },
+  { title: '挂载点', key: 'hookPoint', width: 110 },
+  { title: '动作', key: 'actionType', width: 96 },
+  { title: '顺序', dataIndex: 'orderNo', width: 60 },
+  { title: '启用', key: 'enabled', width: 70 },
+  { title: '创建时间', dataIndex: 'createTime', width: 150 },
   { title: '操作', key: 'action', width: 170, fixed: 'right' as const }
 ]
 
@@ -448,13 +448,18 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
+        <span v-if="!isMobile" class="xf-help">
+          <a-tooltip title="链路型技能挂在固定钩子上，条件命中即执行，不消耗模型调用；工具型技能交给模型自行判断何时调用，描述就是模型唯一的判断依据。挂载点决定能做什么动作：电话接通时不能播话术，电话结束时不能挂机。">
+            <a-button type="text" shape="circle" aria-label="技能说明"><QuestionCircleOutlined /></a-button>
+          </a-tooltip>
+        </span>
         <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           {{ filtersOpen ? '收起' : '筛选' }}
         </a-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">所属智能体</span>
-            <a-select class="xf-w-160"
+            <a-select class="xf-w-110"
               v-model:value="query.agentId"
               allow-clear
               show-search
@@ -465,11 +470,11 @@ onMounted(() => {
           </div>
           <div class="xf-field">
             <span class="xf-field__label">技能</span>
-            <a-input class="xf-w-150" v-model:value="query.skillName" allow-clear placeholder="名称" />
+            <a-input class="xf-w-110" v-model:value="query.skillName" allow-clear placeholder="名称" />
           </div>
           <div class="xf-field">
-            <span class="xf-field__label">技能类型</span>
-            <a-select class="xf-w-150"
+            <span class="xf-field__label">类型</span>
+            <a-select class="xf-w-100"
               v-model:value="query.skillType"
               allow-clear
               placeholder="全部"
@@ -478,7 +483,7 @@ onMounted(() => {
           </div>
           <div class="xf-field">
             <span class="xf-field__label">挂载点</span>
-            <a-select class="xf-w-140"
+            <a-select class="xf-w-100"
               v-model:value="query.hookPoint"
               allow-clear
               placeholder="全部"
@@ -487,7 +492,7 @@ onMounted(() => {
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启用</span>
-            <a-select class="xf-w-120"
+            <a-select class="xf-w-90"
               v-model:value="query.enabled"
               allow-clear
               placeholder="全部"
@@ -513,13 +518,6 @@ onMounted(() => {
           </a-button>
         </div>
       </div>
-
-      <a-alert
-        type="info"
-        show-icon
-        message="链路型技能挂在固定钩子上，条件命中即执行，不消耗模型调用；工具型技能交给模型自行判断何时调用，描述就是模型唯一的判断依据。挂载点决定能做什么动作：电话接通时不能播话术，电话结束时不能挂机。"
-        class="xf-mb-md"
-      />
 
       <a-table
         v-if="!isMobile"
