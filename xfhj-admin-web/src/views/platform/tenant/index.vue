@@ -845,14 +845,14 @@ onMounted(async () => {
 
   h1 {
     margin: 0;
-    font-size: 20px;
+    font-size: var(--xf-font-lg);
     line-height: 28px;
     color: var(--xf-text-1);
   }
 
   p {
-    margin: 6px 0 0;
-    font-size: 13px;
+    margin: var(--xf-gap-xs) 0 0;
+    font-size: var(--xf-font-sm);
     color: var(--xf-text-3);
   }
 }
@@ -882,14 +882,14 @@ onMounted(async () => {
 
 .tenant-code,
 .muted {
-  margin-top: 2px;
-  font-size: 12px;
+  margin-top: var(--xf-gap-hair);
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
 .tenant-created {
-  margin-top: 2px;
-  font-size: 12px;
+  margin-top: var(--xf-gap-hair);
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
@@ -897,7 +897,7 @@ onMounted(async () => {
   display: flex;
   flex-wrap: wrap;
   gap: var(--xf-gap-2xs) var(--xf-gap);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-2);
 }
 
@@ -912,7 +912,7 @@ onMounted(async () => {
 
 .tip {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 1.7;
   color: var(--xf-text-3);
 }
@@ -931,20 +931,20 @@ onMounted(async () => {
   text-align: center;
 
   &__icon {
-    font-size: 34px;
+    font-size: var(--xf-font-2xl);
     color: var(--xf-primary);
   }
 
   h2 {
     margin: 0;
-    font-size: 18px;
+    font-size: var(--xf-font-lg);
     color: var(--xf-text-1);
   }
 
   p {
     max-width: 520px;
     margin: 0;
-    font-size: 13px;
+    font-size: var(--xf-font-sm);
     line-height: 1.8;
     color: var(--xf-text-3);
   }

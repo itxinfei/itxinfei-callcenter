@@ -187,8 +187,7 @@ function validateForm() {
   if (!voiceForm.name.trim()) return '请填写音色名称'
   if (!voiceForm.voiceId.trim()) return '请填写音色ID，这是传给模型的实际音色值'
   const voiceFile = voiceForm.voiceFile.trim()
-  if (!voiceFile) return '请填写音色文件，资源ID或可访问地址均可'
-  if (!isUrl(voiceFile) && /\s/.test(voiceFile)) return '音色文件ID不能包含空格'
+  if (voiceFile && !isUrl(voiceFile) && /\s/.test(voiceFile)) return '音色文件ID不能包含空格'
   return ''
 }
 
@@ -316,9 +315,10 @@ onMounted(() => {
           <template v-if="isUrl(record.voiceFile)">
             <a :href="record.voiceFile" target="_blank" rel="noreferrer">试听</a>
           </template>
-          <template v-else>
+          <template v-else-if="record.voiceFile">
             <span :title="record.voiceFile">{{ shortId(record.voiceFile) }}</span>
           </template>
+          <template v-else>—</template>
         </template>
         <template v-else-if="column.key === 'createTime'">
           {{ formatTime(record.createTime) }}
@@ -392,10 +392,10 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="24">
-            <a-form-item label="音色文件" required>
+            <a-form-item label="音色文件" extra="选填：放资源文件ID 或音频地址用于试听留档；火山这类只认音色ID 的厂商可以不填">
               <a-input
                 v-model:value="voiceForm.voiceFile"
-                placeholder="资源文件ID 或 http(s) 音频地址，用于试听留档"
+                placeholder="选填，资源文件ID 或 http(s) 音频地址"
               />
             </a-form-item>
           </a-col>

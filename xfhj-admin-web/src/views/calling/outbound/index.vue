@@ -963,12 +963,12 @@ onMounted(() => {
 
 .sub {
   color: var(--xf-text-3);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 .mono {
   font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-2);
   word-break: break-all;
 }
@@ -988,7 +988,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--xf-gap-xs);
-  padding: 14px 16px;
+  padding: var(--xf-gap-md) var(--xf-gap-md);
   border-radius: var(--xf-radius);
   background: rgba(15, 23, 42, 0.03);
   border: 1px solid var(--xf-border);
@@ -996,12 +996,12 @@ onMounted(() => {
 
 .stat__label {
   color: var(--xf-text-3);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 .stat__value {
   color: var(--xf-text-1);
-  font-size: 24px;
+  font-size: var(--xf-font-xl);
   font-weight: 600;
   line-height: 1.2;
 }

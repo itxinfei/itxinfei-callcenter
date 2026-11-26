@@ -347,18 +347,18 @@ onBeforeUnmount(() => {
 
 .stat-card__label {
   color: var(--xf-text-2);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 .stat-card__value {
-  margin: 6px 0 2px;
-  font-size: 24px;
+  margin: var(--xf-gap-xs) 0 var(--xf-gap-hair);
+  font-size: var(--xf-font-xl);
   font-weight: 600;
 }
 
 .stat-card__foot {
   color: var(--xf-text-2);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 .toolbar {
@@ -376,14 +376,14 @@ onBeforeUnmount(() => {
 
 .muted {
   color: var(--xf-text-2);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 .mono-card {
   display: flex;
   flex-direction: column;
   gap: var(--xf-gap-2xs);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
 }
 
 .mono-card__head {
@@ -403,7 +403,7 @@ onBeforeUnmount(() => {
 
 .mono-card__text {
   margin-top: var(--xf-gap-2xs);
-  padding: 6px 8px;
+  padding: var(--xf-gap-xs) var(--xf-gap-xs);
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);
   color: var(--xf-text-2);

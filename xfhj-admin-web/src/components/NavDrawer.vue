@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   height: 64px;
-  padding: 0 48px;
+  padding: 0 var(--xf-gap-2xl);
   flex: none;
 
   /* 与侧栏一致：1px 底线用伪元素，28px 的 logo 正好上下居中 */
@@ -301,7 +301,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 
   &__name {
-    font-size: 16px;
+    font-size: var(--xf-font-md);
     font-weight: 600;
     color: var(--xf-text-1);
   }
@@ -320,7 +320,7 @@ onBeforeUnmount(() => {
   border-radius: var(--xf-radius-sm);
   background: transparent;
   color: var(--xf-text-2);
-  font-size: 14px;
+  font-size: var(--xf-font);
   cursor: pointer;
 
   &:hover {
@@ -337,16 +337,16 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 8px 16px;
+  padding: 0 var(--xf-gap-xs) var(--xf-gap-md);
 }
 
 .navdrawer__fav {
-  padding: 4px 0 8px;
+  padding: var(--xf-gap-2xs) 0 var(--xf-gap-xs);
   border-bottom: 1px solid var(--xf-border);
 }
 
 .navdrawer__group {
-  padding: 4px 0;
+  padding: var(--xf-gap-2xs) 0;
 }
 
 .navdrawer__group-head {
@@ -355,12 +355,12 @@ onBeforeUnmount(() => {
   gap: var(--xf-gap-xs);
   width: 100%;
   height: 40px;
-  padding: 0 8px;
+  padding: 0 var(--xf-gap-xs);
   border: none;
   border-radius: var(--xf-radius-sm);
   background: transparent;
   color: var(--xf-text-1);
-  font-size: 14px;
+  font-size: var(--xf-font);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -387,7 +387,7 @@ onBeforeUnmount(() => {
 }
 
 .navdrawer__caret {
-  font-size: 10px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
   transition: transform 0.15s ease;
 
@@ -397,13 +397,13 @@ onBeforeUnmount(() => {
 }
 
 .navdrawer__items {
-  padding: 2px 0 6px;
+  padding: var(--xf-gap-hair) 0 var(--xf-gap-xs);
 }
 
 .navdrawer__section {
   margin: 0;
   padding: var(--xf-gap-xs) var(--xf-gap-xs) var(--xf-gap-2xs) var(--xf-gap-md);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 18px;
   font-weight: 600;
   color: var(--xf-text-3);
@@ -415,12 +415,12 @@ onBeforeUnmount(() => {
   gap: var(--xf-gap-2xs);
   width: 100%;
   height: 36px;
-  padding: 0 8px 0 36px;
+  padding: 0 var(--xf-gap-xs) 0 calc(var(--xf-gap-lg) + var(--xf-gap));
   border: none;
   border-radius: var(--xf-radius-sm);
   background: transparent;
   color: var(--xf-text-2);
-  font-size: 14px;
+  font-size: var(--xf-font);
   text-align: left;
   cursor: pointer;
 
@@ -442,14 +442,14 @@ onBeforeUnmount(() => {
 }
 
 .navdrawer__star {
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-primary);
 }
 
 .navdrawer__empty {
   margin: 0;
   padding: var(--xf-gap-lg) var(--xf-gap-xs);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
   color: var(--xf-text-3);
   text-align: center;
 }

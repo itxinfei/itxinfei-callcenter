@@ -430,25 +430,25 @@ onMounted(fetchList)
 }
 
 .section-tip {
-  margin: -4px 0 16px;
-  font-size: 12px;
+  margin: 0 0 var(--xf-gap-md);
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
 .preview-meta {
-  margin: 10px 0 6px;
-  font-size: 12px;
+  margin: var(--xf-gap) 0 var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
 .preview-body {
   max-height: 320px;
   overflow-y: auto;
-  padding: 10px 12px;
+  padding: var(--xf-gap) var(--xf-gap);
   border: 1px solid #e5e7eb;
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 20px;
   color: var(--xf-text-1);
   white-space: pre-wrap;

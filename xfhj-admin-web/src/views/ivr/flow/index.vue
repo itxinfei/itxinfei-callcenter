@@ -921,7 +921,7 @@ onMounted(fetchList)
 }
 
 .meta-form {
-  padding: 12px 16px 0;
+  padding: var(--xf-gap) var(--xf-gap-md) 0;
   border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   margin-bottom: var(--xf-gap);
@@ -945,9 +945,9 @@ onMounted(fetchList)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: var(--xf-gap);
   color: var(--xf-text-2);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
 }
 
 .node-list {
@@ -960,7 +960,7 @@ onMounted(fetchList)
   display: flex;
   align-items: center;
   gap: var(--xf-gap);
-  padding: 10px;
+  padding: var(--xf-gap);
   border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   cursor: pointer;
@@ -983,7 +983,7 @@ onMounted(fetchList)
   border-radius: 50%;
   background: var(--xf-bg);
   color: var(--xf-text-2);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1004,7 +1004,7 @@ onMounted(fetchList)
 
 .node-item__meta {
   color: var(--xf-text-2);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1018,14 +1018,14 @@ onMounted(fetchList)
 .node-connector {
   width: 1px;
   height: 16px;
-  margin-left: 20px;
+  margin-left: var(--xf-gap-lg);
   background: var(--xf-border);
 }
 
 .flow-editor__detail {
   flex: 1;
   min-width: 0;
-  padding: 0 4px;
+  padding: 0 var(--xf-gap-2xs);
   max-height: 620px;
   overflow-y: auto;
 }
@@ -1034,35 +1034,35 @@ onMounted(fetchList)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 14px;
+  margin-bottom: var(--xf-gap-md);
 }
 
 .detail-title {
-  font-size: 16px;
+  font-size: var(--xf-font-md);
   font-weight: 600;
 }
 
 .detail-sub {
   color: var(--xf-text-2);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 .branch-hint,
 .field-hint {
   color: var(--xf-text-2);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 1.7;
 }
 
 .json-panel__hint {
-  margin-bottom: 10px;
+  margin-bottom: var(--xf-gap);
   color: var(--xf-text-2);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
 }
 
 .json-input {
   font-family: 'JetBrains Mono', Consolas, monospace;
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
 }
 
 .drawer-footer {
@@ -1075,7 +1075,7 @@ onMounted(fetchList)
   display: flex;
   flex-direction: column;
   gap: var(--xf-gap-2xs);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
 }
 
 .flow-card__head {

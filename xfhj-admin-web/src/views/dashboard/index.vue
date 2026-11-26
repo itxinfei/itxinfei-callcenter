@@ -153,12 +153,12 @@ onMounted(loadDashboard)
 }
 
 .welcome__title {
-  font-size: 20px;
+  font-size: var(--xf-font-lg);
 }
 
 .welcome__desc {
-  margin-top: 6px;
-  font-size: 13px;
+  margin-top: var(--xf-gap-xs);
+  font-size: var(--xf-font-sm);
   color: var(--xf-text-3);
 }
 
@@ -177,7 +177,7 @@ onMounted(loadDashboard)
   min-width: 0;
   overflow: hidden;
   gap: var(--xf-gap-md);
-  padding: 20px;
+  padding: var(--xf-gap-lg);
 }
 
 .stat__icon {
@@ -196,19 +196,19 @@ onMounted(loadDashboard)
 }
 
 .stat__label {
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
 .stat__value {
-  margin-top: 2px;
-  font-size: 24px;
+  margin-top: var(--xf-gap-hair);
+  font-size: var(--xf-font-xl);
   font-weight: 600;
   color: var(--xf-text-1);
 }
 
 .section__title {
-  font-size: 16px;
+  font-size: var(--xf-font-md);
   color: var(--xf-text-1);
 }
 
@@ -229,12 +229,12 @@ onMounted(loadDashboard)
   overflow: hidden;
   gap: var(--xf-gap);
   height: 64px;
-  padding: 0 14px;
+  padding: 0 var(--xf-gap-md);
   border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);
   color: var(--xf-text-2);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
   text-align: left;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -263,16 +263,16 @@ onMounted(loadDashboard)
 
 .note p {
   margin-top: var(--xf-gap-xs);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
   line-height: 1.9;
   color: var(--xf-text-2);
 }
 
 .note code {
-  padding: 1px 6px;
+  padding: var(--xf-gap-hair) var(--xf-gap-xs);
   border-radius: var(--xf-radius-xs);
   background: rgba(15, 23, 42, 0.05);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 @media (max-width: 1200px) {

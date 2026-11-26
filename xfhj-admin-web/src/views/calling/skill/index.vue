@@ -621,7 +621,7 @@ onMounted(fetchList)
 
 .seats__hint {
   margin-bottom: var(--xf-gap);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 1.8;
   color: var(--xf-text-3);
 }
@@ -629,6 +629,6 @@ onMounted(fetchList)
 .seats__actions {
   display: flex;
   gap: var(--xf-gap);
-  margin: 16px 0;
+  margin: var(--xf-gap-md) 0;
 }
 </style>

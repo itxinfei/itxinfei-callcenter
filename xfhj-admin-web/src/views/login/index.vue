@@ -129,7 +129,7 @@ async function onSubmit() {
   position: relative;
   display: flex;
   align-items: center;
-  padding: 64px;
+  padding: var(--xf-gap-3xl);
   overflow: hidden;
   background: var(--xf-overlay-solid);
   color: var(--xf-text-inverse);
@@ -156,27 +156,27 @@ async function onSubmit() {
 }
 
 .login__brand {
-  margin-top: 20px;
-  font-size: 34px;
+  margin-top: var(--xf-gap-lg);
+  font-size: var(--xf-font-2xl);
   letter-spacing: 1px;
 }
 
 .login__slogan {
   margin-top: var(--xf-gap);
-  font-size: 14px;
+  font-size: var(--xf-font);
   line-height: 1.8;
   color: rgba(255, 255, 255, 0.72);
 }
 
 .login__points {
-  margin-top: 36px;
+  margin-top: calc(var(--xf-gap-lg) + var(--xf-gap));
   display: flex;
   flex-direction: column;
   gap: var(--xf-gap);
 
   li {
-    padding-left: 18px;
-    font-size: 13px;
+    padding-left: var(--xf-gap-md);
+    font-size: var(--xf-font-sm);
     color: rgba(255, 255, 255, 0.66);
     position: relative;
 
@@ -197,7 +197,7 @@ async function onSubmit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48px;
+  padding: var(--xf-gap-2xl);
 }
 
 .login__form-wrap {
@@ -209,27 +209,27 @@ async function onSubmit() {
   display: none;
   align-items: center;
   gap: var(--xf-gap);
-  margin-bottom: 28px;
+  margin-bottom: var(--xf-gap-lg);
 
   .login__mark {
     box-shadow: none;
   }
 
   span {
-    font-size: 18px;
+    font-size: var(--xf-font-lg);
     font-weight: 600;
     color: var(--xf-text-1);
   }
 }
 
 .login__title {
-  font-size: 24px;
+  font-size: var(--xf-font-xl);
   color: var(--xf-text-1);
 }
 
 .login__subtitle {
-  margin: 6px 0 28px;
-  font-size: 13px;
+  margin: var(--xf-gap-xs) 0 var(--xf-gap-lg);
+  font-size: var(--xf-font-sm);
   color: var(--xf-text-3);
 }
 
@@ -240,8 +240,8 @@ async function onSubmit() {
 }
 
 .login__tip {
-  margin-top: 20px;
-  font-size: 12px;
+  margin-top: var(--xf-gap-lg);
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
   line-height: 1.7;
 }

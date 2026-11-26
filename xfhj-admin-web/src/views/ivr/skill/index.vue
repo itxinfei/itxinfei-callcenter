@@ -446,7 +446,7 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-select class="xf-w-180"
+        <a-select class="xf-w-160"
           v-model:value="query.agentId"
           allow-clear
           show-search
@@ -455,7 +455,7 @@ onMounted(() => {
 
           :options="agentOptions"
         />
-        <a-input class="xf-w-160" v-model:value="query.skillName" allow-clear placeholder="技能名称" />
+        <a-input class="xf-w-150" v-model:value="query.skillName" allow-clear placeholder="技能名称" />
         <a-select class="xf-w-150"
           v-model:value="query.skillType"
           allow-clear
@@ -749,26 +749,26 @@ onMounted(() => {
 }
 
 .section-title {
-  font-size: 14px;
+  font-size: var(--xf-font);
   font-weight: 600;
   color: var(--xf-text-1);
-  margin: 6px 0 12px;
+  margin: var(--xf-gap-xs) 0 var(--xf-gap);
   padding-left: var(--xf-gap-xs);
   border-left: 3px solid #2563eb;
 }
 
 .sim-desc {
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 20px;
 }
 
 .sim-note {
-  margin-top: 6px;
+  margin-top: var(--xf-gap-xs);
   color: var(--xf-warn);
 }
 
 .section-body {
-  padding: 12px 14px;
+  padding: var(--xf-gap) var(--xf-gap-md);
   margin-bottom: var(--xf-gap);
   border: 1px solid #eef0f4;
   border-radius: var(--xf-radius-sm);
@@ -776,14 +776,14 @@ onMounted(() => {
 }
 
 .section-tip {
-  margin: -4px 0 16px;
-  font-size: 12px;
+  margin: 0 0 var(--xf-gap-md);
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
 @media (max-width: 900px) {
   .section-body {
-    padding: 10px;
+    padding: var(--xf-gap);
   }
 }
 </style>

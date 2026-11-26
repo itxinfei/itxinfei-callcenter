@@ -36,7 +36,7 @@ const modules = computed(() => (route.meta.pending ? ['页面骨架待接入'] :
   gap: var(--xf-gap-xl);
   width: min(100%, 860px);
   margin: 0 auto;
-  padding: 40px 48px;
+  padding: var(--xf-gap-2xl) var(--xf-gap-2xl);
 }
 
 .placeholder__visual {
@@ -53,13 +53,13 @@ const modules = computed(() => (route.meta.pending ? ['页面骨架待接入'] :
 }
 
 .placeholder__title {
-  font-size: 18px;
+  font-size: var(--xf-font-lg);
   color: var(--xf-text-1);
 }
 
 .placeholder__desc {
   max-width: 560px;
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
   line-height: 1.8;
   color: var(--xf-text-3);
 }
@@ -70,10 +70,10 @@ const modules = computed(() => (route.meta.pending ? ['页面骨架待接入'] :
   flex-wrap: wrap;
 
   li {
-    padding: 4px 10px;
+    padding: var(--xf-gap-2xs) var(--xf-gap);
     border-radius: var(--xf-radius-pill);
     border: 1px solid var(--xf-border);
-    font-size: 12px;
+    font-size: var(--xf-font-xs);
     color: var(--xf-text-2);
   }
 }

@@ -197,16 +197,16 @@ function addCondition(rule: SkillRule) {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--xf-gap);
-  margin-bottom: 10px;
+  margin-bottom: var(--xf-gap);
 }
 
 .rule-editor__label {
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
   color: var(--xf-text-3);
 }
 
 .rule-editor__tip {
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
@@ -215,16 +215,16 @@ function addCondition(rule: SkillRule) {
 }
 
 .rule-editor__empty {
-  padding: 10px 12px;
+  padding: var(--xf-gap) var(--xf-gap);
   border: 1px dashed #d1d5db;
   border-radius: var(--xf-radius-sm);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
 .rule-card {
-  margin-bottom: 10px;
-  padding: 10px 12px;
+  margin-bottom: var(--xf-gap);
+  padding: var(--xf-gap) var(--xf-gap);
   border: 1px solid #eef0f4;
   border-radius: var(--xf-radius-sm);
   background: var(--xf-surface);
@@ -238,7 +238,7 @@ function addCondition(rule: SkillRule) {
 }
 
 .rule-card__remove {
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-danger);
 }
 
@@ -247,7 +247,7 @@ function addCondition(rule: SkillRule) {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--xf-gap-xs) var(--xf-gap);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
   color: var(--xf-text-2);
 }
 
@@ -280,7 +280,7 @@ function addCondition(rule: SkillRule) {
 }
 
 .rule-list__remove {
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-danger);
 }
 </style>

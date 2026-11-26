@@ -32,17 +32,16 @@ const notFoundVisual = brandAsset('not-found.png')
   gap: var(--xf-gap);
   width: min(100%, 640px);
   margin: 0 auto;
-  padding: 64px 24px;
+  padding: var(--xf-gap-3xl) var(--xf-gap-lg);
 }
 
 .not-found__visual {
   width: min(360px, 72vw);
-  margin-bottom: -8px;
   user-select: none;
 }
 
 .not-found__code {
-  font-size: 42px;
+  font-size: var(--xf-font-3xl);
   letter-spacing: 2px;
   color: var(--xf-primary);
 }

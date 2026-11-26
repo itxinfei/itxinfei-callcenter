@@ -981,7 +981,7 @@ onMounted(() => {
 }
 
 .ret-meta {
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 20px;
 }
 
@@ -994,14 +994,14 @@ onMounted(() => {
 .ret-chunk {
   border: 1px solid #e5e7eb;
   border-radius: var(--xf-radius-sm);
-  padding: 8px 10px;
+  padding: var(--xf-gap-xs) var(--xf-gap);
   margin-bottom: var(--xf-gap-xs);
 }
 
 .ret-chunk__head {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-1);
 }
 
@@ -1011,23 +1011,23 @@ onMounted(() => {
 
 .ret-chunk__body {
   margin-top: var(--xf-gap-2xs);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 18px;
   color: var(--xf-text-2);
   white-space: pre-wrap;
 }
 
 .section-title {
-  font-size: 14px;
+  font-size: var(--xf-font);
   font-weight: 600;
   color: var(--xf-text-1);
-  margin: 6px 0 12px;
+  margin: var(--xf-gap-xs) 0 var(--xf-gap);
   padding-left: var(--xf-gap-xs);
   border-left: 3px solid #2563eb;
 }
 
 .section-body {
-  padding: 12px 14px;
+  padding: var(--xf-gap) var(--xf-gap-md);
   margin-bottom: var(--xf-gap);
   border: 1px solid #eef0f4;
   border-radius: var(--xf-radius-sm);
@@ -1035,14 +1035,14 @@ onMounted(() => {
 }
 
 .section-tip {
-  margin: -4px 0 16px;
-  font-size: 12px;
+  margin: 0 0 var(--xf-gap-md);
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
 @media (max-width: 900px) {
   .section-body {
-    padding: 10px;
+    padding: var(--xf-gap);
   }
 
   .section-body :deep(.ant-col) {

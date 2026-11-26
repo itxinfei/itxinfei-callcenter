@@ -290,31 +290,31 @@ onMounted(fetchReport)
 }
 
 .stat-card {
-  padding: 16px 18px;
+  padding: var(--xf-gap-md) var(--xf-gap-md);
 }
 
 .stat-card__label {
   color: var(--xf-text-2);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
 }
 
 .stat-card__value {
-  margin: 6px 0 4px;
-  font-size: 24px;
+  margin: var(--xf-gap-xs) 0 var(--xf-gap-2xs);
+  font-size: var(--xf-font-xl);
   font-weight: 600;
   line-height: 1.2;
 }
 
 .stat-card__value span {
   margin-left: var(--xf-gap-2xs);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
   font-weight: 400;
   color: var(--xf-text-2);
 }
 
 .stat-card__foot {
   color: var(--xf-text-2);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 .report__rate {
