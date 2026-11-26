@@ -3,6 +3,7 @@ package com.qidiangk.xfhj.aster.controller;
 import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
 import com.qidiangk.xfhj.aster.dbs.entity.model.ModelVoiceDO;
 import com.qidiangk.xfhj.aster.pojo.vo.SelectCodeVo;
+import com.qidiangk.xfhj.aster.pojo.vo.model.AiStatusVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.CallModelListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelProbeVO;
 import com.qidiangk.xfhj.aster.pojo.vo.model.ModelQueryVO;
@@ -14,9 +15,11 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import top.jpower.core.boot.controller.BaseController;
+import top.jpower.core.ai.client.ChatClients;
 import top.jpower.core.util.rsp.Pg;
 import top.jpower.core.util.rsp.R;
 
@@ -35,6 +38,15 @@ import java.util.List;
 public class ModelController extends BaseController {
 
     private final ICallModelService callModelService;
+
+    /** 大模型客户端按需取用：没配 Key 的部署里这个 Bean 根本不存在 */
+    private final ObjectProvider<ChatClients> chatClientsProvider;
+
+    @Operation(summary = "AI 能力状态", description = "未配置大模型 API Key 时返回 false，管理端据此展示配置引导而不是报错")
+    @GetMapping("/ai-status")
+    public R<AiStatusVO> aiStatus() {
+        return R.data(new AiStatusVO(chatClientsProvider.getIfAvailable() != null));
+    }
 
     @Operation(summary = "模型分页", description = "支持名称模糊、厂商、类型筛选；列表不返回 API Key")
     @GetMapping("/page")

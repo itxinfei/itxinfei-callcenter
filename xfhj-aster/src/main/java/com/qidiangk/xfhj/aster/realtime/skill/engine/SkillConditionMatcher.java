@@ -11,6 +11,7 @@ import com.qidiangk.xfhj.aster.utils.StrMatchUtil;
 import com.qidiangk.xfhj.aster.utils.TimeRangeUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 import top.jpower.core.ai.client.ChatClients;
@@ -42,8 +43,12 @@ public class SkillConditionMatcher {
             "你是通话规则判定器。根据给定的判定条件与当前对话内容，判断条件是否成立，"
                     + "只输出 JSON：{\"matched\": true} 或 {\"matched\": false}，不要输出其他内容。";
 
-    /** 纯文本模型客户端（意图/判定类任务禁用多模态模型） */
-    private final ChatClients chatClients;
+    /**
+     * 纯文本模型客户端（意图/判定类任务禁用多模态模型）。
+     * 用 ObjectProvider 惰性取：未配置大模型（无 API Key）时框架不注册该 Bean，
+     * 此时 MODEL 规则降级为未命中，不影响其余五类规则与整体启动。
+     */
+    private final ObjectProvider<ChatClients> chatClientsProvider;
     /** 业务线程池：MODEL 判定等耗时操作不得占用模型事件回调线程 */
     private final ThreadPoolTaskExecutor taskExecutor;
 
@@ -119,6 +124,11 @@ public class SkillConditionMatcher {
     private boolean evalModel(RuleDTO.Model model, TurnContext context) {
         if (Fc.isBlank(model.getPrompt())) {
             log.warn("[Skill] MODEL 规则未配置提示词, 视为未命中");
+            return false;
+        }
+        ChatClients chatClients = chatClientsProvider.getIfAvailable();
+        if (chatClients == null) {
+            log.warn("[Skill] 未配置大模型（缺少 API Key），MODEL 规则降级为未命中");
             return false;
         }
         String userText = StrUtil.blankToDefault(context.getUserText(), "（无）");

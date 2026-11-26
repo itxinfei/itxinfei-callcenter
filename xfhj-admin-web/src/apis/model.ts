@@ -88,6 +88,11 @@ export function listModelOptions() {
   return request.get<ModelOption[]>('/model/dropdown')
 }
 
+/** 后端是否已装载大模型客户端；false 表示这套部署没配 API Key，AI 只做降级不影响话务 */
+export function getAiStatus() {
+  return request.get<{ configured: boolean }>('/model/ai-status')
+}
+
 /** 音色创建类型，与底座字典 VOICE_CREATE_TYPE 一致 */
 export const VOICE_CREATE_TYPE_OPTIONS = [
   { label: '模型内置', value: 0 },

@@ -13,6 +13,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.converter.BeanOutputConverter;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
@@ -58,7 +59,8 @@ public class IntentionGranter implements NodeGranter<UserIntent.Node.IntentionNo
     private static final String OTHER_DESCRIPTION = "其他意图都不适配的时候输出这个。";
 
     private final SpelExpressionParser parser = new JpowerSpelExpressionParser();
-    private final ChatClients chatClients;
+    /** 大模型客户端惰性获取：未配置 API Key 时 Bean 不存在，意图识别走兜底「其他」 */
+    private final ObjectProvider<ChatClients> chatClientsProvider;
 
     @Override
     public @NotNull NodeResult grant(NodeContext nodeContext, Object lastResult, UserIntent.Node.IntentionNode node) {
@@ -111,6 +113,12 @@ public class IntentionGranter implements NodeGranter<UserIntent.Node.IntentionNo
         }
 
         try {
+
+            ChatClients chatClients = chatClientsProvider.getIfAvailable();
+            if (chatClients == null) {
+                log.warn("未配置大模型（缺少 API Key），意图识别走兜底「其他」, question={}", question);
+                return NodeResult.builder().result(intentionOther.getCode()).nextId(intentionOther.getNextNode()).build();
+            }
 
             // 请求大模型
             Intention intent = chatClients.client()

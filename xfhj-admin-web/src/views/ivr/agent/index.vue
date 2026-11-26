@@ -17,6 +17,7 @@ import {
   type AgentRow,
   type AgentVoiceOption
 } from '@/apis/agent'
+import { getAiStatus } from '@/apis/model'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
@@ -29,6 +30,8 @@ const total = ref(0)
 const { isMobile } = useViewport()
 const models = ref<AgentModelOption[]>([])
 const voices = ref<AgentVoiceOption[]>([])
+/** 后端是否装载了大模型客户端；false 时页面给配置引导，而不是让用户以为是功能坏了 */
+const aiConfigured = ref(true)
 
 const query = reactive({
   name: '',
@@ -365,7 +368,18 @@ function prettyParams(params?: Record<string, unknown> | null) {
   return JSON.stringify(params, null, 2)
 }
 
+async function loadAiStatus() {
+  try {
+    const res = await getAiStatus()
+    aiConfigured.value = res.data?.configured !== false
+  } catch {
+    // 状态接口异常不影响页面主流程，按「已配置」处理，避免误报
+    aiConfigured.value = true
+  }
+}
+
 onMounted(() => {
+  loadAiStatus()
   loadModels()
   fetchList()
 })
@@ -405,6 +419,15 @@ onMounted(() => {
           </a-button>
         </div>
       </div>
+
+      <a-alert
+        v-if="!aiConfigured"
+        class="model-alert"
+        type="info"
+        show-icon
+        message="当前部署未接入大模型，AI 节点走规则兜底"
+        description="话务、坐席、工单、话单、报表全部照常运行，只有意图识别、情绪分析、槽位抽取退化为规则匹配。在 .env.vm 填好 DASHSCOPE_API_KEY 重启即可自动启用，代码不用改。"
+      />
 
       <a-alert
         v-if="!models.length"

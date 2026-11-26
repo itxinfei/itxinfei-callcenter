@@ -64,15 +64,15 @@ const pagination = computed(() => ({
 }))
 
 const columns = [
-  { title: '任务名称', dataIndex: 'name', width: 190 },
-  { title: '状态', key: 'status', width: 90 },
-  { title: '呼出模板', dataIndex: 'routeName', width: 170 },
-  { title: '外呼线路', key: 'line', width: 180 },
-  { title: '启动方式', key: 'startWay', width: 100 },
-  { title: '号码进度', key: 'progress', width: 170 },
-  { title: '并发', dataIndex: 'robotNum', width: 80 },
-  { title: '创建时间', dataIndex: 'createTime', width: 170 },
-  { title: '操作', key: 'action', width: 280, fixed: 'right' as const }
+  { title: '任务名称', dataIndex: 'name', width: 180 },
+  { title: '状态', key: 'status', width: 88 },
+  { title: '呼出模板', dataIndex: 'routeName', width: 150 },
+  { title: '外呼线路', key: 'line', width: 160 },
+  { title: '启动方式', key: 'startWay', width: 96 },
+  { title: '号码进度', key: 'progress', width: 160 },
+  { title: '并发', dataIndex: 'robotNum', width: 72 },
+  { title: '创建时间', dataIndex: 'createTime', width: 150 },
+  { title: '操作', key: 'action', width: 240, fixed: 'right' as const }
 ]
 
 const lineOptions = computed(() =>
@@ -563,7 +563,7 @@ onMounted(() => {
         :pagination="pagination"
         row-key="id"
         size="middle"
-        :scroll="{ x: 1280 }"
+        :scroll="{ x: 1296 }"
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">

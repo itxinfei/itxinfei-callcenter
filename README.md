@@ -53,7 +53,22 @@
   </tr>
 </table>
 
-## 三、八个硬指标
+<img src="docs/images/readme-dashboard.png" alt="工作台" width="100%" />
+
+**工作台**：今日通话、AI 完成率、在线坐席、平均通话时长，四个数直接取自话单统计接口，不是前端写死的占位。
+
+<table>
+  <tr>
+    <td width="64%"><img src="docs/images/readme-nav-open.png" alt="抽屉式导航" /></td>
+    <td width="36%"><img src="docs/images/readme-mobile.png" alt="手机端" width="230" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>抽屉式导航</b> · 点左上角汉堡滑出，不常驻、不占内容宽度</td>
+    <td align="center"><b>手机端</b> · 390px 宽度下筛选自动换行，表格转卡片</td>
+  </tr>
+</table>
+
+## 三、九个硬指标
 
 **一、Asterisk 22 LTS 全链路打通。** PJSIP 信令、AGI 控制、AudioSocket 媒体流、AMI 事件四件套齐活，呼入、呼出、排队、录音、话单全在 PBX 里完成，不在应用层模拟电话。
 
@@ -69,7 +84,9 @@
 
 **七、容量有实测，不是估算。** 单机 16 vCPU 跑 200 路 AI 并发、20cps 起呼：SIPp **200/200 全通、媒体建连 0 失败、会话 0 错误**；300 路压出真实拐点。数据在 [`docs/16`](docs/16-模拟压测工具与首轮基线.md)。
 
-**八、门面是设计过的。** Logo、App 图标、Banner、空状态插画、16 枚模块图标全套输出 512px 母版，一套视觉语言覆盖全站。
+**八、门面是设计过的。** Logo、App 图标、Banner、空状态插画、16 枚模块图标全套输出 512px 母版，一套视觉语言覆盖全站；导航是抽屉式（点汉堡滑出，不常驻占宽），二级页统一标题 + 面包屑，390px 窄屏筛选换行、表格转卡片，一屏到手机都不用改代码。设计规范与 token 写死在 `DESIGN.md`，配色、间距、圆角只用变量，stylelint 卡裸值和 `!important`。
+
+**九、一个大模型 Key 都不填，也能跑起来。** 这是很多 AI 项目死在第一屏的地方：Spring AI 的模型自动配置拿不到 Key 就直接抛异常，服务连起来的机会都没有。这里在启动最早期按厂商逐个判断，没配 Key 的厂商自动配置整体排除（当前依赖下 12 个），话务、坐席、工单、话单、报表照常工作，只有意图识别、情绪分析、槽位抽取退化成规则匹配；配了 Key 重启即自动装载，代码和镜像一个字节都不用改。无 Key 14.3 秒起、有 Key 13.4 秒起，`/model/ai-status` 同步翻转，管理端据此给配置引导而不是报错。
 
 ## 四、模块全景
 
@@ -217,6 +234,12 @@ mvn -B -pl xfhj-boot -am -DskipTests package
 java -jar .\xfhj-boot\target\xfhj-boot-exec.jar
 # http://127.0.0.1:9999
 ```
+
+**大模型是可选项。** 不填 `DASHSCOPE_API_KEY` 也能直接起，日志会写明跳过了多少个 AI 自动配置；填了重启即自动装载，业务代码不用改。
+
+<img src="docs/images/ai-degrade-agent.png" alt="智能体页：未接入大模型时给配置引导" width="100%" />
+
+<img src="docs/images/ai-degrade-model.png" alt="模型配置页：区分实时模型与环境 Key 两套配置" width="100%" />
 
 ### 3. 管理端
 

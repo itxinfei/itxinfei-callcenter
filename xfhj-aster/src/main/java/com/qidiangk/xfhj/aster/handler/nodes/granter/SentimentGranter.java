@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
 import jodd.util.StringPool;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
@@ -53,7 +54,8 @@ public class SentimentGranter implements NodeGranter<UserIntent.Node.SentimentNo
 
     private final SpelExpressionParser parser = new JpowerSpelExpressionParser();
     private final AliProperty aliProperty;
-    private final ChatClients chatClients;
+    /** 大模型客户端惰性获取：未配置 API Key 时 Bean 不存在，情绪识别降级为中性 */
+    private final ObjectProvider<ChatClients> chatClientsProvider;
 
     /**
      * 情绪结果
@@ -73,7 +75,13 @@ public class SentimentGranter implements NodeGranter<UserIntent.Node.SentimentNo
         if (Fc.equalsValue(node.getModel(), "ali")) {
             sentiment =  grantAli(message);
         } else {
-            sentiment = grantModel(message, node);
+            ChatClients chatClients = chatClientsProvider.getIfAvailable();
+            if (chatClients == null) {
+                log.warn("未配置大模型（缺少 API Key），情绪识别降级为中性, message={}", message);
+                sentiment = new Sentiment("neuter", 0.0);
+            } else {
+                sentiment = grantModel(chatClients, message, node);
+            }
         }
 
         if (Fc.equalsValue(sentiment.emotion(), "front")){
@@ -97,7 +105,7 @@ public class SentimentGranter implements NodeGranter<UserIntent.Node.SentimentNo
                 .build();
     }
 
-    private @NotNull Sentiment grantModel(String message, UserIntent.Node.SentimentNode node) {
+    private @NotNull Sentiment grantModel(ChatClients chatClients, String message, UserIntent.Node.SentimentNode node) {
         TimeInterval interval = DateUtil.timer();
         interval.start();
         // 请求大模型
