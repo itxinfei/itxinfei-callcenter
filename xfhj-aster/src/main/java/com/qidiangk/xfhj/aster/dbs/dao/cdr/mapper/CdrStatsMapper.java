@@ -39,6 +39,24 @@ public interface CdrStatsMapper {
                                     @Param("tenantCode") String tenantCode);
 
     /**
+     * 按小时桶统计通话量，只返回有通话的小时，没命中的小时由上层补 0。
+     */
+    @Select("""
+            SELECT HOUR(call_time) AS h,
+                   COUNT(*) AS total,
+                   COALESCE(SUM(CASE WHEN answer_time IS NOT NULL THEN 1 ELSE 0 END), 0) AS answered
+            FROM call_info
+            WHERE call_time >= #{start} AND call_time < #{end}
+              AND delete_time = 0
+              AND (#{tenantCode} IS NULL OR tenant_code = #{tenantCode})
+            GROUP BY h
+            ORDER BY h
+            """)
+    List<Map<String, Object>> selectHourly(@Param("start") Date start,
+                                           @Param("end") Date end,
+                                           @Param("tenantCode") String tenantCode);
+
+    /**
      * 坐席维度统计：按最后处理分机聚合。空分机（IVR 未转人工、呼出未落地）单列一行。
      */
     @Select("""

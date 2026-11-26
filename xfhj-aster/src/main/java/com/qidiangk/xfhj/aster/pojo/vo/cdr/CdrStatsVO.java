@@ -3,6 +3,8 @@ package com.qidiangk.xfhj.aster.pojo.vo.cdr;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * 通话概览统计
  *
@@ -43,4 +45,7 @@ public class CdrStatsVO {
 
     @Schema(description = "平均通话时长（秒），已接听通话的接听至挂断时长")
     private long avgDurationSeconds;
+
+    @Schema(description = "今日 24 小时通话分布，固定 24 条，凌晨到深夜顺序")
+    private List<CdrHourlyStatVO> hourly;
 }
