@@ -464,17 +464,17 @@ onMounted(fetchList)
 }
 
 .section-title {
-  font-size: 14px;
+  font-size: var(--xf-font);
   font-weight: 600;
   color: var(--xf-text-1);
-  margin: 6px 0 12px;
+  margin: var(--xf-gap-xs) 0 var(--xf-gap);
   padding-left: var(--xf-gap-xs);
   border-left: 3px solid #2563eb;
 }
 
 .section-tip {
-  margin: -4px 0 16px;
-  font-size: 12px;
+  margin: 0 0 var(--xf-gap-md);
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 

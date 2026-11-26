@@ -765,8 +765,8 @@ onMounted(() => {
 }
 
 .section-title {
-  margin: 20px 0 10px;
-  font-size: 14px;
+  margin: var(--xf-gap-lg) 0 var(--xf-gap);
+  font-size: var(--xf-font);
   font-weight: 600;
   color: var(--xf-text-1);
 }
@@ -774,7 +774,7 @@ onMounted(() => {
 .pre {
   margin: 0;
   font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 1.7;
   white-space: pre-wrap;
   word-break: break-word;

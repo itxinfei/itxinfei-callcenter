@@ -36,14 +36,17 @@
 
 | 档 | 变量 | 值 | 用法 |
 | --- | --- | --- | --- |
+| 发丝 | `--xf-gap-hair` | `2px` | 只用于 1px 线的微调、贴边元素 |
 | 微间距 | `--xf-gap-2xs` | `4px` | 图标与文字、下拉项之间，不进页面排版 |
 | 紧凑 | `--xf-gap-xs` | `8px` | 行内元素、按钮组内部、标签与文字 |
 | 标准 | `--xf-gap` | `12px` | 卡片内元素间距、表格上下留白、工具栏 gap |
 | 中档 | `--xf-gap-md` | `16px` | 卡片内分组、工具栏与表格之间 |
 | 区块 | `--xf-gap-lg` | `24px` | 卡片之间、区块之间、页面左右边距 |
 | 大区块 | `--xf-gap-xl` | `32px` | 分节之间、大屏留白 |
+| 页面留白 | `--xf-gap-2xl` / `--xf-gap-3xl` | `48px` / `64px` | 只给空态、登录页、404 这类整屏留白 |
+| 菜单缩进 | `calc(var(--xf-gap-lg) + var(--xf-gap))` | `36px` | 侧栏二级页面项左缩进（24 图标 + 12 间距） |
 
-6/10/14/18/30 这类中间值一律不用；历史代码里的 6→8、10→12、14→16 已按阶梯吸附。
+6/10/14/18/20/28/40 这类中间值一律不用：6→8、10→12、14→16、18→16、20→24、28→24、40→48 已按阶梯吸附。**负间距不写**（要抬起用 `transform: translateY(-Npx)` 或调父级 padding）。
 
 ## 3. 圆角与阴影
 
@@ -71,7 +74,7 @@
 
 字体：系统栈，不引入网络字体。数字列右对齐并开 `font-variant-numeric: tabular-nums`（`main.less` 已对 `.ant-table-cell` 与看板数值类全局打开）。
 
-字号只有 12 / 13 / 14 / 16 / 20 / 24 六档；15、18、26、30 这类中间值一律不用（历史代码已收敛）。
+字号只有 12 / 13 / 14 / 16 / 20 / 24 六档，对应 token `--xf-font-xs/sm/` /`-md/-lg/-xl`；登录页与 404 的数字大屏另用 `--xf-font-2xl`（32）/ `--xf-font-3xl`（40）。15、18、26、30、34、42 这类中间值一律不用（历史代码已收敛）。CSS 里写 `font-size: 14px` 直接算违规，一律 `font-size: var(--xf-font)`。
 
 ## 5. Components · 组件规范
 
@@ -128,7 +131,9 @@ npx vue-tsc --noEmit
 
 | 页面 | 问题 | 优先级 |
 | --- | --- | --- |
-| `views/**` CSS | 仍直接写 12–24px 字号与 6/10/14/18/20px 微距（值合法但在阶梯外，未抽象成 token） | P3 |
+| `views/**` CSS | 161 处字号字面量与 149 处间距字面量全部换 token；6/10/14/18/20/28/40 按阶梯吸附，5 处负间距改掉 | 已修 |
+| `stylelint.config.mjs` | 新增 `declaration-property-value-disallowed-list`：`margin/padding/gap/font-size` 出现 px 字面量直接 error（`src/styles` 例外） | 已修 |
+| `package.json` | 新增 `lint:ui`（stylelint + `scripts/check-inline-style.mjs` 扫模板 `style="..."`），交付前一条命令同时拦裸值与内联样式 | 已修 |
 | `views/**` 模板 | 164 处 `style="width: ..."` 换成 `.xf-w-*` 宽度类，`width:100%` 换 `.xf-w-full`；`margin`/`flex`/`max-width` 换工具类；`body-style` 换 `wrap-class-name` | 已修 |
 | `src/softphone/style.css` | 独立话机面板 11/15/26px 收敛到 12/14/24 | 已修 |
 | `views/*` CSS | 31 处引用了不存在的 token（`--xf-text-secondary`/`--xf-bg-muted`/`--xf-border-color`/`--xf-fill-color-light`）导致颜色静默失效，已映射到 `--xf-text-2`/`--xf-bg`/`--xf-border` | 已修 |

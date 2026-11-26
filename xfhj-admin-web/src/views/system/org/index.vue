@@ -364,7 +364,7 @@ onMounted(fetchTree)
 
 .muted {
   color: var(--xf-text-2);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 .danger-link {

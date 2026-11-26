@@ -265,7 +265,7 @@ onMounted(fetchList)
   display: flex;
   flex-direction: column;
   gap: var(--xf-gap-2xs);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
 }
 
 .log-card__head {
@@ -298,7 +298,7 @@ onMounted(fetchList)
 .log-detail__row {
   display: flex;
   gap: var(--xf-gap);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
 }
 
 .log-detail__row span {
@@ -313,23 +313,23 @@ onMounted(fetchList)
 
 .log-detail__block {
   border-top: 1px solid #f0f0f0;
-  padding-top: 10px;
+  padding-top: var(--xf-gap);
 }
 
 .log-detail__label {
-  margin-bottom: 6px;
-  font-size: 12px;
+  margin-bottom: var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-2);
 }
 
 .log-detail__pre {
   margin: 0;
-  padding: 10px 12px;
+  padding: var(--xf-gap) var(--xf-gap);
   max-height: 220px;
   overflow: auto;
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;

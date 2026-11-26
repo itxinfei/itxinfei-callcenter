@@ -562,7 +562,7 @@ onMounted(() => {
 }
 
 .stats-head__hint {
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
   color: var(--xf-text-3);
 }
 
@@ -587,27 +587,27 @@ onMounted(() => {
   padding: var(--xf-gap-md) var(--xf-gap-lg);
 
   &__label {
-    font-size: 13px;
+    font-size: var(--xf-font-sm);
     color: var(--xf-text-3);
   }
 
   &__value {
     margin-top: var(--xf-gap-xs);
-    font-size: 24px;
+    font-size: var(--xf-font-xl);
     font-weight: 600;
     line-height: 1.2;
     color: var(--xf-text-1);
 
     span {
-      margin-left: 2px;
-      font-size: 14px;
+      margin-left: var(--xf-gap-hair);
+      font-size: var(--xf-font);
       color: var(--xf-text-3);
     }
   }
 
   &__foot {
     margin-top: var(--xf-gap-xs);
-    font-size: 12px;
+    font-size: var(--xf-font-xs);
     color: var(--xf-text-3);
   }
 }
@@ -627,7 +627,7 @@ onMounted(() => {
   }
 
   &__label {
-    font-size: 13px;
+    font-size: var(--xf-font-sm);
     color: var(--xf-text-3);
   }
 }
@@ -636,7 +636,7 @@ onMounted(() => {
   display: inline-block;
   max-width: 190px;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -648,13 +648,13 @@ onMounted(() => {
   flex-direction: column;
   gap: var(--xf-gap);
   max-height: 360px;
-  padding: 4px 2px;
+  padding: var(--xf-gap-2xs) var(--xf-gap-hair);
   overflow-y: auto;
 }
 
 .message-item {
   max-width: 78%;
-  padding: 10px 12px;
+  padding: var(--xf-gap) var(--xf-gap);
   background: var(--xf-primary-tint);
   border-radius: var(--xf-radius);
 
@@ -667,13 +667,13 @@ onMounted(() => {
     display: flex;
     align-items: center;
     gap: var(--xf-gap-xs);
-    margin-bottom: 6px;
-    font-size: 12px;
+    margin-bottom: var(--xf-gap-xs);
+    font-size: var(--xf-font-xs);
     color: var(--xf-text-3);
   }
 
   &__text {
-    font-size: 13px;
+    font-size: var(--xf-font-sm);
     line-height: 1.7;
     color: var(--xf-text-1);
     word-break: break-all;

@@ -218,7 +218,7 @@ function pick(leaf: MenuLeaf) {
   align-items: center;
   justify-content: center;
   height: 64px;
-  padding: 0 12px;
+  padding: 0 var(--xf-gap);
   flex: none;
 
   /* 同理：1px 边框会让 28px 的 logo 上下各差 0.5px，改用伪元素后正好居中 */
@@ -242,7 +242,7 @@ function pick(leaf: MenuLeaf) {
 }
 
 .side__name {
-  font-size: 16px;
+  font-size: var(--xf-font-md);
   font-weight: 600;
   color: var(--xf-text-1);
 }
@@ -257,7 +257,7 @@ function pick(leaf: MenuLeaf) {
 .side__label {
   margin: 0;
   padding: var(--xf-gap-xs) var(--xf-gap-xs) var(--xf-gap-2xs);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 18px;
   font-weight: 600;
   color: var(--xf-text-3);
@@ -270,7 +270,7 @@ function pick(leaf: MenuLeaf) {
 }
 
 .side__group {
-  padding: 2px 0;
+  padding: var(--xf-gap-hair) 0;
 }
 
 .side__group-head {
@@ -279,12 +279,12 @@ function pick(leaf: MenuLeaf) {
   gap: var(--xf-gap-xs);
   width: 100%;
   height: 40px;
-  padding: 0 8px;
+  padding: 0 var(--xf-gap-xs);
   border: none;
   border-radius: var(--xf-radius-sm);
   background: transparent;
   color: var(--xf-text-1);
-  font-size: 14px;
+  font-size: var(--xf-font);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -319,7 +319,7 @@ function pick(leaf: MenuLeaf) {
 }
 
 .side__caret {
-  font-size: 10px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
   transition: transform 0.15s ease;
 
@@ -329,7 +329,7 @@ function pick(leaf: MenuLeaf) {
 }
 
 .side__children {
-  padding: 2px 0 6px;
+  padding: var(--xf-gap-hair) 0 var(--xf-gap-xs);
 }
 
 .side__items {
@@ -342,12 +342,12 @@ function pick(leaf: MenuLeaf) {
   gap: var(--xf-gap-2xs);
   width: 100%;
   height: 34px;
-  padding: 0 8px 0 36px;
+  padding: 0 var(--xf-gap-xs) 0 calc(var(--xf-gap-lg) + var(--xf-gap));
   border: none;
   border-radius: var(--xf-radius-sm);
   background: transparent;
   color: var(--xf-text-2);
-  font-size: 14px;
+  font-size: var(--xf-font);
   text-align: left;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -379,7 +379,7 @@ function pick(leaf: MenuLeaf) {
 }
 
 .side__star {
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-primary);
 }
 
@@ -388,11 +388,11 @@ function pick(leaf: MenuLeaf) {
   place-items: center;
   width: 40px;
   height: 40px;
-  margin: 2px auto;
+  margin: var(--xf-gap-hair) auto;
   border: none;
   border-radius: var(--xf-radius-sm);
   background: transparent;
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
   color: var(--xf-text-2);
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -431,7 +431,7 @@ function pick(leaf: MenuLeaf) {
   border-radius: var(--xf-radius-sm);
   background: transparent;
   color: var(--xf-text-3);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 
@@ -446,7 +446,7 @@ function pick(leaf: MenuLeaf) {
 }
 
 .side__toggle-icon {
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 /* 减少动效：只去掉宽度滑动，状态切换仍即时可见 */

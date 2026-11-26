@@ -261,7 +261,7 @@ async function onLogout() {
   height: 64px;
   flex: none;
   /* 左内边距与内容区对齐（原来 20 会让面包屑比页面标题左移 4px） */
-  padding: 0 24px;
+  padding: 0 var(--xf-gap-lg);
   background: var(--xf-surface);
 
   /* 下边线用伪元素画，表头内容才是精确的 64px 居中 */
@@ -285,7 +285,7 @@ async function onLogout() {
 
 .header__crumb {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 18px;
   color: var(--xf-text-3);
   white-space: nowrap;
@@ -294,7 +294,7 @@ async function onLogout() {
 }
 
 .header__sep {
-  margin: 0 6px;
+  margin: 0 var(--xf-gap-xs);
 }
 
 .header__crumb-current {
@@ -318,7 +318,7 @@ async function onLogout() {
   border-radius: var(--xf-radius-sm);
   background: transparent;
   color: var(--xf-text-2);
-  font-size: 16px;
+  font-size: var(--xf-font-md);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 
@@ -342,7 +342,7 @@ async function onLogout() {
   align-items: center;
   gap: var(--xf-gap-xs);
   height: 36px;
-  padding: 0 8px;
+  padding: 0 var(--xf-gap-xs);
   border: none;
   border-radius: var(--xf-radius-sm);
   background: transparent;
@@ -360,12 +360,12 @@ async function onLogout() {
 }
 
 .header__username {
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
   color: var(--xf-text-2);
 }
 
 .header__arrow {
-  font-size: 11px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
@@ -394,7 +394,7 @@ async function onLogout() {
 
   &__title {
     margin: 0;
-    font-size: 20px;
+    font-size: var(--xf-font-lg);
     font-weight: 600;
     line-height: 28px;
     /* 大字略收紧字距，20px 标题才不散 */
@@ -406,7 +406,7 @@ async function onLogout() {
 @media (max-width: 900px) {
   .header {
     height: 56px;
-    padding: 0 12px;
+    padding: 0 var(--xf-gap);
   }
 
   .header__username,

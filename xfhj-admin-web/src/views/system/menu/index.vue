@@ -687,7 +687,7 @@ onMounted(async () => {
 
 .muted {
   color: var(--xf-text-2);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   margin-left: var(--xf-gap-xs);
 }
 
@@ -727,11 +727,11 @@ onMounted(async () => {
 
 .block-title {
   font-weight: 600;
-  margin-bottom: 10px;
+  margin-bottom: var(--xf-gap);
 }
 
 .top-menu-block {
-  margin-top: 20px;
+  margin-top: var(--xf-gap-lg);
 }
 
 .permission-tree {
@@ -746,7 +746,7 @@ onMounted(async () => {
 .permission-actions {
   display: flex;
   gap: var(--xf-gap);
-  margin-top: 14px;
+  margin-top: var(--xf-gap-md);
 }
 
 .role-layout.is-mobile {

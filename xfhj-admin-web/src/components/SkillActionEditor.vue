@@ -300,20 +300,20 @@ function removeVariable(index: number) {
 
 <style scoped lang="less">
 .action-editor__hint {
-  margin-left: 10px;
-  font-size: 12px;
+  margin-left: var(--xf-gap);
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
 .action-editor__label {
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
   color: var(--xf-text-3);
   margin-bottom: var(--xf-gap-xs);
 }
 
 .action-box {
-  padding: 12px 14px;
-  margin-bottom: 14px;
+  padding: var(--xf-gap) var(--xf-gap-md);
+  margin-bottom: var(--xf-gap-md);
   border: 1px solid #eef0f4;
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);

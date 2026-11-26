@@ -523,7 +523,7 @@ onMounted(fetchList)
 
 .hint {
   margin-top: var(--xf-gap-2xs);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 1.6;
   color: var(--xf-text-3);
 }

@@ -11,6 +11,7 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "type-check": "vue-tsc --noEmit",
+    "lint:ui": "stylelint \"src/**/*.{vue,less}\" && node scripts/check-inline-style.mjs",
     "format": "prettier --write src/"
   },
   "dependencies": {

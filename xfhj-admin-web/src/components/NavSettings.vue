@@ -112,8 +112,8 @@ function onReset() {
 
 <style scoped lang="less">
 .navset__hint {
-  margin: 4px 0 0;
-  font-size: 12px;
+  margin: var(--xf-gap-2xs) 0 0;
+  font-size: var(--xf-font-xs);
   line-height: 18px;
   color: var(--xf-text-3);
 }

@@ -482,7 +482,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--xf-gap-2xs);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
 }
 
 .user-card__head {

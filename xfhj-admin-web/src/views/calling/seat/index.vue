@@ -577,14 +577,14 @@ onMounted(fetchList)
 
 .tip {
   margin-top: var(--xf-gap-xs);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 1.8;
   color: var(--xf-text-3);
 }
 
 .credential {
   font-family: 'SFMono-Regular', Consolas, monospace;
-  font-size: 14px;
+  font-size: var(--xf-font);
   font-weight: 600;
   letter-spacing: 0.5px;
 }

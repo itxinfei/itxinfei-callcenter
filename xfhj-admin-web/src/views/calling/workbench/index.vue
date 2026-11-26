@@ -299,18 +299,18 @@ onBeforeUnmount(() => {
 
 .stat-card__label {
   color: var(--xf-text-2);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 .stat-card__value {
-  margin: 6px 0 2px;
-  font-size: 24px;
+  margin: var(--xf-gap-xs) 0 var(--xf-gap-hair);
+  font-size: var(--xf-font-xl);
   font-weight: 600;
 }
 
 .stat-card__foot {
   color: var(--xf-text-2);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 .toolbar {
@@ -329,7 +329,7 @@ onBeforeUnmount(() => {
 .hint {
   margin-bottom: var(--xf-gap);
   color: var(--xf-text-2);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 .muted {
@@ -340,7 +340,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--xf-gap-2xs);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
 }
 
 .seat-card__head {
@@ -371,7 +371,7 @@ onBeforeUnmount(() => {
 }
 
 .queue-card {
-  padding: 14px;
+  padding: var(--xf-gap-md);
   border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
 }

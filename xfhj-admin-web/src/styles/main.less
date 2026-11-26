@@ -29,14 +29,26 @@
   --xf-radius-sm: 8px;
   --xf-radius-xs: 4px;
   --xf-radius-pill: 999px;
-  /* 间距阶梯只有 5 档：4 / 8 / 12 / 16 / 24 / 32，中间值一律吸附 */
+  /* 间距阶梯：微间距 2 / 4 / 8，常规 12 / 16 / 24 / 32，页面级留白 48 / 64；中间值一律吸附 */
   --xf-gap: 12px;
   --xf-gap-md: 16px;
   --xf-gap-lg: 24px;
   --xf-gap-xl: 32px;
+  --xf-gap-2xl: 48px;
+  --xf-gap-3xl: 64px;
   /* 微间距：图标与文字、菜单项之间，不进页面级排版 */
+  --xf-gap-hair: 2px;
   --xf-gap-2xs: 4px;
   --xf-gap-xs: 8px;
+  /* 字号阶梯只有 6 档：12 / 13 / 14 / 16 / 20 / 24，数字大屏另加 32 / 40；其余一律吸附 */
+  --xf-font-xs: 12px;
+  --xf-font-sm: 13px;
+  --xf-font: 14px;
+  --xf-font-md: 16px;
+  --xf-font-lg: 20px;
+  --xf-font-xl: 24px;
+  --xf-font-2xl: 32px;
+  --xf-font-3xl: 40px;
   --xf-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
   --xf-shadow-primary: 0 8px 24px rgba(47, 107, 255, 0.35);
   --xf-focus-ring: 0 0 0 2px rgba(22, 119, 255, 0.12);
@@ -137,13 +149,13 @@
 }
 
 .xf-page__title {
-  font-size: 20px;
+  font-size: var(--xf-font-lg);
   color: var(--xf-text-1);
 }
 
 .xf-page__desc {
   margin-top: var(--xf-gap-2xs);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
   color: var(--xf-text-3);
 }
 
@@ -170,7 +182,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: var(--xf-gap-hair);
   padding: var(--xf-gap-md) 0;
 }
 
@@ -184,18 +196,18 @@
 
 .xf-empty__text {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
 .xf-empty__action {
   margin-top: var(--xf-gap-2xs);
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
 }
 
 .xf-empty--compact {
-  padding: 8px 0;
-  font-size: 12px;
+  padding: var(--xf-gap-xs) 0;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
@@ -211,7 +223,7 @@
 }
 
 .xf-mcard__title {
-  font-size: 14px;
+  font-size: var(--xf-font);
   font-weight: 600;
   line-height: 1.4;
   color: var(--xf-text-1);
@@ -219,8 +231,8 @@
 }
 
 .xf-mcard__sub {
-  margin-top: 2px;
-  font-size: 12px;
+  margin-top: var(--xf-gap-hair);
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
   word-break: break-all;
 }
@@ -236,7 +248,7 @@
   display: flex;
   gap: var(--xf-gap-xs);
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   line-height: 1.6;
   color: var(--xf-text-2);
 }
@@ -264,7 +276,7 @@
   margin-top: var(--xf-gap);
   padding-top: var(--xf-gap-xs);
   border-top: 1px dashed var(--xf-border);
-  font-size: 13px;
+  font-size: var(--xf-font-sm);
 }
 
 .xf-mcard__actions a {
@@ -288,13 +300,13 @@
   justify-content: space-between;
   gap: var(--xf-gap-xs);
   margin-top: var(--xf-gap);
-  padding: 0 2px;
+  padding: 0 var(--xf-gap-hair);
 }
 
 .xf-mpager__info {
   min-width: 0;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
   text-overflow: ellipsis;
   white-space: nowrap;

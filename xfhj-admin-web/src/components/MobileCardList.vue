@@ -44,7 +44,7 @@ function rowKey(item: T, index: number) {
 }
 
 .mobile-card {
-  padding: 14px;
+  padding: var(--xf-gap-md);
   background: var(--xf-surface);
   border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
