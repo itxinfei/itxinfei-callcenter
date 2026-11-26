@@ -49,9 +49,22 @@ export interface QualityInspect {
   scoreRecord?: number | string
   totalScore?: number | string
   level?: number | string
+  /** 质检来源：1 人工，2 自动 */
+  source?: number | string
   inspector?: string
   comment?: string
   createTime?: string
+}
+
+/** 质检来源口径：历史数据都是人工，AI 打分写 2 */
+export const QUALITY_SOURCE_LABELS: Record<number, string> = {
+  1: '人工',
+  2: 'AI'
+}
+
+export const QUALITY_SOURCE_COLORS: Record<number, string> = {
+  1: 'default',
+  2: 'purple'
 }
 
 export interface QualityInspectQuery {
@@ -112,4 +125,36 @@ export function getQualitySummary(params?: { beginTime?: string; endTime?: strin
 /** 总分与等级按后端口径前端先算一份，提交时仍以后端返回为准 */
 export function scoreLevel(total: number): number {
   return total >= 90 ? 1 : total >= 70 ? 2 : 3
+}
+
+/** 文本来源：TEXT 直接用通话对话文本（AI 通话自带），ASR 需录音转写（人工坐席） */
+export const QUALITY_TEXT_SOURCE_OPTIONS = [
+  { label: '对话文本（AI 通话自带）', value: 'TEXT' },
+  { label: '录音转写（人工坐席，需 ASR）', value: 'ASR' }
+]
+
+export interface QualitySetting {
+  id?: Id
+  /** 1 开启挂断后自动质检，0 关闭 */
+  enabled?: number
+  /** 质检用模型（call_model.id） */
+  modelId?: Id | null
+  source?: string
+  inspector?: string
+  prompt?: string
+  minSeconds?: number
+}
+
+/** 读当前租户的质检设置，未配置时后端返回内置默认值 */
+export function getQualitySetting() {
+  return request.get<QualitySetting>('/quality/setting')
+}
+
+export function saveQualitySetting(data: QualitySetting) {
+  return request.put<boolean>('/quality/setting', data)
+}
+
+/** 对指定通话按当前设置里的模型自动打分；已有质检记录时后端提示，不覆盖人工结果 */
+export function autoInspectQuality(callId: Id) {
+  return request.post<QualityInspect>(`/quality/auto/${callId}`)
 }
