@@ -414,7 +414,7 @@ onMounted(() => {
         :pagination="pagination"
         :scroll="{ x: 1000 }"
         row-key="id"
-        size="middle"
+        size="small"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">

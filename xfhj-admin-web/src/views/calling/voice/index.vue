@@ -341,7 +341,7 @@ onMounted(fetchList)
         :pagination="pagination"
         :scroll="{ x: 900 }"
         row-key="id"
-        size="middle"
+        size="small"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">

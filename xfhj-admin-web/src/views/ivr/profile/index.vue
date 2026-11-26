@@ -292,7 +292,7 @@ onMounted(fetchList)
         :loading="loading"
         :pagination="pagination"
         row-key="id"
-        size="middle"
+        size="small"
         :scroll="{ x: 800 }"
         @change="onTableChange"
       >

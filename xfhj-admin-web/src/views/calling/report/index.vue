@@ -233,7 +233,7 @@ onMounted(fetchReport)
         :loading="loading"
         :pagination="false"
         row-key="key"
-        size="middle"
+        size="small"
         :scroll="{ x: 1100 }"
       >
         <template #bodyCell="{ column, record }">
