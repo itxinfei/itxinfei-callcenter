@@ -23,6 +23,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const loading = ref(false)
 const list = ref<AgentRow[]>([])
@@ -182,6 +186,7 @@ function resetForm() {
 
 function openCreate() {
   editingId.value = null
+  resetFieldErrors()
   resetForm()
   formVisible.value = true
 }
@@ -214,6 +219,7 @@ async function openEdit(record: AgentRow) {
         ? JSON.stringify(detail.modelParams, null, 2)
         : ''
     await loadVoices(detail.modelId)
+    resetFieldErrors()
     formVisible.value = true
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -231,27 +237,27 @@ async function handleModelChange(modelId: string) {
 
 function buildPayload(): AgentPayload | null {
   if (!form.name.trim()) {
-    message.warning('智能体名称不能为空')
+    failField('name', '智能体名称不能为空')
     return null
   }
   if (form.name.trim().length > 30) {
-    message.warning('智能体名称不能超过 30 个字符')
+    failField('name', '智能体名称不能超过 30 个字符')
     return null
   }
   if (!form.modelId) {
-    message.warning('请选择智能体模型')
+    failField('modelId', '请选择智能体模型')
     return null
   }
   if (!form.provider) {
-    message.warning('所选模型没有厂商信息')
+    failField('modelId', '所选模型没有厂商信息，请重新选择模型')
     return null
   }
   if (form.instructions.length > 20000) {
-    message.warning('系统提示词不能超过 20000 个字符')
+    failField('instructions', '系统提示词不能超过 20000 个字符')
     return null
   }
   if (form.idleHangupCount && form.idleTimeoutMs === null) {
-    message.warning('设置静默挂机次数前，请先设置静默引导超时')
+    failField('idleTimeoutMs', '设置静默挂机次数前，请先设置静默引导超时')
     return null
   }
 
@@ -261,12 +267,12 @@ function buildPayload(): AgentPayload | null {
     try {
       const parsed = JSON.parse(text) as unknown
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        message.warning('模型参数必须是 JSON 对象，例如 {"turnDetectionType":"server_vad"}')
+        failField('modelParamsText', '模型参数必须是 JSON 对象，例如 {"turnDetectionType":"server_vad"}')
         return null
       }
       modelParams = parsed as Record<string, unknown>
     } catch {
-      message.warning('模型参数不是合法 JSON，请检查格式')
+      failField('modelParamsText', '模型参数不是合法 JSON，请检查格式')
       return null
     }
   }
@@ -293,6 +299,7 @@ function buildPayload(): AgentPayload | null {
 async function submitForm() {
   const payload = buildPayload()
   if (!payload) return
+  resetFieldErrors()
   formLoading.value = true
   try {
     if (editingId.value) {
@@ -536,7 +543,12 @@ onMounted(() => {
       <a-form layout="vertical">
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="智能体名称" required>
+            <a-form-item
+              label="智能体名称"
+              required
+              :validate-status="fieldStatus('name')"
+              :help="fieldHelp('name')"
+            >
               <a-input v-model:value="form.name" :maxlength="30" placeholder="如 售后回访助手" show-count />
             </a-form-item>
           </a-col>
@@ -546,7 +558,12 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="模型" required>
+            <a-form-item
+              label="模型"
+              required
+              :validate-status="fieldStatus('modelId')"
+              :help="fieldHelp('modelId')"
+            >
               <a-select
                 v-model:value="form.modelId"
                 placeholder="选择底座已配置的模型"
@@ -587,7 +604,12 @@ onMounted(() => {
           />
         </a-form-item>
 
-        <a-form-item label="系统提示词" extra="角色、语气、业务边界和禁止事项都在这里约束，最多 20000 字符">
+        <a-form-item
+          label="系统提示词"
+          extra="角色、语气、业务边界和禁止事项都在这里约束，最多 20000 字符"
+          :validate-status="fieldStatus('instructions')"
+          :help="fieldHelp('instructions')"
+        >
           <a-textarea
             v-model:value="form.instructions"
             :rows="9"
@@ -622,7 +644,12 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="8">
-            <a-form-item label="静默引导（毫秒）" extra="留空则不提示，[5000,30000]">
+            <a-form-item
+              label="静默引导（毫秒）"
+              extra="留空则不提示，[5000,30000]"
+              :validate-status="fieldStatus('idleTimeoutMs')"
+              :help="fieldHelp('idleTimeoutMs')"
+            >
               <a-input-number
                 v-model:value="form.idleTimeoutMs"
                 :min="5000"
@@ -651,7 +678,12 @@ onMounted(() => {
           </a-col>
         </a-row>
 
-        <a-form-item label="模型特异参数" extra="JSON 对象，留空使用模型默认；填错会保存失败并提示">
+        <a-form-item
+          label="模型特异参数"
+          extra="JSON 对象，留空使用模型默认；填错会保存失败并提示"
+          :validate-status="fieldStatus('modelParamsText')"
+          :help="fieldHelp('modelParamsText')"
+        >
           <a-textarea
             v-model:value="modelParamsText"
             :rows="3"
@@ -729,7 +761,7 @@ onMounted(() => {
 }
 
 .danger {
-  color: #d4380d;
+  color: var(--xf-danger);
 }
 
 .section-title {

@@ -119,7 +119,7 @@ const routes: RouteRecordRaw[] = [
         path: 'ivr/flow',
         name: 'ivr-flow',
         component: () => import('@/views/ivr/flow/index.vue'),
-        meta: { title: 'IVR 流程管理' }
+        meta: { title: '流程管理' }
       },
       {
         path: 'ivr/skill',

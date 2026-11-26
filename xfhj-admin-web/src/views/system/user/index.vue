@@ -42,16 +42,16 @@ const roleOptions = ref<Array<{ label: string; value: Id }>>([])
 const orgOptions = ref<Array<{ label: string; value: Id }>>([])
 
 const columns = [
-  { title: '登录名', dataIndex: 'loginId', width: 130, ellipsis: true },
-  { title: '昵称', dataIndex: 'nickName', width: 120, ellipsis: true },
-  { title: '姓名', dataIndex: 'userName', width: 110 },
-  { title: '部门', dataIndex: 'orgName', width: 130, ellipsis: true },
-  { title: '角色', dataIndex: 'roleName', width: 150, ellipsis: true },
-  { title: '手机', dataIndex: 'telephone', width: 125 },
-  { title: '状态', key: 'activationStatus', width: 85 },
-  { title: '在线', key: 'onLine', width: 70 },
-  { title: '最后登录', key: 'lastLoginTime', width: 160 },
-  { title: '操作', key: 'action', width: 230, fixed: 'right' as const }
+  { title: '登录名', dataIndex: 'loginId', width: 100, ellipsis: true },
+  { title: '昵称', dataIndex: 'nickName', width: 95, ellipsis: true },
+  { title: '姓名', dataIndex: 'userName', width: 85 },
+  { title: '部门', dataIndex: 'orgName', width: 115, ellipsis: true },
+  { title: '角色', dataIndex: 'roleName', width: 110, ellipsis: true },
+  { title: '手机', dataIndex: 'telephone', width: 115 },
+  { title: '状态', key: 'activationStatus', width: 75 },
+  { title: '在线', key: 'onLine', width: 55 },
+  { title: '最后登录', key: 'lastLoginTime', width: 140 },
+  { title: '操作', key: 'action', width: 200, fixed: 'right' as const }
 ]
 
 const pagination = computed(() => ({
@@ -334,7 +334,7 @@ onMounted(() => {
         :pagination="pagination"
         row-key="id"
         size="middle"
-        :scroll="{ x: 1300 }"
+        :scroll="{ x: 1090 }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -475,13 +475,13 @@ onMounted(() => {
 }
 
 .danger-link {
-  color: #dc2626;
+  color: var(--xf-danger);
 }
 
 .user-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--xf-gap-2xs);
   font-size: 13px;
 }
 
@@ -489,7 +489,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--xf-gap-xs);
 }
 
 .user-card__title {
@@ -502,7 +502,7 @@ onMounted(() => {
 
 .user-card__actions {
   display: flex;
-  gap: 8px;
+  gap: var(--xf-gap-xs);
   margin-top: 8px;
 }
 </style>

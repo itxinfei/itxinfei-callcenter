@@ -1,6 +1,6 @@
 /**
  * UI 守卫层 —— 与 DESIGN.md 配套，token 违规即报。
- * 迁移期 severity=warning；清零后改 error。
+ * 存量已清零，severity=error：新增裸值直接拦。
  * 放行目录：src/styles 是 token 定义处，允许字面量。
  */
 export default {
@@ -39,14 +39,14 @@ export default {
           '100%',
           '50%'
         ],
-        severity: 'warning',
+        severity: 'error',
         message: '禁止裸值：颜色用 var(--xf-*)，间距用 var(--xf-gap*)'
       }
     ],
     'declaration-no-important': [
       true,
       {
-        severity: 'warning',
+        severity: 'error',
         message: '禁止 !important：用组件变量或包一层解决'
       }
     ]

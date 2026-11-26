@@ -25,6 +25,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const loading = ref(false)
 const list = ref<CallRoute[]>([])
@@ -47,11 +51,11 @@ const voices = ref<VoiceFile[]>([])
 const trunks = ref<CallTrunk[]>([])
 
 const columns = [
-  { title: '路由名称', dataIndex: 'name', width: 180 },
-  { title: '路由号码', key: 'routeNum', width: 200 },
+  { title: '路由名称', dataIndex: 'name', width: 160 },
+  { title: '路由号码', key: 'routeNum', width: 170 },
   { title: '方向', key: 'type', width: 90 },
-  { title: '目标', key: 'target', width: 220 },
-  { title: '生效日程', key: 'schedule', width: 160 },
+  { title: '目标', key: 'target', width: 190 },
+  { title: '生效日程', key: 'schedule', width: 140 },
   { title: '优先级', dataIndex: 'level', width: 90 },
   { title: '启用', key: 'enabled', width: 90 },
   { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
@@ -182,6 +186,7 @@ function onRouteTypeChange() {
 
 function openCreate() {
   editingId.value = null
+  resetFieldErrors()
   Object.assign(form, {
     name: '',
     routeNum: '',
@@ -198,6 +203,7 @@ function openCreate() {
 
 function openEdit(record: CallRoute) {
   editingId.value = record.id ?? null
+  resetFieldErrors()
   Object.assign(form, {
     name: record.name,
     routeNum: record.routeNum,
@@ -213,22 +219,13 @@ function openEdit(record: CallRoute) {
 }
 
 async function submit() {
-  if (!form.name?.trim()) {
-    message.warning('路由名称不能为空')
-    return
-  }
-  if (!form.routeNum?.trim()) {
-    message.warning('路由号码不能为空')
-    return
-  }
-  if (!form.routeValue?.trim()) {
-    message.warning('路由目标值不能为空')
-    return
-  }
+  if (!form.name?.trim()) return failField('name', '路由名称不能为空')
+  if (!form.routeNum?.trim()) return failField('routeNum', '路由号码不能为空')
+  if (!form.routeValue?.trim()) return failField('routeValue', '路由目标值不能为空')
   if (form.routeType === 2 && form.type !== 2) {
-    message.warning('外呼中继只能用于呼出路由，请把方向改成呼出')
-    return
+    return failField('type', '外呼中继只能用于呼出路由，请把方向改成呼出')
   }
+  resetFieldErrors()
 
   formLoading.value = true
   try {
@@ -405,6 +402,7 @@ onMounted(() => {
         type="info"
         show-icon
         closable
+        close-text="关闭"
         message="路由号码支持正则（如 010.*、138[0-9]{8}），整个号码匹配才算命中；同一方向下按优先级从高到低取第一条，日程不在生效时段会跳过。坐席、技能组、放音的目标值填对应对象ID，保存时会校验存在且已启用。"
         style="margin-bottom: 16px"
       />
@@ -417,7 +415,7 @@ onMounted(() => {
         :pagination="pagination"
         row-key="id"
         size="middle"
-        :scroll="{ x: 1080 }"
+        :scroll="{ x: 1090 }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -451,12 +449,12 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="暂无路由" />
+          <EmptyState description="还没有路由" />
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="暂无路由">
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有路由">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -510,17 +508,31 @@ onMounted(() => {
       <a-form layout="vertical">
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="路由名称" required>
+            <a-form-item
+              label="路由名称"
+              required
+              :validate-status="fieldStatus('name')"
+              :help="fieldHelp('name')"
+            >
               <a-input v-model:value="form.name" placeholder="如 客服总机" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="路由号码（支持正则）" required>
+            <a-form-item
+              label="路由号码（支持正则）"
+              required
+              :validate-status="fieldStatus('routeNum')"
+              :help="fieldHelp('routeNum')"
+            >
               <a-input v-model:value="form.routeNum" placeholder="如 400.* 或 138[0-9]{8}" />
             </a-form-item>
           </a-col>
           <a-col :span="8">
-            <a-form-item label="方向">
+            <a-form-item
+              label="方向"
+              :validate-status="fieldStatus('type')"
+              :help="fieldHelp('type')"
+            >
               <a-select v-model:value="form.type" :options="ROUTE_DIRECTION_OPTIONS" />
             </a-form-item>
           </a-col>
@@ -545,7 +557,12 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="目标值" required>
+            <a-form-item
+              label="目标值"
+              required
+              :validate-status="fieldStatus('routeValue')"
+              :help="fieldHelp('routeValue')"
+            >
               <a-select
                 v-if="needSelectTarget"
                 v-model:value="form.routeValue"
@@ -622,6 +639,6 @@ onMounted(() => {
 }
 
 .danger {
-  color: #d4380d;
+  color: var(--xf-danger);
 }
 </style>

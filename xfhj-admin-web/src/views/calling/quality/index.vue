@@ -43,15 +43,15 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '通话ID', dataIndex: 'callId', width: 180, ellipsis: true },
-  { title: '客户号码', dataIndex: 'phone', width: 130 },
-  { title: '分机', dataIndex: 'extension', width: 100 },
-  { title: '通话时间', key: 'callTime', width: 160 },
+  { title: '通话ID', dataIndex: 'callId', width: 150, ellipsis: true },
+  { title: '客户号码', dataIndex: 'phone', width: 120 },
+  { title: '分机', dataIndex: 'extension', width: 90 },
+  { title: '通话时间', key: 'callTime', width: 150 },
   { title: '总分', key: 'totalScore', width: 90 },
   { title: '等级', key: 'level', width: 90 },
-  { title: '质检人', dataIndex: 'inspector', width: 110 },
-  { title: '质检时间', key: 'createTime', width: 160 },
-  { title: '操作', key: 'action', width: 180, fixed: 'right' as const }
+  { title: '质检人', dataIndex: 'inspector', width: 100 },
+  { title: '质检时间', key: 'createTime', width: 140 },
+  { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
 ]
 
 const pagination = computed(() => ({
@@ -390,6 +390,7 @@ onMounted(() => {
         :data-source="list"
         :loading="loading"
         :pagination="pagination"
+        :scroll="{ x: 1090 }"
         row-key="id"
         size="middle"
         @change="onTableChange"
@@ -525,7 +526,7 @@ onMounted(() => {
 .summary-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--xf-gap);
   margin-bottom: 16px;
 }
 
@@ -533,30 +534,30 @@ onMounted(() => {
   flex: 1 1 150px;
   padding: 10px 14px;
   border: 1px solid #eef0f4;
-  border-radius: 8px;
-  background: #fafbfc;
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-bg);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--xf-gap-2xs);
 }
 
 .summary-item span {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--xf-text-3);
 }
 
 .summary-item b {
   font-size: 20px;
   line-height: 1.2;
-  color: #1f2329;
+  color: var(--xf-text-1);
 }
 
 .summary-item--good b {
-  color: #16a34a;
+  color: var(--xf-success);
 }
 
 .summary-item--warn b {
-  color: #d97706;
+  color: var(--xf-warn);
 }
 
 .summary-item--wide {
@@ -566,7 +567,7 @@ onMounted(() => {
 .summary-item--wide .summary-dims {
   font-size: 13px;
   font-weight: 500;
-  color: #4b5563;
+  color: var(--xf-text-2);
 }
 
 .danger-link {
@@ -581,14 +582,14 @@ onMounted(() => {
   padding: 12px 16px;
   margin-bottom: 16px;
   border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fafafa;
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-bg);
 }
 
 .call-summary__row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: var(--xf-gap-xs) var(--xf-gap-md);
   font-size: 13px;
 }
 
@@ -607,13 +608,13 @@ onMounted(() => {
 .call-summary__tip {
   margin-top: 8px;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--xf-text-3);
 }
 
 .score-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 16px;
+  gap: var(--xf-gap) var(--xf-gap-md);
   margin-bottom: 12px;
 }
 
@@ -626,21 +627,21 @@ onMounted(() => {
 }
 
 .score-item__label small {
-  color: #9ca3af;
+  color: var(--xf-text-3);
   font-size: 12px;
 }
 
 .score-total {
   padding: 10px 14px;
   margin-bottom: 16px;
-  border-radius: 8px;
-  background: #f0f5ff;
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-primary-tint);
   font-size: 14px;
 }
 
 .score-total b {
   font-size: 20px;
-  color: #1d4ed8;
+  color: var(--xf-primary-ink);
 }
 
 @media (max-width: 900px) {

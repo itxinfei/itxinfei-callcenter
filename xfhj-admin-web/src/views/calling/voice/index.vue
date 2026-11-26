@@ -20,6 +20,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const loading = ref(false)
 const list = ref<VoiceFile[]>([])
@@ -109,12 +113,14 @@ const MAX_AUDIO_SIZE = 20 * 1024 * 1024
 
 function openCreate() {
   editingId.value = null
+  resetFieldErrors()
   Object.assign(form, { name: '', fileIdText: '', duration: undefined, format: 'wav', purpose: 0, enabled: true })
   formVisible.value = true
 }
 
 function openEdit(record: VoiceFile) {
   editingId.value = record.id ?? null
+  resetFieldErrors()
   Object.assign(form, {
     name: record.name,
     fileIdText: record.fileId === undefined || record.fileId === null ? '' : String(record.fileId),
@@ -183,7 +189,7 @@ const previewTitle = ref('')
 
 async function preview(record: VoiceFile) {
   if (!record.fileId) {
-    message.warning('该语音还没有文件ID')
+    message.warning('该语音没没有文件ID')
     return
   }
   previewTitle.value = record.name
@@ -207,14 +213,9 @@ async function preview(record: VoiceFile) {
 }
 
 async function submit() {
-  if (!form.name?.trim()) {
-    message.warning('文件名称不能为空')
-    return
-  }
-  if (!form.fileIdText.trim()) {
-    message.warning('文件ID不能为空，请先上传音频')
-    return
-  }
+  if (!form.name?.trim()) return failField('name', '文件名称不能为空')
+  if (!form.fileIdText.trim()) return failField('fileIdText', '文件ID不能为空，请先上传音频')
+  resetFieldErrors()
   formLoading.value = true
   const payload: VoiceFile = {
     name: form.name.trim(),
@@ -327,6 +328,7 @@ onMounted(fetchList)
         type="info"
         show-icon
         closable
+        close-text="关闭"
         message="语音文件只登记元数据，音频本体存放在文件服务（fileId 对应 tb_resource_file）。放音链路按用途取用：排队音给队列、转坐席音给转接提示、IVR 放音给流程节点。"
         style="margin-bottom: 16px"
       />
@@ -372,12 +374,12 @@ onMounted(fetchList)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="暂无语音文件" />
+          <EmptyState description="还没有语音文件" />
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="暂无语音文件">
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有语音文件">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -429,7 +431,12 @@ onMounted(fetchList)
       <a-form layout="vertical">
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="文件名称" required>
+            <a-form-item
+              label="文件名称"
+              required
+              :validate-status="fieldStatus('name')"
+              :help="fieldHelp('name')"
+            >
               <a-input v-model:value="form.name" placeholder="如 欢迎语-中文女声" />
             </a-form-item>
           </a-col>
@@ -439,7 +446,12 @@ onMounted(fetchList)
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="音频文件" required>
+            <a-form-item
+              label="音频文件"
+              required
+              :validate-status="fieldStatus('fileIdText')"
+              :help="fieldHelp('fileIdText')"
+            >
               <a-space direction="vertical" style="width: 100%">
                 <a-upload
                   :show-upload-list="false"
@@ -505,7 +517,7 @@ onMounted(fetchList)
 }
 
 .danger {
-  color: #d4380d;
+  color: var(--xf-danger);
 }
 
 .hint {

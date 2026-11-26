@@ -257,14 +257,14 @@ onMounted(fetchList)
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--xf-gap-xs);
   margin-bottom: 16px;
 }
 
 .log-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--xf-gap-2xs);
   font-size: 13px;
 }
 
@@ -272,7 +272,7 @@ onMounted(fetchList)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--xf-gap-xs);
 }
 
 .log-card__title {
@@ -290,14 +290,14 @@ onMounted(fetchList)
 .log-detail {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--xf-gap);
   max-height: 68vh;
   overflow-y: auto;
 }
 
 .log-detail__row {
   display: flex;
-  gap: 12px;
+  gap: var(--xf-gap);
   font-size: 13px;
 }
 
@@ -327,8 +327,8 @@ onMounted(fetchList)
   padding: 10px 12px;
   max-height: 220px;
   overflow: auto;
-  border-radius: 6px;
-  background: #f7f8fa;
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-bg);
   font-size: 12px;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -336,7 +336,7 @@ onMounted(fetchList)
 }
 
 .log-detail__pre--error {
-  background: #fff1f0;
-  color: #b91c1c;
+  background: var(--xf-danger-tint);
+  color: var(--xf-danger);
 }
 </style>

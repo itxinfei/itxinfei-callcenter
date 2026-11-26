@@ -20,6 +20,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const loading = ref(false)
 const list = ref<CallDid[]>([])
@@ -128,6 +132,7 @@ const form = reactive<CallDid>({
 
 function openCreate() {
   editingId.value = null
+  resetFieldErrors()
   Object.assign(form, {
     phone: '',
     trunkId: inboundTrunks.value[0]?.id ? String(inboundTrunks.value[0].id) : '',
@@ -140,6 +145,7 @@ function openCreate() {
 
 function openEdit(record: CallDid) {
   editingId.value = record.id ?? null
+  resetFieldErrors()
   Object.assign(form, {
     phone: record.phone,
     trunkId: String(record.trunkId),
@@ -151,14 +157,9 @@ function openEdit(record: CallDid) {
 }
 
 async function submitForm() {
-  if (!form.phone?.trim()) {
-    message.warning('呼入号码不能为空')
-    return
-  }
-  if (!form.trunkId) {
-    message.warning('请选择所属中继')
-    return
-  }
+  if (!form.phone?.trim()) return failField('phone', '呼入号码不能为空')
+  if (!form.trunkId) return failField('trunkId', '请选择所属中继')
+  resetFieldErrors()
   formLoading.value = true
   try {
     const payload = {
@@ -222,6 +223,7 @@ const checkResult = ref<DidCheckResult | null>(null)
 
 function openCheck(record?: CallDid) {
   checkResult.value = null
+  resetFieldErrors()
   checkForm.phone = record?.phone ?? ''
   checkForm.endpointId = record?.trunkId ? `trunk_${record.trunkId}` : ''
   checkForm.channelTenant = ''
@@ -229,10 +231,9 @@ function openCheck(record?: CallDid) {
 }
 
 async function submitCheck() {
-  if (!checkForm.phone.trim() || !checkForm.endpointId.trim()) {
-    message.warning('号码和端点ID不能为空')
-    return
-  }
+  if (!checkForm.phone.trim()) return failField('checkPhone', '呼入号码不能为空')
+  if (!checkForm.endpointId.trim()) return failField('checkEndpointId', '物理端点ID不能为空')
+  resetFieldErrors()
   checkLoading.value = true
   try {
     const res = await checkDid({
@@ -321,7 +322,7 @@ onMounted(() => {
         </template>
 
         <template #emptyText>
-          <EmptyState description="暂无 DID 数据">
+          <EmptyState description="还没有 DID 数据">
             <template #action>
               <a-button type="link" @click="openCreate">先建一个</a-button>
             </template>
@@ -330,7 +331,7 @@ onMounted(() => {
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="暂无 DID 数据">
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有 DID 数据">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -378,10 +379,20 @@ onMounted(() => {
       @ok="submitForm"
     >
       <a-form layout="vertical">
-        <a-form-item label="呼入号码" required>
+        <a-form-item
+          label="呼入号码"
+          required
+          :validate-status="fieldStatus('phone')"
+          :help="fieldHelp('phone')"
+        >
           <a-input v-model:value="form.phone" placeholder="运营商分配的 DID，全局唯一" />
         </a-form-item>
-        <a-form-item label="所属中继" required>
+        <a-form-item
+          label="所属中继"
+          required
+          :validate-status="fieldStatus('trunkId')"
+          :help="fieldHelp('trunkId')"
+        >
           <a-select v-model:value="form.trunkId" placeholder="只能选择呼入或双向中继" :options="trunkOptions" />
         </a-form-item>
         <a-form-item label="绑定呼入路由">
@@ -413,10 +424,20 @@ onMounted(() => {
       @ok="submitCheck"
     >
       <a-form layout="vertical">
-        <a-form-item label="呼入号码" required>
+        <a-form-item
+          label="呼入号码"
+          required
+          :validate-status="fieldStatus('checkPhone')"
+          :help="fieldHelp('checkPhone')"
+        >
           <a-input v-model:value="checkForm.phone" placeholder="被叫 DID" />
         </a-form-item>
-        <a-form-item label="物理端点ID" required>
+        <a-form-item
+          label="物理端点ID"
+          required
+          :validate-status="fieldStatus('checkEndpointId')"
+          :help="fieldHelp('checkEndpointId')"
+        >
           <a-input v-model:value="checkForm.endpointId" placeholder="如 trunk_114946631672000173" />
         </a-form-item>
         <a-form-item label="通道变量 XFHJ_TENANT">
@@ -455,7 +476,7 @@ onMounted(() => {
 }
 
 .danger {
-  color: #d4380d;
+  color: var(--xf-danger);
 }
 
 .tip {

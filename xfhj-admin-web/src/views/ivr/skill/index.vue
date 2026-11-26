@@ -37,6 +37,10 @@ import MobilePager from '@/components/MobilePager.vue'
 import SkillActionEditor from '@/components/SkillActionEditor.vue'
 import SkillRuleEditor from '@/components/SkillRuleEditor.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const { isMobile } = useViewport()
 const loading = ref(false)
@@ -62,16 +66,16 @@ function agentName(agentId?: Id) {
 }
 
 const columns = [
-  { title: '技能名称', dataIndex: 'skillName', minWidth: 170 },
-  { title: '所属智能体', key: 'agent', width: 140, ellipsis: true },
-  { title: '编码', dataIndex: 'skillCode', width: 140, ellipsis: true },
-  { title: '类型', key: 'skillType', width: 100 },
-  { title: '挂载点', key: 'hookPoint', width: 120 },
-  { title: '动作', key: 'actionType', width: 120 },
-  { title: '顺序', dataIndex: 'orderNo', width: 80 },
-  { title: '启用', key: 'enabled', width: 90 },
-  { title: '创建时间', key: 'createTime', width: 160 },
-  { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
+  { title: '技能名称', dataIndex: 'skillName', width: 120 },
+  { title: '所属智能体', key: 'agent', width: 110, ellipsis: true },
+  { title: '编码', dataIndex: 'skillCode', width: 110, ellipsis: true },
+  { title: '类型', key: 'skillType', width: 90 },
+  { title: '挂载点', key: 'hookPoint', width: 100 },
+  { title: '动作', key: 'actionType', width: 100 },
+  { title: '顺序', dataIndex: 'orderNo', width: 70 },
+  { title: '启用', key: 'enabled', width: 80 },
+  { title: '创建时间', key: 'createTime', width: 130 },
+  { title: '操作', key: 'action', width: 170, fixed: 'right' as const }
 ]
 
 const pagination = computed(() => ({
@@ -289,6 +293,7 @@ function ensureActionAllowed() {
 
 function openCreate() {
   editingId.value = null
+  resetFieldErrors()
   resetForm()
   formVisible.value = true
 }
@@ -308,6 +313,7 @@ function applyDetail(detail: SkillDetail) {
 
 async function openEdit(record: SkillRow) {
   editingId.value = record.id
+  resetFieldErrors()
   resetForm()
   formVisible.value = true
   try {
@@ -346,6 +352,13 @@ function validateForm(): string {
 }
 
 async function submit() {
+  resetFieldErrors()
+  if (!form.agentId) return failField('agentId', '请选择所属智能体')
+  if (!form.skillName.trim()) return failField('skillName', '请填写技能名称')
+  if (!form.description.trim()) return failField('description', '请填写技能描述')
+  if (isFunction.value && !form.skillCode.trim()) {
+    return failField('skillCode', '工具型技能必须填写技能编码')
+  }
   const error = validateForm()
   if (error) {
     message.warning(error)
@@ -498,7 +511,7 @@ onMounted(() => {
         :pagination="pagination"
         row-key="id"
         size="middle"
-        :scroll="{ x: 1250 }"
+        :scroll="{ x: 1080 }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -573,7 +586,12 @@ onMounted(() => {
         <div class="section-title">基本信息</div>
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="所属智能体" required>
+            <a-form-item
+              label="所属智能体"
+              required
+              :validate-status="fieldStatus('agentId')"
+              :help="fieldHelp('agentId')"
+            >
               <a-select
                 v-model:value="form.agentId"
                 show-search
@@ -584,7 +602,12 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="技能名称" required>
+            <a-form-item
+              label="技能名称"
+              required
+              :validate-status="fieldStatus('skillName')"
+              :help="fieldHelp('skillName')"
+            >
               <a-input v-model:value="form.skillName" :maxlength="50" placeholder="如 退订处理" />
             </a-form-item>
           </a-col>
@@ -596,7 +619,12 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="8">
-            <a-form-item label="技能编码" :required="isFunction">
+            <a-form-item
+              label="技能编码"
+              :required="isFunction"
+              :validate-status="fieldStatus('skillCode')"
+              :help="fieldHelp('skillCode')"
+            >
               <a-input
                 v-model:value="form.skillCode"
                 :maxlength="50"
@@ -610,7 +638,12 @@ onMounted(() => {
             </a-form-item>
           </a-col>
         </a-row>
-        <a-form-item label="技能描述" required>
+        <a-form-item
+          label="技能描述"
+          required
+          :validate-status="fieldStatus('description')"
+          :help="fieldHelp('description')"
+        >
           <a-textarea
             v-model:value="form.description"
             :rows="2"
@@ -718,7 +751,7 @@ onMounted(() => {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #111827;
+  color: var(--xf-text-1);
   margin: 6px 0 12px;
   padding-left: 8px;
   border-left: 3px solid #2563eb;
@@ -731,21 +764,21 @@ onMounted(() => {
 
 .sim-note {
   margin-top: 6px;
-  color: #92400e;
+  color: var(--xf-warn);
 }
 
 .section-body {
   padding: 12px 14px;
   margin-bottom: 12px;
   border: 1px solid #eef0f4;
-  border-radius: 8px;
-  background: #fafbfc;
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-bg);
 }
 
 .section-tip {
   margin: -4px 0 16px;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--xf-text-3);
 }
 
 @media (max-width: 900px) {

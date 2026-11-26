@@ -33,7 +33,7 @@ const modules = computed(() => (route.meta.pending ? ['页面骨架待接入'] :
   display: grid;
   grid-template-columns: 200px 1fr;
   align-items: center;
-  gap: 32px;
+  gap: var(--xf-gap-xl);
   width: min(100%, 860px);
   margin: 0 auto;
   padding: 40px 48px;
@@ -49,7 +49,7 @@ const modules = computed(() => (route.meta.pending ? ['页面骨架待接入'] :
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--xf-gap);
 }
 
 .placeholder__title {
@@ -66,12 +66,12 @@ const modules = computed(() => (route.meta.pending ? ['页面骨架待接入'] :
 
 .placeholder__list {
   display: flex;
-  gap: 8px;
+  gap: var(--xf-gap-xs);
   flex-wrap: wrap;
 
   li {
     padding: 4px 10px;
-    border-radius: 999px;
+    border-radius: var(--xf-radius-pill);
     border: 1px solid var(--xf-border);
     font-size: 12px;
     color: var(--xf-text-2);

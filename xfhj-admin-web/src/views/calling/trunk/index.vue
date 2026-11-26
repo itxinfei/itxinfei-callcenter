@@ -20,6 +20,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const loading = ref(false)
 const list = ref<CallTrunk[]>([])
@@ -36,12 +40,12 @@ const query = reactive({
 })
 
 const columns = [
-  { title: '中继名称', dataIndex: 'name', width: 180 },
+  { title: '中继名称', dataIndex: 'name', width: 150 },
   { title: '用途', key: 'trunkType', width: 90 },
   { title: '对接方式', key: 'connectType', width: 110 },
-  { title: '对端地址', key: 'host', width: 210 },
-  { title: '线路号码', dataIndex: 'lineNumber', width: 140 },
-  { title: '端点标识', key: 'endpoint', width: 150 },
+  { title: '对端地址', key: 'host', width: 180 },
+  { title: '线路号码', dataIndex: 'lineNumber', width: 130 },
+  { title: '端点标识', key: 'endpoint', width: 140 },
   { title: '启用', key: 'enabled', width: 90 },
   { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
 ]
@@ -125,6 +129,7 @@ const canOutbound = computed(() => form.trunkType === 2 || form.trunkType === 3)
 function openCreate() {
   editingId.value = null
   originalConnectType.value = null
+  resetFieldErrors()
   Object.assign(form, {
     name: '',
     trunkType: 3,
@@ -150,6 +155,7 @@ function openCreate() {
 function openEdit(record: CallTrunk) {
   editingId.value = record.id ?? null
   originalConnectType.value = record.connectType ?? 1
+  resetFieldErrors()
   Object.assign(form, {
     name: record.name,
     trunkType: record.trunkType ?? 3,
@@ -176,49 +182,40 @@ function openEdit(record: CallTrunk) {
 function validateHost(): boolean {
   const host = form.host.trim()
   if (!host) {
-    message.warning('对端地址不能为空')
+    failField('host', '对端地址不能为空')
     return false
   }
   const ipv4 = /^((25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)$/
   if (form.connectType === 1) {
     const cidr = /^((25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\/(3[0-2]|[12]?\d)$/
     if (!ipv4.test(host) && !cidr.test(host)) {
-      message.warning('IP 对接的对端地址必须填 IPv4 或 IPv4/CIDR')
+      failField('host', 'IP 对接的对端地址必须填 IPv4 或 IPv4/CIDR')
       return false
     }
     if (canOutbound.value && host.includes('/')) {
-      message.warning('需要外呼的中继不能用 CIDR 网段，请填具体对端 IP')
+      failField('host', '需要外呼的中继不能用 CIDR 网段，请填具体对端 IP')
       return false
     }
     return true
   }
   if (host.includes('/')) {
-    message.warning('账号认证的对端地址不能是 CIDR')
+    failField('host', '账号认证的对端地址不能是 CIDR')
     return false
   }
   return true
 }
 
 async function submit() {
-  if (!form.name.trim()) {
-    message.warning('中继名称不能为空')
-    return
-  }
+  resetFieldErrors()
+  if (!form.name.trim()) return failField('name', '中继名称不能为空')
   if (!validateHost()) return
   if (!form.port || form.port < 1 || form.port > 65535) {
-    message.warning('端口需在 1-65535 之间')
-    return
+    return failField('port', '端口需在 1-65535 之间')
   }
   if (isAuthMode.value) {
-    if (!form.authUsername?.trim()) {
-      message.warning('账号认证方式必须填写认证账号')
-      return
-    }
+    if (!form.authUsername?.trim()) return failField('authUsername', '账号认证方式必须填写认证账号')
     if (!editingId.value || originalConnectType.value !== 2) {
-      if (!form.authPassword) {
-        message.warning('新增账号认证中继必须填写认证密码')
-        return
-      }
+      if (!form.authPassword) return failField('authPassword', '新增账号认证中继必须填写认证密码')
     }
   }
 
@@ -344,6 +341,7 @@ onMounted(fetchList)
         type="info"
         show-icon
         closable
+        close-text="关闭"
         message="中继直接对应 Asterisk PJSIP 端点，端点标识为 trunk_<ID>，外呼拨号串为 PJSIP/被叫号码@trunk_<ID>。IP 对接按对端 IP/CIDR 识别；账号认证可承接对端注册并用于出局鉴权。停用即回收端点，删除前会检查是否仍被路由引用。"
         style="margin-bottom: 16px"
       />
@@ -356,7 +354,7 @@ onMounted(fetchList)
         :pagination="pagination"
         row-key="id"
         size="middle"
-        :scroll="{ x: 1160 }"
+        :scroll="{ x: 1090 }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -393,12 +391,12 @@ onMounted(fetchList)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="暂无中继" />
+          <EmptyState description="还没有中继" />
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="暂无中继">
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有中继">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -458,7 +456,12 @@ onMounted(fetchList)
       <a-form layout="vertical">
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="中继名称" required>
+            <a-form-item
+              label="中继名称"
+              required
+              :validate-status="fieldStatus('name')"
+              :help="fieldHelp('name')"
+            >
               <a-input v-model:value="form.name" placeholder="如 电信主中继" />
             </a-form-item>
           </a-col>
@@ -474,12 +477,21 @@ onMounted(fetchList)
           </a-col>
 
           <a-col :span="12">
-            <a-form-item :label="isAuthMode ? '对端地址（IP 或域名）' : '对端地址（IPv4 或 CIDR）'" required>
+            <a-form-item
+              :label="isAuthMode ? '对端地址（IP 或域名）' : '对端地址（IPv4 或 CIDR）'"
+              required
+              :validate-status="fieldStatus('host')"
+              :help="fieldHelp('host')"
+            >
               <a-input v-model:value="form.host" placeholder="如 202.96.1.10 或 sip.example.com" />
             </a-form-item>
           </a-col>
           <a-col :span="6">
-            <a-form-item label="端口">
+            <a-form-item
+              label="端口"
+              :validate-status="fieldStatus('port')"
+              :help="fieldHelp('port')"
+            >
               <a-input-number v-model:value="form.port" :min="1" :max="65535" :precision="0" style="width: 100%" />
             </a-form-item>
           </a-col>
@@ -501,12 +513,23 @@ onMounted(fetchList)
           </a-col>
 
           <a-col v-if="isAuthMode" :span="12">
-            <a-form-item label="认证账号" required>
+            <a-form-item
+              label="认证账号"
+              required
+              :validate-status="fieldStatus('authUsername')"
+              :help="fieldHelp('authUsername')"
+            >
               <a-input v-model:value="form.authUsername" placeholder="对端分配的 SIP 账号" />
             </a-form-item>
           </a-col>
           <a-col v-if="isAuthMode" :span="12">
-            <a-form-item label="认证密码" :required="!editingId" extra="编辑时留空表示沿用原密码">
+            <a-form-item
+              label="认证密码"
+              :required="!editingId"
+              extra="编辑时留空表示沿用原密码"
+              :validate-status="fieldStatus('authPassword')"
+              :help="fieldHelp('authPassword')"
+            >
               <a-input-password v-model:value="form.authPassword" placeholder="新增必填" />
             </a-form-item>
           </a-col>
@@ -568,7 +591,7 @@ onMounted(fetchList)
 }
 
 .danger {
-  color: #d4380d;
+  color: var(--xf-danger);
 }
 
 .muted {

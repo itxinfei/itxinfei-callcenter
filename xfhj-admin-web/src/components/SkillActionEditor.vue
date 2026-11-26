@@ -302,12 +302,12 @@ function removeVariable(index: number) {
 .action-editor__hint {
   margin-left: 10px;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--xf-text-3);
 }
 
 .action-editor__label {
   font-size: 13px;
-  color: #6b7280;
+  color: var(--xf-text-3);
   margin-bottom: 8px;
 }
 
@@ -315,18 +315,18 @@ function removeVariable(index: number) {
   padding: 12px 14px;
   margin-bottom: 14px;
   border: 1px solid #eef0f4;
-  border-radius: 8px;
-  background: #fafbfc;
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-bg);
 }
 
 .var-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--xf-gap);
   margin-bottom: 8px;
 }
 
 .var-row__remove {
-  color: #dc2626;
+  color: var(--xf-danger);
 }
 </style>

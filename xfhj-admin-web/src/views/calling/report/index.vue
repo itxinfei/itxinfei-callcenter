@@ -275,14 +275,14 @@ onMounted(fetchReport)
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--xf-gap-md);
   margin-bottom: 16px;
 }
 
 @media (max-width: 900px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--xf-gap);
   }
 }
 
@@ -297,7 +297,7 @@ onMounted(fetchReport)
 
 .stat-card__value {
   margin: 6px 0 4px;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 600;
   line-height: 1.2;
 }

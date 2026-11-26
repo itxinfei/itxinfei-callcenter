@@ -332,13 +332,13 @@ onBeforeUnmount(() => {
 .monitor-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--xf-gap-md);
 }
 
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
+  gap: var(--xf-gap);
 }
 
 .stat-card {
@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--xf-gap);
   margin-bottom: 12px;
   flex-wrap: wrap;
 }
@@ -382,7 +382,7 @@ onBeforeUnmount(() => {
 .mono-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--xf-gap-2xs);
   font-size: 13px;
 }
 
@@ -390,7 +390,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--xf-gap-xs);
 }
 
 .mono-card__title {
@@ -404,17 +404,17 @@ onBeforeUnmount(() => {
 .mono-card__text {
   margin-top: 4px;
   padding: 6px 8px;
-  border-radius: 6px;
-  background: #f7f8fa;
-  color: #4b5563;
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-bg);
+  color: var(--xf-text-2);
 }
 
 .danger-link {
-  color: #dc2626;
+  color: var(--xf-danger);
 }
 
 .danger-link.disabled {
-  color: #9ca3af;
+  color: var(--xf-text-3);
   cursor: not-allowed;
 }
 
