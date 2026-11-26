@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "vue-tsc --noEmit && vite build && node scripts/check-shell-width.mjs",
     "preview": "vite preview",
     "type-check": "vue-tsc --noEmit",
     "lint:ui": "stylelint \"src/**/*.{vue,less}\" && node scripts/check-inline-style.mjs",
