@@ -23,4 +23,36 @@ public class CdrDetailVO extends CallInfoDO {
 
     @Schema(description = "转接链路，按开始时间正序")
     private List<CallTransferInfoDO> transfers;
+
+    // ── AI 通话技术指标：都由既有数据拼出来，不额外采集 ──
+
+    @Schema(description = "智能体名称")
+    private String agentName;
+
+    @Schema(description = "模型名称")
+    private String modelName;
+
+    @Schema(description = "接入协议，如 openai-realtime / volc-realtime / cascaded")
+    private String modelProtocol;
+
+    @Schema(description = "音色标识")
+    private String voice;
+
+    @Schema(description = "对话条数")
+    private Integer messageCount;
+
+    @Schema(description = "客户发言条数")
+    private Integer userMessageCount;
+
+    @Schema(description = "机器人发言条数")
+    private Integer botMessageCount;
+
+    @Schema(description = "额度统计自然日，yyyy-MM-dd")
+    private String usageDate;
+
+    @Schema(description = "该智能体当日已用秒数")
+    private Long usageSecondsToday;
+
+    @Schema(description = "该智能体当日通话数")
+    private Long usageCallCountToday;
 }

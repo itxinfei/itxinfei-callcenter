@@ -1,13 +1,19 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
 import com.qidiangk.xfhj.aster.constants.CallHangStateEnum;
+import com.qidiangk.xfhj.aster.constants.CallMessageTypeEnum;
 import com.qidiangk.xfhj.aster.constants.CallOutTypeEnum;
 import com.qidiangk.xfhj.aster.constants.CallStateEnum;
 import com.qidiangk.xfhj.aster.constants.CallTypeEnum;
+import com.qidiangk.xfhj.aster.dbs.dao.budget.mapper.RealtimeUsageMapper;
+import com.qidiangk.xfhj.aster.dbs.dao.agent.CallAgentDao;
 import com.qidiangk.xfhj.aster.dbs.dao.cdr.CdrDao;
+import com.qidiangk.xfhj.aster.dbs.dao.model.CallModelDao;
+import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallTransferInfoDO;
+import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDetailVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDimensionStatVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
@@ -15,6 +21,7 @@ import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrStatsVO;
 import com.qidiangk.xfhj.aster.service.ICallCdrService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -45,6 +52,7 @@ import java.util.regex.Pattern;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CallCdrServiceImpl implements ICallCdrService {
 
     private static final LocalDate MIN_DATE = LocalDate.of(1970, 1, 1);
@@ -64,6 +72,9 @@ public class CallCdrServiceImpl implements ICallCdrService {
     private int maxExportRows = 20000;
 
     private final CdrDao cdrDao;
+    private final CallAgentDao callAgentDao;
+    private final CallModelDao callModelDao;
+    private final RealtimeUsageMapper realtimeUsageMapper;
 
     @Override
     public Pg<CallInfoDO> page(CdrQueryVO query) {
@@ -80,9 +91,62 @@ public class CallCdrServiceImpl implements ICallCdrService {
         CallInfoDO call = requireCall(id);
         CdrDetailVO detail = new CdrDetailVO();
         BeanUtils.copyProperties(call, detail);
-        detail.setMessages(cdrDao.listMessages(id));
+        List<CallInfoDetailDO> messages = cdrDao.listMessages(id);
+        detail.setMessages(messages);
         detail.setTransfers(cdrDao.listTransfers(id));
+        fillAiInsight(detail, call, messages);
         return detail;
+    }
+
+    /**
+     * 给详情补 AI 通话技术指标：智能体、模型、音色、对话轮次、当日额度用量。
+     * <p>
+     * 全部来自既有表，不额外采集；任何一步查不到都只留空，不能让详情接口报错。
+     */
+    private void fillAiInsight(CdrDetailVO detail, CallInfoDO call, List<CallInfoDetailDO> messages) {
+        detail.setMessageCount(messages == null ? 0 : messages.size());
+        if (messages != null && !messages.isEmpty()) {
+            int user = 0;
+            int bot = 0;
+            for (CallInfoDetailDO message : messages) {
+                if (!Fc.equalsValue(message.getType(), CallMessageTypeEnum.USER.toValue())) {
+                    bot++;
+                } else {
+                    user++;
+                }
+            }
+            detail.setUserMessageCount(user);
+            detail.setBotMessageCount(bot);
+        }
+        Long agentId = call.getIvrId();
+        if (Fc.isNull(agentId)) {
+            // 非智能体通话（纯 IVR / 人工），没有模型与音色可填
+            return;
+        }
+        try {
+            AgentDO agent = callAgentDao.getById(agentId);
+            if (agent == null) {
+                return;
+            }
+            detail.setAgentName(agent.getName());
+            detail.setVoice(agent.getVoice());
+            if (Fc.notNull(agent.getModelId())) {
+                ModelDO model = callModelDao.getById(agent.getModelId());
+                if (model != null) {
+                    detail.setModelName(model.getName());
+                    detail.setModelProtocol(model.getProtocol());
+                }
+            }
+            LocalDate usageDay = call.getCallTime() == null
+                    ? LocalDate.now()
+                    : call.getCallTime().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+            String day = usageDay.toString();
+            detail.setUsageDate(day);
+            detail.setUsageSecondsToday(realtimeUsageMapper.findSeconds(agentId, day));
+            detail.setUsageCallCountToday(realtimeUsageMapper.findCallCount(agentId, day));
+        } catch (Exception e) {
+            log.warn("[Cdr] 组装 AI 通话指标失败，只返回基础字段==>>callId={}, error={}", call.getId(), e.getMessage());
+        }
     }
 
     @Override

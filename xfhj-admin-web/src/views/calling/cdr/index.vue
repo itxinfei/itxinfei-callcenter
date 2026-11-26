@@ -247,6 +247,21 @@ function formatSeconds(seconds?: number) {
   return min > 0 ? `${min}分${sec}秒` : `${sec}秒`
 }
 
+/** 模型接入协议，取值来自后端 ModelDO.protocol */
+const PROTOCOL_LABELS: Record<string, string> = {
+  'openai-realtime': '实时语音（OpenAI 兼容）',
+  'volc-realtime': '火山实时语音',
+  cascaded: '级联（ASR + 大模型 + TTS）'
+}
+
+function protocolLabel(value?: string) {
+  if (!value) return '—'
+  return PROTOCOL_LABELS[value] ?? value
+}
+
+/** 只有智能体通话才有 AI 指标，纯 IVR / 人工通话不显示这一块 */
+const hasAiInsight = computed(() => Boolean(detail.value?.agentName || detail.value?.modelName))
+
 onMounted(() => {
   fetchStats()
   fetchList()
@@ -481,7 +496,7 @@ onMounted(() => {
     >
       <a-spin :spinning="detailLoading">
         <template v-if="detail">
-          <a-descriptions bordered :column="2" size="small">
+          <a-descriptions bordered :column="isMobile ? 1 : 2" size="small">
             <a-descriptions-item label="通话时间">{{ formatTime(detail.callTime) }}</a-descriptions-item>
             <a-descriptions-item label="通话类型">
               {{ typeLabel(detail.type) }}
@@ -509,6 +524,25 @@ onMounted(() => {
               <span v-else>无录音</span>
             </a-descriptions-item>
           </a-descriptions>
+
+          <template v-if="hasAiInsight">
+            <a-divider orientation="left">AI 通话</a-divider>
+            <a-descriptions bordered :column="isMobile ? 1 : 2" size="small">
+              <a-descriptions-item label="智能体">{{ detail.agentName || '—' }}</a-descriptions-item>
+              <a-descriptions-item label="模型">{{ detail.modelName || '—' }}</a-descriptions-item>
+              <a-descriptions-item label="接入协议">{{ protocolLabel(detail.modelProtocol) }}</a-descriptions-item>
+              <a-descriptions-item label="音色">{{ detail.voice || '—' }}</a-descriptions-item>
+              <a-descriptions-item label="对话轮次">
+                {{ detail.messageCount ?? 0 }} 条
+                <span class="cdr-ai-hint">
+                  客户 {{ detail.userMessageCount ?? 0 }} / 机器人 {{ detail.botMessageCount ?? 0 }}
+                </span>
+              </a-descriptions-item>
+              <a-descriptions-item label="当日用量">
+                {{ detail.usageDate || '—' }} 已用 {{ formatSeconds(detail.usageSecondsToday) }}，累计 {{ detail.usageCallCountToday ?? 0 }} 通
+              </a-descriptions-item>
+            </a-descriptions>
+          </template>
 
           <a-divider orientation="left">对话明细</a-divider>
           <div v-if="detail.messages?.length" class="message-list">
@@ -662,6 +696,12 @@ onMounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: middle;
+}
+
+.cdr-ai-hint {
+  margin-left: var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
 }
 
 .message-list {
