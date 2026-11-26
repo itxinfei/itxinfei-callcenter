@@ -98,6 +98,17 @@ export interface CdrTransfer {
 export interface CdrDetail extends CdrRecord {
   messages?: CdrMessage[]
   transfers?: CdrTransfer[]
+  /** 以下为 AI 通话技术指标，非智能体通话为空 */
+  agentName?: string
+  modelName?: string
+  modelProtocol?: string
+  voice?: string
+  messageCount?: number
+  userMessageCount?: number
+  botMessageCount?: number
+  usageDate?: string
+  usageSecondsToday?: number
+  usageCallCountToday?: number
 }
 
 export interface CdrStats {

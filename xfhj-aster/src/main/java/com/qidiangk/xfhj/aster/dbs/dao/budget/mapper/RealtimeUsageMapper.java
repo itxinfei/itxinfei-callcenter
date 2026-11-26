@@ -41,4 +41,15 @@ public interface RealtimeUsageMapper {
     @Select("SELECT seconds FROM realtime_usage_daily WHERE agent_id = #{agentId} AND usage_date = #{usageDate}")
     Long findSeconds(@Param("agentId") Long agentId,
                      @Param("usageDate") String usageDate);
+
+    /**
+     * 查某智能体某日已累计的通话数
+     *
+     * @param agentId   智能体ID
+     * @param usageDate 自然日，yyyy-MM-dd
+     * @return 已累计通话数，无记录返回 null
+     */
+    @Select("SELECT call_count FROM realtime_usage_daily WHERE agent_id = #{agentId} AND usage_date = #{usageDate}")
+    Long findCallCount(@Param("agentId") Long agentId,
+                       @Param("usageDate") String usageDate);
 }
