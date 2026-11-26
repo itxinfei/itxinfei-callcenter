@@ -12,7 +12,7 @@ import {
 } from '@/apis/cdr'
 import { getAiStatus } from '@/apis/model'
 import { pageSeats } from '@/apis/seat'
-import { fetchRealtimeMonitor } from '@/apis/monitor'
+import { fetchRealtimeMonitor, type RealtimeSession } from '@/apis/monitor'
 import { getCurrentTenant, pageTenants, type PlatformTenant } from '@/apis/platform'
 import { pageUsers } from '@/apis/systemUser'
 import { pageTrunks, TRUNK_TYPE_OPTIONS, type CallTrunk } from '@/apis/trunk'
@@ -22,10 +22,14 @@ import { pageSkillGroups } from '@/apis/skill'
 import { pageOutboundTasks } from '@/apis/outbound'
 import { getUser, isTenantScope } from '@/utils/auth'
 import { dashboardHero, resetDashboardHero } from '@/composables/useDashboardHero'
+import BarMeter from '@/components/BarMeter.vue'
+import EmptyState from '@/components/EmptyState.vue'
 
 const user = getUser()
 const scopedToken = isTenantScope()
 const tenantContext = scopedToken || (!!user?.tenantCode && user.tenantCode !== '000000')
+/** 坐席数必须标口径范围（全域 / 本租户），和坐席工作台、实时监控对得上 */
+const scopeWord = tenantContext ? '本租户' : '全域'
 const tenantEntry = tenantContext ? '/system/org' : '/platform/tenant'
 const loading = ref(false)
 const updatedAt = ref('')
@@ -55,8 +59,12 @@ type LineRow = CallTrunk & {
 }
 
 const seatSummary = ref({ total: 0, online: 0, idle: 0, busy: 0, rest: 0, afterCall: 0 })
-const calls = ref({ total: 0, answered: 0, inbound: 0, outbound: 0, inner: 0, transfer: 0, answerRate: 0, aiRate: 0, avgSeconds: 0 })
-const live = ref({ sessions: 0, queues: [] as Array<{ skillId: string | number; queueName: string; showName: string; members: number; available: number; paused: number }> })
+const calls = ref({ total: 0, answered: 0, inbound: 0, outbound: 0, inner: 0, transfer: 0, ai: 0, answerRate: 0, aiRate: 0, avgSeconds: 0 })
+const live = ref({
+  sessions: 0,
+  queues: [] as Array<{ skillId: string | number; queueName: string; showName: string; members: number; available: number; paused: number }>
+})
+const liveSessions = ref<RealtimeSession[]>([])
 const tenants = ref<PlatformTenant[]>([])
 const tenantTotal = ref(0)
 const tenantEnabled = ref(0)
@@ -82,102 +90,186 @@ const sourceOk = ref({
   ai: false
 })
 
-const kpis = computed(() => [
+/** 顶部概览条：六个跨域数字，点哪块进哪页 */
+const glance = computed(() => {
+  const call = calls.value
+  const seat = seatSummary.value
+  const callOk = sourceOk.value.calls
+  const monitorOk = sourceOk.value.monitor
+  return [
+    {
+      key: 'calls',
+      label: '今日通话',
+      value: callOk ? formatCount(call.total) : '—',
+      sub: callOk ? `呼入 ${formatCount(call.inbound)} · 呼出 ${formatCount(call.outbound)} · 内部 ${formatCount(call.inner)}` : '通话数据未取到',
+      to: '/calling/cdr'
+    },
+    {
+      key: 'rate',
+      label: '接通率',
+      value: callOk ? formatRate(call.answerRate) : '—',
+      sub: callOk ? `接通 ${formatCount(call.answered)} 通` : '通话数据未取到',
+      to: '/calling/report'
+    },
+    {
+      key: 'avg',
+      label: '平均通话时长',
+      value: callOk ? formatDuration(call.avgSeconds) : '—',
+      sub: '接听至挂断',
+      to: '/calling/cdr'
+    },
+    {
+      key: 'ai',
+      label: 'AI 完成率',
+      value: callOk ? formatRate(call.aiRate) : '—',
+      sub: callOk ? `AI 独立完成 ${formatCount(call.ai)} 通` : '通话数据未取到',
+      to: '/ivr/model'
+    },
+    {
+      key: 'seat',
+      label: '坐席在线',
+      value: monitorOk ? `${seat.online} / ${seat.total}` : '—',
+      sub: monitorOk ? `空闲 ${seat.idle} · 通话 ${seat.busy} · 小休 ${seat.rest}` : '实时状态未取到',
+      to: '/calling/seat'
+    },
+    {
+      key: 'live',
+      label: '进行中会话',
+      value: monitorOk ? formatCount(live.value.sessions) : '—',
+      sub: monitorOk ? `队列 ${live.value.queues.length} 个` : '实时会话未取到',
+      to: '/calling/monitor'
+    }
+  ]
+})
+
+/** 今日通话按类型分三根柱，柱高按峰值归一，避免小项被压成一条线 */
+const callBars = computed(() => {
+  const rows = [
+    { key: 'inbound', label: '呼入', value: calls.value.inbound },
+    { key: 'outbound', label: '呼出', value: calls.value.outbound },
+    { key: 'inner', label: '内部通话', value: calls.value.inner }
+  ]
+  const peak = Math.max(1, ...rows.map((row) => row.value))
+  return rows.map((row) => ({
+    ...row,
+    height: row.value > 0 ? Math.max(4, Math.round((row.value / peak) * 100)) : 0,
+    share: calls.value.total ? formatRate((row.value / calls.value.total) * 100) : '—'
+  }))
+})
+
+/** AI 独立完成 / 转人工 两条分流，口径写在脚注，不混算 */
+const splits = computed(() => {
+  const call = calls.value
+  return [
+    {
+      key: 'ai',
+      label: 'AI 独立完成',
+      value: call.ai,
+      max: call.answered,
+      rate: formatRate(call.aiRate),
+      base: '占已接听',
+      tone: 'primary' as const
+    },
+    {
+      key: 'transfer',
+      label: '转人工',
+      value: call.transfer,
+      max: call.inbound,
+      rate: call.inbound ? formatRate((call.transfer / call.inbound) * 100) : '—',
+      base: '占呼入',
+      tone: 'warn' as const
+    }
+  ]
+})
+
+/** 坐席五态，横条长度按坐席总数比，标签本身已区分状态，不靠颜色猜 */
+const seatRows = computed(() => {
+  const seat = seatSummary.value
+  const total = seat.total
+  return [
+    { key: 'idle', label: '空闲', value: seat.idle, tone: 'success' as const },
+    { key: 'busy', label: '通话中', value: seat.busy, tone: 'primary' as const },
+    { key: 'rest', label: '小休', value: seat.rest, tone: 'warn' as const },
+    { key: 'after', label: '话后处理', value: seat.afterCall, tone: 'warn-soft' as const },
+    { key: 'offline', label: '离线', value: Math.max(0, total - seat.online), tone: 'muted' as const }
+  ].map((row) => ({ ...row, share: total ? formatRate((row.value / total) * 100) : '—' }))
+})
+
+const seatTotal = computed(() => seatSummary.value.total)
+
+/** 进行中会话按阶段归并：工作台只给分布，逐条明细留在实时监控页 */
+const phaseGroups = computed(() => {
+  const groups = [
+    { key: 'conversing', label: '对话中', phases: ['CONVERSING'], tone: 'primary' as const },
+    { key: 'announcing', label: '转人工播报', phases: ['TRANSFER_ANNOUNCING'], tone: 'warn' as const },
+    { key: 'transferring', label: '转人工中', phases: ['TRANSFERRING', 'RESUMING'], tone: 'warn-soft' as const },
+    { key: 'closing', label: '收尾挂机', phases: ['CLOSING', 'HANGUP'], tone: 'muted' as const }
+  ]
+  return groups.map((group) => ({
+    ...group,
+    value: liveSessions.value.filter((session) => group.phases.includes(String(session.phase ?? ''))).length
+  }))
+})
+const phaseTotal = computed(() => liveSessions.value.length)
+const longestSession = computed(() => liveSessions.value.reduce((max, session) => Math.max(max, session.durationSeconds ?? 0), 0))
+
+/** 队列按「可用人最少」排在前面，管理者先看到快扛不住的那个 */
+const queueRows = computed(() =>
+  [...live.value.queues]
+    .sort((left, right) => left.available - right.available || right.members - left.members)
+    .slice(0, 4)
+)
+const queueRest = computed(() => Math.max(0, live.value.queues.length - queueRows.value.length))
+const queuePaused = computed(() => live.value.queues.reduce((sum, row) => sum + (row.paused ?? 0), 0))
+
+const resourceRows = computed(() => [
+  {
+    key: 'trunk',
+    label: '线路',
+    note: '启用 / 总数',
+    value: sourceOk.value.trunks ? `${resources.value.trunkEnabled} / ${resources.value.trunk}` : '—',
+    to: '/calling/trunk'
+  },
+  { key: 'number', label: '号码', note: '号码池', value: sourceOk.value.numbers ? formatCount(resources.value.number) : '—', to: '/calling/number' },
+  { key: 'did', label: 'DID', note: '外线直拨', value: sourceOk.value.dids ? formatCount(resources.value.did) : '—', to: '/calling/did' },
+  { key: 'skill', label: '技能组', note: '队列', value: sourceOk.value.skills ? formatCount(resources.value.skill) : '—', to: '/calling/skill' },
+  {
+    key: 'outbound',
+    label: '外呼任务',
+    note: '进行中',
+    value: sourceOk.value.outbound ? formatCount(resources.value.outboundRunning) : '—',
+    to: '/calling/outbound'
+  },
   {
     key: 'tenant',
-    label: tenantContext ? '当前租户' : '租户（公司组）',
-    value: sourceOk.value.tenants ? String(tenantTotal.value) : '—',
-    sub: sourceOk.value.tenants
-      ? tenantContext
-        ? scopedToken
-          ? '平台签发的租户作用域'
-          : '当前登录租户'
-        : `启用 ${tenantEnabled.value}`
-      : '租户数据未取到',
+    label: '租户',
+    note: '启用 / 总数',
+    value: sourceOk.value.tenants ? `${tenantEnabled.value} / ${tenantTotal.value}` : '—',
     to: tenantEntry
   },
-  {
-    key: 'user',
-    label: '后台用户',
-    value: sourceOk.value.users ? String(usersTotal.value) : '—',
-    sub: sourceOk.value.users ? '账号总数' : '用户数据未取到',
-    to: '/system/user'
-  },
-  {
-    key: 'seat',
-    label: '坐席在线',
-    value: sourceOk.value.monitor
-      ? `${seatSummary.value.online} / ${seatSummary.value.total}`
-      : sourceOk.value.seats
-        ? `— / ${seatSummary.value.total}`
-        : '—',
-    sub: sourceOk.value.monitor ? '在线 / 总数' : '在线状态未取到',
-    to: '/calling/seat'
-  },
-  {
-    key: 'call',
-    label: '今日通话',
-    value: sourceOk.value.calls ? String(calls.value.total) : '—',
-    sub: sourceOk.value.calls
-      ? `接通率 ${formatRate(calls.value.answerRate)} · 均长 ${formatDuration(calls.value.avgSeconds)}`
-      : '通话数据未取到',
-    to: '/calling/cdr'
-  },
-  {
-    key: 'ai',
-    label: 'AI 完成率',
-    value: sourceOk.value.calls ? formatRate(calls.value.aiRate) : '—',
-    sub: sourceOk.value.calls ? 'AI 独立完成占比' : '通话数据未取到',
-    to: '/ivr/model'
-  },
-  {
-    key: 'live',
-    label: '进行中会话',
-    value: sourceOk.value.monitor ? String(live.value.sessions) : '—',
-    sub: sourceOk.value.monitor ? 'AI 实时通道' : '实时会话未取到',
-    to: '/calling/monitor'
-  }
-])
-
-const seatRows = computed(() => [
-  { label: '空闲', value: seatSummary.value.idle, tone: 'good' },
-  { label: '通话中', value: seatSummary.value.busy, tone: 'busy' },
-  { label: '小休', value: seatSummary.value.rest, tone: 'warn' },
-  { label: '话后处理', value: seatSummary.value.afterCall, tone: 'muted' },
-  { label: '离线', value: Math.max(0, seatSummary.value.total - seatSummary.value.online), tone: 'muted' }
-])
-
-const maxSeat = computed(() => Math.max(1, ...seatRows.value.map((row) => row.value)))
-
-const callMix = computed(() => [
-  { label: '呼入', value: calls.value.inbound },
-  { label: '呼出', value: calls.value.outbound },
-  { label: '内部', value: calls.value.inner },
-  { label: '转人工', value: calls.value.transfer }
+  { key: 'user', label: '后台用户', note: '账号', value: sourceOk.value.users ? formatCount(usersTotal.value) : '—', to: '/system/user' }
 ])
 
 const lineScroll = computed(() => (lines.value.length > 7 ? { y: 280 } : {}))
 
-const lineCalls = computed(() => lines.value.reduce((sum, line) => sum + line.todayTotal, 0))
-
 const lineColumns = computed(() => {
   if (narrow.value) {
     return [
-      { title: '线路', dataIndex: 'name', width: 150, ellipsis: true },
-      { title: '今日呼叫', key: 'todayTotal', width: 84 },
-      { title: '接通率', key: 'todayRate', width: 84 },
-      { title: '状态', key: 'enabled', width: 72 }
+      { title: '线路', dataIndex: 'name', ellipsis: true },
+      { title: '今日呼叫', key: 'todayTotal', width: 76 },
+      { title: '接通率', key: 'todayRate', width: 72 },
+      { title: '状态', key: 'enabled', width: 64 }
     ]
   }
   return [
-    { title: '线路', dataIndex: 'name', width: 150, ellipsis: true },
+    { title: '线路', dataIndex: 'name', width: 190, ellipsis: true },
     { title: '类型', key: 'trunkType', width: 80 },
-    { title: '今日呼叫', key: 'todayTotal', width: 84 },
-    { title: '接通', key: 'todayAnswered', width: 72 },
-    { title: '未接', key: 'todayMissed', width: 72 },
-    { title: '均长', key: 'todayAvg', width: 76 },
-    { title: '接通率', key: 'todayRate', width: 80 },
-    { title: '状态', key: 'enabled', width: 72 }
+    { title: '今日呼叫', key: 'todayTotal', width: 90, align: 'right' as const },
+    { title: '接通', key: 'todayAnswered', width: 80, align: 'right' as const },
+    { title: '未接', key: 'todayMissed', width: 80, align: 'right' as const },
+    { title: '均长', key: 'todayAvg', width: 84, align: 'right' as const },
+    { title: '接通率', key: 'todayRate', width: 90, align: 'right' as const },
+    { title: '状态', key: 'enabled', width: 80 }
   ]
 })
 
@@ -194,12 +286,17 @@ const tenantColumns = computed(() => {
     { title: '租户', dataIndex: 'tenantName', ellipsis: true },
     { title: '编码', dataIndex: 'tenantCode', width: 110 },
     { title: '状态', key: 'enabled', width: 88 },
-    { title: '坐席', key: 'seatCount', width: 80 },
-    { title: '线路', key: 'trunkCount', width: 80 },
-    { title: 'DID', key: 'didCount', width: 80 },
-    { title: '账号额度', key: 'accountNumber', width: 100 }
+    { title: '坐席', key: 'seatCount', width: 80, align: 'right' as const },
+    { title: '线路', key: 'trunkCount', width: 80, align: 'right' as const },
+    { title: 'DID', key: 'didCount', width: 80, align: 'right' as const },
+    { title: '账号额度', key: 'accountNumber', width: 100, align: 'right' as const }
   ]
 })
+
+function formatCount(value?: number | null) {
+  if (value === null || value === undefined || Number.isNaN(value)) return '—'
+  return Number(value).toLocaleString('zh-CN')
+}
 
 function formatRate(value?: number | null) {
   if (value === null || value === undefined || Number.isNaN(value)) return '—'
@@ -282,6 +379,7 @@ async function load() {
       outbound: data?.outboundCalls ?? 0,
       inner: data?.innerCalls ?? 0,
       transfer: data?.transferCalls ?? 0,
+      ai: data?.aiCalls ?? 0,
       answerRate: data?.answerRate ?? 0,
       aiRate: data?.aiRate ?? 0,
       avgSeconds: data?.avgDurationSeconds ?? 0
@@ -313,8 +411,10 @@ async function load() {
         paused: queue.paused
       }))
     }
+    liveSessions.value = data?.sessions ?? []
   } else {
     sourceOk.value.monitor = false
+    liveSessions.value = []
     failed.push('实时坐席')
     if (seatRes.status === 'fulfilled') {
       seatSummary.value.total = seatRes.value.data?.total ?? 0
@@ -442,191 +542,245 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="xf-page">
-    <a-spin :spinning="loading">
-      <div class="stack">
-      <div class="kpis">
-        <RouterLink v-for="item in kpis" :key="item.key" :to="item.to" class="xf-card kpi">
-          <div class="kpi__label">{{ item.label }}</div>
-          <div class="kpi__value">{{ item.value }}</div>
-          <div class="kpi__sub">{{ item.sub }}</div>
-        </RouterLink>
-      </div>
+    <a-spin :spinning="loading && !updatedAt">
+      <div class="board">
+        <!-- 概览条：六个数字一行读完，点哪块进哪页 -->
+        <section class="xf-card glance">
+          <RouterLink v-for="item in glance" :key="item.key" :to="item.to" class="glance__cell">
+            <span class="glance__label">
+              {{ item.label }}
+              <em v-if="item.key === 'seat'" class="glance__scope">· {{ scopeWord }}</em>
+            </span>
+            <span class="glance__value">{{ item.value }}</span>
+            <span class="glance__sub">{{ item.sub }}</span>
+          </RouterLink>
+        </section>
 
-      <p v-if="warning" class="warn">{{ warning }}</p>
+        <p v-if="warning" class="note note--warn">{{ warning }}</p>
+        <p v-if="aiConfigured === false" class="note">
+          AI 模型未配置，AI 通话与完成率会保持 0
+          <RouterLink to="/ivr/model" class="note__link">去配置</RouterLink>
+        </p>
 
-      <a-alert v-if="aiConfigured === false" type="warning" show-icon class="ai-alert">
-        <template #message>AI 模型未配置，AI 通话与完成率会保持 0</template>
-        <template #action>
-          <RouterLink to="/ivr/model" class="ai-alert__link">去配置</RouterLink>
-        </template>
-      </a-alert>
-
-      <div class="grid">
-        <div class="main">
-          <div class="xf-card">
+        <!-- 第一屏：今天怎么样 + 现在忙不忙 -->
+        <div class="row-charts">
+          <section class="xf-card tile chart">
             <div class="card__head">
-              <h3 class="card__title">线路运行</h3>
-              <span class="card__meta">
-                {{ sourceOk.trunks ? `启用 ${resources.trunkEnabled} / 共 ${resources.trunk} 条 · 今日 ${lineCalls} 通` : '线路数据未取到' }}
-              </span>
+              <h3 class="card__title">今日通话构成</h3>
+              <span class="card__meta">单位：通 · 共 {{ sourceOk.calls ? formatCount(calls.total) : '—' }}</span>
             </div>
-            <a-table
-              :columns="lineColumns"
-              :data-source="lines"
-              :pagination="false"
-              :scroll="lineScroll"
-              row-key="id"
-              size="small"
-              class="line-table"
-            >
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'trunkType'">{{ trunkTypeLabel(record.trunkType) }}</template>
-                <template v-else-if="column.key === 'maxContacts'">{{ record.maxContacts ?? '—' }}</template>
-                <template v-else-if="column.key === 'todayTotal'">{{ record.todayTotal }}</template>
-                <template v-else-if="column.key === 'todayAnswered'">{{ record.todayAnswered }}</template>
-                <template v-else-if="column.key === 'todayMissed'">{{ record.todayMissed }}</template>
-                <template v-else-if="column.key === 'todayAvg'">{{ record.todayAvg ? formatDuration(record.todayAvg) : '—' }}</template>
-                <template v-else-if="column.key === 'todayRate'">{{ formatRate(record.todayRate) }}</template>
-                <template v-else-if="column.key === 'enabled'">
-                  <a-tag :color="record.enabled ? 'green' : 'default'">{{ record.enabled ? '启用' : '停用' }}</a-tag>
-                </template>
-              </template>
-              <template #emptyText>
-                <a-empty :description="sourceOk.trunks ? '还没有配置线路' : '线路数据暂时取不到，稍后自动重试'" />
-              </template>
-            </a-table>
 
-            <div v-if="sourceOk.calls" class="line-foot">
-              <div v-for="row in callMix" :key="row.label" class="foot-item">
-                <span class="foot-item__label">{{ row.label }}</span>
-                <span class="foot-item__value">{{ row.value }}</span>
+            <div v-if="sourceOk.calls && calls.total" class="chart__body">
+              <div
+                class="plot"
+                role="img"
+                :aria-label="`今日通话构成：呼入 ${calls.inbound} 通，呼出 ${calls.outbound} 通，内部通话 ${calls.inner} 通`"
+              >
+                <div v-for="bar in callBars" :key="bar.key" class="bar">
+                  <span class="bar__value">{{ formatCount(bar.value) }}</span>
+                  <div class="bar__well">
+                    <div class="bar__fill" :style="{ height: `${bar.height}%` }" />
+                  </div>
+                  <span class="bar__label">
+                    {{ bar.label }}
+                    <em class="bar__share">{{ bar.share }}</em>
+                  </span>
+                </div>
               </div>
-              <div class="foot-item">
-                <span class="foot-item__label">接通</span>
-                <span class="foot-item__value">{{ calls.answered }}</span>
-              </div>
-            </div>
-            <p v-else class="card__empty">今日通话构成暂时取不到，稍后自动重试</p>
-          </div>
 
-          <div class="xf-card">
-            <div class="card__head">
-              <h3 class="card__title">资源配置</h3>
-              <span class="card__meta">号码池 · DID · 技能组 · 外呼任务</span>
-            </div>
-            <div class="resources">
-              <div class="resource">
-                <span class="resource__label">线路</span>
-                <span class="resource__value">{{ sourceOk.trunks ? `${resources.trunkEnabled} / ${resources.trunk}` : '—' }}</span>
-              </div>
-              <div class="resource">
-                <span class="resource__label">号码</span>
-                <span class="resource__value">{{ sourceOk.numbers ? resources.number : '—' }}</span>
-              </div>
-              <div class="resource">
-                <span class="resource__label">DID</span>
-                <span class="resource__value">{{ sourceOk.dids ? resources.did : '—' }}</span>
-              </div>
-              <div class="resource">
-                <span class="resource__label">技能组</span>
-                <span class="resource__value">{{ sourceOk.skills ? resources.skill : '—' }}</span>
-              </div>
-              <div class="resource">
-                <span class="resource__label">进行中任务</span>
-                <span class="resource__value">{{ sourceOk.outbound ? resources.outboundRunning : '—' }}</span>
+              <div class="splits">
+                <div v-for="item in splits" :key="item.key" class="split">
+                  <div class="split__top">
+                    <span class="split__label">{{ item.label }}</span>
+                    <span class="split__value">{{ formatCount(item.value) }}</span>
+                  </div>
+                  <BarMeter :value="item.value" :max="item.max" :tone="item.tone" />
+                  <div class="split__foot">
+                    <span>{{ item.base }}</span>
+                    <span>{{ item.rate }}</span>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
+            <EmptyState v-else class="tile__empty" compact :description="sourceOk.calls ? '今天还没有通话' : '通话数据暂时取不到，稍后自动重试'" />
+          </section>
 
-        <div class="side">
-          <div class="xf-card">
+          <section class="xf-card tile">
             <div class="card__head">
               <h3 class="card__title">坐席状态</h3>
-              <span class="card__meta">{{ sourceOk.monitor ? `在线 ${seatSummary.online} / ${seatSummary.total}` : '实时数据未取到' }}</span>
+              <span class="card__meta">
+                {{ sourceOk.monitor ? `${scopeWord} · 在线 ${seatSummary.online} / ${seatSummary.total}` : '实时状态未取到' }}
+              </span>
             </div>
+
             <div v-if="sourceOk.monitor" class="seats">
-              <div v-for="row in seatRows" :key="row.label" class="seat">
+              <div v-for="row in seatRows" :key="row.key" class="seat">
                 <span class="seat__label">{{ row.label }}</span>
-                <div class="seat__bar">
-                  <div class="seat__fill" :class="`is-${row.tone}`" :style="{ width: `${(row.value / maxSeat) * 100}%` }" />
-                </div>
-                <span class="seat__value">{{ row.value }}</span>
+                <BarMeter :value="row.value" :max="seatTotal" :tone="row.tone" />
+                <span class="seat__value">
+                  {{ row.value }}
+                  <em>{{ row.share }}</em>
+                </span>
               </div>
             </div>
-            <p v-else class="card__empty">实时坐席状态暂时取不到，稍后自动重试</p>
-          </div>
+            <EmptyState v-else class="tile__empty" compact description="实时坐席状态暂时取不到，稍后自动重试" />
+          </section>
+        </div>
 
-          <div class="xf-card">
+        <!-- 第二屏：正在发生的事 + 资源水位，三块同一行、同一高度 -->
+        <div class="row-live">
+          <section class="xf-card tile">
             <div class="card__head">
-              <h3 class="card__title">队列与实时会话</h3>
-              <span class="card__meta">{{ sourceOk.monitor ? `进行中 ${live.sessions}` : '—' }}</span>
+              <h3 class="card__title">会话阶段</h3>
+              <RouterLink to="/calling/monitor" class="card__link">实时监控</RouterLink>
             </div>
-            <div v-if="sourceOk.monitor && live.queues.length" class="queues">
-              <div v-for="queue in live.queues" :key="queue.skillId" class="queue">
-                <span class="queue__name">{{ queue.showName || queue.queueName }}</span>
-                <span class="queue__meta">可用 {{ queue.available }} / 成员 {{ queue.members }}</span>
+            <p class="tile__sub">
+              {{ sourceOk.monitor ? `当前 ${phaseTotal} 通 AI 会话在进行 · 最长已持续 ${formatDuration(longestSession)}` : '实时数据未取到' }}
+            </p>
+            <div v-if="sourceOk.monitor && phaseTotal" class="phases">
+              <div v-for="row in phaseGroups" :key="row.key" class="phase">
+                <div class="phase__top">
+                  <span class="phase__label">{{ row.label }}</span>
+                  <span class="phase__value">{{ row.value }}</span>
+                </div>
+                <BarMeter :value="row.value" :max="phaseTotal" :tone="row.tone" />
               </div>
             </div>
-            <p v-else class="card__empty">{{ sourceOk.monitor ? '暂无技能组队列' : '实时会话暂时取不到，稍后自动重试' }}</p>
-          </div>
-        </div>
-      </div>
+            <p v-else class="card__empty">
+              {{ sourceOk.monitor ? '当前没有进行中的 AI 会话' : '实时会话暂时取不到，稍后自动重试' }}
+            </p>
+          </section>
 
-      <div class="xf-card">
-        <div class="card__head">
-          <h3 class="card__title">最近通话</h3>
-          <RouterLink to="/calling/cdr" class="card__link">查看全部</RouterLink>
-        </div>
-        <div v-if="recentCalls.length" class="recent">
-          <div class="recent__head">
-            <span>时间</span>
-            <span>类型</span>
-            <span>号码</span>
-            <span class="recent__ext">分机</span>
-            <span>结果</span>
-            <span class="recent__duration">时长</span>
-          </div>
-          <div v-for="call in recentCalls" :key="call.id" class="recent__row">
-            <span class="recent__time">{{ callTimeLabel(call.callTime) }}</span>
-            <span class="recent__type">{{ callTypeLabel(call.type) }}</span>
-            <span class="recent__phone">{{ call.phone || '—' }}</span>
-            <span class="recent__ext">{{ call.extension || '—' }}</span>
-            <span class="recent__result">{{ callResultLabel(call) }}</span>
-            <span class="recent__duration">{{ callDuration(call) }}</span>
-          </div>
-        </div>
-        <p v-else class="card__empty">
-          {{ sourceOk.recent ? '今天还没有通话记录' : '最近通话暂时取不到，稍后自动重试' }}
-        </p>
-      </div>
+          <section class="xf-card tile">
+            <div class="card__head">
+              <h3 class="card__title">队列负载</h3>
+              <RouterLink to="/calling/skill" class="card__link">技能组</RouterLink>
+            </div>
+            <p class="tile__sub">
+              {{ sourceOk.monitor ? `${live.queues.length} 个队列 · 暂停 ${queuePaused} 人` : '实时数据未取到' }}
+            </p>
+            <div v-if="sourceOk.monitor && queueRows.length" class="queues">
+              <div v-for="row in queueRows" :key="row.skillId" class="queue">
+                <div class="queue__top">
+                  <span class="queue__name">{{ row.showName || row.queueName }}</span>
+                  <span class="queue__meta" :class="{ 'is-starved': row.members > 0 && row.available === 0 }">
+                    可用 {{ row.available }} / {{ row.members }}
+                  </span>
+                </div>
+                <BarMeter :value="row.available" :max="row.members" :tone="row.available > 0 ? 'primary' : 'warn'" />
+              </div>
+            </div>
+            <p v-else class="card__empty">{{ sourceOk.monitor ? '还没有配置技能组队列' : '队列数据暂时取不到，稍后自动重试' }}</p>
+            <RouterLink v-if="queueRest" to="/calling/skill" class="tile__foot">另 {{ queueRest }} 个队列</RouterLink>
+          </section>
 
-      <div v-if="tenants.length" class="xf-card">
-        <div class="card__head">
-          <h3 class="card__title">租户用量</h3>
-          <span class="card__meta">共 {{ tenantTotal }} 个租户 · 启用 {{ tenantEnabled }} 个</span>
+          <section class="xf-card tile">
+            <div class="card__head">
+              <h3 class="card__title">资源配置</h3>
+              <RouterLink to="/calling/trunk" class="card__link">线路配置</RouterLink>
+            </div>
+            <div class="resources">
+              <RouterLink v-for="row in resourceRows" :key="row.key" :to="row.to" class="resource">
+                <span class="resource__name">
+                  {{ row.label }}
+                  <em class="resource__note">{{ row.note }}</em>
+                </span>
+                <span class="resource__value">{{ row.value }}</span>
+              </RouterLink>
+            </div>
+          </section>
         </div>
-        <a-table
-          :columns="tenantColumns"
-          :data-source="tenants"
-          :pagination="false"
-          :scroll="{ y: 200 }"
-          row-key="tenantCode"
-          size="small"
-        >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'enabled'">
-              <a-tag :color="record.enabled ? 'green' : 'default'">{{ record.enabled ? '启用' : '停用' }}</a-tag>
+
+        <!-- 第三屏：线路明细 -->
+        <section class="xf-card tile">
+          <div class="card__head">
+            <h3 class="card__title">线路运行</h3>
+            <RouterLink to="/calling/trunk" class="card__link">全部线路</RouterLink>
+          </div>
+          <p class="tile__sub">
+            {{ sourceOk.trunks ? `启用 ${resources.trunkEnabled} / 共 ${resources.trunk} 条 · 每 15 秒自动刷新` : '线路数据未取到' }}
+          </p>
+          <a-table
+            :columns="lineColumns"
+            :data-source="lines"
+            :pagination="false"
+            :scroll="lineScroll"
+            row-key="id"
+            size="small"
+          >
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'trunkType'">{{ trunkTypeLabel(record.trunkType) }}</template>
+              <template v-else-if="column.key === 'todayTotal'">{{ record.todayTotal }}</template>
+              <template v-else-if="column.key === 'todayAnswered'">{{ record.todayAnswered }}</template>
+              <template v-else-if="column.key === 'todayMissed'">{{ record.todayMissed }}</template>
+              <template v-else-if="column.key === 'todayAvg'">{{ record.todayAvg ? formatDuration(record.todayAvg) : '—' }}</template>
+              <template v-else-if="column.key === 'todayRate'">{{ formatRate(record.todayRate) }}</template>
+              <template v-else-if="column.key === 'enabled'">
+                <a-tag :color="record.enabled ? 'green' : 'default'">{{ record.enabled ? '启用' : '停用' }}</a-tag>
+              </template>
             </template>
-            <template v-else-if="column.key === 'seatCount' || column.key === 'trunkCount' || column.key === 'didCount'">
-              {{ record[column.key] ?? '—' }}
+            <template #emptyText>
+              <EmptyState compact :description="sourceOk.trunks ? '还没有配置线路' : '线路数据暂时取不到，稍后自动重试'" />
             </template>
-            <template v-else-if="column.key === 'accountNumber'">
-              {{ record.accountNumber === -1 ? '不限' : record.accountNumber ?? '—' }}
+          </a-table>
+        </section>
+
+        <!-- 第四屏：最近通话 -->
+        <section class="xf-card tile">
+          <div class="card__head">
+            <h3 class="card__title">最近通话</h3>
+            <RouterLink to="/calling/cdr" class="card__link">查看全部</RouterLink>
+          </div>
+          <div v-if="recentCalls.length" class="recent">
+            <div class="recent__head">
+              <span>时间</span>
+              <span>类型</span>
+              <span>号码</span>
+              <span class="recent__ext">分机</span>
+              <span>结果</span>
+              <span class="recent__duration">时长</span>
+            </div>
+            <div v-for="call in recentCalls" :key="call.id" class="recent__row">
+              <span class="recent__time">{{ callTimeLabel(call.callTime) }}</span>
+              <span class="recent__type">{{ callTypeLabel(call.type) }}</span>
+              <span class="recent__phone">{{ call.phone || '—' }}</span>
+              <span class="recent__ext">{{ call.extension || '—' }}</span>
+              <span class="recent__result">{{ callResultLabel(call) }}</span>
+              <span class="recent__duration">{{ callDuration(call) }}</span>
+            </div>
+          </div>
+          <p v-else class="card__empty">
+            {{ sourceOk.recent ? '今天还没有通话记录' : '最近通话暂时取不到，稍后自动重试' }}
+          </p>
+        </section>
+
+        <!-- 第五屏：租户用量（平台视角） -->
+        <section v-if="tenants.length" class="xf-card tile">
+          <div class="card__head">
+            <h3 class="card__title">租户用量</h3>
+            <span class="card__meta">共 {{ tenantTotal }} 个租户 · 启用 {{ tenantEnabled }} 个</span>
+          </div>
+          <a-table
+            :columns="tenantColumns"
+            :data-source="tenants"
+            :pagination="false"
+            :scroll="{ y: 240 }"
+            row-key="tenantCode"
+            size="small"
+          >
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'enabled'">
+                <a-tag :color="record.enabled ? 'green' : 'default'">{{ record.enabled ? '启用' : '停用' }}</a-tag>
+              </template>
+              <template v-else-if="column.key === 'seatCount' || column.key === 'trunkCount' || column.key === 'didCount'">
+                {{ record[column.key] ?? '—' }}
+              </template>
+              <template v-else-if="column.key === 'accountNumber'">
+                {{ record.accountNumber === -1 ? '不限' : record.accountNumber ?? '—' }}
+              </template>
             </template>
-          </template>
-        </a-table>
-      </div>
+          </a-table>
+        </section>
       </div>
     </a-spin>
   </div>
@@ -638,89 +792,112 @@ onBeforeUnmount(() => {
   padding: var(--xf-gap-md);
 }
 
-.stack {
+.board {
   display: flex;
   flex-direction: column;
   gap: var(--xf-gap);
   min-width: 0;
 }
 
-/* KPI 六列等宽，宽屏不拉伸单卡、窄屏按断点降列 */
-.kpis {
+/* ---------- 概览条 ---------- */
+.xf-page .glance {
+  padding: 0;
+  overflow: hidden;
+}
+
+.glance {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--xf-gap);
-  width: 100%;
   min-width: 0;
 }
 
-/* KPI 数字与标签上下左右居中，六块等高 */
-.xf-page .kpi {
+.glance__cell {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  gap: var(--xf-gap-hair);
   min-width: 0;
-  padding: var(--xf-gap) var(--xf-gap);
-  text-align: center;
+  padding: var(--xf-gap) var(--xf-gap-md);
   color: inherit;
   text-decoration: none;
-  transition: border-color 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
-.xf-page .kpi:hover {
-  border-color: var(--xf-primary);
+.glance__cell:hover {
+  background: var(--xf-primary-tint);
 }
 
-.kpi__label {
+/* 1px 竖线用伪元素画，不占内容盒宽度，六格数值才能真正对齐 */
+.glance__cell::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1px;
+  height: 100%;
+  background: var(--xf-border);
+}
+
+.glance__cell:last-child::after {
+  display: none;
+}
+
+.glance__label {
   font-size: var(--xf-font-xs);
   line-height: 16px;
   color: var(--xf-text-3);
 }
 
-.kpi__value {
-  margin-top: var(--xf-gap-2xs);
+.glance__scope {
+  font-style: normal;
+  color: var(--xf-text-3);
+}
+
+.glance__value {
   font-size: var(--xf-font-xl);
-  line-height: 26px;
+  line-height: 30px;
   font-weight: 600;
   color: var(--xf-text-1);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 100%;
 }
 
-.kpi__sub {
-  margin-top: var(--xf-gap-hair);
+.glance__sub {
   font-size: var(--xf-font-xs);
   line-height: 16px;
   color: var(--xf-text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 100%;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-  align-items: start;
-  gap: var(--xf-gap);
-  min-width: 0;
+/* ---------- 说明行 ---------- */
+.note {
+  margin: 0;
+  font-size: var(--xf-font-xs);
+  line-height: 18px;
+  color: var(--xf-text-3);
 }
 
-.main {
+.note--warn {
+  color: var(--xf-warn);
+}
+
+.note__link {
+  color: var(--xf-primary);
+  text-decoration: none;
+}
+
+.note__link:hover {
+  color: var(--xf-primary-hover);
+}
+
+/* ---------- 卡片骨架 ---------- */
+.tile {
   display: flex;
   flex-direction: column;
-  gap: var(--xf-gap);
-  min-width: 0;
-}
-
-.side {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xf-gap);
   min-width: 0;
 }
 
@@ -746,95 +923,209 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
 }
 
+.card__link {
+  flex: none;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-primary);
+  text-decoration: none;
+}
+
+.card__link:hover {
+  color: var(--xf-primary-hover);
+}
+
 .card__empty {
-  margin: var(--xf-gap-md) 0 0;
+  margin: auto 0;
   font-size: var(--xf-font-sm);
   color: var(--xf-text-3);
 }
 
-.line-table {
-  margin-top: var(--xf-gap);
+.tile__sub {
+  margin: var(--xf-gap-xs) 0 0;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
 }
 
-/* 线路卡底部四项通话构成，用一条细线分隔，不再单开一张卡 */
-.line-foot {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: center;
-  margin-top: var(--xf-gap);
+.tile__foot {
+  margin-top: auto;
   padding-top: var(--xf-gap);
-  border-top: 1px solid var(--xf-border);
-  gap: var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+  text-decoration: none;
+}
+
+.tile__foot:hover {
+  color: var(--xf-primary);
+}
+
+.tile__empty {
+  margin: auto 0;
+}
+
+/* ---------- 第一屏：通话构成 + 坐席状态 ---------- */
+.row-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--xf-gap);
   min-width: 0;
 }
 
-.foot-item {
+.chart__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  flex: 1;
+  gap: var(--xf-gap-lg);
+  margin-top: var(--xf-gap);
+  min-width: 0;
+}
+
+.plot {
   display: flex;
-  align-items: baseline;
+  align-items: stretch;
+  gap: var(--xf-gap-lg);
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: stretch;
   justify-content: center;
   gap: var(--xf-gap-2xs);
   min-width: 0;
 }
 
-.foot-item__label {
+.bar__value {
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar__well {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 108px;
+}
+
+/* 基线用伪元素，柱底与轴同一条 1px，不被 padding 推开 */
+.bar__well::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: var(--xf-border);
+}
+
+.bar__fill {
+  width: 56px;
+  max-width: 100%;
+  background: var(--xf-primary);
+  border-radius: var(--xf-radius-xs) var(--xf-radius-xs) 0 0;
+  transition: height 0.2s ease;
+}
+
+.bar__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--xf-gap-2xs);
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-1);
+  white-space: nowrap;
+}
+
+.bar__share {
   font-size: var(--xf-font-xs);
+  font-style: normal;
   color: var(--xf-text-3);
 }
 
-.foot-item__value {
+/* 分流面板与柱图同一张卡，靠 1px 竖线分栏，不再单开卡片 */
+.splits {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--xf-gap-md);
+  min-width: 0;
+  padding-left: var(--xf-gap-lg);
+}
+
+.splits::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: var(--xf-border);
+}
+
+.split {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-2xs);
+  min-width: 0;
+}
+
+.split__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--xf-gap-xs);
+  min-width: 0;
+}
+
+.split__label {
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+}
+
+.split__value {
   font-size: var(--xf-font-md);
   font-weight: 600;
   color: var(--xf-text-1);
   font-variant-numeric: tabular-nums;
 }
 
+.split__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
 .seats {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--xf-gap-xs);
+  justify-content: space-between;
+  gap: var(--xf-gap);
   margin-top: var(--xf-gap);
+  min-width: 0;
 }
 
 .seat {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 40px;
+  grid-template-columns: 64px minmax(0, 1fr) 64px;
   align-items: center;
   gap: var(--xf-gap-xs);
   min-width: 0;
 }
 
 .seat__label {
-  font-size: var(--xf-font-xs);
+  font-size: var(--xf-font-sm);
   color: var(--xf-text-2);
-}
-
-.seat__bar {
-  height: 8px;
-  border-radius: var(--xf-radius-xs);
-  background: var(--xf-bg);
-  overflow: hidden;
-}
-
-.seat__fill {
-  height: 100%;
-  border-radius: var(--xf-radius-xs);
-  transition: width 0.2s ease;
-
-  &.is-good {
-    background: var(--xf-success);
-  }
-
-  &.is-busy {
-    background: var(--xf-primary);
-  }
-
-  &.is-warn {
-    background: var(--xf-warn);
-  }
-
-  &.is-muted {
-    background: var(--xf-border);
-  }
 }
 
 .seat__value {
@@ -844,22 +1135,87 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
 }
 
-.queues {
+.seat__value em {
+  margin-left: var(--xf-gap-2xs);
+  font-size: var(--xf-font-xs);
+  font-style: normal;
+  color: var(--xf-text-3);
+}
+
+/* ---------- 第二屏：实时会话 + 队列 + 资源 ---------- */
+.row-live {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--xf-gap);
+  min-width: 0;
+}
+
+.phases {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--xf-gap);
+  margin-top: var(--xf-gap);
+  min-width: 0;
+}
+
+.phase {
   display: flex;
   flex-direction: column;
+  gap: var(--xf-gap-2xs);
+  min-width: 0;
+}
+
+.phase__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--xf-gap-xs);
+  min-width: 0;
+}
+
+.phase__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-1);
+}
+
+.phase__value {
+  flex: none;
+  font-size: var(--xf-font-sm);
+  font-weight: 600;
+  color: var(--xf-text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.queues {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--xf-gap);
   margin-top: var(--xf-gap);
+  min-width: 0;
 }
 
 .queue {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: var(--xf-gap-2xs);
+  min-width: 0;
+}
+
+.queue__top {
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--xf-gap-xs);
   min-width: 0;
-  padding: var(--xf-gap-xs) var(--xf-gap);
-  border-radius: var(--xf-radius-sm);
-  background: var(--xf-bg);
 }
 
 .queue__name {
@@ -878,61 +1234,60 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
 }
 
+.queue__meta.is-starved {
+  color: var(--xf-warn);
+}
+
 .resources {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--xf-gap-xs);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
   margin-top: var(--xf-gap);
   min-width: 0;
 }
 
 .resource {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--xf-gap-hair);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--xf-gap-xs);
   min-width: 0;
-  padding: var(--xf-gap-xs) var(--xf-gap-2xs);
-  text-align: center;
+  padding: var(--xf-gap-2xs) var(--xf-gap-2xs);
+  border-radius: var(--xf-radius-sm);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
 }
 
-.resource__label {
+.resource:hover {
+  background: var(--xf-primary-tint);
+}
+
+.resource__name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--xf-gap-2xs);
+  min-width: 0;
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-1);
+}
+
+.resource__note {
   font-size: var(--xf-font-xs);
+  font-style: normal;
   color: var(--xf-text-3);
 }
 
 .resource__value {
-  font-size: var(--xf-font-md);
+  flex: none;
+  font-size: var(--xf-font-sm);
   font-weight: 600;
   color: var(--xf-text-1);
   font-variant-numeric: tabular-nums;
 }
 
-.card__link {
-  flex: none;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-primary);
-  text-decoration: none;
-}
-
-.card__link:hover {
-  color: var(--xf-primary-hover);
-}
-
-.ai-alert {
-  margin: 0;
-}
-
-.ai-alert__link {
-  font-size: var(--xf-font-xs);
-  color: var(--xf-primary);
-  text-decoration: none;
-}
-
-.ai-alert__link:hover {
-  color: var(--xf-primary-hover);
-}
-
+/* ---------- 第三、四屏：表格 ---------- */
 .recent {
   display: flex;
   flex-direction: column;
@@ -943,28 +1298,41 @@ onBeforeUnmount(() => {
 .recent__head,
 .recent__row {
   display: grid;
-  grid-template-columns: 72px 60px minmax(0, 1fr) 72px 100px 64px;
+  /* 最后一列留白吸收宽屏余量，数据整体左对齐，不把「时长」甩到屏幕最右 */
+  grid-template-columns: 88px 72px 200px 88px 120px 88px minmax(0, 1fr);
   align-items: center;
   gap: var(--xf-gap-xs);
   min-width: 0;
 }
 
 .recent__head {
+  position: relative;
   padding-bottom: var(--xf-gap-xs);
-  border-bottom: 1px solid var(--xf-border);
   font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 
 .recent__row {
+  position: relative;
   padding: var(--xf-gap-xs) 0;
-  border-bottom: 1px solid var(--xf-border);
   font-size: var(--xf-font-sm);
   color: var(--xf-text-2);
 }
 
-.recent__row:last-child {
-  border-bottom: 0;
+/* 表头与行分隔用 1px 伪元素，不占内容盒，六列才能和表头逐列对齐 */
+.recent__head::after,
+.recent__row::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: var(--xf-border);
+}
+
+.recent__row:last-child::after {
+  display: none;
 }
 
 .recent__time,
@@ -992,40 +1360,62 @@ onBeforeUnmount(() => {
   text-align: right;
 }
 
-.warn {
-  margin: 0;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-warn);
-}
-
-@media (min-width: 1800px) {
-  .grid {
-    grid-template-columns: minmax(0, 1.6fr) minmax(360px, 1fr);
-  }
-}
-
+/* ---------- 断点 ---------- */
 @media (max-width: 1400px) {
-  .kpis {
+  .glance {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .grid {
+  .glance__cell:nth-child(3n)::after {
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .row-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row-live {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 900px) {
-  .kpis {
+  .glance {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .resources {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 两列时只有偶数格在行尾；三列规则要还原，否则第 3 格的分隔线会缺 */
+  .glance__cell:nth-child(3n)::after {
+    display: block;
   }
 
-  .line-foot {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: var(--xf-gap-xs);
+  .glance__cell:nth-child(2n)::after {
+    display: none;
+  }
+
+  .chart__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 两列时格子只有 160 出头，口径说明允许折行，不要省略成「内部 …」 */
+  .glance__sub {
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .splits {
+    padding-top: var(--xf-gap);
+    padding-left: 0;
+  }
+
+  .splits::before {
+    top: 0;
+    bottom: auto;
+    left: 0;
+    width: 100%;
+    height: 1px;
   }
 
   .recent__head,
