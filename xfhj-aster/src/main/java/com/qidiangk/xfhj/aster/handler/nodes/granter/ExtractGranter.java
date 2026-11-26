@@ -11,6 +11,7 @@ import com.qidiangk.xfhj.aster.pojo.UserIntent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 import top.jpower.core.ai.client.ChatClients;
@@ -47,7 +48,8 @@ public class ExtractGranter implements NodeGranter<UserIntent.Node.ExtractNode> 
 
     private final ThreadPoolTaskExecutor taskExecutor;
 
-    private final ChatClients chatClients;
+    /** 大模型客户端惰性获取：未配置 API Key 时 Bean 不存在，槽位提取返回空对象 */
+    private final ObjectProvider<ChatClients> chatClientsProvider;
     private final SpelExpressionParser parser = new JpowerSpelExpressionParser();
 
     @Override
@@ -64,6 +66,11 @@ public class ExtractGranter implements NodeGranter<UserIntent.Node.ExtractNode> 
         }
 
         CompletableFuture<JSONObject> future = CompletableFuture.supplyAsync(()-> {
+            ChatClients chatClients = chatClientsProvider.getIfAvailable();
+            if (chatClients == null) {
+                log.warn("未配置大模型（缺少 API Key），槽位提取返回空, 原始文本={}", text);
+                return new JSONObject();
+            }
             String varInfo = chatClients.client()
                     .prompt()
                     .options(JpowerChatOptions.builder()

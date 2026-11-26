@@ -16,16 +16,15 @@
   --xf-gap: 12px;
   --xf-gap-lg: 24px;
   --xf-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  --xf-mask: rgba(7, 21, 40, 0.24);
 }
 
-/* 通用卡片：玻璃质感，供各页面复用 */
+/* 通用卡片：纯白面 + 细边，全站唯一卡片形态（见 DESIGN.md §5） */
 .xf-card {
   padding: var(--xf-gap-lg);
-  background: var(--xf-surface-glass);
-  backdrop-filter: blur(14px);
+  background: var(--xf-surface);
   border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius);
-  box-shadow: var(--xf-shadow);
 }
 
 .xf-card--solid {
@@ -54,6 +53,16 @@
   align-items: center;
   gap: var(--xf-gap);
   flex-wrap: wrap;
+}
+
+/* 各页早期自建的筛选行统一兜底：补齐 flex 底座（缺 display:flex 的页面会退化成 block），窄屏必须能换行 */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap);
+  flex-wrap: wrap;
+  row-gap: var(--xf-gap);
+  margin-bottom: 16px;
 }
 
 /* 全局空状态：表格/列表用插画，窄容器用紧凑文字版 */

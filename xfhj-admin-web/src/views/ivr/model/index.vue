@@ -8,6 +8,7 @@ import {
   MODEL_TYPE_LABELS,
   MODEL_TYPE_OPTIONS,
   createModel,
+  getAiStatus,
   getModel,
   pageModels,
   probeModel,
@@ -28,6 +29,8 @@ const { isMobile } = useViewport()
 const loading = ref(false)
 const list = ref<CallModel[]>([])
 const total = ref(0)
+/** 进程内是否装载了大模型客户端，用于区分「库里没模型」和「环境没配 Key」 */
+const aiConfigured = ref(true)
 const query = reactive({
   name: '',
   provider: undefined as string | undefined,
@@ -276,7 +279,19 @@ function confirmRemove(record: CallModel) {
   })
 }
 
-onMounted(fetchList)
+async function loadAiStatus() {
+  try {
+    const res = await getAiStatus()
+    aiConfigured.value = res.data?.configured !== false
+  } catch {
+    aiConfigured.value = true
+  }
+}
+
+onMounted(() => {
+  loadAiStatus()
+  fetchList()
+})
 </script>
 
 <template>
@@ -320,6 +335,15 @@ onMounted(fetchList)
         type="info"
         show-icon
         message="模型配置决定智能体实时通话用哪个语音大模型。列表不展示 API Key，编辑时才从详情接口读取；智能体页面装配模型时从这里取选项。"
+        style="margin-bottom: 16px"
+      />
+
+      <a-alert
+        v-if="!aiConfigured"
+        type="warning"
+        show-icon
+        message="当前进程未装载大模型客户端"
+        description="这里的模型用于实时语音通话；而意图识别、情绪分析、槽位抽取走的是 .env.vm 里的 DASHSCOPE_API_KEY。填好 Key 重启后端即自动启用，不填也能正常通话，AI 节点按规则兜底。"
         style="margin-bottom: 16px"
       />
 

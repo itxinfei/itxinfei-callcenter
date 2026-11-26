@@ -113,3 +113,9 @@ unpackage/
 # 桌面客户端安装包：解压目录不入库，压缩包入库
 docs/MicroSIP-3.23.6/
 !docs/MicroSIP-3.23.6.zip
+
+# AI 工具的本地规则/索引目录（各人机器不同，不入库）
+.cursor/
+.trae/
+.impeccable/
+*.bak-*

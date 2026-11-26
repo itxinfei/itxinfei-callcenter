@@ -18,7 +18,8 @@ import { ensurePermissions, resetPermissions } from '@/utils/permission'
 
 const route = useRoute()
 const router = useRouter()
-const collapsed = ref(false)
+/** 桌面端默认收起，点击汉堡按钮才滑出抽屉；移动端用 mobileMenuOpen */
+const collapsed = ref(true)
 const isMobile = ref(window.innerWidth <= 900)
 const mobileMenuOpen = ref(false)
 const tenantInfo = ref<PlatformTenant | null>(null)
@@ -27,8 +28,15 @@ const logoMark = brandAsset('logo-mark-white.png')
 const avatarDefault = brandAsset('avatar-default.png')
 
 const siderCollapsed = computed(() => (isMobile.value ? !mobileMenuOpen.value : collapsed.value))
-const siderCollapsedWidth = computed(() => (isMobile.value ? 0 : 64))
 const showBrandText = computed(() => (isMobile.value ? mobileMenuOpen.value : !collapsed.value))
+/** 抽屉当前是否可见：移动端点开，桌面端未收起 */
+const siderOpen = computed(() => (isMobile.value ? mobileMenuOpen.value : !collapsed.value))
+/** 当前页标题与所属分组，用于内容区统一页头 */
+const pageTitle = computed(() => (route.meta.title as string) || '')
+const pageGroup = computed(() => {
+  const hit = menuTree.find((item: MenuItem) => item.children?.some((c) => c.path === route.path))
+  return hit?.title || ''
+})
 
 function syncViewport() {
   const next = window.innerWidth <= 900
@@ -89,12 +97,10 @@ watch(siderCollapsed, (collapsedNow) => {
     openKeys.value = []
     return
   }
-  if (!isMobile.value) {
-    // 桌面端展开后恢复默认展开的分组
-    setTimeout(() => {
-      openKeys.value = [...DEFAULT_OPEN_KEYS]
-    }, 0)
-  }
+  // 抽屉打开后恢复默认展开的分组（桌面与移动一致）
+  setTimeout(() => {
+    openKeys.value = [...DEFAULT_OPEN_KEYS]
+  }, 0)
 })
 watch(isMobile, (mobile) => {
   if (!mobile) openKeys.value = [...DEFAULT_OPEN_KEYS]
@@ -133,8 +139,15 @@ function toggleSider() {
   }
 }
 
+function closeSider() {
+  mobileMenuOpen.value = false
+  collapsed.value = true
+}
+
 function onMenuClick({ key }: { key: string | number }) {
   mobileMenuOpen.value = false
+  // 桌面端选中菜单后自动收起抽屉，避免菜单常驻挡内容
+  if (!isMobile.value) collapsed.value = true
   router.push(String(key))
 }
 
@@ -163,14 +176,7 @@ async function onLogout() {
 
 <template>
   <a-layout class="layout">
-    <a-layout-sider
-      :collapsed="siderCollapsed"
-      :collapsed-width="siderCollapsedWidth"
-      :width="220"
-      class="layout__sider"
-      :class="{ 'is-mobile-open': mobileMenuOpen }"
-      :trigger="null"
-    >
+    <aside class="layout__sider" :class="{ 'is-open': siderOpen }">
       <div class="brand">
         <div class="brand__mark">
           <img :src="logoMark" alt="心飞呼叫" />
@@ -178,6 +184,7 @@ async function onLogout() {
         <span v-if="showBrandText" class="brand__name">心飞呼叫</span>
       </div>
       <a-menu
+        v-if="siderOpen"
         v-model:openKeys="openKeys"
         :selected-keys="selectedKeys"
         mode="inline"
@@ -185,9 +192,9 @@ async function onLogout() {
         class="layout__menu"
         @click="onMenuClick"
       />
-    </a-layout-sider>
+    </aside>
 
-    <div v-if="isMobile && mobileMenuOpen" class="layout__mask" @click="mobileMenuOpen = false" />
+    <div v-if="siderOpen" class="layout__mask" @click="closeSider" />
 
     <a-layout>
       <a-layout-header class="header">
@@ -231,6 +238,18 @@ async function onLogout() {
 
       <a-layout-content class="content">
         <div class="content__inner">
+          <header v-if="pageTitle && !route.meta.selfHeader && route.path !== '/dashboard'" class="page-head">
+            <h1 class="page-head__title">{{ pageTitle }}</h1>
+            <p class="page-head__crumb">
+              <span>工作台</span>
+              <template v-if="pageGroup">
+                <span class="page-head__sep">/</span>
+                <span>{{ pageGroup }}</span>
+              </template>
+              <span class="page-head__sep">/</span>
+              <span class="page-head__current">{{ pageTitle }}</span>
+            </p>
+          </header>
           <RouterView />
         </div>
       </a-layout-content>
@@ -243,17 +262,34 @@ async function onLogout() {
   height: 100vh;
 }
 
+/* 侧栏改为抽屉：默认不占位，点汉堡才滑出，内容区始终满宽 */
 .layout__sider {
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(18px);
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 220px;
+  z-index: 1001;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--xf-surface);
   border-right: 1px solid var(--xf-border);
+  box-shadow: var(--xf-shadow);
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(-100%);
+  transition: transform 0.2s ease, visibility 0.2s ease;
+}
+
+.layout__sider.is-open {
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(0);
 }
 
 .layout__mask {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(7, 21, 40, 0.44);
+  background: var(--xf-mask);
 }
 
 .brand {
@@ -273,7 +309,7 @@ async function onLogout() {
     flex: 0 0 28px;
     border-radius: 8px;
     background: var(--xf-primary);
-    box-shadow: 0 4px 12px rgba(47, 107, 255, 0.28);
+    box-shadow: var(--xf-shadow);
 
     img {
       width: 22px;
@@ -294,7 +330,7 @@ async function onLogout() {
   max-height: calc(100vh - 64px);
   overflow-y: auto;
   background: transparent;
-  border-inline-end: none !important;
+  border-inline-end: 0;
 
   :deep(.menu-icon) {
     width: 18px;
@@ -310,8 +346,7 @@ async function onLogout() {
   justify-content: space-between;
   height: 64px;
   padding: 0 20px;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(14px);
+  background: var(--xf-surface);
   border-bottom: 1px solid var(--xf-border);
 
   &__collapse {
@@ -320,14 +355,14 @@ async function onLogout() {
     width: 32px;
     height: 32px;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--xf-radius-sm);
     background: transparent;
     color: var(--xf-text-2);
     font-size: 18px;
     cursor: pointer;
 
     &:hover {
-      background: rgba(47, 107, 255, 0.08);
+      background: var(--xf-bg);
       color: var(--xf-primary);
     }
   }
@@ -354,7 +389,7 @@ async function onLogout() {
     cursor: pointer;
 
     &:hover {
-      background: rgba(15, 23, 42, 0.04);
+      background: var(--xf-bg);
     }
   }
 
@@ -380,34 +415,42 @@ async function onLogout() {
   margin: 0 auto;
 }
 
-/* 窄屏把侧栏改成覆盖抽屉，正文不再被 220px 侧栏挤窄 */
+/* 内容区统一页头：标题 + 面包屑，避免二级页一进来只有一行筛选 */
+.page-head {
+  margin-bottom: var(--xf-gap);
+  padding: 0 2px;
+
+  &__title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 28px;
+    color: var(--xf-text-1);
+  }
+
+  &__crumb {
+    margin: 4px 0 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--xf-text-3);
+  }
+
+  &__sep {
+    margin: 0 6px;
+  }
+
+  &__current {
+    color: var(--xf-text-2);
+  }
+}
+
+/* 窄屏只调整头部与间距，侧栏抽屉逻辑已全局生效 */
 @media (max-width: 900px) {
-  .layout__sider {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 1001;
-    width: 220px !important;
-    min-width: 220px !important;
-    max-width: 220px !important;
-    overflow-y: auto;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateX(-100%);
-    transition: transform 0.2s ease;
-    box-shadow: 8px 0 24px rgba(15, 23, 42, 0.12);
-  }
-
-  .layout__sider.is-mobile-open {
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateX(0);
-  }
-
   .brand {
     position: sticky;
     top: 0;
     z-index: 2;
-    background: #ffffff;
+    background: var(--xf-surface);
   }
 
   .header {
