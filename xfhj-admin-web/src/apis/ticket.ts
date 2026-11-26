@@ -1,0 +1,105 @@
+import request from '@/utils/request'
+import type { Id, Pg } from './types'
+
+export interface Ticket {
+  id: Id
+  ticketNo: string
+  title: string
+  content?: string
+  phone?: string
+  callId?: string
+  source?: number
+  category?: string
+  priority?: number
+  status?: number
+  assignee?: number
+  creator?: number
+  deadline?: string
+  closeTime?: string
+  closeRemark?: string
+  createTime?: string
+}
+
+export interface TicketLog {
+  id: Id
+  ticketId: Id
+  action: string
+  fromStatus?: number
+  toStatus?: number
+  operator?: number
+  remark?: string
+  createTime?: string
+}
+
+export interface TicketDetail {
+  ticket: Ticket
+  logs: TicketLog[]
+}
+
+export const TICKET_STATUS_LABELS: Record<number, string> = {
+  1: '待派',
+  2: '处理中',
+  3: '已关闭'
+}
+
+export const TICKET_STATUS_COLORS: Record<number, string> = {
+  1: 'orange',
+  2: 'blue',
+  3: 'green'
+}
+
+export const TICKET_PRIORITY_LABELS: Record<number, string> = {
+  1: '低',
+  2: '中',
+  3: '高'
+}
+
+export const TICKET_PRIORITY_COLORS: Record<number, string> = {
+  1: 'default',
+  2: 'gold',
+  3: 'red'
+}
+
+export const TICKET_ACTION_LABELS: Record<string, string> = {
+  create: '建单',
+  assign: '派单',
+  handle: '处理',
+  close: '关闭',
+  comment: '备注'
+}
+
+export function pageTicket(params: {
+  keyword?: string
+  status?: number
+  assignee?: number
+  overdue?: boolean
+  pageNum?: number
+  pageSize?: number
+}) {
+  return request.get<Pg<Ticket>>('/ticket/page', { params })
+}
+
+export function createTicket(data: Partial<Ticket>, operator?: number) {
+  return request.post<Ticket>('/ticket/create', data, { params: { operator } })
+}
+
+export function assignTicket(id: Id, assignee: number, operator?: number) {
+  return request.post<boolean>('/ticket/assign', null, { params: { id, assignee, operator } })
+}
+
+export function handleTicket(id: Id, remark: string, operator?: number) {
+  return request.post<boolean>('/ticket/handle', null, { params: { id, remark, operator } })
+}
+
+export function closeTicket(id: Id, remark: string, operator?: number) {
+  return request.post<boolean>('/ticket/close', null, { params: { id, remark, operator } })
+}
+
+export function getTicketDetail(id: Id) {
+  return request.get<TicketDetail>('/ticket/detail', { params: { id } })
+}
+
+/** 从坐席在途通话建单：号码与 LinkedID 由后端补齐，前端不传脱敏号码 */
+export function createTicketFromSeat(seatId: Id, title: string, operator?: number) {
+  return request.post<Ticket>('/ticket/create-from-seat', null, { params: { seatId, title, operator } })
+}
