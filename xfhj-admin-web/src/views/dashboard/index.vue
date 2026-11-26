@@ -948,6 +948,7 @@ onBeforeUnmount(() => {
 
 .card__empty {
   margin: auto 0;
+  text-align: center;
   font-size: var(--xf-font-sm);
   color: var(--xf-text-3);
 }
