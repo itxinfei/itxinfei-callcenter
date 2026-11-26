@@ -34,6 +34,8 @@ const loading = ref(false)
 const list = ref<Seat[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
+/** ≤1200 收掉两列次要信息，保证桌面/小屏都不出表格内部横向滚动条 */
+const { isMobile: isCompact } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出列表 */
 const filtersOpen = ref(false)
 
@@ -46,7 +48,7 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = [
+const allColumns = [
   { title: '工号', dataIndex: 'seatNo' },
   { title: '姓名', dataIndex: 'name', width: 140, ellipsis: true },
   { title: '分机', dataIndex: 'extension' },
@@ -55,8 +57,14 @@ const columns = [
   { title: '设备注册', key: 'device', width: 110 },
   { title: '最大并发', dataIndex: 'maxConcurrent' },
   { title: '启用', key: 'enabled' },
-  { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
+  { title: '操作', key: 'action', width: 160 }
 ]
+
+const columns = computed(() =>
+  isCompact.value
+    ? allColumns.filter((col) => col.key !== 'device' && col.dataIndex !== 'maxConcurrent')
+    : allColumns
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,

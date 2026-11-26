@@ -35,12 +35,11 @@ const loading = ref(false)
 const updatedAt = ref('')
 const narrow = ref(window.innerWidth <= 1200)
 
-/** 顶栏欢迎区跟随页面刷新状态，刷新按钮仍调用本页 load */
+/** 顶栏欢迎区只同步更新时间；刷新按钮的转圈由 load 自己控制，页面不遮罩 */
 watch(
-  [updatedAt, loading],
+  updatedAt,
   () => {
     dashboardHero.updatedAt = updatedAt.value
-    dashboardHero.loading = loading.value
   },
   { immediate: true }
 )
@@ -89,6 +88,18 @@ const sourceOk = ref({
   recent: false,
   ai: false
 })
+
+/**
+ * 刷新途中某个接口失败时不要把已经拿到数据的那一块打回「—」或空态，
+ * 只有首屏（updatedAt 还是空）才切失败态；失败原因仍由顶部 warning 说明。
+ */
+function setSource(key: keyof typeof sourceOk.value, ok: boolean) {
+  if (ok) {
+    sourceOk.value[key] = true
+  } else if (!updatedAt.value) {
+    sourceOk.value[key] = false
+  }
+}
 
 /** 顶部概览条：六个跨域数字，点哪块进哪页 */
 const glance = computed(() => {
@@ -347,7 +358,9 @@ function callDuration(record: CdrRecord) {
 async function load() {
   if (inFlight) return
   inFlight = true
-  loading.value = true
+  // 只有首屏（还没有任何数据）才给整页遮罩；轮询与手动刷新都是静默替换
+  loading.value = !updatedAt.value
+  dashboardHero.loading = true
   const start = dayjs().startOf('day').format('YYYY-MM-DD HH:mm:ss')
   const end = dayjs().endOf('day').format('YYYY-MM-DD HH:mm:ss')
   const failed: string[] = []
@@ -370,7 +383,7 @@ async function load() {
     ])
 
   if (cdrRes.status === 'fulfilled') {
-    sourceOk.value.calls = true
+    setSource('calls', true)
     const data = cdrRes.value.data
     calls.value = {
       total: data?.totalCalls ?? 0,
@@ -385,12 +398,12 @@ async function load() {
       avgSeconds: data?.avgDurationSeconds ?? 0
     }
   } else {
-    sourceOk.value.calls = false
+    setSource('calls', false)
     failed.push('今日通话')
   }
 
   if (monitorRes.status === 'fulfilled') {
-    sourceOk.value.monitor = true
+    setSource('monitor', true)
     const data = monitorRes.value.data
     seatSummary.value = {
       total: data?.summary?.total ?? seatSummary.value.total,
@@ -413,25 +426,24 @@ async function load() {
     }
     liveSessions.value = data?.sessions ?? []
   } else {
-    sourceOk.value.monitor = false
-    liveSessions.value = []
+    setSource('monitor', false)
     failed.push('实时坐席')
     if (seatRes.status === 'fulfilled') {
       seatSummary.value.total = seatRes.value.data?.total ?? 0
     }
   }
-  sourceOk.value.seats = seatRes.status === 'fulfilled'
+  setSource('seats', seatRes.status === 'fulfilled')
 
   if (userRes.status === 'fulfilled') {
-    sourceOk.value.users = true
+    setSource('users', true)
     usersTotal.value = userRes.value.data?.total ?? 0
   } else {
-    sourceOk.value.users = false
+    setSource('users', false)
     failed.push('用户')
   }
 
   if (tenantRes.status === 'fulfilled') {
-    sourceOk.value.tenants = true
+    setSource('tenants', true)
     const data = tenantRes.value.data
     if (tenantContext) {
       // 作用域令牌只能看当前租户，平台租户列表接口会直接 401
@@ -445,11 +457,11 @@ async function load() {
     }
     tenantEnabled.value = tenants.value.filter((item) => item.enabled === true || item.enabled === 1).length
   } else {
-    // 租户身份看不到平台视角，不当作故障
-    sourceOk.value.tenants = false
-    tenants.value = []
-    tenantTotal.value = 0
-    tenantEnabled.value = 0
+    // 租户身份看不到平台视角，不当作故障；已有数据就留着，别刷成空表
+    setSource('tenants', false)
+    if (!tenantTotal.value) {
+      tenants.value = []
+    }
   }
 
   const lineStats = new Map<string, CdrDimensionStat>()
@@ -462,7 +474,7 @@ async function load() {
   }
 
   if (trunkRes.status === 'fulfilled') {
-    sourceOk.value.trunks = true
+    setSource('trunks', true)
     const list = trunkRes.value.data?.list ?? []
     lines.value = list.map((trunk) => {
       const stat = lineStats.get(trunk.name) || lineStats.get(trunk.lineNumber || '')
@@ -478,40 +490,40 @@ async function load() {
     resources.value.trunk = trunkRes.value.data?.total ?? list.length
     resources.value.trunkEnabled = list.filter((item) => item.enabled).length
   } else {
-    sourceOk.value.trunks = false
+    setSource('trunks', false)
     failed.push('线路')
   }
 
-  sourceOk.value.numbers = numberRes.status === 'fulfilled'
-  sourceOk.value.dids = didRes.status === 'fulfilled'
-  sourceOk.value.skills = skillRes.status === 'fulfilled'
-  sourceOk.value.outbound = outboundRes.status === 'fulfilled'
+  setSource('numbers', numberRes.status === 'fulfilled')
+  setSource('dids', didRes.status === 'fulfilled')
+  setSource('skills', skillRes.status === 'fulfilled')
+  setSource('outbound', outboundRes.status === 'fulfilled')
   resources.value.number = numberRes.status === 'fulfilled' ? numberRes.value.data?.total ?? 0 : 0
   resources.value.did = didRes.status === 'fulfilled' ? didRes.value.data?.total ?? 0 : 0
   resources.value.skill = skillRes.status === 'fulfilled' ? skillRes.value.data?.total ?? 0 : 0
   resources.value.outboundRunning = outboundRes.status === 'fulfilled' ? outboundRes.value.data?.total ?? 0 : 0
 
   if (recentRes.status === 'fulfilled') {
-    sourceOk.value.recent = true
+    setSource('recent', true)
     recentCalls.value = recentRes.value.data?.list ?? []
   } else {
-    sourceOk.value.recent = false
-    recentCalls.value = []
+    setSource('recent', false)
     failed.push('最近通话')
   }
 
   if (aiRes.status === 'fulfilled') {
-    sourceOk.value.ai = true
+    setSource('ai', true)
     aiConfigured.value = aiRes.value.data?.configured ?? null
   } else {
-    sourceOk.value.ai = false
-    aiConfigured.value = null
+    setSource('ai', false)
+    if (updatedAt.value === '') aiConfigured.value = null
     failed.push('AI 状态')
   }
 
   warning.value = failed.length ? `部分数据未取到：${failed.join('、')}（其余照常）` : ''
   updatedAt.value = dayjs().format('HH:mm:ss')
   loading.value = false
+  dashboardHero.loading = false
   inFlight = false
 }
 
@@ -542,7 +554,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="xf-page">
-    <a-spin :spinning="loading && !updatedAt">
+    <a-spin :spinning="loading">
       <div class="board">
         <!-- 概览条：六个数字一行读完，点哪块进哪页 -->
         <section class="xf-card glance">

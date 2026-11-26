@@ -55,7 +55,8 @@ onMounted(load)
 </script>
 
 <template>
-  <a-spin :spinning="loading">
+  <!-- 首屏才整页转圈；已有数据时刷新直接替换，不压暗页面 -->
+  <a-spin :spinning="loading && !summary">
     <div class="eval-page">
       <a-card class="eval-card" title="本月评价概览" :bordered="false">
         <div class="stat-row">
