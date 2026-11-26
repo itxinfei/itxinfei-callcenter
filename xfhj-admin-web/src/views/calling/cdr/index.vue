@@ -253,6 +253,13 @@ function formatSeconds(seconds?: number) {
   return min > 0 ? `${min}分${sec}秒` : `${sec}秒`
 }
 
+/** 成本以元为单位，单通通常只有几分几厘，4 位小数够看；再小就留 6 位，别显示成 0.0000 */
+function formatCost(cost?: number) {
+  const value = cost ?? 0
+  if (value <= 0) return '—'
+  return value < 0.0001 ? `¥${value.toFixed(6)}` : `¥${value.toFixed(4)}`
+}
+
 /** 模型接入协议，取值来自后端 ModelDO.protocol */
 const PROTOCOL_LABELS: Record<string, string> = {
   'openai-realtime': '实时语音（OpenAI 兼容）',
@@ -506,7 +513,7 @@ onMounted(() => {
     <a-drawer
       v-model:open="detailVisible"
       title="通话详情"
-      :width="isMobile ? '100%' : '860px'"
+      :width="isMobile ? '100%' : 720"
       destroy-on-close
     >
       <a-spin :spinning="detailLoading">
@@ -554,7 +561,9 @@ onMounted(() => {
                 </span>
               </a-descriptions-item>
               <a-descriptions-item label="当日用量">
-                {{ detail.usageDate || '—' }} 已用 {{ formatSeconds(detail.usageSecondsToday) }}，累计 {{ detail.usageCallCountToday ?? 0 }} 通
+                {{ detail.usageDate || '—' }} 已用 {{ formatSeconds(detail.usageSecondsToday) }}，累计 {{ detail.usageCallCountToday ?? 0 }} 通<template
+                  v-if="(detail.usageCostToday ?? 0) > 0"
+                >，成本 {{ formatCost(detail.usageCostToday) }}</template>
               </a-descriptions-item>
               <a-descriptions-item label="Token">
                 <template v-if="hasTokens">
@@ -562,7 +571,18 @@ onMounted(() => {
                 </template>
                 <span v-else class="cdr-ai-hint">模型未上报用量</span>
               </a-descriptions-item>
+              <a-descriptions-item label="Token 成本">
+                <template v-if="hasTokens && (detail.tokenCost ?? 0) > 0">{{ formatCost(detail.tokenCost) }}</template>
+                <span v-else class="cdr-ai-hint">{{ hasTokens ? '模型未配置单价' : '—' }}</span>
+              </a-descriptions-item>
               <a-descriptions-item label="客户打断">{{ detail.interruptCount ?? 0 }} 次</a-descriptions-item>
+              <a-descriptions-item label="话术重复">
+                <template v-if="(detail.repeatCount ?? 0) > 0">
+                  <span class="cdr-ai-warn">{{ detail.repeatCount }} 次</span>
+                  <span class="cdr-ai-hint">模型在念稿循环，建议查提示词与模型能力</span>
+                </template>
+                <span v-else>0 次</span>
+              </a-descriptions-item>
             </a-descriptions>
           </template>
 
@@ -724,6 +744,12 @@ onMounted(() => {
   margin-left: var(--xf-gap-xs);
   font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
+}
+
+.cdr-ai-warn {
+  color: var(--xf-danger);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .message-list {
