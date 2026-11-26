@@ -97,7 +97,7 @@ function openDrawer() {
 }
 
 function setCollapsed(value: boolean) {
-  saveNavPrefs({ ...navPrefs, collapsed: value, favorites: [...navPrefs.favorites] })
+  saveNavPrefs({ ...navPrefs, collapsed: value })
 }
 
 function onExitScope() {
@@ -129,7 +129,6 @@ async function onLogout() {
       v-if="!isMobile"
       :groups="visibleGroups"
       :active-path="route.path"
-      :favorites="navPrefs.favorites"
       :expand="navPrefs.expand"
       :collapsed="navPrefs.collapsed"
       @select="go"
@@ -214,7 +213,6 @@ async function onLogout() {
       :open="drawerOpen"
       :groups="visibleGroups"
       :active-path="route.path"
-      :favorites="navPrefs.favorites"
       :expand="navPrefs.expand"
       @close="drawerOpen = false"
       @select="go"
@@ -369,7 +367,8 @@ async function onLogout() {
   max-width: 100%;
   min-width: 0;
   min-height: 0;
-  padding: var(--xf-gap-lg);
+  /* 内容区四周 16px：24px 会让侧栏、卡片、表格之间显得松散 */
+  padding: var(--xf-gap-md);
   overflow-x: hidden;
   overflow-y: auto;
   background: var(--xf-bg);

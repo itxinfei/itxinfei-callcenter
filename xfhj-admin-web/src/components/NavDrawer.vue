@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { CloseOutlined, DownOutlined, SearchOutlined, StarFilled } from '@ant-design/icons-vue'
+import { CloseOutlined, DownOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import { groupLeaves, type MenuGroup, type MenuLeaf } from '@/consts/menu'
 import { moduleIcon, type ModuleIconName } from '@/consts/brand'
 import type { NavExpand } from '@/composables/useNavPrefs'
@@ -10,7 +10,6 @@ const props = defineProps<{
   open: boolean
   groups: MenuGroup[]
   activePath: string
-  favorites: string[]
   expand: NavExpand
 }>()
 
@@ -23,12 +22,6 @@ const panelEl = ref<HTMLElement | null>(null)
 const bodyEl = ref<HTMLElement | null>(null)
 const keyword = ref('')
 const expanded = ref<string[]>([])
-
-const favoriteSet = computed(() => new Set(props.favorites))
-
-const favoriteLeaves = computed(() =>
-  props.groups.flatMap(groupLeaves).filter((leaf) => favoriteSet.value.has(leaf.path))
-)
 
 const currentGroupKey = computed(
   () => props.groups.find((group) => groupLeaves(group).some((leaf) => leaf.path === props.activePath))?.key
@@ -130,21 +123,6 @@ onBeforeUnmount(() => {
 
       <div ref="bodyEl" class="navdrawer__body">
         <template v-if="!keyword">
-          <div v-if="favoriteLeaves.length" class="navdrawer__fav">
-            <p class="navdrawer__section">常用</p>
-            <button
-              v-for="leaf in favoriteLeaves"
-              :key="`fav-${leaf.key}`"
-              class="navdrawer__item is-fav"
-              :class="{ 'is-active': leaf.path === activePath }"
-              type="button"
-              @click="pick(leaf)"
-            >
-              <StarFilled class="navdrawer__star" />
-              {{ leaf.title }}
-            </button>
-          </div>
-
           <section v-for="group in groups" :key="group.key" class="navdrawer__group">
             <button
               v-if="!group.path"
@@ -340,11 +318,6 @@ onBeforeUnmount(() => {
   padding: 0 var(--xf-gap-xs) var(--xf-gap-md);
 }
 
-.navdrawer__fav {
-  padding: var(--xf-gap-2xs) 0 var(--xf-gap-xs);
-  border-bottom: 1px solid var(--xf-border);
-}
-
 .navdrawer__group {
   padding: var(--xf-gap-2xs) 0;
 }
@@ -360,7 +333,7 @@ onBeforeUnmount(() => {
   border-radius: var(--xf-radius-sm);
   background: transparent;
   color: var(--xf-text-1);
-  font-size: var(--xf-font);
+  font-size: var(--xf-font-nav);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -420,7 +393,7 @@ onBeforeUnmount(() => {
   border-radius: var(--xf-radius-sm);
   background: transparent;
   color: var(--xf-text-2);
-  font-size: var(--xf-font);
+  font-size: var(--xf-font-nav);
   text-align: left;
   cursor: pointer;
 
@@ -434,16 +407,6 @@ onBeforeUnmount(() => {
     color: var(--xf-primary-ink);
     font-weight: 600;
   }
-
-  /* 常用项与分组标题左对齐，星标落在分组图标那一列 */
-  &.is-fav {
-    padding-left: var(--xf-gap-xs);
-  }
-}
-
-.navdrawer__star {
-  font-size: var(--xf-font-xs);
-  color: var(--xf-primary);
 }
 
 .navdrawer__empty {

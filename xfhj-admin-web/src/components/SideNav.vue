@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { DownOutlined, LeftOutlined, RightOutlined, StarFilled } from '@ant-design/icons-vue'
+import { DownOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons-vue'
 import {
   groupLeaves,
   type MenuGroup,
@@ -14,7 +14,6 @@ import BrandMark from '@/components/BrandMark.vue'
 const props = defineProps<{
   groups: MenuGroup[]
   activePath: string
-  favorites: string[]
   expand: NavExpand
   collapsed: boolean
 }>()
@@ -25,12 +24,6 @@ const emit = defineEmits<{
 }>()
 
 const expanded = ref<string[]>([])
-
-const favoriteSet = computed(() => new Set(props.favorites))
-
-const favoriteLeaves = computed(() =>
-  props.groups.flatMap(groupLeaves).filter((leaf) => favoriteSet.value.has(leaf.path))
-)
 
 const currentGroupKey = computed(
   () =>
@@ -102,21 +95,6 @@ function pick(leaf: MenuLeaf) {
 
     <nav class="side__body">
       <template v-if="!collapsed">
-        <div v-if="favoriteLeaves.length" class="side__fav">
-          <p class="side__label">常用</p>
-          <RouterLink
-            v-for="leaf in favoriteLeaves"
-            :key="`fav-${leaf.key}`"
-            :to="leaf.path"
-            class="side__item is-fav"
-            :class="{ 'is-active': leaf.path === activePath }"
-            @click="pick(leaf)"
-          >
-            <StarFilled class="side__star" />
-            <span class="side__item-text">{{ leaf.title }}</span>
-          </RouterLink>
-        </div>
-
         <section v-for="group in groups" :key="group.key" class="side__group">
           <button
             class="side__group-head"
@@ -254,21 +232,6 @@ function pick(leaf: MenuLeaf) {
   padding: var(--xf-gap-xs);
 }
 
-.side__label {
-  margin: 0;
-  padding: var(--xf-gap-xs) var(--xf-gap-xs) var(--xf-gap-2xs);
-  font-size: var(--xf-font-xs);
-  line-height: 18px;
-  font-weight: 600;
-  color: var(--xf-text-3);
-}
-
-.side__fav {
-  padding-bottom: var(--xf-gap-xs);
-  margin-bottom: var(--xf-gap-2xs);
-  border-bottom: 1px solid var(--xf-border);
-}
-
 .side__group {
   padding: var(--xf-gap-hair) 0;
 }
@@ -284,7 +247,7 @@ function pick(leaf: MenuLeaf) {
   border-radius: var(--xf-radius-sm);
   background: transparent;
   color: var(--xf-text-1);
-  font-size: var(--xf-font);
+  font-size: var(--xf-font-nav);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -341,13 +304,13 @@ function pick(leaf: MenuLeaf) {
   align-items: center;
   gap: var(--xf-gap-2xs);
   width: 100%;
-  height: 34px;
+  height: 36px;
   padding: 0 var(--xf-gap-xs) 0 calc(var(--xf-gap-lg) + var(--xf-gap));
   border: none;
   border-radius: var(--xf-radius-sm);
   background: transparent;
   color: var(--xf-text-2);
-  font-size: var(--xf-font);
+  font-size: var(--xf-font-nav);
   text-align: left;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -366,21 +329,12 @@ function pick(leaf: MenuLeaf) {
     color: var(--xf-primary-ink);
     font-weight: 600;
   }
-
-  &.is-fav {
-    padding-left: var(--xf-gap-xs);
-  }
 }
 
 .side__item-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.side__star {
-  font-size: var(--xf-font-xs);
-  color: var(--xf-primary);
 }
 
 .side__rail-item {

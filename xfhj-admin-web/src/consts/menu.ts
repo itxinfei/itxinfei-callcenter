@@ -114,5 +114,5 @@ export function findGroupByPath(path: string): MenuGroup | undefined {
   return menuTree.find((group) => group.path === path || groupLeaves(group).some((leaf) => leaf.path === path))
 }
 
-/** 全站菜单叶子，供设置页选择常用项 */
+/** 全站菜单叶子，供面包屑、权限与检索复用 */
 export const menuLeaves: MenuLeaf[] = menuTree.flatMap(groupLeaves)
