@@ -507,11 +507,18 @@ public class VolcRealtimeSession implements RealtimeModelSession {
     }
 
     /**
-     * 火山音色 ID 的常见形态：zh_female_xxx_bigtts、xxx_streaming、BV700_streaming。
+     * 火山音色 ID 的常见形态（见控制台「音色库」）
+     * <ul>
+     *   <li>官方预置：zh_female_xxx_bigtts、en_male_xxx_bigtts</li>
+     *   <li>流式标贝系：xxx_streaming、BV700_streaming</li>
+     *   <li>音色设计 / 复刻 2.0：ICL_uranus_female_zh_xxx_tob_v3 —— 老版本这里只认前两类，
+     *       会把 ICL 音色当成"百炼音色"回落默认，直接把后台选的音色作废</li>
+     * </ul>
      */
     private static boolean looksLikeVolcVoice(String voice) {
         String lower = voice.toLowerCase();
         return lower.contains("_bigtts") || lower.contains("_streaming")
+                || lower.startsWith("icl_") || lower.contains("_tob_v")
                 || lower.startsWith("bv") || lower.startsWith("zh_") || lower.startsWith("en_");
     }
 

@@ -4,6 +4,7 @@ import com.qidiangk.xfhj.aster.realtime.model.RealtimeSessionConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -143,5 +144,54 @@ class RealtimeQuotaTest {
                 .setModelMaxCallSeconds(null);
         assertEquals(RealtimeSessionConfig.DEFAULT_MAX_CALL_SECONDS, fromDefault.maxCallSeconds());
         assertEquals(1800L, fromDefault.maxDailySeconds());
+    }
+
+    /** 假存储：模拟"库里已经有历史用量"，等同一次重启后的开机现场 */
+    private static final class FakeStore implements RealtimeUsageStore {
+        private final Map<Long, Long> persisted = new HashMap<>();
+
+        private void seed(long agentId, long seconds) {
+            persisted.put(agentId, seconds);
+        }
+
+        private long written(long agentId) {
+            return persisted.getOrDefault(agentId, 0L);
+        }
+
+        @Override
+        public long secondsOf(Long agentId, LocalDate date) {
+            return persisted.getOrDefault(agentId == null ? 0L : agentId, 0L);
+        }
+
+        @Override
+        public void addSeconds(Long agentId, LocalDate date, long seconds) {
+            persisted.merge(agentId == null ? 0L : agentId, seconds, Long::sum);
+        }
+    }
+
+    @Test
+    void restartedProcessPicksUpPersistedUsage() {
+        FakeStore store = new FakeStore();
+        store.seed(3001L, 1700L);
+        RealtimeQuotaManager afterRestart = new RealtimeQuotaManager(store);
+
+        assertEquals(1700L, afterRestart.usedToday(3001L), "重启后首次判定必须接上库里的历史，而不是从 0 起算");
+        assertEquals(100L, afterRestart.remainingSeconds(3001L, 1800L));
+        assertFalse(afterRestart.isExhausted(3001L, 1800L), "1700/1800 仍可接");
+
+        afterRestart.addSeconds(3001L, 100L);
+        assertTrue(afterRestart.isExhausted(3001L, 1800L), "补上 100s 后应精确触顶");
+        assertEquals(1800L, store.written(3001L), "挂机上报要落到存储，下次重启才能接着算");
+    }
+
+    @Test
+    void resetOnlyClearsMemoryThenReloadsBaselineFromStore() {
+        FakeStore store = new FakeStore();
+        store.seed(4001L, 900L);
+        RealtimeQuotaManager fresh = new RealtimeQuotaManager(store);
+
+        assertEquals(900L, fresh.usedToday(4001L));
+        fresh.resetAll();
+        assertEquals(900L, fresh.usedToday(4001L), "resetAll 只清内存，下次判定重新从存储载入基线");
     }
 }
