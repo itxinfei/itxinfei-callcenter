@@ -1,0 +1,131 @@
+package com.qidiangk.xfhj.aster.service.support;
+
+import com.qidiangk.xfhj.aster.constants.CallStateEnum;
+import com.qidiangk.xfhj.aster.dbs.dao.cdr.CallInfoDao;
+import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
+import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
+import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
+import com.qidiangk.xfhj.aster.pojo.vo.screen.ScreenPopVO;
+import com.qidiangk.xfhj.aster.utils.PhoneMasker;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+import top.jpower.core.dbs.support.Wrappers;
+import top.jpower.core.util.utils.Fc;
+
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+
+/**
+ * 来电弹屏取数。
+ *
+ * <p>数据的唯一来源是 {@code call_info}，不额外维护一份客户档案——号码没接通也会落库，
+ * 所以"这个号码打过几次"是真实统计，不是猜的。等以后建了客户表，再把这层接到客户档案上。</p>
+ *
+ * <p>做弹屏而不是等接通才展示，是因为坐席在振铃那几秒里就需要知道对方是谁。
+ * 号码在返回前统一脱敏，全号不出口。</p>
+ *
+ * @author 心飞
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class ScreenPopService {
+
+    /** 最近通话展示条数 */
+    private static final int RECENT_LIMIT = 5;
+
+    private final CallSeatDao callSeatDao;
+    private final CallInfoDao callInfoDao;
+
+    /**
+     * 按坐席取当前这通电话的弹屏数据。
+     *
+     * @param seatId 坐席ID
+     * @return 坐席存在但当前没有在途通话时，返回座位信息 + 空号码，前端按"空闲"展示
+     */
+    public ScreenPopVO popup(Long seatId) {
+        CallSeatDO seat = callSeatDao.getById(seatId);
+        if (seat == null) {
+            return null;
+        }
+        ScreenPopVO vo = new ScreenPopVO();
+        vo.setSeatId(seatId);
+        vo.setSeatName(seat.getName());
+        vo.setExtension(seat.getExtension());
+        vo.setRecent(new ArrayList<>());
+
+        CallInfoDO current = findCurrent(seat.getExtension());
+        if (current == null || Fc.isBlank(current.getPhone())) {
+            return vo;
+        }
+        String phone = current.getPhone();
+        vo.setMaskedPhone(PhoneMasker.mask(phone));
+        vo.setCallTime(current.getCallTime());
+        vo.setCallState(stateLabel(current.getState()));
+
+        long total = callInfoDao.count(Wrappers.getQueryWrapper().eq(CallInfoDO::getPhone, phone));
+        long connected = callInfoDao.count(Wrappers.getQueryWrapper()
+                .eq(CallInfoDO::getPhone, phone)
+                .isNotNull(CallInfoDO::getAnswerTime));
+        vo.setTotalCalls((int) total);
+        vo.setConnectedCalls((int) connected);
+        vo.setConnectRate(total == 0 ? 0D : round(connected * 100D / total));
+
+        List<CallInfoDO> history = callInfoDao.list(Wrappers.getQueryWrapper()
+                .eq(CallInfoDO::getPhone, phone)
+                .orderBy(CallInfoDO::getCallTime, false)
+                .limit(RECENT_LIMIT));
+        List<ScreenPopVO.Recent> recent = new ArrayList<>();
+        for (CallInfoDO item : history) {
+            if (recent.size() >= RECENT_LIMIT) {
+                break;
+            }
+            ScreenPopVO.Recent r = new ScreenPopVO.Recent();
+            r.setCallTime(item.getCallTime());
+            r.setExtension(item.getExtension());
+            r.setState(stateLabel(item.getState()));
+            r.setDurationSeconds(durationSeconds(item));
+            recent.add(r);
+        }
+        if (!recent.isEmpty()) {
+            vo.setLastCallTime(recent.get(0).getCallTime());
+        }
+        vo.setRecent(recent);
+        return vo;
+    }
+
+    /**
+     * 找该分机当前未挂断的通话。以 {@code hangup_time} 为空为准，
+     * 不靠状态字段判断——状态在振铃、接听、保持之间来回变，只有挂断时间是确定的。
+     */
+    private CallInfoDO findCurrent(String extension) {
+        if (Fc.isBlank(extension)) {
+            return null;
+        }
+        List<CallInfoDO> list = callInfoDao.list(Wrappers.getQueryWrapper()
+                .eq(CallInfoDO::getExtension, extension)
+                .isNull(CallInfoDO::getHangupTime)
+                .orderBy(CallInfoDO::getCallTime, false));
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    private int durationSeconds(CallInfoDO call) {
+        Date answer = call.getAnswerTime();
+        Date hangup = call.getHangupTime();
+        if (answer == null || hangup == null) {
+            return 0;
+        }
+        long seconds = (hangup.getTime() - answer.getTime()) / 1000L;
+        return seconds < 0 ? 0 : (int) seconds;
+    }
+
+    private String stateLabel(CallStateEnum state) {
+        return state == null ? "" : state.getName();
+    }
+
+    private double round(double value) {
+        return Math.round(value * 10D) / 10D;
+    }
+}
