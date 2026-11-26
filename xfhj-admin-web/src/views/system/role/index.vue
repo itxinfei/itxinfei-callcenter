@@ -349,7 +349,7 @@ onMounted(fetchTree)
           type="info"
           show-icon
           message="角色决定用户可见菜单与操作按钮。超级管理员、匿名用户为系统内置角色，只能查看不能删除。"
-          style="flex: 1; min-width: 240px"
+          class="xf-grow-1 xf-min-w-240"
         />
         <a-button v-permission="'SYSTEM_ROLE_ADD'" type="primary" @click="openCreate()">
           <PlusOutlined />
@@ -425,7 +425,7 @@ onMounted(fetchTree)
           />
         </a-form-item>
         <a-form-item label="排序">
-          <a-input-number v-model:value="form.sort" :min="0" :max="9999" style="width: 160px" />
+          <a-input-number class="xf-w-160" v-model:value="form.sort" :min="0" :max="9999" />
         </a-form-item>
         <a-form-item label="备注">
           <a-textarea v-model:value="form.remark" :rows="3" :maxlength="200" show-count />
@@ -444,7 +444,7 @@ onMounted(fetchTree)
           v-model:value="memberKeyword"
           allow-clear
           placeholder="按登录账号搜索"
-          style="max-width: 260px"
+          class="xf-max-w-260"
           @search="searchMembers"
         />
         <a-button v-permission="'SYSTEM_ROLE_ADDUSER'" type="primary" @click="openAddMembers">添加成员</a-button>
@@ -487,14 +487,14 @@ onMounted(fetchTree)
         type="info"
         show-icon
         :message="`已选择 ${selectedUserIds.length} 位用户；只提交当前勾选，跨页后需重新选择。`"
-        style="margin-bottom: 12px"
+        class="xf-mb-sm"
       />
       <div class="toolbar member-toolbar">
         <a-input-search
           v-model:value="candidateKeyword"
           allow-clear
           placeholder="按登录账号搜索"
-          style="max-width: 260px"
+          class="xf-max-w-260"
           @search="searchCandidates"
         />
       </div>
@@ -533,14 +533,14 @@ onMounted(fetchTree)
   display: flex;
   justify-content: space-between;
   gap: var(--xf-gap);
-  margin-bottom: 12px;
+  margin-bottom: var(--xf-gap);
 }
 
 .danger-link {
   color: var(--xf-danger);
 
   &.disabled {
-    color: var(--xf-text-secondary);
+    color: var(--xf-text-2);
     cursor: not-allowed;
   }
 }

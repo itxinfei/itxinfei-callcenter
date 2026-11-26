@@ -342,26 +342,26 @@ onMounted(() => {
       <a-tabs v-model:activeKey="activeTab">
         <a-tab-pane key="model" tab="模型">
       <div class="toolbar">
-        <a-input v-model:value="query.name" allow-clear placeholder="模型名称，支持模糊" style="width: 200px" />
-        <a-select
+        <a-input class="xf-w-200" v-model:value="query.name" allow-clear placeholder="模型名称，支持模糊" />
+        <a-select class="xf-w-170"
           v-model:value="query.provider"
           allow-clear
           placeholder="厂商"
-          style="width: 170px"
+
           :options="providerOptions"
         />
-        <a-select
+        <a-select class="xf-w-190"
           v-model:value="query.protocol"
           allow-clear
           placeholder="接入协议"
-          style="width: 190px"
+
           :options="protocolOptions"
         />
-        <a-select
+        <a-select class="xf-w-150"
           v-model:value="query.type"
           allow-clear
           placeholder="模型类型"
-          style="width: 150px"
+
           :options="MODEL_TYPE_OPTIONS"
         />
         <a-button type="primary" @click="search">
@@ -384,7 +384,7 @@ onMounted(() => {
         type="info"
         show-icon
         message="模型配置决定智能体实时通话用哪个语音大模型。列表不展示 API Key，编辑时才从详情接口读取；智能体页面装配模型时从这里取选项。"
-        style="margin-bottom: 16px"
+        class="xf-mb-md"
       />
 
       <a-alert
@@ -393,7 +393,7 @@ onMounted(() => {
         show-icon
         message="当前进程未装载大模型客户端"
         description="这里的模型用于实时语音通话；而意图识别、情绪分析、槽位抽取走的是 .env.vm 里的 DASHSCOPE_API_KEY。填好 Key 重启后端即自动启用，不填也能正常通话，AI 节点按规则兜底。"
-        style="margin-bottom: 16px"
+        class="xf-mb-md"
       />
 
       <a-table

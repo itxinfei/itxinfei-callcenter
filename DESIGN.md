@@ -86,6 +86,9 @@
 - **按钮文案**：全站一个动作一个词——保存、删除、启用、停用、导出、查询、重置。不混用「确定/提交/确认」。
 - **导航**：左右结构，常驻左侧栏 240px，**只有两级**（分组 → 页面），不设第三层分区。分组 40px 行（18px 模块图标 + 14px 标题 + 折叠箭头），点分组展开其下页面，默认只开当前页所在分组；页面项 34px、14px、左缩进 36px，**必须是 `<RouterLink>` 而不是 button**（要能 Ctrl 点开新标签、能复制地址）。面包屑固定「工作台 / 分组 / 页面」三段，不再出现第四段。单个分组最多 7 项，超过就说明这一组该拆成两个业务动作。常用菜单固定在侧栏顶部带星标。侧栏底部「收起侧栏」按钮可把侧栏收成 64px 图标条（点图标展开侧栏并打开该组）。选中态 = `--xf-primary-tint` 底 + `--xf-primary-ink` 文字 + 600 字重；禁止左侧彩色竖条。手机（≤900px）侧栏放不下，改用 240px 抽屉（带搜索、关闭、Esc），分组与页面层级同桌面。
 - **品牌标识**：全站只有一个实现 `components/BrandMark.vue`——蓝底方块 28px（登录大图 44px），内部白色图形固定为方块边长的 6/7（28→24、44→38），源图约 14% 透明边靠这个比例吃掉。所有容器（侧栏 `.side__head`、抽屉 `.navdrawer__head`、登录品牌块）用 `display:grid; place-items:center` 精确居中，分隔线一律 `::after` 伪元素——写 `border` 会吃掉内容盒 1px，logo 就会偏 0.5px。品牌块（logo + 「心飞呼叫」）作为一个整体居中，不单独居中 logo。
+- **宽度与间距写法**：模板里一律不写 `style="width: ..."`，控件宽度用 `main.less` 的 `.xf-w-80…360` 阶梯，日期范围用 `.xf-w-range`（桌面 330、手机 100%），撑满用 `.xf-w-full`；间距用 `.xf-mb-md` / `.xf-mb-sm` / `.xf-mb-xs` / `.xf-mt-md` / `.xf-my-sm` / `.xf-ml-xs` 等工具类；弹性列用 `.xf-grow-1`、`.xf-min-w-240`、`.xf-max-w-260`。新档位先加到 `main.less`，不要在页面里另起一套。
+- **弹窗内滚动**：长表单调窗用 `<a-modal wrap-class-name="xf-modal-scroll">`（正文最大 70vh，标题与底部按钮固定），菜单编辑这类更矮的再加 `--short`（桌面 64vh / 手机 58vh）；不要写 `:body-style`。
+- **语义色调**：数据分档（接通率高低、质检等级）用 `.xf-tone-good/warn/bad`，由页面给 `:class`，不在模板里拼 hex 颜色。
 - **按下态与焦点**：可点元素在 `:active` 即给反馈（底色切 `--xf-primary-tint`，不靠位移动画），`transition` 只做 150ms 颜色过渡；键盘焦点统一 2px `--xf-primary` 描边（`main.less` 全局 `:focus-visible`）。`prefers-reduced-motion: reduce` 时关掉侧栏宽度滑动与箭头旋转，状态切换仍即时生效。
 - **热区**：所有可点元素的最小可点区域 `32×32`；纯图标按钮用 32 的盒子装 16–18 的图标，不靠加大图标补热区。输入框的清除按钮（`.ant-input-clear-icon`）与提示条关闭按钮（`.ant-alert-close-*`）由 `main.less` 统一抬到 `24×24` / `32×32`，页面不要各自覆盖。
 - **数值强调**：KPI 卡数值 24/32、`tabular-nums`、600；单位与口径说明用 12/13px `--xf-text-3`，不跟数值同色同号。卡片上不放装饰性渐变光斑，靠留白与层级分节。
@@ -125,8 +128,13 @@ npx vue-tsc --noEmit
 
 | 页面 | 问题 | 优先级 |
 | --- | --- | --- |
-| `views/**` 模板 | 164 处 `style="width: ..."` 内联宽度（DESIGN §8 禁止项；不影响视觉，属写法债） | P2 |
-| `src/softphone/style.css` | 独立话机面板，未纳入字号阶梯（15/26px） | P3 |
+| `views/**` CSS | 仍直接写 12–24px 字号与 6/10/14/18/20px 微距（值合法但在阶梯外，未抽象成 token） | P3 |
+| `views/**` 模板 | 164 处 `style="width: ..."` 换成 `.xf-w-*` 宽度类，`width:100%` 换 `.xf-w-full`；`margin`/`flex`/`max-width` 换工具类；`body-style` 换 `wrap-class-name` | 已修 |
+| `src/softphone/style.css` | 独立话机面板 11/15/26px 收敛到 12/14/24 | 已修 |
+| `views/*` CSS | 31 处引用了不存在的 token（`--xf-text-secondary`/`--xf-bg-muted`/`--xf-border-color`/`--xf-fill-color-light`）导致颜色静默失效，已映射到 `--xf-text-2`/`--xf-bg`/`--xf-border` | 已修 |
+| `views/*` CSS | 87 处 4/8/12/16/24/32 间距字面量换成 `--xf-gap-*` | 已修 |
+| `views/calling/report` | 接通率分档颜色由模板 hex 改为 `.xf-tone-good/warn/bad` 语义类 | 已修 |
+| `views/system/menu` | 左侧角色面板 `border-right` 改 `::after` 伪元素（不再吃内容盒 1px） | 已修 |
 | `views/calling/*` `views/ivr/*` `views/system/*` `components/*` | 154 处裸色值/裸间距全部收敛到 token（主色 tint、语义色、圆角、间距阶梯） | 已修 |
 | `views/*` 表格 | 12 个列表页列宽收口到 ≤1090，1440 下 21 条路由表格内部横向滚动归零（`/ivr/skill` 1080 列宽） | 已修 |
 | `styles/main.less` | 提示条关闭按钮 32×32、输入框清除按钮 24×24；空态文案统一「还没有…」 | 已修 |

@@ -460,11 +460,11 @@ onMounted(async () => {
       <a-tabs v-model:activeKey="activeTab">
         <a-tab-pane key="function" tab="功能菜单">
           <div class="toolbar">
-            <a-input
+            <a-input class="xf-w-280"
               v-model:value="keyword"
               allow-clear
               placeholder="搜索名称、别名、编码或地址"
-              style="width: 280px"
+
               @press-enter="fetchMenus"
             >
               <template #prefix><SearchOutlined /></template>
@@ -484,7 +484,7 @@ onMounted(async () => {
             type="info"
             show-icon
             message="这里维护后端功能资源（菜单、按钮、接口）。当前管理端左侧导航仍是静态菜单，角色授权会控制后端接口与按钮权限，但不会实时改变左侧导航。"
-            style="margin: 12px 0"
+            class="xf-my-sm"
           />
 
           <a-table
@@ -592,7 +592,7 @@ onMounted(async () => {
       :title="editingId ? '编辑功能节点' : '新建功能节点'"
       :confirm-loading="formLoading"
       width="700px"
-      :body-style="{ maxHeight: isMobile ? '58vh' : '64vh', overflowY: 'auto' }"
+      wrap-class-name="xf-modal-scroll xf-modal-scroll--short"
       ok-text="保存"
       @ok="submit"
     >
@@ -632,7 +632,7 @@ onMounted(async () => {
           </a-col>
           <a-col :span="isMobile ? 24 : 12">
             <a-form-item label="排序">
-              <a-input-number v-model:value="form.sort" :min="0" :max="9999" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.sort" :min="0" :max="9999" />
             </a-form-item>
           </a-col>
           <a-col :span="isMobile ? 24 : 12">
@@ -686,9 +686,9 @@ onMounted(async () => {
 }
 
 .muted {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 12px;
-  margin-left: 8px;
+  margin-left: var(--xf-gap-xs);
 }
 
 .danger-link {
@@ -702,9 +702,20 @@ onMounted(async () => {
 }
 
 .role-panel {
-  border-right: 1px solid var(--xf-border-color);
+  position: relative;
   flex: 0 0 320px;
-  padding-right: 16px;
+  padding-right: var(--xf-gap-md);
+
+  /* 1px 分隔线走伪元素，不占内容盒（DESIGN.md §7） */
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--xf-border);
+  }
 }
 
 .permission-panel {
@@ -724,12 +735,12 @@ onMounted(async () => {
 }
 
 .permission-tree {
-  background: var(--xf-fill-color-light);
+  background: var(--xf-bg);
   border-radius: var(--xf-radius-sm);
   max-height: 460px;
   min-height: 240px;
   overflow: auto;
-  padding: 12px;
+  padding: var(--xf-gap);
 }
 
 .permission-actions {

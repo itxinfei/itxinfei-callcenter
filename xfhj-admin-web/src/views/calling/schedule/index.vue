@@ -263,19 +263,19 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.name" allow-clear placeholder="日程名称" style="width: 180px" />
-        <a-select
+        <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="日程名称" />
+        <a-select class="xf-w-140"
           v-model:value="query.type"
           allow-clear
           placeholder="类型"
-          style="width: 140px"
+
           :options="SCHEDULE_TYPE_OPTIONS"
         />
-        <a-select
+        <a-select class="xf-w-130"
           v-model:value="query.enabled"
           allow-clear
           placeholder="是否启用"
-          style="width: 130px"
+
           :options="[
             { label: '启用', value: true },
             { label: '停用', value: false }
@@ -300,7 +300,7 @@ onMounted(fetchList)
         closable
         close-text="关闭"
         message="日程用于描述「什么时候生效」：日期区间 + 每日时段 + 周几。路由与技能组引用后，非生效时段按兜底规则处理。时段不支持跨天，跨天排班请拆成两条（如 09:00-18:00、18:00-23:59）。"
-        style="margin-bottom: 16px"
+        class="xf-mb-md"
       />
 
       <a-table
@@ -411,7 +411,7 @@ onMounted(fetchList)
           </a-col>
           <a-col :span="6">
             <a-form-item label="优先级">
-              <a-input-number v-model:value="form.level" :min="0" :max="10" :precision="0" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.level" :min="0" :max="10" :precision="0" />
             </a-form-item>
           </a-col>
           <a-col :span="6">
@@ -425,7 +425,7 @@ onMounted(fetchList)
               :validate-status="fieldStatus('dayRange')"
               :help="fieldHelp('dayRange')"
             >
-              <a-range-picker v-model:value="dayRange" style="width: 100%" />
+              <a-range-picker class="xf-w-full" v-model:value="dayRange" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
@@ -435,10 +435,10 @@ onMounted(fetchList)
               :validate-status="fieldStatus('timeRange')"
               :help="fieldHelp('timeRange')"
             >
-              <a-time-range-picker
+              <a-time-range-picker class="xf-w-full"
                 v-model:value="timeRange"
                 format="HH:mm"
-                style="width: 100%"
+
               />
             </a-form-item>
           </a-col>
@@ -468,7 +468,7 @@ onMounted(fetchList)
   display: flex;
   align-items: center;
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 
   &__right {
     margin-left: auto;

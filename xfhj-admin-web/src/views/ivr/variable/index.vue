@@ -284,12 +284,12 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.name" allow-clear placeholder="变量名称" style="width: 180px" />
-        <a-select
+        <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="变量名称" />
+        <a-select class="xf-w-130"
           v-model:value="query.status"
           allow-clear
           placeholder="启用状态"
-          style="width: 130px"
+
           :options="[
             { label: '已启用', value: true },
             { label: '已停用', value: false }
@@ -434,9 +434,9 @@ onMounted(fetchList)
           路径按接口返回的 JSON 写，例如 data.name；type 决定播报形态，date/datetime 会转成中文日期。
         </div>
         <div v-for="(field, index) in form.fields" :key="index" class="field-row">
-          <a-input v-model:value="field.label" :maxlength="50" placeholder="字段标签，如 姓名" style="width: 180px" />
-          <a-input v-model:value="field.value" placeholder="JSON 路径，如 data.name" style="width: 240px" />
-          <a-select v-model:value="field.type" :options="VARIABLE_TYPE_OPTIONS" style="width: 140px" />
+          <a-input class="xf-w-180" v-model:value="field.label" :maxlength="50" placeholder="字段标签，如 姓名" />
+          <a-input class="xf-w-240" v-model:value="field.value" placeholder="JSON 路径，如 data.name" />
+          <a-select class="xf-w-140" v-model:value="field.type" :options="VARIABLE_TYPE_OPTIONS" />
           <a-button type="text" danger @click="removeField(index)">
             <DeleteOutlined />
           </a-button>
@@ -468,7 +468,7 @@ onMounted(fetchList)
   font-weight: 600;
   color: var(--xf-text-1);
   margin: 6px 0 12px;
-  padding-left: 8px;
+  padding-left: var(--xf-gap-xs);
   border-left: 3px solid #2563eb;
 }
 
@@ -482,7 +482,7 @@ onMounted(fetchList)
   display: flex;
   gap: var(--xf-gap-xs);
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: var(--xf-gap-xs);
 }
 
 .ellipsis {
@@ -492,7 +492,7 @@ onMounted(fetchList)
 }
 
 .placeholder-tip {
-  margin-top: 12px;
+  margin-top: var(--xf-gap);
 }
 
 @media (max-width: 900px) {

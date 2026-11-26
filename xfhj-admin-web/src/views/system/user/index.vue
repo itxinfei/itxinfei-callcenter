@@ -299,10 +299,10 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.loginId" allow-clear placeholder="登录名" style="width: 140px" />
-        <a-input v-model:value="query.nickName" allow-clear placeholder="昵称" style="width: 130px" />
-        <a-input v-model:value="query.userName" allow-clear placeholder="姓名" style="width: 120px" />
-        <a-input v-model:value="query.telephone" allow-clear placeholder="手机号" style="width: 140px" />
+        <a-input class="xf-w-140" v-model:value="query.loginId" allow-clear placeholder="登录名" />
+        <a-input class="xf-w-130" v-model:value="query.nickName" allow-clear placeholder="昵称" />
+        <a-input class="xf-w-120" v-model:value="query.userName" allow-clear placeholder="姓名" />
+        <a-input class="xf-w-140" v-model:value="query.telephone" allow-clear placeholder="手机号" />
         <a-button type="primary" @click="search">
           <SearchOutlined />
           查询
@@ -323,7 +323,7 @@ onMounted(() => {
         type="info"
         show-icon
         message="系统用户来自底座 tb_core_user；新建用户使用系统参数里的默认密码，停用后无法登录。角色决定菜单与按钮权限。"
-        style="margin-bottom: 16px"
+        class="xf-mb-md"
       />
 
       <a-table
@@ -471,7 +471,7 @@ onMounted(() => {
 }
 
 .muted {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
 }
 
 .danger-link {
@@ -497,12 +497,12 @@ onMounted(() => {
 }
 
 .user-card__meta {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
 }
 
 .user-card__actions {
   display: flex;
   gap: var(--xf-gap-xs);
-  margin-top: 8px;
+  margin-top: var(--xf-gap-xs);
 }
 </style>

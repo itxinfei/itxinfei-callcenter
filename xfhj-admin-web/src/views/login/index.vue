@@ -162,7 +162,7 @@ async function onSubmit() {
 }
 
 .login__slogan {
-  margin-top: 12px;
+  margin-top: var(--xf-gap);
   font-size: 14px;
   line-height: 1.8;
   color: rgba(255, 255, 255, 0.72);
@@ -234,7 +234,7 @@ async function onSubmit() {
 }
 
 .login__submit {
-  margin-top: 8px;
+  margin-top: var(--xf-gap-xs);
   height: 44px;
   border-radius: var(--xf-radius-sm);
 }
@@ -256,7 +256,7 @@ async function onSubmit() {
   }
 
   .login__panel {
-    padding: 32px 24px;
+    padding: var(--xf-gap-xl) var(--xf-gap-lg);
   }
 
   .login__mobile-brand {

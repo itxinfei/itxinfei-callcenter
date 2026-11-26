@@ -164,7 +164,7 @@ function removeVariable(index: number) {
 <template>
   <div class="action-editor">
     <a-form-item label="执行动作类型" required>
-      <a-select v-model:value="type" :options="typeOptions" style="width: 220px" />
+      <a-select class="xf-w-220" v-model:value="type" :options="typeOptions" />
       <span class="action-editor__hint">可选项按挂载点过滤，运行期不允许的动作这里直接不出现</span>
     </a-form-item>
 
@@ -200,7 +200,7 @@ function removeVariable(index: number) {
         </a-col>
         <a-col :span="10">
           <a-form-item label="振铃时长（秒）">
-            <a-input-number v-model:value="ringTime" :min="1" :max="60" style="width: 100%" />
+            <a-input-number class="xf-w-full" v-model:value="ringTime" :min="1" :max="60" />
           </a-form-item>
         </a-col>
       </a-row>
@@ -227,8 +227,8 @@ function removeVariable(index: number) {
     <div v-else-if="type === 'VARIABLE'" class="action-box">
       <div class="action-editor__label">写入变量（至少一条）</div>
       <div v-for="(row, index) in variableRows" :key="index" class="var-row">
-        <a-input v-model:value="row.name" placeholder="变量名" style="width: 180px" />
-        <a-input v-model:value="row.value" placeholder="变量值，支持 \${变量}" style="width: 240px" />
+        <a-input class="xf-w-180" v-model:value="row.name" placeholder="变量名" />
+        <a-input class="xf-w-240" v-model:value="row.value" placeholder="变量值，支持 \${变量}" />
         <a class="var-row__remove" @click="removeVariable(index)">
           <DeleteOutlined />
         </a>
@@ -256,7 +256,7 @@ function removeVariable(index: number) {
         </a-col>
         <a-col :span="6">
           <a-form-item label="超时（毫秒）">
-            <a-input-number v-model:value="timeoutMs" :min="500" :max="30000" :step="500" style="width: 100%" />
+            <a-input-number class="xf-w-full" v-model:value="timeoutMs" :min="500" :max="30000" :step="500" />
           </a-form-item>
         </a-col>
         <a-col :span="6">
@@ -308,7 +308,7 @@ function removeVariable(index: number) {
 .action-editor__label {
   font-size: 13px;
   color: var(--xf-text-3);
-  margin-bottom: 8px;
+  margin-bottom: var(--xf-gap-xs);
 }
 
 .action-box {
@@ -323,7 +323,7 @@ function removeVariable(index: number) {
   display: flex;
   align-items: center;
   gap: var(--xf-gap);
-  margin-bottom: 8px;
+  margin-bottom: var(--xf-gap-xs);
 }
 
 .var-row__remove {

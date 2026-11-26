@@ -471,25 +471,25 @@ onMounted(async () => {
         <a-tabs v-model:activeKey="activeTab" @change="onTabChange">
           <a-tab-pane key="tenant" tab="租户列表">
             <div class="toolbar">
-              <a-input
+              <a-input class="xf-w-150"
                 v-model:value="tenantQuery.tenantCode"
                 allow-clear
                 placeholder="租户编码"
-                style="width: 150px"
+
                 @press-enter="searchTenants"
               />
-              <a-input
+              <a-input class="xf-w-180"
                 v-model:value="tenantQuery.tenantName"
                 allow-clear
                 placeholder="租户名称"
-                style="width: 180px"
+
                 @press-enter="searchTenants"
               />
-              <a-select
+              <a-select class="xf-w-120"
                 v-model:value="tenantQuery.enabled"
                 allow-clear
                 placeholder="状态"
-                style="width: 120px"
+
                 :options="[
                   { label: '启用', value: 1 },
                   { label: '停用', value: 0 }
@@ -617,18 +617,18 @@ onMounted(async () => {
 
           <a-tab-pane key="audit" tab="操作审计">
             <div class="toolbar">
-              <a-input
+              <a-input class="xf-w-150"
                 v-model:value="auditQuery.targetTenant"
                 allow-clear
                 placeholder="目标租户编码"
-                style="width: 150px"
+
                 @press-enter="searchAudits"
               />
-              <a-select
+              <a-select class="xf-w-150"
                 v-model:value="auditQuery.action"
                 allow-clear
                 placeholder="动作"
-                style="width: 150px"
+
                 :options="actionOptions"
               />
               <a-button type="primary" @click="searchAudits">查询</a-button>
@@ -745,15 +745,15 @@ onMounted(async () => {
             <a-input :value="quotaTarget ? `${quotaTarget.tenantName}（${quotaTarget.tenantCode}）` : ''" disabled />
           </a-form-item>
           <a-form-item label="账号额度">
-            <a-input-number v-model:value="quotaForm.accountNumber" :min="-1" style="width: 100%" />
+            <a-input-number class="xf-w-full" v-model:value="quotaForm.accountNumber" :min="-1" />
             <div class="muted">-1 表示不限；只影响租户账号额度展示，不直接删除已有坐席。</div>
           </a-form-item>
           <a-form-item label="到期时间">
-            <a-date-picker
+            <a-date-picker class="xf-w-full"
               v-model:value="quotaForm.expireTime"
               show-time
               format="YYYY-MM-DD HH:mm:ss"
-              style="width: 100%"
+
               placeholder="留空表示不修改"
             />
           </a-form-item>
@@ -790,15 +790,15 @@ onMounted(async () => {
             <a-input v-model:value="createForm.domain" :maxlength="40" placeholder="选填，租户独立域名" />
           </a-form-item>
           <a-form-item label="账号额度">
-            <a-input-number v-model:value="createForm.accountNumber" :min="-1" style="width: 100%" />
+            <a-input-number class="xf-w-full" v-model:value="createForm.accountNumber" :min="-1" />
             <div class="muted">-1 表示不限；后续可在租户列表继续调整。</div>
           </a-form-item>
           <a-form-item label="到期时间">
-            <a-date-picker
+            <a-date-picker class="xf-w-full"
               v-model:value="createForm.expireTime"
               show-time
               format="YYYY-MM-DD HH:mm:ss"
-              style="width: 100%"
+
               placeholder="留空表示长期有效"
             />
           </a-form-item>
@@ -826,7 +826,7 @@ onMounted(async () => {
             <a-textarea v-model:value="enterReason" :rows="3" placeholder="例如：客户工单 20261123-001，排查呼入未进队列" />
           </a-form-item>
           <a-form-item label="有效期（分钟）">
-            <a-input-number v-model:value="enterMinutes" :min="5" :max="120" style="width: 100%" />
+            <a-input-number class="xf-w-full" v-model:value="enterMinutes" :min="5" :max="120" />
             <div class="muted">5–120 分钟，默认 30 分钟；到期后令牌自动失效。</div>
           </a-form-item>
         </a-form>
@@ -841,7 +841,7 @@ onMounted(async () => {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--xf-gap-md);
-  margin-bottom: 12px;
+  margin-bottom: var(--xf-gap);
 
   h1 {
     margin: 0;
@@ -872,7 +872,7 @@ onMounted(async () => {
   align-items: center;
   gap: var(--xf-gap);
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: var(--xf-gap);
 }
 
 .tenant-name {
@@ -918,7 +918,7 @@ onMounted(async () => {
 }
 
 .enter-form {
-  margin-top: 16px;
+  margin-top: var(--xf-gap-md);
 }
 
 .state {

@@ -422,7 +422,7 @@ async function onLogout() {
   }
 
   .content {
-    padding: 12px;
+    padding: var(--xf-gap);
   }
 }
 

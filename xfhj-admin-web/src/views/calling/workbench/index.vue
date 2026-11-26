@@ -294,11 +294,11 @@ onBeforeUnmount(() => {
 }
 
 .stat-card {
-  padding: 16px;
+  padding: var(--xf-gap-md);
 }
 
 .stat-card__label {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 12px;
 }
 
@@ -309,7 +309,7 @@ onBeforeUnmount(() => {
 }
 
 .stat-card__foot {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
   font-size: 12px;
 }
 
@@ -318,7 +318,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: var(--xf-gap);
-  margin-bottom: 12px;
+  margin-bottom: var(--xf-gap);
   flex-wrap: wrap;
 }
 
@@ -327,13 +327,13 @@ onBeforeUnmount(() => {
 }
 
 .hint {
-  margin-bottom: 12px;
-  color: var(--xf-text-secondary);
+  margin-bottom: var(--xf-gap);
+  color: var(--xf-text-2);
   font-size: 12px;
 }
 
 .muted {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
 }
 
 .seat-card {
@@ -355,13 +355,13 @@ onBeforeUnmount(() => {
 }
 
 .seat-card__meta {
-  color: var(--xf-text-secondary);
+  color: var(--xf-text-2);
 }
 
 .seat-card__actions {
   display: flex;
   gap: var(--xf-gap-xs);
-  margin-top: 8px;
+  margin-top: var(--xf-gap-xs);
 }
 
 .queue-list {

@@ -21,7 +21,7 @@ const notFoundVisual = brandAsset('not-found.png')
 .not-found-page {
   min-height: 100vh;
   justify-content: center;
-  padding: 24px;
+  padding: var(--xf-gap-lg);
   background: var(--xf-bg);
 }
 

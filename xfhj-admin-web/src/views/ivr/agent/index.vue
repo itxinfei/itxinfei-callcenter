@@ -396,19 +396,19 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.name" allow-clear placeholder="智能体名称" style="width: 180px" />
-        <a-select
+        <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="智能体名称" />
+        <a-select class="xf-w-150"
           v-model:value="query.provider"
           allow-clear
           placeholder="厂商"
-          style="width: 150px"
+
           :options="providerOptions"
         />
-        <a-select
+        <a-select class="xf-w-120"
           v-model:value="query.status"
           allow-clear
           placeholder="状态"
-          style="width: 120px"
+
           :options="[
             { label: '启用', value: true },
             { label: '停用', value: false }
@@ -537,7 +537,7 @@ onMounted(() => {
       :confirm-loading="formLoading"
       width="760px"
       ok-text="保存"
-      :body-style="{ maxHeight: '70vh', overflowY: 'auto' }"
+      wrap-class-name="xf-modal-scroll"
       @ok="submitForm"
     >
       <a-form layout="vertical">
@@ -623,23 +623,23 @@ onMounted(() => {
         <a-row :gutter="16">
           <a-col :span="8">
             <a-form-item label="VAD 阈值" extra="[-1,1]，越低越灵敏">
-              <a-input-number
+              <a-input-number class="xf-w-full"
                 v-model:value="form.turnDetectionThreshold"
                 :min="-1"
                 :max="1"
                 :step="0.05"
-                style="width: 100%"
+
               />
             </a-form-item>
           </a-col>
           <a-col :span="8">
             <a-form-item label="断句静音（毫秒）" extra="[200,6000]">
-              <a-input-number
+              <a-input-number class="xf-w-full"
                 v-model:value="form.silenceDurationMs"
                 :min="200"
                 :max="6000"
                 :step="100"
-                style="width: 100%"
+
               />
             </a-form-item>
           </a-col>
@@ -650,23 +650,23 @@ onMounted(() => {
               :validate-status="fieldStatus('idleTimeoutMs')"
               :help="fieldHelp('idleTimeoutMs')"
             >
-              <a-input-number
+              <a-input-number class="xf-w-full"
                 v-model:value="form.idleTimeoutMs"
                 :min="5000"
                 :max="30000"
                 :step="1000"
-                style="width: 100%"
+
                 placeholder="不启用"
               />
             </a-form-item>
           </a-col>
           <a-col :span="8">
             <a-form-item label="静默几次后挂机" extra="留空则不挂机，1-10 次">
-              <a-input-number
+              <a-input-number class="xf-w-full"
                 v-model:value="form.idleHangupCount"
                 :min="1"
                 :max="10"
-                style="width: 100%"
+
                 placeholder="不挂机"
               />
             </a-form-item>
@@ -749,7 +749,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 
   &__right {
     margin-left: auto;
@@ -757,7 +757,7 @@ onMounted(() => {
 }
 
 .model-alert {
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 }
 
 .danger {

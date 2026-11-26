@@ -251,12 +251,12 @@ function pick(leaf: MenuLeaf) {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 8px;
+  padding: var(--xf-gap-xs);
 }
 
 .side__label {
   margin: 0;
-  padding: 8px 8px 4px;
+  padding: var(--xf-gap-xs) var(--xf-gap-xs) var(--xf-gap-2xs);
   font-size: 12px;
   line-height: 18px;
   font-weight: 600;
@@ -264,8 +264,8 @@ function pick(leaf: MenuLeaf) {
 }
 
 .side__fav {
-  padding-bottom: 8px;
-  margin-bottom: 4px;
+  padding-bottom: var(--xf-gap-xs);
+  margin-bottom: var(--xf-gap-2xs);
   border-bottom: 1px solid var(--xf-border);
 }
 
@@ -368,7 +368,7 @@ function pick(leaf: MenuLeaf) {
   }
 
   &.is-fav {
-    padding-left: 8px;
+    padding-left: var(--xf-gap-xs);
   }
 }
 
@@ -416,7 +416,7 @@ function pick(leaf: MenuLeaf) {
 
 .side__foot {
   flex: none;
-  padding: 8px;
+  padding: var(--xf-gap-xs);
   border-top: 1px solid var(--xf-border);
 }
 

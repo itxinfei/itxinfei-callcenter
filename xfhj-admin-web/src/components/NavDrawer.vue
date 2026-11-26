@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
 }
 
 .navdrawer__search {
-  padding: 12px 12px 8px;
+  padding: var(--xf-gap) var(--xf-gap) var(--xf-gap-xs);
 }
 
 .navdrawer__body {
@@ -402,7 +402,7 @@ onBeforeUnmount(() => {
 
 .navdrawer__section {
   margin: 0;
-  padding: 8px 8px 4px 16px;
+  padding: var(--xf-gap-xs) var(--xf-gap-xs) var(--xf-gap-2xs) var(--xf-gap-md);
   font-size: 12px;
   line-height: 18px;
   font-weight: 600;
@@ -437,7 +437,7 @@ onBeforeUnmount(() => {
 
   /* 常用项与分组标题左对齐，星标落在分组图标那一列 */
   &.is-fav {
-    padding-left: 8px;
+    padding-left: var(--xf-gap-xs);
   }
 }
 
@@ -448,7 +448,7 @@ onBeforeUnmount(() => {
 
 .navdrawer__empty {
   margin: 0;
-  padding: 24px 8px;
+  padding: var(--xf-gap-lg) var(--xf-gap-xs);
   font-size: 13px;
   color: var(--xf-text-3);
   text-align: center;

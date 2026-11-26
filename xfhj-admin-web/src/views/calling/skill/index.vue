@@ -336,13 +336,13 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-input v-model:value="query.name" allow-clear placeholder="技能组名称" style="width: 180px" />
-        <a-input v-model:value="query.queueName" allow-clear placeholder="队列名" style="width: 160px" />
-        <a-select
+        <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="技能组名称" />
+        <a-input class="xf-w-160" v-model:value="query.queueName" allow-clear placeholder="队列名" />
+        <a-select class="xf-w-120"
           v-model:value="query.enabled"
           allow-clear
           placeholder="状态"
-          style="width: 120px"
+
           :options="[
             { label: '启用', value: true },
             { label: '停用', value: false }
@@ -479,7 +479,7 @@ onMounted(fetchList)
         <a-alert
           type="info"
           show-icon
-          style="margin-bottom: 12px"
+          class="xf-mb-sm"
           message="分配策略、成员振铃超时、最大排队人数会实时写入 Asterisk 队列；全忙处理、溢出策略、溢出值、排队音和坐席音属于 IVR 流程配置，当前版本先保存配置。"
         />
         <a-row :gutter="16">
@@ -518,12 +518,12 @@ onMounted(fetchList)
               label="成员振铃超时（秒）"
               extra="单个坐席响铃多久未接就换下一个，不是呼叫人在队列里的总等待时间"
             >
-              <a-input-number v-model:value="form.timeOut" :min="5" :max="600" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.timeOut" :min="5" :max="600" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
             <a-form-item label="最大排队人数">
-              <a-input-number v-model:value="form.queueLength" :min="1" :max="1000" style="width: 100%" />
+              <a-input-number class="xf-w-full" v-model:value="form.queueLength" :min="1" :max="1000" />
             </a-form-item>
           </a-col>
           <a-col :span="24">
@@ -549,13 +549,13 @@ onMounted(fetchList)
         <div class="seats__hint">
           勾选即为该技能组成员；等级可在下表调整（1 最高）；保存按覆盖式写入，取消勾选会被移出。
         </div>
-        <a-select
+        <a-select class="xf-w-full"
           v-model:value="selectedSeatIds"
           mode="multiple"
           allow-clear
           placeholder="选择坐席"
           option-filter-prop="label"
-          style="width: 100%"
+
           :options="
             seatOptions.map((seat) => ({
               label: `${seat.seatNo} ${seat.name}${seat.extension ? ' · ' + seat.extension : ''}`,
@@ -578,13 +578,13 @@ onMounted(fetchList)
         >
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'level'">
-              <a-input-number
+              <a-input-number class="xf-w-80"
                 v-model:value="levelMap[record.seatId]"
                 :min="1"
                 :max="100"
                 :precision="0"
                 size="small"
-                style="width: 80px"
+
               />
             </template>
             <template v-else-if="column.key === 'status'">
@@ -608,7 +608,7 @@ onMounted(fetchList)
   display: flex;
   align-items: center;
   gap: var(--xf-gap);
-  margin-bottom: 16px;
+  margin-bottom: var(--xf-gap-md);
 
   &__right {
     margin-left: auto;
@@ -620,7 +620,7 @@ onMounted(fetchList)
 }
 
 .seats__hint {
-  margin-bottom: 12px;
+  margin-bottom: var(--xf-gap);
   font-size: 12px;
   line-height: 1.8;
   color: var(--xf-text-3);
