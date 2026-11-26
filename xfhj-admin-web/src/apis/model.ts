@@ -92,6 +92,10 @@ export interface CallModel {
   maxCallSeconds?: number | null
   /** 单日累计时长上限（秒）；不填=继承或默认 1800，0=不限 */
   maxDailySeconds?: number | null
+  /** 输入 token 单价（元/千 token），按厂商报价填，留空或 0 表示未配置、成本记 0 */
+  promptPricePer1k?: number | null
+  /** 输出 token 单价（元/千 token），同上 */
+  completionPricePer1k?: number | null
   /** 列表接口不返回，详情接口才带 */
   apiKey?: string
   createUser?: Id

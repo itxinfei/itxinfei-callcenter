@@ -114,6 +114,12 @@ export interface CdrDetail extends CdrRecord {
   completionTokens?: number
   /** 客户打断机器人次数 */
   interruptCount?: number
+  /** 本通 token 成本（元），单价未配时为 0 */
+  tokenCost?: number
+  /** 该智能体当日累计 token 成本（元） */
+  usageCostToday?: number
+  /** 机器人重复话术次数（连续两轮几乎同话才计） */
+  repeatCount?: number
 }
 
 export interface CdrStats {

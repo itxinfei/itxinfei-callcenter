@@ -54,6 +54,7 @@ const columns = [
   { title: '类型', key: 'type' },
   { title: '模型标识', dataIndex: 'model', ellipsis: true },
   { title: '模型地址', dataIndex: 'url', ellipsis: true },
+  { title: '单价（元/千 token）', key: 'price', width: 170 },
   { title: '创建人', dataIndex: 'createUserName' },
   { title: '创建时间', key: 'createTime', width: 150 },
   { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
@@ -112,6 +113,22 @@ function formatTime(value?: string) {
   if (!value) return '—'
   const parsed = dayjs(value)
   return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : value
+}
+
+/** 单价是按厂商报价手填的，没填就是没配，列表里明确标「未配置」而不是显示 0 */
+function hasPrice(record: CallModel) {
+  return (record.promptPricePer1k ?? 0) > 0 || (record.completionPricePer1k ?? 0) > 0
+}
+
+/** 后端列是 NOT NULL DEFAULT 0，回填时把 0 还原成「未配置」（空输入框），别让人以为单价就是 0 */
+function priceOrNull(value?: number | null) {
+  return value && value > 0 ? value : null
+}
+
+function priceText(value?: number | null) {
+  if (!value || value <= 0) return '—'
+  // 千 token 单价通常 4-6 位小数（如 0.0008），不做四舍五入以免显示成 0
+  return `¥${Number(value).toFixed(6).replace(/0+$/, '').replace(/\.$/, '')}`
 }
 
 async function fetchList() {
@@ -213,8 +230,8 @@ async function openEdit(record: CallModel) {
       modelForm.url = detail.url
       modelForm.maxCallSeconds = detail.maxCallSeconds ?? null
       modelForm.maxDailySeconds = detail.maxDailySeconds ?? null
-      modelForm.promptPricePer1k = detail.promptPricePer1k ?? null
-      modelForm.completionPricePer1k = detail.completionPricePer1k ?? null
+      modelForm.promptPricePer1k = priceOrNull(detail.promptPricePer1k)
+      modelForm.completionPricePer1k = priceOrNull(detail.completionPricePer1k)
       // 详情只给掩码，输入框留空，避免明文密钥出现在前端表单里
       apiKeyMask.value = detail.apiKey ?? ''
     }
@@ -456,6 +473,12 @@ onMounted(() => {
           <template v-else-if="column.key === 'createTime'">
             {{ formatTime(record.createTime) }}
           </template>
+          <template v-else-if="column.key === 'price'">
+            <template v-if="hasPrice(record)">
+              <span class="price-text">入 {{ priceText(record.promptPricePer1k) }} / 出 {{ priceText(record.completionPricePer1k) }}</span>
+            </template>
+            <span v-else class="price-empty">未配置</span>
+          </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="verify(record)">{{ verifyingId === record.id ? '检测中' : '检测' }}</a>
@@ -477,9 +500,13 @@ onMounted(() => {
               <div class="xf-mcard__sub">{{ providerLabel(item.provider) }} · {{ protocolLabel(item.protocol) }}</div>
             </div>
             <div class="xf-mcard__rows">
-              <div class="xf-mcard__row"><span>模型标识</span><b>{{ item.model }}</b></div>
-              <div class="xf-mcard__row"><span>模型地址</span><b class="url-text">{{ item.url }}</b></div>
-              <div class="xf-mcard__row"><span>创建时间</span><b>{{ formatTime(item.createTime) }}</b></div>
+              <div class="xf-mcard__row"><span>标识</span><b>{{ item.model }}</b></div>
+              <div class="xf-mcard__row"><span>地址</span><b class="url-text">{{ item.url }}</b></div>
+              <div class="xf-mcard__row">
+                <span>单价</span>
+                <b>{{ hasPrice(item) ? `入 ${priceText(item.promptPricePer1k)} / 出 ${priceText(item.completionPricePer1k)}` : '未配置' }}</b>
+              </div>
+              <div class="xf-mcard__row"><span>创建</span><b>{{ formatTime(item.createTime) }}</b></div>
             </div>
             <div class="xf-mcard__actions">
               <a-button size="small" :loading="verifyingId === item.id" @click="verify(item)">检测</a-button>
@@ -693,6 +720,16 @@ onMounted(() => {
   color: var(--xf-text-muted, #8c8c8c);
   margin-bottom: var(--space-3);
   word-break: break-all;
+}
+
+.price-text {
+  color: var(--xf-text-2, #595959);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.price-empty {
+  color: var(--xf-text-muted, #8c8c8c);
 }
 
 .verify-step {
