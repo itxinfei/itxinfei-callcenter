@@ -37,12 +37,11 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { OUTBOUND_PHONE_STATUS_COLOR, OUTBOUND_STATUS_COLOR } from '@/consts/status'
 
 const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
   useFieldErrors()
 
-const STATUS_COLOR: Record<number, string> = { 0: 'default', 1: 'green', 2: 'blue' }
-const PHONE_STATUS_COLOR: Record<number, string> = { 0: 'default', 1: 'green', 2: 'orange' }
 const { isMobile } = useViewport()
 
 const loading = ref(false)
@@ -68,13 +67,13 @@ const pagination = computed(() => ({
 }))
 
 const columns = [
-  { title: '任务名称', dataIndex: 'name' },
-  { title: '状态', key: 'status' },
-  { title: '呼出模板', dataIndex: 'routeName' },
-  { title: '外呼线路', key: 'line' },
-  { title: '启动方式', key: 'startWay' },
-  { title: '号码进度', key: 'progress' },
-  { title: '并发', dataIndex: 'robotNum' },
+  { title: '任务名称', dataIndex: 'name', ellipsis: true, width: 170 },
+  { title: '状态', key: 'status', width: 90 },
+  { title: '呼出模板', dataIndex: 'routeName', ellipsis: true },
+  { title: '外呼线路', key: 'line', width: 150 },
+  { title: '启动方式', key: 'startWay', width: 100 },
+  { title: '号码进度', key: 'progress', width: 150 },
+  { title: '并发', dataIndex: 'robotNum', width: 70 },
   { title: '创建时间', dataIndex: 'createTime' },
   { title: '操作', key: 'action', width: 200, fixed: 'right' as const }
 ]
@@ -317,7 +316,7 @@ async function submitForm() {
     } else {
       await createOutboundTask(payload)
     }
-    message.success(editingId.value ? '已更新' : '已新增')
+    message.success(editingId.value ? `已更新任务 ${form.name}` : `已新增任务 ${form.name}`)
     formVisible.value = false
     fetchList()
   } catch (e) {
@@ -336,7 +335,7 @@ function confirmRemove(record: OutboundTask) {
       if (!record.id) return
       try {
         await removeOutboundTask(record.id)
-        message.success('已删除')
+        message.success(`已删除任务 ${record.name}`)
         fetchList()
       } catch (e) {
         message.error(getErrorMessage(e))
@@ -353,7 +352,9 @@ async function changeTaskStatus(record: OutboundTask, action: 'start' | 'pause' 
     if (action === 'pause') await pauseOutboundTask(record.id)
     if (action === 'finish') await finishOutboundTask(record.id)
     loadingKey()
-    message.success(action === 'start' ? '已启动' : action === 'pause' ? '已暂停' : '已结束')
+    message.success(
+      `${action === 'start' ? '已启动' : action === 'pause' ? '已暂停' : '已结束'}任务 ${record.name}`
+    )
     fetchList()
   } catch (e) {
     loadingKey()
@@ -506,7 +507,7 @@ function confirmRemovePhone(phone: OutboundPhone) {
       if (!phoneTask.value?.id) return
       try {
         await removeOutboundPhone(phoneTask.value.id, phone.id)
-        message.success('已删除')
+        message.success(`已删除号码 ${phone.phone}`)
         await Promise.all([loadPhones(), loadStats(), fetchList()])
       } catch (e) {
         message.error(getErrorMessage(e))
@@ -569,13 +570,12 @@ onMounted(() => {
         :loading="loading"
         :pagination="pagination"
         row-key="id"
-        size="middle"
         :scroll="{ x: 1090 }"
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
-            <a-tag :color="STATUS_COLOR[record.status ?? 0]">{{ statusLabel(record.status) }}</a-tag>
+            <a-tag :color="OUTBOUND_STATUS_COLOR[record.status ?? 0]">{{ statusLabel(record.status) }}</a-tag>
           </template>
           <template v-else-if="column.key === 'line'">
             <div>{{ record.lineNumber || '未设主叫号' }}</div>
@@ -590,8 +590,8 @@ onMounted(() => {
               size="small"
               :show-info="false"
             />
-            <span class="sub">
-              已拨 {{ record.playedCallNum ?? 0 }} / 共 {{ record.totalCallNum ?? 0 }}，待呼
+            <span class="sub progress-text">
+              {{ record.playedCallNum ?? 0 }}/{{ record.totalCallNum ?? 0 }} · 待呼
               {{ record.waitCallNum ?? 0 }}
             </span>
           </template>
@@ -624,7 +624,7 @@ onMounted(() => {
                 <div class="xf-mcard__title">{{ item.name }}</div>
                 <div class="xf-mcard__sub">{{ item.routeName || '未选模板' }}</div>
               </div>
-              <a-tag :color="STATUS_COLOR[item.status ?? 0]">{{ statusLabel(item.status) }}</a-tag>
+              <a-tag :color="OUTBOUND_STATUS_COLOR[item.status ?? 0]">{{ statusLabel(item.status) }}</a-tag>
             </div>
             <div class="xf-mcard__rows">
               <div class="xf-mcard__row">
@@ -930,7 +930,7 @@ onMounted(() => {
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
-            <a-tag :color="PHONE_STATUS_COLOR[record.status ?? 0]">{{ phoneStatusLabel(record.status) }}</a-tag>
+            <a-tag :color="OUTBOUND_PHONE_STATUS_COLOR[record.status ?? 0]">{{ phoneStatusLabel(record.status) }}</a-tag>
           </template>
           <template v-else-if="column.key === 'result'">{{ callResultLabel(record.callResult) }}</template>
           <template v-else-if="column.key === 'action'">
@@ -964,6 +964,11 @@ onMounted(() => {
 .sub {
   color: var(--xf-text-3);
   font-size: var(--xf-font-xs);
+}
+
+.progress-text {
+  display: block;
+  white-space: nowrap;
 }
 
 .mono {

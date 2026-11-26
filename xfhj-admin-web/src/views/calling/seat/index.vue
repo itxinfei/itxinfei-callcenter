@@ -23,17 +23,10 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { SEAT_STATUS_COLOR } from '@/consts/status'
 
 const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
   useFieldErrors()
-
-const STATUS_COLOR: Record<number, string> = {
-  0: 'default',
-  1: 'green',
-  2: 'blue',
-  3: 'orange',
-  4: 'purple'
-}
 
 const loading = ref(false)
 const list = ref<Seat[]>([])
@@ -166,7 +159,7 @@ async function submitForm() {
     } else {
       await createSeat({ ...form })
     }
-    message.success(editingId.value ? '已更新' : '已新增')
+    message.success(editingId.value ? `已更新坐席 ${form.seatNo}` : `已新增坐席 ${form.seatNo}`)
     formVisible.value = false
     fetchList()
     // 编辑时改了分机，后端会生成新的注册密码，必须立刻把凭据弹出来给现场配置话机
@@ -189,7 +182,7 @@ function confirmRemove(record: Seat) {
       if (!record.id) return
       try {
         await removeSeat(record.id)
-        message.success('已删除')
+        message.success(`已删除坐席 ${record.seatNo}`)
         fetchList()
       } catch (e) {
         message.error(getErrorMessage(e))
@@ -305,7 +298,11 @@ async function submitStatus() {
       message.warning('状态切换未生效')
       return
     }
-    message.success('状态已切换')
+    message.success(
+      `已将坐席 ${statusSeat.value?.seatNo ?? ''} 切换为${
+        SEAT_STATUS_OPTIONS.find((item) => item.value === statusValue.value)?.label ?? '新状态'
+      }`
+    )
     statusVisible.value = false
     fetchList()
   } catch (e) {
@@ -370,7 +367,7 @@ onMounted(fetchList)
             {{ SEAT_TYPE_OPTIONS.find((item) => item.value === record.seatType)?.label || '人工坐席' }}
           </template>
           <template v-else-if="column.key === 'status'">
-            <a-tag :color="STATUS_COLOR[record.status ?? 0]">
+            <a-tag :color="SEAT_STATUS_COLOR[record.status ?? 0]">
               {{ SEAT_STATUS_OPTIONS.find((item) => item.value === record.status)?.label || '离线' }}
             </a-tag>
           </template>
@@ -411,7 +408,7 @@ onMounted(fetchList)
                 <div class="xf-mcard__sub">工号 {{ item.seatNo }} · 分机 {{ item.extension || '-' }}</div>
               </div>
               <a-space direction="vertical" align="end" :size="4">
-                <a-tag :color="STATUS_COLOR[item.status ?? 0]">
+                <a-tag :color="SEAT_STATUS_COLOR[item.status ?? 0]">
                   {{ SEAT_STATUS_OPTIONS.find((opt) => opt.value === item.status)?.label || '离线' }}
                 </a-tag>
                 <a-tag :color="item.enabled === false ? 'default' : 'blue'">

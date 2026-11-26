@@ -246,7 +246,7 @@ async function toggle(record: CallTrunk, enabled: boolean) {
       return
     }
     record.enabled = enabled
-    message.success(enabled ? '已启用并同步' : '已停用并回收端点')
+    message.success(`${enabled ? '已启用' : '已停用'}线路 ${record.name}`)
   } catch (e) {
     message.error(getErrorMessage(e))
   }
@@ -256,7 +256,7 @@ async function resync(record: CallTrunk) {
   if (!record.id) return
   try {
     await syncTrunk(record.id)
-    message.success('已重新下发到 Asterisk')
+    message.success(`已重新下发线路 ${record.name} 到 Asterisk`)
   } catch (e) {
     message.error(getErrorMessage(e))
   }
@@ -264,13 +264,13 @@ async function resync(record: CallTrunk) {
 
 function confirmRemove(record: CallTrunk) {
   Modal.confirm({
-    title: '删除中继',
-    content: `确认删除「${record.name}」？Asterisk 端点会一并回收；被路由或未结束外呼任务引用时后端会拒绝删除。`,
+    title: '删除线路',
+    content: `确认删除线路「${record.name}」？Asterisk 端点会一并回收；被路由或未结束外呼任务引用时后端会拒绝删除。`,
     okType: 'danger',
     onOk: async () => {
       try {
         await removeTrunk(record.id as number)
-        message.success('已删除')
+        message.success(`已删除线路 ${record.name}`)
         fetchList()
       } catch (e) {
         message.error(getErrorMessage(e))

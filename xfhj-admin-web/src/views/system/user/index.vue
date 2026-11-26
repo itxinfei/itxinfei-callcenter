@@ -49,7 +49,7 @@ const columns = [
   { title: '角色', dataIndex: 'roleName', ellipsis: true },
   { title: '手机', dataIndex: 'telephone' },
   { title: '状态', key: 'activationStatus' },
-  { title: '在线', key: 'onLine' },
+  { title: '登录次数', key: 'loginCount', width: 100 },
   { title: '最后登录', key: 'lastLoginTime' },
   { title: '操作', key: 'action', width: 200, fixed: 'right' as const }
 ]
@@ -243,7 +243,7 @@ function confirmToggle(record: SystemUser) {
     async onOk() {
       try {
         await enableUser(record.id as Id, next)
-        message.success(next ? '已启用' : '已停用')
+        message.success(`${next ? '已启用' : '已停用'}用户 ${record.loginId}`)
         fetchList()
       } catch (e) {
         message.error(getErrorMessage(e))
@@ -261,7 +261,7 @@ function confirmReset(record: SystemUser) {
     async onOk() {
       try {
         await resetUserPassword([record.id as Id])
-        message.success('密码已重置')
+        message.success(`已重置用户 ${record.loginId} 的密码`)
       } catch (e) {
         message.error(getErrorMessage(e))
       }
@@ -279,7 +279,7 @@ function confirmRemove(record: SystemUser) {
     async onOk() {
       try {
         await deleteUsers(String(record.id))
-        message.success('用户已删除')
+        message.success(`已删除用户 ${record.loginId}`)
         if (list.value.length === 1 && query.pageNum > 1) query.pageNum -= 1
         fetchList()
       } catch (e) {
@@ -343,8 +343,10 @@ onMounted(() => {
               {{ record.activationStatus === false ? '停用' : '正常' }}
             </a-tag>
           </template>
-          <template v-else-if="column.key === 'onLine'">
-            <a-tag v-if="record.onLine" color="blue">{{ record.onLine }}</a-tag>
+          <template v-else-if="column.key === 'loginCount'">
+            <span v-if="record.loginCount !== null && record.loginCount !== undefined">
+              {{ record.loginCount }} 次
+            </span>
             <span v-else class="muted">—</span>
           </template>
           <template v-else-if="column.key === 'lastLoginTime'">{{ formatTime(record.lastLoginTime) }}</template>
