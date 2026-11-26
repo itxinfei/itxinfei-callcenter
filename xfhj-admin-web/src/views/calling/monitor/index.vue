@@ -77,7 +77,7 @@ const summaryCards = computed(() => [
 ])
 
 function emptySummary() {
-  return { total: 0, online: 0, idle: 0, busy: 0, rest: 0, afterCall: 0 }
+  return { total: 0, online: 0, devicesOnline: 0, idle: 0, busy: 0, rest: 0, afterCall: 0 }
 }
 
 function emptySnapshot(): RealtimeMonitor {
