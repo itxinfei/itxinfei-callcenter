@@ -46,3 +46,12 @@ export function updateCustomer(data: Partial<Customer> & { id: Id }, operator?: 
 export function removeCustomer(id: Id) {
   return request.post<boolean>('/customer/remove', null, { params: { id } })
 }
+
+/** 弹屏里就地建档：只传姓名/公司/标签/等级/备注，号码由后端从在途通话补齐 */
+export function saveCustomerFromSeat(
+  seatId: Id,
+  data: { name?: string; company?: string; tags?: string; level?: number; remark?: string },
+  operator?: number
+) {
+  return request.post<Customer>('/customer/save-from-seat', data, { params: { seatId, operator } })
+}
