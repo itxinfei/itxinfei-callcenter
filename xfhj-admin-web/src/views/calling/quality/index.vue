@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { FilterOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
+import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
   QUALITY_DIMENSIONS,
@@ -98,6 +98,13 @@ function formatTime(value?: string | number) {
   const raw = typeof value === 'string' && /^\d{10,13}$/.test(value) ? Number(value) : value
   const parsed = dayjs(raw)
   return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : String(value)
+}
+
+function formatShortTime(value?: string | number) {
+  if (!value) return '—'
+  const raw = typeof value === 'string' && /^\d{10,13}$/.test(value) ? Number(value) : value
+  const parsed = dayjs(raw)
+  return parsed.isValid() ? parsed.format('MM-DD HH:mm') : String(value)
 }
 
 async function fetchList() {
@@ -437,6 +444,13 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
+        <span v-if="!isMobile" class="xf-help">
+          <a-tooltip title="质检按固定五项打分（各 0-20 分）：服务态度、业务准确、沟通规范、情绪控制、信息记录。总分由服务端求和，≥90 优秀、70-89 合格、<70 待改进；一通电话只保留一条有效记录。">
+            <a-button type="text" shape="circle" aria-label="质检说明">
+              <QuestionCircleOutlined />
+            </a-button>
+          </a-tooltip>
+        </span>
         <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           <FilterOutlined />
           {{ filtersOpen ? '收起' : '筛选' }}
@@ -444,15 +458,15 @@ onMounted(() => {
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">通话记录ID</span>
-            <a-input class="xf-w-140" v-model:value="query.callId" allow-clear placeholder="全部" />
+            <a-input class="xf-w-110" v-model:value="query.callId" allow-clear placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">分机号</span>
-            <a-input class="xf-w-90" v-model:value="query.extension" allow-clear placeholder="全部" />
+            <a-input class="xf-w-80" v-model:value="query.extension" allow-clear placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">等级</span>
-            <a-select class="xf-w-90"
+            <a-select class="xf-w-80"
               v-model:value="query.level"
               allow-clear
               placeholder="全部"
@@ -461,7 +475,7 @@ onMounted(() => {
           </div>
           <div class="xf-field">
             <span class="xf-field__label">质检人</span>
-            <a-input class="xf-w-90" v-model:value="query.inspector" allow-clear placeholder="全部" />
+            <a-input class="xf-w-80" v-model:value="query.inspector" allow-clear placeholder="全部" />
           </div>
         </template>
         <a-button type="primary" @click="search">
@@ -473,11 +487,11 @@ onMounted(() => {
           重置
         </a-button>
         <div class="toolbar__right">
-          <a-button @click="openAuto">
+          <a-button :aria-label="isMobile ? 'AI 质检' : undefined" @click="openAuto">
             <ThunderboltOutlined />
-            {{ isMobile ? 'AI' : 'AI 质检' }}
+            <span v-if="!isMobile">AI 质检</span>
           </a-button>
-          <a-tooltip title="质检设置">
+          <a-tooltip v-if="!isMobile" title="质检设置">
             <a-button aria-label="质检设置" @click="openSetting">
               <SettingOutlined />
             </a-button>
@@ -516,22 +530,15 @@ onMounted(() => {
         </div>
       </div>
 
-      <a-alert
-        type="info"
-        show-icon
-        message="质检按固定五项打分（各 0-20 分）：服务态度、业务准确、沟通规范、情绪控制、信息记录。总分由服务端求和，≥90 优秀、70-89 合格、<70 待改进；一通电话只保留一条有效记录。"
-        class="xf-mb-md"
-      />
-
       <a-table
         v-if="!isMobile"
         :columns="columns"
         :data-source="list"
         :loading="loading"
         :pagination="pagination"
-        :scroll="{ x: 1090 }"
+        :scroll="{ x: 1112 }"
         row-key="id"
-        size="middle"
+        size="small"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -574,8 +581,9 @@ onMounted(() => {
             <div class="xf-mcard__rows">
               <div class="xf-mcard__row"><span>总分 / 等级</span><b>{{ item.totalScore }} · {{ levelLabel(item.level) }}</b></div>
               <div class="xf-mcard__row"><span>来源</span><b>{{ sourceLabel(item.source) }}</b></div>
-              <div class="xf-mcard__row"><span>通话时间</span><b>{{ formatTime(item.callTime) }}</b></div>
+              <div class="xf-mcard__row"><span>通话时间</span><b>{{ formatShortTime(item.callTime) }}</b></div>
               <div class="xf-mcard__row"><span>质检人</span><b>{{ item.inspector || '—' }}</b></div>
+              <div class="xf-mcard__row"><span>质检时间</span><b>{{ formatShortTime(item.createTime) }}</b></div>
             </div>
             <div class="xf-mcard__actions">
               <a-button size="small" @click="openEdit(item)">编辑</a-button>
