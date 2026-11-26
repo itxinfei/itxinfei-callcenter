@@ -260,11 +260,9 @@ onMounted(fetchTree)
           </template>
           <template v-else-if="column.key === 'head'">
             <div>{{ record.headName || '—' }}</div>
-            <div class="muted">{{ record.headPhone || '' }}</div>
           </template>
           <template v-else-if="column.key === 'contact'">
             <div>{{ record.contactName || '—' }}</div>
-            <div class="muted">{{ record.contactEmail || '' }}</div>
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space>

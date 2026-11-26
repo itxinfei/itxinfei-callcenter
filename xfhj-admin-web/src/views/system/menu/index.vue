@@ -35,12 +35,12 @@ const keyword = ref('')
 const activeTab = ref('function')
 
 const columns = [
-  { title: '功能名称', key: 'name' },
-  { title: '编码', dataIndex: 'code' },
-  { title: '类型', key: 'type' },
-  { title: '页面 / 接口地址', dataIndex: 'url', ellipsis: true },
-  { title: '排序', dataIndex: 'sort' },
-  { title: '显示', key: 'hide' },
+  { title: '功能名称', key: 'name', width: 250 },
+  { title: '编码', dataIndex: 'code', width: 200, ellipsis: true },
+  { title: '类型', key: 'type', width: 80 },
+  { title: '页面 / 接口地址', dataIndex: 'url', width: 170, ellipsis: true },
+  { title: '排序', dataIndex: 'sort', width: 60 },
+  { title: '显示', key: 'hide', width: 76 },
   { title: '操作', key: 'action', width: 230, fixed: 'right' as const }
 ]
 
@@ -502,8 +502,9 @@ onMounted(async () => {
           >
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'name'">
-                <div>{{ record.alias || record.functionName }}</div>
-                <div class="muted">{{ record.functionName }}</div>
+                <a-tooltip :title="record.alias || record.functionName">
+                  <span class="menu-name">{{ record.alias || record.functionName }}</span>
+                </a-tooltip>
               </template>
               <template v-else-if="column.key === 'type'">
                 <a-tag :color="typeMeta(record.functionType).color">{{ typeMeta(record.functionType).label }}</a-tag>
@@ -691,6 +692,16 @@ onMounted(async () => {
   color: var(--xf-text-2);
   font-size: var(--xf-font-xs);
   margin-left: var(--xf-gap-xs);
+}
+
+.menu-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-name.muted {
+  margin-left: 0;
 }
 
 .danger-link {
