@@ -12,6 +12,7 @@ import {
   createModel,
   getAiStatus,
   getModel,
+  listDictOptions,
   pageModels,
   probeModel,
   removeModel,
@@ -62,14 +63,39 @@ const pagination = computed(() => ({
   showTotal: (value: number) => `共 ${value} 条`
 }))
 
+/**
+ * 下拉选项先挂本地常量兜底，再拉后台字典覆盖：
+ * 管理员在「系统管理-字典管理」增删厂商/协议，刷新本页即生效，不用改代码。
+ */
+const providerOptions = ref([...MODEL_PROVIDER_OPTIONS])
+const protocolOptions = ref([...MODEL_PROTOCOL_OPTIONS])
+const providerMap = ref<Record<string, string>>(
+  Object.fromEntries(MODEL_PROVIDER_OPTIONS.map((item) => [item.value, item.label]))
+)
+const protocolMap = ref<Record<string, string>>({ ...MODEL_PROTOCOL_LABELS })
+
+async function loadDictOptions() {
+  const [providers, protocols] = await Promise.all([
+    listDictOptions('MODEL_PROVIDER'),
+    listDictOptions('MODEL_PROTOCOL')
+  ])
+  if (providers.length) {
+    providerOptions.value = providers
+    providerMap.value = Object.fromEntries(providers.map((item) => [item.value, item.label]))
+  }
+  if (protocols.length) {
+    protocolOptions.value = protocols
+  }
+}
+
 function providerLabel(value?: string) {
   if (!value) return '—'
-  return MODEL_PROVIDER_OPTIONS.find((item) => item.value === value)?.label ?? value
+  return providerMap.value[value] ?? value
 }
 
 function protocolLabel(value?: string) {
-  if (!value) return MODEL_PROTOCOL_LABELS['openai-realtime']
-  return MODEL_PROTOCOL_LABELS[value] ?? value
+  const key = value || 'openai-realtime'
+  return protocolMap.value[key] ?? key
 }
 
 function typeLabel(value?: number | string) {
@@ -304,6 +330,7 @@ async function loadAiStatus() {
 }
 
 onMounted(() => {
+  loadDictOptions()
   loadAiStatus()
   fetchList()
 })
@@ -321,14 +348,14 @@ onMounted(() => {
           allow-clear
           placeholder="厂商"
           style="width: 170px"
-          :options="MODEL_PROVIDER_OPTIONS"
+          :options="providerOptions"
         />
         <a-select
           v-model:value="query.protocol"
           allow-clear
           placeholder="接入协议"
           style="width: 190px"
-          :options="MODEL_PROTOCOL_OPTIONS"
+          :options="protocolOptions"
         />
         <a-select
           v-model:value="query.type"
@@ -458,7 +485,7 @@ onMounted(() => {
             <a-form-item label="厂商" required>
               <a-select
                 v-model:value="modelForm.provider"
-                :options="MODEL_PROVIDER_OPTIONS"
+                :options="providerOptions"
                 show-search
                 placeholder="选择或输入厂商标识"
               />
@@ -468,7 +495,7 @@ onMounted(() => {
             <a-form-item label="接入协议" required>
               <a-select
                 v-model:value="modelForm.protocol"
-                :options="MODEL_PROTOCOL_OPTIONS"
+                :options="protocolOptions"
                 show-search
                 placeholder="选择协议族，决定走哪个适配器"
               />
