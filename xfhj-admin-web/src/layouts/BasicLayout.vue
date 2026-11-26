@@ -39,9 +39,6 @@ const visibleGroups = computed(() =>
 const pageTitle = computed(() => (route.meta.title as string) || '')
 const currentGroup = computed(() => findGroupByPath(route.path))
 const pageGroup = computed(() => currentGroup.value?.title || '')
-const showPageHead = computed(
-  () => !!pageTitle.value && !route.meta.selfHeader && route.path !== '/dashboard'
-)
 
 /** 层级路径；相邻同名的段去掉，避免 /dashboard 出现「工作台/工作台/工作台」 */
 const crumbs = computed(() => {
@@ -208,9 +205,6 @@ async function onLogout() {
 
       <a-layout-content class="content">
         <div class="content__inner">
-          <header v-if="showPageHead" class="page-head">
-            <h1 class="page-head__title">{{ pageTitle }}</h1>
-          </header>
           <RouterView />
         </div>
       </a-layout-content>
@@ -388,20 +382,7 @@ async function onLogout() {
   min-width: 0;
 }
 
-/* 页头只保留标题，位置提示统一由表头面包屑承担 */
-.page-head {
-  margin-bottom: var(--xf-gap);
-
-  &__title {
-    margin: 0;
-    font-size: var(--xf-font-lg);
-    font-weight: 600;
-    line-height: 28px;
-    /* 大字略收紧字距，20px 标题才不散 */
-    letter-spacing: -0.01em;
-    color: var(--xf-text-1);
-  }
-}
+/* 页面位置只由表头面包屑承担，页内不再重复一层大标题 */
 
 @media (max-width: 900px) {
   .header {
