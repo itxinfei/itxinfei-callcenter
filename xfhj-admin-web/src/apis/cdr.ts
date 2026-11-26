@@ -62,10 +62,10 @@ export interface CdrRecord {
   hangupState?: number
   hangupCause?: string
   hangupUser?: string
-  callTime?: string
-  ringTime?: string
-  answerTime?: string
-  hangupTime?: string
+  callTime?: string | number
+  ringTime?: string | number
+  answerTime?: string | number
+  hangupTime?: string | number
   fileId?: string
 }
 
@@ -88,10 +88,10 @@ export interface CdrTransfer {
   hangupState?: number
   hangupCause?: string
   hangupExt?: boolean
-  readyTime?: string
-  ringTime?: string
-  answerTime?: string
-  hangupTime?: string
+  readyTime?: string | number
+  ringTime?: string | number
+  answerTime?: string | number
+  hangupTime?: string | number
   fileId?: string
 }
 

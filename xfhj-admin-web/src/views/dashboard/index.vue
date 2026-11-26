@@ -13,7 +13,7 @@ import {
 import { getAiStatus } from '@/apis/model'
 import { pageSeats } from '@/apis/seat'
 import { fetchRealtimeMonitor } from '@/apis/monitor'
-import { pageTenants, type PlatformTenant } from '@/apis/platform'
+import { getCurrentTenant, pageTenants, type PlatformTenant } from '@/apis/platform'
 import { pageUsers } from '@/apis/systemUser'
 import { pageTrunks, TRUNK_TYPE_OPTIONS, type CallTrunk } from '@/apis/trunk'
 import { pageNumbers } from '@/apis/number'
@@ -24,7 +24,9 @@ import { getUser, isTenantScope } from '@/utils/auth'
 import { dashboardHero, resetDashboardHero } from '@/composables/useDashboardHero'
 
 const user = getUser()
-const tenantEntry = isTenantScope() ? '/system/org' : '/platform/tenant'
+const scopedToken = isTenantScope()
+const tenantContext = scopedToken || (!!user?.tenantCode && user.tenantCode !== '000000')
+const tenantEntry = tenantContext ? '/system/org' : '/platform/tenant'
 const loading = ref(false)
 const updatedAt = ref('')
 const narrow = ref(window.innerWidth <= 1200)
@@ -90,9 +92,15 @@ const shortcuts = [
 const kpis = computed(() => [
   {
     key: 'tenant',
-    label: '租户（公司组）',
+    label: tenantContext ? '当前租户' : '租户（公司组）',
     value: sourceOk.value.tenants ? String(tenantTotal.value) : '—',
-    sub: sourceOk.value.tenants ? `启用 ${tenantEnabled.value}` : '租户数据未取到',
+    sub: sourceOk.value.tenants
+      ? tenantContext
+        ? scopedToken
+          ? '平台签发的租户作用域'
+          : '当前登录租户'
+        : `启用 ${tenantEnabled.value}`
+      : '租户数据未取到',
     to: tenantEntry
   },
   {
@@ -226,13 +234,24 @@ function callResultLabel(record: CdrRecord) {
   return HANGUP_STATE_OPTIONS.find((item) => item.value === record.hangupState)?.label ?? '已挂断'
 }
 
-function callTimeLabel(value?: string) {
-  return value ? dayjs(value).format('HH:mm:ss') : '—'
+/** CallInfoDO 的时间字段是 Date，后端按毫秒时间戳返回；数字字符串也要先还原再解析 */
+function parseCallTime(value?: string | number | null) {
+  if (value === undefined || value === null || value === '') return null
+  const raw = typeof value === 'string' && /^\d{10,13}$/.test(value) ? Number(value) : value
+  const parsed = dayjs(raw)
+  return parsed.isValid() ? parsed : null
+}
+
+function callTimeLabel(value?: string | number) {
+  const parsed = parseCallTime(value)
+  return parsed ? parsed.format('HH:mm:ss') : '—'
 }
 
 function callDuration(record: CdrRecord) {
-  if (!record.answerTime || !record.hangupTime) return '—'
-  const seconds = dayjs(record.hangupTime).diff(dayjs(record.answerTime), 'second')
+  const answered = parseCallTime(record.answerTime)
+  const hangup = parseCallTime(record.hangupTime)
+  if (!answered || !hangup) return '—'
+  const seconds = hangup.diff(answered, 'second')
   return seconds >= 0 ? formatDuration(seconds) : '—'
 }
 
@@ -250,7 +269,7 @@ async function load() {
       fetchRealtimeMonitor(),
       pageSeats({ pageNum: 1, pageSize: 1 }),
       pageUsers({ pageNum: 1, pageSize: 1 }),
-      pageTenants({ pageNum: 1, pageSize: 200 }),
+      tenantContext ? getCurrentTenant() : pageTenants({ pageNum: 1, pageSize: 200 }),
       pageTrunks({ pageNum: 1, pageSize: 200 }),
       reportCdr('line', { beginTime: start, endTime: end }),
       pageNumbers({ pageNum: 1, pageSize: 1 }),
@@ -322,8 +341,16 @@ async function load() {
   if (tenantRes.status === 'fulfilled') {
     sourceOk.value.tenants = true
     const data = tenantRes.value.data
-    tenants.value = data?.list ?? []
-    tenantTotal.value = data?.total ?? tenants.value.length
+    if (tenantContext) {
+      // 作用域令牌只能看当前租户，平台租户列表接口会直接 401
+      const current = data as unknown as PlatformTenant
+      tenants.value = current?.tenantCode ? [current] : []
+      tenantTotal.value = tenants.value.length
+    } else {
+      const page = data as unknown as { list?: PlatformTenant[]; total?: number }
+      tenants.value = page?.list ?? []
+      tenantTotal.value = page?.total ?? tenants.value.length
+    }
     tenantEnabled.value = tenants.value.filter((item) => item.enabled === true || item.enabled === 1).length
   } else {
     // 租户身份看不到平台视角，不当作故障

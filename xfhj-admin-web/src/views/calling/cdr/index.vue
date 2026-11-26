@@ -231,16 +231,25 @@ function hangupColor(value?: number) {
   return 'orange'
 }
 
-function formatTime(value?: string) {
+/** 后端 CallInfoDO 的时间字段是 java.util.Date，会序列化成毫秒时间戳，不能直接交给 dayjs 当字符串解析 */
+function parseCallTime(value?: string | number | null) {
+  if (value === undefined || value === null || value === '') return null
+  const raw = typeof value === 'string' && /^\d{10,13}$/.test(value) ? Number(value) : value
+  const parsed = dayjs(raw)
+  return parsed.isValid() ? parsed : null
+}
+
+function formatTime(value?: string | number) {
   if (!value) return '—'
-  const parsed = dayjs(value)
-  return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : value
+  const parsed = parseCallTime(value)
+  return parsed ? parsed.format('YYYY-MM-DD HH:mm:ss') : String(value)
 }
 
 function callDuration(record?: CdrRecord | CdrDetail | null) {
-  if (!record?.answerTime || !record?.hangupTime) return '—'
-  const seconds = Math.max(0, dayjs(record.hangupTime).diff(dayjs(record.answerTime), 'second'))
-  return formatSeconds(seconds)
+  const answered = parseCallTime(record?.answerTime)
+  const hangup = parseCallTime(record?.hangupTime)
+  if (!answered || !hangup) return '—'
+  return formatSeconds(Math.max(0, hangup.diff(answered, 'second')))
 }
 
 function formatSeconds(seconds?: number) {

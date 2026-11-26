@@ -71,10 +71,11 @@ function levelColor(value?: number | string) {
   return QUALITY_LEVEL_COLORS[Number(value)] ?? 'default'
 }
 
-function formatTime(value?: string) {
+function formatTime(value?: string | number) {
   if (!value) return '—'
-  const parsed = dayjs(value)
-  return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : value
+  const raw = typeof value === 'string' && /^\d{10,13}$/.test(value) ? Number(value) : value
+  const parsed = dayjs(raw)
+  return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : String(value)
 }
 
 async function fetchList() {
