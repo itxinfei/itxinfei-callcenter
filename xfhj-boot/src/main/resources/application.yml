@@ -350,8 +350,10 @@ ivr:
   dashscope:
     # DashScope API Key
     api-key: ${IVR_DASHSCOPE_API_KEY:${spring.ai.dashscope.api-key}}
-    # 自定义 WebSocket 地址（内网私有化部署时配置，留空使用官方地址）
-    # websocket-url: wss://dashscope.aliyuncs.com/api-ws/v1/realtime
+    # 自定义 WebSocket 地址（内网私有化部署或百炼专属网关时配置，留空使用官方地址）
+    # 官方：wss://dashscope.aliyuncs.com/api-ws/v1/realtime；海外：wss://dashscope-intl.aliyuncs.com/api-ws/v1/realtime
+    # 专属网关：wss://llm-<空间ID>.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime（路径与官方一致，注意不是 /compatible-mode/v1/realtime，那个是 404）
+    websocket-url: ${DASHSCOPE_WS_URL:}
     asr-option:
       # 模型
       model: qwen3-asr-flash-realtime

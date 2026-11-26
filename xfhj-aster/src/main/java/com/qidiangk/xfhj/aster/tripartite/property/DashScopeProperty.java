@@ -161,8 +161,12 @@ public class DashScopeProperty implements Serializable {
          * CosyVoice 系列音色请参考官方音色列表，常用值：longanyang、longxiaochun 等
          * <br/>
          * Qwen-TTS 系列常用值：Cherry、Ethan 等
+         * <br/>
+         * 音色必须与模型匹配，否则 session.update 直接报 unsupported voice：
+         * qwen3-tts-flash-realtime / qwen3.8-omni-flash-realtime 用 Cherry、Ethan；
+         * qwen-audio-3.1-realtime-plus / -flash 只认 longan* 系列（longanqian、longanlingxin 等）
          */
-        private String voice;
+        private String voice = "Cherry";
 
         /**
          * 音频采样率（Hz）

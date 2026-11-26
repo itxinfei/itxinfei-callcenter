@@ -235,15 +235,18 @@ java -jar .\xfhj-boot\target\xfhj-boot-exec.jar
 # http://127.0.0.1:9999
 ```
 
-**大模型是可选项。** 不填 `DASHSCOPE_API_KEY` 也能直接起，日志会写明跳过了多少个 AI 自动配置；填了重启即自动装载，业务代码不用改。三个变量：
+**大模型是可选项。** 不填 `DASHSCOPE_API_KEY` 也能直接起，日志会写明跳过了多少个 AI 自动配置；填了重启即自动装载，业务代码不用改。四个变量：
 
 ```powershell
 DASHSCOPE_API_KEY=                # 百炼 API Key，留空即关闭 AI
 DASHSCOPE_BASE_URL=               # 只填域名，如 https://llm-<空间ID>.cn-beijing.maas.aliyuncs.com
 DASHSCOPE_COMPLETIONS_PATH=       # /compatible-mode/v1/chat/completions
+DASHSCOPE_WS_URL=                 # 实时语音 WebSocket，留空走官方，专属网关填 wss://<域名>/api-ws/v1/realtime
 ```
 
 **为什么 base-url 和 completions-path 要拆开写：** 百炼「默认业务空间」下发的专属网关会丢掉 base-url 里的路径段，只保留域名。全写进 base-url 会 404，报错还是空 body，很难查。拆开配之后两种拼接语义下都能落到同一个 URL。配好可以用 `GET /xfhj-aster/model/ai-status?probe=true` 真实调一次模型，返回耗时和回答首句。
+
+**实时语音只认 `/api-ws/v1/realtime`。** 专属网关同样支持，但路径必须和官方一致；有人会照着兼容模式写成 `/compatible-mode/v1/realtime`，那是 404。8 kHz PCM（电话采样率）实测可直通识别，不必先升采样。
 
 <img src="docs/images/ai-degrade-agent.png" alt="智能体页：未接入大模型时给配置引导" width="100%" />
 
@@ -298,6 +301,10 @@ npm run dev
 | 200 路 AI 并发 @20cps | SIPp 200/200 成功，媒体建连 0 失败，会话错误 0，CPU 约 1.4 核 |
 | 300 路 AI 并发 @15cps | 255/300，定位出 AudioSocket 建连速率拐点 |
 | 信令层 800 路 | 798 成功，约 3 核 |
+| 大模型对话 | 百炼网关 `qwen3.8-flash` 探活 1050 ms 返回，页面状态直接翻成已接入 |
+| 实时语音识别 | `qwen3-asr-flash-realtime` 8k PCM 电话采样，5.1 秒语音出「你好，我想查询一下我的订单物流到哪里了。」 |
+| 实时语音合成 | `qwen3-tts-flash-realtime` 合成 4.2 秒播报，回灌识别一致（「心飞」听成「新飞」属同音字） |
+| 智能体实时对话 | `qwen3.8-omni-flash-realtime`、`qwen-audio-3.1-realtime-plus` 建连开会话成功 |
 
 完整方法与根因复盘见 [`docs/16-模拟压测工具与首轮基线.md`](docs/16-模拟压测工具与首轮基线.md)。
 
