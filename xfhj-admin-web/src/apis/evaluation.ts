@@ -10,6 +10,8 @@ export interface EvalSetting {
   keyTimeoutSeconds: number
   repeatTimes: number
   allowComment: boolean
+  /** 低分自动建单：1 开 0 关，默认关 */
+  autoTicketOnLow?: number
   enabled: boolean
 }
 

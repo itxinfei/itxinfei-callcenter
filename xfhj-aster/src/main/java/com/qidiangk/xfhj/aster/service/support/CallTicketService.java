@@ -49,6 +49,34 @@ public class CallTicketService {
     private final ScreenPopService screenPopService;
 
     /**
+     * 评价低分自动建单。同一通话只建一次，重复回调不会刷出一串工单。
+     *
+     * @param callId 通话 UniqueID
+     * @param phone  客户号码（全号）
+     * @param score  归一化后的分值
+     * @return 建成功返回工单，已存在或参数不全返回 null
+     */
+    public CallTicketDO createFromEval(String callId, String phone, int score) {
+        if (Fc.isBlank(callId) || Fc.isBlank(phone)) {
+            return null;
+        }
+        List<CallTicketDO> exist = ticketDao.list(Wrappers.getQueryWrapper()
+                .eq(CallTicketDO::getCallId, callId).limit(1));
+        if (!exist.isEmpty()) {
+            return null;
+        }
+        CallTicketDO form = new CallTicketDO();
+        form.setTitle("满意度低分跟进 " + PhoneMasker.mask(phone));
+        form.setContent("客户评分 " + score + " 分（满分 5），请尽快回访确认问题是否解决。");
+        form.setPhone(phone);
+        form.setCallId(callId);
+        form.setSource(1);
+        form.setCategory("满意度回访");
+        form.setPriority(PRIORITY_HIGH);
+        return create(form, null);
+    }
+
+    /**
      * 从坐席的在途通话直接建单：号码和 LinkedID 由后端补齐，前端不用传号码。
      *
      * <p>为什么不让前端传号码：屏幕上看到的是脱敏值（{@code 138****1234}），

@@ -43,6 +43,9 @@ public class ServiceEvalSettingDO extends TenantEntity {
     @Schema(description = "是否再收一段语音留言")
     private Boolean allowComment;
 
+    @Schema(description = "低分自动建单：1 开 0 关，默认关")
+    private Integer autoTicketOnLow;
+
     @Schema(description = "是否启用")
     private Boolean enabled;
 }
