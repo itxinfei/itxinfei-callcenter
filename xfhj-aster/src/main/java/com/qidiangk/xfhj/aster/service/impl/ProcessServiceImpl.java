@@ -1,6 +1,7 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.exceptions.ExceptionUtil;
 import cn.hutool.core.util.PhoneUtil;
 import cn.hutool.core.util.RandomUtil;
@@ -108,6 +109,8 @@ public class ProcessServiceImpl implements IProcessService {
     private final KnowledgeBaseRegistry knowledgeBaseRegistry;
     /** 会话调度器（启动播放链路 + 单入口信号主循环 + 资源释放，阻塞至通话结束） */
     private final RealtimeSessionRunner sessionRunner;
+    /** 通话记录骨架（接通落占位行、挂断补收尾字段） */
+    private final CallRecordRecorder callRecordRecorder;
 
     @Async
     @Override
@@ -263,6 +266,24 @@ public class ProcessServiceImpl implements IProcessService {
      **/
     @Override
     public void realtime(String agentId, AgiSupport support, Map<String, Object> outParams) {
+        // 通话记录骨架：接通即落占位行，任何退出路径都经 finally 收尾，保证一通电话至少有一条记录
+        CallInfoDO callRecord = callRecordRecorder.begin(support, Convert.toLong(agentId, null));
+        try {
+            doRealtime(agentId, support, outParams);
+        } finally {
+            callRecordRecorder.finish(callRecord, false, null);
+        }
+    }
+
+    /**
+     * 实时对话主流程
+     *
+     * @param agentId   智能体ID
+     * @param support
+     * @param outParams
+     * @author mr.g
+     **/
+    private void doRealtime(String agentId, AgiSupport support, Map<String, Object> outParams) {
         // ── 1. 加载智能体配置 ──
         AgentDO agent = callAgentDao.getById(agentId);
         if (agent == null) {
