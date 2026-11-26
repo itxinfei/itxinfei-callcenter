@@ -70,7 +70,9 @@ watch(
 const user = computed(() => getUser())
 const tenantLabel = computed(() => {
   if (!tenantInfo.value) return ''
-  return `${tenantInfo.value.tenantName} · ${tenantInfo.value.tenantCode}`
+  const name = tenantInfo.value.tenantName || ''
+  const code = tenantInfo.value.tenantCode || ''
+  return [name, code].filter(Boolean).join(' · ')
 })
 
 async function loadTenant() {
