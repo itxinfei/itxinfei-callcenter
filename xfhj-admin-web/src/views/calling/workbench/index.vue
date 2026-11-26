@@ -13,6 +13,7 @@ import {
 } from '@/apis/seatWorkbench'
 import { getErrorMessage } from '@/utils/error'
 import { fetchLiveCalls, hangupCall, holdCall, unholdCall, type CallControlCall } from '@/apis/callControl'
+import { fetchScreenPop, type ScreenPop } from '@/apis/screenPop'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
@@ -25,6 +26,12 @@ const actingId = ref<string | number | null>(null)
 const board = ref<WorkbenchBoard>({ summary: emptySummary(), seats: [], queues: [] })
 /** 通话中坐席的在途通话，按坐席 ID 缓存，用于区分"保持中"还是"通话中" */
 const liveCalls = ref<Record<string, CallControlCall | undefined>>({})
+/** 来电弹屏：号码脱敏，只带本通电话与历史概况 */
+const screenPop = ref<ScreenPop | null>(null)
+const popVisible = ref(false)
+const popLoading = ref(false)
+/** 已经弹过的 callId，避免同一通电话每轮轮询都重新弹 */
+const poppedCallIds = new Set<string>()
 let timer: number | undefined
 
 const seatColumns = [
@@ -60,6 +67,14 @@ const summaryCards = computed(() => [
 
 function emptySummary() {
   return { total: 0, online: 0, devicesOnline: 0, idle: 0, busy: 0, rest: 0, afterCall: 0 }
+}
+
+function formatTime(value?: string) {
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getMonth() + 1}-${date.getDate()} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 function formatSeconds(seconds?: number) {
@@ -103,6 +118,33 @@ async function refreshLiveCalls() {
     })
   )
   liveCalls.value = Object.fromEntries(entries)
+  // 新接通的一通电话自动弹屏：坐席刚接起来就把对方资料亮出来，不用手点
+  const fresh = entries.find(([, call]) => {
+    if (!call) return false
+    if (call.status !== 'ANSWERED' && call.status !== 'HOLD') return false
+    return !poppedCallIds.has(call.callId)
+  })
+  if (fresh?.[1]) {
+    const seatId = Number(fresh[0])
+    await openPop(seatId, fresh[1].callId)
+  }
+}
+
+/**
+ * 拉弹屏数据。callId 传入时记录为"已弹过"，手动点资料不记录。
+ */
+async function openPop(seatId: number | string, callId?: string) {
+  if (callId) poppedCallIds.add(callId)
+  popVisible.value = true
+  popLoading.value = true
+  try {
+    const res = await fetchScreenPop(seatId)
+    screenPop.value = res.data ?? null
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    popLoading.value = false
+  }
 }
 
 /** 保持/恢复/挂断都先按坐席反查在途通话，呼入通话没有点击外呼会话 */
@@ -151,7 +193,7 @@ function canCheckOut(seat: WorkbenchSeat) {
 
 onMounted(() => {
   fetchBoard()
-  timer = window.setInterval(() => fetchBoard(false), 20000)
+  timer = window.setInterval(() => fetchBoard(false), 8000)
 })
 
 onBeforeUnmount(() => {
@@ -160,6 +202,41 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <a-drawer v-model:open="popVisible" title="来电弹屏" placement="right" width="360">
+    <a-spin :spinning="popLoading">
+      <template v-if="screenPop">
+        <div class="pop-phone">{{ screenPop.maskedPhone || '当前没有在途通话' }}</div>
+        <div class="pop-meta">
+          {{ screenPop.seatName }}
+          <span v-if="screenPop.extension">· 分机 {{ screenPop.extension }}</span>
+        </div>
+        <div v-if="screenPop.callState" class="pop-meta">本次 {{ screenPop.callState }}</div>
+        <div class="pop-stats">
+          <div class="pop-stat">
+            <b>{{ screenPop.totalCalls }}</b>
+            <span>历史来电</span>
+          </div>
+          <div class="pop-stat">
+            <b>{{ screenPop.connectedCalls }}</b>
+            <span>接通</span>
+          </div>
+          <div class="pop-stat">
+            <b>{{ screenPop.connectRate }}%</b>
+            <span>接听率</span>
+          </div>
+        </div>
+        <div class="pop-title">最近通话</div>
+        <EmptyState v-if="!screenPop.recent?.length" description="没有历史通话" />
+        <div v-for="(row, index) in screenPop.recent" :key="index" class="pop-row">
+          <span>{{ formatTime(row.callTime) }}</span>
+          <span>{{ row.state || '-' }}</span>
+          <span>{{ formatSeconds(row.durationSeconds) }}</span>
+        </div>
+      </template>
+      <EmptyState v-else description="暂无弹屏数据" />
+    </a-spin>
+  </a-drawer>
+
   <div class="workbench-page">
     <div class="stat-grid">
       <div v-for="card in summaryCards" :key="card.label" class="xf-card stat-card">
@@ -262,6 +339,9 @@ onBeforeUnmount(() => {
                   挂断
                 </a-button>
               </template>
+              <a-button v-if="record.extension" type="link" size="small" @click="openPop(record.id)">
+                资料
+              </a-button>
             </a-space>
           </template>
         </template>
@@ -323,6 +403,7 @@ onBeforeUnmount(() => {
                   挂断
                 </a-button>
               </template>
+              <a-button v-if="item.status === 2" size="small" @click="openPop(item.id)">资料</a-button>
             </div>
           </div>
         </template>
@@ -365,6 +446,60 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="less">
+.pop-phone {
+  font-size: var(--xf-font-xl);
+  font-weight: 600;
+  color: var(--xf-text-1);
+}
+
+.pop-meta {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.pop-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--xf-gap);
+  margin-top: var(--xf-gap-md);
+}
+
+.pop-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-2xs);
+  padding: var(--xf-gap);
+  background: var(--xf-bg);
+  border-radius: var(--xf-radius-sm);
+}
+
+.pop-stat b {
+  font-size: var(--xf-font-md);
+  color: var(--xf-text-1);
+}
+
+.pop-stat span {
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.pop-title {
+  margin: var(--xf-gap-md) 0 var(--xf-gap-xs);
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+}
+
+.pop-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--xf-gap);
+  padding: var(--xf-gap-xs) 0;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-2);
+  border-bottom: 1px solid var(--xf-border);
+}
+
 .workbench-page {
   display: flex;
   flex-direction: column;
