@@ -13,14 +13,7 @@ import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
-
-const STATUS_COLOR: Record<number, string> = {
-  0: 'default',
-  1: 'green',
-  2: 'blue',
-  3: 'orange',
-  4: 'purple'
-}
+import { SEAT_STATUS_COLOR } from '@/consts/status'
 
 const PHASE_LABELS: Record<string, string> = {
   CONVERSING: '对话中',
@@ -194,7 +187,7 @@ onBeforeUnmount(() => {
         :loading="loading"
         :pagination="false"
         row-key="channel"
-        size="middle"
+        size="small"
         :scroll="{ x: 980 }"
       >
         <template #bodyCell="{ column, record }">
@@ -214,7 +207,7 @@ onBeforeUnmount(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="当前没有 AI 实时会话；来电接通后会在这里出现" />
+          <EmptyState compact description="当前没有 AI 实时会话；来电接通后会在这里出现" />
         </template>
       </a-table>
 
@@ -257,12 +250,12 @@ onBeforeUnmount(() => {
         :data-source="snapshot.seats"
         :pagination="false"
         row-key="id"
-        size="middle"
+        size="small"
         :scroll="{ x: 900 }"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
-            <a-tag :color="STATUS_COLOR[record.status] ?? 'default'">{{ record.statusName }}</a-tag>
+            <a-tag :color="SEAT_STATUS_COLOR[record.status] ?? 'default'">{{ record.statusName }}</a-tag>
           </template>
           <template v-else-if="column.key === 'queues'">
             <span :class="{ muted: !record.queues?.length }">{{ seatQueues(record) }}</span>
@@ -278,7 +271,7 @@ onBeforeUnmount(() => {
           <div class="mono-card">
             <div class="mono-card__head">
               <div class="mono-card__title">{{ item.name }} · {{ item.seatNo }}</div>
-              <a-tag :color="STATUS_COLOR[item.status] ?? 'default'">{{ item.statusName }}</a-tag>
+              <a-tag :color="SEAT_STATUS_COLOR[item.status] ?? 'default'">{{ item.statusName }}</a-tag>
             </div>
             <div class="mono-card__meta">分机 {{ item.extension || '未绑定' }} · {{ seatQueues(item) }}</div>
             <div class="mono-card__meta">
@@ -300,7 +293,7 @@ onBeforeUnmount(() => {
         :data-source="snapshot.queues"
         :pagination="false"
         row-key="queueName"
-        size="middle"
+        size="small"
         :scroll="{ x: 700 }"
       >
         <template #bodyCell="{ column, record }">

@@ -43,12 +43,13 @@ const pageGroup = computed(() => currentGroup.value?.title || '')
 /** 工作台的欢迎区直接挂在顶栏，页内不再重复一张欢迎卡 */
 const isDashboard = computed(() => route.path === '/dashboard')
 
-/** 层级路径；相邻同名的段去掉，避免 /dashboard 出现「工作台/工作台/工作台」 */
+/** 层级路径：一级分组 + 页面名；不再固定挂「工作台」，避免任何页面都被读成工作台子页 */
 const crumbs = computed(() => {
-  const raw: string[] = ['工作台']
+  const raw: string[] = []
   if (pageGroup.value) raw.push(pageGroup.value)
   if (pageTitle.value) raw.push(pageTitle.value)
-  return raw.filter((label, index) => index === 0 || label !== raw[index - 1])
+  const deduped = raw.filter((label, index) => index === 0 || label !== raw[index - 1])
+  return deduped.length ? deduped : ['工作台']
 })
 
 /** 手机表头放不下完整路径，只留当前页名，避免被截成「工作台 / 线路与号码 / 线路…」 */

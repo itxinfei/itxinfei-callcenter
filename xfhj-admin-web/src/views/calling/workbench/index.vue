@@ -15,14 +15,8 @@ import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
+import { SEAT_STATUS_COLOR } from '@/consts/status'
 
-const STATUS_COLOR: Record<number, string> = {
-  0: 'default',
-  1: 'green',
-  2: 'blue',
-  3: 'orange',
-  4: 'purple'
-}
 
 const { isMobile } = useViewport()
 const loading = ref(false)
@@ -144,12 +138,12 @@ onBeforeUnmount(() => {
         :loading="loading"
         :pagination="false"
         row-key="id"
-        size="middle"
-        :scroll="{ x: 1200 }"
+        size="small"
+        :scroll="{ x: 1100 }"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
-            <a-tag :color="STATUS_COLOR[record.status] ?? 'default'">{{ record.statusName }}</a-tag>
+            <a-tag :color="SEAT_STATUS_COLOR[record.status] ?? 'default'">{{ record.statusName }}</a-tag>
           </template>
           <template v-else-if="column.key === 'device'">
             <a-tag v-if="!record.extension" color="default">无分机</a-tag>
@@ -212,7 +206,7 @@ onBeforeUnmount(() => {
           <div class="seat-card">
             <div class="seat-card__head">
               <div class="seat-card__title">{{ item.name }} · {{ item.seatNo }}</div>
-              <a-tag :color="STATUS_COLOR[item.status] ?? 'default'">{{ item.statusName }}</a-tag>
+              <a-tag :color="SEAT_STATUS_COLOR[item.status] ?? 'default'">{{ item.statusName }}</a-tag>
             </div>
             <div class="seat-card__meta">分机 {{ item.extension || '未绑定' }}</div>
             <div class="seat-card__meta">技能组：{{ item.queues?.length ? item.queues.join('、') : '未加入' }}</div>
@@ -263,7 +257,7 @@ onBeforeUnmount(() => {
         :data-source="board.queues"
         :pagination="false"
         row-key="queueName"
-        size="middle"
+        size="small"
         :scroll="{ x: 700 }"
       >
         <template #bodyCell="{ column, record }">
