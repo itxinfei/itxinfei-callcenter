@@ -1,8 +1,10 @@
 package com.qidiangk.xfhj.aster.controller;
 
+import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.customer.CallCustomerDO;
 import com.qidiangk.xfhj.aster.pojo.vo.customer.CustomerVO;
 import com.qidiangk.xfhj.aster.service.support.CallCustomerService;
+import com.qidiangk.xfhj.aster.service.support.ScreenPopService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import top.jpower.core.util.rsp.Pg;
 import top.jpower.core.util.rsp.R;
+import top.jpower.core.util.utils.Fc;
 
 /**
  * 客户档案接口。
@@ -29,6 +32,20 @@ import top.jpower.core.util.rsp.R;
 public class CallCustomerController {
 
     private final CallCustomerService customerService;
+    private final ScreenPopService screenPopService;
+
+    @Operation(summary = "在弹屏里就地建档：号码由后端从在途通话补齐")
+    @PostMapping("/save-from-seat")
+    public R<CustomerVO> saveFromSeat(@RequestParam Long seatId,
+                                      @RequestBody CallCustomerDO form,
+                                      @RequestParam(required = false) Long operator) {
+        CallInfoDO call = screenPopService.currentCallBySeat(seatId);
+        if (call == null || Fc.isBlank(call.getPhone())) {
+            throw new IllegalStateException("该坐席当前没有在途通话，无法建档");
+        }
+        form.setPhone(call.getPhone());
+        return R.data(customerService.save(form, operator));
+    }
 
     @Operation(summary = "分页查询")
     @GetMapping("/page")
