@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons-vue'
 import {
   TRUNK_CONNECT_OPTIONS,
@@ -266,8 +267,9 @@ async function resync(record: CallTrunk) {
 }
 
 function confirmRemove(record: CallTrunk) {
-  Modal.confirm({
+  confirmAction({
     title: '删除线路',
+    okText: '删除',
     content: `确认删除线路「${record.name}」？Asterisk 端点会一并回收；被路由或未结束外呼任务引用时后端会拒绝删除。`,
     okType: 'danger',
     onOk: async () => {
@@ -470,13 +472,11 @@ onMounted(fetchList)
       </template>
     </div>
 
-    <a-modal
+    <a-drawer
       v-model:open="formVisible"
       :title="editingId ? '编辑线路' : '新建线路'"
-      :confirm-loading="formLoading"
-      width="720px"
-      ok-text="保存并下发"
-      @ok="submit"
+      :width="isMobile ? '100%' : 720"
+      destroy-on-close
     >
       <a-form layout="vertical">
         <a-row :gutter="16">
@@ -598,7 +598,13 @@ onMounted(fetchList)
           </a-col>
         </a-row>
       </a-form>
-    </a-modal>
+      <template #footer>
+        <div class="xf-drawer-footer">
+          <a-button @click="formVisible = false">取消</a-button>
+          <a-button type="primary" :loading="formLoading" @click="submit">保存并下发</a-button>
+        </div>
+      </template>
+    </a-drawer>
   </div>
 </template>
 

@@ -88,8 +88,9 @@ function formatSeconds(seconds?: number) {
   return hour > 0 ? `${hour}:${minute.toString().padStart(2, '0')}:${second}` : `${minute}:${second}`
 }
 
-async function fetchBoard(showError = true) {
-  loading.value = true
+async function fetchBoard(showError = true, silent = false) {
+  // 8 秒轮询与操作后刷新都走 silent：不遮表、不转按钮，数据直接替换
+  if (!silent) loading.value = true
   try {
     const res = await fetchSeatBoard()
     board.value = {
@@ -101,7 +102,7 @@ async function fetchBoard(showError = true) {
   } catch (e) {
     if (showError) message.error(getErrorMessage(e))
   } finally {
-    loading.value = false
+    if (!silent) loading.value = false
   }
 }
 
@@ -238,7 +239,7 @@ async function actCall(seat: WorkbenchSeat, action: 'hold' | 'unhold' | 'hangup'
       await hangupCall(active.callId)
     }
     message.success(action === 'hold' ? '已保持' : action === 'unhold' ? '已恢复通话' : '已挂断')
-    await fetchBoard(false)
+    await fetchBoard(false, true)
   } catch (e) {
     message.error(getErrorMessage(e))
   } finally {
@@ -252,7 +253,7 @@ async function act(seat: WorkbenchSeat, action: 'in' | 'out' | 'resume') {
     const call = action === 'in' ? checkInSeat : action === 'out' ? checkOutSeat : resumeSeat
     await call(seat.id)
     message.success(action === 'in' ? '已签入' : action === 'out' ? '已签出' : '已恢复空闲')
-    await fetchBoard(false)
+    await fetchBoard(false, true)
   } catch (e) {
     message.error(getErrorMessage(e))
   } finally {
@@ -266,7 +267,7 @@ function canCheckOut(seat: WorkbenchSeat) {
 
 onMounted(() => {
   fetchBoard()
-  timer = window.setInterval(() => fetchBoard(false), 8000)
+  timer = window.setInterval(() => fetchBoard(false, true), 8000)
 })
 
 onBeforeUnmount(() => {
@@ -275,7 +276,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <a-drawer v-model:open="popVisible" title="来电弹屏" placement="right" width="360">
+  <a-drawer v-model:open="popVisible" title="来电弹屏" placement="right" :width="isMobile ? '100%' : 480">
     <a-spin :spinning="popLoading">
       <template v-if="screenPop">
         <div class="pop-phone">{{ screenPop.maskedPhone || '当前没有在途通话' }}</div>
@@ -330,7 +331,7 @@ onBeforeUnmount(() => {
     </a-spin>
   </a-drawer>
 
-  <a-modal v-model:open="custVisible" title="就地建档" :confirm-loading="custSaving" @ok="submitCustomer">
+  <a-modal v-model:open="custVisible" title="就地建档" width="480px" :confirm-loading="custSaving" @ok="submitCustomer">
     <a-form layout="vertical">
       <a-form-item label="号码">
         <a-input :value="screenPop?.maskedPhone" disabled />

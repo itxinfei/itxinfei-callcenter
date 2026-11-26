@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
@@ -168,7 +169,10 @@ const modelForm = reactive({
   apiKey: '',
   /** 额度护栏：null = 继承智能体配置/默认值，0 = 明确不限 */
   maxCallSeconds: null as number | null,
-  maxDailySeconds: null as number | null
+  maxDailySeconds: null as number | null,
+  /** 计价：元/千 token，按厂商报价填；null = 未配置，成本记 0 */
+  promptPricePer1k: null as number | null,
+  completionPricePer1k: null as number | null
 })
 
 function resetForm() {
@@ -181,6 +185,8 @@ function resetForm() {
   modelForm.apiKey = ''
   modelForm.maxCallSeconds = null
   modelForm.maxDailySeconds = null
+  modelForm.promptPricePer1k = null
+  modelForm.completionPricePer1k = null
   apiKeyMask.value = ''
 }
 
@@ -207,6 +213,8 @@ async function openEdit(record: CallModel) {
       modelForm.url = detail.url
       modelForm.maxCallSeconds = detail.maxCallSeconds ?? null
       modelForm.maxDailySeconds = detail.maxDailySeconds ?? null
+      modelForm.promptPricePer1k = detail.promptPricePer1k ?? null
+      modelForm.completionPricePer1k = detail.completionPricePer1k ?? null
       // 详情只给掩码，输入框留空，避免明文密钥出现在前端表单里
       apiKeyMask.value = detail.apiKey ?? ''
     }
@@ -245,7 +253,9 @@ async function submit() {
       apiKey: modelForm.apiKey?.trim(),
       // 显式传 null：后端按"继承"处理，别把 null 当成 0（0 表示不限）
       maxCallSeconds: modelForm.maxCallSeconds ?? null,
-      maxDailySeconds: modelForm.maxDailySeconds ?? null
+      maxDailySeconds: modelForm.maxDailySeconds ?? null,
+      promptPricePer1k: modelForm.promptPricePer1k ?? null,
+      completionPricePer1k: modelForm.completionPricePer1k ?? null
     }
     if (editingId.value) {
       payload.id = editingId.value
@@ -312,7 +322,7 @@ async function verify(record: CallModel) {
 
 function confirmRemove(record: CallModel) {
   if (!record.id) return
-  Modal.confirm({
+  confirmAction({
     title: '删除模型',
     content: `确认删除「${record.name}」？仍被智能体或音色引用时会被后端拒绝。`,
     okText: '删除',
@@ -492,14 +502,11 @@ onMounted(() => {
       </a-tabs>
     </div>
 
-    <a-modal
+    <a-drawer
       v-model:open="formVisible"
-      class="xf-model-modal"
       :title="editingId ? '编辑模型' : '新建模型'"
-      :confirm-loading="formLoading"
-      width="600px"
-      ok-text="保存"
-      @ok="submit"
+      :width="isMobile ? '100%' : 720"
+      destroy-on-close
     >
       <a-form layout="vertical">
         <a-row :gutter="16" class="xf-model-form-row">
@@ -581,8 +588,44 @@ onMounted(() => {
             </a-form-item>
           </a-col>
         </a-row>
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item
+              label="输入单价（元/千 token）"
+              extra="按厂商报价填；留空或 0 表示未配置，通话成本记 0，不猜价格"
+            >
+              <a-input-number
+                v-model:value="modelForm.promptPricePer1k"
+                class="xf-w-full"
+                :min="0"
+                :precision="6"
+                placeholder="如 0.0008"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item
+              label="输出单价（元/千 token）"
+              extra="同上，输出通常比输入贵；两项都没配时详情页显示「模型未配置单价」"
+            >
+              <a-input-number
+                v-model:value="modelForm.completionPricePer1k"
+                class="xf-w-full"
+                :min="0"
+                :precision="6"
+                placeholder="如 0.002"
+              />
+            </a-form-item>
+          </a-col>
+        </a-row>
       </a-form>
-    </a-modal>
+      <template #footer>
+        <div class="xf-drawer-footer">
+          <a-button @click="formVisible = false">取消</a-button>
+          <a-button type="primary" :loading="formLoading" @click="submit">保存</a-button>
+        </div>
+      </template>
+    </a-drawer>
 
     <a-modal
       v-model:open="verifyVisible"
@@ -709,12 +752,5 @@ onMounted(() => {
 }
 </style>
 
-<style lang="less">
-/* a-row 的 gutter 通过内联负边距实现，弹窗内容区默认 overflow:auto 时会露出 8px 滚动条；
-   这里只在本页弹窗内裁掉这 8px 补偿，不影响列间距与内容 */
-.xf-model-modal .ant-modal-body {
-  overflow-x: clip;
-}
-</style>
 
 

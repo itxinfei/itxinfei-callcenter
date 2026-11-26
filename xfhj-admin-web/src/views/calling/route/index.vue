@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
 import {
   ROUTE_DIRECTION_OPTIONS,
@@ -265,8 +266,9 @@ async function toggle(record: CallRoute, enabled: boolean) {
 }
 
 function confirmRemove(record: CallRoute) {
-  Modal.confirm({
+  confirmAction({
     title: '删除路由',
+    okText: '删除',
     content: `确认删除「${record.name}」？该号码后续将走兜底路由。`,
     okType: 'danger',
     onOk: async () => {
@@ -606,7 +608,7 @@ onMounted(() => {
       </a-form>
     </a-modal>
 
-    <a-modal v-model:open="matchVisible" title="匹配试算" :footer="null" width="520px">
+    <a-modal v-model:open="matchVisible" title="匹配试算" :footer="null" width="640px">
       <a-form layout="vertical">
         <a-row :gutter="12">
           <a-col :span="14">

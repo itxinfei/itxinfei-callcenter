@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
@@ -226,7 +227,7 @@ async function submit() {
 
 function confirmRemove(record: CallModelVoice) {
   if (!record.id) return
-  Modal.confirm({
+  confirmAction({
     title: '删除音色',
     content: `确认删除「${record.name}」？被智能体选用时会拒绝删除。`,
     okText: '删除',
@@ -365,7 +366,7 @@ onMounted(() => {
       v-model:open="formVisible"
       :title="editingId ? '编辑音色' : '新建音色'"
       :confirm-loading="formLoading"
-      width="600px"
+      width="640px"
       ok-text="保存"
       @ok="submit"
     >

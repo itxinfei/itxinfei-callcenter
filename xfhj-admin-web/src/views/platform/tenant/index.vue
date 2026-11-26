@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import dayjs, { type Dayjs } from 'dayjs'
 import {
   ApartmentOutlined,
@@ -323,7 +324,7 @@ async function submitEnter() {
 }
 
 function confirmEnter(record: PlatformTenant) {
-  Modal.confirm({
+  confirmAction({
     title: `以平台管理员身份进入「${record.tenantName}」`,
     content: '将签发一个只属于该租户的短期令牌。令牌有效期内看不到其他租户，也不能操作平台后台。',
     okText: '继续',
@@ -402,7 +403,7 @@ function confirmDelete(record: PlatformTenant) {
     message.error('租户主键缺失，无法删除')
     return
   }
-  Modal.confirm({
+  confirmAction({
     title: `删除「${record.tenantName}」`,
     content: '将删除租户记录、默认部门、管理员角色、字典和租户用户。此操作不可恢复。',
     okText: '确认删除',
@@ -727,6 +728,7 @@ onMounted(async () => {
       </div>
 
       <a-modal
+        width="480px"
         v-model:open="statusVisible"
         :title="statusTarget && isEnabled(statusTarget) ? '停用租户' : '启用租户'"
         :confirm-loading="statusLoading"
@@ -745,6 +747,7 @@ onMounted(async () => {
       </a-modal>
 
       <a-modal
+        width="640px"
         v-model:open="quotaVisible"
         title="调整租户配额"
         :confirm-loading="quotaLoading"
@@ -775,6 +778,7 @@ onMounted(async () => {
       </a-modal>
 
       <a-modal
+        width="640px"
         v-model:open="createVisible"
         title="新建租户"
         :confirm-loading="createLoading"
@@ -817,6 +821,7 @@ onMounted(async () => {
       </a-modal>
 
       <a-modal
+        width="640px"
         v-model:open="enterVisible"
         title="进入租户"
         :confirm-loading="enterLoading"

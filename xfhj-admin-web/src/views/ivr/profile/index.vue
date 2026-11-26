@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   changeAgentProfileEnabled,
@@ -105,7 +106,7 @@ async function toggleEnabled(record: ProfileRow, checked: boolean) {
 }
 
 function confirmRemove(record: ProfileRow) {
-  Modal.confirm({
+  confirmAction({
     title: '删除画像模版',
     content: `确认删除画像模版「${record.title}」？删除后提示词里的画像占位符会被替换成空串，通话中不再带出用户信息。`,
     okText: '删除',
@@ -359,7 +360,7 @@ onMounted(fetchList)
       v-model:open="formVisible"
       :title="editingId !== null ? '编辑画像模版' : '新建画像模版'"
       :confirm-loading="formLoading"
-      width="760px"
+      width="640px"
       ok-text="保存"
       @ok="submit"
     >
@@ -395,7 +396,7 @@ onMounted(fetchList)
       v-model:open="previewVisible"
       :title="`渲染预览 · ${previewTarget?.title ?? ''}`"
       :confirm-loading="previewLoading"
-      width="680px"
+      width="640px"
       ok-text="渲染"
       cancel-text="关闭"
       @ok="submitPreview"

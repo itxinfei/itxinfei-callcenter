@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   ACTION_TYPE_OPTIONS,
@@ -420,7 +421,7 @@ async function toggleEnabled(record: SkillRow, checked: boolean) {
 }
 
 function confirmRemove(record: SkillRow) {
-  Modal.confirm({
+  confirmAction({
     title: '删除技能',
     content: `确认删除技能「${record.skillName}」？删除后该智能体的实时会话不再执行这条技能。`,
     okText: '删除',
@@ -590,13 +591,11 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
+    <a-drawer
       v-model:open="formVisible"
       :title="editingId !== null ? '编辑技能' : '新建技能'"
-      :confirm-loading="formLoading"
-      width="900px"
-      ok-text="保存"
-      @ok="submit"
+      :width="isMobile ? '100%' : 720"
+      destroy-on-close
     >
       <a-form layout="vertical">
         <div class="section-title">基本信息</div>
@@ -696,13 +695,19 @@ onMounted(() => {
         <div class="section-title">执行动作</div>
         <SkillActionEditor ref="actionRef" :model="form.action" :allowed="allowedActions" />
       </a-form>
-    </a-modal>
+      <template #footer>
+        <div class="xf-drawer-footer">
+          <a-button @click="formVisible = false">取消</a-button>
+          <a-button type="primary" :loading="formLoading" @click="submit">保存</a-button>
+        </div>
+      </template>
+    </a-drawer>
 
     <a-modal
       v-model:open="simVisible"
       :title="`技能试跑 · ${simTarget?.skillName ?? ''}`"
       :confirm-loading="simLoading"
-      width="620px"
+      :width="isMobile ? '100%' : 640"
       ok-text="开始试跑"
       cancel-text="关闭"
       @ok="submitSimulate"

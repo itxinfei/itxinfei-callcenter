@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   addDictType,
@@ -328,7 +329,7 @@ function confirmRemoveType() {
     message.warning('该类型没有开启「允许删除」，请先在类型设置里开启再删除')
     return
   }
-  Modal.confirm({
+  confirmAction({
     title: '删除字典类型',
     content: `确认删除「${node.dictTypeName}」？该类型下全部字典项会一并删除，引用它的下拉列表将变空。`,
     okText: '删除',
@@ -462,7 +463,7 @@ async function submitItem() {
 function toggleStop(record: DictItem) {
   if (record.id === undefined) return
   const next = !record.isStop
-  Modal.confirm({
+  confirmAction({
     title: next ? '停用字典项' : '启用字典项',
     content: next
       ? `停用后「${record.name}」不再出现在下拉列表，历史数据不受影响。`
@@ -483,7 +484,7 @@ function toggleStop(record: DictItem) {
 
 function confirmRemoveItem(record: DictItem) {
   if (record.id === undefined) return
-  Modal.confirm({
+  confirmAction({
     title: '删除字典项',
     content: `确认删除「${record.name}」？删除后使用该编码的配置会取不到值。`,
     okText: '删除',

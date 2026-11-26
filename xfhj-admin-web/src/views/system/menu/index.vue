@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   FUNCTION_TYPE_OPTIONS,
@@ -274,7 +275,7 @@ function confirmRemove(row: SystemFunction) {
     return
   }
   if (row.id === undefined) return
-  Modal.confirm({
+  confirmAction({
     title: '删除功能节点',
     content: `确认删除「${displayName(row)}」？角色已绑定的该功能权限会一并清理。`,
     okText: '删除',
@@ -304,7 +305,7 @@ async function toggleHide(row: SystemFunction) {
 }
 
 function confirmGenerate() {
-  Modal.confirm({
+  confirmAction({
     title: '同步功能点',
     content: '将扫描后端 @Function 注解，把缺失的菜单/按钮/接口写入功能表。已有节点不会删除。',
     okText: '同步',
@@ -590,14 +591,11 @@ onMounted(async () => {
       </a-tabs>
     </div>
 
-    <a-modal
+    <a-drawer
       v-model:open="formVisible"
       :title="editingId ? '编辑功能节点' : '新建功能节点'"
-      :confirm-loading="formLoading"
-      width="700px"
-      wrap-class-name="xf-modal-scroll xf-modal-scroll--short"
-      ok-text="保存"
-      @ok="submit"
+      :width="isMobile ? '100%' : 640"
+      destroy-on-close
     >
       <a-form layout="vertical">
         <a-row :gutter="16">
@@ -676,7 +674,13 @@ onMounted(async () => {
           </a-col>
         </a-row>
       </a-form>
-    </a-modal>
+      <template #footer>
+        <div class="xf-drawer-footer">
+          <a-button @click="formVisible = false">取消</a-button>
+          <a-button type="primary" :loading="formLoading" @click="submit">保存</a-button>
+        </div>
+      </template>
+    </a-drawer>
   </div>
 </template>
 

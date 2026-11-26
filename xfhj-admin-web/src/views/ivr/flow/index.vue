@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
+import { confirmAction } from '@/utils/confirm'
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
@@ -407,7 +408,7 @@ function removeNode(index: number) {
     message.warning('开始节点不可删除')
     return
   }
-  Modal.confirm({
+  confirmAction({
     title: '删除节点',
     content: `确认删除「${node.name || '未命名'}」？指向它的连线会自动改到结束流程。`,
     okText: '删除',
@@ -564,7 +565,7 @@ async function saveFlow() {
 
 function confirmToggle(record: IvrFlowItem) {
   const next = record.status === false
-  Modal.confirm({
+  confirmAction({
     title: next ? '启用流程' : '停用流程',
     content: `确认${next ? '启用' : '停用'}「${record.routeName}」？停用后该流程不会再被呼叫入口选中。`,
     okText: next ? '启用' : '停用',
@@ -582,7 +583,7 @@ function confirmToggle(record: IvrFlowItem) {
 }
 
 function confirmRemove(record: IvrFlowItem) {
-  Modal.confirm({
+  confirmAction({
     title: '删除流程',
     content: `确认删除「${record.routeName}」？该流程配置会一并删除，不可恢复。`,
     okText: '删除',
@@ -931,7 +932,7 @@ onMounted(fetchList)
       </template>
     </a-drawer>
 
-    <a-modal v-model:open="nodeModalOpen" title="添加节点" ok-text="添加" @ok="confirmAddNode">
+    <a-modal v-model:open="nodeModalOpen" title="添加节点" width="480px" ok-text="添加" @ok="confirmAddNode">
       <a-form layout="vertical">
         <a-form-item label="节点类型">
           <a-select v-model:value="newNodeType">
