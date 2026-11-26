@@ -8,6 +8,7 @@ import com.qidiangk.xfhj.aster.handler.nodes.NodeGranter;
 import com.qidiangk.xfhj.aster.handler.nodes.NodeResult;
 import com.qidiangk.xfhj.aster.pojo.UserIntent;
 import com.qidiangk.xfhj.aster.service.IProcessService;
+import com.qidiangk.xfhj.aster.service.support.ServiceEvalService;
 import com.qidiangk.xfhj.aster.utils.RecordUtil;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ public class TransferGranter implements NodeGranter<UserIntent.Node.TransferNode
     private final SpelExpressionParser parser = new JpowerSpelExpressionParser();
 
     private final IProcessService processService;
+    private final ServiceEvalService serviceEvalService;
 
     /**
      * QueueWithdrawCaller: 将呼叫者从队列中撤回至拨号计划。 <a href="https://docs.asterisk.org/Asterisk_22_Documentation/API_Documentation/AMI_Actions/QueueWithdrawCaller/">文档</a>
@@ -66,6 +68,10 @@ public class TransferGranter implements NodeGranter<UserIntent.Node.TransferNode
 
             // 保存会话记录
             processService.saveMessage(nodeContext.getSupport().getUniqueId(), "转接人工：成功", monitorId, CallMessageTypeEnum.TRANSFER);
+
+            // 转人工成功后播评价。注意顺序：这里的收键会发生在 through 下一节点之前，
+            // 若流程后面还有播报，客户会先打分再听后面的内容，配置时把评价留在流程末尾。
+            serviceEvalService.evaluate(nodeContext.getSupport(), node.getQueueName());
 
             return NodeResult.builder()
                     .result(Fc.isBlank(node.getThrough().getResult()) ? null : resultIfNull(parser.parseExpression(node.getThrough().getResult()).getValue(nodeContext.getContext())))
