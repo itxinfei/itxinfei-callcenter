@@ -190,6 +190,19 @@ function statusLabel(status?: number) {
   return OUTBOUND_STATUS_OPTIONS.find((item) => item.value === status)?.label || '未开始'
 }
 
+/** 后端 LocalDateTime 序列化成 [2026,8,14,11,22,19]，直接塞进表格会渲染成空白 */
+function formatTaskTime(value?: string | number[]) {
+  if (!value) return '—'
+  if (Array.isArray(value)) {
+    const [y, mo, d, h, mi] = value
+    if (!y) return '—'
+    const pad = (n?: number) => String(n ?? 0).padStart(2, '0')
+    return `${y}-${pad(mo)}-${pad(d)} ${pad(h)}:${pad(mi)}`
+  }
+  const text = String(value).replace('T', ' ')
+  return text.length >= 16 ? text.slice(0, 16) : text || '—'
+}
+
 /* ---------------------------- 新增 / 编辑 ---------------------------- */
 const formVisible = ref(false)
 const formLoading = ref(false)
@@ -671,6 +684,8 @@ onMounted(() => {
               {{ record.waitCallNum ?? 0 }}
             </span>
           </template>
+          <template v-else-if="column.dataIndex === 'createTime'">{{ formatTaskTime(record.createTime) }}</template>
+          <template v-else-if="column.dataIndex === 'routeName'">{{ record.routeName || '未选模板' }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
