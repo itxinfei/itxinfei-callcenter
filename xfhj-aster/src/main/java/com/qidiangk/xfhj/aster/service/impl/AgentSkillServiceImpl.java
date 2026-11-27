@@ -21,6 +21,7 @@ import com.qidiangk.xfhj.aster.realtime.skill.dto.RuleDTO;
 import com.qidiangk.xfhj.aster.realtime.skill.engine.SkillConditionMatcher;
 import com.qidiangk.xfhj.aster.realtime.skill.utils.SkillConstants;
 import com.qidiangk.xfhj.aster.service.IAgentSkillService;
+import com.qidiangk.xfhj.aster.utils.CodeRules;
 import com.qidiangk.xfhj.user.api.cache.UserCache;
 import com.qidiangk.xfhj.user.api.dto.CoreUserDTO;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +37,6 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * 智能体技能 Service 实现
@@ -56,7 +56,6 @@ import java.util.regex.Pattern;
 public class AgentSkillServiceImpl extends BaseServiceImpl<AgentSkillMapper, AgentSkillDO>
         implements IAgentSkillService {
 
-    private static final Pattern CODE_PATTERN = Pattern.compile("^[a-z][a-z0-9_]{0,63}$");
     private static final int MAX_NAME = 50;
     private static final int MAX_CODE = 50;
     private static final int MAX_DESCRIPTION = 999;
@@ -297,7 +296,7 @@ public class AgentSkillServiceImpl extends BaseServiceImpl<AgentSkillMapper, Age
         if (skill.getSkillCode() != null) {
             JpowerAssert.isTrue(skill.getSkillCode().length() <= MAX_CODE, JpowerError.Business,
                     "技能编码不能超过 " + MAX_CODE + " 个字符");
-            JpowerAssert.isTrue(CODE_PATTERN.matcher(skill.getSkillCode()).matches(), JpowerError.Business,
+            JpowerAssert.isTrue(CodeRules.isSnake(skill.getSkillCode()), JpowerError.Business,
                     "技能编码只能用蛇形命名：小写字母开头，仅含小写字母、数字、下划线，如 query_order");
             JpowerAssert.isTrue(!agentSkillDao.codeExistSameAgent(skill.getAgentId(), skill.getSkillCode(), excludeId),
                     JpowerError.Business, "同一智能体下技能编码已存在：" + skill.getSkillCode());
