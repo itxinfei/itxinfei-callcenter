@@ -9,6 +9,7 @@ import { getErrorMessage } from '@/utils/error'
 import { useViewport } from '@/composables/useViewport'
 import type { Id } from '@/apis/types'
 
+const { isMobile } = useViewport()
 /** 1200 以下内容区不到 960：树表只留机构名称/类型/联系电话/操作，其余去详情看 */
 const { isMobile: isNarrowTable } = useViewport(1200)
 
@@ -22,25 +23,34 @@ const typeOptions = [
   { label: '小组', value: 3 }
 ]
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '机构名称', dataIndex: 'name', width: 150, ellipsis: true },
-        { title: '类型', key: 'type', width: 80 },
-        { title: '联系电话', dataIndex: 'contactPhone', width: 120 },
-        { title: '操作', key: 'action', width: 170 }
-      ]
-    : [
-        { title: '机构名称', dataIndex: 'name' },
-        { title: '编码', dataIndex: 'code' },
-        { title: '类型', key: 'type' },
-        { title: '负责人', key: 'head' },
-        { title: '联系人', key: 'contact' },
-        { title: '联系电话', dataIndex: 'contactPhone' },
-        { title: '排序', dataIndex: 'sort' },
-        { title: '操作', key: 'action', width: 190 }
-      ]
-)
+const columns = computed(() => {
+  // 手机宽只留机构名称 + 类型 + 操作（操作收进「更多」，三个文字链在 390 下会裁字）
+  if (isMobile.value) {
+    return [
+      { title: '机构名称', dataIndex: 'name', ellipsis: true },
+      { title: '类型', key: 'type', width: 70 },
+      { title: '操作', key: 'action', width: 90 }
+    ]
+  }
+  if (isNarrowTable.value) {
+    return [
+      { title: '机构名称', dataIndex: 'name', width: 150, ellipsis: true },
+      { title: '类型', key: 'type', width: 80 },
+      { title: '联系电话', dataIndex: 'contactPhone', width: 120 },
+      { title: '操作', key: 'action', width: 170 }
+    ]
+  }
+  return [
+    { title: '机构名称', dataIndex: 'name' },
+    { title: '编码', dataIndex: 'code' },
+    { title: '类型', key: 'type' },
+    { title: '负责人', key: 'head' },
+    { title: '联系人', key: 'contact' },
+    { title: '联系电话', dataIndex: 'contactPhone' },
+    { title: '排序', dataIndex: 'sort' },
+    { title: '操作', key: 'action', width: 190 }
+  ]
+})
 
 function typeLabel(value?: number) {
   return typeOptions.find((item) => item.value === value)?.label ?? '—'
@@ -278,11 +288,23 @@ onMounted(fetchTree)
             <div>{{ record.contactName || '—' }}</div>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <a-space v-if="!isMobile">
               <a v-permission="'SYSTEM_ORG_ADD'" @click="openCreate(record)">新增下级</a>
               <a v-permission="'SYSTEM_ORG_UPDATE'" @click="openEdit(record)">编辑</a>
               <a v-permission="'SYSTEM_ORG_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>
+            <a-dropdown v-else :trigger="['click']">
+              <a @click.prevent>更多</a>
+              <template #overlay>
+                <a-menu>
+                  <a-menu-item v-permission="'SYSTEM_ORG_ADD'" @click="openCreate(record)">新增下级</a-menu-item>
+                  <a-menu-item v-permission="'SYSTEM_ORG_UPDATE'" @click="openEdit(record)">编辑</a-menu-item>
+                  <a-menu-item v-permission="'SYSTEM_ORG_DELETE'" @click="confirmRemove(record)">
+                    <span class="danger-link">删除</span>
+                  </a-menu-item>
+                </a-menu>
+              </template>
+            </a-dropdown>
           </template>
         </template>
         <template #emptyText>
