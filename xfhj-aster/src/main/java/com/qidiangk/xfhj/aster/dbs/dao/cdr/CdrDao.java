@@ -61,6 +61,9 @@ public class CdrDao {
                 .eq(CallInfoDO::getState, CallStateEnum.valueOf(query.getState()), !Fc.isNull(query.getState()))
                 .eq(CallInfoDO::getHangupState, CallHangStateEnum.valueOf(query.getHangupState()), !Fc.isNull(query.getHangupState()))
                 .eq(CallInfoDO::getIsTransfer, query.getIsTransfer(), !Fc.isNull(query.getIsTransfer()))
+                // 念稿循环排查：只看有重复的，或只看干净的
+                .gt(CallInfoDO::getRepeatCount, 0, Boolean.TRUE.equals(query.getHasRepeat()))
+                .le(CallInfoDO::getRepeatCount, 0, Boolean.FALSE.equals(query.getHasRepeat()))
                 .eq(CallInfoDO::getLinkedId, query.getLinkedId(), Fc.isNotBlank(query.getLinkedId()))
                 .ge(CallInfoDO::getCallTime, start, !Fc.isNull(start))
                 .le(CallInfoDO::getCallTime, end, !Fc.isNull(end))
