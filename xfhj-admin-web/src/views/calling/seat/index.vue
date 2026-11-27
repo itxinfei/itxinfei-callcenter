@@ -20,6 +20,13 @@ import {
 } from '@/apis/seat'
 import { getErrorMessage } from '@/utils/error'
 import { checkInSeat, checkOutSeat } from '@/apis/seatWorkbench'
+import {
+  assignSkillSeats,
+  listSkillGroups,
+  listSkillSeats,
+  removeSkillSeat,
+  type SkillGroup
+} from '@/apis/skill'
 import { pageUsers } from '@/apis/systemUser'
 import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
@@ -305,6 +312,82 @@ async function toggleSign(record: Seat) {
   }
 }
 
+/* ---------------------------- 技能组 --------------------------------
+ * 坐席不进技能组，队列来电就派不到他——这一步原来只有技能组页能做，
+ * 从坐席这边看不出"这个人到底在不在哪个队列里"。
+ */
+const skillOpen = ref(false)
+const skillLoading = ref(false)
+const skillSaving = ref(false)
+const skillLoadError = ref(false)
+const skillGroups = ref<SkillGroup[]>([])
+const skillSeat = ref<Seat | null>(null)
+const skillChecked = ref<string[]>([])
+/** 打开时该坐席已在的组，保存时用来算差异 */
+const skillOrigin = ref<string[]>([])
+
+async function openSkills(record: Seat) {
+  if (!record.id) return
+  skillSeat.value = record
+  skillOpen.value = true
+  skillLoadError.value = false
+  skillChecked.value = []
+  skillOrigin.value = []
+  skillLoading.value = true
+  try {
+    const res = await listSkillGroups()
+    skillGroups.value = res.data ?? []
+    const seatId = String(record.id)
+    const members = await Promise.all(
+      skillGroups.value
+        .filter((group) => group.id !== undefined)
+        .map(async (group) => {
+          try {
+            const seats = await listSkillSeats(group.id as Id)
+            return { id: String(group.id), member: (seats.data ?? []).some((item) => String(item.seatId) === seatId) }
+          } catch {
+            return { id: String(group.id), member: false }
+          }
+        })
+    )
+    const joined = members.filter((item) => item.member).map((item) => item.id)
+    skillChecked.value = joined
+    skillOrigin.value = [...joined]
+  } catch (e) {
+    skillLoadError.value = true
+    message.error(getErrorMessage(e))
+  } finally {
+    skillLoading.value = false
+  }
+}
+
+async function submitSkills() {
+  const seatId = skillSeat.value?.id
+  if (!seatId) return
+  skillSaving.value = true
+  try {
+    for (const group of skillGroups.value) {
+      if (group.id === undefined) continue
+      const key = String(group.id)
+      const want = skillChecked.value.includes(key)
+      const had = skillOrigin.value.includes(key)
+      if (want && !had) await assignSkillSeats(group.id, [{ seatId, level: 1 }])
+      if (!want && had) await removeSkillSeat(group.id, seatId)
+    }
+    message.success(
+      skillChecked.value.length
+        ? `已更新 ${skillChecked.value.length} 个技能组`
+        : '已移出全部技能组，队列来电不会再派给该坐席'
+    )
+    skillOpen.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    skillSaving.value = false
+  }
+}
+
 /* ---------------------------- 绑定分机 ---------------------------- */
 const extVisible = ref(false)
 const extLoading = ref(false)
@@ -540,6 +623,7 @@ onMounted(() => {
                       {{ isOnline(record) ? '签出' : '签入' }}
                     </a-menu-item>
                     <a-menu-item key="bind" @click="openBindExtension(record)">绑定分机</a-menu-item>
+                    <a-menu-item key="skill" @click="openSkills(record)">技能组</a-menu-item>
                     <a-menu-item v-if="record.extension" key="credential" @click="openCredential(record)">
                       查看凭据
                     </a-menu-item>
@@ -742,6 +826,35 @@ onMounted(() => {
       <p class="tip">坐席：{{ statusSeat?.seatNo }} {{ statusSeat?.name }}</p>
       <a-select class="xf-w-full" v-model:value="statusValue" :options="SEAT_STATUS_OPTIONS" />
     </a-modal>
+
+    <a-modal
+      width="480px"
+      v-model:open="skillOpen"
+      :title="`技能组 · ${skillSeat?.seatNo ?? ''} ${skillSeat?.name ?? ''}`"
+      :confirm-loading="skillSaving"
+      ok-text="保存"
+      @ok="submitSkills"
+    >
+      <p class="tip">坐席必须至少在一个技能组里，队列来电才会派给他；不勾任何组等于只签入不接派单。</p>
+      <a-spin :spinning="skillLoading">
+        <div v-if="skillLoadError" class="skill-empty">
+          <EmptyState description="技能组没取到，稍后重试">
+            <template #action>
+              <a-button type="link" @click="openSkills(skillSeat as Seat)">重新加载</a-button>
+            </template>
+          </EmptyState>
+        </div>
+        <div v-else-if="!skillGroups.length" class="skill-empty">
+          <EmptyState description="还没有技能组，先去「坐席与技能 → 技能组」建一个" />
+        </div>
+        <a-checkbox-group v-else v-model:value="skillChecked" class="skill-group">
+          <a-checkbox v-for="group in skillGroups" :key="group.id" :value="String(group.id)">
+            {{ group.name }}
+            <span class="skill-queue">{{ group.queueName ? ` · 队列 ${group.queueName}` : ' · 未生成队列' }}</span>
+          </a-checkbox>
+        </a-checkbox-group>
+      </a-spin>
+    </a-modal>
   </div>
 </template>
 
@@ -771,6 +884,20 @@ onMounted(() => {
 .danger,
 .danger-link {
   color: var(--xf-danger);
+}
+
+.skill-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-sm);
+}
+
+.skill-queue {
+  color: var(--xf-text-3);
+}
+
+.skill-empty {
+  padding: var(--xf-gap-lg) 0;
 }
 
 .tip {
