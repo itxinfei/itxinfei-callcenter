@@ -6,6 +6,7 @@ import {
   DownOutlined,
   LogoutOutlined,
   MenuUnfoldOutlined,
+  SearchOutlined,
   SettingOutlined,
   SwapOutlined
 } from '@ant-design/icons-vue'
@@ -20,6 +21,7 @@ import { dashboardHero } from '@/composables/useDashboardHero'
 import SideNav from '@/components/SideNav.vue'
 import NavDrawer from '@/components/NavDrawer.vue'
 import NavSettings from '@/components/NavSettings.vue'
+import CommandPalette from '@/components/CommandPalette.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -69,6 +71,22 @@ watch(
 )
 
 const user = computed(() => getUser())
+
+/** 命令面板的检索数据源：只放当前身份看得见的菜单，平台入口不会漏给普通租户 */
+const paletteItems = computed(() =>
+  visibleGroups.value.flatMap((group) => {
+    if (group.path) return [{ key: group.key, title: group.title, path: group.path, group: group.title }]
+    return (group.items ?? []).map((leaf) => ({ key: leaf.key, title: leaf.title, path: leaf.path, group: group.title }))
+  })
+)
+const paletteOpen = ref(false)
+
+/** Ctrl+K / ⌘K 打开菜单搜索；输入框里再按一次是关闭 */
+function onGlobalKeydown(event: KeyboardEvent) {
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return
+  event.preventDefault()
+  paletteOpen.value = !paletteOpen.value
+}
 const tenantLabel = computed(() => {
   if (!tenantInfo.value) return ''
   const name = tenantInfo.value.tenantName || ''
@@ -90,6 +108,8 @@ onMounted(() => {
   window.addEventListener('resize', syncViewport)
 })
 onBeforeUnmount(() => window.removeEventListener('resize', syncViewport))
+onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
 onMounted(loadTenant)
 onMounted(() => ensurePermissions())
 
@@ -183,6 +203,12 @@ async function onLogout() {
         </div>
 
         <div class="header__right">
+          <a-tooltip title="搜索菜单（Ctrl K）">
+            <button class="header__icon-btn" type="button" aria-label="搜索菜单" @click="paletteOpen = true">
+              <SearchOutlined />
+            </button>
+          </a-tooltip>
+
           <a-tooltip v-if="tenantLabel" title="当前登录租户">
             <a-tag :color="scoped ? 'orange' : 'blue'" class="header__tenant">
               {{ tenantLabel }}
@@ -242,6 +268,7 @@ async function onLogout() {
       @select="go"
     />
     <NavSettings :open="settingsOpen" @close="settingsOpen = false" />
+    <CommandPalette v-model:open="paletteOpen" :items="paletteItems" @select="go" />
   </div>
 </template>
 
