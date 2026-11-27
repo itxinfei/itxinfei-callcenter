@@ -117,6 +117,14 @@ public class CallCustomerService {
     }
 
     /**
+     * 按主键取档案实体（含全号）。只给服务端内部用，比如按客户档案回拨；
+     * 不要把这个实体直接返回给前端。
+     */
+    public CallCustomerDO getById(Long id) {
+        return Fc.isNull(id) ? null : customerDao.getById(id);
+    }
+
+    /**
      * 按全号取脱敏后的档案视图，弹屏直接用。
      */
     public CustomerVO viewByPhone(String phone) {

@@ -296,6 +296,10 @@ mybatis-flex:
 
 asterisk:
   transport: transport-udp
+  record:
+    # 录音回传接口允许的来源 IP，逗号分隔。接口本身没有令牌（Asterisk curl 带不了），
+    # 只能靠来源限制兜住；不要配 0.0.0.0 之类，否则内网任何机器都能往对象存储写文件
+    allow-ips: ${ASTERISK_RECORD_ALLOW_IPS:127.0.0.1,0:0:0:0:0:0:0:1,192.168.20.88,192.168.20.1}
   realtime:
     mock: ${ASTERISK_REALTIME_MOCK:false}         # 压测替身开关：无真实模型时把 AudioSocket 链路跑通，生产必须 false
   media:

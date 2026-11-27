@@ -53,7 +53,7 @@ public class CallInfoServiceImpl extends BaseServiceImpl<CallInfoMapper, CallInf
         return value == null ? null : Convert.toLong(value, null);
     }
 
-    @Async
+    @Async("recordExecutor")
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void saveFile(Long fileId, String recordId) {
