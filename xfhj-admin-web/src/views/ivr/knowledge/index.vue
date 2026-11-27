@@ -39,6 +39,8 @@ const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fie
   useFieldErrors()
 
 const { isMobile } = useViewport()
+/** 十列固定宽合计 1146，视口要 ≥1420 才放得下，故断点取 1450 */
+const { isMobile: isNarrowTable } = useViewport(1450)
 /* 手机端筛选默认收起，首屏优先露出知识库列表 */
 const filtersOpen = ref(false)
 const loading = ref(false)
@@ -63,18 +65,29 @@ function agentName(agentId?: Id) {
   return hit?.name ?? String(agentId)
 }
 
-const columns = [
-  { title: '知识库', dataIndex: 'name', width: 160, ellipsis: true },
-  { title: '所属智能体', key: 'agent', width: 100, ellipsis: true },
-  { title: '编码', dataIndex: 'code', width: 120, ellipsis: true },
-  { title: '触发通道', key: 'triggerType', width: 96 },
-  { title: '来源', key: 'source', width: 84 },
-  { title: '检索', key: 'searchMode', width: 72 },
-  { title: '阈值 / 片段', key: 'retrieval', width: 100 },
-  { title: '启用', key: 'enabled', width: 64 },
-  { title: '创建时间', dataIndex: 'createTime', width: 160 },
-  { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '知识库', dataIndex: 'name', width: 150, ellipsis: true },
+        { title: '所属智能体', key: 'agent', width: 100, ellipsis: true },
+        { title: '触发通道', key: 'triggerType', width: 90 },
+        { title: '检索', key: 'searchMode', width: 70 },
+        { title: '启用', key: 'enabled', width: 64 },
+        { title: '操作', key: 'action', width: 180 }
+      ]
+    : [
+        { title: '知识库', dataIndex: 'name', width: 160, ellipsis: true },
+        { title: '所属智能体', key: 'agent', width: 100, ellipsis: true },
+        { title: '编码', dataIndex: 'code', width: 120, ellipsis: true },
+        { title: '触发通道', key: 'triggerType', width: 96 },
+        { title: '来源', key: 'source', width: 84 },
+        { title: '检索', key: 'searchMode', width: 72 },
+        { title: '阈值 / 片段', key: 'retrieval', width: 100 },
+        { title: '启用', key: 'enabled', width: 64 },
+        { title: '创建时间', dataIndex: 'createTime', width: 160 },
+        { title: '操作', key: 'action', width: 190 }
+      ]
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,
@@ -574,7 +587,6 @@ onMounted(() => {
         :pagination="pagination"
         row-key="id"
         size="small"
-        :scroll="{ x: 1100 }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">

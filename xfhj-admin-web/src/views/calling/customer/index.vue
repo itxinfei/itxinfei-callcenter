@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { confirmAction } from '@/utils/confirm'
 import dayjs from 'dayjs'
@@ -15,6 +15,13 @@ import {
 import { getUser } from '@/utils/auth'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
+
+const { isMobile } = useViewport()
+/** 1200 以下内容区不到 960：收掉「公司/标签/备注」，都留在编辑弹窗里 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 
 const operator = getUser()?.userId
 const loading = ref(false)
@@ -27,16 +34,26 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = [
-  { title: '客户号码', dataIndex: 'maskedPhone', width: 150 },
-  { title: '姓名', dataIndex: 'name', width: 120 },
-  { title: '公司', dataIndex: 'company', ellipsis: true },
-  { title: '标签', key: 'tags', width: 200 },
-  { title: '等级', key: 'level', width: 90 },
-  { title: '备注', dataIndex: 'remark', ellipsis: true },
-  { title: '更新时间', key: 'updateTime', width: 140 },
-  { title: '操作', key: 'action', width: 120 }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '客户号码', dataIndex: 'maskedPhone', width: 140 },
+        { title: '姓名', dataIndex: 'name', width: 110, ellipsis: true },
+        { title: '等级', key: 'level', width: 80 },
+        { title: '更新时间', key: 'updateTime', width: 130 },
+        { title: '操作', key: 'action', width: 110 }
+      ]
+    : [
+        { title: '客户号码', dataIndex: 'maskedPhone', width: 150 },
+        { title: '姓名', dataIndex: 'name', width: 120 },
+        { title: '公司', dataIndex: 'company', ellipsis: true },
+        { title: '标签', key: 'tags', width: 200 },
+        { title: '等级', key: 'level', width: 90 },
+        { title: '备注', dataIndex: 'remark', ellipsis: true },
+        { title: '更新时间', key: 'updateTime', width: 140 },
+        { title: '操作', key: 'action', width: 120 }
+      ]
+)
 
 async function load() {
   loading.value = true
@@ -67,6 +84,11 @@ function onPageChange(page: number, size: number) {
   query.pageNum = page
   query.pageSize = size
   load()
+}
+
+/** 手机端只换页码，页长保持 20 */
+function handleMobilePage(page: number) {
+  onPageChange(page, query.pageSize)
 }
 
 function tagList(tags?: string) {
@@ -197,12 +219,12 @@ onMounted(load)
       </div>
 
       <a-table
+        v-if="!isMobile"
         :columns="columns"
         :data-source="list"
         :loading="loading"
         row-key="id"
         size="small"
-        :scroll="{ x: 1080 }"
         :pagination="{
           current: query.pageNum,
           pageSize: query.pageSize,
@@ -238,6 +260,46 @@ onMounted(load)
           <EmptyState description="还没有客户档案，接完电话顺手记一条" />
         </template>
       </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有客户档案，接完电话顺手记一条">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div>
+                <div class="xf-mcard__title">{{ item.maskedPhone || '-' }}</div>
+                <div class="xf-mcard__sub">{{ item.name || '未填姓名' }}{{ item.company ? ` · ${item.company}` : '' }}</div>
+              </div>
+              <a-tag :color="CUSTOMER_LEVEL_COLORS[item.level ?? 1]">
+                {{ CUSTOMER_LEVEL_LABELS[item.level ?? 1] }}
+              </a-tag>
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row xf-mcard__row--full">
+                <label>标签</label>
+                <span>{{ tagList(item.tags).join(' / ') || '-' }}</span>
+              </div>
+              <div class="xf-mcard__row xf-mcard__row--full">
+                <label>备注</label>
+                <span>{{ item.remark || '-' }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>更新时间</label>
+                <span>{{ formatTime(item.updateTime) }}</span>
+              </div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a @click="openEdit(item)">编辑</a>
+              <a class="danger" @click="confirmRemove(item)">删除</a>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager
+          :page-num="query.pageNum"
+          :page-size="query.pageSize"
+          :total="total"
+          @change="handleMobilePage"
+        />
+      </template>
     </div>
 
     <a-modal

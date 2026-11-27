@@ -30,6 +30,8 @@ const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fie
   useFieldErrors()
 
 const { isMobile } = useViewport()
+/** 1200 以下内容区不到 960：收掉「接口地址」（详情弹窗里有），其余各列定宽 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出变量列表 */
 const filtersOpen = ref(false)
 const loading = ref(false)
@@ -47,14 +49,24 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = [
-  { title: '变量名称', dataIndex: 'name', minWidth: 140 },
-  { title: '接口地址', dataIndex: 'url', ellipsis: true },
-  { title: '请求方式', key: 'method' },
-  { title: '状态', key: 'status' },
-  { title: '创建时间', key: 'createTime' },
-  { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '变量名称', dataIndex: 'name', width: 140, ellipsis: true },
+        { title: '请求方式', key: 'method', width: 90 },
+        { title: '状态', key: 'status', width: 80 },
+        { title: '创建时间', key: 'createTime', width: 140 },
+        { title: '操作', key: 'action', width: 140 }
+      ]
+    : [
+        { title: '变量名称', dataIndex: 'name', width: 140, ellipsis: true },
+        { title: '接口地址', dataIndex: 'url', ellipsis: true },
+        { title: '请求方式', key: 'method', width: 90 },
+        { title: '状态', key: 'status', width: 80 },
+        { title: '创建时间', key: 'createTime', width: 140 },
+        { title: '操作', key: 'action', width: 150 }
+      ]
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,
@@ -337,7 +349,6 @@ onMounted(fetchList)
         :pagination="pagination"
         row-key="id"
         size="small"
-        :scroll="{ x: 900 }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">

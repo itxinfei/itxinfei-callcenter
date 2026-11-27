@@ -25,6 +25,8 @@ import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
 
 const { isMobile } = useViewport()
+/** 页面是「左栏字典类型 300 + 右侧字典项表」：七列合计 940，左栏让不开，视口要到 1520 才放得下 */
+const { isMobile: isNarrowTable } = useViewport(1520)
 
 /* ------------------------------------------------------------------ 类型树 */
 
@@ -85,15 +87,24 @@ const pagination = computed(() => ({
   size: 'small' as const
 }))
 
-const columns = [
-  { title: '字典编码', dataIndex: 'code', width: 230, ellipsis: true },
-  { title: '字典名称', dataIndex: 'name', width: 260, ellipsis: true },
-  { title: '语言', key: 'locale', width: 100 },
-  { title: '排序', dataIndex: 'sortNum', width: 80, align: 'right' as const },
-  { title: '状态', key: 'isStop', width: 100 },
-  { title: '备注', dataIndex: 'note', ellipsis: true },
-  { title: '操作', key: 'action', width: 170, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '字典编码', dataIndex: 'code', width: 150, ellipsis: true },
+        { title: '字典名称', dataIndex: 'name', width: 170, ellipsis: true },
+        { title: '语言', key: 'locale', width: 90 },
+        { title: '操作', key: 'action', width: 160 }
+      ]
+    : [
+        { title: '字典编码', dataIndex: 'code', width: 230, ellipsis: true },
+        { title: '字典名称', dataIndex: 'name', width: 260, ellipsis: true },
+        { title: '语言', key: 'locale', width: 100 },
+        { title: '排序', dataIndex: 'sortNum', width: 80, align: 'right' as const },
+        { title: '状态', key: 'isStop', width: 100 },
+        { title: '备注', dataIndex: 'note', ellipsis: true },
+        { title: '操作', key: 'action', width: 170 }
+      ]
+)
 
 const HAN = /\u4e00-\u9fa5/
 
@@ -625,7 +636,6 @@ onMounted(() => {
             :pagination="pagination"
             row-key="id"
             size="small"
-            :scroll="{ x: 920 }"
             @change="onTableChange"
           >
             <template #bodyCell="{ column, record }">
@@ -1023,7 +1033,7 @@ onMounted(() => {
   color: var(--xf-danger);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
   .dict-layout {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;

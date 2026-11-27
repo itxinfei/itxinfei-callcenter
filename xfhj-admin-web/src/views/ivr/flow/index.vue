@@ -34,6 +34,8 @@ interface FieldSchema {
 }
 
 const { isMobile } = useViewport()
+/** 1200 以下内容区不到 960：收掉「路由编码/配置类型/主叫正则/被叫正则」 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出流程列表 */
 const filtersOpen = ref(false)
 const loading = ref(false)
@@ -50,18 +52,29 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = [
-  { title: '路由编码', dataIndex: 'routeCode', ellipsis: true },
-  { title: '路由名称', dataIndex: 'routeName', ellipsis: true },
-  { title: '流程类型', key: 'process', width: 100 },
-  { title: '配置类型', key: 'type', width: 100 },
-  { title: '优先级', dataIndex: 'priority' },
-  { title: '主叫正则', dataIndex: 'callingReg', ellipsis: true },
-  { title: '被叫正则', dataIndex: 'calledReg', ellipsis: true },
-  { title: '状态', key: 'status', width: 90 },
-  { title: '更新时间', key: 'updateTime', width: 120 },
-  { title: '操作', key: 'action', width: 170, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '路由名称', dataIndex: 'routeName', ellipsis: true },
+        { title: '流程类型', key: 'process', width: 90 },
+        { title: '优先级', dataIndex: 'priority', width: 70 },
+        { title: '状态', key: 'status', width: 80 },
+        { title: '更新时间', key: 'updateTime', width: 110 },
+        { title: '操作', key: 'action', width: 160 }
+      ]
+    : [
+        { title: '路由编码', dataIndex: 'routeCode', ellipsis: true },
+        { title: '路由名称', dataIndex: 'routeName', ellipsis: true },
+        { title: '流程类型', key: 'process', width: 100 },
+        { title: '配置类型', key: 'type', width: 100 },
+        { title: '优先级', dataIndex: 'priority' },
+        { title: '主叫正则', dataIndex: 'callingReg', ellipsis: true },
+        { title: '被叫正则', dataIndex: 'calledReg', ellipsis: true },
+        { title: '状态', key: 'status', width: 90 },
+        { title: '更新时间', key: 'updateTime', width: 120 },
+        { title: '操作', key: 'action', width: 170 }
+      ]
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,
@@ -678,7 +691,6 @@ onMounted(fetchList)
         :pagination="pagination"
         row-key="id"
         size="small"
-        :scroll="{ x: 1090 }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">
