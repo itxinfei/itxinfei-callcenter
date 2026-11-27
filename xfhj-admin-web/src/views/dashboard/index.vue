@@ -472,8 +472,13 @@ function callTypeLabel(value?: number) {
   return CALL_TYPE_OPTIONS.find((item) => item.value === value)?.label ?? '—'
 }
 
+/**
+ * 与话单页同一口径：先看通话状态，state < 10 一律没挂断（3 是保持）。
+ * 之前先判 hangupTime 会把「卡在保持」的异常话单显示成「已挂断」，和话单页对不上。
+ */
 function callResultLabel(record: CdrRecord) {
-  if (!record.hangupTime && (record.state ?? 0) < 10) return '通话中'
+  const state = record.state ?? 0
+  if (state < 10) return state === 3 ? '保持中' : '通话中'
   return HANGUP_STATE_OPTIONS.find((item) => item.value === record.hangupState)?.label ?? '已挂断'
 }
 
