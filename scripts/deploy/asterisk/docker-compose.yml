@@ -41,4 +41,9 @@ services:
       - ./manager.conf:/etc/asterisk/manager.conf:ro
       - ./log:/var/log/asterisk
       - /data/:/data
+      # 容器 /etc/localtime 默认是 Etc/UTC，Asterisk 的 CDR 时间按它算。
+      # 不挂宿主机时区会出现「接听时间是 UTC、挂断时间是本地」的 8 小时错位，
+      # 通话时长直接算错，所以必须把宿主机时区挂进来。
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
     restart: always
