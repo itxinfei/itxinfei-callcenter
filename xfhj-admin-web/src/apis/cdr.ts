@@ -62,6 +62,8 @@ export interface CdrRecord {
   hangupState?: number
   hangupCause?: string
   hangupUser?: string
+  /** AI 重复同一句话的最高次数（≤1 视为正常） */
+  repeatCount?: number
   callTime?: string | number
   ringTime?: string | number
   answerTime?: string | number
@@ -174,6 +176,8 @@ export interface CdrQuery {
   state?: number
   hangupState?: number
   isTransfer?: boolean
+  /** 话术重复：true 只看有重复的，false 只看没重复的，不传不过滤 */
+  hasRepeat?: boolean
   linkedId?: string
   beginTime?: string
   endTime?: string

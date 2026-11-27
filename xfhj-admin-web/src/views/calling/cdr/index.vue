@@ -45,6 +45,7 @@ const query = reactive({
   state: undefined as number | undefined,
   hangupState: undefined as number | undefined,
   isTransfer: undefined as boolean | undefined,
+  hasRepeat: undefined as boolean | undefined,
   pageNum: 1,
   pageSize: 20
 })
@@ -52,7 +53,7 @@ const query = reactive({
 const columns = [
   { title: '通话时间', key: 'callTime', width: 116 },
   { title: '类型', key: 'type', width: 96 },
-  { title: '号码', dataIndex: 'phone', width: 130 },
+  { title: '号码', dataIndex: 'phone', key: 'phone', width: 176 },
   { title: '坐席/分机', dataIndex: 'extension', width: 110 },
   { title: '线路', dataIndex: 'channelLine', width: 120 },
   { title: '状态', key: 'state', width: 92 },
@@ -117,6 +118,7 @@ function resetQuery() {
   query.state = undefined
   query.hangupState = undefined
   query.isTransfer = undefined
+  query.hasRepeat = undefined
   query.pageNum = 1
   range.value = [dayjs().startOf('day'), dayjs().endOf('day')]
   fetchList()
@@ -131,6 +133,11 @@ function onTableChange(page: { current?: number; pageSize?: number }) {
 function handleMobilePage(page: number) {
   query.pageNum = page
   fetchList()
+}
+
+/** 与后端口径一致：连续两轮几乎同话才算一次重复，>0 就是念稿 */
+function isRepeated(record: CdrRecord) {
+  return (record.repeatCount ?? 0) > 0
 }
 
 const exporting = ref(false)
@@ -416,6 +423,18 @@ onMounted(() => {
             ]"
           />
         </div>
+        <div class="xf-field">
+          <span class="xf-field__label">话术重复</span>
+          <a-select class="xf-w-120"
+            v-model:value="query.hasRepeat"
+            allow-clear
+            placeholder="全部"
+            :options="[
+              { label: '有重复（念稿）', value: true },
+              { label: '无重复', value: false }
+            ]"
+          />
+        </div>
       </div>
 
       <a-table
@@ -436,6 +455,10 @@ onMounted(() => {
           <template v-else-if="column.key === 'type'">
             <a-tag>{{ typeLabel(record.type) }}</a-tag>
             <a-tag v-if="record.outType" color="blue">{{ outTypeLabel(record.outType) }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'phone'">
+            {{ record.phone || '-' }}
+            <a-tag v-if="isRepeated(record)" color="volcano">念稿×{{ record.repeatCount }}</a-tag>
           </template>
           <template v-else-if="column.key === 'state'">
             <a-tag :color="stateColor(record.state)">{{ stateLabel(record.state) }}</a-tag>
@@ -472,6 +495,7 @@ onMounted(() => {
               <a-space direction="vertical" align="end" :size="4">
                 <a-tag :color="stateColor(item.state)">{{ stateLabel(item.state) }}</a-tag>
                 <a-tag>{{ typeLabel(item.type) }}</a-tag>
+                <a-tag v-if="isRepeated(item)" color="volcano">念稿×{{ item.repeatCount }}</a-tag>
               </a-space>
             </div>
             <div class="xf-mcard__rows">

@@ -35,6 +35,9 @@ public class CdrQueryVO {
     @Schema(description = "是否转人工")
     private Boolean isTransfer;
 
+    @Schema(description = "话术重复：true 只看有重复的，false 只看没重复的，不传不过滤")
+    private Boolean hasRepeat;
+
     @Schema(description = "通话链路ID，精确匹配")
     private String linkedId;
 
