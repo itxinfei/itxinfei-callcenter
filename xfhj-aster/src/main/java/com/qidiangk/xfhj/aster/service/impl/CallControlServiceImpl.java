@@ -1,8 +1,10 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.qidiangk.xfhj.aster.dbs.dao.asterisk.AorsDao;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.ContactsDao;
 import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
+import com.qidiangk.xfhj.aster.dbs.entity.asterisk.AorsDO;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.ContactsDO;
 import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlOriginateDTO;
@@ -117,6 +119,7 @@ public class CallControlServiceImpl implements ICallControlService {
     private final ObjectProvider<ManagerConnection> managerConnectionProvider;
     private final CallSeatDao callSeatDao;
     private final ContactsDao contactsDao;
+    private final AorsDao aorsDao;
     private final ExtensionProvisioner extensionProvisioner;
     private final ObjectMapper objectMapper;
 
@@ -1404,11 +1407,16 @@ public class CallControlServiceImpl implements ICallControlService {
         }
         ContactsDO contact = contactsDao.getOne(Wrappers.getQueryWrapper()
                 .eq(ContactsDO::getEndpoint, endpoint));
-        if (contact == null) {
-            return false;
+        if (contact != null) {
+            Long expiration = contact.getExpirationTime();
+            if (expiration == null || expiration <= 0 || expiration > Instant.now().getEpochSecond()) {
+                return true;
+            }
         }
-        Long expiration = contact.getExpirationTime();
-        return expiration == null || expiration <= 0 || expiration > Instant.now().getEpochSecond();
+        // 固定端点/模拟器没有 REGISTER，不会生成 ps_contacts，但 ps_aors.contact 已给出可拨 URI。
+        // 这里只判断“有静态地址”，是否真正可达交给 Originate 的失败事件。
+        AorsDO aor = aorsDao.getById(endpoint);
+        return aor != null && Fc.isNotBlank(aor.getContact());
     }
 
     private CallControlCallVO find(String linkedId, String uniqueId, String channel) {
