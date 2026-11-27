@@ -32,6 +32,8 @@ const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fie
   useFieldErrors()
 
 const loading = ref(false)
+/** 接口失败别被当成"还没有坐席" */
+const loadError = ref(false)
 const list = ref<Seat[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
@@ -75,8 +77,23 @@ const pagination = computed(() => ({
   showTotal: (value: number) => `共 ${value} 条`
 }))
 
+/** 是否带了筛选条件 */
+const hasFilter = computed(
+  () =>
+    Boolean(query.seatNo) || Boolean(query.name) || query.status !== undefined || query.enabled !== undefined
+)
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '坐席列表暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '这些条件下没有坐席，换个条件再试'
+      : '还没有坐席，先建一个再绑定分机'
+)
+
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageSeats({ ...query })
     list.value = res.data?.list ?? []
@@ -84,6 +101,7 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -493,16 +511,18 @@ onMounted(() => {
         </template>
 
         <template #emptyText>
-          <EmptyState description="还没有坐席">
+          <EmptyState :description="emptyText">
             <template #action>
-              <a-button type="link" @click="openCreate">先建一个</a-button>
+              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+              <a-button v-else type="link" @click="openCreate">先建一个</a-button>
             </template>
           </EmptyState>
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有坐席">
+        <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
