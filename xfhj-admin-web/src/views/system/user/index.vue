@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { confirmAction } from '@/utils/confirm'
+import { getUser } from '@/utils/auth'
 import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
@@ -32,6 +33,17 @@ const filtersOpen = ref(false)
 const loading = ref(false)
 const list = ref<SystemUser[]>([])
 const total = ref(0)
+const currentLoginId = getUser()?.loginId || ''
+const SUPER_ADMIN_ROLE = '超级管理员'
+
+/** 内置超级管理员或当前登录账号不允许删除，避免把自己或系统管理员删掉 */
+function deleteBlockedReason(record: SystemUser) {
+  if (record.loginId === currentLoginId) return '不能删除当前登录账号'
+  const roles = (record.roleName || '').split(/[,，、]/).map((role) => role.trim())
+  if (record.loginId === 'root' || roles.includes(SUPER_ADMIN_ROLE)) return '超级管理员账号不可删除'
+  return ''
+}
+
 const query = reactive({
   loginId: '',
   nickName: '',
@@ -274,6 +286,11 @@ function confirmReset(record: SystemUser) {
 
 function confirmRemove(record: SystemUser) {
   if (!record.id) return
+  const blocked = deleteBlockedReason(record)
+  if (blocked) {
+    message.warning(blocked)
+    return
+  }
   confirmAction({
     title: '删除用户',
     content: `确认删除「${record.loginId}」？删除后不可恢复。`,
@@ -392,7 +409,10 @@ onMounted(() => {
                   </a-menu>
                 </template>
               </a-dropdown>
-              <a v-permission="'SYSTEM_USER_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
+              <a-tooltip v-if="deleteBlockedReason(record)" :title="deleteBlockedReason(record)">
+                <span v-permission="'SYSTEM_USER_DELETE'" class="danger-link action-disabled" aria-disabled="true">删除</span>
+              </a-tooltip>
+              <a v-else v-permission="'SYSTEM_USER_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>
         </template>
@@ -419,7 +439,18 @@ onMounted(() => {
                 <a-button v-permission="'SYSTEM_USER_ENABLE'" size="small" @click="confirmToggle(item)">
                   {{ item.activationStatus === false ? '启用' : '停用' }}
                 </a-button>
-                <a-button v-permission="'SYSTEM_USER_DELETE'" size="small" danger @click="confirmRemove(item)">删除</a-button>
+                <a-tooltip v-if="deleteBlockedReason(item)" :title="deleteBlockedReason(item)">
+                  <span v-permission="'SYSTEM_USER_DELETE'">
+                    <a-button size="small" danger disabled>删除</a-button>
+                  </span>
+                </a-tooltip>
+                <a-button
+                  v-else
+                  v-permission="'SYSTEM_USER_DELETE'"
+                  size="small"
+                  danger
+                  @click="confirmRemove(item)"
+                >删除</a-button>
               </div>
             </div>
           </template>
@@ -515,6 +546,11 @@ onMounted(() => {
 
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-disabled {
+  color: var(--xf-text-3);
+  cursor: not-allowed;
 }
 
 .user-card {
