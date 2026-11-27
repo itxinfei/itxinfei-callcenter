@@ -889,7 +889,7 @@ onMounted(() => {
 .skill-group {
   display: flex;
   flex-direction: column;
-  gap: var(--xf-gap-sm);
+  gap: var(--xf-gap-xs);
 }
 
 .skill-queue {
