@@ -1,5 +1,6 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.mybatisflex.core.update.UpdateWrapper;
 import com.qidiangk.xfhj.aster.constants.CallHangStateEnum;
@@ -336,7 +337,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         JpowerAssert.notNull(request, JpowerError.Business, "任务参数不能为空");
         task.setId(old == null ? request.getId() : old.getId());
 
-        task.setName(trimToNull(request.getName()));
+        task.setName(StrUtil.trimToNull(request.getName()));
         JpowerAssert.notNull(task.getName(), JpowerError.Business, "任务名称不能为空");
         JpowerAssert.isTrue(task.getName().length() <= 100, JpowerError.Business, "任务名称不能超过 100 个字符");
         checkNameUnique(task.getName(), task.getId());
@@ -373,7 +374,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         task.setAgentRouteId(request.getAgentRouteId());
         checkRoute(task.getAgentRouteId());
 
-        task.setLineId(trimToNull(request.getLineId()));
+        task.setLineId(StrUtil.trimToNull(request.getLineId()));
         JpowerAssert.notNull(task.getLineId(), JpowerError.Business, "请选择外呼线路");
         checkTrunk(task.getLineId());
 
@@ -633,7 +634,4 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
                 .orElse(null);
     }
 
-    private String trimToNull(String value) {
-        return Fc.isBlank(value) ? null : value.trim();
-    }
 }

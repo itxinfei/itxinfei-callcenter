@@ -1,5 +1,6 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.mybatisflex.core.update.UpdateWrapper;
 import com.qidiangk.xfhj.aster.dbs.dao.agent.AgentKnowledgeDao;
@@ -196,11 +197,11 @@ public class CallAgentServiceImpl extends BaseServiceImpl<AgentMapper, AgentDO>
     }
 
     private void normalize(AgentDO agent) {
-        agent.setName(trimToNull(agent.getName()));
+        agent.setName(StrUtil.trimToNull(agent.getName()));
         JpowerAssert.notNull(agent.getName(), JpowerError.Business, "智能体名称不能为空");
         JpowerAssert.isTrue(agent.getName().length() <= 30, JpowerError.Business, "智能体名称不能超过 30 个字符");
 
-        agent.setProvider(trimToNull(agent.getProvider()));
+        agent.setProvider(StrUtil.trimToNull(agent.getProvider()));
         JpowerAssert.notNull(agent.getProvider(), JpowerError.Business, "智能体厂商不能为空");
         JpowerAssert.isTrue(agent.getProvider().length() <= 30, JpowerError.Business, "智能体厂商不能超过 30 个字符");
 
@@ -212,15 +213,15 @@ public class CallAgentServiceImpl extends BaseServiceImpl<AgentMapper, AgentDO>
                 "厂商与所选模型不一致，请重新选择模型");
         agent.setProvider(model.getProvider());
 
-        agent.setDescription(trimToNull(agent.getDescription()));
+        agent.setDescription(StrUtil.trimToNull(agent.getDescription()));
         JpowerAssert.isTrue(agent.getDescription() == null || agent.getDescription().length() <= 999,
                 JpowerError.Business, "智能体描述不能超过 999 个字符");
 
-        agent.setVoice(trimToNull(agent.getVoice()));
+        agent.setVoice(StrUtil.trimToNull(agent.getVoice()));
         JpowerAssert.isTrue(agent.getVoice() == null || agent.getVoice().length() <= 499,
                 JpowerError.Business, "音色值不能超过 499 个字符");
 
-        agent.setGreeting(trimToNull(agent.getGreeting()));
+        agent.setGreeting(StrUtil.trimToNull(agent.getGreeting()));
         JpowerAssert.isTrue(agent.getGreeting() == null || agent.getGreeting().length() <= 1999,
                 JpowerError.Business, "开场语不能超过 1999 个字符");
 
@@ -255,7 +256,7 @@ public class CallAgentServiceImpl extends BaseServiceImpl<AgentMapper, AgentDO>
             JpowerAssert.isTrue(agent.getIdleHangupCount() >= 1 && agent.getIdleHangupCount() <= 10,
                     JpowerError.Business, "静默挂机次数需在 1-10 次之间");
         }
-        agent.setIdleHangupText(trimToNull(agent.getIdleHangupText()));
+        agent.setIdleHangupText(StrUtil.trimToNull(agent.getIdleHangupText()));
         JpowerAssert.isTrue(agent.getIdleHangupText() == null || agent.getIdleHangupText().length() <= 999,
                 JpowerError.Business, "静默挂机结束语不能超过 999 个字符");
 
@@ -272,10 +273,4 @@ public class CallAgentServiceImpl extends BaseServiceImpl<AgentMapper, AgentDO>
         JpowerAssert.isTrue(getOne(wrapper) == null, JpowerError.Business, "智能体名称已存在");
     }
 
-    private String trimToNull(String value) {
-        if (Fc.isBlank(value)) {
-            return null;
-        }
-        return value.trim();
-    }
 }
