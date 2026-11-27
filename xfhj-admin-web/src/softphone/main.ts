@@ -310,4 +310,8 @@ const params = new URLSearchParams(location.search)
 if (params.get('api')) apiBase.value = params.get('api')!
 if (params.get('seatId')) seatId.value = params.get('seatId')!
 if (params.get('token')) token.value = params.get('token')!
+// 本地 http 页面默认走 ws，避免自签 wss 证书直接 1006；生产 https 页面默认走 wss。
+// 需要强制指定时用 ?wss=1 或 ?wss=0。
+const wssParam = params.get('wss')
+useWss.checked = wssParam === '1' || (wssParam !== '0' && location.protocol === 'https:')
 writeLog('H5 软电话就绪；先拉取配置，再注册。')
