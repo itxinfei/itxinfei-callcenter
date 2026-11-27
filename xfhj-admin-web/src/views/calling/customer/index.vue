@@ -25,6 +25,8 @@ const { isMobile: isNarrowTable } = useViewport(1200)
 
 const operator = getUser()?.userId
 const loading = ref(false)
+/** 接口失败不当作"还没有客户档案" */
+const loadError = ref(false)
 const list = ref<Customer[]>([])
 const total = ref(0)
 const query = reactive({
@@ -55,8 +57,26 @@ const columns = computed(() =>
       ]
 )
 
+const hasFilter = computed(() => Boolean(query.keyword.trim()) || query.level !== undefined)
+
+function resetFilter() {
+  query.keyword = ''
+  query.level = undefined
+  query.pageNum = 1
+  load()
+}
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '客户档案暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '这些条件下没有客户档案，换个关键词再试'
+      : '还没有客户档案，接完电话顺手记一条'
+)
+
 async function load() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageCustomer({
       keyword: query.keyword.trim() || undefined,
@@ -70,6 +90,7 @@ async function load() {
     message.error(getErrorMessage(e))
     list.value = []
     total.value = 0
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -257,16 +278,18 @@ onMounted(load)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有客户档案，接完电话顺手记一条">
+          <EmptyState :description="emptyText">
             <template #action>
-              <a-button type="primary" @click="openCreate">新建档案</a-button>
+              <a-button v-if="loadError" type="link" @click="load">重新加载</a-button>
+              <a-button v-else-if="hasFilter" type="link" @click="resetFilter">清空筛选</a-button>
+              <a-button v-else type="primary" @click="openCreate">新建档案</a-button>
             </template>
           </EmptyState>
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有客户档案，接完电话顺手记一条">
+        <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>

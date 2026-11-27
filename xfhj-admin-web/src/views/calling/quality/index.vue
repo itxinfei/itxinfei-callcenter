@@ -45,6 +45,8 @@ const { isMobile } = useViewport()
 /* 手机端筛选默认收起，首屏优先露出质检列表 */
 const filtersOpen = ref(false)
 const loading = ref(false)
+/** 接口失败不当作"还没有质检记录" */
+const loadError = ref(false)
 const list = ref<QualityInspect[]>([])
 const total = ref(0)
 const summaryLoading = ref(false)
@@ -127,8 +129,25 @@ function formatShortTime(value?: string | number) {
   return parsed.isValid() ? parsed.format('MM-DD HH:mm') : String(value)
 }
 
+const hasFilter = computed(
+  () =>
+    Boolean(query.callId.trim()) ||
+    Boolean(query.extension.trim()) ||
+    Boolean(query.inspector.trim()) ||
+    query.level !== undefined
+)
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '质检列表暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '这些条件下没有质检记录，换个条件再试'
+      : '还没有质检记录，从一通有录音的通话开始'
+)
+
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageQuality({
       ...query,
@@ -139,6 +158,7 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -625,16 +645,18 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有质检记录，从一通有录音的通话开始">
+          <EmptyState :description="emptyText">
             <template #action>
-              <a-button type="primary" @click="openCreate">新建质检</a-button>
+              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+              <a-button v-else type="primary" @click="openCreate">新建质检</a-button>
             </template>
           </EmptyState>
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有质检记录">
+        <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div class="xf-mcard__title">通话 {{ item.callId }}</div>

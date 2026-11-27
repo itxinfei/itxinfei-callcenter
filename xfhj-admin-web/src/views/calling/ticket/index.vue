@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import dayjs from 'dayjs'
 import {
@@ -33,6 +33,8 @@ const { isMobile: isCompactTable } = useViewport(1280)
 
 const operator = getUser()?.userId
 const loading = ref(false)
+/** 接口失败不当作"还没有工单" */
+const loadError = ref(false)
 const list = ref<Ticket[]>([])
 const total = ref(0)
 const query = reactive({
@@ -62,8 +64,34 @@ const columns = [
   { title: '操作', key: 'action', width: 150 }
 ]
 
+const hasFilter = computed(
+  () =>
+    Boolean(query.keyword.trim()) ||
+    query.status !== undefined ||
+    query.overdue === true ||
+    query.scope !== 'all'
+)
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '工单列表暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '这些条件下没有工单，换个条件或看全部工单'
+      : '还没有工单，来电里说的问题都能记成一条'
+)
+
+function resetFilter() {
+  query.keyword = ''
+  query.status = undefined
+  query.overdue = false
+  query.scope = 'all'
+  query.pageNum = 1
+  reload()
+}
+
 async function load() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageTicket({
       keyword: query.keyword.trim() || undefined,
@@ -80,6 +108,7 @@ async function load() {
     message.error(getErrorMessage(e))
     list.value = []
     total.value = 0
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -383,16 +412,18 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有工单，来电里说的问题都能记成一条">
+          <EmptyState :description="emptyText">
             <template #action>
-              <a-button type="primary" @click="openCreate">新建工单</a-button>
+              <a-button v-if="loadError" type="link" @click="load">重新加载</a-button>
+              <a-button v-else-if="hasFilter" type="link" @click="resetFilter">清空筛选</a-button>
+              <a-button v-else type="primary" @click="openCreate">新建工单</a-button>
             </template>
           </EmptyState>
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有工单">
+        <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
