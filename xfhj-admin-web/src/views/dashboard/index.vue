@@ -12,7 +12,7 @@ import {
   type CdrRecord
 } from '@/apis/cdr'
 import { getAiStatus } from '@/apis/model'
-import { pageSeats } from '@/apis/seat'
+import { pageSeats, type Seat } from '@/apis/seat'
 import { fetchRealtimeMonitor, type RealtimeSession } from '@/apis/monitor'
 import { getCurrentTenant, pageTenants, type PlatformTenant } from '@/apis/platform'
 import { pageUsers } from '@/apis/systemUser'
@@ -20,13 +20,18 @@ import { pageTrunks, TRUNK_TYPE_OPTIONS, type CallTrunk } from '@/apis/trunk'
 import { pageNumbers } from '@/apis/number'
 import { pageDids } from '@/apis/did'
 import { pageSkillGroups } from '@/apis/skill'
+import { pageRoutes } from '@/apis/route'
+import { pageIvrFlows } from '@/apis/ivrFlow'
 import { pageOutboundTasks } from '@/apis/outbound'
 import { getUser, isTenantScope } from '@/utils/auth'
 import { dashboardHero, resetDashboardHero } from '@/composables/useDashboardHero'
 import BarMeter from '@/components/BarMeter.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import { useRouter } from 'vue-router'
+import { CheckOutlined } from '@ant-design/icons-vue'
 
 const user = getUser()
+const router = useRouter()
 const scopedToken = isTenantScope()
 const tenantContext = scopedToken || (!!user?.tenantCode && user.tenantCode !== '000000')
 /** 坐席数必须标口径范围（全域 / 本租户），和坐席工作台、实时监控对得上 */
@@ -82,6 +87,10 @@ const tenantTotal = ref(0)
 const tenantEnabled = ref(0)
 const usersTotal = ref(0)
 const lines = ref<LineRow[]>([])
+const onboardingSeats = ref<Seat[]>([])
+const routeTotal = ref(0)
+const flowTotal = ref(0)
+const onboardingReopened = ref(false)
 const resources = ref({ trunk: 0, trunkEnabled: 0, number: 0, did: 0, skill: 0, outboundRunning: 0 })
 const recentCalls = ref<CdrRecord[]>([])
 const aiConfigured = ref<boolean | null>(null)
@@ -97,6 +106,8 @@ const sourceOk = ref({
   numbers: false,
   dids: false,
   skills: false,
+  routes: false,
+  flows: false,
   outbound: false,
   recent: false,
   ai: false
@@ -301,6 +312,100 @@ const resourceRows = computed(() => [
 
 const lineScroll = computed(() => (lines.value.length > 7 ? { y: 280 } : {}))
 
+/** 六步开通清单：全部用现有接口的 total/enabled，不新增后端字段 */
+const onboardingSteps = computed(() => {
+  const hasSeat = (seatSummary.value.total || onboardingSeats.value.length) > 0
+  const boundSeat = onboardingSeats.value.some((seat) => !!seat.extension && seat.enabled !== false)
+  const hasNumber = resources.value.number + resources.value.did > 0
+  const hasRoute = routeTotal.value > 0 || flowTotal.value > 0
+  const hasLine = resources.value.trunkEnabled > 0
+  return [
+    {
+      key: 'trunk',
+      label: '线路',
+      done: hasLine,
+      started: resources.value.trunk > 0,
+      why: '没有线路，电话打不进来也打不出去',
+      to: '/calling/trunk',
+      action: '配线路'
+    },
+    {
+      key: 'number',
+      label: '号码 / DID',
+      done: hasNumber,
+      started: false,
+      why: '没有号码，客户不知道拨哪个号进来',
+      to: '/calling/number',
+      action: '配号码'
+    },
+    {
+      key: 'skill',
+      label: '技能组',
+      done: resources.value.skill > 0,
+      started: false,
+      why: '没有技能组，来电没人排队接',
+      to: '/calling/skill',
+      action: '建技能组'
+    },
+    {
+      key: 'seat',
+      label: '坐席分机',
+      done: boundSeat,
+      started: hasSeat,
+      why: '坐席不绑分机，接不了电话',
+      to: '/calling/seat',
+      action: '建坐席'
+    },
+    {
+      key: 'route',
+      label: '路由 / IVR',
+      done: hasRoute,
+      started: false,
+      why: '没有路由或 IVR，来电不知道去哪',
+      to: '/calling/route',
+      action: '配路由'
+    },
+    {
+      key: 'call',
+      label: '测试通话',
+      done: calls.value.answered > 0,
+      started: calls.value.total > 0,
+      why: '打通一通，才知道整条链路真的通',
+      to: '/calling/cdr',
+      action: '看记录'
+    }
+  ]
+})
+
+const onboardingDoneCount = computed(() => onboardingSteps.value.filter((step) => step.done).length)
+const onboardingDone = computed(() => onboardingDoneCount.value === onboardingSteps.value.length)
+const currentOnboardingStep = computed(() => onboardingSteps.value.find((step) => !step.done) ?? onboardingSteps.value[onboardingSteps.value.length - 1])
+
+/** 数据没取全时不判断开通状态，避免把接口失败误报成「没配置」 */
+const onboardingReady = computed(
+  () =>
+    sourceOk.value.trunks &&
+    (sourceOk.value.numbers || sourceOk.value.dids) &&
+    sourceOk.value.skills &&
+    sourceOk.value.seats &&
+    (sourceOk.value.routes || sourceOk.value.flows) &&
+    sourceOk.value.calls
+)
+
+const showOnboarding = computed(
+  () => onboardingReady.value && (!onboardingDone.value || onboardingReopened.value)
+)
+
+watch(
+  onboardingDone,
+  (done) => {
+    dashboardHero.onboardingDone = done
+    if (done) onboardingReopened.value = false
+  },
+  { immediate: true }
+)
+
+
 const lineColumns = computed(() => {
   if (narrow.value) {
     return [
@@ -403,22 +508,39 @@ async function load() {
   const end = dayjs().endOf('day').format('YYYY-MM-DD HH:mm:ss')
   const failed: string[] = []
 
-  const [cdrRes, monitorRes, seatRes, userRes, tenantRes, trunkRes, lineReportRes, numberRes, didRes, skillRes, outboundRes, recentRes, aiRes] =
-    await Promise.allSettled([
-      getCdrStats(dayjs().format('YYYY-MM-DD')),
-      fetchRealtimeMonitor(),
-      pageSeats({ pageNum: 1, pageSize: 1 }),
-      pageUsers({ pageNum: 1, pageSize: 1 }),
-      tenantContext ? getCurrentTenant() : pageTenants({ pageNum: 1, pageSize: 200 }),
-      pageTrunks({ pageNum: 1, pageSize: 200 }),
-      reportCdr('line', { beginTime: start, endTime: end }),
-      pageNumbers({ pageNum: 1, pageSize: 1 }),
-      pageDids({ pageNum: 1, pageSize: 1 }),
-      pageSkillGroups({ pageNum: 1, pageSize: 1 }),
-      pageOutboundTasks({ status: 1, pageNum: 1, pageSize: 1 }),
-      pageCdrRecords({ pageNum: 1, pageSize: 6, beginTime: start, endTime: end }),
-      getAiStatus()
-    ])
+  const [
+    cdrRes,
+    monitorRes,
+    seatRes,
+    userRes,
+    tenantRes,
+    trunkRes,
+    lineReportRes,
+    numberRes,
+    didRes,
+    skillRes,
+    routeRes,
+    flowRes,
+    outboundRes,
+    recentRes,
+    aiRes
+  ] = await Promise.allSettled([
+    getCdrStats(dayjs().format('YYYY-MM-DD')),
+    fetchRealtimeMonitor(),
+    pageSeats({ pageNum: 1, pageSize: 200 }),
+    pageUsers({ pageNum: 1, pageSize: 1 }),
+    tenantContext ? getCurrentTenant() : pageTenants({ pageNum: 1, pageSize: 200 }),
+    pageTrunks({ pageNum: 1, pageSize: 200 }),
+    reportCdr('line', { beginTime: start, endTime: end }),
+    pageNumbers({ pageNum: 1, pageSize: 1 }),
+    pageDids({ pageNum: 1, pageSize: 1 }),
+    pageSkillGroups({ pageNum: 1, pageSize: 1 }),
+    pageRoutes({ pageNum: 1, pageSize: 1 }),
+    pageIvrFlows({ pageNum: 1, pageSize: 1 }),
+    pageOutboundTasks({ status: 1, pageNum: 1, pageSize: 1 }),
+    pageCdrRecords({ pageNum: 1, pageSize: 6, beginTime: start, endTime: end }),
+    getAiStatus()
+  ])
 
   if (cdrRes.status === 'fulfilled') {
     setSource('calls', true)
@@ -472,6 +594,9 @@ async function load() {
     }
   }
   setSource('seats', seatRes.status === 'fulfilled')
+  if (seatRes.status === 'fulfilled') {
+    onboardingSeats.value = seatRes.value.data?.list ?? []
+  }
 
   if (userRes.status === 'fulfilled') {
     setSource('users', true)
@@ -536,6 +661,10 @@ async function load() {
   setSource('numbers', numberRes.status === 'fulfilled')
   setSource('dids', didRes.status === 'fulfilled')
   setSource('skills', skillRes.status === 'fulfilled')
+  setSource('routes', routeRes.status === 'fulfilled')
+  setSource('flows', flowRes.status === 'fulfilled')
+  routeTotal.value = routeRes.status === 'fulfilled' ? routeRes.value.data?.total ?? 0 : 0
+  flowTotal.value = flowRes.status === 'fulfilled' ? flowRes.value.data?.total ?? 0 : 0
   setSource('outbound', outboundRes.status === 'fulfilled')
   resources.value.number = numberRes.status === 'fulfilled' ? numberRes.value.data?.total ?? 0 : 0
   resources.value.did = didRes.status === 'fulfilled' ? didRes.value.data?.total ?? 0 : 0
@@ -579,6 +708,9 @@ function syncNarrow() {
 
 onMounted(() => {
   dashboardHero.onRefresh = load
+  dashboardHero.onShowOnboarding = () => {
+    onboardingReopened.value = true
+  }
   load()
   scheduleRefresh()
   window.addEventListener('resize', syncNarrow)
@@ -595,6 +727,41 @@ onBeforeUnmount(() => {
   <div class="xf-page">
     <a-spin :spinning="loading">
       <div class="board">
+        <!-- 开通清单：未完成固定首屏一行；六步全绿后自动淡出，可从顶栏「开通进度」回看 -->
+        <section v-if="showOnboarding" class="xf-card onboarding">
+          <div class="onboarding__lead">
+            <span class="onboarding__title">开通进度 <b>{{ onboardingDoneCount }}/{{ onboardingSteps.length }}</b></span>
+            <span class="onboarding__why">{{ currentOnboardingStep?.why }}</span>
+          </div>
+          <div class="onboarding__steps">
+            <a-tooltip v-for="(step, index) in onboardingSteps" :key="step.key" :title="step.why">
+              <RouterLink
+                :to="step.to"
+                class="onboarding__step"
+                :class="{
+                  'is-done': step.done,
+                  'is-current': step.key === currentOnboardingStep?.key && !step.done
+                }"
+              >
+                <span class="onboarding__dot">
+                  <CheckOutlined v-if="step.done" />
+                  <template v-else>{{ index + 1 }}</template>
+                </span>
+                <span class="onboarding__label">{{ step.label }}</span>
+              </RouterLink>
+            </a-tooltip>
+          </div>
+          <a-button
+            v-if="!onboardingDone"
+            type="primary"
+            size="small"
+            @click="router.push(currentOnboardingStep.to)"
+          >
+            {{ currentOnboardingStep.action }}
+          </a-button>
+          <a-button v-else type="text" size="small" @click="onboardingReopened = false">收起</a-button>
+        </section>
+
         <!-- 概览条：六个数字一行读完，点哪块进哪页 -->
         <section class="xf-card glance">
           <RouterLink v-for="item in glance" :key="item.key" :to="item.to" class="glance__cell">
@@ -888,6 +1055,120 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--xf-gap);
   min-width: 0;
+}
+
+/* ---------- 开通清单 ---------- */
+.xf-page .onboarding {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap);
+  min-height: 56px;
+  padding: 0 var(--xf-gap-md);
+  overflow: hidden;
+}
+
+.onboarding__lead {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--xf-gap-hair);
+  width: 208px;
+  min-width: 0;
+}
+
+.onboarding__title {
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-1);
+  white-space: nowrap;
+}
+
+.onboarding__title b {
+  margin-left: var(--xf-gap-2xs);
+  font-weight: 600;
+  color: var(--xf-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.onboarding__why {
+  min-width: 0;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.onboarding__steps {
+  display: flex;
+  flex: 1 1 0;
+  gap: var(--xf-gap-xs);
+  min-width: 0;
+  padding: var(--xf-gap-xs) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.onboarding__steps::-webkit-scrollbar {
+  display: none;
+}
+
+.onboarding__step {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  height: 32px;
+  padding: 0 var(--xf-gap-xs);
+  color: var(--xf-text-2);
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: var(--xf-radius-sm);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.onboarding__step:hover {
+  background: var(--xf-bg);
+  border-color: var(--xf-border);
+}
+
+.onboarding__step.is-current {
+  background: var(--xf-primary-tint);
+  border-color: var(--xf-primary);
+  color: var(--xf-primary);
+}
+
+.onboarding__step.is-done {
+  color: var(--xf-success);
+}
+
+.onboarding__dot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+  background: var(--xf-bg);
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+}
+
+.onboarding__step.is-current .onboarding__dot {
+  color: var(--xf-primary);
+  background: var(--xf-bg);
+}
+
+.onboarding__step.is-done .onboarding__dot {
+  color: var(--xf-success);
+  background: var(--xf-success-tint);
+}
+
+.onboarding__label {
+  font-size: var(--xf-font-xs);
+  white-space: nowrap;
 }
 
 /* ---------- 概览条 ---------- */
@@ -1606,6 +1887,14 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 900px) {
+  .onboarding__lead {
+    width: 148px;
+  }
+
+  .onboarding__why {
+    display: none;
+  }
+
   .glance {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
