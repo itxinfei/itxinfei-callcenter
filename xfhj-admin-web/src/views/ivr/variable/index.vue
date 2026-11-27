@@ -367,7 +367,11 @@ onMounted(fetchList)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有变量，先配一个能返回 JSON 的接口" />
+          <EmptyState description="还没有变量，先配一个能返回 JSON 的接口">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建变量</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 

@@ -332,7 +332,11 @@ onMounted(() => {
         </template>
       </template>
       <template #emptyText>
-        <EmptyState description="还没有音色，先新建一条" />
+        <EmptyState description="还没有音色，先新建一条">
+          <template #action>
+            <a-button type="primary" @click="openCreate">新建音色</a-button>
+          </template>
+        </EmptyState>
       </template>
     </a-table>
 

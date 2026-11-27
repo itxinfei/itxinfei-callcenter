@@ -35,6 +35,8 @@ const clientId = ref<Id | null>(null)
 const allTree = ref<SystemFunction[]>([])
 const expandedRowKeys = ref<Array<string | number>>([])
 const keyword = ref('')
+/** 加载失败与"真的没有功能点"要分开说，否则 401 会被当成空库去建一级菜单 */
+const loadError = ref(false)
 const activeTab = ref('function')
 
 const columns = computed(() => {
@@ -93,6 +95,7 @@ async function loadChildren(rows: SystemFunction[]): Promise<SystemFunction[]> {
 
 async function fetchMenus() {
   loading.value = true
+  loadError.value = false
   try {
     const clients = await listMenuClients()
     menuClients.value = clients.data ?? []
@@ -108,6 +111,7 @@ async function fetchMenus() {
       .map((row) => row.id as string | number)
   } catch (e) {
     allTree.value = []
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -558,7 +562,21 @@ onMounted(async () => {
               </template>
             </template>
             <template #emptyText>
-              <EmptyState description="没有匹配的功能节点" />
+              <EmptyState
+                :description="
+                  loadError
+                    ? '功能树取不到，多半是登录态过期或后台服务没起'
+                    : keyword.trim()
+                      ? `没有匹配「${keyword.trim()}」的功能节点`
+                      : '功能树还是空的，先建一级菜单'
+                "
+              >
+                <template #action>
+                  <a-button v-if="loadError" type="link" @click="fetchMenus">重新加载</a-button>
+                  <a-button v-else-if="keyword.trim()" type="link" @click="keyword = ''">清空搜索</a-button>
+                  <a-button v-else type="primary" @click="openCreate()">新建一级菜单</a-button>
+                </template>
+              </EmptyState>
             </template>
           </a-table>
         </a-tab-pane>
