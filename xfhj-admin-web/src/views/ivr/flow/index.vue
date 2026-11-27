@@ -39,6 +39,8 @@ const { isMobile: isNarrowTable } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出流程列表 */
 const filtersOpen = ref(false)
 const loading = ref(false)
+/** 接口失败不当作"还没有流程" */
+const loadError = ref(false)
 const showMore = ref(false)
 const list = ref<IvrFlowItem[]>([])
 const total = ref(0)
@@ -90,8 +92,26 @@ function formatTime(value?: string) {
   return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : value
 }
 
+const hasFilter = computed(
+  () =>
+    Boolean(query.routeCode.trim()) ||
+    Boolean(query.routeName.trim()) ||
+    query.process !== undefined ||
+    query.type !== undefined ||
+    query.status !== undefined
+)
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '流程列表暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '这些条件下没有流程，换个条件再试'
+      : '还没有 IVR 流程，来电先走哪一步由它决定'
+)
+
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageIvrFlows({
       ...query,
@@ -103,6 +123,7 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -718,16 +739,18 @@ onMounted(fetchList)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有 IVR 流程，来电先走哪一步由它决定">
+          <EmptyState :description="emptyText">
             <template #action>
-              <a-button type="primary" @click="openCreate">新建流程</a-button>
+              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+              <a-button v-else type="primary" @click="openCreate">新建流程</a-button>
             </template>
           </EmptyState>
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有 IVR 流程">
+        <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="flow-card">
               <div class="flow-card__head">
