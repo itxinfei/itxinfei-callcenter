@@ -57,7 +57,8 @@ public class CallControlEventListener extends EventAbstractListener {
     @AmiEvent(DialEndEvent.class)
     public void onDialEnd(DialEndEvent event) {
         try {
-            callControlService.onDialEnd(event.getLinkedId(), event.getDestChannel(), event.getDialStatus());
+            callControlService.onDialEnd(event.getLinkedId(), event.getDestChannel(), event.getDialStatus(),
+                    event.getAccountCode());
         } catch (Exception exception) {
             logIgnored(exception);
         }

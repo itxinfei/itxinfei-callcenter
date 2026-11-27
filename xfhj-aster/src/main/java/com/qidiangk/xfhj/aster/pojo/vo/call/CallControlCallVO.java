@@ -1,5 +1,6 @@
 package com.qidiangk.xfhj.aster.pojo.vo.call;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -73,6 +74,13 @@ public class CallControlCallVO {
 
     @Schema(description = "第三方是否已经真正进入会议房间")
     private Boolean thirdJoined;
+
+    /**
+     * 内部去重标记：Local ;1/;2 与 PJSIP 腿可能各来一条 DialEnd，
+     * 只对前端发一次 THIRD_ANSWERED。不参与 API 序列化。
+     */
+    @JsonIgnore
+    private Boolean thirdAnswerNotified;
 
     @Schema(description = "咨询/会议阶段的说明，例如被咨询方已接听")
     private String consultDetail;

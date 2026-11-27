@@ -190,15 +190,58 @@ try {
     $events = @(Read-SseEvents)
     $callEvents = @($events | Where-Object { $_.Event -eq "call" -and $_.Data.callId -eq $script:callId })
     $types = @($callEvents | ForEach-Object { $_.Data.type })
-    $required = @("ORIGINATE_RESPONSE", "ANSWERED", "CONSULT", "THIRD_ANSWERED", "THIRD_JOINED", "RESTORED", "CONFERENCE", "HUNGUP")
-    foreach ($type in $required) {
-        $hit = $types -contains $type
-        Record "SSE 事件 $type" $hit "count=$(@($types | Where-Object { $_ -eq $type }).Count)"
+    $expected = @{
+        ORIGINATE_RESPONSE = 1; ANSWERED = 1; CONSULT = 1; THIRD_ANSWERED = 2
+        THIRD_JOINED = 2; RESTORED = 2; CONFERENCE = 1; HUNGUP = 1
+    }
+    foreach ($type in $expected.Keys) {
+        $count = @($types | Where-Object { $_ -eq $type }).Count
+        Record "SSE 事件 $type" ($count -eq $expected[$type]) "count=$count, expected=$($expected[$type])"
     }
 
     $hungupCount = @($types | Where-Object { $_ -eq "HUNGUP" }).Count
     Record "SSE 只有最终一次 HUNGUP" ($hungupCount -eq 1) "count=$hungupCount"
     Record "SSE 取消咨询后出现 RESTORED" (@($types | Where-Object { $_ -eq "RESTORED" }).Count -ge 2) "count=$(@($types | Where-Object { $_ -eq "RESTORED" }).Count)"
+
+    # 第二通：咨询完成后坐席退出，客户与第三方留在会议；再按 callId 结束残留会议。
+    $firstCallId = $script:callId
+    $script:callId = $null
+    $transferOriginate = Api "POST" "/xfhj-aster/call-control/originate" @{
+        seatId = $SeatId; target = $Target; device = "auto"; timeout = $CallTimeoutSeconds
+    }
+    $script:callId = $transferOriginate.callId
+    if (-not $script:callId) { throw "咨询完成场景外呼未返回 callId" }
+    Record "咨询完成场景外呼" $true "callId=$($script:callId)"
+
+    $null = Wait-Call "ANSWERED" { param($c) $c.targetChannel } 20
+    $null = Api "POST" "/xfhj-aster/call-control/$($script:callId)/consult" @{ target = $ConsultTarget }
+    $null = Wait-Call "CONSULTING" { param($c) [bool]$c.thirdChannel } 20
+    $null = Wait-Call "CONSULTING" { param($c) [bool]$c.thirdJoined } 20
+
+    $transferred = Api "POST" "/xfhj-aster/call-control/$($script:callId)/consult/complete"
+    $okTransferred = $transferred.status -eq "TRANSFERRED"
+    Record "咨询完成转接" $okTransferred "status=$($transferred.status), detail=$($transferred.detail)"
+    if (-not $okTransferred) { throw "咨询完成后状态不是 TRANSFERRED" }
+
+    Start-Sleep -Seconds 2
+    $null = Assert-Call "转接后客户与第三方仍在会议" "TRANSFERRED"
+
+    $hungTransfer = Api "POST" "/xfhj-aster/call-control/$($script:callId)/hangup"
+    $okHungTransfer = $hungTransfer.status -eq "HUNGUP" -and $null -ne $hungTransfer.endedAt
+    Record "结束转接残留会议" $okHungTransfer "status=$($hungTransfer.status), endedAt=$($hungTransfer.endedAt)"
+    if (-not $okHungTransfer) { throw "转接后无法结束残留会议" }
+
+    Start-Sleep -Seconds 2
+    $null = Assert-Call "转接挂断后状态不再回弹" "HUNGUP" { param($c) $null -ne $c.endedAt }
+
+    $transferEvents = @(Read-SseEvents | Where-Object { $_.Event -eq "call" -and $_.Data.callId -eq $script:callId })
+    $transferTypes = @($transferEvents | ForEach-Object { $_.Data.type })
+    foreach ($type in @("CONSULT", "THIRD_JOINED", "TRANSFERRED", "HUNGUP")) {
+        Record "咨询完成 SSE $type" ($transferTypes -contains $type) "count=$(@($transferTypes | Where-Object { $_ -eq $type }).Count)"
+    }
+    $transferHungup = @($transferTypes | Where-Object { $_ -eq "HUNGUP" }).Count
+    Record "咨询完成只有收尾一次 HUNGUP" ($transferHungup -eq 1) "count=$transferHungup"
+    Record "咨询完成不应出现 RESTORED" (-not ($transferTypes -contains "RESTORED")) "count=$(@($transferTypes | Where-Object { $_ -eq "RESTORED" }).Count)"
 }
 catch {
     Record "验收中断" $false $_.Exception.Message
@@ -222,7 +265,7 @@ finally {
         exit 1
     }
     Remove-Item -LiteralPath $script:sseLog, $script:sseErr -Force -ErrorAction SilentlyContinue
-    Write-Host "验收通过: $($script:checks) 项，callId=$($script:callId)"
+    Write-Host "验收通过: $($script:checks) 项，callIds=$firstCallId,$($script:callId)"
     exit 0
 }
 
