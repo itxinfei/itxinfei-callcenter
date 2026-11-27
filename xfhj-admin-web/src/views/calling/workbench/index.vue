@@ -12,7 +12,7 @@ import {
   type WorkbenchSeat
 } from '@/apis/seatWorkbench'
 import { getErrorMessage } from '@/utils/error'
-import { fetchLiveCalls, hangupCall, holdCall, transferCall as transferCallApi, unholdCall, consultCall, completeConsultCall, cancelConsultCall, conferenceCall, endConferenceCall, streamCallEvents, type CallControlCall } from '@/apis/callControl'
+import { fetchLiveCalls, hangupCall, holdCall, transferCall as transferCallApi, unholdCall, consultCall, completeConsultCall, cancelConsultCall, conferenceCall, endConferenceCall, originateCall, streamCallEvents, type CallControlCall } from '@/apis/callControl'
 import { fetchScreenPop, type ScreenPop } from '@/apis/screenPop'
 import { CUSTOMER_LEVEL_COLORS, CUSTOMER_LEVEL_LABELS, saveCustomerFromSeat } from '@/apis/customer'
 import { createTicketFromSeat } from '@/apis/ticket'
@@ -294,6 +294,48 @@ async function submitCustomer() {
   }
 }
 
+/** 打开外呼弹窗：后端 originate 只校验坐席与分机，登记状态由页面把关（只允许空闲坐席主动呼出） */
+const dialVisible = ref(false)
+const dialSeat = ref<WorkbenchSeat | null>(null)
+const dialTarget = ref('')
+const dialLoading = ref(false)
+const dialError = ref('')
+
+function openDial(seat: WorkbenchSeat) {
+  dialSeat.value = seat
+  dialTarget.value = ''
+  dialError.value = ''
+  dialVisible.value = true
+}
+
+const DIAL_PATTERN = /^[\d*#+-]{3,20}$/
+
+async function submitDial() {
+  if (!dialSeat.value?.id) return
+  const target = dialTarget.value.replace(/\s/g, '')
+  if (!target) {
+    dialError.value = '先填被叫号码'
+    return
+  }
+  if (!DIAL_PATTERN.test(target)) {
+    dialError.value = '号码只允许数字、*、#、+，长度 3–20 位'
+    return
+  }
+  dialError.value = ''
+  dialLoading.value = true
+  try {
+    await originateCall({ seatId: dialSeat.value.id, target })
+    message.success(`已向 ${target} 发起呼叫，先接起坐席话机，客户那头才会响`)
+    dialVisible.value = false
+    await fetchBoard(false, true)
+    await refreshLiveCalls()
+  } catch (e) {
+    dialError.value = getErrorMessage(e)
+  } finally {
+    dialLoading.value = false
+  }
+}
+
 /** 保持/恢复/挂断都先按坐席反查在途通话，呼入通话没有点击外呼会话 */
 async function actCall(seat: WorkbenchSeat, action: 'hold' | 'unhold' | 'hangup') {
   actingId.value = seat.id
@@ -301,7 +343,11 @@ async function actCall(seat: WorkbenchSeat, action: 'hold' | 'unhold' | 'hangup'
     const res = await fetchLiveCalls(seat.id)
     const active = (res.data ?? []).find((item) => item.status === 'ANSWERED' || item.status === 'HOLD')
     if (!active) {
-      message.warning('该坐席当前没有可操作的桥接通话')
+      message.warning(
+        action === 'hangup'
+          ? '这通电话不在系统会话里可能来自话机直拨或外部占用，挂断要走话机；页面会在通道消失后自动转「话后处理」并回空闲'
+          : '该坐席当前没有可操作的桥接通话'
+      )
       return
     }
     if (action === 'hold') {
@@ -580,6 +626,32 @@ onBeforeUnmount(() => {
     <div class="form-hint">{{ transferHint }}</div>
   </a-modal>
 
+  <a-modal
+    v-model:open="dialVisible"
+    :title="`外呼 · ${dialSeat?.seatNo ?? ''} ${dialSeat?.name ?? ''}`"
+    :width="isMobile ? '100%' : '480px'"
+    ok-text="呼叫"
+    :confirm-loading="dialLoading"
+    @ok="submitDial"
+  >
+    <a-form layout="vertical">
+      <a-form-item label="用哪个分机拨" required>
+        <a-input :value="dialSeat?.extension ?? ''" disabled />
+        <div class="form-hint">坐席话机先振铃，接起后系统再拨通被叫，两边接通才算一通</div>
+      </a-form-item>
+      <a-form-item label="被叫号码" required>
+        <a-input
+          v-model:value="dialTarget"
+          placeholder="手机号 / 座机号 / 内部分机"
+          allow-clear
+          @press-enter="submitDial"
+          @change="dialError = ''"
+        />
+        <div v-if="dialError" class="form-error">{{ dialError }}</div>
+      </a-form-item>
+    </a-form>
+  </a-modal>
+
   <div class="workbench-page">
     <div class="stat-grid">
       <div v-for="card in summaryCards" :key="card.label" class="xf-card stat-card">
@@ -645,6 +717,15 @@ onBeforeUnmount(() => {
                 @click="act(record, 'out')"
               >
                 签出
+              </a-button>
+              <a-button
+                v-if="record.status === 1"
+                type="link"
+                size="small"
+                :disabled="!record.extension"
+                @click="openDial(record)"
+              >
+                拨号
               </a-button>
               <a-button
                 v-if="record.status === 3 || record.status === 4"
@@ -766,6 +847,7 @@ onBeforeUnmount(() => {
               >
                 签出
               </a-button>
+              <a-button v-if="item.status === 1" size="small" :disabled="!item.extension" @click="openDial(item)">拨号</a-button>
               <a-button
                 v-if="item.status === 3 || item.status === 4"
                 size="small"
