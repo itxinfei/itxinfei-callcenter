@@ -386,7 +386,7 @@ onMounted(() => {
             <div class="xf-mcard__head">
               <div>
                 <div class="xf-mcard__title">{{ item.phone }}</div>
-                <div class="xf-mcard__sub">{{ item.trunkName || '-' }}</div>
+                <div class="xf-mcard__sub">{{ item.trunkName || '—' }}</div>
               </div>
               <a-switch
                 :checked="item.enabled !== false"
@@ -401,7 +401,7 @@ onMounted(() => {
               </div>
               <div class="xf-mcard__row xf-mcard__row--full">
                 <label>说明</label>
-                <span>{{ item.description || '-' }}</span>
+                <span>{{ item.description || '—' }}</span>
               </div>
             </div>
             <div class="xf-mcard__actions">
@@ -501,10 +501,10 @@ onMounted(() => {
           </a-tag>
         </a-descriptions-item>
         <a-descriptions-item label="原因码">{{ checkResult.reason }}</a-descriptions-item>
-        <a-descriptions-item label="租户">{{ checkResult.tenant || '-' }}</a-descriptions-item>
-        <a-descriptions-item label="DID">{{ checkResult.didId || '-' }}</a-descriptions-item>
+        <a-descriptions-item label="租户">{{ checkResult.tenant || '—' }}</a-descriptions-item>
+        <a-descriptions-item label="DID">{{ checkResult.didId || '—' }}</a-descriptions-item>
         <a-descriptions-item label="路由">
-          {{ checkResult.routeName || '-' }}
+          {{ checkResult.routeName || '—' }}
         </a-descriptions-item>
       </a-descriptions>
     </a-modal>

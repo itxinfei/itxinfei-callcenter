@@ -450,7 +450,7 @@ onMounted(fetchList)
               </div>
               <div class="xf-mcard__row">
                 <label>文件ID</label>
-                <span>{{ item.fileId || '-' }}</span>
+                <span>{{ item.fileId || '—' }}</span>
               </div>
             </div>
             <div class="xf-mcard__actions">

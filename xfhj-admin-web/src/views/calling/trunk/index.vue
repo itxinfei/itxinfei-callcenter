@@ -500,7 +500,7 @@ onMounted(fetchList)
               </div>
               <div class="xf-mcard__row xf-mcard__row--full">
                 <label>线路号</label>
-                <span>{{ item.lineNumber || '-' }}</span>
+                <span>{{ item.lineNumber || '—' }}</span>
               </div>
             </div>
             <div class="xf-mcard__actions">

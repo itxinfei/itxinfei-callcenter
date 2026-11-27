@@ -144,7 +144,7 @@ function emptySummary() {
 }
 
 function formatTime(value?: string) {
-  if (!value) return '-'
+  if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -520,7 +520,7 @@ onBeforeUnmount(() => {
         <EmptyState v-if="!screenPop.recent?.length" description="没有历史通话" />
         <div v-for="(row, index) in screenPop.recent" :key="index" class="pop-row">
           <span>{{ formatTime(row.callTime) }}</span>
-          <span>{{ row.state || '-' }}</span>
+          <span>{{ row.state || '—' }}</span>
           <span>{{ formatSeconds(row.durationSeconds) }}</span>
         </div>
       </template>
@@ -728,6 +728,9 @@ onBeforeUnmount(() => {
             </a-space>
           </template>
         </template>
+        <template #emptyText>
+          <EmptyState description="还没有坐席，先在「坐席与技能」新建坐席并绑定分机，签入后这里才有状态" />
+        </template>
       </a-table>
 
       <MobileCardList v-else :items="board.seats" :loading="loading" empty-description="还没有坐席">
@@ -836,6 +839,9 @@ onBeforeUnmount(() => {
           <template v-if="column.dataIndex === 'available'">
             <a-tag :color="record.available > 0 ? 'green' : 'red'">{{ record.available }}</a-tag>
           </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="还没有技能组队列，先在「坐席与技能」配好技能组，Asterisk 才会报队列状态" />
         </template>
       </a-table>
       <div v-else class="queue-list">

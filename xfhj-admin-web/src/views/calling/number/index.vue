@@ -553,7 +553,7 @@ onMounted(fetchNumbers)
                 <div class="xf-mcard__rows">
                   <div class="xf-mcard__row">
                     <label>归属地</label>
-                    <span>{{ item.area || '-' }}</span>
+                    <span>{{ item.area || '—' }}</span>
                   </div>
                 </div>
                 <div class="xf-mcard__actions">
@@ -673,7 +673,7 @@ onMounted(fetchNumbers)
                 <div class="xf-mcard__rows">
                   <div class="xf-mcard__row xf-mcard__row--full">
                     <label>描述</label>
-                    <span>{{ item.description || '-' }}</span>
+                    <span>{{ item.description || '—' }}</span>
                   </div>
                 </div>
                 <div class="xf-mcard__actions">

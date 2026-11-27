@@ -469,7 +469,7 @@ onMounted(() => {
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'name'">
-            <div class="seat-name">{{ record.name || '-' }}</div>
+            <div class="seat-name">{{ record.name || '—' }}</div>
             <div v-if="record.userId" class="seat-account">账号 {{ userLabel(record.userId) }}</div>
           </template>
           <template v-else-if="column.key === 'seatType'">
@@ -527,7 +527,7 @@ onMounted(() => {
             <div class="xf-mcard__head">
               <div>
                 <div class="xf-mcard__title">{{ item.name }}</div>
-                <div class="xf-mcard__sub">工号 {{ item.seatNo }} · 分机 {{ item.extension || '-' }}</div>
+                <div class="xf-mcard__sub">工号 {{ item.seatNo }} · 分机 {{ item.extension || '—' }}</div>
               </div>
               <a-space direction="vertical" align="end" :size="4">
                 <a-tag :color="SEAT_STATUS_COLOR[item.status ?? 0]">
@@ -549,7 +549,7 @@ onMounted(() => {
               </div>
               <div class="xf-mcard__row xf-mcard__row--full">
                 <label>SIP</label>
-                <span>{{ item.endpointId || '-' }}</span>
+                <span>{{ item.endpointId || '—' }}</span>
               </div>
             </div>
             <div class="xf-mcard__actions">

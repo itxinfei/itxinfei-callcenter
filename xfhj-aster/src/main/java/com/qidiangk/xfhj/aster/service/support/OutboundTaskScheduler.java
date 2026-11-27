@@ -18,6 +18,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskCallDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskDO;
 import com.qidiangk.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
 import com.qidiangk.xfhj.aster.service.IProcessService;
+import com.qidiangk.xfhj.aster.service.line.OutboundDialPlan;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.manager.ManagerConnection;
@@ -53,8 +54,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Asterisk 的 {@code outbound-dialer -> robot -> call.agi?type=2} 链路。号码结果由
  * {@code OutboundTaskCallListener} 根据 AMI 事件回写。
  * <p>
- * 真正的拨号串是 {@code PJSIP/<号码>@<trunk_业务ID>}，与底座 {@code OutAgiHandler} 的中继端点
- * 命名一致；CDR 中 {@code src=号码 / dst=robot / channel=PJSIP/<线路端点>} 的记录证明该链路可用。
+ * 真正的拨号串默认是 {@code PJSIP/<号码>@<trunk_业务ID>}，由 {@link OutboundDialPlan} 生成；
+ * 与底座 {@code OutAgiHandler} 的中继端点命名一致。CDR 中
+ * {@code src=号码 / dst=robot / channel=PJSIP/<线路端点>} 的记录证明该链路可用。
  *
  * @author 心飞
  */
@@ -77,6 +79,7 @@ public class OutboundTaskScheduler {
     private final CallTrunkDao callTrunkDao;
     private final EndpointsDao endpointsDao;
     private final IProcessService processService;
+    private final OutboundDialPlan outboundDialPlan;
     private final RedissonClient redissonClient;
     private final ObjectProvider<ManagerConnection> managerConnectionProvider;
     private final AsteriskProperties asteriskProperties;
@@ -320,7 +323,7 @@ public class OutboundTaskScheduler {
 
         OriginateAction action = new OriginateAction();
         action.setActionId(ACTION_ID_PREFIX + call.getId() + "-" + previous);
-        action.setChannel("PJSIP/" + dialPhone + "@" + task.getLineId());
+        action.setChannel(outboundDialPlan.buildChannel(task.getLineId(), dialPhone));
         action.setContext(contextOut);
         action.setExten(exten);
         action.setPriority(1);
