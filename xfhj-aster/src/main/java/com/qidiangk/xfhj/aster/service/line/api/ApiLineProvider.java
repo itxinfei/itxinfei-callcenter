@@ -2,6 +2,8 @@ package com.qidiangk.xfhj.aster.service.line.api;
 
 import com.qidiangk.xfhj.aster.config.LineProviderProperties;
 import com.qidiangk.xfhj.aster.service.line.LineProvider;
+import com.qidiangk.xfhj.aster.service.line.LineSupport;
+import com.qidiangk.xfhj.aster.service.line.LineTestMode;
 import com.qidiangk.xfhj.aster.service.line.model.LineDeprovisionCommand;
 import com.qidiangk.xfhj.aster.service.line.model.LineProvisionCommand;
 import com.qidiangk.xfhj.aster.service.line.model.LineProvisionResult;
@@ -13,12 +15,12 @@ import com.qidiangk.xfhj.aster.service.line.model.LineProviderTestCommand;
 import com.qidiangk.xfhj.aster.service.line.model.LineProviderTestResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import top.jpower.core.util.utils.Fc;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -34,15 +36,17 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ApiLineProvider implements LineProvider {
 
-    private static final Set<String> MODES = Set.of("connectivity", "inbound", "outbound");
+    private static final String CODE = "api";
+    private static final String NAME = "运营商 API（预留）";
+    private static final String CONFIG_MISSING = "API 配置不完整：需要 base-url、app-id、app-secret";
 
     private final LineProviderProperties properties;
 
     @Override
     public LineProviderDescriptor descriptor() {
         return LineProviderDescriptor.builder()
-                .code("api")
-                .name("运营商 API（预留）")
+                .code(CODE)
+                .name(NAME)
                 .description("用于未来对接运营商/线路平台 HTTP API；当前只校验配置和干跑，不发真实请求")
                 .testMode(false)
                 .implemented(false)
@@ -71,13 +75,13 @@ public class ApiLineProvider implements LineProvider {
         details.put("implemented", false);
         details.put("note", "真实签名、重试、回调和异步开通尚未实现");
         return LineProviderStatus.builder()
-                .provider("api")
-                .providerName("运营商 API（预留）")
+                .provider(CODE)
+                .providerName(NAME)
                 .configured(configured())
                 .healthy(false)
                 .message(configured()
                         ? "API 配置已齐全，但适配器尚未实现；当前只能干跑"
-                        : "API 配置不完整：需要 base-url、app-id、app-secret")
+                        : CONFIG_MISSING)
                 .checkedAt(LocalDateTime.now())
                 .latencyMs(0L)
                 .details(details)
@@ -86,46 +90,40 @@ public class ApiLineProvider implements LineProvider {
 
     @Override
     public LineProviderTestResult test(LineProviderTestCommand command) {
-        String mode = normalizeMode(command == null ? null : command.getMode());
-        if (!MODES.contains(mode)) {
-            return fail(mode, "测试类型只支持 connectivity、inbound、outbound");
+        String mode = LineTestMode.normalize(command == null ? null : command.getMode());
+        if (!LineTestMode.supports(mode)) {
+            return LineProviderTestResult.failure(CODE, mode, LineTestMode.UNSUPPORTED_MESSAGE);
         }
         if (!configured()) {
-            return fail(mode, "API 配置不完整：需要 base-url、app-id、app-secret");
+            return LineProviderTestResult.failure(CODE, mode, CONFIG_MISSING);
         }
-        if (!dryRun(command == null ? null : command.getDryRun())) {
-            return fail(mode, "真实 API 调用尚未实现；当前只允许 dryRun=true");
+        if (!LineSupport.dryRun(command == null ? null : command.getDryRun())) {
+            return LineProviderTestResult.failure(CODE, mode,
+                    "真实 API 调用尚未实现；当前只允许 dryRun=true");
         }
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("baseUrl", properties.getApi().getBaseUrl());
         details.put("dryRun", true);
         details.put("implemented", false);
-        return LineProviderTestResult.builder()
-                .provider("api")
-                .mode(mode)
-                .success(true)
-                .simulated(true)
-                .latencyMs(0L)
-                .message("API 干跑通过：配置齐全，未调用运营商接口")
-                .details(details)
-                .build();
+        return LineProviderTestResult.simulatedSuccess(CODE, mode, 0L,
+                "API 干跑通过：配置齐全，未调用运营商接口", details);
     }
 
     @Override
     public LineProvisionResult provision(LineProvisionCommand command) {
         if (!configured()) {
-            return LineProvisionResult.unsupported("api", "API 配置不完整：需要 base-url、app-id、app-secret");
+            return LineProvisionResult.unsupported(CODE, CONFIG_MISSING);
         }
-        if (!dryRun(command == null ? null : command.getDryRun())) {
-            return LineProvisionResult.unsupported("api", "真实开通尚未实现；当前只允许 dryRun=true");
+        if (!LineSupport.dryRun(command == null ? null : command.getDryRun())) {
+            return LineProvisionResult.unsupported(CODE, "真实开通尚未实现；当前只允许 dryRun=true");
         }
-        String lineNumber = command == null ? null : trimToNull(command.getLineNumber());
+        String lineNumber = command == null ? null : LineSupport.trimToNull(command.getLineNumber());
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("dryRun", true);
         details.put("implemented", false);
         details.put("note", "没有调用运营商接口，也没有落库");
         return LineProvisionResult.builder()
-                .provider("api")
+                .provider(CODE)
                 .success(true)
                 .simulated(true)
                 .providerRef("api-dryrun-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8))
@@ -138,20 +136,20 @@ public class ApiLineProvider implements LineProvider {
     @Override
     public LineProvisionResult deprovision(LineDeprovisionCommand command) {
         if (!configured()) {
-            return LineProvisionResult.unsupported("api", "API 配置不完整：需要 base-url、app-id、app-secret");
+            return LineProvisionResult.unsupported(CODE, CONFIG_MISSING);
         }
-        String providerRef = command == null ? null : trimToNull(command.getProviderRef());
+        String providerRef = command == null ? null : LineSupport.trimToNull(command.getProviderRef());
         if (providerRef == null && (command == null || command.getTrunkId() == null)) {
-            return LineProvisionResult.unsupported("api", "回收必须提供 providerRef 或 trunkId");
+            return LineProvisionResult.unsupported(CODE, "回收必须提供 providerRef 或 trunkId");
         }
-        if (!dryRun(command == null ? null : command.getDryRun())) {
-            return LineProvisionResult.unsupported("api", "真实回收尚未实现；当前只允许 dryRun=true");
+        if (!LineSupport.dryRun(command == null ? null : command.getDryRun())) {
+            return LineProvisionResult.unsupported(CODE, "真实回收尚未实现；当前只允许 dryRun=true");
         }
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("dryRun", true);
         details.put("implemented", false);
         return LineProvisionResult.builder()
-                .provider("api")
+                .provider(CODE)
                 .success(true)
                 .simulated(true)
                 .providerRef(providerRef)
@@ -162,34 +160,8 @@ public class ApiLineProvider implements LineProvider {
 
     private boolean configured() {
         LineProviderProperties.Api api = properties.getApi();
-        return api != null && notBlank(api.getBaseUrl()) && notBlank(api.getAppId()) && notBlank(api.getAppSecret());
-    }
-
-    private boolean dryRun(Boolean value) {
-        return value == null || Boolean.TRUE.equals(value);
-    }
-
-    private LineProviderTestResult fail(String mode, String message) {
-        return LineProviderTestResult.builder()
-                .provider("api")
-                .mode(mode)
-                .success(false)
-                .simulated(true)
-                .latencyMs(0L)
-                .message(message)
-                .build();
-    }
-
-    private String normalizeMode(String mode) {
-        return mode == null || mode.isBlank() ? "connectivity" : mode.trim().toLowerCase();
-    }
-
-    private boolean notBlank(String value) {
-        return value != null && !value.isBlank();
-    }
-
-    private String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
+        return api != null && Fc.isNotBlank(api.getBaseUrl()) && Fc.isNotBlank(api.getAppId())
+                && Fc.isNotBlank(api.getAppSecret());
     }
 
     private String mask(String value) {

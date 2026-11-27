@@ -9,6 +9,8 @@ import com.qidiangk.xfhj.aster.pojo.dto.line.LineUsageDTO;
 import com.qidiangk.xfhj.aster.pojo.vo.line.LineProviderCatalogVO;
 import com.qidiangk.xfhj.aster.service.line.LineProvider;
 import com.qidiangk.xfhj.aster.service.line.LineProviderRegistry;
+import com.qidiangk.xfhj.aster.service.line.LineSupport;
+import com.qidiangk.xfhj.aster.service.line.LineTestMode;
 import com.qidiangk.xfhj.aster.service.line.model.LineDeprovisionCommand;
 import com.qidiangk.xfhj.aster.service.line.model.LineNumberCommand;
 import com.qidiangk.xfhj.aster.service.line.model.LineNumberInfo;
@@ -89,10 +91,10 @@ public class LineProviderController extends BaseController {
                 .provider(selected.descriptor().getCode())
                 .tenantCode(TenantScope.current())
                 .trunkId(request.getTrunkId())
-                .phone(blankToNull(request.getPhone()))
-                .did(blankToNull(request.getDid()))
-                .mode(request.getMode() == null ? "connectivity" : request.getMode())
-                .dryRun(request.getDryRun() == null ? Boolean.TRUE : request.getDryRun())
+                .phone(LineSupport.trimToNull(request.getPhone()))
+                .did(LineSupport.trimToNull(request.getDid()))
+                .mode(LineTestMode.normalize(request.getMode()))
+                .dryRun(LineSupport.dryRun(request.getDryRun()))
                 .build();
         return R.data(selected.test(command));
     }
@@ -105,15 +107,15 @@ public class LineProviderController extends BaseController {
                 .provider(selected.descriptor().getCode())
                 .tenantCode(TenantScope.current())
                 .trunkId(request.getTrunkId())
-                .trunkName(blankToNull(request.getTrunkName()))
-                .lineNumber(blankToNull(request.getLineNumber()))
-                .connectType(blankToNull(request.getConnectType()))
-                .host(blankToNull(request.getHost()))
+                .trunkName(LineSupport.trimToNull(request.getTrunkName()))
+                .lineNumber(LineSupport.trimToNull(request.getLineNumber()))
+                .connectType(LineSupport.trimToNull(request.getConnectType()))
+                .host(LineSupport.trimToNull(request.getHost()))
                 .port(request.getPort())
-                .authUsername(blankToNull(request.getAuthUsername()))
-                .authPassword(blankToNull(request.getAuthPassword()))
+                .authUsername(LineSupport.trimToNull(request.getAuthUsername()))
+                .authPassword(LineSupport.trimToNull(request.getAuthPassword()))
                 .attributes(request.getAttributes() == null ? new LinkedHashMap<>() : request.getAttributes())
-                .dryRun(request.getDryRun() == null ? Boolean.TRUE : request.getDryRun())
+                .dryRun(LineSupport.dryRun(request.getDryRun()))
                 .build();
         return R.data(selected.provision(command));
     }
@@ -126,8 +128,8 @@ public class LineProviderController extends BaseController {
                 .provider(selected.descriptor().getCode())
                 .tenantCode(TenantScope.current())
                 .trunkId(request.getTrunkId())
-                .providerRef(blankToNull(request.getProviderRef()))
-                .dryRun(request.getDryRun() == null ? Boolean.TRUE : request.getDryRun())
+                .providerRef(LineSupport.trimToNull(request.getProviderRef()))
+                .dryRun(LineSupport.dryRun(request.getDryRun()))
                 .build();
         return R.data(selected.deprovision(command));
     }
@@ -148,10 +150,10 @@ public class LineProviderController extends BaseController {
         LineNumberCommand command = LineNumberCommand.builder()
                 .provider(selected.descriptor().getCode())
                 .tenantCode(TenantScope.current())
-                .number(blankToNull(request.getNumber()))
-                .region(blankToNull(request.getRegion()))
-                .numberType(blankToNull(request.getNumberType()))
-                .dryRun(request.getDryRun() == null ? Boolean.TRUE : request.getDryRun())
+                .number(LineSupport.trimToNull(request.getNumber()))
+                .region(LineSupport.trimToNull(request.getRegion()))
+                .numberType(LineSupport.trimToNull(request.getNumberType()))
+                .dryRun(LineSupport.dryRun(request.getDryRun()))
                 .build();
         return R.data(selected.reserveNumber(command));
     }
@@ -163,9 +165,9 @@ public class LineProviderController extends BaseController {
         LineNumberCommand command = LineNumberCommand.builder()
                 .provider(selected.descriptor().getCode())
                 .tenantCode(TenantScope.current())
-                .number(blankToNull(request.getNumber()))
-                .providerRef(blankToNull(request.getProviderRef()))
-                .dryRun(request.getDryRun() == null ? Boolean.TRUE : request.getDryRun())
+                .number(LineSupport.trimToNull(request.getNumber()))
+                .providerRef(LineSupport.trimToNull(request.getProviderRef()))
+                .dryRun(LineSupport.dryRun(request.getDryRun()))
                 .build();
         return R.data(selected.releaseNumber(command));
     }
@@ -180,15 +182,12 @@ public class LineProviderController extends BaseController {
                 .trunkId(request.getTrunkId())
                 .beginTime(request.getBeginTime())
                 .endTime(request.getEndTime())
-                .dryRun(request.getDryRun() == null ? Boolean.TRUE : request.getDryRun())
+                .dryRun(LineSupport.dryRun(request.getDryRun()))
                 .build();
         return R.data(selected.usage(command));
     }
 
     private LineProvider resolve(String provider) {
-        if (provider == null || provider.isBlank()) {
-            return lineProviderRegistry.active();
-        }
         LineProvider selected = lineProviderRegistry.find(provider).orElse(null);
         JpowerAssert.notNull(selected, JpowerError.Business, "未知线路供应商：" + provider);
         return selected;
@@ -199,9 +198,5 @@ public class LineProviderController extends BaseController {
                 .tenantCode(TenantScope.current())
                 .trunkId(trunkId)
                 .build();
-    }
-
-    private String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 }

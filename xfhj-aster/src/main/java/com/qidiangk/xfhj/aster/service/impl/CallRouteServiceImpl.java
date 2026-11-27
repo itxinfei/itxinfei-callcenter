@@ -2,6 +2,8 @@ package com.qidiangk.xfhj.aster.service.impl;
 
 import com.qidiangk.xfhj.aster.constants.CallRouteDirectionEnum;
 import com.qidiangk.xfhj.aster.constants.CallRouteTargetEnum;
+import com.qidiangk.xfhj.aster.constants.PositiveId;
+import com.qidiangk.xfhj.aster.constants.TrunkEndpoint;
 import com.qidiangk.xfhj.aster.dbs.dao.media.CallVoiceFileDao;
 import com.qidiangk.xfhj.aster.dbs.dao.number.CallDidDao;
 import com.qidiangk.xfhj.aster.dbs.dao.route.CallRouteDao;
@@ -213,9 +215,10 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
             case OUTBOUND -> {
                 JpowerAssert.isTrue(CallRouteDirectionEnum.OUTBOUND.equals(route.getType()), JpowerError.Business,
                         "外呼中继只能用于呼出路由");
-                JpowerAssert.isTrue(route.getRouteValue().matches("^trunk_[1-9]\\d*$"), JpowerError.Business,
+                JpowerAssert.isTrue(TrunkEndpoint.isValid(route.getRouteValue()), JpowerError.Business,
                         "外呼中继的目标值应为 trunk_<中继ID>");
-                Long trunkId = Long.valueOf(route.getRouteValue().substring("trunk_".length()));
+                Long trunkId = TrunkEndpoint.parse(route.getRouteValue());
+                JpowerAssert.notNull(trunkId, JpowerError.Business, "外呼中继的目标值不正确");
                 CallTrunkDO trunk = callTrunkDao.getById(trunkId);
                 JpowerAssert.notNull(trunk, JpowerError.Business, "路由目标中继不存在");
                 JpowerAssert.notNull(trunk.getTrunkType(), JpowerError.Business,
@@ -234,9 +237,9 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
     private Long parseTargetId(String value, CallRouteTargetEnum target) {
         if (target == CallRouteTargetEnum.SEAT || target == CallRouteTargetEnum.SKILL_GROUP
                 || target == CallRouteTargetEnum.VOICE) {
-            JpowerAssert.isTrue(value.matches("^[1-9]\\d*$"), JpowerError.Business,
+            JpowerAssert.isTrue(PositiveId.isValid(value), JpowerError.Business,
                     target.getLabel() + "的路由目标值应为数字ID：" + value);
-            return Long.valueOf(value);
+            return PositiveId.parse(value);
         }
         return null;
     }

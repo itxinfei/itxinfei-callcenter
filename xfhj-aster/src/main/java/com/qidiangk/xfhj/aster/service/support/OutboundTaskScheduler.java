@@ -17,6 +17,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.ivr.CallRouteDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskCallDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskDO;
 import com.qidiangk.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
+import com.qidiangk.xfhj.aster.constants.TrunkEndpoint;
 import com.qidiangk.xfhj.aster.service.IProcessService;
 import com.qidiangk.xfhj.aster.service.line.OutboundDialPlan;
 import lombok.RequiredArgsConstructor;
@@ -386,14 +387,7 @@ public class OutboundTaskScheduler {
     }
 
     private Long trunkId(String lineId) {
-        if (lineId == null || !lineId.startsWith("trunk_")) {
-            return null;
-        }
-        try {
-            return Long.parseLong(lineId.substring("trunk_".length()));
-        } catch (NumberFormatException exception) {
-            return null;
-        }
+        return TrunkEndpoint.parse(lineId);
     }
 
     private String tenant(OutTaskDO task) {
