@@ -9,6 +9,7 @@ import {
   type RealtimeMonitor,
   type RealtimeSession
 } from '@/apis/monitor'
+import { fetchLiveCalls, monitorCall, type CallControlCall } from '@/apis/callControl'
 import type { WorkbenchSeat } from '@/apis/seatWorkbench'
 import { getErrorMessage } from '@/utils/error'
 import { getUser, isTenantScope } from '@/utils/auth'
@@ -22,6 +23,11 @@ const { isMobile } = useViewport()
 const loading = ref(false)
 const snapshot = ref<RealtimeMonitor>(emptySnapshot())
 const actingChannel = ref<string | null>(null)
+/** 坐席在途通话：监听/耳语/强插都先振铃一台主管分机，接听后进入 */
+const liveCalls = ref<CallControlCall[]>([])
+const liveError = ref('')
+const supervisorSeatId = ref<string | undefined>(readSupervisorSeat())
+const monitorActing = ref('')
 let timer: number | undefined
 
 const sessionColumns = [
@@ -44,6 +50,28 @@ const seatColumns = [
   { title: '今日通话', dataIndex: 'todayCalls' },
   { title: '接通率', key: 'todayAnswerRate' }
 ]
+
+const liveColumns = [
+  { title: '坐席', key: 'seat', width: 150 },
+  { title: '分机', dataIndex: 'extension', width: 80 },
+  { title: '客户号码', key: 'target' },
+  { title: '状态', key: 'callStatus', width: 90 },
+  { title: '开始', key: 'startedAt', width: 120 },
+  { title: '操作', key: 'action', width: 190 }
+]
+
+const supervisorOptions = computed(() =>
+  snapshot.value.seats
+    .filter((seat) => !!seat.extension && seat.status !== 0)
+    .map((seat) => ({
+      value: String(seat.id),
+      label: `${seat.extension} · ${seat.name}（${seat.statusName}）`
+    }))
+)
+
+const activeLiveCalls = computed(() =>
+  liveCalls.value.filter((call) => call.status === 'ANSWERED' || call.status === 'HOLD')
+)
 
 const queueColumns = [
   { title: '技能组', dataIndex: 'showName' },
@@ -85,6 +113,17 @@ function emptySnapshot(): RealtimeMonitor {
   }
 }
 
+const SUPERVISOR_KEY = 'xfhj-monitor-supervisor'
+
+function readSupervisorSeat() {
+  return localStorage.getItem(SUPERVISOR_KEY) || undefined
+}
+
+function rememberSupervisorSeat() {
+  if (supervisorSeatId.value) localStorage.setItem(SUPERVISOR_KEY, supervisorSeatId.value)
+  else localStorage.removeItem(SUPERVISOR_KEY)
+}
+
 function formatSeconds(seconds?: number) {
   const total = Math.max(0, Math.round(seconds || 0))
   const hour = Math.floor(total / 3600)
@@ -93,22 +132,94 @@ function formatSeconds(seconds?: number) {
   return hour > 0 ? `${hour}:${minute.toString().padStart(2, '0')}:${second}` : `${minute}:${second}`
 }
 
+function formatClock(value?: string) {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function seatLabel(call: CallControlCall) {
+  if (call.seatName && call.seatNo) return `${call.seatName} · ${call.seatNo}`
+  return call.seatName || call.seatNo || '—'
+}
+
+function callStatusText(call: CallControlCall) {
+  return call.held || call.status === 'HOLD' ? '保持中' : '通话中'
+}
+
+const MONITOR_LABELS = { listen: '监听', whisper: '耳语', barge: '强插' } as const
+
+function monitorLiveCall(call: CallControlCall, mode: 'listen' | 'whisper' | 'barge') {
+  const supervisorSeat = supervisorSeatId.value
+  if (!supervisorSeat) {
+    message.warning('先选一台主管分机，监听/耳语/强插都要先振铃主管')
+    return
+  }
+  if (call.seatId != null && String(call.seatId) === supervisorSeat) {
+    message.warning('不能用正在通话的坐席自己的分机做监听')
+    return
+  }
+  const extension = snapshot.value.seats.find((seat) => String(seat.id) === supervisorSeat)?.extension
+  const label = MONITOR_LABELS[mode]
+  const effect =
+    mode === 'listen'
+      ? '客户和坐席都听不到主管'
+      : mode === 'whisper'
+        ? '只有坐席能听到主管'
+        : '主管直接加入通话，三方都能听见'
+  confirmAction({
+    title: `${label}通话`,
+    content: `将在主管分机 ${extension || supervisorSeat} 上振铃，接听后进入${label}；${effect}。`,
+    okText: label,
+    okType: mode === 'barge' ? 'danger' : 'primary',
+    async onOk() {
+      monitorActing.value = `${call.callId}:${mode}`
+      try {
+        await monitorCall(call.callId, mode, supervisorSeat)
+        message.success(`已呼叫主管分机，接听后进入${label}`)
+        await fetchSnapshot(false, true)
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      } finally {
+        monitorActing.value = ''
+      }
+    }
+  })
+}
+
 async function fetchSnapshot(showError = true, silent = false) {
   // 轮询走 silent：不动 loading，表格不遮罩、按钮不转圈，数据直接替换
   if (!silent) loading.value = true
   try {
-    const res = await fetchRealtimeMonitor()
-    const data = res.data
-    snapshot.value = data
-      ? {
-          ...data,
-          summary: data.summary ?? emptySummary(),
-          seats: data.seats ?? [],
-          queues: data.queues ?? [],
-          sessions: data.sessions ?? [],
-          sessionCount: data.sessionCount ?? 0
-        }
-      : emptySnapshot()
+    const [monitorRes, liveRes] = await Promise.allSettled([fetchRealtimeMonitor(), fetchLiveCalls()])
+    if (monitorRes.status === 'fulfilled') {
+      const data = monitorRes.value.data
+      snapshot.value = data
+        ? {
+            ...data,
+            summary: data.summary ?? emptySummary(),
+            seats: data.seats ?? [],
+            queues: data.queues ?? [],
+            sessions: data.sessions ?? [],
+            sessionCount: data.sessionCount ?? 0
+          }
+        : emptySnapshot()
+      if (supervisorSeatId.value && !supervisorOptions.value.some((option) => option.value === supervisorSeatId.value)) {
+        supervisorSeatId.value = undefined
+        rememberSupervisorSeat()
+      }
+    } else if (showError) {
+      message.error(getErrorMessage(monitorRes.reason))
+    }
+    if (liveRes.status === 'fulfilled') {
+      liveCalls.value = liveRes.value.data ?? []
+      liveError.value = ''
+    } else {
+      liveCalls.value = []
+      liveError.value = getErrorMessage(liveRes.reason)
+    }
   } catch (e) {
     if (showError) message.error(getErrorMessage(e))
   } finally {
@@ -230,6 +341,107 @@ onBeforeUnmount(() => {
               <a-button size="small" danger :loading="actingChannel === item.channel" @click="hangup(item)">
                 挂断
               </a-button>
+            </div>
+          </div>
+        </template>
+      </MobileCardList>
+    </div>
+
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <div>
+          <div class="toolbar__title">坐席在途通话</div>
+          <div class="muted">监听 / 耳语 / 强插会先振铃主管分机，接听后进入；强插后主管直接加入通话</div>
+        </div>
+        <div class="supervisor">
+          <span class="supervisor__label">主管分机</span>
+          <a-select
+            v-model:value="supervisorSeatId"
+            class="supervisor__select"
+            :options="supervisorOptions"
+            placeholder="选择一台在线分机"
+            show-search
+            allow-clear
+            option-filter-prop="label"
+            @change="rememberSupervisorSeat"
+          />
+        </div>
+      </div>
+
+      <a-table
+        v-if="!isMobile"
+        :columns="liveColumns"
+        :data-source="activeLiveCalls"
+        :pagination="false"
+        row-key="callId"
+        size="small"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'seat'">{{ seatLabel(record) }}</template>
+          <template v-else-if="column.key === 'target'">{{ record.target || '—' }}</template>
+          <template v-else-if="column.key === 'callStatus'">
+            <a-tag :color="record.held || record.status === 'HOLD' ? 'orange' : 'blue'">
+              {{ callStatusText(record) }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'startedAt'">
+            {{ formatClock(record.answeredAt || record.createdAt) }}
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-button
+              type="link"
+              size="small"
+              :loading="monitorActing === `${record.callId}:listen`"
+              @click="monitorLiveCall(record, 'listen')"
+            >
+              监听
+            </a-button>
+            <a-button
+              type="link"
+              size="small"
+              :loading="monitorActing === `${record.callId}:whisper`"
+              @click="monitorLiveCall(record, 'whisper')"
+            >
+              耳语
+            </a-button>
+            <a-button
+              type="link"
+              size="small"
+              danger
+              :loading="monitorActing === `${record.callId}:barge`"
+              @click="monitorLiveCall(record, 'barge')"
+            >
+              强插
+            </a-button>
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState
+            compact
+            :description="liveError ? '在途通话暂时取不到，稍后自动重试' : '当前没有坐席在通话'"
+          />
+        </template>
+      </a-table>
+
+      <MobileCardList
+        v-else
+        :items="activeLiveCalls"
+        :empty-description="liveError ? '在途通话暂时取不到，稍后自动重试' : '当前没有坐席在通话'"
+      >
+        <template #item="{ item }">
+          <div class="mono-card">
+            <div class="mono-card__head">
+              <div class="mono-card__title">{{ seatLabel(item) }}</div>
+              <a-tag :color="item.held || item.status === 'HOLD' ? 'orange' : 'blue'">
+                {{ callStatusText(item) }}
+              </a-tag>
+            </div>
+            <div class="mono-card__meta">分机 {{ item.extension || '—' }} · 客户 {{ item.target || '—' }}</div>
+            <div class="mono-card__meta">开始 {{ formatClock(item.answeredAt || item.createdAt) }}</div>
+            <div class="mono-card__actions">
+              <a-button size="small" @click="monitorLiveCall(item, 'listen')">监听</a-button>
+              <a-button size="small" @click="monitorLiveCall(item, 'whisper')">耳语</a-button>
+              <a-button size="small" danger @click="monitorLiveCall(item, 'barge')">强插</a-button>
             </div>
           </div>
         </template>
@@ -364,6 +576,22 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
+.supervisor {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+}
+
+.supervisor__label {
+  flex: none;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-2);
+}
+
+.supervisor__select {
+  width: 240px;
+}
+
 .muted {
   color: var(--xf-text-2);
   font-size: var(--xf-font-xs);
@@ -409,6 +637,21 @@ onBeforeUnmount(() => {
 }
 
 .mono-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xf-gap-xs);
   margin-top: var(--xf-gap-xs);
+}
+
+@media (max-width: 900px) {
+  .supervisor {
+    width: 100%;
+  }
+
+  .supervisor__select {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+  }
 }
 </style>
