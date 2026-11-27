@@ -20,6 +20,8 @@ const { isMobile } = useViewport()
 const { isMobile: isNarrowTable } = useViewport(1200)
 
 const loading = ref(false)
+/** 接口失败不当作"还没有角色" */
+const loadError = ref(false)
 const tree = ref<SystemRole[]>([])
 const expandedRowKeys = ref<Array<string | number>>([])
 
@@ -75,12 +77,14 @@ function collectKeys(nodes: SystemRole[] = []): Array<string | number> {
 
 async function fetchTree() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await listRoleTree()
     tree.value = res.data ?? []
     expandedRowKeys.value = collectKeys(tree.value)
   } catch (e) {
     tree.value = []
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -443,9 +447,14 @@ onMounted(fetchTree)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有角色，权限按角色分配">
+          <EmptyState
+            :description="
+              loadError ? '角色树暂时取不到，稍后重试' : '还没有角色，权限按角色分配'
+            "
+          >
             <template #action>
-              <a-button type="primary" @click="openCreate()">新建角色</a-button>
+              <a-button v-if="loadError" type="link" @click="fetchTree">重新加载</a-button>
+              <a-button v-else type="primary" @click="openCreate()">新建角色</a-button>
             </template>
           </EmptyState>
         </template>

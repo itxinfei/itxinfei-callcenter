@@ -31,6 +31,8 @@ const { isMobile } = useViewport()
 /* 手机端筛选默认收起，首屏优先露出列表 */
 const filtersOpen = ref(false)
 const loading = ref(false)
+/** 接口失败不当作"还没有系统用户" */
+const loadError = ref(false)
 const list = ref<SystemUser[]>([])
 const total = ref(0)
 const currentLoginId = getUser()?.loginId || ''
@@ -107,8 +109,25 @@ async function loadOptions() {
   }
 }
 
+const hasFilter = computed(
+  () =>
+    Boolean(query.loginId.trim()) ||
+    Boolean(query.nickName.trim()) ||
+    Boolean(query.userName.trim()) ||
+    Boolean(query.telephone.trim())
+)
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '用户列表暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '这些条件下没有用户，换个条件再试'
+      : '还没有系统用户，坐席之外的后台账号都在这里'
+)
+
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageUsers({
       ...query,
@@ -122,6 +141,7 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -430,16 +450,18 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有系统用户，坐席之外的后台账号都在这里">
+          <EmptyState :description="emptyText">
             <template #action>
-              <a-button type="primary" @click="openCreate">新建用户</a-button>
+              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+              <a-button v-else type="primary" @click="openCreate">新建用户</a-button>
             </template>
           </EmptyState>
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有系统用户">
+        <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="user-card">
               <div class="user-card__head">
