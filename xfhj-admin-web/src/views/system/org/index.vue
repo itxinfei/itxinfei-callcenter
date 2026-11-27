@@ -291,6 +291,7 @@ onMounted(fetchTree)
           <template v-else-if="column.key === 'contact'">
             <div>{{ record.contactName || '—' }}</div>
           </template>
+          <template v-else-if="column.dataIndex === 'contactPhone'">{{ record.contactPhone || '—' }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space v-if="!isMobile">
               <a v-permission="'SYSTEM_ORG_ADD'" @click="openCreate(record)">新增下级</a>

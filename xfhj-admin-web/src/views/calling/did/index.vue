@@ -357,6 +357,9 @@ onMounted(() => {
               @change="(value: boolean) => toggleEnabled(record, value)"
             />
           </template>
+          <template v-else-if="column.dataIndex === 'routeName'">
+            {{ record.routeName || '未绑定（按号码匹配）' }}
+          </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
