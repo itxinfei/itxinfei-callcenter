@@ -12,7 +12,7 @@ import {
   type WorkbenchSeat
 } from '@/apis/seatWorkbench'
 import { getErrorMessage } from '@/utils/error'
-import { fetchLiveCalls, hangupCall, holdCall, unholdCall, type CallControlCall } from '@/apis/callControl'
+import { fetchLiveCalls, hangupCall, holdCall, transferCall as transferCallApi, unholdCall, type CallControlCall } from '@/apis/callControl'
 import { fetchScreenPop, type ScreenPop } from '@/apis/screenPop'
 import { CUSTOMER_LEVEL_COLORS, CUSTOMER_LEVEL_LABELS, saveCustomerFromSeat } from '@/apis/customer'
 import { createTicketFromSeat } from '@/apis/ticket'
@@ -35,6 +35,13 @@ const popVisible = ref(false)
 const popLoading = ref(false)
 /** 已经弹过的 callId，避免同一通电话每轮轮询都重新弹 */
 const poppedCallIds = new Set<string>()
+/** 盲转：管理员选一通在途通话转给分机或外部号码，转完坐席腿立即挂断 */
+const transferVisible = ref(false)
+const transferSaving = ref(false)
+const transferSeat = ref<WorkbenchSeat | null>(null)
+const transferCall = ref<CallControlCall | null>(null)
+const transferTarget = ref('')
+const transferError = ref('')
 let timer: number | undefined
 
 const seatColumns = [
@@ -48,7 +55,7 @@ const seatColumns = [
   { title: '已接听', dataIndex: 'todayAnswered' },
   { title: '接通率', key: 'todayAnswerRate' },
   { title: '通话时长', key: 'todayTalkSeconds' },
-  { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
+  { title: '操作', key: 'action', width: 210, fixed: 'right' as const }
 ]
 
 const queueColumns = [
@@ -67,6 +74,13 @@ const summaryCards = computed(() => [
   { label: '通话中', value: board.value.summary.busy, foot: '本租户 · 正在服务' },
   { label: '小休 / 话后', value: `${board.value.summary.rest} / ${board.value.summary.afterCall}`, foot: '无停接听' }
 ])
+
+/** 可转接的分机：排除当前坐席自己，避免把客户转回同一分机 */
+const transferOptions = computed(() =>
+  board.value.seats
+    .filter((seat) => seat.extension && seat.id !== transferSeat.value?.id)
+    .map((seat) => ({ value: seat.extension as string, label: `${seat.extension} · ${seat.name}` }))
+)
 
 function emptySummary() {
   return { total: 0, online: 0, devicesOnline: 0, idle: 0, busy: 0, rest: 0, afterCall: 0 }
@@ -247,6 +261,59 @@ async function actCall(seat: WorkbenchSeat, action: 'hold' | 'unhold' | 'hangup'
   }
 }
 
+/** 打开盲转：先反查这通在途通话，避免对空坐席发起转接 */
+async function openTransfer(seat: WorkbenchSeat) {
+  actingId.value = seat.id
+  try {
+    const res = await fetchLiveCalls(seat.id)
+    const active = (res.data ?? []).find((item) => item.status === 'ANSWERED' || item.status === 'HOLD')
+    if (!active) {
+      message.warning('该坐席当前没有可转接的通话')
+      return
+    }
+    if (active.held) {
+      message.warning('通话保持中，先“恢复”再转接')
+      return
+    }
+    transferSeat.value = seat
+    transferCall.value = active
+    transferTarget.value = ''
+    transferError.value = ''
+    transferVisible.value = true
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    actingId.value = null
+  }
+}
+
+async function submitTransfer() {
+  const target = transferTarget.value.trim()
+  if (!/^[0-9*#+]{2,32}$/.test(target)) {
+    transferError.value = '只能填分机号或外部号码，2–32 位数字，可带 * # +'
+    return
+  }
+  if (target === transferSeat.value?.extension) {
+    transferError.value = '不能转给当前坐席自己的分机'
+    return
+  }
+  if (!transferCall.value) {
+    transferError.value = '没有可转接的在途通话'
+    return
+  }
+  transferSaving.value = true
+  try {
+    await transferCallApi(transferCall.value.callId, target)
+    message.success(`已转接至 ${target}`)
+    transferVisible.value = false
+    await fetchBoard(false, true)
+  } catch (e) {
+    transferError.value = getErrorMessage(e)
+  } finally {
+    transferSaving.value = false
+  }
+}
+
 async function act(seat: WorkbenchSeat, action: 'in' | 'out' | 'resume') {
   actingId.value = seat.id
   try {
@@ -359,6 +426,32 @@ onBeforeUnmount(() => {
     </a-form>
   </a-modal>
 
+  <a-modal
+    v-model:open="transferVisible"
+    title="转接通话"
+    :width="isMobile ? '100%' : '480px'"
+    ok-text="转接"
+    :confirm-loading="transferSaving"
+    @ok="submitTransfer"
+  >
+    <a-form layout="vertical">
+      <a-form-item label="转接给">
+        <a-auto-complete
+          v-model:value="transferTarget"
+          :options="transferOptions"
+          placeholder="分机号或外部号码"
+          allow-clear
+          @change="transferError = ''"
+        />
+        <div class="form-hint">可选本租户已绑分机的坐席，也可以直接填外部号码</div>
+        <div v-if="transferError" class="form-error">{{ transferError }}</div>
+      </a-form-item>
+    </a-form>
+    <div class="form-hint">
+      转接后 {{ transferSeat?.name || '当前坐席' }} 会退出这通电话，客户直接与目标通话。
+    </div>
+  </a-modal>
+
   <div class="workbench-page">
     <div class="stat-grid">
       <div v-for="card in summaryCards" :key="card.label" class="xf-card stat-card">
@@ -376,7 +469,7 @@ onBeforeUnmount(() => {
           刷新
         </a-button>
       </div>
-      <div class="hint">每 20 秒自动刷新。签入要求坐席已启用并绑定分机；通话中不允许签出；小休或话后处理可恢复空闲。</div>
+      <div class="hint">每 8 秒自动刷新。签入要求坐席已启用并绑定分机；通话中不允许签出；小休或话后处理可恢复空闲。</div>
 
       <a-table
         v-if="!isMobile"
@@ -386,7 +479,7 @@ onBeforeUnmount(() => {
         :pagination="false"
         row-key="id"
         size="small"
-        :scroll="{ x: 1100 }"
+        :scroll="{ x: 1120 }"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
@@ -454,6 +547,14 @@ onBeforeUnmount(() => {
                 <a-button
                   type="link"
                   size="small"
+                  :loading="actingId === record.id"
+                  @click="openTransfer(record)"
+                >
+                  转接
+                </a-button>
+                <a-button
+                  type="link"
+                  size="small"
                   danger
                   :loading="actingId === record.id"
                   @click="actCall(record, 'hangup')"
@@ -516,6 +617,7 @@ onBeforeUnmount(() => {
                 >
                   {{ liveCalls[String(item.id)]?.held ? '恢复' : '保持' }}
                 </a-button>
+                <a-button size="small" :loading="actingId === item.id" @click="openTransfer(item)">转接</a-button>
                 <a-button
                   size="small"
                   danger
@@ -612,6 +714,12 @@ onBeforeUnmount(() => {
 .form-hint {
   font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
+}
+
+.form-error {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-danger);
 }
 
 .pop-meta {
@@ -745,6 +853,7 @@ onBeforeUnmount(() => {
 
 .seat-card__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--xf-gap-xs);
   margin-top: var(--xf-gap-xs);
 }

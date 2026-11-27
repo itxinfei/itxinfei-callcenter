@@ -171,6 +171,9 @@ async function onLogout() {
               <span class="hero__desc">全域运行概览 · 租户、账号、坐席、通话与线路</span>
             </div>
             <div class="hero__actions">
+              <a-button v-if="dashboardHero.onboardingDone" size="small" @click="dashboardHero.onShowOnboarding()">
+                开通进度
+              </a-button>
               <span class="hero__stamp">更新 {{ dashboardHero.updatedAt || '—' }}</span>
               <a-button size="small" :loading="dashboardHero.loading" @click="dashboardHero.onRefresh()">
                 刷新

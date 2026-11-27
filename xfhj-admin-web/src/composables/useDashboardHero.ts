@@ -7,11 +7,16 @@ import { reactive } from 'vue'
 export const dashboardHero = reactive({
   updatedAt: '',
   loading: false,
-  onRefresh: () => {}
+  onRefresh: () => {},
+  /** 开通清单全部完成后，顶栏才出现「开通进度」回看入口 */
+  onboardingDone: false,
+  onShowOnboarding: () => {}
 })
 
 export function resetDashboardHero() {
   dashboardHero.updatedAt = ''
   dashboardHero.loading = false
   dashboardHero.onRefresh = () => {}
+  dashboardHero.onboardingDone = false
+  dashboardHero.onShowOnboarding = () => {}
 }
