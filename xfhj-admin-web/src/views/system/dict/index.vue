@@ -672,14 +672,27 @@ onMounted(() => {
               <template v-else-if="column.key === 'action'">
                 <a-space>
                   <a v-permission="'SYSTEM_DICT_SAVE'" @click="openItemForm(record as DictItem)">编辑</a>
-                  <a
-                    v-permission="'SYSTEM_DICT_STOP'"
-                    :class="{ 'danger-link': !record.isStop }"
-                    @click="toggleStop(record as DictItem)"
-                  >
-                    {{ record.isStop ? '启用' : '停用' }}
-                  </a>
-                  <a v-permission="'SYSTEM_DICT_DELETE'" class="danger-link" @click="confirmRemoveItem(record as DictItem)">删除</a>
+                  <a-dropdown :trigger="['click']">
+                    <a @click.prevent>更多</a>
+                    <template #overlay>
+                      <a-menu>
+                        <a-menu-item
+                          v-permission="'SYSTEM_DICT_STOP'"
+                          key="stop"
+                          @click="toggleStop(record as DictItem)"
+                        >
+                          <span :class="{ 'danger-link': !record.isStop }">{{ record.isStop ? '启用' : '停用' }}</span>
+                        </a-menu-item>
+                        <a-menu-item
+                          v-permission="'SYSTEM_DICT_DELETE'"
+                          key="remove"
+                          @click="confirmRemoveItem(record as DictItem)"
+                        >
+                          <span class="danger-link">删除</span>
+                        </a-menu-item>
+                      </a-menu>
+                    </template>
+                  </a-dropdown>
                 </a-space>
               </template>
             </template>
@@ -722,14 +735,19 @@ onMounted(() => {
                 </div>
                 <div class="xf-mcard__actions">
                   <a v-permission="'SYSTEM_DICT_SAVE'" @click="openItemForm(item)">编辑</a>
-                  <a
-                    v-permission="'SYSTEM_DICT_STOP'"
-                    :class="{ danger: !item.isStop }"
-                    @click="toggleStop(item)"
-                  >
-                    {{ item.isStop ? '启用' : '停用' }}
-                  </a>
-                  <a v-permission="'SYSTEM_DICT_DELETE'" class="danger" @click="confirmRemoveItem(item)">删除</a>
+                  <a-dropdown :trigger="['click']" placement="topRight">
+                    <a @click.prevent>更多</a>
+                    <template #overlay>
+                      <a-menu>
+                        <a-menu-item v-permission="'SYSTEM_DICT_STOP'" key="stop" @click="toggleStop(item)">
+                          <span :class="{ 'danger-link': !item.isStop }">{{ item.isStop ? '启用' : '停用' }}</span>
+                        </a-menu-item>
+                        <a-menu-item v-permission="'SYSTEM_DICT_DELETE'" key="remove" @click="confirmRemoveItem(item)">
+                          <span class="danger-link">删除</span>
+                        </a-menu-item>
+                      </a-menu>
+                    </template>
+                  </a-dropdown>
                 </div>
               </template>
             </MobileCardList>
