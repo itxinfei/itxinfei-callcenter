@@ -570,13 +570,23 @@ onMounted(async () => {
                       进入
                     </a>
                     <a @click="openQuota(record)">配额</a>
-                    <a
-                      :class="{ disabled: record.tenantCode === '000000' && isEnabled(record) }"
-                      @click="record.tenantCode !== '000000' && openStatus(record)"
-                    >
-                      {{ isEnabled(record) ? '停用' : '启用' }}
-                    </a>
-                    <a class="danger" @click="confirmDelete(record)">删除</a>
+                    <a-dropdown :trigger="['click']">
+                      <a @click.prevent>更多</a>
+                      <template #overlay>
+                        <a-menu>
+                          <a-menu-item
+                            key="status"
+                            :disabled="record.tenantCode === '000000' && isEnabled(record)"
+                            @click="record.tenantCode !== '000000' && openStatus(record)"
+                          >
+                            {{ isEnabled(record) ? '停用' : '启用' }}
+                          </a-menu-item>
+                          <a-menu-item key="remove" @click="confirmDelete(record)">
+                            <span class="danger-link">删除</span>
+                          </a-menu-item>
+                        </a-menu>
+                      </template>
+                    </a-dropdown>
                   </a-space>
                 </template>
               </template>
@@ -619,13 +629,23 @@ onMounted(async () => {
                   <div class="xf-mcard__actions">
                     <a @click="confirmEnter(item)">进入</a>
                     <a @click="openQuota(item)">配额</a>
-                    <a
-                      :class="{ danger: true, disabled: item.tenantCode === '000000' && isEnabled(item) }"
-                      @click="item.tenantCode !== '000000' && openStatus(item)"
-                    >
-                      {{ isEnabled(item) ? '停用' : '启用' }}
-                    </a>
-                    <a class="danger" @click="confirmDelete(item)">删除</a>
+                    <a-dropdown :trigger="['click']" placement="topRight">
+                      <a @click.prevent>更多</a>
+                      <template #overlay>
+                        <a-menu>
+                          <a-menu-item
+                            key="status"
+                            :disabled="item.tenantCode === '000000' && isEnabled(item)"
+                            @click="item.tenantCode !== '000000' && openStatus(item)"
+                          >
+                            {{ isEnabled(item) ? '停用' : '启用' }}
+                          </a-menu-item>
+                          <a-menu-item key="remove" @click="confirmDelete(item)">
+                            <span class="danger-link">删除</span>
+                          </a-menu-item>
+                        </a-menu>
+                      </template>
+                    </a-dropdown>
                   </div>
                 </template>
               </MobileCardList>
@@ -904,7 +924,8 @@ onMounted(async () => {
   color: var(--xf-text-2);
 }
 
-.danger {
+.danger,
+.danger-link {
   color: var(--xf-danger);
 }
 
