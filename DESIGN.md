@@ -111,7 +111,7 @@
 
 三态各自都要给一个能点的下一步，只换文案不给动作等于没说。
 
-**空单元格写「—」**：列取不到值一律显示「—」，有明确含义的写具体（DID 未绑路由写「未绑定（按号码匹配）」），不许留空白。两个坑：页面一旦写了 `#bodyCell` 模板，antd 会绕开列上的 `render`，兜底要写在模板分支里（按 `column.dataIndex` 判断）；`LocalDateTime` 字段后端常序列化成 `[2026,8,14,11,22,19]`，`dataIndex` 直接取到数组就不渲染，必须格式化成 `yyyy-MM-dd HH:mm` 再进表格。
+**空单元格写「—」**：列取不到值一律显示「—」，有明确含义的写具体（DID 未绑路由写「未绑定（按号码匹配）」），不许留空白。两个坑：页面一旦写了 `#bodyCell` 模板，antd 会绕开列上的 `render`，兜底要写在模板分支里；模板分支的条件要和列的写法对得上——列只写 `dataIndex` 时必须判 `column.dataIndex`，判 `column.key` 永远不会命中（antd 不会替列补 key，这种分支是死代码，连带里面的兜底也一起失效）；`LocalDateTime` 字段后端常序列化成 `[2026,8,14,11,22,19]`，`dataIndex` 直接取到数组就不渲染，统一走 `utils/time.ts` 的 `formatListTime`（列表 `MM-DD HH:mm`）/ `formatFullTime`（详情带秒）。
 
 **能力缺失也是态**：依赖外部服务（大模型、SIP、短信）未配置时，页面必须给可执行的配置引导，不能显示空列表让用户以为坏了。AI 相关页统一读 `GET /xfhj-aster/model/ai-status`，`configured=false` 时提示填哪个变量、重启即生效，并明确说明哪些功能不受影响。
 
