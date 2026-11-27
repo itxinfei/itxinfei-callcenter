@@ -54,6 +54,14 @@ const columns = [
   { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
 ]
 
+/**
+ * 端点标识由后端 CallTrunkDO.getEndpoint() 派生成 trunk_<id>。
+ * 接口没返回时前端按同一规则兜底，避免这一列整列空白、被误判成字段没接。
+ */
+function endpointLabel(record: { id?: string | number; endpoint?: string }) {
+  return record.endpoint || `trunk_${record.id}`
+}
+
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
@@ -398,7 +406,7 @@ onMounted(fetchList)
             <span class="muted">/ {{ transportLabel(record.transport) }}</span>
           </template>
           <template v-else-if="column.key === 'endpoint'">
-            <a-tooltip :title="record.endpoint"><span class="endpoint">{{ record.endpoint }}</span></a-tooltip>
+            <a-tooltip :title="endpointLabel(record)"><span class="endpoint">{{ endpointLabel(record) }}</span></a-tooltip>
           </template>
           <template v-else-if="column.key === 'enabled'">
             <a-switch
@@ -428,7 +436,7 @@ onMounted(fetchList)
             <div class="xf-mcard__head">
               <div>
                 <div class="xf-mcard__title">{{ item.name }}</div>
-                <div class="xf-mcard__sub">{{ item.endpoint || 'trunk_' + item.id }}</div>
+                <div class="xf-mcard__sub">{{ endpointLabel(item) }}</div>
               </div>
               <a-switch
                 :checked="item.enabled !== false"
