@@ -964,7 +964,7 @@ onBeforeUnmount(() => {
             <RouterLink to="/calling/trunk" class="card__link">全部线路</RouterLink>
           </div>
           <p class="tile__sub">
-            {{ sourceOk.trunks ? `启用 ${resources.trunkEnabled} / 共 ${resources.trunk} 条 · 每 15 秒自动刷新` : '线路数据未取到' }}
+            {{ sourceOk.trunks ? `启用 ${resources.trunkEnabled} / 共 ${resources.trunk} 条 · 今日呼叫只算落在本线路的通话 · 每 15 秒自动刷新` : '线路数据未取到' }}
           </p>
           <a-table
             :columns="lineColumns"
