@@ -1,4 +1,5 @@
 import request from '@/utils/request'
+import { getToken } from '@/utils/auth'
 import type { Id } from './types'
 
 export interface CallControlCall {
@@ -14,15 +15,36 @@ export interface CallControlCall {
   target?: string
   targetChannel?: string
   linkedId?: string
-  /** ORIGINATING / RINGING / ANSWERED / HOLD / HUNGUP / FAILED / TRANSFERRED */
+  /** ORIGINATING / RINGING / ANSWERED / HOLD / CONSULTING / CONFERENCE / HUNGUP / FAILED / TRANSFERRED */
   status: string
   detail?: string
   held?: boolean
   heldAt?: string
   monitorMode?: string
+  /** 咨询转/会议第三方 */
+  thirdTarget?: string
+  thirdChannel?: string
+  /** 第三方是否已真正进入会议房间 */
+  thirdJoined?: boolean
+  /** 临时会议房间 */
+  room?: string
   createdAt?: string
   answeredAt?: string
   endedAt?: string
+}
+
+export interface CallControlEvent {
+  id: number
+  callId: string
+  type: string
+  status?: string
+  seatId?: Id
+  agentChannel?: string
+  target?: string
+  targetChannel?: string
+  linkedId?: string
+  detail?: string
+  timestamp?: string
 }
 
 /** 坐席在途通话：呼入通话没有点击外呼会话，按坐席从 Asterisk 通道反查 */
@@ -44,6 +66,84 @@ export function hangupCall(callId: string) {
 /** 盲转：被叫腿重定向到 target，坐席腿挂断 */
 export function transferCall(callId: string, target: string) {
   return request.post<CallControlCall>(`/call-control/${callId}/transfer`, { target })
+}
+
+/** 咨询转：客户听保持音乐，坐席先与被咨询方通话 */
+export function consultCall(callId: string, target: string) {
+  return request.post<CallControlCall>(`/call-control/${callId}/consult`, { target })
+}
+
+/** 完成咨询转：客户转给被咨询方，坐席退出 */
+export function completeConsultCall(callId: string) {
+  return request.post<CallControlCall>(`/call-control/${callId}/consult/complete`)
+}
+
+/** 取消咨询：挂断被咨询方，恢复坐席与客户 */
+export function cancelConsultCall(callId: string) {
+  return request.post<CallControlCall>(`/call-control/${callId}/consult/cancel`)
+}
+
+/** 三方会议：客户、坐席与第三方进入同一会议 */
+export function conferenceCall(callId: string, target: string) {
+  return request.post<CallControlCall>(`/call-control/${callId}/conference`, { target })
+}
+
+/** 结束会议：挂断第三方，恢复坐席与客户 */
+export function endConferenceCall(callId: string) {
+  return request.post<CallControlCall>(`/call-control/${callId}/conference/end`)
+}
+
+/**
+ * 订阅 AMI 通话事件。EventSource 不能带 Authorization，这里改用 fetch 流；
+ * 断线由调用方控制 AbortSignal 并自行重连。
+ */
+export async function streamCallEvents(
+  onEvent: (event: CallControlEvent) => void,
+  signal: AbortSignal
+) {
+  const token = getToken()
+  const response = await fetch('/api/xfhj-aster/call-control/stream', {
+    method: 'GET',
+    headers: { Authorization: `jpower ${token}`, Accept: 'text/event-stream' },
+    cache: 'no-store',
+    signal
+  })
+  if (!response.ok) {
+    throw new Error(`SSE 连接失败: HTTP ${response.status}`)
+  }
+  if (!response.body) {
+    throw new Error('SSE 连接没有响应体')
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) return
+    buffer += decoder.decode(value, { stream: true })
+    buffer = buffer.replace(/\r\n/g, '\n')
+    let boundary = buffer.indexOf('\n\n')
+    while (boundary >= 0) {
+      const block = buffer.slice(0, boundary)
+      buffer = buffer.slice(boundary + 2)
+      let eventName = 'message'
+      const dataLines: string[] = []
+      for (const line of block.split('\n')) {
+        if (line.startsWith('event:')) eventName = line.slice(6).trim()
+        else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim())
+      }
+      if (eventName === 'call' && dataLines.length) {
+        try {
+          onEvent(JSON.parse(dataLines.join('\n')) as CallControlEvent)
+        } catch {
+          // 单条事件解析失败不能断开整条流，下一条继续
+        }
+      }
+      boundary = buffer.indexOf('\n\n')
+    }
+  }
 }
 
 /** 保持：客户听等待音乐，坐席静默 */

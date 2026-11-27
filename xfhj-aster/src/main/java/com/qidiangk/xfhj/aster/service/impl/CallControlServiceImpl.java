@@ -6,6 +6,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.asterisk.ContactsDO;
 import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlOriginateDTO;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlTransferDTO;
+import com.qidiangk.xfhj.aster.pojo.dto.CallControlConsultDTO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlCallVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventPageVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventVO;
@@ -28,12 +29,15 @@ import org.asteriskjava.manager.event.CoreShowChannelEvent;
 import org.asteriskjava.manager.event.ResponseEvent;
 import org.asteriskjava.manager.response.ManagerResponse;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import top.jpower.core.dbs.support.Wrappers;
 import top.jpower.core.exception.enums.JpowerError;
 import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.utils.Fc;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -46,6 +50,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -70,6 +75,8 @@ public class CallControlServiceImpl implements ICallControlService {
     private static final String STATUS_FAILED = "FAILED";
     private static final String STATUS_TRANSFERRED = "TRANSFERRED";
     private static final String STATUS_HOLD = "HOLD";
+    private static final String STATUS_CONSULTING = "CONSULTING";
+    private static final String STATUS_CONFERENCE = "CONFERENCE";
     /**
      * 保持上下文：客户腿入等待音乐，坐席腿入静默等待，两条腿必须同时重定向，
      * 只重定向一条时 Asterisk 会拆桥并把另一条腿送回拨号计划的下一条 Hangup。
@@ -84,6 +91,13 @@ public class CallControlServiceImpl implements ICallControlService {
      * 监听上下文，坐席接听后按 SPY_MODE 执行 ChanSpy。
      */
     private static final String SPY_CONTEXT = "xfhj-spy";
+    /**
+     * 动态会议入口：EXTEN 就是房间名，直接进 ConfBridge。
+     * 咨询转和三方会议都把现有客户/坐席腿重定向到这里，第三方用 Originate 拨入同一房间。
+     */
+    private static final String CONF_ENTER_CONTEXT = "xfhj-conf-enter";
+    private static final String THIRD_ACTION_PREFIX = "xfhj-third-";
+    private static final String THIRD_CALLER_PREFIX = "咨询方";
     private static final String SPY_MODE_LISTEN = "bq";
     private static final String SPY_MODE_WHISPER = "bwq";
     private static final String SPY_MODE_BARGE = "bBq";
@@ -107,6 +121,7 @@ public class CallControlServiceImpl implements ICallControlService {
 
     private final AtomicLong eventSequence = new AtomicLong();
     private final Deque<CallControlEventVO> events = new ArrayDeque<>();
+    private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
 
     @Override
     public CallControlCallVO originate(CallControlOriginateDTO request) {
@@ -269,6 +284,140 @@ public class CallControlServiceImpl implements ICallControlService {
         log.info("[CallControl] 盲转完成, call={}, transferee={}, target={}, agent={}",
                 callId, call.getTargetChannel(), target, call.getAgentChannel());
         return copy(call);
+    }
+
+    @Override
+    public CallControlCallVO consult(String callId, CallControlConsultDTO request) {
+        CallControlCallVO call = requireTwoParty(callId, "咨询转");
+        String target = request.getTarget().trim();
+        String room = newConferenceRoom();
+        synchronized (call) {
+            JpowerAssert.isTrue(!Boolean.TRUE.equals(call.getHeld()), JpowerError.Business,
+                    "通话保持中，先恢复再进行咨询转");
+            redirectConsultingLegs(call, room);
+            try {
+                ThirdLeg third = originateThird(call, target, room);
+                call.setThirdTarget(target);
+                call.setThirdChannel(third.channel());
+                call.setThirdJoined(Boolean.FALSE);
+                call.setRoom(room);
+                call.setStatus(STATUS_CONSULTING);
+                call.setDetail("正在咨询 " + target + "，客户听保持音乐");
+                emit(call, "CONSULT", "咨询方=" + target + ", 房间=" + room + ", 通道=" + third.channel());
+                log.info("[CallControl] 咨询转已发起, call={}, target={}, room={}, third={}",
+                        callId, target, room, third.channel());
+                return copy(call);
+            } catch (RuntimeException exception) {
+                recoverTwoParty(call, "咨询方呼叫失败，已恢复双方通话");
+                throw exception;
+            }
+        }
+    }
+
+    @Override
+    public CallControlCallVO completeConsult(String callId) {
+        CallControlCallVO call = requireStatus(callId, STATUS_CONSULTING, "完成咨询转");
+        synchronized (call) {
+            JpowerAssert.notEmpty(call.getThirdChannel(), JpowerError.Business, "被咨询方还没有接通，不能完成转接");
+            JpowerAssert.isTrue(Boolean.TRUE.equals(call.getThirdJoined()), JpowerError.Business,
+                    "被咨询方还没有进入会议，不能完成转接");
+            JpowerAssert.notEmpty(call.getRoom(), JpowerError.Business, "咨询会议房间为空");
+            requireSuccess(new RedirectAction(call.getTargetChannel(), CONF_ENTER_CONTEXT,
+                    call.getRoom(), 1), "把客户转入咨询会议");
+
+            // 先把状态改成终态，避免坐席腿挂断事件把这通电话标成整通结束。
+            String target = call.getThirdTarget();
+            call.setStatus(STATUS_TRANSFERRED);
+            call.setDetail("咨询转完成，客户与 " + target + " 继续通话");
+            emit(call, "TRANSFERRED", "咨询转完成: 客户 -> " + target + ", 房间=" + call.getRoom());
+            if (Fc.isNotBlank(call.getAgentChannel())) {
+                sendHangupQuietly(call.getAgentChannel());
+            }
+            log.info("[CallControl] 咨询转完成, call={}, customer={}, target={}, room={}",
+                    callId, call.getTargetChannel(), target, call.getRoom());
+            return copy(call);
+        }
+    }
+
+    @Override
+    public CallControlCallVO cancelConsult(String callId) {
+        CallControlCallVO call = requireStatus(callId, STATUS_CONSULTING, "取消咨询");
+        synchronized (call) {
+            sendHangupQuietly(call.getThirdChannel());
+            restoreTwoParty(call, "已取消咨询，恢复双方通话");
+            return copy(call);
+        }
+    }
+
+    @Override
+    public CallControlCallVO conference(String callId, CallControlConsultDTO request) {
+        CallControlCallVO call = requireTwoParty(callId, "三方会议");
+        String target = request.getTarget().trim();
+        String room = newConferenceRoom();
+        synchronized (call) {
+            JpowerAssert.isTrue(!Boolean.TRUE.equals(call.getHeld()), JpowerError.Business,
+                    "通话保持中，先恢复再拉三方会议");
+            redirectBothToConference(call, room);
+            try {
+                ThirdLeg third = originateThird(call, target, room);
+                call.setThirdTarget(target);
+                call.setThirdChannel(third.channel());
+                call.setThirdJoined(Boolean.FALSE);
+                call.setRoom(room);
+                call.setStatus(STATUS_CONFERENCE);
+                call.setDetail("三方会议，正在呼叫 " + target);
+                emit(call, "CONFERENCE", "第三方=" + target + ", 房间=" + room + ", 通道=" + third.channel());
+                log.info("[CallControl] 三方会议已发起, call={}, target={}, room={}, third={}",
+                        callId, target, room, third.channel());
+                return copy(call);
+            } catch (RuntimeException exception) {
+                recoverTwoParty(call, "第三方呼叫失败，已恢复双方通话");
+                throw exception;
+            }
+        }
+    }
+
+    @Override
+    public CallControlCallVO endConference(String callId) {
+        CallControlCallVO call = requireStatus(callId, STATUS_CONFERENCE, "结束会议");
+        synchronized (call) {
+            sendHangupQuietly(call.getThirdChannel());
+            restoreTwoParty(call, "会议已结束，恢复双方通话");
+            return copy(call);
+        }
+    }
+
+    @Override
+    public SseEmitter stream() {
+        SseEmitter emitter = new SseEmitter(0L);
+        emitter.onCompletion(() -> emitters.remove(emitter));
+        emitter.onTimeout(() -> emitters.remove(emitter));
+        emitter.onError((error) -> emitters.remove(emitter));
+        emitters.add(emitter);
+        try {
+            emitter.send(SseEmitter.event().name("ready").data(Map.of(
+                    "lastId", eventSequence.get(),
+                    "timestamp", now()
+            )));
+        } catch (IOException exception) {
+            emitters.remove(emitter);
+            emitter.completeWithError(exception);
+        }
+        return emitter;
+    }
+
+    /**
+     * 心跳只发注释行，不占用事件 ID；20 秒一次避免中间代理把空闲长连接掐掉。
+     */
+    @Scheduled(fixedDelay = 20000L)
+    public void streamHeartbeat() {
+        for (SseEmitter emitter : emitters) {
+            try {
+                emitter.send(SseEmitter.event().comment("ping"));
+            } catch (Exception exception) {
+                emitters.remove(emitter);
+            }
+        }
     }
 
     @Override
@@ -497,6 +646,167 @@ public class CallControlServiceImpl implements ICallControlService {
         return call;
     }
 
+    private CallControlCallVO requireStatus(String callId, String status, String scene) {
+        CallControlCallVO call = calls.get(callId);
+        JpowerAssert.notNull(call, JpowerError.Business, "通话不存在: " + callId);
+        JpowerAssert.isTrue(status.equals(call.getStatus()), JpowerError.Business,
+                "当前通话状态为 " + call.getStatus() + "，无法" + scene);
+        return call;
+    }
+
+    /**
+     * 咨询转只接受正常两方通话：保持中先恢复，已经在咨询/会议里不能再叠一层。
+     */
+    private CallControlCallVO requireTwoParty(String callId, String scene) {
+        CallControlCallVO call = requireStatus(callId, STATUS_ANSWERED, scene);
+        synchronized (call) {
+            JpowerAssert.isTrue(!Boolean.TRUE.equals(call.getHeld()), JpowerError.Business,
+                    "通话保持中，先恢复再" + scene);
+            JpowerAssert.isTrue(Fc.isNotBlank(call.getAgentChannel()) && Fc.isNotBlank(call.getTargetChannel()),
+                    JpowerError.Business, "通话缺少坐席腿或被叫腿，无法" + scene);
+        }
+        return call;
+    }
+
+    /**
+     * 客户进保持音乐，坐席进咨询会议；被咨询方接听后与坐席在同一房间，客户听不到。
+     */
+    private void redirectConsultingLegs(CallControlCallVO call, String room) {
+        RedirectAction action = new RedirectAction();
+        action.setChannel(call.getTargetChannel());
+        action.setContext(HOLD_CUSTOMER_CONTEXT);
+        action.setExten(call.getCallId());
+        action.setPriority(1);
+        action.setExtraChannel(call.getAgentChannel());
+        action.setExtraContext(CONF_ENTER_CONTEXT);
+        action.setExtraExten(room);
+        action.setExtraPriority(1);
+        requireSuccess(action, "咨询转进入会议");
+    }
+
+    /**
+     * 三方会议：客户与坐席一起进临时会议，谁都不留在原桥里。
+     */
+    private void redirectBothToConference(CallControlCallVO call, String room) {
+        RedirectAction action = new RedirectAction();
+        action.setChannel(call.getTargetChannel());
+        action.setContext(CONF_ENTER_CONTEXT);
+        action.setExten(room);
+        action.setPriority(1);
+        action.setExtraChannel(call.getAgentChannel());
+        action.setExtraContext(CONF_ENTER_CONTEXT);
+        action.setExtraExten(room);
+        action.setExtraPriority(1);
+        requireSuccess(action, "三方会议进入房间");
+    }
+
+    /**
+     * 把第三方拨进指定会议房间。Local 通道的 B 腿继续走 from-internal，因此分机和外线都能用。
+     */
+    private ThirdLeg originateThird(CallControlCallVO call, String target, String room) {
+        String actionId = THIRD_ACTION_PREFIX + call.getCallId();
+        OriginateAction action = new OriginateAction();
+        action.setActionId(actionId);
+        action.setChannel("Local/" + target + "@from-internal");
+        action.setContext(CONF_ENTER_CONTEXT);
+        action.setExten(room);
+        action.setPriority(1);
+        action.setCallerId(Fc.isBlank(call.getExtension()) ? "xfhj" : call.getExtension());
+        action.setTimeout(30000L);
+        action.setAsync(Boolean.TRUE);
+        action.setAccount(actionId);
+        Map<String, String> variables = new HashMap<>(2);
+        CallSeatDO seat = call.getSeatId() == null ? null : callSeatDao.getById(call.getSeatId());
+        variables.put("TENANT_ID", seat == null || Fc.isBlank(seat.getTenantCode()) ? "000000" : seat.getTenantCode());
+        action.setVariables(variables);
+
+        ManagerResponse response = requireSuccess(action, "呼叫" + THIRD_CALLER_PREFIX);
+        String channel = response.getAttribute("Channel");
+        String uniqueId = response.getUniqueId();
+        if (Fc.isBlank(channel) || Fc.isBlank(uniqueId)) {
+            String[] fromChannels = findChannelByActionId(actionId);
+            if (Fc.isBlank(channel)) {
+                channel = fromChannels[0];
+            }
+            if (Fc.isBlank(uniqueId)) {
+                uniqueId = fromChannels[1];
+            }
+        }
+        JpowerAssert.notEmpty(channel, JpowerError.Business, "第三方通道未建立，请稍后重试");
+        bindChannel(call.getCallId(), channel, call);
+        if (Fc.isNotBlank(uniqueId)) {
+            callIdByChannelKey.put(uniqueId, call.getCallId());
+        }
+        return new ThirdLeg(channel, uniqueId);
+    }
+
+    /**
+     * 取消咨询、结束会议、呼叫失败都回到这里：先把两条腿同时送进 resume，再 Bridge。
+     */
+    private void restoreTwoParty(CallControlCallVO call, String detail) {
+        JpowerAssert.isTrue(Fc.isNotBlank(call.getAgentChannel()) && Fc.isNotBlank(call.getTargetChannel()),
+                JpowerError.Business, "缺少坐席腿或被叫腿，无法恢复双方通话");
+        RedirectAction action = new RedirectAction();
+        action.setChannel(call.getTargetChannel());
+        action.setContext(RESUME_CONTEXT);
+        action.setExten(call.getCallId());
+        action.setPriority(1);
+        action.setExtraChannel(call.getAgentChannel());
+        action.setExtraContext(RESUME_CONTEXT);
+        action.setExtraExten(call.getCallId());
+        action.setExtraPriority(1);
+        requireSuccess(action, "恢复双方通话");
+        sleepQuietly(250L);
+        requireSuccess(new BridgeAction(call.getAgentChannel(), call.getTargetChannel()), "恢复桥接");
+        clearBridgeExtras(call);
+        call.setStatus(STATUS_ANSWERED);
+        call.setHeld(Boolean.FALSE);
+        call.setHeldAt(null);
+        call.setDetail(detail);
+        emit(call, "RESTORED", detail);
+        log.info("[CallControl] 已恢复双方通话, call={}, customer={}, agent={}",
+                call.getCallId(), call.getTargetChannel(), call.getAgentChannel());
+    }
+
+    /**
+     * 失败回滚不能把原始异常盖掉：恢复失败只记录，外层照旧抛 Originate 的真实原因。
+     */
+    private void recoverTwoParty(CallControlCallVO call, String detail) {
+        try {
+            restoreTwoParty(call, detail);
+        } catch (Exception exception) {
+            call.setDetail(detail + "；恢复失败: " + exception.getMessage());
+            log.error("[CallControl] 咨询/会议失败后恢复双方通话失败, call={}: {}",
+                    call.getCallId(), exception.getMessage(), exception);
+        }
+    }
+
+    private void clearBridgeExtras(CallControlCallVO call) {
+        call.setThirdTarget(null);
+        call.setThirdChannel(null);
+        call.setThirdJoined(null);
+        call.setRoom(null);
+        call.setMonitorMode(null);
+    }
+
+    private String newConferenceRoom() {
+        return "xfhj_c_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+    }
+
+    private void sendHangupQuietly(String channel) {
+        if (Fc.isBlank(channel)) {
+            return;
+        }
+        ManagerResponse response = sendHangup(channel);
+        if (response == null || !"Success".equalsIgnoreCase(response.getResponse())) {
+            log.warn("[CallControl] 挂断通道失败, channel={}, response={}",
+                    channel, response == null ? "空响应" : response.getMessage());
+        }
+    }
+
+    private record ThirdLeg(String channel, String uniqueId) {
+    }
+
     private String resolveSpyMode(String mode) {
         String value = Fc.isBlank(mode) ? "listen" : mode.trim().toLowerCase();
         return switch (value) {
@@ -629,6 +939,10 @@ public class CallControlServiceImpl implements ICallControlService {
             if (Fc.isNotBlank(targetChannel) && targetChannel.equals(call.getAgentChannel())) {
                 return;
             }
+            // 第三方的 Local 通道也会产生 DialBegin，不能覆盖客户腿。
+            if (Fc.isNotBlank(targetChannel) && targetChannel.equals(call.getThirdChannel())) {
+                return;
+            }
             if (Fc.isNotBlank(targetChannel)) {
                 bindChannel(call.getCallId(), targetChannel, call);
                 call.setTargetChannel(targetChannel);
@@ -652,6 +966,16 @@ public class CallControlServiceImpl implements ICallControlService {
         }
         synchronized (call) {
             if (Fc.isNotBlank(targetChannel) && targetChannel.equals(call.getAgentChannel())) {
+                return;
+            }
+            if (Fc.isNotBlank(targetChannel) && targetChannel.equals(call.getThirdChannel())) {
+                if ("ANSWER".equalsIgnoreCase(dialStatus)) {
+                    call.setDetail("第三方已接听: " + call.getThirdTarget());
+                    emit(call, "THIRD_ANSWERED", "third=" + call.getThirdTarget());
+                } else if (Fc.isNotBlank(dialStatus)) {
+                    call.setDetail("第三方未接通: " + dialStatus);
+                    emit(call, "THIRD_FAILED", "third=" + call.getThirdTarget() + ", status=" + dialStatus);
+                }
                 return;
             }
             if (Fc.isNotBlank(targetChannel)) {
@@ -683,6 +1007,9 @@ public class CallControlServiceImpl implements ICallControlService {
             return;
         }
         synchronized (call) {
+            if (STATUS_CONSULTING.equals(call.getStatus()) || STATUS_CONFERENCE.equals(call.getStatus())) {
+                return;
+            }
             if (STATUS_ANSWERED.equals(call.getStatus())) {
                 return;
             }
@@ -714,7 +1041,36 @@ public class CallControlServiceImpl implements ICallControlService {
             return;
         }
         synchronized (call) {
+            // 咨询转完成后坐席腿的挂断是预期动作；真正的整通结束由客户或第三方挂断触发。
+            if (STATUS_TRANSFERRED.equals(call.getStatus())) {
+                boolean targetGone = Fc.isNotBlank(call.getTargetChannel()) && call.getTargetChannel().equals(channel);
+                boolean thirdGone = Fc.isNotBlank(call.getThirdChannel()) && call.getThirdChannel().equals(channel);
+                if (targetGone || thirdGone) {
+                    if (targetGone) {
+                        sendHangupQuietly(call.getThirdChannel());
+                    } else {
+                        sendHangupQuietly(call.getTargetChannel());
+                    }
+                    call.setStatus(STATUS_HUNGUP);
+                    call.setEndedAt(now());
+                    call.setDetail("咨询转通话结束: " + Fc.toStr(causeTxt, ""));
+                    emit(call, "HUNGUP", "channel=" + Fc.toStr(channel, "") + ", cause="
+                            + Fc.toStr(causeTxt, "") + (cause == null ? "" : " (" + cause + ")"));
+                }
+                return;
+            }
             if (isTerminal(call.getStatus())) {
+                return;
+            }
+            if (Fc.isNotBlank(call.getThirdChannel()) && call.getThirdChannel().equals(channel)) {
+                call.setThirdChannel(null);
+                call.setThirdJoined(Boolean.FALSE);
+                if (STATUS_CONSULTING.equals(call.getStatus())) {
+                    call.setDetail("被咨询方已挂断，客户仍在保持；可取消咨询或重新选择");
+                } else if (STATUS_CONFERENCE.equals(call.getStatus())) {
+                    call.setDetail("第三方已退出，客户与坐席仍在会议；可结束会议恢复两方");
+                }
+                emit(call, "THIRD_HUNGUP", "third=" + Fc.toStr(call.getThirdTarget(), "") + ", channel=" + channel);
                 return;
             }
             if (!STATUS_FAILED.equals(call.getStatus())) {
@@ -724,6 +1080,35 @@ public class CallControlServiceImpl implements ICallControlService {
             call.setEndedAt(now());
             emit(call, "HUNGUP", "channel=" + Fc.toStr(channel, "") + ", cause="
                     + Fc.toStr(causeTxt, "") + (cause == null ? "" : " (" + cause + ")"));
+        }
+    }
+
+    @Override
+    public void onConfbridgeJoin(String channel, String conference) {
+        CallControlCallVO call = find(null, null, channel);
+        if (call == null && Fc.isNotBlank(conference)) {
+            call = calls.values().stream()
+                    .filter(item -> conference.equals(item.getRoom()))
+                    .findFirst()
+                    .orElse(null);
+        }
+        if (call == null) {
+            return;
+        }
+        synchronized (call) {
+            boolean third = Fc.isNotBlank(call.getThirdChannel()) && call.getThirdChannel().equals(channel);
+            if (!third && !(Fc.isNotBlank(conference) && conference.equals(call.getRoom())
+                    && !channel.equals(call.getAgentChannel()) && !channel.equals(call.getTargetChannel()))) {
+                return;
+            }
+            if (STATUS_CONSULTING.equals(call.getStatus()) || STATUS_CONFERENCE.equals(call.getStatus())) {
+                call.setThirdJoined(Boolean.TRUE);
+                call.setConsultDetail("第三方已进入会议");
+                call.setDetail(STATUS_CONSULTING.equals(call.getStatus())
+                        ? "被咨询方已接听，可完成或取消咨询"
+                        : "第三方已入会，三方均可听见");
+                emit(call, "THIRD_JOINED", "third=" + Fc.toStr(call.getThirdTarget(), "") + ", channel=" + channel);
+            }
         }
     }
 
@@ -763,15 +1148,20 @@ public class CallControlServiceImpl implements ICallControlService {
     }
 
     private ManagerResponse sendRedirect(String channel, String target) {
+        return sendRedirect(channel, "from-internal", target);
+    }
+
+    private ManagerResponse sendRedirect(String channel, String context, String exten) {
         ManagerConnection connection = managerConnectionProvider.getIfAvailable();
         if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
             JpowerAssert.isTrue(false, JpowerError.Business, "AMI 连接未就绪");
         }
         try {
-            RedirectAction action = new RedirectAction(channel, "from-internal", target, 1);
+            RedirectAction action = new RedirectAction(channel, context, exten, 1);
             return connection.sendAction(action, 3000L);
         } catch (Exception exception) {
-            log.warn("[CallControl] 转接 AMI 请求异常, channel={}, target={}: {}", channel, target, exception.getMessage());
+            log.warn("[CallControl] 重定向 AMI 请求异常, channel={}, context={}, exten={}: {}",
+                    channel, context, exten, exception.getMessage());
             return null;
         }
     }
@@ -924,6 +1314,27 @@ public class CallControlServiceImpl implements ICallControlService {
                 events.removeFirst();
             }
         }
+        broadcast(event);
+    }
+
+    private void broadcast(CallControlEventVO event) {
+        for (SseEmitter emitter : emitters) {
+            try {
+                synchronized (emitter) {
+                    emitter.send(SseEmitter.event()
+                            .id(String.valueOf(event.getId()))
+                            .name("call")
+                            .data(event));
+                }
+            } catch (Exception exception) {
+                emitters.remove(emitter);
+                try {
+                    emitter.complete();
+                } catch (Exception ignored) {
+                    // 连接已经断开，忽略
+                }
+            }
+        }
     }
 
     private CallControlCallVO copy(CallControlCallVO source) {
@@ -942,6 +1353,14 @@ public class CallControlServiceImpl implements ICallControlService {
             target.setLinkedId(source.getLinkedId());
             target.setStatus(source.getStatus());
             target.setDetail(source.getDetail());
+            target.setHeld(source.getHeld());
+            target.setHeldAt(source.getHeldAt());
+            target.setMonitorMode(source.getMonitorMode());
+            target.setThirdTarget(source.getThirdTarget());
+            target.setThirdChannel(source.getThirdChannel());
+            target.setThirdJoined(source.getThirdJoined());
+            target.setRoom(source.getRoom());
+            target.setConsultDetail(source.getConsultDetail());
             target.setCreatedAt(source.getCreatedAt());
             target.setAnsweredAt(source.getAnsweredAt());
             target.setEndedAt(source.getEndedAt());

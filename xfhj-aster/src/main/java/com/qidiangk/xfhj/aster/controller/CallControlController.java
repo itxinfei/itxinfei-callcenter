@@ -2,6 +2,7 @@ package com.qidiangk.xfhj.aster.controller;
 
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlOriginateDTO;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlTransferDTO;
+import com.qidiangk.xfhj.aster.pojo.dto.CallControlConsultDTO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlCallVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventPageVO;
 import com.qidiangk.xfhj.aster.service.ICallControlService;
@@ -11,8 +12,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import top.jpower.core.boot.controller.BaseController;
 import top.jpower.core.util.rsp.R;
 
@@ -54,6 +57,49 @@ public class CallControlController extends BaseController {
             @Parameter(description = "呼叫ID") @PathVariable("callId") @NotNull String callId,
             @Valid @RequestBody CallControlTransferDTO request) {
         return R.data(callControlService.transfer(callId, request));
+    }
+
+    @Operation(summary = "咨询转", description = "客户听保持音乐，坐席先与被咨询方通话；完成或取消由后续接口决定")
+    @PostMapping("/{callId}/consult")
+    public R<CallControlCallVO> consult(
+            @Parameter(description = "呼叫ID") @PathVariable("callId") @NotNull String callId,
+            @Valid @RequestBody CallControlConsultDTO request) {
+        return R.data(callControlService.consult(callId, request));
+    }
+
+    @Operation(summary = "完成咨询转", description = "客户转入临时会议，坐席退出，客户与被咨询方继续通话")
+    @PostMapping("/{callId}/consult/complete")
+    public R<CallControlCallVO> completeConsult(
+            @Parameter(description = "呼叫ID") @PathVariable("callId") @NotNull String callId) {
+        return R.data(callControlService.completeConsult(callId));
+    }
+
+    @Operation(summary = "取消咨询", description = "挂断被咨询方，坐席与客户恢复原来的两方通话")
+    @PostMapping("/{callId}/consult/cancel")
+    public R<CallControlCallVO> cancelConsult(
+            @Parameter(description = "呼叫ID") @PathVariable("callId") @NotNull String callId) {
+        return R.data(callControlService.cancelConsult(callId));
+    }
+
+    @Operation(summary = "三方会议", description = "客户、坐席、第三方进入同一个临时会议")
+    @PostMapping("/{callId}/conference")
+    public R<CallControlCallVO> conference(
+            @Parameter(description = "呼叫ID") @PathVariable("callId") @NotNull String callId,
+            @Valid @RequestBody CallControlConsultDTO request) {
+        return R.data(callControlService.conference(callId, request));
+    }
+
+    @Operation(summary = "结束会议", description = "挂断第三方，把坐席与客户恢复成普通两方通话")
+    @PostMapping("/{callId}/conference/end")
+    public R<CallControlCallVO> endConference(
+            @Parameter(description = "呼叫ID") @PathVariable("callId") @NotNull String callId) {
+        return R.data(callControlService.endConference(callId));
+    }
+
+    @Operation(summary = "通话事件 SSE", description = "长连接推送 AMI 通话事件；浏览器用 Authorization: jpower <token> 订阅")
+    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter stream() {
+        return callControlService.stream();
     }
 
     @Operation(summary = "保持", description = "客户听等待音乐、坐席静默，两条腿同时重定向；来电与点击外呼都可用")

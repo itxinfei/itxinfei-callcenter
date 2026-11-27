@@ -12,7 +12,7 @@ import {
   type WorkbenchSeat
 } from '@/apis/seatWorkbench'
 import { getErrorMessage } from '@/utils/error'
-import { fetchLiveCalls, hangupCall, holdCall, transferCall as transferCallApi, unholdCall, type CallControlCall } from '@/apis/callControl'
+import { fetchLiveCalls, hangupCall, holdCall, transferCall as transferCallApi, unholdCall, consultCall, completeConsultCall, cancelConsultCall, conferenceCall, endConferenceCall, streamCallEvents, type CallControlCall } from '@/apis/callControl'
 import { fetchScreenPop, type ScreenPop } from '@/apis/screenPop'
 import { CUSTOMER_LEVEL_COLORS, CUSTOMER_LEVEL_LABELS, saveCustomerFromSeat } from '@/apis/customer'
 import { createTicketFromSeat } from '@/apis/ticket'
@@ -35,14 +35,19 @@ const popVisible = ref(false)
 const popLoading = ref(false)
 /** 已经弹过的 callId，避免同一通电话每轮轮询都重新弹 */
 const poppedCallIds = new Set<string>()
-/** 盲转：管理员选一通在途通话转给分机或外部号码，转完坐席腿立即挂断 */
+/** 盲转/咨询转/三方会议共用「转接目标」弹窗，差异只在提交接口和说明 */
+type TransferMode = 'blind' | 'consult' | 'conference'
 const transferVisible = ref(false)
 const transferSaving = ref(false)
+const transferMode = ref<TransferMode>('blind')
 const transferSeat = ref<WorkbenchSeat | null>(null)
 const transferCall = ref<CallControlCall | null>(null)
 const transferTarget = ref('')
 const transferError = ref('')
 let timer: number | undefined
+let streamAbort: AbortController | undefined
+let streamTimer: number | undefined
+let streamClosed = false
 
 /** 1200 以下内容区不到 960，十一列塞不下；收掉「设备注册/今日通话/已接听/接通率」，只留在途状态和时长 */
 const { isMobile: isNarrowTable } = useViewport(1200)
@@ -97,6 +102,43 @@ const transferOptions = computed(() =>
     .map((seat) => ({ value: seat.extension as string, label: `${seat.extension} · ${seat.name}` }))
 )
 
+const transferTitle = computed(() =>
+  transferMode.value === 'consult' ? '咨询转' : transferMode.value === 'conference' ? '三方会议' : '转接通话'
+)
+
+const transferHint = computed(() => {
+  if (transferMode.value === 'consult') {
+    return `客户先听等待音乐，${transferSeat.value?.name || '坐席'} 与被咨询方通话；确认后点“完成咨询”把客户转过去。`
+  }
+  if (transferMode.value === 'conference') {
+    return `客户、${transferSeat.value?.name || '坐席'} 与第三方同时进入会议；会议结束前三方都能听见。`
+  }
+  return `转接后 ${transferSeat.value?.name || '当前坐席'} 会退出这通电话，客户直接与目标通话。`
+})
+
+function liveStatus(seat: WorkbenchSeat) {
+  return liveCalls.value[String(seat.id)]?.status
+}
+
+/** 通话语义比坐席状态更具体：咨询、会议、呼叫第三方都要能在行内看出来 */
+function liveStatusLabel(seat: WorkbenchSeat) {
+  const call = liveCalls.value[String(seat.id)]
+  if (!call) return ''
+  if (call.status === 'CONSULTING') return call.thirdJoined ? '咨询中' : '呼叫咨询方'
+  if (call.status === 'CONFERENCE') return call.thirdJoined ? '会议中' : '呼叫第三方'
+  if (call.held || call.status === 'HOLD') return '保持中'
+  return ''
+}
+
+function liveStatusColor(seat: WorkbenchSeat) {
+  const call = liveCalls.value[String(seat.id)]
+  if (!call) return undefined
+  if (call.status === 'CONSULTING') return 'blue'
+  if (call.status === 'CONFERENCE') return 'purple'
+  if (call.held || call.status === 'HOLD') return 'orange'
+  return undefined
+}
+
 function emptySummary() {
   return { total: 0, online: 0, devicesOnline: 0, idle: 0, busy: 0, rest: 0, afterCall: 0 }
 }
@@ -143,7 +185,9 @@ async function refreshLiveCalls() {
       try {
         const res = await fetchLiveCalls(seat.id)
         const calls = res.data ?? []
-        const active = calls.find((item) => item.status === 'ANSWERED' || item.status === 'HOLD') ?? calls[0]
+        const active = calls.find((item) =>
+          ['ANSWERED', 'HOLD', 'CONSULTING', 'CONFERENCE'].includes(item.status)
+        ) ?? calls[0]
         return [String(seat.id), active] as const
       } catch {
         return [String(seat.id), undefined] as const
@@ -276,20 +320,21 @@ async function actCall(seat: WorkbenchSeat, action: 'hold' | 'unhold' | 'hangup'
   }
 }
 
-/** 打开盲转：先反查这通在途通话，避免对空坐席发起转接 */
-async function openTransfer(seat: WorkbenchSeat) {
+/** 打开转接/咨询/会议弹窗：先反查这通在途通话，避免对空坐席发起 */
+async function openTransfer(seat: WorkbenchSeat, mode: TransferMode = 'blind') {
   actingId.value = seat.id
   try {
     const res = await fetchLiveCalls(seat.id)
     const active = (res.data ?? []).find((item) => item.status === 'ANSWERED' || item.status === 'HOLD')
     if (!active) {
-      message.warning('该坐席当前没有可转接的通话')
+      message.warning('该坐席当前没有可操作的接通通话')
       return
     }
     if (active.held) {
-      message.warning('通话保持中，先“恢复”再转接')
+      message.warning('通话保持中，先“恢复”再操作')
       return
     }
+    transferMode.value = mode
     transferSeat.value = seat
     transferCall.value = active
     transferTarget.value = ''
@@ -313,19 +358,54 @@ async function submitTransfer() {
     return
   }
   if (!transferCall.value) {
-    transferError.value = '没有可转接的在途通话'
+    transferError.value = '没有可操作的在途通话'
     return
   }
   transferSaving.value = true
   try {
-    await transferCallApi(transferCall.value.callId, target)
-    message.success(`已转接至 ${target}`)
+    if (transferMode.value === 'consult') {
+      await consultCall(transferCall.value.callId, target)
+      message.success(`已呼叫 ${target}，接通后可完成或取消咨询`)
+    } else if (transferMode.value === 'conference') {
+      await conferenceCall(transferCall.value.callId, target)
+      message.success(`正在邀请 ${target} 进入会议`)
+    } else {
+      await transferCallApi(transferCall.value.callId, target)
+      message.success(`已转接至 ${target}`)
+    }
     transferVisible.value = false
     await fetchBoard(false, true)
   } catch (e) {
     transferError.value = getErrorMessage(e)
   } finally {
     transferSaving.value = false
+  }
+}
+
+/** 咨询/会议阶段的二次动作都先按坐席反查当前通话 */
+async function actSpecial(seat: WorkbenchSeat, action: 'complete' | 'cancel' | 'end') {
+  const call = liveCalls.value[String(seat.id)]
+  if (!call) {
+    message.warning('该坐席当前没有在途通话')
+    return
+  }
+  actingId.value = seat.id
+  try {
+    if (action === 'complete') {
+      await completeConsultCall(call.callId)
+      message.success('咨询转已完成，客户已转给被咨询方')
+    } else if (action === 'cancel') {
+      await cancelConsultCall(call.callId)
+      message.success('已取消咨询，双方通话恢复')
+    } else {
+      await endConferenceCall(call.callId)
+      message.success('会议已结束，双方通话恢复')
+    }
+    await fetchBoard(false, true)
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    actingId.value = null
   }
 }
 
@@ -347,13 +427,48 @@ function canCheckOut(seat: WorkbenchSeat) {
   return seat.status !== 0 && seat.status !== 2
 }
 
+let streamRefreshTimer: number | undefined
+
+/** SSE 事件到达后合并刷新，AMI 一串事件只打一次接口 */
+function scheduleStreamRefresh() {
+  if (streamRefreshTimer) window.clearTimeout(streamRefreshTimer)
+  streamRefreshTimer = window.setTimeout(() => {
+    streamRefreshTimer = undefined
+    fetchBoard(false, true)
+  }, 400)
+}
+
+async function connectStream() {
+  if (streamClosed) return
+  streamAbort = new AbortController()
+  try {
+    await streamCallEvents((event) => {
+      if (event.callId) scheduleStreamRefresh()
+    }, streamAbort.signal)
+  } catch (e) {
+    if (!streamClosed) {
+      // 断线不打扰用户，3 秒后重连，轮询兜底仍在跑
+      console.warn('呼叫事件流断开，准备重连', e)
+    }
+  } finally {
+    if (!streamClosed) {
+      streamTimer = window.setTimeout(connectStream, 3000)
+    }
+  }
+}
+
 onMounted(() => {
   fetchBoard()
   timer = window.setInterval(() => fetchBoard(false, true), 8000)
+  connectStream()
 })
 
 onBeforeUnmount(() => {
+  streamClosed = true
   if (timer) window.clearInterval(timer)
+  if (streamTimer) window.clearTimeout(streamTimer)
+  if (streamRefreshTimer) window.clearTimeout(streamRefreshTimer)
+  streamAbort?.abort()
 })
 </script>
 
@@ -443,14 +558,14 @@ onBeforeUnmount(() => {
 
   <a-modal
     v-model:open="transferVisible"
-    title="转接通话"
+    :title="transferTitle"
     :width="isMobile ? '100%' : '480px'"
-    ok-text="转接"
+    :ok-text="transferMode === 'blind' ? '转接' : transferMode === 'consult' ? '发起咨询' : '邀请入会'"
     :confirm-loading="transferSaving"
     @ok="submitTransfer"
   >
     <a-form layout="vertical">
-      <a-form-item label="转接给">
+      <a-form-item :label="transferMode === 'consult' ? '咨询谁' : transferMode === 'conference' ? '邀请谁入会' : '转接给'">
         <a-auto-complete
           v-model:value="transferTarget"
           :options="transferOptions"
@@ -462,9 +577,7 @@ onBeforeUnmount(() => {
         <div v-if="transferError" class="form-error">{{ transferError }}</div>
       </a-form-item>
     </a-form>
-    <div class="form-hint">
-      转接后 {{ transferSeat?.name || '当前坐席' }} 会退出这通电话，客户直接与目标通话。
-    </div>
+    <div class="form-hint">{{ transferHint }}</div>
   </a-modal>
 
   <div class="workbench-page">
@@ -497,7 +610,9 @@ onBeforeUnmount(() => {
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
-            <a-tag :color="SEAT_STATUS_COLOR[record.status] ?? 'default'">{{ record.statusName }}</a-tag>
+            <a-tag :color="liveStatusColor(record) ?? SEAT_STATUS_COLOR[record.status] ?? 'default'">
+              {{ liveStatusLabel(record) || record.statusName }}
+            </a-tag>
           </template>
           <template v-else-if="column.key === 'device'">
             <a-tag v-if="!record.extension" color="default">无分机</a-tag>
@@ -550,33 +665,64 @@ onBeforeUnmount(() => {
                 签出
               </a-button>
               <template v-if="record.status === 2">
-                <a-button
-                  type="link"
-                  size="small"
-                  :loading="actingId === record.id"
-                  @click="actCall(record, liveCalls[String(record.id)]?.held ? 'unhold' : 'hold')"
-                >
-                  {{ liveCalls[String(record.id)]?.held ? '恢复' : '保持' }}
-                </a-button>
-                <a-button
-                  type="link"
-                  size="small"
-                  :loading="actingId === record.id"
-                  @click="openTransfer(record)"
-                >
-                  转接
-                </a-button>
-                <a-button
-                  type="link"
-                  size="small"
-                  danger
-                  :loading="actingId === record.id"
-                  @click="actCall(record, 'hangup')"
-                >
-                  挂断
-                </a-button>
+                <template v-if="liveStatus(record) === 'CONSULTING'">
+                  <a-button type="link" size="small" :disabled="!liveCalls[String(record.id)]?.thirdJoined" :loading="actingId === record.id" @click="actSpecial(record, 'complete')">
+                    完成咨询
+                  </a-button>
+                  <a-button type="link" size="small" :loading="actingId === record.id" @click="actSpecial(record, 'cancel')">
+                    取消咨询
+                  </a-button>
+                  <a-button type="link" size="small" danger :loading="actingId === record.id" @click="actCall(record, 'hangup')">
+                    挂断
+                  </a-button>
+                </template>
+                <template v-else-if="liveStatus(record) === 'CONFERENCE'">
+                  <a-button type="link" size="small" :loading="actingId === record.id" @click="actSpecial(record, 'end')">
+                    结束会议
+                  </a-button>
+                  <a-button type="link" size="small" danger :loading="actingId === record.id" @click="actCall(record, 'hangup')">
+                    挂断
+                  </a-button>
+                </template>
+                <template v-else>
+                  <a-button
+                    type="link"
+                    size="small"
+                    :loading="actingId === record.id"
+                    @click="actCall(record, liveCalls[String(record.id)]?.held ? 'unhold' : 'hold')"
+                  >
+                    {{ liveCalls[String(record.id)]?.held ? '恢复' : '保持' }}
+                  </a-button>
+                  <a-button
+                    type="link"
+                    size="small"
+                    :loading="actingId === record.id"
+                    @click="openTransfer(record)"
+                  >
+                    转接
+                  </a-button>
+                  <a-button
+                    type="link"
+                    size="small"
+                    danger
+                    :loading="actingId === record.id"
+                    @click="actCall(record, 'hangup')"
+                  >
+                    挂断
+                  </a-button>
+                  <a-dropdown trigger="click" placement="bottomRight">
+                    <a-button type="link" size="small">更多</a-button>
+                    <template #overlay>
+                      <a-menu>
+                        <a-menu-item key="consult" @click="openTransfer(record, 'consult')">咨询转</a-menu-item>
+                        <a-menu-item key="conference" @click="openTransfer(record, 'conference')">三方会议</a-menu-item>
+                        <a-menu-item key="profile" @click="openPop(record.id)">资料</a-menu-item>
+                      </a-menu>
+                    </template>
+                  </a-dropdown>
+                </template>
               </template>
-              <a-button v-if="record.extension" type="link" size="small" @click="openPop(record.id)">
+              <a-button v-if="record.extension && record.status !== 2" type="link" size="small" @click="openPop(record.id)">
                 资料
               </a-button>
             </a-space>
@@ -589,7 +735,9 @@ onBeforeUnmount(() => {
           <div class="seat-card">
             <div class="seat-card__head">
               <div class="seat-card__title">{{ item.name }} · {{ item.seatNo }}</div>
-              <a-tag :color="SEAT_STATUS_COLOR[item.status] ?? 'default'">{{ item.statusName }}</a-tag>
+              <a-tag :color="liveStatusColor(item) ?? SEAT_STATUS_COLOR[item.status] ?? 'default'">
+                {{ liveStatusLabel(item) || item.statusName }}
+              </a-tag>
             </div>
             <div class="seat-card__meta">分机 {{ item.extension || '未绑定' }}</div>
             <div class="seat-card__meta">技能组：{{ item.queues?.length ? item.queues.join('、') : '未加入' }}</div>
@@ -624,24 +772,46 @@ onBeforeUnmount(() => {
                 恢复空闲
               </a-button>
               <template v-if="item.status === 2">
-                <a-button
-                  size="small"
-                  :loading="actingId === item.id"
-                  @click="actCall(item, liveCalls[String(item.id)]?.held ? 'unhold' : 'hold')"
-                >
-                  {{ liveCalls[String(item.id)]?.held ? '恢复' : '保持' }}
-                </a-button>
-                <a-button size="small" :loading="actingId === item.id" @click="openTransfer(item)">转接</a-button>
-                <a-button
-                  size="small"
-                  danger
-                  :loading="actingId === item.id"
-                  @click="actCall(item, 'hangup')"
-                >
-                  挂断
-                </a-button>
+                <template v-if="liveStatus(item) === 'CONSULTING'">
+                  <a-button size="small" type="primary" :disabled="!liveCalls[String(item.id)]?.thirdJoined" :loading="actingId === item.id" @click="actSpecial(item, 'complete')">完成咨询</a-button>
+                  <a-button size="small" :loading="actingId === item.id" @click="actSpecial(item, 'cancel')">取消咨询</a-button>
+                  <a-button size="small" danger :loading="actingId === item.id" @click="actCall(item, 'hangup')">挂断</a-button>
+                </template>
+                <template v-else-if="liveStatus(item) === 'CONFERENCE'">
+                  <a-button size="small" type="primary" :loading="actingId === item.id" @click="actSpecial(item, 'end')">结束会议</a-button>
+                  <a-button size="small" danger :loading="actingId === item.id" @click="actCall(item, 'hangup')">挂断</a-button>
+                  <a-button size="small" @click="openPop(item.id)">资料</a-button>
+                </template>
+                <template v-else>
+                  <a-button
+                    size="small"
+                    :loading="actingId === item.id"
+                    @click="actCall(item, liveCalls[String(item.id)]?.held ? 'unhold' : 'hold')"
+                  >
+                    {{ liveCalls[String(item.id)]?.held ? '恢复' : '保持' }}
+                  </a-button>
+                  <a-button size="small" :loading="actingId === item.id" @click="openTransfer(item)">转接</a-button>
+                  <a-button
+                    size="small"
+                    danger
+                    :loading="actingId === item.id"
+                    @click="actCall(item, 'hangup')"
+                  >
+                    挂断
+                  </a-button>
+                  <a-dropdown trigger="click" placement="bottomRight">
+                    <a-button size="small">更多</a-button>
+                    <template #overlay>
+                      <a-menu>
+                        <a-menu-item key="consult" @click="openTransfer(item, 'consult')">咨询转</a-menu-item>
+                        <a-menu-item key="conference" @click="openTransfer(item, 'conference')">三方会议</a-menu-item>
+                        <a-menu-item key="profile" @click="openPop(item.id)">资料</a-menu-item>
+                      </a-menu>
+                    </template>
+                  </a-dropdown>
+                </template>
               </template>
-              <a-button v-if="item.status === 2" size="small" @click="openPop(item.id)">资料</a-button>
+              <a-button v-if="item.status !== 2 && item.extension" size="small" @click="openPop(item.id)">资料</a-button>
             </div>
           </div>
         </template>
