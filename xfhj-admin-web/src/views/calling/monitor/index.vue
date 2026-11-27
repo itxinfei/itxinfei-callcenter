@@ -20,6 +20,8 @@ import { SEAT_STATUS_COLOR } from '@/consts/status'
 import { phaseLabel } from '@/consts/realtime'
 
 const { isMobile } = useViewport()
+/** 1200 以下内容区不到 960：三张表各自收掉次要列，取消表格内横向滚动 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 const loading = ref(false)
 const snapshot = ref<RealtimeMonitor>(emptySnapshot())
 const actingChannel = ref<string | null>(null)
@@ -32,35 +34,66 @@ const supervisorTouched = ref(false)
 const monitorActing = ref('')
 let timer: number | undefined
 
-const sessionColumns = [
-  { title: '通道', dataIndex: 'channel', ellipsis: true },
-  { title: '智能体', key: 'agentId' },
-  { title: '模型', dataIndex: 'model', ellipsis: true },
-  { title: '阶段', key: 'phase' },
-  { title: '开始', dataIndex: 'startedAt' },
-  { title: '已持续', key: 'durationSeconds' },
-  { title: '用户最后一句话', dataIndex: 'lastUserText', ellipsis: true },
-  { title: '操作', key: 'action', width: 80, fixed: 'right' as const }
-]
+const sessionColumns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '通道', dataIndex: 'channel', width: 130, ellipsis: true },
+        { title: '智能体', key: 'agentId', width: 100 },
+        { title: '阶段', key: 'phase', width: 80 },
+        { title: '开始', dataIndex: 'startedAt', width: 110 },
+        { title: '已持续', key: 'durationSeconds', width: 90 },
+        { title: '操作', key: 'action', width: 80 }
+      ]
+    : [
+        { title: '通道', dataIndex: 'channel', ellipsis: true },
+        { title: '智能体', key: 'agentId' },
+        { title: '模型', dataIndex: 'model', ellipsis: true },
+        { title: '阶段', key: 'phase' },
+        { title: '开始', dataIndex: 'startedAt' },
+        { title: '已持续', key: 'durationSeconds' },
+        { title: '用户最后一句话', dataIndex: 'lastUserText', ellipsis: true },
+        { title: '操作', key: 'action', width: 80 }
+      ]
+)
 
-const seatColumns = [
-  { title: '工号', dataIndex: 'seatNo' },
-  { title: '姓名', dataIndex: 'name' },
-  { title: '分机', dataIndex: 'extension' },
-  { title: '状态', key: 'status' },
-  { title: '技能组', key: 'queues', ellipsis: true },
-  { title: '今日通话', dataIndex: 'todayCalls' },
-  { title: '接通率', key: 'todayAnswerRate' }
-]
+const seatColumns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '工号', dataIndex: 'seatNo', width: 80 },
+        { title: '姓名', dataIndex: 'name', width: 110 },
+        { title: '分机', dataIndex: 'extension', width: 70 },
+        { title: '状态', key: 'status', width: 80 },
+        { title: '今日通话', dataIndex: 'todayCalls', width: 90 }
+      ]
+    : [
+        { title: '工号', dataIndex: 'seatNo' },
+        { title: '姓名', dataIndex: 'name' },
+        { title: '分机', dataIndex: 'extension' },
+        { title: '状态', key: 'status' },
+        { title: '技能组', key: 'queues', ellipsis: true },
+        { title: '今日通话', dataIndex: 'todayCalls' },
+        { title: '接通率', key: 'todayAnswerRate' }
+      ]
+)
 
-const liveColumns = [
-  { title: '坐席', key: 'seat', width: 150 },
-  { title: '分机', dataIndex: 'extension', width: 80 },
-  { title: '客户号码', key: 'target' },
-  { title: '状态', key: 'callStatus', width: 90 },
-  { title: '开始', key: 'startedAt', width: 120 },
-  { title: '操作', key: 'action', width: 190 }
-]
+const liveColumns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '坐席', key: 'seat', width: 130 },
+        { title: '客户号码', key: 'target', width: 110 },
+        { title: '状态', key: 'callStatus', width: 80 },
+        { title: '开始', key: 'startedAt', width: 100 },
+        { title: '操作', key: 'action', width: 190 }
+      ]
+    : [
+        { title: '坐席', key: 'seat', width: 150 },
+        { title: '分机', dataIndex: 'extension', width: 80 },
+        { title: '客户号码', key: 'target' },
+        { title: '状态', key: 'callStatus', width: 90 },
+        { title: '开始', key: 'startedAt', width: 120 },
+        { title: '操作', key: 'action', width: 190 }
+      ]
+)
 
 const supervisorOptions = computed(() =>
   snapshot.value.seats
@@ -315,7 +348,6 @@ onBeforeUnmount(() => {
         :pagination="false"
         row-key="channel"
         size="small"
-        :scroll="{ x: 980 }"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'agentId'">{{ record.agentId || '—' }}</template>
@@ -479,7 +511,6 @@ onBeforeUnmount(() => {
         :pagination="false"
         row-key="id"
         size="small"
-        :scroll="{ x: 900 }"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
@@ -522,7 +553,6 @@ onBeforeUnmount(() => {
         :pagination="false"
         row-key="queueName"
         size="small"
-        :scroll="{ x: 700 }"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.dataIndex === 'available'">

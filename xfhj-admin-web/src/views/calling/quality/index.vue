@@ -58,18 +58,32 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = [
-  { title: '通话ID', dataIndex: 'callId', width: 150, ellipsis: true },
-  { title: '客户号码', dataIndex: 'phone', width: 120 },
-  { title: '分机', dataIndex: 'extension', width: 70 },
-  { title: '通话时间', key: 'callTime', width: 150 },
-  { title: '总分', key: 'totalScore', width: 64 },
-  { title: '等级', key: 'level', width: 84 },
-  { title: '来源', key: 'source', width: 80 },
-  { title: '质检人', dataIndex: 'inspector', width: 84 },
-  { title: '质检时间', key: 'createTime', width: 150 },
-  { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
-]
+/** 1200 以下内容区不到 960：十列正好 1112 塞不下，收掉「通话ID/通话时间/来源/质检时间」，详情抽屉里都有 */
+const { isMobile: isNarrowTable } = useViewport(1200)
+
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '客户号码', dataIndex: 'phone', width: 120 },
+        { title: '分机', dataIndex: 'extension', width: 70 },
+        { title: '总分', key: 'totalScore', width: 64 },
+        { title: '等级', key: 'level', width: 84 },
+        { title: '质检人', dataIndex: 'inspector', width: 84 },
+        { title: '操作', key: 'action', width: 150 }
+      ]
+    : [
+        { title: '通话ID', dataIndex: 'callId', width: 150, ellipsis: true },
+        { title: '客户号码', dataIndex: 'phone', width: 120 },
+        { title: '分机', dataIndex: 'extension', width: 70 },
+        { title: '通话时间', key: 'callTime', width: 150 },
+        { title: '总分', key: 'totalScore', width: 64 },
+        { title: '等级', key: 'level', width: 84 },
+        { title: '来源', key: 'source', width: 80 },
+        { title: '质检人', dataIndex: 'inspector', width: 84 },
+        { title: '质检时间', key: 'createTime', width: 150 },
+        { title: '操作', key: 'action', width: 160 }
+      ]
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,
@@ -583,7 +597,6 @@ onMounted(() => {
         :data-source="list"
         :loading="loading"
         :pagination="pagination"
-        :scroll="{ x: 1112 }"
         row-key="id"
         size="small"
         @change="onTableChange"
