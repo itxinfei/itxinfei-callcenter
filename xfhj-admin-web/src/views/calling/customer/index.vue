@@ -6,12 +6,14 @@ import dayjs from 'dayjs'
 import {
   CUSTOMER_LEVEL_COLORS,
   CUSTOMER_LEVEL_LABELS,
+  dialCustomer,
   pageCustomer,
   removeCustomer,
   saveCustomer,
   updateCustomer,
   type Customer
 } from '@/apis/customer'
+import { pageSeats, type Seat } from '@/apis/seat'
 import { getUser } from '@/utils/auth'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
@@ -43,7 +45,7 @@ const columns = computed(() =>
         { title: '姓名', dataIndex: 'name', width: 110, ellipsis: true },
         { title: '等级', key: 'level', width: 80 },
         { title: '更新时间', key: 'updateTime', width: 130 },
-        { title: '操作', key: 'action', width: 110 }
+        { title: '操作', key: 'action', width: 150 }
       ]
     : [
         { title: '客户号码', dataIndex: 'maskedPhone', width: 150 },
@@ -53,7 +55,7 @@ const columns = computed(() =>
         { title: '等级', key: 'level', width: 90 },
         { title: '备注', dataIndex: 'remark', ellipsis: true },
         { title: '更新时间', key: 'updateTime', width: 140 },
-        { title: '操作', key: 'action', width: 120 }
+        { title: '操作', key: 'action', width: 170 }
       ]
 )
 
@@ -213,6 +215,59 @@ function confirmRemove(row: Customer) {
   })
 }
 
+/* ── 回拨 ── */
+const SEAT_STATUS_LABELS: Record<number, string> = {
+  0: '离线',
+  1: '空闲',
+  2: '通话中',
+  3: '小休',
+  4: '话后处理'
+}
+
+const dialVisible = ref(false)
+const dialing = ref(false)
+const dialRow = ref<Customer | null>(null)
+const dialSeatId = ref<number | string | undefined>(undefined)
+const seatOptions = ref<Seat[]>([])
+const seatLoading = ref(false)
+
+/** 号码不进浏览器：只把客户 id 交给后端，由后端取全号再拨 */
+async function openDial(row: Customer) {
+  dialRow.value = row
+  dialVisible.value = true
+  dialSeatId.value = undefined
+  seatLoading.value = true
+  try {
+    const res = await pageSeats({ pageNum: 1, pageSize: 100, enabled: true })
+    seatOptions.value = res.data?.list ?? []
+    // 优先落到空闲坐席，省掉每次手选
+    dialSeatId.value = seatOptions.value.find((seat) => seat.status === 1)?.id
+  } catch (e) {
+    message.error(getErrorMessage(e))
+    seatOptions.value = []
+  } finally {
+    seatLoading.value = false
+  }
+}
+
+async function submitDial() {
+  if (!dialRow.value) return
+  if (dialSeatId.value === undefined || dialSeatId.value === null) {
+    message.warning('先选一个坐席')
+    return
+  }
+  dialing.value = true
+  try {
+    await dialCustomer(dialRow.value.id, dialSeatId.value)
+    message.success('已呼起坐席话机，接听后自动拨客户')
+    dialVisible.value = false
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    dialing.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -272,6 +327,7 @@ onMounted(load)
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
+              <a-button type="link" size="small" @click="openDial(record)">回拨</a-button>
               <a-button type="link" size="small" @click="openEdit(record)">编辑</a-button>
               <a-button type="link" size="small" danger @click="confirmRemove(record)">删除</a-button>
             </a-space>
@@ -315,6 +371,7 @@ onMounted(load)
               </div>
             </div>
             <div class="xf-mcard__actions">
+              <a @click="openDial(item)">回拨</a>
               <a @click="openEdit(item)">编辑</a>
               <a class="danger" @click="confirmRemove(item)">删除</a>
             </div>
@@ -328,6 +385,42 @@ onMounted(load)
         />
       </template>
     </div>
+
+    <a-modal
+      v-model:open="dialVisible"
+      title="回拨客户"
+      width="520px"
+      ok-text="呼叫"
+      :confirm-loading="dialing"
+      @ok="submitDial"
+    >
+      <a-form layout="vertical">
+        <a-form-item label="客户">
+          <span class="muted">
+            {{ dialRow?.maskedPhone || '—' }}{{ dialRow?.name ? ` · ${dialRow.name}` : '' }}
+          </span>
+        </a-form-item>
+        <a-form-item label="用哪个坐席的话机拨" required>
+          <a-select
+            v-model:value="dialSeatId"
+            :loading="seatLoading"
+            placeholder="先选坐席，优先空闲"
+            show-search
+            option-filter-prop="label"
+          >
+            <a-select-option
+              v-for="seat in seatOptions"
+              :key="seat.id"
+              :value="seat.id"
+              :label="`${seat.seatNo} ${seat.name}`"
+            >
+              {{ seat.seatNo }} · {{ seat.name }}（{{ SEAT_STATUS_LABELS[seat.status ?? 0] }}）
+            </a-select-option>
+          </a-select>
+        </a-form-item>
+        <div class="muted">坐席话机接听后自动拨客户，全程号码不出服务端。</div>
+      </a-form>
+    </a-modal>
 
     <a-modal
       v-model:open="formVisible"
