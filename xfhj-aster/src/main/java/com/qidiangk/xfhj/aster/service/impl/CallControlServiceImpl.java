@@ -1,5 +1,6 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.ContactsDao;
 import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.ContactsDO;
@@ -29,15 +30,23 @@ import org.asteriskjava.manager.event.CoreShowChannelEvent;
 import org.asteriskjava.manager.event.ResponseEvent;
 import org.asteriskjava.manager.response.ManagerResponse;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import org.springframework.web.context.request.async.DeferredResult;
+import org.springframework.web.context.request.async.WebAsyncUtils;
 import top.jpower.core.dbs.support.Wrappers;
 import top.jpower.core.exception.enums.JpowerError;
 import top.jpower.core.exception.throwable.JpowerAssert;
 import top.jpower.core.util.utils.Fc;
 
+import jakarta.servlet.AsyncContext;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -51,6 +60,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -108,6 +118,7 @@ public class CallControlServiceImpl implements ICallControlService {
     private final CallSeatDao callSeatDao;
     private final ContactsDao contactsDao;
     private final ExtensionProvisioner extensionProvisioner;
+    private final ObjectMapper objectMapper;
 
     /**
      * callId -> 会话。会话字段在 AMI 线程与 HTTP 线程之间更新，统一用对象锁保护。
@@ -121,7 +132,14 @@ public class CallControlServiceImpl implements ICallControlService {
 
     private final AtomicLong eventSequence = new AtomicLong();
     private final Deque<CallControlEventVO> events = new ArrayDeque<>();
-    private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
+    private final List<SseClient> sseClients = new CopyOnWriteArrayList<>();
+    /**
+     * 正在收尾的第三方 Local 通道基名。Local 通道挂断会来 ;1/;2 两条事件，
+     * 第二条不能在会话字段被清理后再把整通电话标成挂断。
+     */
+    /** 正在主动回收第三方的 callId -> 记录时间；Local 两半和它拉起的 PJSIP 腿都要抑制 */
+    private final java.util.Map<String, Long> closingThirdCalls = new ConcurrentHashMap<>();
+    private static final long THIRD_CLOSING_TTL_MS = 15_000L;
 
     @Override
     public CallControlCallVO originate(CallControlOriginateDTO request) {
@@ -343,6 +361,7 @@ public class CallControlServiceImpl implements ICallControlService {
     public CallControlCallVO cancelConsult(String callId) {
         CallControlCallVO call = requireStatus(callId, STATUS_CONSULTING, "取消咨询");
         synchronized (call) {
+            rememberThirdClosing(call);
             sendHangupQuietly(call.getThirdChannel());
             restoreTwoParty(call, "已取消咨询，恢复双方通话");
             return copy(call);
@@ -381,6 +400,7 @@ public class CallControlServiceImpl implements ICallControlService {
     public CallControlCallVO endConference(String callId) {
         CallControlCallVO call = requireStatus(callId, STATUS_CONFERENCE, "结束会议");
         synchronized (call) {
+            rememberThirdClosing(call);
             sendHangupQuietly(call.getThirdChannel());
             restoreTwoParty(call, "会议已结束，恢复双方通话");
             return copy(call);
@@ -388,22 +408,39 @@ public class CallControlServiceImpl implements ICallControlService {
     }
 
     @Override
-    public SseEmitter stream() {
-        SseEmitter emitter = new SseEmitter(0L);
-        emitter.onCompletion(() -> emitters.remove(emitter));
-        emitter.onTimeout(() -> emitters.remove(emitter));
-        emitter.onError((error) -> emitters.remove(emitter));
-        emitters.add(emitter);
+    public void stream(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        response.setContentType(MediaType.TEXT_EVENT_STREAM_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setHeader("Cache-Control", "no-cache");
+        // 中间代理（Nginx/网关）默认会缓冲 text/event-stream，关闭缓冲才能逐条下发
+        response.setHeader("X-Accel-Buffering", "no");
+        response.setHeader("Connection", "keep-alive");
+
+        AsyncContext asyncContext;
+        DeferredResult<Void> deferred = new DeferredResult<>(null);
         try {
-            emitter.send(SseEmitter.event().name("ready").data(Map.of(
+            // 必须让 Spring 的 WebAsyncManager 接管，否则 DispatcherServlet 认为请求已处理完，
+            // 会在控制器返回后立刻按 Content-Length 结束响应，SSE 只能发出 ready。
+            WebAsyncUtils.getAsyncManager(request).startDeferredResultProcessing(deferred);
+            asyncContext = request.getAsyncContext();
+        } catch (Exception exception) {
+            throw new IOException("SSE 异步上下文启动失败", exception);
+        }
+        // 0 表示不超时，由客户端断开或心跳失败触发收尾
+        asyncContext.setTimeout(0);
+        log.debug("[CallControl] SSE 已建立 asyncStarted={}, timeout={}", request.isAsyncStarted(), asyncContext.getTimeout());
+        PrintWriter writer = response.getWriter();
+        SseClient client = new SseClient(asyncContext, deferred, writer);
+        sseClients.add(client);
+        try {
+            client.send("ready", null, objectMapper.writeValueAsString(Map.of(
                     "lastId", eventSequence.get(),
                     "timestamp", now()
             )));
-        } catch (IOException exception) {
-            emitters.remove(emitter);
-            emitter.completeWithError(exception);
+        } catch (Exception exception) {
+            log.warn("[CallControl] SSE 建立失败: {}", exception.getMessage());
+            client.close();
         }
-        return emitter;
     }
 
     /**
@@ -411,11 +448,83 @@ public class CallControlServiceImpl implements ICallControlService {
      */
     @Scheduled(fixedDelay = 20000L)
     public void streamHeartbeat() {
-        for (SseEmitter emitter : emitters) {
-            try {
-                emitter.send(SseEmitter.event().comment("ping"));
-            } catch (Exception exception) {
-                emitters.remove(emitter);
+        log.debug("[CallControl] SSE 心跳 clients={}", sseClients.size());
+        for (SseClient client : sseClients) {
+            client.comment("ping");
+        }
+    }
+
+    /**
+     * 一个 SSE 客户端。直接持有 Servlet 异步上下文，不依赖 Spring 的 SseEmitter，
+     * 避免容器把响应当成同步请求在 ready 之后立刻以 Content-Length 结束。
+     */
+    private final class SseClient {
+        private final AsyncContext asyncContext;
+        private final DeferredResult<Void> deferred;
+        private final PrintWriter writer;
+        private final AtomicBoolean closed = new AtomicBoolean(false);
+
+        private SseClient(AsyncContext asyncContext, DeferredResult<Void> deferred, PrintWriter writer) {
+            this.asyncContext = asyncContext;
+            this.deferred = deferred;
+            this.writer = writer;
+        }
+
+        private boolean send(String eventName, Long eventId, String data) {
+            synchronized (this) {
+                if (closed.get()) {
+                    return false;
+                }
+                try {
+                    if (eventId != null) {
+                        writer.write("id:" + eventId + "\n");
+                    }
+                    if (eventName != null) {
+                        writer.write("event:" + eventName + "\n");
+                    }
+                    for (String line : data.split("\n", -1)) {
+                        writer.write("data:" + line + "\n");
+                    }
+                    writer.write("\n");
+                    writer.flush();
+                    return true;
+                } catch (Exception exception) {
+                    log.debug("[CallControl] SSE 客户端已断开: {}", exception.getMessage());
+                    close();
+                    return false;
+                }
+            }
+        }
+
+        private void comment(String comment) {
+            synchronized (this) {
+                if (closed.get()) {
+                    return;
+                }
+                try {
+                    writer.write(":" + comment + "\n\n");
+                    writer.flush();
+                } catch (Exception exception) {
+                    log.debug("[CallControl] SSE 心跳失败，关闭连接: {}", exception.getMessage());
+                    close();
+                }
+            }
+        }
+
+        private void close() {
+            if (closed.compareAndSet(false, true)) {
+                sseClients.remove(this);
+                log.debug("[CallControl] SSE 连接关闭");
+                try {
+                    // 交给 Spring 的 DeferredResult 收尾，避免直接 complete 后异步派发状态不一致
+                    deferred.setResult(null);
+                } catch (Exception ignored) {
+                    try {
+                        asyncContext.complete();
+                    } catch (Exception alsoIgnored) {
+                        // 客户端已断开时 complete 可能抛 IllegalStateException，忽略即可
+                    }
+                }
             }
         }
     }
@@ -732,8 +841,9 @@ public class CallControlServiceImpl implements ICallControlService {
                 uniqueId = fromChannels[1];
             }
         }
-        JpowerAssert.notEmpty(channel, JpowerError.Business, "第三方通道未建立，请稍后重试");
-        bindChannel(call.getCallId(), channel, call);
+        if (Fc.isNotBlank(channel)) {
+            bindChannel(call.getCallId(), channel, call);
+        }
         if (Fc.isNotBlank(uniqueId)) {
             callIdByChannelKey.put(uniqueId, call.getCallId());
         }
@@ -757,11 +867,22 @@ public class CallControlServiceImpl implements ICallControlService {
         action.setExtraPriority(1);
         requireSuccess(action, "恢复双方通话");
         sleepQuietly(250L);
-        requireSuccess(new BridgeAction(call.getAgentChannel(), call.getTargetChannel()), "恢复桥接");
+        try {
+            requireSuccess(new BridgeAction(call.getAgentChannel(), call.getTargetChannel()), "恢复桥接");
+        } catch (RuntimeException exception) {
+            // Asterisk 已经在 Bridge 事件里把两路桥好时，AMI 的 Bridge 响应可能超时；
+            // 这种情况不能把已经恢复的通话又报成 500，后续以 Bridge 事件为准。
+            if (!Fc.toStr(exception.getMessage(), "").contains("Timeout waiting for response to Bridge")) {
+                throw exception;
+            }
+            log.warn("[CallControl] 恢复桥接 AMI 响应超时，等待 Bridge 事件确认, call={}", call.getCallId());
+        }
         clearBridgeExtras(call);
         call.setStatus(STATUS_ANSWERED);
         call.setHeld(Boolean.FALSE);
         call.setHeldAt(null);
+        // 第三方 Local 的挂断事件可能已先把 endedAt 写上；恢复成功后必须清掉，否则这通电话在 CDR 里会被当成已结束。
+        call.setEndedAt(null);
         call.setDetail(detail);
         emit(call, "RESTORED", detail);
         log.info("[CallControl] 已恢复双方通话, call={}, customer={}, agent={}",
@@ -787,6 +908,7 @@ public class CallControlServiceImpl implements ICallControlService {
         call.setThirdJoined(null);
         call.setRoom(null);
         call.setMonitorMode(null);
+        call.setConsultDetail(null);
     }
 
     private String newConferenceRoom() {
@@ -894,7 +1016,15 @@ public class CallControlServiceImpl implements ICallControlService {
     @Override
     public void onOriginateResponse(String actionId, boolean success, String channel, String uniqueId,
                                     Integer reason, String detail) {
-        if (actionId == null || !actionId.startsWith(ACTION_ID_PREFIX)) {
+        if (actionId == null) {
+            return;
+        }
+        if (actionId.startsWith(THIRD_ACTION_PREFIX)) {
+            onThirdOriginateResponse(actionId.substring(THIRD_ACTION_PREFIX.length()),
+                    success, channel, uniqueId, reason, detail);
+            return;
+        }
+        if (!actionId.startsWith(ACTION_ID_PREFIX)) {
             return;
         }
         String callId = actionId.substring(ACTION_ID_PREFIX.length());
@@ -928,6 +1058,39 @@ public class CallControlServiceImpl implements ICallControlService {
         }
     }
 
+    /**
+     * 第三方 Originate 的完成事件。异步 Originate 的 Success 响应经常不带 Channel，
+     * 但 OriginateResponse 事件会带真实通道，因此第三方通道以这个事件为准回填。
+     */
+    private void onThirdOriginateResponse(String callId, boolean success, String channel, String uniqueId,
+                                          Integer reason, String detail) {
+        CallControlCallVO call = calls.get(callId);
+        if (call == null) {
+            return;
+        }
+        synchronized (call) {
+            if (!success) {
+                call.setThirdJoined(Boolean.FALSE);
+                call.setDetail("被咨询方未接通: " + Fc.toStr(detail, "") + (reason == null ? "" : " (" + reason + ")"));
+                emit(call, "THIRD_FAILED", "third=" + Fc.toStr(call.getThirdTarget(), "") + ", reason=" + reason);
+                return;
+            }
+            if (Fc.isBlank(channel)) {
+                return;
+            }
+            bindChannel(callId, channel, call);
+            call.setThirdChannel(channel);
+            if (Fc.isNotBlank(uniqueId)) {
+                callIdByChannelKey.put(uniqueId, callId);
+            }
+            if (STATUS_CONSULTING.equals(call.getStatus()) || STATUS_CONFERENCE.equals(call.getStatus())) {
+                // 这里的 Success 只代表 Local 腿已被拉起，不代表第三方话机已接听；
+                // 真正的 THIRD_ANSWERED 交给 DialEnd=ANSWER，避免前端收到两条重复事件。
+                call.setConsultDetail("第三方呼叫中: " + call.getThirdTarget());
+            }
+        }
+    }
+
     @Override
     public void onDialBegin(String linkedId, String targetChannel, String targetUniqueId, String dialString) {
         CallControlCallVO call = find(linkedId, targetUniqueId, targetChannel);
@@ -941,6 +1104,11 @@ public class CallControlServiceImpl implements ICallControlService {
             }
             // 第三方的 Local 通道也会产生 DialBegin，不能覆盖客户腿。
             if (Fc.isNotBlank(targetChannel) && targetChannel.equals(call.getThirdChannel())) {
+                return;
+            }
+            // 客户腿已经确定后，后续 DialBegin 只可能是第三方（咨询/会议），不能再改客户腿。
+            if (Fc.isNotBlank(call.getTargetChannel()) && !call.getTargetChannel().equals(targetChannel)
+                    && !STATUS_ORIGINATING.equals(call.getStatus())) {
                 return;
             }
             if (Fc.isNotBlank(targetChannel)) {
@@ -976,6 +1144,11 @@ public class CallControlServiceImpl implements ICallControlService {
                     call.setDetail("第三方未接通: " + dialStatus);
                     emit(call, "THIRD_FAILED", "third=" + call.getThirdTarget() + ", status=" + dialStatus);
                 }
+                return;
+            }
+            // 咨询/会议拉起第三方时，DialEnd 不能把第三方当成客户腿。
+            if (Fc.isNotBlank(call.getTargetChannel()) && !call.getTargetChannel().equals(targetChannel)
+                    && !STATUS_ORIGINATING.equals(call.getStatus())) {
                 return;
             }
             if (Fc.isNotBlank(targetChannel)) {
@@ -1041,6 +1214,11 @@ public class CallControlServiceImpl implements ICallControlService {
             return;
         }
         synchronized (call) {
+            // 主动回收第三方期间，Local 的 ;1/;2 以及它拉起的 PJSIP 腿都会各来一条 Hangup；
+            // 这些都不是整通电话结束，只有客户腿或坐席腿挂断才算。
+            if (isClosingThird(channel, call)) {
+                return;
+            }
             // 咨询转完成后坐席腿的挂断是预期动作；真正的整通结束由客户或第三方挂断触发。
             if (STATUS_TRANSFERRED.equals(call.getStatus())) {
                 boolean targetGone = Fc.isNotBlank(call.getTargetChannel()) && call.getTargetChannel().equals(channel);
@@ -1062,9 +1240,15 @@ public class CallControlServiceImpl implements ICallControlService {
             if (isTerminal(call.getStatus())) {
                 return;
             }
-            if (Fc.isNotBlank(call.getThirdChannel()) && call.getThirdChannel().equals(channel)) {
-                call.setThirdChannel(null);
+            if (Fc.isNotBlank(call.getThirdChannel())
+                    && (call.getThirdChannel().equals(channel) || sameLocalPair(call.getThirdChannel(), channel))) {
+                // Local 通道挂断会同时来两条事件（;1 和 ;2）；第二条不能再把整通电话标成结束。
+                // 第三条通道保留在会话里，用于识别同一条 Local 的另一半。
+                if (!Boolean.TRUE.equals(call.getThirdJoined())) {
+                    return;
+                }
                 call.setThirdJoined(Boolean.FALSE);
+                rememberThirdClosing(call);
                 if (STATUS_CONSULTING.equals(call.getStatus())) {
                     call.setDetail("被咨询方已挂断，客户仍在保持；可取消咨询或重新选择");
                 } else if (STATUS_CONFERENCE.equals(call.getStatus())) {
@@ -1318,23 +1502,61 @@ public class CallControlServiceImpl implements ICallControlService {
     }
 
     private void broadcast(CallControlEventVO event) {
-        for (SseEmitter emitter : emitters) {
-            try {
-                synchronized (emitter) {
-                    emitter.send(SseEmitter.event()
-                            .id(String.valueOf(event.getId()))
-                            .name("call")
-                            .data(event));
-                }
-            } catch (Exception exception) {
-                emitters.remove(emitter);
-                try {
-                    emitter.complete();
-                } catch (Exception ignored) {
-                    // 连接已经断开，忽略
-                }
-            }
+        log.debug("[CallControl] SSE 广播 type={}, clients={}", event.getType(), sseClients.size());
+        if (sseClients.isEmpty()) {
+            return;
         }
+        String data;
+        try {
+            data = objectMapper.writeValueAsString(event);
+        } catch (Exception exception) {
+            log.warn("[CallControl] SSE 事件序列化失败, type={}: {}", event.getType(), exception.getMessage());
+            return;
+        }
+        for (SseClient client : sseClients) {
+            client.send("call", event.getId(), data);
+        }
+    }
+
+    /**
+     * 判断两条通道是否是同一个 Local 通道的两半（Local/xxx;1 与 Local/xxx;2）。
+     */
+    private String localBase(String channel) {
+        if (Fc.isBlank(channel) || !channel.startsWith("Local/")) {
+            return null;
+        }
+        return channel.replaceFirst(";\\d$", "");
+    }
+
+    private void rememberThirdClosing(CallControlCallVO call) {
+        long now = System.currentTimeMillis();
+        closingThirdCalls.put(call.getCallId(), now);
+        closingThirdCalls.entrySet().removeIf(item -> now - item.getValue() > THIRD_CLOSING_TTL_MS);
+    }
+
+    /**
+     * 主动回收第三方后，Local 的 ;1/;2 和它拉起的 PJSIP 腿会各来一条 Hangup。
+     * 标记在 TTL 内保留；客户腿和坐席腿挂断仍按真实挂机处理。
+     */
+    private boolean isClosingThird(String channel, CallControlCallVO call) {
+        if (Fc.isBlank(channel)) {
+            return false;
+        }
+        Long at = closingThirdCalls.get(call.getCallId());
+        if (at == null) {
+            return false;
+        }
+        if (System.currentTimeMillis() - at > THIRD_CLOSING_TTL_MS) {
+            closingThirdCalls.remove(call.getCallId());
+            return false;
+        }
+        return !channel.equals(call.getAgentChannel()) && !channel.equals(call.getTargetChannel());
+    }
+
+    private boolean sameLocalPair(String left, String right) {
+        String leftBase = localBase(left);
+        String rightBase = localBase(right);
+        return leftBase != null && leftBase.equals(rightBase);
     }
 
     private CallControlCallVO copy(CallControlCallVO source) {

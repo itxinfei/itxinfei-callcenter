@@ -9,16 +9,18 @@ import com.qidiangk.xfhj.aster.service.ICallControlService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import top.jpower.core.boot.controller.BaseController;
 import top.jpower.core.util.rsp.R;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -98,8 +100,8 @@ public class CallControlController extends BaseController {
 
     @Operation(summary = "通话事件 SSE", description = "长连接推送 AMI 通话事件；浏览器用 Authorization: jpower <token> 订阅")
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter stream() {
-        return callControlService.stream();
+    public void stream(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        callControlService.stream(request, response);
     }
 
     @Operation(summary = "保持", description = "客户听等待音乐、坐席静默，两条腿同时重定向；来电与点击外呼都可用")
@@ -154,3 +156,4 @@ public class CallControlController extends BaseController {
         return R.data(callControlService.events(afterId, limit));
     }
 }
+
