@@ -628,7 +628,7 @@ onMounted(() => {
           <template v-else-if="column.key === 'enabled'">
             <a-switch :checked="record.enabled" size="small" @change="(checked: boolean) => toggleEnabled(record, checked)" />
           </template>
-          <template v-else-if="column.key === 'createTime'">
+          <template v-else-if="column.dataIndex === 'createTime'">
             {{ formatListTime(record.createTime) }}
           </template>
           <template v-else-if="column.key === 'action'">

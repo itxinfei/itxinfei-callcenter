@@ -578,7 +578,7 @@ onMounted(() => {
             <a-switch :checked="record.enabled" size="small" @change="(checked: boolean) => toggleEnabled(record, checked)" />
           </template>
           <template v-else-if="column.dataIndex === 'skillCode'">{{ record.skillCode || '—' }}</template>
-          <template v-else-if="column.key === 'createTime'">{{ formatListTime(record.createTime) }}</template>
+          <template v-else-if="column.dataIndex === 'createTime'">{{ formatListTime(record.createTime) }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
