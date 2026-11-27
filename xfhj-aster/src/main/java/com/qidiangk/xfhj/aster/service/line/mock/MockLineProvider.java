@@ -5,6 +5,7 @@ import com.qidiangk.xfhj.aster.constants.TrunkEndpoint;
 import com.qidiangk.xfhj.aster.service.line.LineProvider;
 import com.qidiangk.xfhj.aster.service.line.LineSupport;
 import com.qidiangk.xfhj.aster.service.line.LineTestMode;
+import com.qidiangk.xfhj.aster.utils.NumberRules;
 import com.qidiangk.xfhj.aster.service.line.model.LineDeprovisionCommand;
 import com.qidiangk.xfhj.aster.service.line.model.LineNumberCommand;
 import com.qidiangk.xfhj.aster.service.line.model.LineNumberInfo;
@@ -107,9 +108,9 @@ public class MockLineProvider implements LineProvider {
             if (phone == null) {
                 phone = properties.getMock() == null ? null : properties.getMock().getTestNumber();
             }
-            if (!LineSupport.isNumber(phone)) {
+            if (!NumberRules.isDialable(phone)) {
                 return LineProviderTestResult.failure(CODE, mode,
-                        "测试被叫号码格式不正确，" + LineSupport.NUMBER_RULE);
+                        "测试被叫号码格式不正确，" + NumberRules.DIAL_RULE);
             }
             details.put("phone", phone);
             return LineProviderTestResult.simulatedSuccess(CODE, mode, latency,
@@ -121,9 +122,9 @@ public class MockLineProvider implements LineProvider {
             if (did == null) {
                 did = numberPrefix() + "000000";
             }
-            if (!LineSupport.isNumber(did)) {
+            if (!NumberRules.isDialable(did)) {
                 return LineProviderTestResult.failure(CODE, mode,
-                        "测试 DID 格式不正确，" + LineSupport.NUMBER_RULE);
+                        "测试 DID 格式不正确，" + NumberRules.DIAL_RULE);
             }
             details.put("did", did);
             return LineProviderTestResult.simulatedSuccess(CODE, mode, latency,
@@ -137,9 +138,9 @@ public class MockLineProvider implements LineProvider {
     @Override
     public LineProvisionResult provision(LineProvisionCommand command) {
         String lineNumber = command == null ? null : LineSupport.trimToNull(command.getLineNumber());
-        if (lineNumber != null && !LineSupport.isNumber(lineNumber)) {
+        if (lineNumber != null && !NumberRules.isDialable(lineNumber)) {
             return LineProvisionResult.unsupported(CODE,
-                    "开通号码格式不正确，" + LineSupport.NUMBER_RULE);
+                    "开通号码格式不正确，" + NumberRules.DIAL_RULE);
         }
         Long trunkId = command == null ? null : command.getTrunkId();
         String providerRef = "mock-" + (trunkId == null ? "na" : trunkId) + "-"
@@ -193,8 +194,8 @@ public class MockLineProvider implements LineProvider {
         if (number == null) {
             number = numberPrefix() + "000001";
         }
-        if (!LineSupport.isNumber(number)) {
-            return numberFail(number, "号码格式不正确，" + LineSupport.NUMBER_RULE);
+        if (!NumberRules.isDialable(number)) {
+            return numberFail(number, "号码格式不正确，" + NumberRules.DIAL_RULE);
         }
         String numberToCheck = number;
         String knownStatus = listNumbers(null).stream()
@@ -227,8 +228,8 @@ public class MockLineProvider implements LineProvider {
         if (number == null && providerRef == null) {
             return numberFail(null, "号码和供应商引用ID至少传一个");
         }
-        if (number != null && !LineSupport.isNumber(number)) {
-            return numberFail(number, "号码格式不正确，" + LineSupport.NUMBER_RULE);
+        if (number != null && !NumberRules.isDialable(number)) {
+            return numberFail(number, "号码格式不正确，" + NumberRules.DIAL_RULE);
         }
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("dryRun", LineSupport.dryRun(command == null ? null : command.getDryRun()));

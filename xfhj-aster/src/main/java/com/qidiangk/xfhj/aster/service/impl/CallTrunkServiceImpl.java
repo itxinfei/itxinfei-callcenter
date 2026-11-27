@@ -14,6 +14,7 @@ import com.qidiangk.xfhj.aster.pojo.vo.trunk.TrunkQueryVO;
 import com.qidiangk.xfhj.aster.service.ICallTrunkService;
 import com.qidiangk.xfhj.aster.service.support.TenantScope;
 import com.qidiangk.xfhj.aster.service.support.TrunkProvisioner;
+import com.qidiangk.xfhj.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -53,7 +54,6 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
     private static final Pattern IPV4_CIDR = Pattern.compile("^" + IP_PART + "(?:\\." + IP_PART + "){3}/(3[0-2]|[12]?\\d)$");
     private static final Pattern DOMAIN = Pattern.compile(
             "^(?=.{1,128}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)*[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$");
-    private static final Pattern LINE_NUMBER = Pattern.compile("^[0-9+*#]{2,32}$");
     private static final Pattern AUTH_USERNAME = Pattern.compile("^[A-Za-z0-9._@+-]{1,40}$");
     private static final Pattern PREFIX = Pattern.compile("^[0-9]{1,16}$");
     private static final Pattern FROM_USER = Pattern.compile("^[A-Za-z0-9._+-]{1,64}$");
@@ -217,7 +217,7 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
 
         trunk.setLineNumber(trimToNull(trunk.getLineNumber()));
         if (trunk.getLineNumber() != null) {
-            JpowerAssert.isTrue(LINE_NUMBER.matcher(trunk.getLineNumber()).matches(), JpowerError.Business,
+            JpowerAssert.isTrue(NumberRules.isDialable(trunk.getLineNumber()), JpowerError.Business,
                     "线路号码只能是 2-32 位数字或 +*#：" + trunk.getLineNumber());
         }
         JpowerAssert.isTrue(trunk.getMaxContacts() >= 1 && trunk.getMaxContacts() <= 10, JpowerError.Business,

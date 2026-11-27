@@ -26,6 +26,7 @@ import com.qidiangk.xfhj.aster.service.support.ExtensionProvisioner;
 import com.qidiangk.xfhj.aster.service.support.PhysicalNameResolver;
 import com.qidiangk.xfhj.aster.service.support.SeatQueueAvailability;
 import com.qidiangk.xfhj.aster.service.support.TenantScope;
+import com.qidiangk.xfhj.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -186,7 +187,7 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     private void normalizeAndCheck(CallSeatDO seat, Long excludeId, boolean create, String tenantCode) {
         if (Fc.isNotBlank(seat.getExtension())) {
             String extension = seat.getExtension().trim();
-            JpowerAssert.isTrue(extension.matches("\\d{2,16}"), JpowerError.Business,
+            JpowerAssert.isTrue(NumberRules.isExtension(extension), JpowerError.Business,
                     "分机号只能是 2-16 位数字");
             JpowerAssert.notTrue(callSeatDao.existsExtension(extension, excludeId, tenantCode), JpowerError.Business,
                     "分机号已被本租户其他坐席占用：" + extension);
@@ -244,7 +245,7 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     public ExtensionCredentialVO bindExtension(Long id, String extension) {
         JpowerAssert.notEmpty(extension, JpowerError.Business, "分机号不能为空");
         String normalized = extension.trim();
-        JpowerAssert.isTrue(normalized.matches("\\d{2,16}"), JpowerError.Business, "分机号只能是 2-16 位数字");
+        JpowerAssert.isTrue(NumberRules.isExtension(normalized), JpowerError.Business, "分机号只能是 2-16 位数字");
         CallSeatDO seat = getById(id);
         JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
         JpowerAssert.notTrue(callSeatDao.existsExtension(normalized, id, seat.getTenantCode()), JpowerError.Business,
