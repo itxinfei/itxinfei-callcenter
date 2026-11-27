@@ -122,7 +122,7 @@ public class ProcessServiceImpl implements IProcessService {
     private final CallRecordRecorder callRecordRecorder;
     private final ICallQualityService callQualityService;
 
-    @Async
+    @Async("recordWaitExecutor")
     @Override
     public void saveMessage(String uniqueId, String content, String recordId, CallMessageTypeEnum typeEnum) {
         saveMessage(uniqueId, content, null, RecordUtil.waitRecordFileId(recordId), typeEnum);

@@ -2,13 +2,17 @@ package com.qidiangk.xfhj.aster.controller;
 
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.customer.CallCustomerDO;
+import com.qidiangk.xfhj.aster.pojo.dto.CallControlOriginateDTO;
+import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlCallVO;
 import com.qidiangk.xfhj.aster.pojo.vo.customer.CustomerVO;
+import com.qidiangk.xfhj.aster.service.ICallControlService;
 import com.qidiangk.xfhj.aster.service.support.CallCustomerService;
 import com.qidiangk.xfhj.aster.service.support.ScreenPopService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,6 +37,7 @@ public class CallCustomerController {
 
     private final CallCustomerService customerService;
     private final ScreenPopService screenPopService;
+    private final ICallControlService callControlService;
 
     @Operation(summary = "在弹屏里就地建档：号码由后端从在途通话补齐")
     @PostMapping("/save-from-seat")
@@ -72,5 +77,29 @@ public class CallCustomerController {
     @PostMapping("/remove")
     public R<Boolean> remove(@RequestParam Long id) {
         return R.data(customerService.remove(id));
+    }
+
+    @Operation(summary = "按客户档案回拨",
+            description = "全号只在服务端取，前端只传客户 id，号码不进浏览器；先振铃坐席话机，接听后拨客户")
+    @PostMapping("/{id}/dial")
+    public R<CallControlCallVO> dial(@PathVariable("id") Long id,
+                                     @RequestParam Long seatId,
+                                     @RequestParam(required = false) String device) {
+        CallCustomerDO entity = customerService.getById(id);
+        if (entity == null || Fc.isBlank(entity.getPhone())) {
+            throw new IllegalStateException("客户档案不存在或号码为空");
+        }
+        // 档案里的号码可能带空格、横线，拨号前只留可拨字符
+        String dialable = entity.getPhone().replaceAll("[^0-9*#+]", "");
+        if (Fc.isBlank(dialable) || dialable.length() < 2) {
+            throw new IllegalStateException("客户号码里没有可拨的字符");
+        }
+        CallControlOriginateDTO request = new CallControlOriginateDTO();
+        request.setSeatId(seatId);
+        request.setTarget(dialable);
+        if (Fc.isNotBlank(device)) {
+            request.setDevice(device);
+        }
+        return R.data(callControlService.originate(request));
     }
 }
