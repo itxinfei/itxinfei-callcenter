@@ -8,6 +8,7 @@ export interface QualityDimension {
   hint: string
 }
 
+/** 内置默认维度，后台「评分规则」没落库时用这一份，和后端 DEFAULT_RULES 保持一致 */
 export const QUALITY_DIMENSIONS: QualityDimension[] = [
   { key: 'scoreService', label: '服务态度', hint: '语气、礼貌用语、首问响应' },
   { key: 'scoreBusiness', label: '业务准确', hint: '答案正确、流程完整、无错漏' },
@@ -15,6 +16,100 @@ export const QUALITY_DIMENSIONS: QualityDimension[] = [
   { key: 'scoreEmotion', label: '情绪控制', hint: '不急不躁、冲突化解' },
   { key: 'scoreRecord', label: '信息记录', hint: '工单/备注是否完整可追溯' }
 ]
+
+/** 评分规则维度 key 固定：顺序对应后端 score_service / score_business / score_standard / score_emotion / score_record */
+export const QUALITY_RULE_KEYS = ['service', 'business', 'standard', 'emotion', 'record'] as const
+
+export interface QualityRuleDimension {
+  key: string
+  name: string
+  hint: string
+  /** 该项满分，后端按此项校验超出即报错 */
+  max: number
+}
+
+export interface QualityRules {
+  dimensions: QualityRuleDimension[]
+  /** 优秀线（占总分百分比） */
+  excellent: number
+  /** 合格线（占总分百分比） */
+  pass: number
+}
+
+/** 与后端 CallQualityServiceImpl#DEFAULT_RULES 同构，改默认值两边要一起改 */
+export const DEFAULT_QUALITY_RULES: QualityRules = {
+  dimensions: [
+    { key: 'service', name: '服务态度', hint: '语气礼貌、耐心、不敷衍', max: 20 },
+    { key: 'business', name: '业务准确', hint: '答案正确、流程完整、无错漏', max: 20 },
+    { key: 'standard', name: '沟通规范', hint: '开场收尾语规范、无禁语', max: 20 },
+    { key: 'emotion', name: '情绪控制', hint: '不急不躁、能化解冲突', max: 20 },
+    { key: 'record', name: '信息记录', hint: '关键信息完整、可追溯', max: 20 }
+  ],
+  excellent: 90,
+  pass: 70
+}
+
+export function cloneQualityRules(rules: QualityRules): QualityRules {
+  return {
+    dimensions: rules.dimensions.map((item) => ({ ...item })),
+    excellent: rules.excellent,
+    pass: rules.pass
+  }
+}
+
+/** 后端存的是 JSON 字符串；解析失败或结构不对一律回退内置默认，页面不至于白屏 */
+export function parseQualityRules(json?: string | null): QualityRules {
+  if (!json) return cloneQualityRules(DEFAULT_QUALITY_RULES)
+  try {
+    const raw = JSON.parse(json) as Partial<QualityRules>
+    const dims = Array.isArray(raw.dimensions) ? raw.dimensions : []
+    if (dims.length !== QUALITY_RULE_KEYS.length) return cloneQualityRules(DEFAULT_QUALITY_RULES)
+    const dimensions = QUALITY_RULE_KEYS.map((key, index) => {
+      const dim = dims[index] as Partial<QualityRuleDimension>
+      const max = Number(dim?.max)
+      return {
+        key,
+        name: String(dim?.name || '').trim() || QUALITY_DIMENSIONS[index].label,
+        hint: String(dim?.hint || '').trim(),
+        max: Number.isFinite(max) && max >= 1 && max <= 100 ? max : 20
+      }
+    })
+    const excellent = Number(raw.excellent)
+    const pass = Number(raw.pass)
+    return {
+      dimensions,
+      excellent: Number.isFinite(excellent) && excellent >= 0 && excellent <= 100 ? excellent : 90,
+      pass: Number.isFinite(pass) && pass >= 0 && pass <= 100 ? pass : 70
+    }
+  } catch {
+    return cloneQualityRules(DEFAULT_QUALITY_RULES)
+  }
+}
+
+export function stringifyQualityRules(rules: QualityRules): string {
+  return JSON.stringify({
+    dimensions: rules.dimensions.map((item) => ({
+      key: item.key,
+      name: item.name.trim(),
+      hint: item.hint.trim(),
+      max: item.max
+    })),
+    excellent: rules.excellent,
+    pass: rules.pass
+  })
+}
+
+export function rulesMaxTotal(rules: QualityRules): number {
+  return rules.dimensions.reduce((sum, item) => sum + item.max, 0)
+}
+
+/** 等级按总分占满分比例对照优秀线/合格线，满分不是 100 也不失真 */
+export function scoreLevelByRules(total: number, rules: QualityRules): number {
+  const maxTotal = rulesMaxTotal(rules)
+  if (maxTotal <= 0) return 3
+  const percent = Math.round((total * 100) / maxTotal)
+  return percent >= rules.excellent ? 1 : percent >= rules.pass ? 2 : 3
+}
 
 export const QUALITY_LEVEL_OPTIONS = [
   { label: '优秀', value: 1 },
@@ -142,6 +237,8 @@ export interface QualitySetting {
   source?: string
   inspector?: string
   prompt?: string
+  /** 评分规则 JSON（五维名称/含义/满分 + 优秀线/合格线），留空用内置默认 */
+  rules?: string | null
   minSeconds?: number
 }
 

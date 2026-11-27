@@ -5,7 +5,7 @@ import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
-  QUALITY_DIMENSIONS,
+  DEFAULT_QUALITY_RULES,
   QUALITY_LEVEL_COLORS,
   QUALITY_LEVEL_LABELS,
   QUALITY_LEVEL_OPTIONS,
@@ -13,16 +13,21 @@ import {
   QUALITY_SOURCE_LABELS,
   QUALITY_TEXT_SOURCE_OPTIONS,
   autoInspectQuality,
+  cloneQualityRules,
   createQuality,
   getQuality,
   getQualitySetting,
   getQualitySummary,
   pageQuality,
+  parseQualityRules,
   removeQuality,
+  rulesMaxTotal,
   saveQualitySetting,
-  scoreLevel,
+  scoreLevelByRules,
+  stringifyQualityRules,
   updateQuality,
   type QualityInspect,
+  type QualityRules,
   type QualitySetting,
   type QualitySummary
 } from '@/apis/quality'
@@ -181,6 +186,29 @@ const form = reactive({
   comment: ''
 })
 
+// ── 评分规则：维度名称/满分/等级线都从后台设置读，人工打分表单跟着规则走 ──
+const SCORE_FIELDS = ['scoreService', 'scoreBusiness', 'scoreStandard', 'scoreEmotion', 'scoreRecord'] as const
+const rules = ref<QualityRules>(cloneQualityRules(DEFAULT_QUALITY_RULES))
+const scoreRows = computed(() =>
+  rules.value.dimensions.map((dim, index) => ({
+    field: SCORE_FIELDS[index],
+    label: dim.name,
+    hint: dim.hint,
+    max: dim.max
+  }))
+)
+const rulesMax = computed(() => rulesMaxTotal(rules.value))
+
+/** 读不到设置就按内置默认，打分页面永远能开 */
+async function loadRules() {
+  try {
+    const res = await getQualitySetting()
+    rules.value = parseQualityRules(res.data?.rules)
+  } catch {
+    rules.value = cloneQualityRules(DEFAULT_QUALITY_RULES)
+  }
+}
+
 const totalScore = computed(
   () =>
     Number(form.scoreService || 0) +
@@ -190,15 +218,15 @@ const totalScore = computed(
     Number(form.scoreRecord || 0)
 )
 
-const previewLevel = computed(() => scoreLevel(totalScore.value))
+const previewLevel = computed(() => scoreLevelByRules(totalScore.value, rules.value))
 
 function resetForm() {
   form.callId = ''
-  form.scoreService = 16
-  form.scoreBusiness = 16
-  form.scoreStandard = 16
-  form.scoreEmotion = 16
-  form.scoreRecord = 16
+  form.scoreService = Math.round(rules.value.dimensions[0].max * 0.8)
+  form.scoreBusiness = Math.round(rules.value.dimensions[1].max * 0.8)
+  form.scoreStandard = Math.round(rules.value.dimensions[2].max * 0.8)
+  form.scoreEmotion = Math.round(rules.value.dimensions[3].max * 0.8)
+  form.scoreRecord = Math.round(rules.value.dimensions[4].max * 0.8)
   form.inspector = getUser()?.userName || getUser()?.loginId || ''
   form.comment = ''
   callSummary.value = null
@@ -245,6 +273,8 @@ const settingForm = reactive<QualitySetting>({
   prompt: '',
   minSeconds: 10
 })
+/** 设置弹窗里正在编辑的规则副本，点保存才生效，避免改到一半页面上已经变了 */
+const settingRules = ref<QualityRules>(cloneQualityRules(DEFAULT_QUALITY_RULES))
 
 async function openSetting() {
   settingVisible.value = true
@@ -263,6 +293,7 @@ async function openSetting() {
       settingForm.inspector = setting.inspector || 'AI质检'
       settingForm.prompt = setting.prompt || ''
       settingForm.minSeconds = Number(setting.minSeconds ?? 10)
+      settingRules.value = parseQualityRules(setting.rules)
     }
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -280,9 +311,20 @@ async function submitSetting() {
     message.warning('开启自动质检前先选一个质检模型')
     return
   }
+  for (const dim of settingRules.value.dimensions) {
+    if (!String(dim.name || '').trim()) {
+      message.warning('每个评分维度都要填名称')
+      return
+    }
+  }
+  if (settingRules.value.excellent <= settingRules.value.pass) {
+    message.warning('优秀线必须高于合格线')
+    return
+  }
   settingSaving.value = true
   try {
-    await saveQualitySetting({ ...settingForm })
+    await saveQualitySetting({ ...settingForm, rules: stringifyQualityRules(settingRules.value) })
+    rules.value = cloneQualityRules(settingRules.value)
     message.success('质检设置已保存')
     settingVisible.value = false
   } catch (e) {
@@ -365,9 +407,11 @@ async function openEdit(record: QualityInspect) {
 function validateForm() {
   if (!form.callId.trim()) return '请填写通话记录ID'
   if (!/^\d+$/.test(form.callId.trim())) return '通话记录ID 只能是数字'
-  for (const dim of QUALITY_DIMENSIONS) {
-    const value = Number(form[dim.key])
-    if (Number.isNaN(value) || value < 0 || value > 20) return `「${dim.label}」得分需在 0-20 之间`
+  for (const dim of scoreRows.value) {
+    const value = Number(form[dim.field])
+    if (Number.isNaN(value) || value < 0 || value > dim.max) {
+      return `「${dim.label}」得分需在 0-${dim.max} 之间`
+    }
   }
   return ''
 }
@@ -438,6 +482,7 @@ function confirmRemove(record: QualityInspect) {
 onMounted(() => {
   fetchList()
   fetchSummary()
+  loadRules()
 })
 </script>
 
@@ -492,7 +537,8 @@ onMounted(() => {
             <ThunderboltOutlined />
             <span v-if="!isMobile">AI 质检</span>
           </a-button>
-          <a-tooltip v-if="!isMobile" title="质检设置">
+          <!-- 设置入口手机端也要有：评分规则、模型、门槛都靠这个弹窗改 -->
+          <a-tooltip :title="isMobile ? '' : '质检设置'">
             <a-button aria-label="质检设置" @click="openSetting">
               <SettingOutlined />
             </a-button>
@@ -605,7 +651,7 @@ onMounted(() => {
       v-model:open="settingVisible"
       title="质检设置"
       :confirm-loading="settingSaving"
-      width="640px"
+      width="720px"
       ok-text="保存"
       @ok="submitSetting"
     >
@@ -642,13 +688,34 @@ onMounted(() => {
             <a-input-number v-model:value="settingForm.minSeconds" :min="0" :max="3600" class="xf-w-130" />
             <div class="setting-hint">低于这个秒数不自动质检，避免接通即挂断的无效通话刷分。</div>
           </a-form-item>
+          <a-form-item label="评分规则">
+            <div class="setting-hint">五个维度顺序固定，名字、含义、满分都可以改；AI 提示词按这里自动拼，不用改代码。</div>
+            <div class="rule-list">
+              <div v-for="dim in settingRules.dimensions" :key="dim.key" class="rule-row">
+                <a-input v-model:value="dim.name" :maxlength="12" class="rule-row__name" placeholder="维度名称" />
+                <a-input v-model:value="dim.hint" :maxlength="60" class="rule-row__hint" placeholder="评分含义，写进 AI 提示词" />
+                <span class="rule-row__unit">满分</span>
+                <a-input-number v-model:value="dim.max" :min="1" :max="100" :precision="0" class="rule-row__max" />
+              </div>
+            </div>
+            <div class="rule-level">
+              <a-input-number v-model:value="settingRules.excellent" :min="0" :max="100" :precision="0" class="xf-w-100" />
+              <span class="rule-level__label">分以上优秀</span>
+              <a-input-number v-model:value="settingRules.pass" :min="0" :max="100" :precision="0" class="xf-w-100" />
+              <span class="rule-level__label">分以上合格，其余待改进</span>
+            </div>
+            <div class="setting-hint">
+              等级按百分制判：总分 ÷ 维度满分之和（当前 {{ rulesMaxTotal(settingRules) }}）× 100，达到优秀线记优秀、达到合格线记合格，都不到记待改进。
+            </div>
+          </a-form-item>
           <a-form-item label="评分要求">
             <a-textarea
               v-model:value="settingForm.prompt"
               :rows="5"
               :maxlength="2000"
-              placeholder="留空使用内置要求：五项各 0-20 分，只输出 JSON"
+              placeholder="留空就按上面的评分规则自动拼提示词；只有想自己写一段完整提示词时才填"
             />
+            <div class="setting-hint">填了这段就直接整段发给模型，上面的维度名称/满分只用于校验和判级，不再拼进提示词。</div>
           </a-form-item>
         </a-form>
       </a-spin>
@@ -715,17 +782,17 @@ onMounted(() => {
         </div>
 
         <div class="score-grid">
-          <div v-for="dim in QUALITY_DIMENSIONS" :key="dim.key" class="score-item">
+          <div v-for="dim in scoreRows" :key="dim.field" class="score-item">
             <div class="score-item__label">
               {{ dim.label }}
               <small>{{ dim.hint }}</small>
             </div>
-            <a-input-number class="xf-w-full" v-model:value="form[dim.key]" :min="0" :max="20" :step="1" />
+            <a-input-number class="xf-w-full" v-model:value="form[dim.field]" :min="0" :max="dim.max" :step="1" />
           </div>
         </div>
 
         <div class="score-total">
-          总分 <b>{{ totalScore }}</b> / 100
+          总分 <b>{{ totalScore }}</b> / {{ rulesMax }}
           <a-tag :color="QUALITY_LEVEL_COLORS[previewLevel]" class="xf-ml-xs">
             {{ QUALITY_LEVEL_LABELS[previewLevel] }}
           </a-tag>
@@ -872,6 +939,39 @@ onMounted(() => {
   color: var(--xf-primary-ink);
 }
 
+/* 评分规则编辑：名称 + 含义 + 满分三列，窄屏堆成单列 */
+.rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-xs);
+  margin-top: var(--xf-gap-xs);
+}
+
+.rule-row {
+  display: grid;
+  grid-template-columns: minmax(0, 108px) minmax(0, 1fr) auto minmax(0, 76px);
+  gap: var(--xf-gap-xs);
+  align-items: center;
+}
+
+.rule-row__unit {
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.rule-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xf-gap-xs) var(--xf-gap-md);
+  margin-top: var(--xf-gap);
+}
+
+.rule-level__label {
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+}
+
 @media (max-width: 900px) {
   .summary-item {
     flex: 1 1 calc(50% - 6px);
@@ -883,6 +983,10 @@ onMounted(() => {
 
   .score-grid {
     grid-template-columns: 1fr;
+  }
+
+  .rule-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>
