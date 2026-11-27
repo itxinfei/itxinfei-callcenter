@@ -37,25 +37,33 @@ const expandedRowKeys = ref<Array<string | number>>([])
 const keyword = ref('')
 const activeTab = ref('function')
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '功能名称', key: 'name', width: 190, ellipsis: true },
-        { title: '类型', key: 'type', width: 70 },
-        { title: '页面 / 接口地址', dataIndex: 'url', width: 150, ellipsis: true },
-        { title: '排序', dataIndex: 'sort', width: 56 },
-        { title: '操作', key: 'action', width: 200 }
-      ]
-    : [
-        { title: '功能名称', key: 'name', width: 250 },
-        { title: '编码', dataIndex: 'code', width: 200, ellipsis: true },
-        { title: '类型', key: 'type', width: 80 },
-        { title: '页面 / 接口地址', dataIndex: 'url', width: 170, ellipsis: true },
-        { title: '排序', dataIndex: 'sort', width: 60 },
-        { title: '显示', key: 'hide', width: 76 },
-        { title: '操作', key: 'action', width: 230 }
-      ]
-)
+const columns = computed(() => {
+  // 手机宽只剩一列半，功能名称 + 操作（操作收进「更多」，四个文字链在 390 下会裁字）
+  if (isMobile.value) {
+    return [
+      { title: '功能名称', key: 'name', ellipsis: true },
+      { title: '操作', key: 'action', width: 90 }
+    ]
+  }
+  if (isNarrowTable.value) {
+    return [
+      { title: '功能名称', key: 'name', width: 190, ellipsis: true },
+      { title: '类型', key: 'type', width: 70 },
+      { title: '页面 / 接口地址', dataIndex: 'url', width: 150, ellipsis: true },
+      { title: '排序', dataIndex: 'sort', width: 56 },
+      { title: '操作', key: 'action', width: 200 }
+    ]
+  }
+  return [
+    { title: '功能名称', key: 'name', width: 250 },
+    { title: '编码', dataIndex: 'code', width: 200, ellipsis: true },
+    { title: '类型', key: 'type', width: 80 },
+    { title: '页面 / 接口地址', dataIndex: 'url', width: 170, ellipsis: true },
+    { title: '排序', dataIndex: 'sort', width: 60 },
+    { title: '显示', key: 'hide', width: 76 },
+    { title: '操作', key: 'action', width: 230 }
+  ]
+})
 
 function normalizeKey(value: Id | undefined) {
   return value === undefined ? '' : String(value)
@@ -526,12 +534,27 @@ onMounted(async () => {
                 <a-tag :color="record.isHide ? 'default' : 'green'">{{ record.isHide ? '隐藏' : '显示' }}</a-tag>
               </template>
               <template v-else-if="column.key === 'action'">
-                <a-space>
+                <a-space v-if="!isMobile">
                   <a v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(record)">新增下级</a>
                   <a v-permission="'SYSTEM_FUNCTION_UPDATE'" @click="openEdit(record)">编辑</a>
                   <a v-permission="'SYSTEM_FUNCTION_HIDE'" @click="toggleHide(record)">{{ record.isHide ? '显示' : '隐藏' }}</a>
                   <a v-permission="'SYSTEM_FUNCTION_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
                 </a-space>
+                <a-dropdown v-else :trigger="['click']">
+                  <a @click.prevent>更多</a>
+                  <template #overlay>
+                    <a-menu>
+                      <a-menu-item v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(record)">新增下级</a-menu-item>
+                      <a-menu-item v-permission="'SYSTEM_FUNCTION_UPDATE'" @click="openEdit(record)">编辑</a-menu-item>
+                      <a-menu-item v-permission="'SYSTEM_FUNCTION_HIDE'" @click="toggleHide(record)">
+                        {{ record.isHide ? '显示' : '隐藏' }}
+                      </a-menu-item>
+                      <a-menu-item v-permission="'SYSTEM_FUNCTION_DELETE'" @click="confirmRemove(record)">
+                        <span class="danger-link">删除</span>
+                      </a-menu-item>
+                    </a-menu>
+                  </template>
+                </a-dropdown>
               </template>
             </template>
             <template #emptyText>
