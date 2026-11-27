@@ -69,8 +69,14 @@ public class QueueProvisioner {
      * @param extension  Asterisk 物理端点 ID，空值不能进队列
      * @param memberName 显示名
      * @param level      技能等级，1 最高，直接作为 queue_members.penalty
+     * @param paused     初始暂停标记：非空闲坐席（离线/小休/话后处理）进队列就先暂停，
+     *                   否则重推一次队列会把没签入的坐席重新变成可派单
      */
-    public record QueueMemberSpec(String extension, String memberName, Integer level) {
+    public record QueueMemberSpec(String extension, String memberName, Integer level, Boolean paused) {
+
+        public QueueMemberSpec(String extension, String memberName, Integer level) {
+            this(extension, memberName, level, Boolean.FALSE);
+        }
     }
 
     /**
@@ -176,7 +182,7 @@ public class QueueProvisioner {
                     .membername(Fc.isBlank(member.memberName()) ? member.extension() : member.memberName())
                     .stateInterface(interfaceName)
                     .penalty(Fc.isNull(member.level()) ? 1 : member.level())
-                    .paused(Boolean.FALSE)
+                    .paused(Boolean.TRUE.equals(member.paused()))
                     .ringinuse(Boolean.FALSE)
                     .build();
             queueMembersDao.save(row);

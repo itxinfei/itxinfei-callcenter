@@ -6,6 +6,7 @@ import com.qidiangk.xfhj.aster.dbs.dao.asterisk.ContactsDao;
 import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.ContactsDO;
 import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
+import com.qidiangk.xfhj.aster.service.support.SeatQueueAvailability;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.manager.event.ContactStatusEvent;
@@ -55,6 +56,7 @@ public class SeatRegistrationListener {
 
     private final CallSeatDao callSeatDao;
     private final ContactsDao contactsDao;
+    private final SeatQueueAvailability seatQueueAvailability;
 
     @Value("${call.seat.unregister-auto-offline:true}")
     private boolean autoOffline;
@@ -114,6 +116,8 @@ public class SeatRegistrationListener {
                 }
                 seat.setStatus(SeatStatusEnum.OFFLINE);
                 TenantManager.withoutTenantCondition(() -> callSeatDao.updateById(seat));
+                // 置离线同时退出队列派单，不然队列还会往一个打不通的分机振铃
+                seatQueueAvailability.sync(seat);
                 cleared++;
                 log.warn("[SeatRegistration] 启动对账：坐席 {}（分机 {}）无有效注册，已置离线",
                         seat.getSeatNo(), seat.getExtension());
@@ -144,6 +148,7 @@ public class SeatRegistrationListener {
                 }
                 seat.setStatus(SeatStatusEnum.OFFLINE);
                 TenantManager.withoutTenantCondition(() -> callSeatDao.updateById(seat));
+                seatQueueAvailability.sync(seat);
                 log.warn("[SeatRegistration] 坐席 {}（分机 {}）自动置离线：{}",
                         seat.getSeatNo(), seat.getExtension(), reason);
             }

@@ -5,6 +5,7 @@ import com.mybatisflex.core.tenant.TenantManager;
 import com.qidiangk.xfhj.aster.constants.SeatStatusEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
 import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
+import com.qidiangk.xfhj.aster.service.support.SeatQueueAvailability;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.manager.event.BridgeEvent;
@@ -50,6 +51,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class SeatStatusSyncListener {
 
     private final CallSeatDao callSeatDao;
+    private final SeatQueueAvailability seatQueueAvailability;
 
     /**
      * 话后处理开始时刻，key 为坐席 ID。
@@ -100,6 +102,8 @@ public class SeatStatusSyncListener {
                 if (seat != null && seat.getStatus() == SeatStatusEnum.AFTER_CALL) {
                     seat.setStatus(SeatStatusEnum.IDLE);
                     TenantManager.withoutTenantCondition(() -> callSeatDao.updateById(seat));
+                    // 话后处理结束，重新接队列来电
+                    seatQueueAvailability.sync(seat);
                     log.info("[SeatStatus] 坐席 {}（分机 {}）话后处理超时，自动恢复空闲", seat.getSeatNo(), seat.getExtension());
                 }
                 afterCallSince.remove(seatId);
@@ -125,6 +129,7 @@ public class SeatStatusSyncListener {
             for (CallSeatDO seat : seats) {
                 seat.setStatus(SeatStatusEnum.IDLE);
                 TenantManager.withoutTenantCondition(() -> callSeatDao.updateById(seat));
+                seatQueueAvailability.sync(seat);
             }
             log.warn("[SeatStatus] 启动对账：{} 个坐席从话后处理恢复空闲", seats.size());
         } catch (Exception exception) {
@@ -173,6 +178,8 @@ public class SeatStatusSyncListener {
             seat.setStatus(SeatStatusEnum.AFTER_CALL);
             TenantManager.withoutTenantCondition(() -> callSeatDao.updateById(seat));
             afterCallSince.put(seat.getId(), System.currentTimeMillis());
+            // 话后处理期间暂停队列派单，否则客户会在坐席刚挂机时被立刻派进来
+            seatQueueAvailability.sync(seat);
             log.info("[SeatStatus] 坐席 {}（分机 {}）进入话后处理==>>channel={}", seat.getSeatNo(), seat.getExtension(), channel);
         }
     }

@@ -19,6 +19,7 @@ import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillGroupQueryVO;
 import com.qidiangk.xfhj.aster.service.ICallSkillGroupService;
 import com.qidiangk.xfhj.aster.service.support.PhysicalNameResolver;
 import com.qidiangk.xfhj.aster.service.support.QueueProvisioner;
+import com.qidiangk.xfhj.aster.service.support.SeatQueueAvailability;
 import com.qidiangk.xfhj.aster.service.support.TenantScope;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -69,6 +70,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     private final CallRouteDao callRouteDao;
     private final QueueProvisioner queueProvisioner;
     private final PhysicalNameResolver physicalNameResolver;
+    private final SeatQueueAvailability seatQueueAvailability;
 
     @Override
     public Pg<CallSkillGroupDO> page(SkillGroupQueryVO query) {
@@ -328,14 +330,13 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
                 // 跨租户、停用或没绑分机的坐席进队列也接不到电话，直接跳过
                 continue;
             }
-            String endpointId = Fc.isBlank(seat.getEndpointId())
-                    ? physicalNameResolver.endpointId(seat.getExtension(), seat.getTenantCode())
-                    : seat.getEndpointId();
-            // 网页坐席没有物理话机，队列成员必须是 *web 端点，否则队列会拨到未注册的 UDP 端点。
-            if (SeatTypeEnum.WEB == seat.getSeatType()) {
-                endpointId = endpointId + "web";
+            String endpointId = seatQueueAvailability.endpointId(seat);
+            if (Fc.isBlank(endpointId)) {
+                continue;
             }
-            members.add(new QueueProvisioner.QueueMemberSpec(endpointId, seat.getName(), relation.getLevel()));
+            // 非空闲的坐席（离线/小休/话后处理）进队列先暂停，否则重推一次队列就把没签入的人变回可派单
+            members.add(new QueueProvisioner.QueueMemberSpec(endpointId, seat.getName(), relation.getLevel(),
+                    !seatQueueAvailability.acceptable(seat.getStatus())));
         }
         queueProvisioner.syncMembers(physicalQueueName, members);
     }
