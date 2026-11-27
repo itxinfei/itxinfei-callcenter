@@ -29,6 +29,8 @@ const loading = ref(false)
 const list = ref<CallSchedule[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
+/** 1200 以下内容区不到 960：收掉「优先级/生效周期」，名称列加省略号 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出日程列表 */
 const filtersOpen = ref(false)
 const query = reactive({
@@ -39,16 +41,27 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = [
-  { title: '日程名称', dataIndex: 'name' },
-  { title: '优先级', dataIndex: 'level' },
-  { title: '类型', key: 'type' },
-  { title: '生效日期', key: 'day' },
-  { title: '生效时段', key: 'time' },
-  { title: '生效周期', key: 'cycle' },
-  { title: '启用', key: 'enabled' },
-  { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '日程名称', dataIndex: 'name', width: 150, ellipsis: true },
+        { title: '类型', key: 'type', width: 90 },
+        { title: '生效日期', key: 'day', width: 110 },
+        { title: '生效时段', key: 'time', width: 120 },
+        { title: '启用', key: 'enabled', width: 70 },
+        { title: '操作', key: 'action', width: 140 }
+      ]
+    : [
+        { title: '日程名称', dataIndex: 'name', ellipsis: true },
+        { title: '优先级', dataIndex: 'level' },
+        { title: '类型', key: 'type' },
+        { title: '生效日期', key: 'day' },
+        { title: '生效时段', key: 'time' },
+        { title: '生效周期', key: 'cycle' },
+        { title: '启用', key: 'enabled' },
+        { title: '操作', key: 'action', width: 150 }
+      ]
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,
@@ -326,7 +339,6 @@ onMounted(fetchList)
         :data-source="list"
         :loading="loading"
         :pagination="pagination"
-        :scroll="{ x: 1000 }"
         row-key="id"
         size="small"
         @change="onTableChange"

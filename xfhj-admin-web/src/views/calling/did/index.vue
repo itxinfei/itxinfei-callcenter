@@ -30,6 +30,8 @@ const loading = ref(false)
 const list = ref<CallDid[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
+/** 1200 以下内容区不到 960：收掉「绑定路由/说明」，号码与线路各留 170 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出号码列表 */
 const filtersOpen = ref(false)
 const query = reactive({
@@ -53,14 +55,23 @@ const routeOptions = computed(() =>
   routes.value.map((item) => ({ label: `${item.name}（${item.routeNum}）`, value: String(item.id) }))
 )
 
-const columns = [
-  { title: '呼入号码', dataIndex: 'phone', width: 180 },
-  { title: '所属线路', dataIndex: 'trunkName', width: 180 },
-  { title: '绑定路由', dataIndex: 'routeName', width: 180 },
-  { title: '说明', dataIndex: 'description', ellipsis: true },
-  { title: '启用', key: 'enabled', width: 90 },
-  { title: '操作', key: 'action', width: 200 }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '呼入号码', dataIndex: 'phone', width: 170 },
+        { title: '所属线路', dataIndex: 'trunkName', width: 160, ellipsis: true },
+        { title: '启用', key: 'enabled', width: 70 },
+        { title: '操作', key: 'action', width: 190 }
+      ]
+    : [
+        { title: '呼入号码', dataIndex: 'phone', width: 180 },
+        { title: '所属线路', dataIndex: 'trunkName', width: 180 },
+        { title: '绑定路由', dataIndex: 'routeName', width: 180 },
+        { title: '说明', dataIndex: 'description', ellipsis: true },
+        { title: '启用', key: 'enabled', width: 90 },
+        { title: '操作', key: 'action', width: 200 }
+      ]
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,

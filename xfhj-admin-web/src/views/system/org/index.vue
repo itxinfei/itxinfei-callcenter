@@ -6,7 +6,11 @@ import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined } from '@ant-desig
 import { addOrg, deleteOrgs, listChildOrg, listTopOrg, updateOrg, type SystemOrg } from '@/apis/systemOrg'
 import EmptyState from '@/components/EmptyState.vue'
 import { getErrorMessage } from '@/utils/error'
+import { useViewport } from '@/composables/useViewport'
 import type { Id } from '@/apis/types'
+
+/** 1200 以下内容区不到 960：树表只留机构名称/类型/联系电话/操作，其余去详情看 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 
 const loading = ref(false)
 const tree = ref<SystemOrg[]>([])
@@ -18,16 +22,25 @@ const typeOptions = [
   { label: '小组', value: 3 }
 ]
 
-const columns = [
-  { title: '机构名称', dataIndex: 'name' },
-  { title: '编码', dataIndex: 'code' },
-  { title: '类型', key: 'type' },
-  { title: '负责人', key: 'head' },
-  { title: '联系人', key: 'contact' },
-  { title: '联系电话', dataIndex: 'contactPhone' },
-  { title: '排序', dataIndex: 'sort' },
-  { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '机构名称', dataIndex: 'name', width: 150, ellipsis: true },
+        { title: '类型', key: 'type', width: 80 },
+        { title: '联系电话', dataIndex: 'contactPhone', width: 120 },
+        { title: '操作', key: 'action', width: 170 }
+      ]
+    : [
+        { title: '机构名称', dataIndex: 'name' },
+        { title: '编码', dataIndex: 'code' },
+        { title: '类型', key: 'type' },
+        { title: '负责人', key: 'head' },
+        { title: '联系人', key: 'contact' },
+        { title: '联系电话', dataIndex: 'contactPhone' },
+        { title: '排序', dataIndex: 'sort' },
+        { title: '操作', key: 'action', width: 190 }
+      ]
+)
 
 function typeLabel(value?: number) {
   return typeOptions.find((item) => item.value === value)?.label ?? '—'
@@ -252,7 +265,6 @@ onMounted(fetchTree)
         :expanded-row-keys="expandedRowKeys"
         row-key="id"
         size="small"
-        :scroll="{ x: 1090 }"
         @expand="onExpand"
       >
         <template #bodyCell="{ column, record }">

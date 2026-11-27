@@ -16,6 +16,8 @@ import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 
 const { isMobile } = useViewport()
+/** 1200 以下内容区不到 960：收掉「IP/服务」，其余列定宽避免按内容撑开 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出日志列表 */
 const filtersOpen = ref(false)
 const loading = ref(false)
@@ -30,16 +32,27 @@ const query = reactive({
 })
 const dateRange = ref<[Dayjs, Dayjs] | undefined>()
 
-const columns = [
-  { title: '操作时间', key: 'createTime' },
-  { title: '操作人', dataIndex: 'operName' },
-  { title: '操作标题', dataIndex: 'title', ellipsis: true },
-  { title: '业务类型', key: 'businessType' },
-  { title: '状态', key: 'status' },
-  { title: 'IP', dataIndex: 'operIp' },
-  { title: '服务', dataIndex: 'serverName', ellipsis: true },
-  { title: '操作', key: 'action', width: 80, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '操作时间', key: 'createTime', width: 130 },
+        { title: '操作人', dataIndex: 'operName', width: 90 },
+        { title: '操作标题', dataIndex: 'title', width: 150, ellipsis: true },
+        { title: '业务类型', key: 'businessType', width: 90 },
+        { title: '状态', key: 'status', width: 70 },
+        { title: '操作', key: 'action', width: 76 }
+      ]
+    : [
+        { title: '操作时间', key: 'createTime' },
+        { title: '操作人', dataIndex: 'operName' },
+        { title: '操作标题', dataIndex: 'title', ellipsis: true },
+        { title: '业务类型', key: 'businessType' },
+        { title: '状态', key: 'status' },
+        { title: 'IP', dataIndex: 'operIp' },
+        { title: '服务', dataIndex: 'serverName', ellipsis: true },
+        { title: '操作', key: 'action', width: 80 }
+      ]
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,
@@ -196,7 +209,6 @@ onMounted(fetchList)
         :pagination="pagination"
         row-key="id"
         size="small"
-        :scroll="{ x: 1050 }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">

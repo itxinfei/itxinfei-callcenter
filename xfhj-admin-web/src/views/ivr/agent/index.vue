@@ -33,6 +33,8 @@ const loading = ref(false)
 const list = ref<AgentRow[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
+/** 1200 以下内容区不到 960：收掉「模型/音色」，剩下的各列够单行 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出智能体列表 */
 const filtersOpen = ref(false)
 const models = ref<AgentModelOption[]>([])
@@ -48,15 +50,25 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = [
-  { title: '智能体名称', dataIndex: 'name', width: 140, ellipsis: true },
-  { title: '厂商', dataIndex: 'provider', width: 100 },
-  { title: '模型', dataIndex: 'model', width: 210, ellipsis: true },
-  { title: '音色', dataIndex: 'voice', width: 100 },
-  { title: '状态', key: 'status' },
-  { title: '创建时间', dataIndex: 'createTime', width: 150 },
-  { title: '操作', key: 'action', width: 200, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '智能体名称', dataIndex: 'name', width: 130, ellipsis: true },
+        { title: '厂商', dataIndex: 'provider', width: 90 },
+        { title: '状态', key: 'status', width: 80 },
+        { title: '创建时间', dataIndex: 'createTime', width: 120 },
+        { title: '操作', key: 'action', width: 190 }
+      ]
+    : [
+        { title: '智能体名称', dataIndex: 'name', width: 140, ellipsis: true },
+        { title: '厂商', dataIndex: 'provider', width: 100 },
+        { title: '模型', dataIndex: 'model', width: 210, ellipsis: true },
+        { title: '音色', dataIndex: 'voice', width: 100 },
+        { title: '状态', key: 'status' },
+        { title: '创建时间', dataIndex: 'createTime', width: 150 },
+        { title: '操作', key: 'action', width: 200 }
+      ]
+)
 
 const providerOptions = computed(() =>
   Array.from(new Set(models.value.map((item) => item.provider).filter(Boolean))).map((provider) => ({
@@ -482,7 +494,6 @@ onMounted(() => {
         :pagination="pagination"
         row-key="id"
         size="small"
-        :scroll="{ x: 1080 }"
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">

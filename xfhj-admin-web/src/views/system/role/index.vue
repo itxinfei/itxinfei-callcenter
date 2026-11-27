@@ -16,20 +16,32 @@ import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
 
 const { isMobile } = useViewport()
+/** 1200 以下内容区不到 960：主表收掉「租户/备注」，成员表收掉「手机号/组织」 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 
 const loading = ref(false)
 const tree = ref<SystemRole[]>([])
 const expandedRowKeys = ref<Array<string | number>>([])
 
-const columns = [
-  { title: '角色名称', dataIndex: 'name' },
-  { title: '别名', dataIndex: 'alias', ellipsis: true },
-  { title: '租户', dataIndex: 'tenantName', ellipsis: true },
-  { title: '类型', key: 'isSysRole' },
-  { title: '排序', dataIndex: 'sort' },
-  { title: '备注', dataIndex: 'remark', ellipsis: true },
-  { title: '操作', key: 'action', width: 240, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '角色名称', dataIndex: 'name', width: 130, ellipsis: true },
+        { title: '别名', dataIndex: 'alias', ellipsis: true },
+        { title: '类型', key: 'isSysRole', width: 80 },
+        { title: '排序', dataIndex: 'sort', width: 60 },
+        { title: '操作', key: 'action', width: 200 }
+      ]
+    : [
+        { title: '角色名称', dataIndex: 'name' },
+        { title: '别名', dataIndex: 'alias', ellipsis: true },
+        { title: '租户', dataIndex: 'tenantName', ellipsis: true },
+        { title: '类型', key: 'isSysRole' },
+        { title: '排序', dataIndex: 'sort' },
+        { title: '备注', dataIndex: 'remark', ellipsis: true },
+        { title: '操作', key: 'action', width: 240 }
+      ]
+)
 
 function flattenRoles(nodes: SystemRole[] = [], depth = 0): Array<{ label: string; value: Id }> {
   const options: Array<{ label: string; value: Id }> = []
@@ -170,15 +182,26 @@ function onExpand(expanded: boolean, record: SystemRole) {
     : expandedRowKeys.value.filter((key) => key !== record.id)
 }
 
-const memberColumns = [
-  { title: '登录账号', dataIndex: 'loginId', ellipsis: true },
-  { title: '昵称', dataIndex: 'nickName', ellipsis: true },
-  { title: '手机号', dataIndex: 'telephone', ellipsis: true },
-  { title: '组织', dataIndex: 'orgName', ellipsis: true },
-  { title: '状态', key: 'status' },
-  { title: '创建时间', dataIndex: 'createTime' },
-  { title: '操作', key: 'action', width: 90, fixed: 'right' as const }
-]
+const memberColumns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '登录账号', dataIndex: 'loginId', width: 110, ellipsis: true },
+        { title: '昵称', dataIndex: 'nickName', width: 90, ellipsis: true },
+        { title: '手机号', dataIndex: 'telephone', width: 110, ellipsis: true },
+        { title: '组织', dataIndex: 'orgName', width: 110, ellipsis: true },
+        { title: '状态', key: 'status', width: 70 },
+        { title: '操作', key: 'action', width: 90 }
+      ]
+    : [
+        { title: '登录账号', dataIndex: 'loginId', ellipsis: true },
+        { title: '昵称', dataIndex: 'nickName', ellipsis: true },
+        { title: '手机号', dataIndex: 'telephone', ellipsis: true },
+        { title: '组织', dataIndex: 'orgName', ellipsis: true },
+        { title: '状态', key: 'status' },
+        { title: '创建时间', dataIndex: 'createTime' },
+        { title: '操作', key: 'action', width: 90 }
+      ]
+)
 
 const membersOpen = ref(false)
 const memberRole = ref<SystemRole | null>(null)
@@ -371,7 +394,6 @@ onMounted(fetchTree)
         :expanded-row-keys="expandedRowKeys"
         row-key="id"
         size="small"
-        :scroll="{ x: 1090 }"
         @expand="onExpand"
       >
         <template #bodyCell="{ column, record }">
@@ -458,7 +480,6 @@ onMounted(fetchTree)
         :pagination="memberPagination"
         row-key="id"
         size="small"
-        :scroll="{ x: 900 }"
         @change="onMemberTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -506,7 +527,6 @@ onMounted(fetchTree)
         :row-selection="candidateRowSelection"
         row-key="id"
         size="small"
-        :scroll="{ x: 700 }"
         @change="onCandidateTableChange"
       >
         <template #bodyCell="{ column, record }">

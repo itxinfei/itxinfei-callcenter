@@ -36,18 +36,34 @@ const DIMENSION_LABELS: Record<Dimension, string> = {
 
 const dimensionLabel = computed(() => DIMENSION_LABELS[dimension.value])
 
-const columns = computed(() => [
-  { title: dimensionLabel.value, dataIndex: 'key', width: 150, ellipsis: true },
-  { title: '通话总量', dataIndex: 'total', width: 105 },
-  { title: '已接听', dataIndex: 'answered', width: 95 },
-  { title: '未接听', dataIndex: 'missed', width: 95 },
-  { title: '呼入', dataIndex: 'inbound', width: 90 },
-  { title: '呼出', dataIndex: 'outbound', width: 90 },
-  { title: '转人工', dataIndex: 'transferred', width: 90 },
-  { title: '接通率', key: 'answerRate', width: 105 },
-  { title: '通话总时长', key: 'talkSeconds', width: 120 },
-  { title: '平均时长', key: 'avgSeconds', width: 105 }
-])
+/** 十列固定宽合计 1045，视口要 ≥1384 才放得下（1280 内容区只有 1008 会溢 87），故断点取 1400 */
+const { isMobile: isNarrowTable } = useViewport(1400)
+
+const columns = computed(() => {
+  if (isNarrowTable.value) {
+    return [
+      { title: dimensionLabel.value, dataIndex: 'key', width: 130, ellipsis: true },
+      { title: '通话总量', dataIndex: 'total', width: 90 },
+      { title: '已接听', dataIndex: 'answered', width: 85 },
+      { title: '未接听', dataIndex: 'missed', width: 85 },
+      { title: '呼入', dataIndex: 'inbound', width: 80 },
+      { title: '呼出', dataIndex: 'outbound', width: 80 },
+      { title: '接通率', key: 'answerRate', width: 90 }
+    ]
+  }
+  return [
+    { title: dimensionLabel.value, dataIndex: 'key', width: 150, ellipsis: true },
+    { title: '通话总量', dataIndex: 'total', width: 105 },
+    { title: '已接听', dataIndex: 'answered', width: 95 },
+    { title: '未接听', dataIndex: 'missed', width: 95 },
+    { title: '呼入', dataIndex: 'inbound', width: 90 },
+    { title: '呼出', dataIndex: 'outbound', width: 90 },
+    { title: '转人工', dataIndex: 'transferred', width: 90 },
+    { title: '接通率', key: 'answerRate', width: 105 },
+    { title: '通话总时长', key: 'talkSeconds', width: 120 },
+    { title: '平均时长', key: 'avgSeconds', width: 105 }
+  ]
+})
 
 const summary = computed(() => {
   const total = rows.value.reduce((sum, row) => sum + (row.total || 0), 0)
@@ -254,7 +270,6 @@ onMounted(fetchReport)
         :pagination="false"
         row-key="key"
         size="small"
-        :scroll="{ x: 1100 }"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'answerRate'">

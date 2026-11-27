@@ -23,6 +23,8 @@ import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 
 const { isMobile } = useViewport()
+/** 1200 以下内容区不到 960：标题与占位符加省略号并定宽，其余列收紧 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出画像列表 */
 const filtersOpen = ref(false)
 const loading = ref(false)
@@ -40,13 +42,22 @@ const NAME_SAMPLE = '${phone}'
 const FIELD_SAMPLE = '${变量ID.字段}'
 const SAMPLE_VARS = '{"107261456129000138.姓名": "张三", "phone": "13800000000"}'
 
-const columns = [
-  { title: '画像标题', dataIndex: 'title', minWidth: 180 },
-  { title: '姓名占位符', key: 'name', ellipsis: true },
-  { title: '启用', key: 'enabled' },
-  { title: '创建时间', key: 'createTime' },
-  { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '画像标题', dataIndex: 'title', width: 170, ellipsis: true },
+        { title: '姓名占位符', key: 'name', width: 110, ellipsis: true },
+        { title: '启用', key: 'enabled', width: 70 },
+        { title: '操作', key: 'action', width: 170 }
+      ]
+    : [
+        { title: '画像标题', dataIndex: 'title', width: 180, ellipsis: true },
+        { title: '姓名占位符', key: 'name', ellipsis: true },
+        { title: '启用', key: 'enabled' },
+        { title: '创建时间', key: 'createTime' },
+        { title: '操作', key: 'action', width: 190 }
+      ]
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,
@@ -306,7 +317,6 @@ onMounted(fetchList)
         :pagination="pagination"
         row-key="id"
         size="small"
-        :scroll="{ x: 800 }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">

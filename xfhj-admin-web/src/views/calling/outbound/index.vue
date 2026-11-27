@@ -44,6 +44,28 @@ const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fie
   useFieldErrors()
 
 const { isMobile } = useViewport()
+/** 1200 以下内容区不到 960：主表收掉「呼出模板/外呼线路/启动方式」，号码表收掉「次数/链路ID」 */
+const { isMobile: isNarrowTable } = useViewport(1200)
+
+const numberColumns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '号码', dataIndex: 'phone', width: 120 },
+        { title: '拨打状态', key: 'status', width: 90 },
+        { title: '拨打结果', key: 'result', width: 100 },
+        { title: '拨打时间', dataIndex: 'callTime', width: 130 },
+        { title: '操作', key: 'action', width: 90 }
+      ]
+    : [
+        { title: '号码', dataIndex: 'phone' },
+        { title: '拨打状态', key: 'status' },
+        { title: '拨打结果', key: 'result' },
+        { title: '次数', dataIndex: 'count' },
+        { title: '拨打时间', dataIndex: 'callTime' },
+        { title: '链路ID', dataIndex: 'linkedId' },
+        { title: '操作', key: 'action', width: 90 }
+      ]
+)
 /* 手机端筛选默认收起，首屏优先露出任务列表 */
 const filtersOpen = ref(false)
 
@@ -69,17 +91,28 @@ const pagination = computed(() => ({
   showTotal: (value: number) => `共 ${value} 条`
 }))
 
-const columns = [
-  { title: '任务名称', dataIndex: 'name', ellipsis: true, width: 170 },
-  { title: '状态', key: 'status', width: 90 },
-  { title: '呼出模板', dataIndex: 'routeName', ellipsis: true },
-  { title: '外呼线路', key: 'line', width: 150 },
-  { title: '启动方式', key: 'startWay', width: 100 },
-  { title: '号码进度', key: 'progress', width: 150 },
-  { title: '并发', dataIndex: 'robotNum', width: 70 },
-  { title: '创建时间', dataIndex: 'createTime' },
-  { title: '操作', key: 'action', width: 200, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '任务名称', dataIndex: 'name', ellipsis: true, width: 130 },
+        { title: '状态', key: 'status', width: 76 },
+        { title: '号码进度', key: 'progress', width: 110 },
+        { title: '并发', dataIndex: 'robotNum', width: 66 },
+        { title: '创建时间', dataIndex: 'createTime', width: 110 },
+        { title: '操作', key: 'action', width: 170 }
+      ]
+    : [
+        { title: '任务名称', dataIndex: 'name', ellipsis: true, width: 170 },
+        { title: '状态', key: 'status', width: 90 },
+        { title: '呼出模板', dataIndex: 'routeName', ellipsis: true },
+        { title: '外呼线路', key: 'line', width: 150 },
+        { title: '启动方式', key: 'startWay', width: 100 },
+        { title: '号码进度', key: 'progress', width: 150 },
+        { title: '并发', dataIndex: 'robotNum', width: 70 },
+        { title: '创建时间', dataIndex: 'createTime' },
+        { title: '操作', key: 'action', width: 200 }
+      ]
+)
 
 const lineOptions = computed(() =>
   trunks.value.map((item) => ({
@@ -598,7 +631,6 @@ onMounted(() => {
         :loading="loading"
         :pagination="pagination"
         row-key="id"
-        :scroll="{ x: 1090 }"
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -942,21 +974,12 @@ onMounted(() => {
       </div>
 
       <a-table
-        :columns="[
-          { title: '号码', dataIndex: 'phone' },
-          { title: '拨打状态', key: 'status' },
-          { title: '拨打结果', key: 'result' },
-          { title: '次数', dataIndex: 'count' },
-          { title: '拨打时间', dataIndex: 'callTime' },
-          { title: '链路ID', dataIndex: 'linkedId' },
-          { title: '操作', key: 'action', width: 90 }
-        ]"
+        :columns="numberColumns"
         :data-source="phoneList"
         :loading="phoneLoading"
         :pagination="phonePagination"
         row-key="id"
         size="small"
-        :scroll="{ x: 900 }"
         @change="handlePhoneTableChange"
       >
         <template #bodyCell="{ column, record }">

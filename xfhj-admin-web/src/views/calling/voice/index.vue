@@ -30,6 +30,8 @@ const loading = ref(false)
 const list = ref<VoiceFile[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
+/** 1200 以下内容区不到 960：收掉「格式/文件ID」，名称列加省略号，避免长文件名把表格撑出横向滚动 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出语音列表 */
 const filtersOpen = ref(false)
 const query = reactive({
@@ -40,15 +42,25 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = [
-  { title: '文件名称', dataIndex: 'name' },
-  { title: '用途', key: 'purpose' },
-  { title: '格式', key: 'format' },
-  { title: '时长', key: 'duration' },
-  { title: '文件ID', dataIndex: 'fileId' },
-  { title: '启用', key: 'enabled' },
-  { title: '操作', key: 'action', width: 150, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '文件名称', dataIndex: 'name', width: 150, ellipsis: true },
+        { title: '用途', key: 'purpose', width: 90 },
+        { title: '时长', key: 'duration', width: 70 },
+        { title: '启用', key: 'enabled', width: 70 },
+        { title: '操作', key: 'action', width: 140 }
+      ]
+    : [
+        { title: '文件名称', dataIndex: 'name', ellipsis: true },
+        { title: '用途', key: 'purpose' },
+        { title: '格式', key: 'format' },
+        { title: '时长', key: 'duration' },
+        { title: '文件ID', dataIndex: 'fileId' },
+        { title: '启用', key: 'enabled' },
+        { title: '操作', key: 'action', width: 150 }
+      ]
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,
@@ -354,7 +366,6 @@ onMounted(fetchList)
         :data-source="list"
         :loading="loading"
         :pagination="pagination"
-        :scroll="{ x: 900 }"
         row-key="id"
         size="small"
         @change="onTableChange"

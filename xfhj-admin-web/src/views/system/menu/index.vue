@@ -26,6 +26,8 @@ import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
 
 const { isMobile } = useViewport()
+/** 七列固定宽合计 1066，视口要 ≥1340 才放得下，故断点取 1400 */
+const { isMobile: isNarrowTable } = useViewport(1400)
 
 const loading = ref(false)
 const menuClients = ref<MenuClient[]>([])
@@ -35,15 +37,25 @@ const expandedRowKeys = ref<Array<string | number>>([])
 const keyword = ref('')
 const activeTab = ref('function')
 
-const columns = [
-  { title: '功能名称', key: 'name', width: 250 },
-  { title: '编码', dataIndex: 'code', width: 200, ellipsis: true },
-  { title: '类型', key: 'type', width: 80 },
-  { title: '页面 / 接口地址', dataIndex: 'url', width: 170, ellipsis: true },
-  { title: '排序', dataIndex: 'sort', width: 60 },
-  { title: '显示', key: 'hide', width: 76 },
-  { title: '操作', key: 'action', width: 230, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '功能名称', key: 'name', width: 190, ellipsis: true },
+        { title: '类型', key: 'type', width: 70 },
+        { title: '页面 / 接口地址', dataIndex: 'url', width: 150, ellipsis: true },
+        { title: '排序', dataIndex: 'sort', width: 56 },
+        { title: '操作', key: 'action', width: 200 }
+      ]
+    : [
+        { title: '功能名称', key: 'name', width: 250 },
+        { title: '编码', dataIndex: 'code', width: 200, ellipsis: true },
+        { title: '类型', key: 'type', width: 80 },
+        { title: '页面 / 接口地址', dataIndex: 'url', width: 170, ellipsis: true },
+        { title: '排序', dataIndex: 'sort', width: 60 },
+        { title: '显示', key: 'hide', width: 76 },
+        { title: '操作', key: 'action', width: 230 }
+      ]
+)
 
 function normalizeKey(value: Id | undefined) {
   return value === undefined ? '' : String(value)
@@ -498,7 +510,7 @@ onMounted(async () => {
             :expanded-row-keys="expandedRowKeys"
             row-key="id"
             size="small"
-            :scroll="isMobile ? { x: 1090, y: 520 } : { x: 1090 }"
+            :scroll="isMobile ? { y: 520 } : { y: 640 }"
             @expand="onExpand"
           >
             <template #bodyCell="{ column, record }">
