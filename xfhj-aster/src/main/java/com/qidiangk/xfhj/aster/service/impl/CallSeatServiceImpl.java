@@ -370,6 +370,7 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
             row.setSeatNo(seat.getSeatNo());
             row.setName(seat.getName());
             row.setExtension(seat.getExtension());
+            row.setUserId(seat.getUserId());
             row.setStatus(seat.getStatus() == null ? 0 : seat.getStatus().getValue());
             row.setStatusName(seat.getStatus() == null ? "离线" : seat.getStatus().getName());
             ContactsDO registration = Fc.isBlank(seat.getEndpointId()) ? null : registrations.get(seat.getEndpointId());

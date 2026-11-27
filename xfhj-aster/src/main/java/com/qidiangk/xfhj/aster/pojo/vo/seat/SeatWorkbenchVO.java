@@ -42,6 +42,8 @@ public class SeatWorkbenchVO {
         private String seatNo;
         private String name;
         private String extension;
+        @Schema(description = "绑定的系统用户ID，用于主管分机自动映射")
+        private Long userId;
         @Schema(description = "0 离线 1 空闲 2 通话中 3 小休 4 话后处理")
         private Integer status;
         private String statusName;

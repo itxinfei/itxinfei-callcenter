@@ -27,6 +27,8 @@ const actingChannel = ref<string | null>(null)
 const liveCalls = ref<CallControlCall[]>([])
 const liveError = ref('')
 const supervisorSeatId = ref<string | undefined>(readSupervisorSeat())
+// 用户手动改过/清空后，不再用登录用户自动覆盖；本轮刷新仍保留选择
+const supervisorTouched = ref(false)
 const monitorActing = ref('')
 let timer: number | undefined
 
@@ -65,7 +67,8 @@ const supervisorOptions = computed(() =>
     .filter((seat) => !!seat.extension && seat.status !== 0)
     .map((seat) => ({
       value: String(seat.id),
-      label: `${seat.extension} · ${seat.name}（${seat.statusName}）`
+      label: `${seat.extension} · ${seat.name}（${seat.statusName}）`,
+      userId: seat.userId == null ? '' : String(seat.userId)
     }))
 )
 
@@ -122,6 +125,20 @@ function readSupervisorSeat() {
 function rememberSupervisorSeat() {
   if (supervisorSeatId.value) localStorage.setItem(SUPERVISOR_KEY, supervisorSeatId.value)
   else localStorage.removeItem(SUPERVISOR_KEY)
+}
+
+function onSupervisorChange() {
+  supervisorTouched.value = true
+  rememberSupervisorSeat()
+}
+
+/** 当前登录用户绑定了坐席就默认选它；没绑定（例如 admin）仍由主管手选 */
+function pickDefaultSupervisor() {
+  if (supervisorSeatId.value || supervisorTouched.value) return
+  const userId = getUser()?.userId
+  if (userId == null) return
+  const ownSeat = supervisorOptions.value.find((option) => option.userId && option.userId === String(userId))
+  if (ownSeat) supervisorSeatId.value = ownSeat.value
 }
 
 function formatSeconds(seconds?: number) {
@@ -208,8 +225,10 @@ async function fetchSnapshot(showError = true, silent = false) {
         : emptySnapshot()
       if (supervisorSeatId.value && !supervisorOptions.value.some((option) => option.value === supervisorSeatId.value)) {
         supervisorSeatId.value = undefined
+        supervisorTouched.value = false
         rememberSupervisorSeat()
       }
+      pickDefaultSupervisor()
     } else if (showError) {
       message.error(getErrorMessage(monitorRes.reason))
     }
@@ -363,7 +382,7 @@ onBeforeUnmount(() => {
             show-search
             allow-clear
             option-filter-prop="label"
-            @change="rememberSupervisorSeat"
+            @change="onSupervisorChange"
           />
         </div>
       </div>
