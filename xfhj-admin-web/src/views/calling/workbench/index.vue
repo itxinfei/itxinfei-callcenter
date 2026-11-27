@@ -341,8 +341,17 @@ async function actCall(seat: WorkbenchSeat, action: 'hold' | 'unhold' | 'hangup'
   actingId.value = seat.id
   try {
     const res = await fetchLiveCalls(seat.id)
-    const active = (res.data ?? []).find((item) => item.status === 'ANSWERED' || item.status === 'HOLD')
+    const list = res.data ?? []
+    const active = list.find((item) => item.status === 'ANSWERED' || item.status === 'HOLD')
+    const pending = list.find((item) => item.status === 'RINGING' || item.status === 'ORIGINATING')
     if (!active) {
+      // 拨出去但坐席还没接、或坐席接了被叫还在振铃：会话在，只是没接通，挂断就是取消这通呼叫
+      if (action === 'hangup' && pending) {
+        await hangupCall(pending.callId)
+        message.success('已取消这通呼叫')
+        await fetchBoard(false, true)
+        return
+      }
       message.warning(
         action === 'hangup'
           ? '这通电话不在系统会话里可能来自话机直拨或外部占用，挂断要走话机；页面会在通道消失后自动转「话后处理」并回空闲'

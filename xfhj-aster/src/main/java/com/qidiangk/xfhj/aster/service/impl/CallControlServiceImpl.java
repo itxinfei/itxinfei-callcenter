@@ -57,8 +57,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -115,6 +117,8 @@ public class CallControlServiceImpl implements ICallControlService {
     private static final String SPY_MODE_BARGE = "bBq";
     private static final int MAX_EVENTS = 500;
     private static final int MAX_RETAINED_CALLS = 500;
+    /** 呼入通话没有 Originate 会话，靠通道快照补建的"影子会话"用这个前缀，便于与真实会话区分 */
+    private static final String LIVE_CALL_ID_PREFIX = "live-";
 
     private final ObjectProvider<ManagerConnection> managerConnectionProvider;
     private final CallSeatDao callSeatDao;
@@ -653,7 +657,26 @@ public class CallControlServiceImpl implements ICallControlService {
         List<String> endpoints = collectEndpoints(seat);
         List<String> channels = listChannelNames();
         List<CallControlCallVO> result = new ArrayList<>();
+        // Originate / 会议这类会话在 calls 里已有完整上下文（被叫号码、状态、第三方腿），
+        // 直接返回它，别让同一物理通道又被 attachLive 造出一条 live- 影子会话：
+        // 否则页面会看到两条重复行、状态还停在"振铃中"，挂断也拿不到被叫号码。
+        Set<String> ownedChannels = new HashSet<>();
+        for (CallControlCallVO call : calls.values()) {
+            if (isTerminal(call.getStatus()) || call.getCallId().startsWith(LIVE_CALL_ID_PREFIX)) {
+                continue;
+            }
+            if (call.getSeatId() == null || !call.getSeatId().equals(seatId)) {
+                continue;
+            }
+            result.add(copy(call));
+            if (Fc.isNotBlank(call.getAgentChannel())) {
+                ownedChannels.add(call.getAgentChannel());
+            }
+        }
         for (String channel : channels) {
+            if (ownedChannels.contains(channel)) {
+                continue;
+            }
             for (String endpoint : endpoints) {
                 if (Fc.isBlank(endpoint) || !channel.startsWith("PJSIP/" + endpoint + "-")) {
                     continue;
@@ -670,7 +693,7 @@ public class CallControlServiceImpl implements ICallControlService {
      * 反复调用时复用同一 callId，避免每次刷新都造一个新会话。
      */
     private CallControlCallVO attachLive(CallSeatDO seat, String agentChannel) {
-        String callId = "live-" + seat.getId() + "-" + channelSuffix(agentChannel);
+        String callId = LIVE_CALL_ID_PREFIX + seat.getId() + "-" + channelSuffix(agentChannel);
         CallControlCallVO call = calls.get(callId);
         if (call == null) {
             call = new CallControlCallVO();
