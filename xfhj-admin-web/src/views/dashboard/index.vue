@@ -728,39 +728,41 @@ onBeforeUnmount(() => {
     <a-spin :spinning="loading">
       <div class="board">
         <!-- 开通清单：未完成固定首屏一行；六步全绿后自动淡出，可从顶栏「开通进度」回看 -->
-        <section v-if="showOnboarding" class="xf-card onboarding">
-          <div class="onboarding__lead">
-            <span class="onboarding__title">开通进度 <b>{{ onboardingDoneCount }}/{{ onboardingSteps.length }}</b></span>
-            <span class="onboarding__why">{{ currentOnboardingStep?.why }}</span>
-          </div>
-          <div class="onboarding__steps">
-            <a-tooltip v-for="(step, index) in onboardingSteps" :key="step.key" :title="step.why">
-              <RouterLink
-                :to="step.to"
-                class="onboarding__step"
-                :class="{
-                  'is-done': step.done,
-                  'is-current': step.key === currentOnboardingStep?.key && !step.done
-                }"
-              >
-                <span class="onboarding__dot">
-                  <CheckOutlined v-if="step.done" />
-                  <template v-else>{{ index + 1 }}</template>
-                </span>
-                <span class="onboarding__label">{{ step.label }}</span>
-              </RouterLink>
-            </a-tooltip>
-          </div>
-          <a-button
-            v-if="!onboardingDone"
-            type="primary"
-            size="small"
-            @click="router.push(currentOnboardingStep.to)"
-          >
-            {{ currentOnboardingStep.action }}
-          </a-button>
-          <a-button v-else type="text" size="small" @click="onboardingReopened = false">收起</a-button>
-        </section>
+        <Transition name="onboarding-fade">
+          <section v-if="showOnboarding" class="xf-card onboarding">
+            <div class="onboarding__lead">
+              <span class="onboarding__title">开通进度 <b>{{ onboardingDoneCount }}/{{ onboardingSteps.length }}</b></span>
+              <span class="onboarding__why">{{ currentOnboardingStep?.why }}</span>
+            </div>
+            <div class="onboarding__steps">
+              <a-tooltip v-for="(step, index) in onboardingSteps" :key="step.key" :title="step.why">
+                <RouterLink
+                  :to="step.to"
+                  class="onboarding__step"
+                  :class="{
+                    'is-done': step.done,
+                    'is-current': step.key === currentOnboardingStep?.key && !step.done
+                  }"
+                >
+                  <span class="onboarding__dot">
+                    <CheckOutlined v-if="step.done" />
+                    <template v-else>{{ index + 1 }}</template>
+                  </span>
+                  <span class="onboarding__label">{{ step.label }}</span>
+                </RouterLink>
+              </a-tooltip>
+            </div>
+            <a-button
+              v-if="!onboardingDone"
+              type="primary"
+              size="small"
+              @click="router.push(currentOnboardingStep.to)"
+            >
+              {{ currentOnboardingStep.action }}
+            </a-button>
+            <a-button v-else type="text" size="small" @click="onboardingReopened = false">收起</a-button>
+          </section>
+        </Transition>
 
         <!-- 概览条：六个数字一行读完，点哪块进哪页 -->
         <section class="xf-card glance">
@@ -1058,6 +1060,17 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- 开通清单 ---------- */
+.onboarding-fade-enter-active,
+.onboarding-fade-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.onboarding-fade-enter-from,
+.onboarding-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
 .xf-page .onboarding {
   display: flex;
   align-items: center;
