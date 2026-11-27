@@ -36,6 +36,8 @@ const statsLoading = ref(false)
 const range = ref<[Dayjs, Dayjs]>([today.startOf('day'), today.endOf('day')])
 
 const loading = ref(false)
+/** 接口挂了和"库里没话单"要分开：前者别劝用户去打测试电话 */
+const loadError = ref(false)
 const showMore = ref(false)
 /* 手机端筛选默认收起，只留「筛选 / 查询」，避免首屏被表单占满 */
 const filtersOpen = ref(false)
@@ -93,8 +95,29 @@ function buildParams() {
   }
 }
 
+/** 是否真带了筛选条件（日期范围默认今天，不算） */
+const hasFilter = computed(() =>
+  Boolean(
+    query.phone ||
+      query.type !== undefined ||
+      query.state !== undefined ||
+      query.hangupState !== undefined ||
+      query.isTransfer !== undefined ||
+      query.hasRepeat !== undefined
+  )
+)
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '话单暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '这些条件下没有通话记录，换个条件或放宽时间再试'
+      : '还没有通话记录，打一通电话就会留一条'
+)
+
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageCdrRecords(buildParams())
     list.value = res.data?.list ?? []
@@ -102,6 +125,7 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -493,12 +517,17 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有通话记录" />
+          <EmptyState :description="emptyText">
+            <template #action>
+              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有通话记录">
+        <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
