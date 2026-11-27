@@ -204,7 +204,7 @@ const previewTitle = ref('')
 
 async function preview(record: VoiceFile) {
   if (!record.fileId) {
-    message.warning('该语音没没有文件ID')
+    message.warning('该语音还没有文件 ID')
     return
   }
   previewTitle.value = record.name
@@ -401,7 +401,11 @@ onMounted(fetchList)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有语音文件" />
+          <EmptyState description="还没有语音文件，IVR 里的播报全靠它">
+            <template #action>
+              <a-button type="primary" @click="openCreate">上传语音</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 

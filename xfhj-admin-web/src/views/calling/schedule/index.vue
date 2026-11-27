@@ -373,7 +373,11 @@ onMounted(fetchList)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有日程" />
+          <EmptyState description="还没有日程，坐席按日程上下班">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建日程</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 

@@ -634,7 +634,7 @@ onMounted(fetchList)
             </template>
           </template>
           <template #emptyText>
-            <EmptyState description="该技能组没没有坐席" />
+            <EmptyState description="该技能组还没有坐席" />
           </template>
         </a-table>
       </div>

@@ -437,7 +437,11 @@ onMounted(fetchList)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有线路" />
+          <EmptyState description="还没有线路，SIP 中继接上才能收发电话">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建线路</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 

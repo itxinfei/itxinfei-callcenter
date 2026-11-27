@@ -839,7 +839,7 @@ onBeforeUnmount(() => {
         </template>
       </a-table>
       <div v-else class="queue-list">
-        <EmptyState v-if="!board.queues.length" description="没没有技能组队列" />
+        <EmptyState v-if="!board.queues.length" description="还没有技能组队列" />
         <div v-for="row in board.queues" :key="row.queueName" class="queue-card">
           <div class="seat-card__head">
             <div class="seat-card__title">{{ row.showName }}</div>

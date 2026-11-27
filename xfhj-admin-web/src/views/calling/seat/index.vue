@@ -295,7 +295,7 @@ async function submitExtension() {
 async function openCredential(record: Seat) {
   if (!record.id) return
   if (!record.extension) {
-    message.warning('该坐席没没有绑定分机')
+    message.warning('该坐席还没有绑定分机')
     return
   }
   credentialSeat.value = record
