@@ -24,6 +24,7 @@ import com.qidiangk.xfhj.aster.service.ICallSeatService;
 import com.qidiangk.xfhj.aster.service.ICallSkillGroupService;
 import com.qidiangk.xfhj.aster.service.support.ExtensionProvisioner;
 import com.qidiangk.xfhj.aster.service.support.PhysicalNameResolver;
+import com.qidiangk.xfhj.aster.service.support.SeatQueueAvailability;
 import com.qidiangk.xfhj.aster.service.support.TenantScope;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -79,6 +80,7 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     private final ContactsDao contactsDao;
     private final CdrDao cdrDao;
     private final SipClientProperties sipClientProperties;
+    private final SeatQueueAvailability seatQueueAvailability;
 
     @Override
     public Pg<CallSeatDO> page(SeatQueryVO query) {
@@ -229,7 +231,12 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
         JpowerAssert.notTrue(seat.getStatus() == SeatStatusEnum.BUSY, JpowerError.Business,
                 "坐席正在通话中，不能手动改状态，请等通话结束后再操作");
         seat.setStatus(status);
-        return updateById(seat);
+        boolean updated = updateById(seat);
+        if (updated) {
+            // 小休/离线等状态要同步到队列暂停标记，否则客户还会被派到不接单的坐席
+            seatQueueAvailability.sync(seat);
+        }
+        return updated;
     }
 
     @Override
@@ -428,7 +435,12 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
         JpowerAssert.isTrue(seat.getStatus() == null || seat.getStatus() == SeatStatusEnum.OFFLINE,
                 JpowerError.Business, "坐席当前状态为「" + statusName(seat) + "」，无需重复签入");
         seat.setStatus(SeatStatusEnum.IDLE);
-        return updateById(seat);
+        boolean updated = updateById(seat);
+        if (updated) {
+            // 签入即恢复队列派单
+            seatQueueAvailability.sync(seat);
+        }
+        return updated;
     }
 
     @Override
@@ -439,7 +451,12 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
         JpowerAssert.isTrue(seat.getStatus() != SeatStatusEnum.BUSY, JpowerError.Business,
                 "坐席正在通话中，不能签出，请先结束通话");
         seat.setStatus(SeatStatusEnum.OFFLINE);
-        return updateById(seat);
+        boolean updated = updateById(seat);
+        if (updated) {
+            // 签出必须暂停队列派单：话机可能还注册着，Asterisk 光看 device state 分不出人已经下班
+            seatQueueAvailability.sync(seat);
+        }
+        return updated;
     }
 
     @Override
@@ -450,7 +467,12 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
         JpowerAssert.isTrue(seat.getStatus() == SeatStatusEnum.REST || seat.getStatus() == SeatStatusEnum.AFTER_CALL,
                 JpowerError.Business, "只有小休或话后处理状态可以恢复空闲，当前状态为「" + statusName(seat) + "」");
         seat.setStatus(SeatStatusEnum.IDLE);
-        return updateById(seat);
+        boolean updated = updateById(seat);
+        if (updated) {
+            // 恢复空闲，重新可接队列来电
+            seatQueueAvailability.sync(seat);
+        }
+        return updated;
     }
 
     /**
