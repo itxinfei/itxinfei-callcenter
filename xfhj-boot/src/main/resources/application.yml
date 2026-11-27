@@ -49,10 +49,11 @@ spring:
   servlet:
     multipart:
       enabled: true
-      #单个数据的大小
-      max-file-size: 10MB
+      # 单个数据的大小：录音是 8kHz/16bit PCM wav，约 16KB/s，
+      # 10MB 只够 10 分 40 秒通话，超过就 500 上传失败；256MB 覆盖约 4.5 小时单通
+      max-file-size: 256MB
       #总数据的大小
-      max-request-size: 20MB
+      max-request-size: 300MB
   cloud:
     openfeign:
       okhttp:
