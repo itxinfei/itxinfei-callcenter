@@ -19,6 +19,7 @@ import {
   type Seat
 } from '@/apis/seat'
 import { getErrorMessage } from '@/utils/error'
+import { checkInSeat, checkOutSeat } from '@/apis/seatWorkbench'
 import { pageUsers } from '@/apis/systemUser'
 import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
@@ -270,6 +271,40 @@ function confirmRemove(record: Seat) {
   })
 }
 
+/* ---------------------------- 签入 / 签出 ----------------------------
+ * 坐席建好、分机注册完，下一步必须签入才会进队列接电话；不给这个动作，
+ * 用户只能在另一个页面（工作台）里去找自己那行。
+ */
+const signLoadingId = ref<Id | null>(null)
+
+/** 后端状态：0 离线 / 1 空闲 / 2 通话中 / 3 小休 / 4 话后处理 */
+function isOnline(record: Seat) {
+  return record.status !== undefined && record.status !== null && record.status !== 0
+}
+
+async function toggleSign(record: Seat) {
+  if (!record.id) return
+  if (!record.extension) {
+    message.warning('坐席还没有绑定分机，先「绑定分机」拿到注册凭据')
+    return
+  }
+  signLoadingId.value = record.id
+  try {
+    if (isOnline(record)) {
+      await checkOutSeat(record.id)
+      message.success(`坐席 ${record.seatNo} 已签出`)
+    } else {
+      await checkInSeat(record.id)
+      message.success(`坐席 ${record.seatNo} 已签入，可以去工作台接打电话`)
+    }
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    signLoadingId.value = null
+  }
+}
+
 /* ---------------------------- 绑定分机 ---------------------------- */
 const extVisible = ref(false)
 const extLoading = ref(false)
@@ -481,9 +516,13 @@ onMounted(() => {
             </a-tag>
           </template>
           <template v-else-if="column.key === 'device'">
-            <a-tag v-if="!record.endpointId" color="default">无分机</a-tag>
+            <a-tooltip v-if="!record.endpointId" title="先「绑定分机」，后端会写入 pjsip 配置并给出注册密码">
+              <a-tag color="default">无分机</a-tag>
+            </a-tooltip>
             <a-tag v-else-if="record.registered" color="green">已注册</a-tag>
-            <a-tag v-else color="orange">未注册</a-tag>
+            <a-tooltip v-else title="话机/软电话还没注册：点「查看凭据」拿分机号和密码，在话机或 MicroSIP 里配置后注册">
+              <a-tag color="orange">未注册</a-tag>
+            </a-tooltip>
           </template>
           <template v-else-if="column.key === 'enabled'">
             <a-tag :color="enabledTagColor(record.enabled)">
@@ -493,19 +532,24 @@ onMounted(() => {
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
-              <a-dropdown>
-                <a @click.prevent>更多</a>
+              <a-dropdown :trigger="['click']">
+                <a @click.prevent>{{ signLoadingId === record.id ? '处理中…' : '更多' }}</a>
                 <template #overlay>
                   <a-menu>
+                    <a-menu-item key="sign" @click="toggleSign(record)">
+                      {{ isOnline(record) ? '签出' : '签入' }}
+                    </a-menu-item>
                     <a-menu-item key="bind" @click="openBindExtension(record)">绑定分机</a-menu-item>
                     <a-menu-item v-if="record.extension" key="credential" @click="openCredential(record)">
                       查看凭据
                     </a-menu-item>
                     <a-menu-item key="status" @click="openChangeStatus(record)">改状态</a-menu-item>
+                    <a-menu-item key="remove" @click="confirmRemove(record)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
-              <a class="danger" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>
         </template>
@@ -724,7 +768,8 @@ onMounted(() => {
   }
 }
 
-.danger {
+.danger,
+.danger-link {
   color: var(--xf-danger);
 }
 
