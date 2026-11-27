@@ -55,7 +55,7 @@ const numberColumns = [
   { title: '类型', key: 'type' },
   { title: '归属地', dataIndex: 'area' },
   { title: '启用', key: 'enabled' },
-  { title: '操作', key: 'action', width: 180, fixed: 'right' as const }
+  { title: '操作', key: 'action', width: 180 }
 ]
 
 const numberPagination = computed(() => ({
@@ -194,7 +194,7 @@ const poolColumns = [
   { title: '取号策略', key: 'type' },
   { title: '描述', dataIndex: 'description' },
   { title: '启用', key: 'enabled' },
-  { title: '操作', key: 'action', width: 220, fixed: 'right' as const }
+  { title: '操作', key: 'action', width: 220 }
 ]
 
 const poolPagination = computed(() => ({
@@ -501,7 +501,6 @@ onMounted(fetchNumbers)
             :data-source="numbers"
             :loading="numberLoading"
             :pagination="numberPagination"
-            :scroll="{ x: 800 }"
             row-key="id"
             size="small"
             @change="onNumberTableChange"
@@ -618,7 +617,6 @@ onMounted(fetchNumbers)
             :data-source="pools"
             :loading="poolLoading"
             :pagination="poolPagination"
-            :scroll="{ x: 800 }"
             row-key="id"
             size="small"
             @change="onPoolTableChange"

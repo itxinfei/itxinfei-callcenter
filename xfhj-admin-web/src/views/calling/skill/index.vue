@@ -75,16 +75,29 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = [
-  { title: '技能组名称', dataIndex: 'name' },
-  { title: '逻辑队列名', dataIndex: 'queueName' },
-  { title: '分配策略', key: 'strategyType' },
-  { title: '全忙处理', key: 'fullBusyType' },
-  { title: '成员振铃', key: 'timeOut' },
-  { title: '最大排队', key: 'queueLength' },
-  { title: '状态', key: 'enabled' },
-  { title: '操作', key: 'action', width: 220, fixed: 'right' as const }
-]
+/** 1200 以下内容区不到 960，八列塞不下；收掉「全忙处理/成员振铃/最大排队」，编辑弹窗里能改 */
+const { isMobile: isNarrowTable } = useViewport(1200)
+
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '技能组名称', dataIndex: 'name', width: 130 },
+        { title: '逻辑队列名', dataIndex: 'queueName', width: 130 },
+        { title: '分配策略', key: 'strategyType', width: 88 },
+        { title: '状态', key: 'enabled', width: 80 },
+        { title: '操作', key: 'action', width: 220 }
+      ]
+    : [
+        { title: '技能组名称', dataIndex: 'name' },
+        { title: '逻辑队列名', dataIndex: 'queueName' },
+        { title: '分配策略', key: 'strategyType' },
+        { title: '全忙处理', key: 'fullBusyType' },
+        { title: '成员振铃', key: 'timeOut' },
+        { title: '最大排队', key: 'queueLength' },
+        { title: '状态', key: 'enabled' },
+        { title: '操作', key: 'action', width: 220 }
+      ]
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,
@@ -396,7 +409,6 @@ onMounted(fetchList)
         :pagination="pagination"
         row-key="id"
         size="small"
-        :scroll="{ x: 1100 }"
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">

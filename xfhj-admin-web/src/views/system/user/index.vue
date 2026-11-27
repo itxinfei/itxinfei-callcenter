@@ -56,18 +56,32 @@ const query = reactive({
 const roleOptions = ref<Array<{ label: string; value: Id }>>([])
 const orgOptions = ref<Array<{ label: string; value: Id }>>([])
 
-const columns = [
-  { title: '登录名', dataIndex: 'loginId', ellipsis: true },
-  { title: '昵称', dataIndex: 'nickName', ellipsis: true },
-  { title: '姓名', dataIndex: 'userName' },
-  { title: '部门', dataIndex: 'orgName', ellipsis: true },
-  { title: '角色', dataIndex: 'roleName', ellipsis: true },
-  { title: '手机', dataIndex: 'telephone' },
-  { title: '状态', key: 'activationStatus' },
-  { title: '登录次数', key: 'loginCount', width: 100 },
-  { title: '最后登录', key: 'lastLoginTime', width: 130 },
-  { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
-]
+/** 1200 以下内容区不到 960，十列塞不下；收掉「昵称/角色/手机/登录次数」，都留在编辑弹窗里 */
+const { isMobile: isNarrowTable } = useViewport(1200)
+
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '登录名', dataIndex: 'loginId', width: 120, ellipsis: true },
+        { title: '姓名', dataIndex: 'userName', width: 104 },
+        { title: '部门', dataIndex: 'orgName', width: 100, ellipsis: true },
+        { title: '状态', key: 'activationStatus', width: 80 },
+        { title: '最后登录', key: 'lastLoginTime', width: 120 },
+        { title: '操作', key: 'action', width: 150 }
+      ]
+    : [
+        { title: '登录名', dataIndex: 'loginId', ellipsis: true },
+        { title: '昵称', dataIndex: 'nickName', ellipsis: true },
+        { title: '姓名', dataIndex: 'userName' },
+        { title: '部门', dataIndex: 'orgName', ellipsis: true },
+        { title: '角色', dataIndex: 'roleName', ellipsis: true },
+        { title: '手机', dataIndex: 'telephone' },
+        { title: '状态', key: 'activationStatus' },
+        { title: '登录次数', key: 'loginCount', width: 100 },
+        { title: '最后登录', key: 'lastLoginTime', width: 130 },
+        { title: '操作', key: 'action', width: 160 }
+      ]
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,
@@ -372,7 +386,6 @@ onMounted(() => {
         :pagination="pagination"
         row-key="id"
         size="small"
-        :scroll="{ x: 1090 }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">

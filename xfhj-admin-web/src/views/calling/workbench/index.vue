@@ -44,19 +44,34 @@ const transferTarget = ref('')
 const transferError = ref('')
 let timer: number | undefined
 
-const seatColumns = [
-  { title: '工号', dataIndex: 'seatNo', width: 84 },
-  { title: '姓名', dataIndex: 'name', width: 120 },
-  { title: '分机', dataIndex: 'extension', width: 72 },
-  { title: '状态', key: 'status', width: 84 },
-  { title: '设备注册', key: 'device', width: 110 },
-  { title: '技能组', key: 'queues', width: 120, ellipsis: true },
-  { title: '今日通话', dataIndex: 'todayCalls' },
-  { title: '已接听', dataIndex: 'todayAnswered' },
-  { title: '接通率', key: 'todayAnswerRate' },
-  { title: '通话时长', key: 'todayTalkSeconds' },
-  { title: '操作', key: 'action', width: 210, fixed: 'right' as const }
-]
+/** 1200 以下内容区不到 960，十一列塞不下；收掉「设备注册/今日通话/已接听/接通率」，只留在途状态和时长 */
+const { isMobile: isNarrowTable } = useViewport(1200)
+
+const seatColumns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '工号', dataIndex: 'seatNo', width: 76 },
+        { title: '姓名', dataIndex: 'name', width: 120 },
+        { title: '分机', dataIndex: 'extension', width: 60 },
+        { title: '状态', key: 'status', width: 76 },
+        { title: '技能组', key: 'queues', width: 100, ellipsis: true },
+        { title: '通话时长', key: 'todayTalkSeconds', width: 90 },
+        { title: '操作', key: 'action', width: 168 }
+      ]
+    : [
+        { title: '工号', dataIndex: 'seatNo', width: 84 },
+        { title: '姓名', dataIndex: 'name', width: 120 },
+        { title: '分机', dataIndex: 'extension', width: 72 },
+        { title: '状态', key: 'status', width: 84 },
+        { title: '设备注册', key: 'device', width: 110 },
+        { title: '技能组', key: 'queues', width: 120, ellipsis: true },
+        { title: '今日通话', dataIndex: 'todayCalls' },
+        { title: '已接听', dataIndex: 'todayAnswered' },
+        { title: '接通率', key: 'todayAnswerRate' },
+        { title: '通话时长', key: 'todayTalkSeconds' },
+        { title: '操作', key: 'action', width: 210 }
+      ]
+)
 
 const queueColumns = [
   { title: '技能组', dataIndex: 'showName' },
@@ -479,7 +494,6 @@ onBeforeUnmount(() => {
         :pagination="false"
         row-key="id"
         size="small"
-        :scroll="{ x: 1120 }"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">

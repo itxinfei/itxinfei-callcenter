@@ -47,18 +47,32 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = [
-  { title: '模型名称', dataIndex: 'name' },
-  { title: '厂商', key: 'provider' },
-  { title: '接入协议', key: 'protocol' },
-  { title: '类型', key: 'type' },
-  { title: '模型标识', dataIndex: 'model', ellipsis: true },
-  { title: '模型地址', dataIndex: 'url', ellipsis: true },
-  { title: '单价（元/千 token）', key: 'price', width: 170 },
-  { title: '创建人', dataIndex: 'createUserName' },
-  { title: '创建时间', key: 'createTime', width: 150 },
-  { title: '操作', key: 'action', width: 160, fixed: 'right' as const }
-]
+/** 1200 以下内容区不到 960：收掉「模型地址/创建人/创建时间」，模型地址编辑弹窗里有 */
+const { isMobile: isNarrowTable } = useViewport(1200)
+
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '模型名称', dataIndex: 'name', width: 130, ellipsis: true },
+        { title: '厂商', key: 'provider', width: 100 },
+        { title: '接入协议', key: 'protocol', width: 100 },
+        { title: '类型', key: 'type', width: 80 },
+        { title: '单价', key: 'price', width: 100 },
+        { title: '操作', key: 'action', width: 140 }
+      ]
+    : [
+        { title: '模型名称', dataIndex: 'name' },
+        { title: '厂商', key: 'provider' },
+        { title: '接入协议', key: 'protocol' },
+        { title: '类型', key: 'type' },
+        { title: '模型标识', dataIndex: 'model', ellipsis: true },
+        { title: '模型地址', dataIndex: 'url', ellipsis: true },
+        { title: '单价（元/千 token）', key: 'price', width: 170 },
+        { title: '创建人', dataIndex: 'createUserName' },
+        { title: '创建时间', key: 'createTime', width: 150 },
+        { title: '操作', key: 'action', width: 160 }
+      ]
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,
@@ -455,7 +469,6 @@ onMounted(() => {
         :data-source="list"
         :loading="loading"
         :pagination="pagination"
-        :scroll="{ x: 1000 }"
         row-key="id"
         size="small"
         @change="onTableChange"
