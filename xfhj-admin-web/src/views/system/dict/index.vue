@@ -32,6 +32,7 @@ const { isMobile: isNarrowTable } = useViewport(1520)
 
 const typeTree = ref<DictTypeNode[]>([])
 const typeLoading = ref(false)
+const typeLoadError = ref(false)
 const typeKeyword = ref('')
 const currentCode = ref('')
 
@@ -74,6 +75,7 @@ function depthClass(depth: number) {
 const items = ref<DictItem[]>([])
 const total = ref(0)
 const loading = ref(false)
+const itemLoadError = ref(false)
 const keyword = ref('')
 const page = reactive({ pageNum: 1, pageSize: 10 })
 
@@ -133,9 +135,11 @@ async function fetchItems() {
     const res = await pageDictItems(params)
     items.value = res.data?.list ?? []
     total.value = res.data?.total ?? 0
+    itemLoadError.value = false
   } catch (e) {
     items.value = []
     total.value = 0
+    itemLoadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -147,6 +151,7 @@ async function fetchTypes(keepCurrent = true) {
   try {
     const res = await listDictTypeTree()
     typeTree.value = res.data ?? []
+    typeLoadError.value = false
     const available = flatTypes.value
     if (!available.length) {
       currentCode.value = ''
@@ -164,6 +169,7 @@ async function fetchTypes(keepCurrent = true) {
     await fetchItems()
   } catch (e) {
     typeTree.value = []
+    typeLoadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     typeLoading.value = false
@@ -202,8 +208,9 @@ function handleMobilePage(target: number) {
 }
 
 const emptyDescription = computed(() => {
-  if (!currentCode.value) return '请先在左侧选择字典类型'
-  if (keyword.value) return '没有匹配的字典项'
+  if (itemLoadError.value) return '字典项暂时取不到，稍后重试'
+  if (!currentCode.value) return typeLoadError.value ? '字典类型暂时取不到，稍后重试' : '请先在左侧选择字典类型'
+  if (keyword.value) return '没有匹配的字典项，换个关键词再试'
   return '这个类型还没有字典项'
 })
 
@@ -575,7 +582,22 @@ onMounted(() => {
               <span class="dict-type__name">{{ entry.node.dictTypeName || entry.node.dictTypeCode }}</span>
               <span class="dict-type__code">{{ entry.node.dictTypeCode }}</span>
             </button>
-            <EmptyState v-if="!typeLoading && !visibleTypes.length" compact description="没有匹配的字典类型" />
+            <EmptyState
+              v-if="!typeLoading && !visibleTypes.length"
+              compact
+              :description="
+                typeLoadError
+                  ? '字典类型取不到，稍后重试'
+                  : typeKeyword
+                    ? '没有匹配的字典类型，换个关键词再试'
+                    : '还没有字典类型'
+              "
+            >
+              <template #action>
+                <a v-if="typeLoadError" @click="fetchTypes(true)">重新加载</a>
+                <a v-else-if="typeKeyword" @click="typeKeyword = ''">清空搜索</a>
+              </template>
+            </EmptyState>
           </div>
         </aside>
 
@@ -664,7 +686,9 @@ onMounted(() => {
             <template #emptyText>
               <EmptyState :description="emptyDescription">
                 <template #action>
-                  <a v-if="currentCode" v-permission="'SYSTEM_DICT_SAVE'" @click="openItemForm()">新增第一条字典项</a>
+                  <a v-if="itemLoadError" @click="fetchItems">重新加载</a>
+                  <a v-else-if="keyword" @click="resetSearch">清空搜索</a>
+                  <a v-else-if="currentCode" v-permission="'SYSTEM_DICT_SAVE'" @click="openItemForm()">新增第一条字典项</a>
                 </template>
               </EmptyState>
             </template>
