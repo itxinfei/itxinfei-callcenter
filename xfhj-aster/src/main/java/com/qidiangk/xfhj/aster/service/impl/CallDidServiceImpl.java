@@ -11,6 +11,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
 import com.qidiangk.xfhj.aster.pojo.vo.number.DidQueryVO;
 import com.qidiangk.xfhj.aster.service.ICallDidService;
 import com.qidiangk.xfhj.aster.service.support.TenantScope;
+import com.qidiangk.xfhj.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -144,7 +145,7 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
         JpowerAssert.notEmpty(phone, JpowerError.Business, "DID 号码不能为空");
         String normalized = phone.replaceAll("[\\s\\-()]", "");
         JpowerAssert.notEmpty(normalized, JpowerError.Business, "DID 号码不能为空");
-        JpowerAssert.isTrue(normalized.matches("^[0-9+*#]{2,32}$"), JpowerError.Business,
+        JpowerAssert.isTrue(NumberRules.isDialable(normalized), JpowerError.Business,
                 "DID 号码只能包含数字、+、*、#，长度 2-32 位");
         return normalized;
     }

@@ -7,6 +7,7 @@ import com.qidiangk.xfhj.aster.dbs.dao.number.mapper.CallNumberMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.number.CallNumberDO;
 import com.qidiangk.xfhj.aster.pojo.vo.number.NumberQueryVO;
 import com.qidiangk.xfhj.aster.service.ICallNumberService;
+import com.qidiangk.xfhj.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -66,7 +67,7 @@ public class CallNumberServiceImpl extends BaseServiceImpl<CallNumberMapper, Cal
         JpowerAssert.notEmpty(phone, JpowerError.Business, "号码不能为空");
         String normalized = phone.replaceAll("[\\s\\-()]", "");
         JpowerAssert.notEmpty(normalized, JpowerError.Business, "号码不能为空");
-        JpowerAssert.isTrue(normalized.matches("^[0-9+*#]{2,32}$"), JpowerError.Business,
+        JpowerAssert.isTrue(NumberRules.isDialable(normalized), JpowerError.Business,
                 "号码只能包含数字、+、*、#，长度 2-32 位");
         return normalized;
     }

@@ -8,6 +8,7 @@ import com.qidiangk.xfhj.aster.constants.VariableNameEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.cdr.CallInfoDao;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.EndpointsDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
+import com.qidiangk.xfhj.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -119,7 +120,7 @@ public class CallRecordRecorder {
         try {
             // 号码和分机只留可拨/可分机识别的字符，避免把 Local 通道那种 "xxx@context" 名字写进业务字段
             String cleanPhone = Fc.isBlank(phone) ? null : phone.replaceAll("[^0-9*#+]", "");
-            String cleanExtension = Fc.isBlank(extension) || !extension.matches("[0-9]{2,16}") ? null : extension.trim();
+            String cleanExtension = !NumberRules.isExtension(extension) ? null : extension.trim();
             CallInfoDO call = new CallInfoDO()
                     .setType(CallTypeEnum.OUT)
                     .setPhone(Fc.isBlank(cleanPhone) ? null : cleanPhone)

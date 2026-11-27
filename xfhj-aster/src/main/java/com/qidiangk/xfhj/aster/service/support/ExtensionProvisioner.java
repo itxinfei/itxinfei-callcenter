@@ -13,6 +13,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.asterisk.AorsDO;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.AuthsDO;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.EndpointsDO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.ExtensionCredentialVO;
+import com.qidiangk.xfhj.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -23,7 +24,6 @@ import top.jpower.core.util.utils.Fc;
 
 import java.security.SecureRandom;
 import java.util.Objects;
-import java.util.regex.Pattern;
 
 /**
  * 分机开通：把业务坐席的分机号落到 Asterisk realtime 三张表。
@@ -44,8 +44,6 @@ public class ExtensionProvisioner {
     /**
      * 分机号落 SIP 用户名，只允许数字，避免出现 URI 特殊字符
      */
-    private static final Pattern EXTENSION_PATTERN = Pattern.compile("^[0-9]{2,16}$");
-
     private static final String DEFAULT_TRANSPORT = "transport-udp";
     /**
      * H5 软电话独立端点后缀，避免把物理话机端点改成 WebRTC 后话机媒体不通。
@@ -324,7 +322,7 @@ public class ExtensionProvisioner {
     private String normalize(String extension) {
         JpowerAssert.notEmpty(extension, JpowerError.Business, "分机号不能为空");
         String ext = extension.trim();
-        JpowerAssert.isTrue(EXTENSION_PATTERN.matcher(ext).matches(), JpowerError.Business,
+        JpowerAssert.isTrue(NumberRules.isExtension(ext), JpowerError.Business,
                 "分机号只能是 2-16 位数字：" + extension);
         return ext;
     }
