@@ -541,24 +541,37 @@ onMounted(async () => {
                 <a-space v-if="!isMobile">
                   <a v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(record)">新增下级</a>
                   <a v-permission="'SYSTEM_FUNCTION_UPDATE'" @click="openEdit(record)">编辑</a>
-                  <a v-permission="'SYSTEM_FUNCTION_HIDE'" @click="toggleHide(record)">{{ record.isHide ? '显示' : '隐藏' }}</a>
-                  <a v-permission="'SYSTEM_FUNCTION_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
+                  <a-dropdown :trigger="['click']">
+                    <a @click.prevent>更多</a>
+                    <template #overlay>
+                      <a-menu>
+                        <a-menu-item v-permission="'SYSTEM_FUNCTION_HIDE'" @click="toggleHide(record)">
+                          {{ record.isHide ? '显示' : '隐藏' }}
+                        </a-menu-item>
+                        <a-menu-item v-permission="'SYSTEM_FUNCTION_DELETE'" @click="confirmRemove(record)">
+                          <span class="danger-link">删除</span>
+                        </a-menu-item>
+                      </a-menu>
+                    </template>
+                  </a-dropdown>
                 </a-space>
-                <a-dropdown v-else :trigger="['click']">
-                  <a @click.prevent>更多</a>
-                  <template #overlay>
-                    <a-menu>
-                      <a-menu-item v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(record)">新增下级</a-menu-item>
-                      <a-menu-item v-permission="'SYSTEM_FUNCTION_UPDATE'" @click="openEdit(record)">编辑</a-menu-item>
-                      <a-menu-item v-permission="'SYSTEM_FUNCTION_HIDE'" @click="toggleHide(record)">
-                        {{ record.isHide ? '显示' : '隐藏' }}
-                      </a-menu-item>
-                      <a-menu-item v-permission="'SYSTEM_FUNCTION_DELETE'" @click="confirmRemove(record)">
-                        <span class="danger-link">删除</span>
-                      </a-menu-item>
-                    </a-menu>
-                  </template>
-                </a-dropdown>
+                <a-space v-else>
+                  <a v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(record)">新增下级</a>
+                  <a-dropdown :trigger="['click']" placement="topRight">
+                    <a @click.prevent>更多</a>
+                    <template #overlay>
+                      <a-menu>
+                        <a-menu-item v-permission="'SYSTEM_FUNCTION_UPDATE'" @click="openEdit(record)">编辑</a-menu-item>
+                        <a-menu-item v-permission="'SYSTEM_FUNCTION_HIDE'" @click="toggleHide(record)">
+                          {{ record.isHide ? '显示' : '隐藏' }}
+                        </a-menu-item>
+                        <a-menu-item v-permission="'SYSTEM_FUNCTION_DELETE'" @click="confirmRemove(record)">
+                          <span class="danger-link">删除</span>
+                        </a-menu-item>
+                      </a-menu>
+                    </template>
+                  </a-dropdown>
+                </a-space>
               </template>
             </template>
             <template #emptyText>
