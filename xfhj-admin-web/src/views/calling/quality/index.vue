@@ -58,8 +58,8 @@ const query = reactive({
   pageSize: 20
 })
 
-/** 1200 以下内容区不到 960：十列正好 1112 塞不下，收掉「通话ID/通话时间/来源/质检时间」，详情抽屉里都有 */
-const { isMobile: isNarrowTable } = useViewport(1200)
+/** 十列固定宽合计 1112，视口要 1384 以上才放得下（侧栏 240 + 内边距 32）；1400 以下一律走六列精简版 */
+const { isMobile: isNarrowTable } = useViewport(1400)
 
 const columns = computed(() =>
   isNarrowTable.value

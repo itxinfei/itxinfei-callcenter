@@ -1,9 +1,11 @@
-// 批量量溢出：每个列表页在 1440 / 1024 两档下，页面有没有横向溢出、表格内部有没有横向滚动
+// 批量量溢出：每个列表页在多档宽度下，页面有没有横向溢出、表格内部有没有横向滚动
 //
 // 前置：前端 dev 起在 3008，无头 Chrome 起在 9336，且拿到有效 accessToken：
 //   $env:XFHJ_TOKEN = '<accessToken>'; node scripts/ui-audit/overflow-audit.cjs
 //   node scripts/ui-audit/overflow-audit.cjs '/calling/cdr,/calling/seat'   # 只跑几个页面
+//   $env:WIDTHS = '390,1280,1920'; node scripts/ui-audit/overflow-audit.cjs   # 换档宽
 // 结果一行一个 JSON，看 bodyOver（页面级溢出）与 tableOver（表格内部溢出，数组非空即不合格）
+// 900 以下走卡片列表的页面 tableCount 应为 0，非 0 说明卡片分支漏了
 const fs = require('fs')
 const path = require('path')
 const CDP = process.env.CDP || 'http://127.0.0.1:9336'
@@ -30,7 +32,7 @@ const PAGES = (process.argv[2] ? process.argv[2].split(',') : [
   '/system/user',
   '/platform/tenant'
 ])
-const WIDTHS = [1440, 1024]
+const WIDTHS = (process.env.WIDTHS ? process.env.WIDTHS.split(',') : ['1440', '1024']).map(Number)
 
 async function main() {
   const v = await (await fetch(CDP + '/json/version')).json()
