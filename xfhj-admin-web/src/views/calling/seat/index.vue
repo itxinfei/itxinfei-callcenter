@@ -51,7 +51,7 @@ const query = reactive({
 
 const allColumns = [
   { title: '工号', dataIndex: 'seatNo' },
-  { title: '姓名', dataIndex: 'name', width: 140, ellipsis: true },
+  { title: '姓名', dataIndex: 'name', key: 'name', width: 140 },
   { title: '分机', dataIndex: 'extension' },
   { title: '坐席类型', key: 'seatType' },
   { title: '状态', key: 'status' },
@@ -144,6 +144,27 @@ async function searchUsers(keyword: string) {
   } catch {
     userOptions.value = []
   }
+}
+
+/** 列表要显示绑的是哪个登录账号：一次性拉用户表建映射，查不到退回 #ID */
+const userNameMap = ref<Record<number, string>>({})
+
+async function loadUserNames() {
+  try {
+    const res = await pageUsers({ pageSize: 200 })
+    const map: Record<number, string> = {}
+    for (const user of res.data?.list ?? []) {
+      map[Number(user.id)] = user.nickName || user.loginId
+    }
+    userNameMap.value = map
+  } catch {
+    userNameMap.value = {}
+  }
+}
+
+function userLabel(id?: number | null) {
+  if (!id) return ''
+  return userNameMap.value[Number(id)] || `#${id}`
 }
 
 function openCreate() {
@@ -360,7 +381,10 @@ async function submitStatus() {
   }
 }
 
-onMounted(fetchList)
+onMounted(() => {
+  fetchList()
+  loadUserNames()
+})
 </script>
 
 <template>
@@ -426,7 +450,11 @@ onMounted(fetchList)
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'seatType'">
+          <template v-if="column.key === 'name'">
+            <div class="seat-name">{{ record.name || '-' }}</div>
+            <div v-if="record.userId" class="seat-account">账号 {{ userLabel(record.userId) }}</div>
+          </template>
+          <template v-else-if="column.key === 'seatType'">
             {{ SEAT_TYPE_OPTIONS.find((item) => item.value === record.seatType)?.label || '人工坐席' }}
           </template>
           <template v-else-if="column.key === 'status'">
@@ -654,6 +682,17 @@ onMounted(fetchList)
 </template>
 
 <style scoped lang="less">
+/* 姓名下方一行「绑的哪个登录账号」，不加列也能看见绑定关系 */
+.seat-name {
+  line-height: 1.4;
+}
+
+.seat-account {
+  color: var(--xf-text-3);
+  font-size: var(--xf-font-xs);
+  line-height: 1.4;
+}
+
 .toolbar {
   display: flex;
   align-items: center;
