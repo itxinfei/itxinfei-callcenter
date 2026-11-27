@@ -2,8 +2,10 @@ package com.qidiangk.xfhj.aster.service;
 
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlOriginateDTO;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlTransferDTO;
+import com.qidiangk.xfhj.aster.pojo.dto.CallControlConsultDTO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlCallVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventPageVO;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 
@@ -28,6 +30,36 @@ public interface ICallControlService {
      * 盲转：把被叫腿重定向到 target，并挂断坐席腿。
      */
     CallControlCallVO transfer(String callId, CallControlTransferDTO request);
+
+    /**
+     * 咨询转：客户听保持音乐，坐席与被咨询方进入临时会议；完成后再把客户转入。
+     */
+    CallControlCallVO consult(String callId, CallControlConsultDTO request);
+
+    /**
+     * 完成咨询转：客户进入临时会议，坐席退出，客户与被咨询方继续通话。
+     */
+    CallControlCallVO completeConsult(String callId);
+
+    /**
+     * 取消咨询：挂断被咨询方，坐席与客户恢复原来的两方通话。
+     */
+    CallControlCallVO cancelConsult(String callId);
+
+    /**
+     * 三方会议：客户、坐席、第三方进入同一个临时会议。
+     */
+    CallControlCallVO conference(String callId, CallControlConsultDTO request);
+
+    /**
+     * 结束会议：挂断第三方，把坐席与客户恢复成普通两方通话。
+     */
+    CallControlCallVO endConference(String callId);
+
+    /**
+     * 呼叫事件 SSE 流，浏览器用带鉴权的 fetch 长连接订阅。
+     */
+    SseEmitter stream();
 
     /**
      * 保持：客户腿进等待音乐，坐席腿进静默等待，两条腿同时重定向，避免桥被拆掉时另一端被挂断。
@@ -79,6 +111,11 @@ public interface ICallControlService {
     void onDialEnd(String linkedId, String targetChannel, String dialStatus);
 
     void onBridge(String uniqueId1, String uniqueId2, String channel1, String channel2);
+
+    /**
+     * 第三方真正进入 ConfBridge 后才允许“完成咨询转”，避免还在振铃就把客户丢进空会议。
+     */
+    void onConfbridgeJoin(String channel, String conference);
 
     void onHangup(String linkedId, String uniqueId, String channel, Integer cause, String causeTxt);
 }

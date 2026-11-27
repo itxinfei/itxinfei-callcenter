@@ -9,7 +9,7 @@ import {
   type RealtimeMonitor,
   type RealtimeSession
 } from '@/apis/monitor'
-import { fetchLiveCalls, monitorCall, type CallControlCall } from '@/apis/callControl'
+import { fetchLiveCalls, monitorCall, streamCallEvents, type CallControlCall } from '@/apis/callControl'
 import type { WorkbenchSeat } from '@/apis/seatWorkbench'
 import { getErrorMessage } from '@/utils/error'
 import { getUser, isTenantScope } from '@/utils/auth'
@@ -33,6 +33,10 @@ const supervisorSeatId = ref<string | undefined>(readSupervisorSeat())
 const supervisorTouched = ref(false)
 const monitorActing = ref('')
 let timer: number | undefined
+let streamAbort: AbortController | undefined
+let streamTimer: number | undefined
+let streamClosed = false
+let streamRefreshTimer: number | undefined
 
 const sessionColumns = computed(() =>
   isNarrowTable.value
@@ -106,7 +110,9 @@ const supervisorOptions = computed(() =>
 )
 
 const activeLiveCalls = computed(() =>
-  liveCalls.value.filter((call) => call.status === 'ANSWERED' || call.status === 'HOLD')
+  liveCalls.value.filter((call) =>
+    ['ANSWERED', 'HOLD', 'CONSULTING', 'CONFERENCE'].includes(call.status)
+  )
 )
 
 const queueColumns = [
@@ -196,7 +202,14 @@ function seatLabel(call: CallControlCall) {
 }
 
 function callStatusText(call: CallControlCall) {
+  if (call.status === 'CONSULTING') return call.thirdChannel ? '咨询中' : '呼叫咨询方'
+  if (call.status === 'CONFERENCE') return call.thirdChannel ? '会议中' : '呼叫第三方'
   return call.held || call.status === 'HOLD' ? '保持中' : '通话中'
+}
+
+/** 咨询/会议期间监听入口先不给，避免 ChanSpy 把坐席从会议里拽出来 */
+function canMonitor(call: CallControlCall) {
+  return call.status === 'ANSWERED' || call.status === 'HOLD'
 }
 
 const MONITOR_LABELS = { listen: '监听', whisper: '耳语', barge: '强插' } as const
@@ -308,13 +321,41 @@ function hangup(row: RealtimeSession) {
   })
 }
 
+function scheduleStreamRefresh() {
+  if (streamRefreshTimer) window.clearTimeout(streamRefreshTimer)
+  streamRefreshTimer = window.setTimeout(() => {
+    streamRefreshTimer = undefined
+    // SSE 只负责“有变化”，快照仍走一次接口，页面数据口径不变
+    fetchSnapshot(false, true)
+  }, 300)
+}
+
+async function connectStream() {
+  if (streamClosed) return
+  streamAbort = new AbortController()
+  try {
+    await streamCallEvents((event) => {
+      if (event.callId) scheduleStreamRefresh()
+    }, streamAbort.signal)
+  } catch (e) {
+    if (!streamClosed) console.warn('呼叫事件流断开，准备重连', e)
+  } finally {
+    if (!streamClosed) streamTimer = window.setTimeout(connectStream, 3000)
+  }
+}
+
 onMounted(() => {
   fetchSnapshot()
   timer = window.setInterval(() => fetchSnapshot(false, true), 10000)
+  connectStream()
 })
 
 onBeforeUnmount(() => {
+  streamClosed = true
   if (timer) window.clearInterval(timer)
+  if (streamTimer) window.clearTimeout(streamTimer)
+  if (streamRefreshTimer) window.clearTimeout(streamRefreshTimer)
+  streamAbort?.abort()
 })
 </script>
 
@@ -439,31 +480,34 @@ onBeforeUnmount(() => {
             {{ formatClock(record.answeredAt || record.createdAt) }}
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-button
-              type="link"
-              size="small"
-              :loading="monitorActing === `${record.callId}:listen`"
-              @click="monitorLiveCall(record, 'listen')"
-            >
-              监听
-            </a-button>
-            <a-button
-              type="link"
-              size="small"
-              :loading="monitorActing === `${record.callId}:whisper`"
-              @click="monitorLiveCall(record, 'whisper')"
-            >
-              耳语
-            </a-button>
-            <a-button
-              type="link"
-              size="small"
-              danger
-              :loading="monitorActing === `${record.callId}:barge`"
-              @click="monitorLiveCall(record, 'barge')"
-            >
-              强插
-            </a-button>
+            <template v-if="canMonitor(record)">
+              <a-button
+                type="link"
+                size="small"
+                :loading="monitorActing === `${record.callId}:listen`"
+                @click="monitorLiveCall(record, 'listen')"
+              >
+                监听
+              </a-button>
+              <a-button
+                type="link"
+                size="small"
+                :loading="monitorActing === `${record.callId}:whisper`"
+                @click="monitorLiveCall(record, 'whisper')"
+              >
+                耳语
+              </a-button>
+              <a-button
+                type="link"
+                size="small"
+                danger
+                :loading="monitorActing === `${record.callId}:barge`"
+                @click="monitorLiveCall(record, 'barge')"
+              >
+                强插
+              </a-button>
+            </template>
+            <span v-else class="muted">咨询/会议中不监听</span>
           </template>
         </template>
         <template #emptyText>
@@ -490,9 +534,12 @@ onBeforeUnmount(() => {
             <div class="mono-card__meta">分机 {{ item.extension || '—' }} · 客户 {{ item.target || '—' }}</div>
             <div class="mono-card__meta">开始 {{ formatClock(item.answeredAt || item.createdAt) }}</div>
             <div class="mono-card__actions">
-              <a-button size="small" @click="monitorLiveCall(item, 'listen')">监听</a-button>
-              <a-button size="small" @click="monitorLiveCall(item, 'whisper')">耳语</a-button>
-              <a-button size="small" danger @click="monitorLiveCall(item, 'barge')">强插</a-button>
+              <template v-if="canMonitor(item)">
+                <a-button size="small" @click="monitorLiveCall(item, 'listen')">监听</a-button>
+                <a-button size="small" @click="monitorLiveCall(item, 'whisper')">耳语</a-button>
+                <a-button size="small" danger @click="monitorLiveCall(item, 'barge')">强插</a-button>
+              </template>
+              <span v-else class="muted">咨询/会议中不监听</span>
             </div>
           </div>
         </template>

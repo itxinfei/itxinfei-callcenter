@@ -62,6 +62,21 @@ public class CallControlCallVO {
     @Schema(description = "当前监听模式：listen/whisper/barge，未监听为空")
     private String monitorMode;
 
+    @Schema(description = "咨询转或三方会议的第三方号码")
+    private String thirdTarget;
+
+    @Schema(description = "第三方通道；发起后应立刻回填，用于完成/取消/结束")
+    private String thirdChannel;
+
+    @Schema(description = "临时会议房间名")
+    private String room;
+
+    @Schema(description = "第三方是否已经真正进入会议房间")
+    private Boolean thirdJoined;
+
+    @Schema(description = "咨询/会议阶段的说明，例如被咨询方已接听")
+    private String consultDetail;
+
     @Schema(description = "创建时间")
     private LocalDateTime createdAt;
 

@@ -4,6 +4,7 @@ import com.qidiangk.xfhj.aster.service.ICallControlService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.manager.event.BridgeEvent;
+import org.asteriskjava.manager.event.ConfbridgeJoinEvent;
 import org.asteriskjava.manager.event.DialBeginEvent;
 import org.asteriskjava.manager.event.DialEndEvent;
 import org.asteriskjava.manager.event.HangupEvent;
@@ -26,7 +27,7 @@ import top.jpower.core.asterisk.ami.listener.EventAbstractListener;
 @Order(50)
 @Slf4j
 @AmiListener({OriginateResponseEvent.class, DialBeginEvent.class, DialEndEvent.class,
-        BridgeEvent.class, HangupEvent.class})
+        BridgeEvent.class, HangupEvent.class, ConfbridgeJoinEvent.class})
 @RequiredArgsConstructor
 public class CallControlEventListener extends EventAbstractListener {
 
@@ -70,6 +71,15 @@ public class CallControlEventListener extends EventAbstractListener {
         try {
             callControlService.onBridge(event.getUniqueId1(), event.getUniqueId2(),
                     event.getChannel1(), event.getChannel2());
+        } catch (Exception exception) {
+            logIgnored(exception);
+        }
+    }
+
+    @AmiEvent(ConfbridgeJoinEvent.class)
+    public void onConfbridgeJoin(ConfbridgeJoinEvent event) {
+        try {
+            callControlService.onConfbridgeJoin(event.getChannel(), event.getConference());
         } catch (Exception exception) {
             logIgnored(exception);
         }
