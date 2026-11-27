@@ -45,7 +45,6 @@ SELECT COUNT(*) AS 总行数,
        SUM(queue_length   IS NULL)                    AS 排队上限空,
        SUM(queue_voice    IS NULL OR queue_voice = '') AS 排队放音空,
        SUM(agent_voice    IS NULL OR agent_voice = '') AS 坐席放音空,
-       SUM(level          IS NULL)                    AS 等级空,
        SUM(enabled        IS NULL)                    AS 启用标记空
 FROM call_skill_group;
 
@@ -261,8 +260,8 @@ SELECT COUNT(*) AS 模型行数,
        SUM(protocol IS NULL OR protocol = '') AS 协议空,
        SUM(model    IS NULL OR model = '')    AS 模型标识空,
        SUM(url      IS NULL OR url = '')      AS 地址空,
-       SUM(prompt_price_per1k     IS NULL)    AS 输入单价空,
-       SUM(completion_price_per1k IS NULL)    AS 输出单价空
+       SUM(prompt_price_per_1k     IS NULL)    AS 输入单价空,
+       SUM(completion_price_per_1k IS NULL)    AS 输出单价空
 FROM call_model;
 SELECT COUNT(*) AS 变量行数,
        SUM(name IS NULL OR name = '')    AS 名称空,
