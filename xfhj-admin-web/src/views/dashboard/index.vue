@@ -8,6 +8,7 @@ import {
   pageCdrRecords,
   reportCdr,
   type CdrDimensionStat,
+  type CdrHourlyStat,
   type CdrRecord
 } from '@/apis/cdr'
 import { getAiStatus } from '@/apis/model'
@@ -58,7 +59,19 @@ type LineRow = CallTrunk & {
 }
 
 const seatSummary = ref({ total: 0, online: 0, idle: 0, busy: 0, rest: 0, afterCall: 0 })
-const calls = ref({ total: 0, answered: 0, inbound: 0, outbound: 0, inner: 0, transfer: 0, ai: 0, answerRate: 0, aiRate: 0, avgSeconds: 0 })
+const calls = ref({
+  total: 0,
+  answered: 0,
+  inbound: 0,
+  outbound: 0,
+  inner: 0,
+  transfer: 0,
+  ai: 0,
+  answerRate: 0,
+  aiRate: 0,
+  avgSeconds: 0,
+  hourly: [] as CdrHourlyStat[]
+})
 const live = ref({
   sessions: 0,
   queues: [] as Array<{ skillId: string | number; queueName: string; showName: string; members: number; available: number; paused: number }>
@@ -191,6 +204,31 @@ const splits = computed(() => {
       tone: 'warn' as const
     }
   ]
+})
+
+/**
+ * 今日 24 小时分布：柱高按当天峰值归一，柱内下半截是已接听、上半截是未接听，
+ * 一根柱同时读出「这个小时有多少通、其中接通多少」。没通话的小时柱高 0，刻度照留。
+ */
+const trend = computed(() => {
+  const rows = calls.value.hourly ?? []
+  const peak = rows.reduce((max, row) => Math.max(max, row.total), 0)
+  const scale = Math.max(1, peak)
+  return rows.map((row) => ({
+    hour: row.hour,
+    total: row.total,
+    answered: row.answered,
+    answeredHeight: (row.answered / scale) * 100,
+    missedHeight: (Math.max(0, row.missed) / scale) * 100
+  }))
+})
+
+const trendPeak = computed(() => {
+  const rows = calls.value.hourly ?? []
+  return rows.reduce((best, row) => (row.total > best.total ? { hour: row.hour, total: row.total } : best), {
+    hour: 0,
+    total: 0
+  })
 })
 
 /** 坐席五态，横条长度按坐席总数比，标签本身已区分状态，不靠颜色猜 */
@@ -395,7 +433,8 @@ async function load() {
       ai: data?.aiCalls ?? 0,
       answerRate: data?.answerRate ?? 0,
       aiRate: data?.aiRate ?? 0,
-      avgSeconds: data?.avgDurationSeconds ?? 0
+      avgSeconds: data?.avgDurationSeconds ?? 0,
+      hourly: data?.hourly ?? []
     }
   } else {
     setSource('calls', false)
@@ -636,6 +675,46 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <EmptyState v-else class="tile__empty" compact description="实时坐席状态暂时取不到，稍后自动重试" />
+          </section>
+        </div>
+
+        <!-- 今日 24 小时分布：整宽，柱内分已接听/未接听两段 -->
+        <div class="row-trend">
+          <section class="xf-card tile trend">
+            <div class="card__head">
+              <h3 class="card__title">今日 24 小时通话分布</h3>
+              <span class="card__meta">
+                {{ sourceOk.calls && calls.total ? `单位：通 · 峰值 ${trendPeak.hour}:00 共 ${formatCount(trendPeak.total)} 通` : '单位：通' }}
+              </span>
+            </div>
+
+            <div v-if="sourceOk.calls && calls.total" class="trend__body">
+              <div
+                class="trend__plot"
+                role="img"
+                :aria-label="`今日 24 小时通话分布，合计 ${calls.total} 通、接通 ${calls.answered} 通，峰值在 ${trendPeak.hour} 点`"
+              >
+                <div v-for="row in trend" :key="row.hour" class="hbar">
+                  <span class="hbar__value">{{ row.total ? formatCount(row.total) : '' }}</span>
+                  <div class="hbar__well">
+                    <div class="hbar__column" :title="`${row.hour}:00 共 ${row.total} 通，接通 ${row.answered} 通`">
+                      <div class="hbar__missed" :style="{ height: `${row.missedHeight}%` }" />
+                      <div class="hbar__answered" :style="{ height: `${row.answeredHeight}%` }" />
+                    </div>
+                  </div>
+                  <span class="hbar__tick" :class="{ 'hbar__tick--on': row.hour % 3 === 0 }">
+                    {{ row.hour % 3 === 0 ? `${row.hour}` : '' }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="trend__legend">
+                <span class="legend"><i class="legend__chip legend__chip--answered" />已接听</span>
+                <span class="legend"><i class="legend__chip legend__chip--missed" />未接听</span>
+                <span class="legend legend--hint">柱高按峰值归一</span>
+              </div>
+            </div>
+            <EmptyState v-else class="tile__empty" compact :description="sourceOk.calls ? '今天还没有通话' : '通话数据暂时取不到，稍后自动重试'" />
           </section>
         </div>
 
@@ -1155,6 +1234,138 @@ onBeforeUnmount(() => {
   color: var(--xf-text-3);
 }
 
+/* ---------- 今日 24 小时通话分布（整宽） ---------- */
+.row-trend {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.trend__body {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--xf-gap-lg);
+  margin-top: var(--xf-gap);
+  min-width: 0;
+}
+
+.trend__plot {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: stretch;
+  gap: var(--xf-gap-2xs);
+  min-width: 0;
+}
+
+/* 一根柱 = 一个小时：上面是数量，中间是两段堆叠，下面是刻度 */
+.hbar {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--xf-gap-2xs);
+  min-width: 0;
+}
+
+.hbar__value {
+  height: 16px;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-2);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.hbar__well {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 88px;
+}
+
+/* 基线用伪元素，和构成图的轴同一套画法 */
+.hbar__well::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: var(--xf-border);
+}
+
+.hbar__column {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
+  max-width: 20px;
+  min-width: 6px;
+}
+
+.hbar__missed {
+  background: var(--xf-text-3);
+  border-radius: var(--xf-radius-xs) var(--xf-radius-xs) 0 0;
+  transition: height 0.2s ease;
+}
+
+.hbar__answered {
+  background: var(--xf-primary);
+  transition: height 0.2s ease;
+}
+
+.hbar__tick {
+  height: 16px;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.hbar__tick--on {
+  color: var(--xf-text-2);
+}
+
+.trend__legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-2xs);
+  width: 168px;
+  min-width: 168px;
+  padding-bottom: var(--xf-gap-md);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-2xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-2);
+}
+
+.legend__chip {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--xf-radius-xs);
+}
+
+.legend__chip--answered {
+  background: var(--xf-primary);
+}
+
+.legend__chip--missed {
+  background: var(--xf-text-3);
+}
+
+.legend--hint {
+  margin-top: var(--xf-gap-2xs);
+  color: var(--xf-text-3);
+  line-height: 1.5;
+}
+
 /* ---------- 第二屏：实时会话 + 队列 + 资源 ---------- */
 .row-live {
   display: grid;
@@ -1410,6 +1621,44 @@ onBeforeUnmount(() => {
 
   .chart__body {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 手机宽：24 根柱平均只剩 10px 出头，图例挪到图下方一行，柱子保持等高不换行 */
+  .trend__body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--xf-gap-xs);
+  }
+
+  .trend__legend {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    padding-bottom: 0;
+  }
+
+  .hbar__well {
+    height: 72px;
+  }
+
+  .hbar__column {
+    max-width: 14px;
+  }
+
+  /* 手机宽每根柱只有 13px：隐藏柱顶数字（会互相挤成一片），峰值改由图例行读 */
+  .hbar__value {
+    display: none;
+  }
+
+  /* 卡片头在窄屏允许折行，标题不被「单位/峰值」挤成两行 */
+  .trend .card__head {
+    flex-wrap: wrap;
+  }
+
+  .trend .card__meta {
+    white-space: normal;
   }
 
   /* 两列时格子只有 160 出头，口径说明允许折行，不要省略成「内部 …」 */

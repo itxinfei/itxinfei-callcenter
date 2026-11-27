@@ -97,7 +97,8 @@ import java.util.concurrent.atomic.AtomicReference;
 public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpeaker, RealtimeCallControl {
 
     /** 开场仲裁等待窗口（ms）：接通后先听一拍，窗口内用户已开口则不强行播报开场语 */
-    private static final long GREETING_ARBITRATION_MS = 500L;    /** 结束语播报最长等待（ms），异常时绝对兜底挂机，防止 busy 信号卡死饿死挂机 */
+    private static final long GREETING_ARBITRATION_MS = 500L;
+    /** 结束语播报最长等待（ms），异常时绝对兜底挂机，防止 busy 信号卡死饿死挂机 */
     private static final long CLOSING_MAX_WAIT_MS = 15_000L;
 
     /**
@@ -179,7 +180,8 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
     /** 模型侧上报的输出 token */
     private final AtomicLong completionTokens = new AtomicLong();
     /** 关键字拦截待取消标记：转写早于 response.created 到达时置位，响应到达即取消 */
-    private boolean pendingIntercept;    /** 模型是否正在生成响应（response.created → response.done） */
+    private boolean pendingIntercept;
+    /** 模型是否正在生成响应（response.created → response.done） */
     private boolean responseGenerating;
     /** 用户是否正在说话（speech_started → speech_stopped） */
     private boolean userSpeaking;
@@ -594,12 +596,12 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         if (!lastBotSpeech.isEmpty() && similarity(lastBotSpeech, normalized) >= REPEAT_SIMILARITY) {
             repeatCount++;
             log.warn("[Realtime] 机器人重复话术, 连续第 {} 次, channel={}, text={}",
-                    repeatCount + 1, channelName, abbreviate(speech, 60));
+                    repeatCount, channelName, abbreviate(speech, 60));
         }
         lastBotSpeech = normalized;
     }
 
-    /** 去掉标点、空白和语气助词差异，只留可用于比对的汉字数字字母 */
+    /** 去掉标点与空白，只留可用于比对的字母数字汉字（英文统一转小写） */
     private static String normalizeSpeech(String speech) {
         if (speech == null) {
             return StringPool.EMPTY;

@@ -122,6 +122,14 @@ export interface CdrDetail extends CdrRecord {
   repeatCount?: number
 }
 
+/** 今日 24 小时分布，固定 24 条，0—23 顺序 */
+export interface CdrHourlyStat {
+  hour: number
+  total: number
+  answered: number
+  missed: number
+}
+
 export interface CdrStats {
   date: string
   totalCalls: number
@@ -134,6 +142,7 @@ export interface CdrStats {
   answerRate: number
   aiRate: number
   avgDurationSeconds: number
+  hourly?: CdrHourlyStat[]
 }
 
 export interface CdrRecording {

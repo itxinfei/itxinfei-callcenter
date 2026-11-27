@@ -16,6 +16,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDetailVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDimensionStatVO;
+import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrHourlyStatVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrStatsVO;
@@ -188,6 +189,8 @@ public class CallCdrServiceImpl implements ICallCdrService {
         Map<String, Object> row = cdrDao.stats(start, end);
         CdrStatsVO stats = new CdrStatsVO();
         stats.setDate(day.toString());
+        // 24 小时分布独立查一次：DB 只返回有通话的小时，这里补满 24 桶，前端不用自己补 0
+        stats.setHourly(hourlyStats(start, end));
         if (row == null || row.isEmpty()) {
             return stats;
         }
@@ -202,6 +205,34 @@ public class CallCdrServiceImpl implements ICallCdrService {
         stats.setAnswerRate(percent(stats.getAnsweredCalls(), stats.getTotalCalls()));
         stats.setAiRate(percent(stats.getAiCalls(), stats.getAnsweredCalls()));
         return stats;
+    }
+
+    /**
+     * 今日 24 小时通话分布：DB 侧按 HOUR(call_time) 聚合，只返回有通话的小时，
+     * 这里按 0—23 顺序补满，保证前端拿到的永远是 24 条（没通话的小时 total 为 0）。
+     */
+    private List<CdrHourlyStatVO> hourlyStats(Date start, Date end) {
+        List<CdrHourlyStatVO> hourly = new ArrayList<>(24);
+        for (int hour = 0; hour < 24; hour++) {
+            hourly.add(new CdrHourlyStatVO(hour));
+        }
+        List<Map<String, Object>> rows = cdrDao.hourly(start, end);
+        if (rows == null || rows.isEmpty()) {
+            return hourly;
+        }
+        for (Map<String, Object> row : rows) {
+            long hour = toLong(row.get("h"));
+            if (hour < 0 || hour > 23) {
+                continue;
+            }
+            long total = toLong(row.get("total"));
+            long answered = toLong(row.get("answered"));
+            CdrHourlyStatVO bucket = hourly.get((int) hour);
+            bucket.setTotal(total);
+            bucket.setAnswered(answered);
+            bucket.setMissed(Math.max(0, total - answered));
+        }
+        return hourly;
     }
 
     @Override
