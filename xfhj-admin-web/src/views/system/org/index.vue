@@ -14,6 +14,8 @@ const { isMobile } = useViewport()
 const { isMobile: isNarrowTable } = useViewport(1200)
 
 const loading = ref(false)
+/** 接口失败不当作"还没有组织机构" */
+const loadError = ref(false)
 const tree = ref<SystemOrg[]>([])
 const expandedRowKeys = ref<Array<string | number>>([])
 
@@ -94,12 +96,14 @@ async function loadChildren(rows: SystemOrg[]): Promise<SystemOrg[]> {
 
 async function fetchTree() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await listTopOrg()
     tree.value = await loadChildren(res.data ?? [])
     expandedRowKeys.value = collectKeys(tree.value)
   } catch (e) {
     tree.value = []
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -308,9 +312,14 @@ onMounted(fetchTree)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有组织机构，先建一个根机构往下挂">
+          <EmptyState
+            :description="
+              loadError ? '组织机构树暂时取不到，稍后重试' : '还没有组织机构，先建一个根机构往下挂'
+            "
+          >
             <template #action>
-              <a-button type="primary" @click="openCreate()">新建机构</a-button>
+              <a-button v-if="loadError" type="link" @click="fetchTree">重新加载</a-button>
+              <a-button v-else type="primary" @click="openCreate()">新建机构</a-button>
             </template>
           </EmptyState>
         </template>

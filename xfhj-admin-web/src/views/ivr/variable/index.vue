@@ -35,6 +35,8 @@ const { isMobile: isNarrowTable } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出变量列表 */
 const filtersOpen = ref(false)
 const loading = ref(false)
+/** 接口失败不当作"还没有变量" */
+const loadError = ref(false)
 const list = ref<VariableRow[]>([])
 const total = ref(0)
 const PLACEHOLDER_TIP = '${变量ID.字段}'
@@ -76,8 +78,19 @@ const pagination = computed(() => ({
   showTotal: (value: number) => `共 ${value} 条`
 }))
 
+const hasFilter = computed(() => Boolean(query.name.trim()) || query.status !== undefined)
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '变量列表暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '这些条件下没有变量，换个条件再试'
+      : '还没有变量，先配一个能返回 JSON 的接口'
+)
+
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageAgentVariables({ ...query, name: query.name.trim() || undefined })
     list.value = res.data?.list ?? []
@@ -85,6 +98,7 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -367,16 +381,18 @@ onMounted(fetchList)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有变量，先配一个能返回 JSON 的接口">
+          <EmptyState :description="emptyText">
             <template #action>
-              <a-button type="primary" @click="openCreate">新建变量</a-button>
+              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+              <a-button v-else type="primary" @click="openCreate">新建变量</a-button>
             </template>
           </EmptyState>
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有变量">
+        <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div class="xf-mcard__title">{{ item.name }}</div>

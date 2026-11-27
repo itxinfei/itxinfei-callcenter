@@ -34,6 +34,8 @@ const { isMobile } = useViewport()
 /* 手机端筛选默认收起，首屏优先露出模型列表 */
 const filtersOpen = ref(false)
 const loading = ref(false)
+/** 接口失败不当作"还没有模型配置" */
+const loadError = ref(false)
 const list = ref<CallModel[]>([])
 const total = ref(0)
 /** 进程内是否装载了大模型客户端，用于区分「库里没模型」和「环境没配 Key」 */
@@ -145,8 +147,25 @@ function priceText(value?: number | null) {
   return `¥${Number(value).toFixed(6).replace(/0+$/, '').replace(/\.$/, '')}`
 }
 
+const hasFilter = computed(
+  () =>
+    Boolean(query.name.trim()) ||
+    query.provider !== undefined ||
+    query.protocol !== undefined ||
+    query.type !== undefined
+)
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '模型列表暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '这些条件下没有模型，换个条件再试'
+      : '还没有模型配置，先新建一个'
+)
+
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageModels({ ...query })
     list.value = res.data?.list ?? []
@@ -154,6 +173,7 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -501,16 +521,18 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有模型配置，先新建一个">
+          <EmptyState :description="emptyText">
             <template #action>
-              <a-button type="primary" @click="openCreate">新建模型</a-button>
+              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+              <a-button v-else type="primary" @click="openCreate">新建模型</a-button>
             </template>
           </EmptyState>
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有模型配置">
+        <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div class="xf-mcard__title">{{ item.name }}</div>
