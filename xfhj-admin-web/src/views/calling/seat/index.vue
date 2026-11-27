@@ -682,10 +682,21 @@ onMounted(() => {
             </div>
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
-              <a @click="openBindExtension(item)">绑定分机</a>
-              <a v-if="item.extension" @click="openCredential(item)">凭据</a>
-              <a @click="openChangeStatus(item)">状态</a>
-              <a class="danger" @click="confirmRemove(item)">删除</a>
+              <a @click="toggleSign(item)">{{ isOnline(item) ? '签出' : '签入' }}</a>
+              <a-dropdown :trigger="['click']" placement="topRight">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="bind" @click="openBindExtension(item)">绑定分机</a-menu-item>
+                    <a-menu-item key="skill" @click="openSkills(item)">技能组</a-menu-item>
+                    <a-menu-item v-if="item.extension" key="cred" @click="openCredential(item)">查看凭据</a-menu-item>
+                    <a-menu-item key="status" @click="openChangeStatus(item)">改状态</a-menu-item>
+                    <a-menu-item key="remove" @click="confirmRemove(item)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </div>
           </template>
         </MobileCardList>
