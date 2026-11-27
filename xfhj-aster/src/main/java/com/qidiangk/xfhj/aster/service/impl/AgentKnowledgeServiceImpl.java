@@ -20,6 +20,7 @@ import com.qidiangk.xfhj.aster.realtime.knowledge.retriever.KbQuery;
 import com.qidiangk.xfhj.aster.realtime.knowledge.retriever.KbResult;
 import com.qidiangk.xfhj.aster.realtime.knowledge.retriever.KbRetrieverFactory;
 import com.qidiangk.xfhj.aster.service.IAgentKnowledgeService;
+import com.qidiangk.xfhj.aster.utils.CodeRules;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +31,6 @@ import top.jpower.core.util.rsp.Pg;
 import top.jpower.core.util.utils.Fc;
 
 import java.util.List;
-import java.util.regex.Pattern;
 
 /**
  * 智能体知识库 Service 实现
@@ -49,10 +49,9 @@ import java.util.regex.Pattern;
 public class AgentKnowledgeServiceImpl extends BaseServiceImpl<AgentKnowledgeMapper, AgentKnowledgeDO>
         implements IAgentKnowledgeService {
 
-    private static final Pattern CODE_PATTERN = Pattern.compile("^[a-z][a-z0-9_]{0,63}$");
     private static final int MAX_NAME = 100;
     private static final int MAX_DESCRIPTION = 999;
-    private static final int MAX_CODE = 64;
+    private static final int MAX_CODE = CodeRules.MAX_SNAKE_LENGTH;
 
     private final AgentKnowledgeDao agentKnowledgeDao;
     private final CallAgentDao callAgentDao;
@@ -130,7 +129,7 @@ public class AgentKnowledgeServiceImpl extends BaseServiceImpl<AgentKnowledgeMap
         if (kb.getCode() != null) {
             JpowerAssert.isTrue(kb.getCode().length() <= MAX_CODE, JpowerError.Business,
                     "知识库编码不能超过 " + MAX_CODE + " 个字符");
-            JpowerAssert.isTrue(CODE_PATTERN.matcher(kb.getCode()).matches(), JpowerError.Business,
+            JpowerAssert.isTrue(CodeRules.isSnake(kb.getCode()), JpowerError.Business,
                     "知识库编码只能用蛇形命名：小写字母开头，仅含小写字母、数字、下划线，如 kb_refund");
             JpowerAssert.isTrue(!agentKnowledgeDao.codeExistSameAgent(kb.getAgentId(), kb.getCode(), excludeId),
                     JpowerError.Business, "同一智能体下知识库编码已存在：" + kb.getCode());

@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -63,6 +64,10 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     private static final int DEFAULT_QUEUE_LENGTH = 50;
     private static final int MIN_QUEUE_LENGTH = 1;
     private static final int MAX_QUEUE_LENGTH = 1000;
+    /**
+     * 队列名要与 Asterisk queues.name 对齐，只允许字母、数字、下划线、中划线，最长 64 位
+     */
+    private static final Pattern QUEUE_NAME = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
 
     private final CallSkillGroupDao callSkillGroupDao;
     private final CallSeatSkillDao callSeatSkillDao;
@@ -110,8 +115,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         } else {
             group.setQueueName(group.getQueueName().trim());
         }
-        JpowerAssert.isTrue(group.getQueueName().matches("^[A-Za-z0-9_-]{1,64}$"), JpowerError.Business,
-                "队列名只能包含字母、数字、下划线和中划线，最长 64 位");
+        validateQueueName(group.getQueueName());
         JpowerAssert.notTrue(callSkillGroupDao.existsQueueName(group.getQueueName(), null, tenantCode), JpowerError.Business,
                 "队列名已被本租户其他技能组占用");
         boolean saved = save(group);
@@ -141,8 +145,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         } else {
             group.setQueueName(group.getQueueName().trim());
         }
-        JpowerAssert.isTrue(group.getQueueName().matches("^[A-Za-z0-9_-]{1,64}$"), JpowerError.Business,
-                "队列名只能包含字母、数字、下划线和中划线，最长 64 位");
+        validateQueueName(group.getQueueName());
         JpowerAssert.notTrue(callSkillGroupDao.existsQueueName(group.getQueueName(), group.getId(), tenantCode), JpowerError.Business,
                 "队列名已被本租户其他技能组占用");
         validateQueueOptions(group);
@@ -284,6 +287,11 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
 
     private String generateQueueName() {
         return "xf_" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+    }
+
+    private void validateQueueName(String queueName) {
+        JpowerAssert.isTrue(queueName != null && QUEUE_NAME.matcher(queueName).matches(), JpowerError.Business,
+                "队列名只能包含字母、数字、下划线和中划线，最长 64 位");
     }
 
     private void validateQueueOptions(CallSkillGroupDO group) {
