@@ -1,6 +1,7 @@
 package com.qidiangk.xfhj.aster.service.line.mock;
 
 import com.qidiangk.xfhj.aster.config.LineProviderProperties;
+import com.qidiangk.xfhj.aster.constants.TrunkEndpoint;
 import com.qidiangk.xfhj.aster.service.line.model.LineDeprovisionCommand;
 import com.qidiangk.xfhj.aster.service.line.model.LineNumberCommand;
 import com.qidiangk.xfhj.aster.service.line.model.LineNumberInfo;
@@ -22,6 +23,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -111,11 +113,23 @@ class MockLineProviderTest {
 
         assertTrue(result.isSuccess());
         assertTrue(result.isSimulated());
-        assertEquals("trunk_mock_7", result.getEndpoint());
+        assertEquals("trunk_7", result.getEndpoint());
+        assertTrue(TrunkEndpoint.isValid(result.getEndpoint()));
         assertEquals("02188886666", result.getDids().get(0));
         assertNotNull(result.getProviderRef());
         assertTrue(result.getProviderRef().startsWith("mock-7-"));
         assertEquals(true, result.getDetails().get("dryRun"));
+    }
+
+    @Test
+    void provisionWithoutTrunkIdReturnsNoEndpoint() {
+        LineProvisionResult result = provider.provision(LineProvisionCommand.builder()
+                .dryRun(Boolean.TRUE)
+                .build());
+
+        assertTrue(result.isSuccess());
+        assertNull(result.getEndpoint());
+        assertTrue(result.getProviderRef().startsWith("mock-na-"));
     }
 
     @Test

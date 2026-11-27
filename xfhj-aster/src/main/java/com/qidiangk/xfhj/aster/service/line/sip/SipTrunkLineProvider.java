@@ -4,6 +4,7 @@ import com.qidiangk.xfhj.aster.dbs.dao.asterisk.EndpointsDao;
 import com.qidiangk.xfhj.aster.dbs.dao.trunk.CallTrunkDao;
 import com.qidiangk.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
 import com.qidiangk.xfhj.aster.service.line.LineProvider;
+import com.qidiangk.xfhj.aster.service.line.LineTestMode;
 import com.qidiangk.xfhj.aster.service.line.model.LineDeprovisionCommand;
 import com.qidiangk.xfhj.aster.service.line.model.LineProvisionCommand;
 import com.qidiangk.xfhj.aster.service.line.model.LineProvisionResult;
@@ -20,7 +21,6 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * 现有 SIP 中继的适配层。
@@ -34,7 +34,8 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class SipTrunkLineProvider implements LineProvider {
 
-    private static final Set<String> MODES = Set.of("connectivity", "inbound", "outbound");
+    private static final String CODE = "sip-trunk";
+    private static final String NAME = "SIP 中继（Asterisk 直连）";
 
     private final CallTrunkDao callTrunkDao;
     private final EndpointsDao endpointsDao;
@@ -42,8 +43,8 @@ public class SipTrunkLineProvider implements LineProvider {
     @Override
     public LineProviderDescriptor descriptor() {
         return LineProviderDescriptor.builder()
-                .code("sip-trunk")
-                .name("SIP 中继（Asterisk 直连）")
+                .code(CODE)
+                .name(NAME)
                 .description("读取现有 call_trunk 配置，检查端点是否下发；开通仍走 /trunk 管理")
                 .testMode(false)
                 .implemented(true)
@@ -89,8 +90,8 @@ public class SipTrunkLineProvider implements LineProvider {
                 message = "存在未启用或未同步到 Asterisk 的 SIP 中继";
             }
             return LineProviderStatus.builder()
-                    .provider("sip-trunk")
-                    .providerName("SIP 中继（Asterisk 直连）")
+                    .provider(CODE)
+                    .providerName(NAME)
                     .configured(configured)
                     .healthy(healthy)
                     .message(message)
@@ -101,8 +102,8 @@ public class SipTrunkLineProvider implements LineProvider {
         } catch (RuntimeException exception) {
             details.put("error", exception.getClass().getSimpleName());
             return LineProviderStatus.builder()
-                    .provider("sip-trunk")
-                    .providerName("SIP 中继（Asterisk 直连）")
+                    .provider(CODE)
+                    .providerName(NAME)
                     .configured(false)
                     .healthy(false)
                     .message("读取中继或 Asterisk 实时库失败")
@@ -115,28 +116,30 @@ public class SipTrunkLineProvider implements LineProvider {
 
     @Override
     public LineProviderTestResult test(LineProviderTestCommand command) {
-        String mode = normalizeMode(command == null ? null : command.getMode());
-        if (!MODES.contains(mode)) {
-            return fail(mode, "测试类型只支持 connectivity、inbound、outbound");
+        String mode = LineTestMode.normalize(command == null ? null : command.getMode());
+        if (!LineTestMode.supports(mode)) {
+            return LineProviderTestResult.failure(CODE, mode, LineTestMode.UNSUPPORTED_MESSAGE);
         }
         if (command == null || command.getTrunkId() == null) {
-            return fail(mode, "SIP 中继测试必须指定 trunkId");
+            return LineProviderTestResult.failure(CODE, mode, "SIP 中继测试必须指定 trunkId");
         }
         CallTrunkDO trunk = callTrunkDao.getById(command.getTrunkId());
         if (trunk == null) {
-            return fail(mode, "中继不存在: " + command.getTrunkId());
+            return LineProviderTestResult.failure(CODE, mode, "中继不存在: " + command.getTrunkId());
         }
         if (!Boolean.TRUE.equals(trunk.getEnabled())) {
-            return fail(mode, "中继未启用: " + command.getTrunkId());
+            return LineProviderTestResult.failure(CODE, mode, "中继未启用: " + command.getTrunkId());
         }
         boolean endpointReady;
         try {
             endpointReady = endpointExists(trunk);
         } catch (RuntimeException exception) {
-            return fail(mode, "读取 Asterisk 实时库失败: " + exception.getClass().getSimpleName());
+            return LineProviderTestResult.failure(CODE, mode,
+                    "读取 Asterisk 实时库失败: " + exception.getClass().getSimpleName());
         }
         if (!endpointReady) {
-            return fail(mode, "Asterisk 端点未下发: " + trunk.getEndpoint());
+            return LineProviderTestResult.failure(CODE, mode,
+                    "Asterisk 端点未下发: " + trunk.getEndpoint());
         }
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("trunkId", trunk.getId());
@@ -146,26 +149,19 @@ public class SipTrunkLineProvider implements LineProvider {
         details.put("port", trunk.getPort());
         details.put("lineNumber", trunk.getLineNumber());
         details.put("registrationVerified", false);
-        return LineProviderTestResult.builder()
-                .provider("sip-trunk")
-                .mode(mode)
-                .success(true)
-                .simulated(true)
-                .latencyMs(0L)
-                .message("中继配置检查通过；未发起真实呼叫，运营商注册状态需线路商确认")
-                .details(details)
-                .build();
+        return LineProviderTestResult.simulatedSuccess(CODE, mode, 0L,
+                "中继配置检查通过；未发起真实呼叫，运营商注册状态需线路商确认", details);
     }
 
     @Override
     public LineProvisionResult provision(LineProvisionCommand command) {
-        return LineProvisionResult.unsupported("sip-trunk",
+        return LineProvisionResult.unsupported(CODE,
                 "SIP 中继请通过 /trunk 新增和同步，provider 不重复写入 ps_endpoints");
     }
 
     @Override
     public LineProvisionResult deprovision(LineDeprovisionCommand command) {
-        return LineProvisionResult.unsupported("sip-trunk",
+        return LineProvisionResult.unsupported(CODE,
                 "SIP 中继请通过 /trunk 删除，provider 不重复回收 Asterisk 端点");
     }
 
@@ -179,20 +175,5 @@ public class SipTrunkLineProvider implements LineProvider {
 
     private boolean endpointExists(CallTrunkDO trunk) {
         return trunk != null && trunk.getId() != null && endpointsDao.existEndpoint(trunk.getEndpoint());
-    }
-
-    private LineProviderTestResult fail(String mode, String message) {
-        return LineProviderTestResult.builder()
-                .provider("sip-trunk")
-                .mode(mode)
-                .success(false)
-                .simulated(true)
-                .latencyMs(0L)
-                .message(message)
-                .build();
-    }
-
-    private String normalizeMode(String mode) {
-        return mode == null || mode.isBlank() ? "connectivity" : mode.trim().toLowerCase();
     }
 }

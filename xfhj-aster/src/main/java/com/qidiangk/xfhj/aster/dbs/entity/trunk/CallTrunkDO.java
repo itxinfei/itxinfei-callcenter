@@ -6,6 +6,7 @@ import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import com.mybatisflex.core.keygen.KeyGenerators;
 import com.qidiangk.xfhj.aster.constants.TrunkConnectTypeEnum;
+import com.qidiangk.xfhj.aster.constants.TrunkEndpoint;
 import com.qidiangk.xfhj.aster.constants.TrunkTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -94,6 +95,6 @@ public class CallTrunkDO extends TenantEntity {
      */
     @Schema(description = "Asterisk 端点 ID")
     public String getEndpoint() {
-        return id == null ? null : "trunk_" + id;
+        return TrunkEndpoint.of(id);
     }
 }

@@ -7,6 +7,7 @@ import com.qidiangk.xfhj.aster.constants.CallRouteProcessEnum;
 import com.qidiangk.xfhj.aster.constants.OutCallStatusEnum;
 import com.qidiangk.xfhj.aster.constants.TaskStartWayEnum;
 import com.qidiangk.xfhj.aster.constants.TaskStatusEnum;
+import com.qidiangk.xfhj.aster.constants.TrunkEndpoint;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.CallRouteDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.OutTaskCallDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.OutTaskDao;
@@ -413,14 +414,10 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
 
     private void checkTrunk(String lineId) {
         JpowerAssert.notNull(lineId, JpowerError.Business, "请选择外呼线路");
-        JpowerAssert.isTrue(lineId.startsWith("trunk_"), JpowerError.Business,
+        JpowerAssert.isTrue(TrunkEndpoint.isValid(lineId), JpowerError.Business,
                 "外呼线路必须是本系统中继的端点标识（trunk_*）");
-        Long trunkId = null;
-        try {
-            trunkId = Long.parseLong(lineId.substring("trunk_".length()));
-        } catch (NumberFormatException exception) {
-            JpowerAssert.isTrue(false, JpowerError.Business, "外呼线路端点标识不正确：" + lineId);
-        }
+        Long trunkId = TrunkEndpoint.parse(lineId);
+        JpowerAssert.notNull(trunkId, JpowerError.Business, "外呼线路端点标识不正确：" + lineId);
         CallTrunkDO trunk = callTrunkDao.getById(trunkId);
         JpowerAssert.notNull(trunk, JpowerError.Business, "外呼线路不存在");
         JpowerAssert.isTrue(Boolean.TRUE.equals(trunk.getEnabled()), JpowerError.Business, "外呼线路未启用");
@@ -493,15 +490,12 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     }
 
     private String lineNumber(String lineId) {
-        if (Fc.isBlank(lineId) || !lineId.startsWith("trunk_")) {
+        Long trunkId = TrunkEndpoint.parse(lineId);
+        if (trunkId == null) {
             return null;
         }
-        try {
-            CallTrunkDO trunk = callTrunkDao.getById(Long.parseLong(lineId.substring("trunk_".length())));
-            return trunk == null ? null : trunk.getLineNumber();
-        } catch (NumberFormatException exception) {
-            return null;
-        }
+        CallTrunkDO trunk = callTrunkDao.getById(trunkId);
+        return trunk == null ? null : trunk.getLineNumber();
     }
 
     private OutboundTaskStatsVO emptyStats(Long taskId) {

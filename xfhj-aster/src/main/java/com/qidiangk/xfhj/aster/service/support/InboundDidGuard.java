@@ -1,6 +1,7 @@
 package com.qidiangk.xfhj.aster.service.support;
 
 import com.qidiangk.xfhj.aster.constants.CallRouteDirectionEnum;
+import com.qidiangk.xfhj.aster.constants.TrunkEndpoint;
 import com.qidiangk.xfhj.aster.dbs.dao.number.CallDidDao;
 import com.qidiangk.xfhj.aster.dbs.dao.route.CallRouteDao;
 import com.qidiangk.xfhj.aster.dbs.dao.trunk.CallTrunkDao;
@@ -87,7 +88,7 @@ public class InboundDidGuard {
         }
 
         if (!Fc.isNull(did.getTrunkId())) {
-            String expectedEndpoint = "trunk_" + did.getTrunkId();
+            String expectedEndpoint = TrunkEndpoint.of(did.getTrunkId());
             if (!Objects.equals(expectedEndpoint, endpointId)) {
                 log.warn("DID 中继冲突：did={}, trunkId={}, expected={}, actual={}",
                         phone, did.getTrunkId(), expectedEndpoint, endpointId);

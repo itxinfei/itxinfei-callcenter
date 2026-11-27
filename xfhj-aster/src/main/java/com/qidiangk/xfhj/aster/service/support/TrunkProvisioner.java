@@ -4,6 +4,7 @@ import com.qidiangk.xfhj.aster.constants.EndpointsAuthTypeEnum;
 import com.qidiangk.xfhj.aster.constants.EndpointsDtmfModeEnum;
 import com.qidiangk.xfhj.aster.constants.EndpointsTypeEnum;
 import com.qidiangk.xfhj.aster.constants.TrunkConnectTypeEnum;
+import com.qidiangk.xfhj.aster.constants.TrunkEndpoint;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.AorsDao;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.AuthsDao;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.EndpointIdIpDao;
@@ -50,7 +51,7 @@ public class TrunkProvisioner {
 
     public String endpointId(Long trunkId) {
         JpowerAssert.notNull(trunkId, JpowerError.Business, "中继ID不能为空");
-        return "trunk_" + trunkId;
+        return TrunkEndpoint.of(trunkId);
     }
 
     /**
