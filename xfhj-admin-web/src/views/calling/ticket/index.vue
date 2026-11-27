@@ -23,9 +23,13 @@ import { listSkillGroups } from '@/apis/skill'
 import { pageUsers } from '@/apis/systemUser'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 
 const { isMobile } = useViewport()
+/** ≤1280 塞不下八列（固定宽 910 + 标题），换卡片列表，避免表格内部横向滚动 */
+const { isMobile: isCompactTable } = useViewport(1280)
 
 const operator = getUser()?.userId
 const loading = ref(false)
@@ -55,7 +59,7 @@ const columns = [
   { title: '状态', key: 'status', width: 96 },
   { title: '处理人', key: 'assignee', width: 110 },
   { title: 'SLA 截止', key: 'deadline', width: 170 },
-  { title: '操作', key: 'action', width: 190 }
+  { title: '操作', key: 'action', width: 150 }
 ]
 
 async function load() {
@@ -86,7 +90,7 @@ function reload() {
   load()
 }
 
-function onPageChange(page: number, size: number) {
+function onPageChange(page: number, size = query.pageSize) {
   query.pageNum = page
   query.pageSize = size
   load()
@@ -267,7 +271,31 @@ async function openDetail(row: Ticket) {
   }
 }
 
-onMounted(load)
+/** 工单只存 assignee 用户 ID，列表要显示人名：一次性拉一份用户表建映射，查不到就退回 #ID */
+const userNameMap = ref<Record<number, string>>({})
+
+async function loadUserNames() {
+  try {
+    const res = await pageUsers({ pageSize: 200 })
+    const map: Record<number, string> = {}
+    for (const user of res.data?.list ?? []) {
+      map[Number(user.id)] = user.nickName || user.loginId
+    }
+    userNameMap.value = map
+  } catch {
+    userNameMap.value = {}
+  }
+}
+
+function assigneeLabel(id?: number | null) {
+  if (!id) return ''
+  return userNameMap.value[Number(id)] || `#${id}`
+}
+
+onMounted(() => {
+  load()
+  loadUserNames()
+})
 </script>
 
 <template>
@@ -296,12 +324,12 @@ onMounted(load)
       </div>
 
       <a-table
+        v-if="!isCompactTable"
         :columns="columns"
         :data-source="list"
         :loading="loading"
         row-key="id"
         size="small"
-        :scroll="{ x: 1100 }"
         :pagination="{
           current: query.pageNum,
           pageSize: query.pageSize,
@@ -323,7 +351,7 @@ onMounted(load)
             </a-tag>
           </template>
           <template v-else-if="column.key === 'assignee'">
-            <span v-if="record.assignee">{{ record.assignee }}</span>
+            <span v-if="record.assignee">{{ assigneeLabel(record.assignee) }}</span>
             <a-tag v-else-if="record.assigneeGroup" color="blue">组内待认领</a-tag>
             <span v-else class="muted">未指派</span>
           </template>
@@ -342,23 +370,15 @@ onMounted(load)
               >
                 派单
               </a-button>
-              <a-button
-                v-if="record.status !== 3"
-                type="link"
-                size="small"
-                @click="openAction(record, 'handle')"
-              >
-                处理
-              </a-button>
-              <a-button
-                v-if="record.status !== 3"
-                type="link"
-                size="small"
-                danger
-                @click="openAction(record, 'close')"
-              >
-                关闭
-              </a-button>
+              <a-dropdown v-if="record.status !== 3">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="handle" @click="openAction(record, 'handle')">登记处理</a-menu-item>
+                    <a-menu-item key="close" danger @click="openAction(record, 'close')">关闭工单</a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </a-space>
           </template>
         </template>
@@ -366,6 +386,57 @@ onMounted(load)
           <EmptyState description="还没有工单" />
         </template>
       </a-table>
+
+      <template v-else>
+        <MobileCardList :items="list" :loading="loading" empty-description="还没有工单">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div>
+                <div class="xf-mcard__title">{{ item.title }}</div>
+                <div class="xf-mcard__sub">{{ item.ticketNo || '-' }} · {{ item.phone || '无号码' }}</div>
+              </div>
+              <a-space direction="vertical" align="end" :size="4">
+                <a-tag :color="TICKET_STATUS_COLORS[item.status ?? 1]">
+                  {{ TICKET_STATUS_LABELS[item.status ?? 1] }}
+                </a-tag>
+                <a-tag :color="TICKET_PRIORITY_COLORS[item.priority ?? 2]">
+                  {{ TICKET_PRIORITY_LABELS[item.priority ?? 2] }}
+                </a-tag>
+                <a-tag v-if="overdueOf(item)" color="red">已超时</a-tag>
+              </a-space>
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row">
+                <label>处理人</label>
+                <span>{{ item.assignee ? assigneeLabel(item.assignee) : item.assigneeGroup ? '组内待认领' : '未指派' }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>SLA 截止</label>
+                <span>{{ formatTime(item.deadline) }}</span>
+              </div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a @click="openDetail(item)">详情</a>
+              <a v-if="item.status !== 3" @click="openAction(item, 'assign')">派单</a>
+              <a-dropdown v-if="item.status !== 3">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="handle" @click="openAction(item, 'handle')">登记处理</a-menu-item>
+                    <a-menu-item key="close" danger @click="openAction(item, 'close')">关闭工单</a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
+            </div>
+          </template>
+        </MobileCardList>
+        <MobilePager
+          :page-num="query.pageNum"
+          :page-size="query.pageSize"
+          :total="total"
+          @change="(page: number) => onPageChange(page)"
+        />
+      </template>
     </div>
 
     <a-modal v-model:open="createVisible" title="新建工单" width="640px" :confirm-loading="creating" @ok="submitCreate">
