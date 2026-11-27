@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { confirmAction } from '@/utils/confirm'
+import { formatListTime } from '@/utils/time'
 import { DeleteOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   VARIABLE_METHOD_OPTIONS,
@@ -372,7 +373,7 @@ onMounted(fetchList)
           <template v-else-if="column.key === 'status'">
             <a-switch :checked="record.status" size="small" @change="(checked: boolean) => toggleStatus(record, checked)" />
           </template>
-          <template v-else-if="column.key === 'createTime'">{{ record.createTime || '—' }}</template>
+          <template v-else-if="column.key === 'createTime'">{{ formatListTime(record.createTime) }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
