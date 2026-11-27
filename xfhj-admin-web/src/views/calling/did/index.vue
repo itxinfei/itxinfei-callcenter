@@ -363,8 +363,17 @@ onMounted(() => {
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
-              <a @click="openCheck(record)">预检</a>
-              <a class="danger" @click="confirmRemove(record)">删除</a>
+              <a-dropdown :trigger="['click']">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="check" @click="openCheck(record)">预检</a-menu-item>
+                    <a-menu-item key="remove" @click="confirmRemove(record)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </a-space>
           </template>
         </template>
@@ -406,8 +415,17 @@ onMounted(() => {
             </div>
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
-              <a @click="openCheck(item)">预检</a>
-              <a class="danger" @click="confirmRemove(item)">删除</a>
+              <a-dropdown :trigger="['click']" placement="topRight">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="check" @click="openCheck(item)">预检</a-menu-item>
+                    <a-menu-item key="remove" @click="confirmRemove(item)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </div>
           </template>
         </MobileCardList>
@@ -525,7 +543,8 @@ onMounted(() => {
   }
 }
 
-.danger {
+.danger,
+.danger-link {
   color: var(--xf-danger);
 }
 
