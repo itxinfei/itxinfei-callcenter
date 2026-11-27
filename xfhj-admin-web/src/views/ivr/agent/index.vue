@@ -551,7 +551,7 @@ onMounted(() => {
             <div class="xf-mcard__head">
               <div>
                 <div class="xf-mcard__title">{{ item.name }}</div>
-                <div class="xf-mcard__sub">{{ item.provider || '-' }}</div>
+                <div class="xf-mcard__sub">{{ item.provider || '—' }}</div>
               </div>
               <a-tag :color="item.status ? 'green' : 'default'">
                 {{ item.status ? '启用' : '停用' }}

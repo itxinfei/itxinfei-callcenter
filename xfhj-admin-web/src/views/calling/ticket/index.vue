@@ -130,7 +130,7 @@ function overdueOf(row: Ticket) {
 }
 
 function formatTime(value?: string) {
-  return value ? dayjs(value).format('MM-DD HH:mm') : '-'
+  return value ? dayjs(value).format('MM-DD HH:mm') : '—'
 }
 
 /* ── 新建 ── */
@@ -428,7 +428,7 @@ onMounted(() => {
             <div class="xf-mcard__head">
               <div>
                 <div class="xf-mcard__title">{{ item.title }}</div>
-                <div class="xf-mcard__sub">{{ item.ticketNo || '-' }} · {{ item.phone || '无号码' }}</div>
+                <div class="xf-mcard__sub">{{ item.ticketNo || '—' }} · {{ item.phone || '无号码' }}</div>
               </div>
               <a-space direction="vertical" align="end" :size="4">
                 <a-tag :color="TICKET_STATUS_COLORS[item.status ?? 1]">
@@ -547,7 +547,7 @@ onMounted(() => {
         <template v-if="detail?.ticket">
           <div class="detail-title">{{ detail.ticket.title }}</div>
           <div class="detail-meta">{{ detail.ticket.ticketNo }} · {{ TICKET_STATUS_LABELS[detail.ticket.status ?? 1] }}</div>
-          <div class="detail-meta">客户 {{ detail.ticket.phone || '-' }}</div>
+          <div class="detail-meta">客户 {{ detail.ticket.phone || '—' }}</div>
           <div class="detail-meta">SLA {{ formatTime(detail.ticket.deadline) }}</div>
           <div v-if="detail.ticket.content" class="detail-block">{{ detail.ticket.content }}</div>
           <div class="detail-section">流转记录</div>

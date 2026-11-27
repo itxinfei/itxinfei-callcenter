@@ -121,7 +121,7 @@ function tagList(tags?: string) {
 }
 
 function formatTime(value?: string) {
-  return value ? dayjs(value).format('MM-DD HH:mm') : '-'
+  return value ? dayjs(value).format('MM-DD HH:mm') : '—'
 }
 
 /* ── 建档 / 编辑 ── */
@@ -293,7 +293,7 @@ onMounted(load)
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
-                <div class="xf-mcard__title">{{ item.maskedPhone || '-' }}</div>
+                <div class="xf-mcard__title">{{ item.maskedPhone || '—' }}</div>
                 <div class="xf-mcard__sub">{{ item.name || '未填姓名' }}{{ item.company ? ` · ${item.company}` : '' }}</div>
               </div>
               <a-tag :color="CUSTOMER_LEVEL_COLORS[item.level ?? 1]">
@@ -303,11 +303,11 @@ onMounted(load)
             <div class="xf-mcard__rows">
               <div class="xf-mcard__row xf-mcard__row--full">
                 <label>标签</label>
-                <span>{{ tagList(item.tags).join(' / ') || '-' }}</span>
+                <span>{{ tagList(item.tags).join(' / ') || '—' }}</span>
               </div>
               <div class="xf-mcard__row xf-mcard__row--full">
                 <label>备注</label>
-                <span>{{ item.remark || '-' }}</span>
+                <span>{{ item.remark || '—' }}</span>
               </div>
               <div class="xf-mcard__row">
                 <label>更新时间</label>

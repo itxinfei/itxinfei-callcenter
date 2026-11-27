@@ -494,7 +494,7 @@ onMounted(() => {
             <a-tag v-if="record.outType" color="blue">{{ outTypeLabel(record.outType) }}</a-tag>
           </template>
           <template v-else-if="column.key === 'phone'">
-            {{ record.phone || '-' }}
+            {{ record.phone || '—' }}
             <a-tag v-if="isRepeated(record)" color="volcano">念稿×{{ record.repeatCount }}</a-tag>
           </template>
           <template v-else-if="column.key === 'state'">
@@ -512,6 +512,7 @@ onMounted(() => {
               {{ record.isTransfer ? '已转人工' : '否' }}
             </a-tag>
           </template>
+          <template v-else-if="column.dataIndex === 'extension'">{{ record.extension || '—' }}</template>
           <template v-else-if="column.key === 'action'">
             <a @click="openDetail(record)">详情</a>
           </template>
@@ -531,7 +532,7 @@ onMounted(() => {
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
-                <div class="xf-mcard__title">{{ item.phone || '-' }}</div>
+                <div class="xf-mcard__title">{{ item.phone || '—' }}</div>
                 <div class="xf-mcard__sub">{{ formatTime(item.callTime) }}</div>
               </div>
               <a-space direction="vertical" align="end" :size="4">
@@ -543,7 +544,7 @@ onMounted(() => {
             <div class="xf-mcard__rows">
               <div class="xf-mcard__row">
                 <label>坐席/分机</label>
-                <span>{{ item.extension || '-' }}</span>
+                <span>{{ item.extension || '—' }}</span>
               </div>
               <div class="xf-mcard__row">
                 <label>时长</label>
@@ -551,7 +552,7 @@ onMounted(() => {
               </div>
               <div class="xf-mcard__row">
                 <label>线路</label>
-                <span>{{ item.channelLine || '-' }}</span>
+                <span>{{ item.channelLine || '—' }}</span>
               </div>
               <div class="xf-mcard__row">
                 <label>转人工</label>
@@ -692,6 +693,8 @@ onMounted(() => {
               <template v-else-if="column.key === 'hangupState'">
                 {{ hangupLabel(record.hangupState) }}
               </template>
+              <template v-else-if="column.dataIndex === 'extension'">{{ record.extension || '—' }}</template>
+              <template v-else-if="column.dataIndex === 'queue'">{{ record.queue || '—' }}</template>
             </template>
           </a-table>
           <EmptyState v-else compact description="无转接记录" />

@@ -541,8 +541,8 @@ onMounted(async () => {
                   </div>
                 </template>
                 <template v-else-if="column.key === 'contact'">
-                  <div>{{ record.contactName || '-' }}</div>
-                  <div class="muted">{{ record.contactPhone || '-' }}</div>
+                  <div>{{ record.contactName || '—' }}</div>
+                  <div class="muted">{{ record.contactPhone || '—' }}</div>
                 </template>
                 <template v-else-if="column.key === 'enabled'">
                   <a-tag :color="isEnabled(record) ? 'green' : 'default'">
@@ -597,15 +597,15 @@ onMounted(async () => {
                   <div class="xf-mcard__rows">
                     <div class="xf-mcard__row">
                       <label>联系人</label>
-                      <span>{{ item.contactName || '-' }}</span>
+                      <span>{{ item.contactName || '—' }}</span>
                     </div>
                     <div class="xf-mcard__row">
                       <label>电话</label>
-                      <span>{{ item.contactPhone || '-' }}</span>
+                      <span>{{ item.contactPhone || '—' }}</span>
                     </div>
                     <div class="xf-mcard__row">
                       <label>账号额度</label>
-                      <span>{{ item.accountNumber === -1 ? '不限' : (item.accountNumber ?? '-') }}</span>
+                      <span>{{ item.accountNumber === -1 ? '不限' : (item.accountNumber ?? '—') }}</span>
                     </div>
                     <div class="xf-mcard__row">
                       <label>到期</label>
@@ -674,15 +674,15 @@ onMounted(async () => {
                   {{ formatTime(record.createTime) }}
                 </template>
                 <template v-else-if="column.key === 'operator'">
-                  <div>{{ record.operatorLogin || '-' }}</div>
-                  <div class="muted">ID {{ record.operatorId ?? '-' }}</div>
+                  <div>{{ record.operatorLogin || '—' }}</div>
+                  <div class="muted">ID {{ record.operatorId ?? '—' }}</div>
                 </template>
                 <template v-else-if="column.key === 'tenant'">
-                  {{ record.sourceTenant || '-' }} → {{ record.targetTenant || '-' }}
+                  {{ record.sourceTenant || '—' }} → {{ record.targetTenant || '—' }}
                 </template>
                 <template v-else-if="column.key === 'action'">
                   <a-tag :color="record.action === 'DISABLE_TENANT' ? 'red' : 'blue'">
-                    {{ record.action || '-' }}
+                    {{ record.action || '—' }}
                   </a-tag>
                   <div v-if="record.expireTime" class="muted">
                     至 {{ formatTime(record.expireTime) }}
@@ -696,33 +696,33 @@ onMounted(async () => {
                 <template #item="{ item }">
                   <div class="xf-mcard__head">
                     <div>
-                      <div class="xf-mcard__title">{{ item.action || '-' }}</div>
+                      <div class="xf-mcard__title">{{ item.action || '—' }}</div>
                       <div class="xf-mcard__sub">{{ formatTime(item.createTime) }}</div>
                     </div>
                     <a-tag :color="item.action === 'DISABLE_TENANT' ? 'red' : 'blue'">
-                      {{ item.sourceTenant || '-' }} → {{ item.targetTenant || '-' }}
+                      {{ item.sourceTenant || '—' }} → {{ item.targetTenant || '—' }}
                     </a-tag>
                   </div>
                   <div class="xf-mcard__rows">
                     <div class="xf-mcard__row">
                       <label>操作人</label>
-                      <span>{{ item.operatorLogin || '-' }}</span>
+                      <span>{{ item.operatorLogin || '—' }}</span>
                     </div>
                     <div class="xf-mcard__row">
                       <label>失效</label>
-                      <span>{{ item.expireTime ? formatTime(item.expireTime) : '-' }}</span>
+                      <span>{{ item.expireTime ? formatTime(item.expireTime) : '—' }}</span>
                     </div>
                     <div class="xf-mcard__row xf-mcard__row--full">
                       <label>原因</label>
-                      <span>{{ item.reason || '-' }}</span>
+                      <span>{{ item.reason || '—' }}</span>
                     </div>
                     <div class="xf-mcard__row xf-mcard__row--full">
                       <label>说明</label>
-                      <span>{{ item.detail || '-' }}</span>
+                      <span>{{ item.detail || '—' }}</span>
                     </div>
                     <div class="xf-mcard__row xf-mcard__row--full">
                       <label>指纹</label>
-                      <span>{{ item.tokenFingerprint || '-' }}</span>
+                      <span>{{ item.tokenFingerprint || '—' }}</span>
                     </div>
                   </div>
                 </template>
