@@ -741,7 +741,8 @@ onBeforeUnmount(() => {
                   class="onboarding__step"
                   :class="{
                     'is-done': step.done,
-                    'is-current': step.key === currentOnboardingStep?.key && !step.done
+                    'is-current': step.key === currentOnboardingStep?.key && !step.done,
+                    'is-started': step.started && !step.done
                   }"
                 >
                   <span class="onboarding__dot">
@@ -1172,6 +1173,12 @@ onBeforeUnmount(() => {
 .onboarding__step.is-current .onboarding__dot {
   color: var(--xf-primary);
   background: var(--xf-bg);
+}
+
+/* 有数据但没配完：琥珀点表示「进行中」，和蓝色当前步边框区分 */
+.onboarding__step.is-started .onboarding__dot {
+  color: var(--xf-warn);
+  background: var(--xf-warn-tint);
 }
 
 .onboarding__step.is-done .onboarding__dot {
