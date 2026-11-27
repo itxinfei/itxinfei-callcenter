@@ -501,7 +501,11 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有模型配置，先新建一个" />
+          <EmptyState description="还没有模型配置，先新建一个">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建模型</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 

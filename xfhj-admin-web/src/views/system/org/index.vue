@@ -308,7 +308,11 @@ onMounted(fetchTree)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有组织机构" />
+          <EmptyState description="还没有组织机构，先建一个根机构往下挂">
+            <template #action>
+              <a-button type="primary" @click="openCreate()">新建机构</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
     </div>

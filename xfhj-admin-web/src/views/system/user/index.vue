@@ -430,7 +430,11 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有系统用户" />
+          <EmptyState description="还没有系统用户，坐席之外的后台账号都在这里">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建用户</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 

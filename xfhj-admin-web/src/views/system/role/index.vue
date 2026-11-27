@@ -443,7 +443,11 @@ onMounted(fetchTree)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有角色" />
+          <EmptyState description="还没有角色，权限按角色分配">
+            <template #action>
+              <a-button type="primary" @click="openCreate()">新建角色</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
     </div>

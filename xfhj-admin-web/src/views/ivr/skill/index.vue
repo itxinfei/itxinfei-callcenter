@@ -565,7 +565,11 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有智能体技能，先从一条关键词话术或工具调用开始" />
+          <EmptyState description="还没有智能体技能，先从一条关键词话术或工具调用开始">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建技能</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 

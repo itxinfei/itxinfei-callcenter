@@ -334,7 +334,11 @@ onMounted(fetchList)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有画像模版，先建一个带用户信息的提示词片段" />
+          <EmptyState description="还没有画像模版，先建一个带用户信息的提示词片段">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建模版</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 

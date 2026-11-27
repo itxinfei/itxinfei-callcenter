@@ -718,7 +718,11 @@ onMounted(fetchList)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有 IVR 流程" />
+          <EmptyState description="还没有 IVR 流程，来电先走哪一步由它决定">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建流程</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 

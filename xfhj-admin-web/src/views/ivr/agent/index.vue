@@ -519,7 +519,11 @@ onMounted(() => {
         </template>
 
         <template #emptyText>
-          <EmptyState description="还没有智能体">
+          <EmptyState description="还没有智能体，一个智能体对应一条接听策略">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建智能体</a-button>
+            </template>
+          </EmptyState>
             <template #action>
               <a-button type="link" @click="openCreate">创建第一个 AI 智能体</a-button>
             </template>

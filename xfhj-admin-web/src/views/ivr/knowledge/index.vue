@@ -618,7 +618,11 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有知识库，先建一份领域知识再接进智能体" />
+          <EmptyState description="还没有知识库，先建一份领域知识再接进智能体">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建知识库</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 
