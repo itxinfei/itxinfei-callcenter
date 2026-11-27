@@ -257,7 +257,11 @@ onMounted(load)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有客户档案，接完电话顺手记一条" />
+          <EmptyState description="还没有客户档案，接完电话顺手记一条">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建档案</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 

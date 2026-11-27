@@ -383,7 +383,11 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有工单" />
+          <EmptyState description="还没有工单，来电里说的问题都能记成一条">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建工单</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 

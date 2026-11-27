@@ -625,7 +625,11 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有质检记录，从一通有录音的通话开始" />
+          <EmptyState description="还没有质检记录，从一通有录音的通话开始">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建质检</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 

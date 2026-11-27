@@ -480,7 +480,11 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有路由" />
+          <EmptyState description="还没有路由，号码进来后没规则就走不通">
+            <template #action>
+              <a-button type="primary" @click="openCreate">新建路由</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 
