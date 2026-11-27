@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { confirmAction } from '@/utils/confirm'
+import { formatListTime } from '@/utils/time'
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   KB_GATE_LOGIC_OPTIONS,
@@ -628,7 +629,7 @@ onMounted(() => {
             <a-switch :checked="record.enabled" size="small" @change="(checked: boolean) => toggleEnabled(record, checked)" />
           </template>
           <template v-else-if="column.key === 'createTime'">
-            {{ record.createTime || '—' }}
+            {{ formatListTime(record.createTime) }}
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
