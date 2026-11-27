@@ -417,16 +417,22 @@ onMounted(fetchTree)
           <template v-else-if="column.key === 'action'">
             <a-space v-if="!isMobile">
               <a v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(record)">新增下级</a>
-              <a v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(record)">成员</a>
               <a v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(record)">编辑</a>
-              <a
-                v-permission="'SYSTEM_ROLE_DELETE'"
-                class="danger-link"
-                :class="{ disabled: record.isSysRole === true || record.isSysRole === 1 }"
-                @click="confirmRemove(record)"
-              >
-                删除
-              </a>
+              <a-dropdown trigger="click">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(record)">成员</a-menu-item>
+                    <a-menu-item
+                      v-permission="'SYSTEM_ROLE_DELETE'"
+                      :disabled="record.isSysRole === true || record.isSysRole === 1"
+                      @click="confirmRemove(record)"
+                    >
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </a-space>
             <a-dropdown v-else :trigger="['click']">
               <a @click.prevent>更多</a>
