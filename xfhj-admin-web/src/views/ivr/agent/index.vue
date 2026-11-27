@@ -522,8 +522,19 @@ onMounted(() => {
             <a-space>
               <a @click="openEdit(record)">编辑</a>
               <a @click="openDetail(record)">配置</a>
-              <a @click="confirmToggleStatus(record)">{{ record.status ? '停用' : '启用' }}</a>
-              <a class="danger" @click="confirmRemove(record)">删除</a>
+              <a-dropdown :trigger="['click']">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="status" @click="confirmToggleStatus(record)">
+                      {{ record.status ? '停用' : '启用' }}
+                    </a-menu-item>
+                    <a-menu-item key="remove" @click="confirmRemove(record)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </a-space>
           </template>
           <template v-else-if="column.dataIndex === 'model'">
@@ -570,8 +581,19 @@ onMounted(() => {
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
               <a @click="openDetail(item)">配置</a>
-              <a @click="confirmToggleStatus(item)">{{ item.status ? '停用' : '启用' }}</a>
-              <a class="danger" @click="confirmRemove(item)">删除</a>
+              <a-dropdown :trigger="['click']" placement="topRight">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="status" @click="confirmToggleStatus(item)">
+                      {{ item.status ? '停用' : '启用' }}
+                    </a-menu-item>
+                    <a-menu-item key="remove" @click="confirmRemove(item)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </div>
           </template>
         </MobileCardList>
@@ -816,7 +838,8 @@ onMounted(() => {
   margin-bottom: var(--xf-gap-md);
 }
 
-.danger {
+.danger,
+.danger-link {
   color: var(--xf-danger);
 }
 

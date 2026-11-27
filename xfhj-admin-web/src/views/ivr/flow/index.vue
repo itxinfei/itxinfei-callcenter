@@ -735,8 +735,27 @@ onMounted(fetchList)
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a v-permission="'CALL_ROUTER_CONFIG'" @click="openEdit(record)">设计流程</a>
-              <a v-permission="'CALL_ROUTER_SWITCH'" @click="confirmToggle(record)">{{ record.status ? '停用' : '启用' }}</a>
-              <a v-permission="'CALL_ROUTER_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
+              <a-dropdown :trigger="['click']">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item
+                      v-permission="'CALL_ROUTER_SWITCH'"
+                      key="status"
+                      @click="confirmToggle(record)"
+                    >
+                      {{ record.status ? '停用' : '启用' }}
+                    </a-menu-item>
+                    <a-menu-item
+                      v-permission="'CALL_ROUTER_DELETE'"
+                      key="remove"
+                      @click="confirmRemove(record)"
+                    >
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </a-space>
           </template>
         </template>
@@ -764,8 +783,27 @@ onMounted(fetchList)
               <div class="flow-card__meta">更新 {{ formatTime(item.updateTime) }}</div>
               <div class="flow-card__actions">
                 <a-button v-permission="'CALL_ROUTER_CONFIG'" size="small" type="primary" @click="openEdit(item)">编排</a-button>
-                <a-button v-permission="'CALL_ROUTER_SWITCH'" size="small" @click="confirmToggle(item)">{{ item.status ? '停用' : '启用' }}</a-button>
-                <a-button v-permission="'CALL_ROUTER_DELETE'" size="small" danger @click="confirmRemove(item)">删除</a-button>
+                <a-dropdown :trigger="['click']" placement="topRight">
+                  <a-button size="small">更多</a-button>
+                  <template #overlay>
+                    <a-menu>
+                      <a-menu-item
+                        v-permission="'CALL_ROUTER_SWITCH'"
+                        key="status"
+                        @click="confirmToggle(item)"
+                      >
+                        {{ item.status ? '停用' : '启用' }}
+                      </a-menu-item>
+                      <a-menu-item
+                        v-permission="'CALL_ROUTER_DELETE'"
+                        key="remove"
+                        @click="confirmRemove(item)"
+                      >
+                        <span class="danger-link">删除</span>
+                      </a-menu-item>
+                    </a-menu>
+                  </template>
+                </a-dropdown>
               </div>
             </div>
           </template>
