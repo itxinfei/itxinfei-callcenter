@@ -6,6 +6,8 @@ export interface WorkbenchSeat {
   seatNo: string
   name: string
   extension?: string
+  /** 绑定的系统用户 ID，用于主管分机自动映射 */
+  userId?: Id
   /** 0 离线 1 空闲 2 通话中 3 小休 4 话后处理 */
   status: number
   statusName: string
