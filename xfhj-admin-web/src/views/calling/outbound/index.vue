@@ -70,6 +70,8 @@ const numberColumns = computed(() =>
 const filtersOpen = ref(false)
 
 const loading = ref(false)
+/** 接口失败不当作"还没有外呼任务" */
+const loadError = ref(false)
 const list = ref<OutboundTask[]>([])
 const total = ref(0)
 const routes = ref<OutboundRouteOption[]>([])
@@ -121,8 +123,21 @@ const lineOptions = computed(() =>
   }))
 )
 
+const hasFilter = computed(
+  () => Boolean(query.name.trim()) || query.startWay !== undefined || query.status !== undefined
+)
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '外呼任务暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '这些条件下没有外呼任务，换个条件再试'
+      : '还没有外呼任务，导入号码就能开始打'
+)
+
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageOutboundTasks({ ...query })
     list.value = res.data?.list ?? []
@@ -130,6 +145,7 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -668,16 +684,18 @@ onMounted(() => {
         </template>
 
         <template #emptyText>
-          <EmptyState description="还没有外呼任务">
+          <EmptyState :description="emptyText">
             <template #action>
-              <a-button type="link" @click="openCreate">创建第一个外呼任务</a-button>
+              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+              <a-button v-else type="link" @click="openCreate">创建第一个外呼任务</a-button>
             </template>
           </EmptyState>
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有外呼任务">
+        <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
