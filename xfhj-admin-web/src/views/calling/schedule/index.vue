@@ -26,6 +26,8 @@ const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fie
   useFieldErrors()
 
 const loading = ref(false)
+/** 接口失败不当作"还没有日程" */
+const loadError = ref(false)
 const list = ref<CallSchedule[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
@@ -71,8 +73,21 @@ const pagination = computed(() => ({
   showTotal: (value: number) => `共 ${value} 条`
 }))
 
+const hasFilter = computed(
+  () => Boolean(query.name.trim()) || query.type !== undefined || query.enabled !== undefined
+)
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '日程列表暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '这些条件下没有日程，换个条件再试'
+      : '还没有日程，坐席按日程上下班'
+)
+
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageSchedules({ ...query })
     list.value = res.data?.list ?? []
@@ -80,6 +95,7 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -373,16 +389,18 @@ onMounted(fetchList)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有日程，坐席按日程上下班">
+          <EmptyState :description="emptyText">
             <template #action>
-              <a-button type="primary" @click="openCreate">新建日程</a-button>
+              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+              <a-button v-else type="primary" @click="openCreate">新建日程</a-button>
             </template>
           </EmptyState>
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有日程">
+        <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
