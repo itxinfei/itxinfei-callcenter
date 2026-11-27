@@ -516,7 +516,16 @@ onMounted(() => {
             <a-space>
               <a @click="verify(record)">{{ verifyingId === record.id ? '检测中' : '检测' }}</a>
               <a @click="openEdit(record)">编辑</a>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+              <a-dropdown :trigger="['click']">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="remove" @click="confirmRemove(record)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </a-space>
           </template>
         </template>
@@ -550,7 +559,16 @@ onMounted(() => {
             <div class="xf-mcard__actions">
               <a-button size="small" :loading="verifyingId === item.id" @click="verify(item)">检测</a-button>
               <a-button size="small" @click="openEdit(item)">编辑</a-button>
-              <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
+              <a-dropdown :trigger="['click']" placement="topRight">
+                <a-button size="small">更多</a-button>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="remove" @click="confirmRemove(item)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </div>
           </template>
         </MobileCardList>
