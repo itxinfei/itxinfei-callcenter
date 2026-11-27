@@ -426,6 +426,8 @@ onMounted(() => {
             </a-tooltip>
             <span v-else class="muted">—</span>
           </template>
+          <template v-else-if="column.dataIndex === 'userName'">{{ record.userName || '—' }}</template>
+          <template v-else-if="column.dataIndex === 'telephone'">{{ record.telephone || '—' }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a v-permission="'SYSTEM_USER_UPDATE'" @click="openEdit(record)">编辑</a>

@@ -637,6 +637,7 @@ onMounted(() => {
           <template v-else-if="column.key === 'createTime'">
             {{ formatTime(record.createTime) }}
           </template>
+          <template v-else-if="column.dataIndex === 'extension'">{{ record.extension || '—' }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>

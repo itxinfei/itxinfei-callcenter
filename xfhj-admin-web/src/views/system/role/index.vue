@@ -413,6 +413,7 @@ onMounted(fetchTree)
             <a-tag v-if="record.isSysRole === true || record.isSysRole === 1" color="orange">系统内置</a-tag>
             <a-tag v-else color="blue">业务角色</a-tag>
           </template>
+          <template v-else-if="column.dataIndex === 'remark'">{{ record.remark || '—' }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space v-if="!isMobile">
               <a v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(record)">新增下级</a>

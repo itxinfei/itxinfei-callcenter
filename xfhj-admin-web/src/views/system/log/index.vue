@@ -219,6 +219,7 @@ onMounted(fetchList)
           <template v-else-if="column.key === 'status'">
             <a-tag :color="Number(record.status) === 1 ? 'red' : 'green'">{{ statusLabel(record.status) }}</a-tag>
           </template>
+          <template v-else-if="column.dataIndex === 'operName'">{{ record.operName || '—' }}</template>
           <template v-else-if="column.key === 'action'">
             <a @click="openDetail(record)">详情</a>
           </template>
