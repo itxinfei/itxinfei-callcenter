@@ -180,8 +180,10 @@ public class SeatStatusSyncListener {
      * <p>实测行格式是 {@code Channel!Context!Extension!Number!State!Application!Data!...}，
      * 例如 {@code PJSIP/88888888-00000011!s@inbound-dialer!s!1!Up!Wait!15}，
      * State 在第 5 列（下标 4），不是第 4 列。</p>
+     *
+     * <p>包级可见：解析口径最容易写错（列位置、前缀、大小写），单独由单元测试钉住。</p>
      */
-    private Set<String> talkingEndpoints(String snapshot) {
+    Set<String> talkingEndpoints(String snapshot) {
         Set<String> endpoints = new HashSet<>();
         if (Fc.isBlank(snapshot)) {
             return endpoints;
@@ -275,8 +277,10 @@ public class SeatStatusSyncListener {
     /**
      * 通道名转端点名：{@code PJSIP/1001-0000000a → 1001}，
      * 非默认租户的端点带前缀（{@code t000001_1001}）也能原样解析出来。
+     *
+     * <p>包级可见，便于单元测试覆盖通道名截取规则。</p>
      */
-    private String endpointOf(String channel) {
+    String endpointOf(String channel) {
         if (Fc.isBlank(channel) || !channel.contains("/")) {
             return null;
         }
