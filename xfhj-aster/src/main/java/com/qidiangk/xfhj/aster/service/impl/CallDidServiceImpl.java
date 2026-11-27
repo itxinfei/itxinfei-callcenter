@@ -1,5 +1,6 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.qidiangk.xfhj.aster.constants.CallRouteDirectionEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.number.CallDidDao;
 import com.qidiangk.xfhj.aster.dbs.dao.number.mapper.CallDidMapper;
@@ -67,7 +68,7 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
         if (Fc.isNull(did.getEnabled())) {
             did.setEnabled(Boolean.TRUE);
         }
-        did.setDescription(trimToNull(did.getDescription()));
+        did.setDescription(StrUtil.trimToNull(did.getDescription()));
         try {
             return save(did);
         } catch (DataIntegrityViolationException exception) {
@@ -92,7 +93,7 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
         JpowerAssert.notTrue(callDidDao.existsPhoneGlobal(phone, did.getId()), JpowerError.Business,
                 "DID 已归属其他租户或本租户，一个号码只能配置一次");
         validateRelation(did, tenantCode);
-        did.setDescription(trimToNull(did.getDescription()));
+        did.setDescription(StrUtil.trimToNull(did.getDescription()));
         if (Fc.isNull(did.getEnabled())) {
             did.setEnabled(existing.getEnabled());
         }
@@ -150,8 +151,5 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
         return normalized;
     }
 
-    private String trimToNull(String value) {
-        return Fc.isBlank(value) ? null : value.trim();
-    }
 
 }

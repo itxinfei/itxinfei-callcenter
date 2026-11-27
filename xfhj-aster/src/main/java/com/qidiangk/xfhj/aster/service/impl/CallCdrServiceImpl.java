@@ -1,5 +1,6 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.qidiangk.xfhj.aster.constants.CallHangStateEnum;
 import com.qidiangk.xfhj.aster.constants.CallMessageTypeEnum;
 import com.qidiangk.xfhj.aster.constants.CallOutTypeEnum;
@@ -322,10 +323,10 @@ public class CallCdrServiceImpl implements ICallCdrService {
         checkOutType(query.getOutType());
         checkState(query.getState());
         checkHangupState(query.getHangupState());
-        query.setPhone(trimToNull(query.getPhone()));
-        query.setExtension(trimToNull(query.getExtension()));
-        query.setChannelLine(trimToNull(query.getChannelLine()));
-        query.setLinkedId(trimToNull(query.getLinkedId()));
+        query.setPhone(StrUtil.trimToNull(query.getPhone()));
+        query.setExtension(StrUtil.trimToNull(query.getExtension()));
+        query.setChannelLine(StrUtil.trimToNull(query.getChannelLine()));
+        query.setLinkedId(StrUtil.trimToNull(query.getLinkedId()));
     }
 
     private String formatDate(Date value, SimpleDateFormat formatter) {
@@ -440,9 +441,6 @@ public class CallCdrServiceImpl implements ICallCdrService {
         }, JpowerError.Business, "挂断状态取值不合法");
     }
 
-    private String trimToNull(String value) {
-        return Fc.isBlank(value) ? null : value.trim();
-    }
 
     private long toLong(Object value) {
         if (value instanceof Number number) {

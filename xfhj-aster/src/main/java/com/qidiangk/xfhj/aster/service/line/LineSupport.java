@@ -1,5 +1,7 @@
 package com.qidiangk.xfhj.aster.service.line;
 
+import cn.hutool.core.util.StrUtil;
+
 /**
  * 线路供应层的公共入参处理。
  * <p>
@@ -17,7 +19,7 @@ public final class LineSupport {
      * 去空白；空白串返回 null，避免“传了空字符串”被当成有效值。
      */
     public static String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
+        return StrUtil.trimToNull(value);
     }
 
     /**

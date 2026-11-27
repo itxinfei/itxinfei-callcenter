@@ -1,5 +1,6 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.qidiangk.xfhj.aster.constants.TaskStatusEnum;
 import com.qidiangk.xfhj.aster.constants.TrunkConnectTypeEnum;
 import com.qidiangk.xfhj.aster.constants.TrunkTypeEnum;
@@ -200,11 +201,11 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
      * @param old 新增时为 null；编辑时用于沿用原密码
      */
     private void normalize(CallTrunkDO trunk, CallTrunkDO old) {
-        trunk.setName(trimToNull(trunk.getName()));
+        trunk.setName(StrUtil.trimToNull(trunk.getName()));
         JpowerAssert.notNull(trunk.getName(), JpowerError.Business, "中继名称不能为空");
         JpowerAssert.isTrue(trunk.getName().length() <= 64, JpowerError.Business, "中继名称不能超过 64 个字符");
 
-        trunk.setHost(trimToNull(trunk.getHost()));
+        trunk.setHost(StrUtil.trimToNull(trunk.getHost()));
         JpowerAssert.notNull(trunk.getHost(), JpowerError.Business, "对端地址不能为空");
         trunk.setHost(trunk.getHost().toLowerCase());
         checkHost(trunk);
@@ -215,7 +216,7 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
         JpowerAssert.isTrue(TRANSPORT.matcher(trunk.getTransport()).matches(), JpowerError.Business,
                 "传输协议只支持 udp、tcp、tls");
 
-        trunk.setLineNumber(trimToNull(trunk.getLineNumber()));
+        trunk.setLineNumber(StrUtil.trimToNull(trunk.getLineNumber()));
         if (trunk.getLineNumber() != null) {
             JpowerAssert.isTrue(NumberRules.isDialable(trunk.getLineNumber()), JpowerError.Business,
                     "线路号码只能是 2-32 位数字或 +*#：" + trunk.getLineNumber());
@@ -225,21 +226,21 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
         JpowerAssert.isTrue(trunk.getWaitAnswerSeconds() >= 5 && trunk.getWaitAnswerSeconds() <= 120,
                 JpowerError.Business, "外呼等待接听需在 5-120 秒之间");
 
-        trunk.setFromUser(trimToNull(trunk.getFromUser()));
+        trunk.setFromUser(StrUtil.trimToNull(trunk.getFromUser()));
         if (trunk.getFromUser() != null) {
             JpowerAssert.isTrue(FROM_USER.matcher(trunk.getFromUser()).matches(), JpowerError.Business,
                     "出局 From 用户只能是字母、数字、下划线、点、加号和中划线，最长 64 位");
         }
-        trunk.setFromDomain(trimToNull(trunk.getFromDomain()));
+        trunk.setFromDomain(StrUtil.trimToNull(trunk.getFromDomain()));
         JpowerAssert.isTrue(trunk.getFromDomain() == null || trunk.getFromDomain().length() <= 128,
                 JpowerError.Business, "出局 From 域不能超过 128 个字符");
 
-        trunk.setPrefix(trimToNull(trunk.getPrefix()));
+        trunk.setPrefix(StrUtil.trimToNull(trunk.getPrefix()));
         if (trunk.getPrefix() != null) {
             JpowerAssert.isTrue(PREFIX.matcher(trunk.getPrefix()).matches(), JpowerError.Business,
                     "被叫号码前缀只能是 1-16 位数字");
         }
-        trunk.setDescription(trimToNull(trunk.getDescription()));
+        trunk.setDescription(StrUtil.trimToNull(trunk.getDescription()));
         JpowerAssert.isTrue(trunk.getDescription() == null || trunk.getDescription().length() <= 255,
                 JpowerError.Business, "描述不能超过 255 个字符");
 
@@ -265,7 +266,7 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
 
     private void normalizeAuth(CallTrunkDO trunk, CallTrunkDO old) {
         if (TrunkConnectTypeEnum.AUTH.equals(trunk.getConnectType())) {
-            trunk.setAuthUsername(trimToNull(trunk.getAuthUsername()));
+            trunk.setAuthUsername(StrUtil.trimToNull(trunk.getAuthUsername()));
             JpowerAssert.notNull(trunk.getAuthUsername(), JpowerError.Business, "账号认证方式必须填写认证账号");
             JpowerAssert.isTrue(AUTH_USERNAME.matcher(trunk.getAuthUsername()).matches(), JpowerError.Business,
                     "认证账号只能是字母、数字、下划线、点、@、加号和中划线，最长 40 位");
@@ -297,12 +298,6 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
         }
     }
 
-    private String trimToNull(String value) {
-        if (Fc.isBlank(value)) {
-            return null;
-        }
-        return value.trim();
-    }
 
     /**
      * 中继归属租户：请求指定优先；非平台超管只能使用当前租户。
