@@ -1,4 +1,5 @@
 import request from '@/utils/request'
+import type { CallControlCall } from './callControl'
 import type { Id, Pg } from './types'
 
 export interface Customer {
@@ -54,4 +55,9 @@ export function saveCustomerFromSeat(
   operator?: number
 ) {
   return request.post<Customer>('/customer/save-from-seat', data, { params: { seatId, operator } })
+}
+
+/** 按档案回拨：全号只在服务端取，前端只传客户 id 和坐席，号码不进浏览器 */
+export function dialCustomer(id: Id, seatId: Id, device?: string) {
+  return request.post<CallControlCall>(`/customer/${id}/dial`, null, { params: { seatId, device } })
 }
