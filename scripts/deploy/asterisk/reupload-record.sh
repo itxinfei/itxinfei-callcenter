@@ -17,10 +17,12 @@
 #   bash reupload-record.sh                          # 全量补传
 #   bash reupload-record.sh --dry-run                # 只看要传多少个
 #   bash reupload-record.sh --limit 5                # 只传 5 个，验证链路
-#   BACKEND=http://192.168.20.88:8091 bash reupload-record.sh
+#   BACKEND=http://192.168.20.88:9999 bash reupload-record.sh
 #
 # 环境变量：
-#   BACKEND   后端地址，默认 http://192.168.20.1:8091（与 nacos 里 media.stream.host 一致）
+#   BACKEND   后端地址，默认 http://192.168.20.1:9999
+#             host 取 asterisk.media.stream.host（本机 VMware VMnet8 地址，Asterisk 容器可直达）
+#             port 取 server.port（不是 stream.port，上传地址由 RecordUtil 用 jpowerProperties.getPort() 拼）
 #   CONTAINER Asterisk 容器名，默认 asterisk
 #   DIR       容器内录音目录，默认 /data
 #   STATE     已传记录目录，默认 /var/lib/xfhj-record
@@ -28,7 +30,7 @@
 # =============================================================================
 set -uo pipefail
 
-BACKEND="${BACKEND:-http://192.168.20.1:8091}"
+BACKEND="${BACKEND:-http://192.168.20.1:9999}"
 CONTAINER="${CONTAINER:-asterisk}"
 DIR="${DIR:-/data}"
 STATE="${STATE:-/var/lib/xfhj-record}"

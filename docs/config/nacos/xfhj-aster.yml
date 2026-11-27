@@ -37,8 +37,8 @@ asterisk:
     ice-servers: []
   media:
     stream:
-      host: 192.168.20.1    # Asterisk 可访问的本服务地址（跨机部署必配）
-      port: 8091             # 监听端口
+      host: 192.168.20.1    # Asterisk 可访问的本服务地址（笔记本 VMware VMnet8 地址，Asterisk 容器可直达）
+      port: 18091            # 媒体流监听端口；8091 已被 88 上的 Seata 与 ASR 占用
       connect-timeout: 5000  # 会话建立超时(ms)
   ami:
     host: 192.168.20.88
