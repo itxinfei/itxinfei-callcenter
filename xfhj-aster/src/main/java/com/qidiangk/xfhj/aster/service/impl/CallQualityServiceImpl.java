@@ -55,16 +55,19 @@ import java.util.Map;
 public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper, QualityInspectDO>
         implements ICallQualityService {
 
-    /** 每项满分，5 项合计 100 */
-    private static final int ITEM_MAX = 20;
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final DateTimeFormatter DATETIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-    /** 自动质检内置评分要求；后台设置里填了 prompt 就用后台的 */
-    private static final String DEFAULT_PROMPT = """
-            你是呼叫中心质检员。根据下面这通电话的对话记录按五个维度打分，每项 0-20 分的整数：
-            service 服务态度、business 业务准确、standard 沟通规范、emotion 情绪控制、record 信息记录。
-            只输出一个 JSON 对象，不要任何解释、不要代码块标记，格式：
-            {"service":18,"business":16,"standard":17,"emotion":19,"record":15,"comment":"一句话点评"}""";
+    /** 五维固定顺序对应 score_service / score_business / score_standard / score_emotion / score_record 五列，key 不可改，名称/含义/满分可改 */
+    private static final List<String> RULE_KEYS = List.of("service", "business", "standard", "emotion", "record");
+    /** 内置默认评分规则，等价于原来的「五项各 0-20，90 优秀、70 合格」 */
+    private static final String DEFAULT_RULES = """
+            {"dimensions":[
+              {"key":"service","name":"服务态度","hint":"语气礼貌、耐心、不敷衍","max":20},
+              {"key":"business","name":"业务准确","hint":"答案正确、流程完整、无错漏","max":20},
+              {"key":"standard","name":"沟通规范","hint":"开场收尾语规范、无禁语","max":20},
+              {"key":"emotion","name":"情绪控制","hint":"不急不躁、能化解冲突","max":20},
+              {"key":"record","name":"信息记录","hint":"关键信息完整、可追溯","max":20}],
+             "excellent":90,"pass":70}""";
     /** 设置没配置时的兜底署名 */
     private static final String DEFAULT_INSPECTOR = "AI质检";
     private static final String SOURCE_TEXT = "TEXT";
@@ -248,22 +251,24 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         return value == null ? null : LocalDateTime.ofInstant(value.toInstant(), ZoneId.systemDefault());
     }
 
-    /** 五项各 0-20，总分求和，等级按总分分档 */
+    /** 五维按后台规则校验（满分可配），总分求和，等级按占比对照优秀线/合格线 */
     private void computeScore(QualityInspectDO inspect) {
-        int service = score(inspect.getScoreService(), "服务态度");
-        int business = score(inspect.getScoreBusiness(), "业务准确");
-        int standard = score(inspect.getScoreStandard(), "沟通规范");
-        int emotion = score(inspect.getScoreEmotion(), "情绪控制");
-        int record = score(inspect.getScoreRecord(), "信息记录");
+        QualityRules rules = readRules(getSetting().getRules());
+        int service = score(inspect.getScoreService(), rules, 0);
+        int business = score(inspect.getScoreBusiness(), rules, 1);
+        int standard = score(inspect.getScoreStandard(), rules, 2);
+        int emotion = score(inspect.getScoreEmotion(), rules, 3);
+        int record = score(inspect.getScoreRecord(), rules, 4);
         int total = service + business + standard + emotion + record;
         inspect.setTotalScore(total);
-        inspect.setLevel(total >= 90 ? 1 : (total >= 70 ? 2 : 3));
+        inspect.setLevel(levelOf(total, rules));
     }
 
-    private int score(Integer value, String label) {
-        JpowerAssert.notNull(value, JpowerError.Business, "请完成「" + label + "」打分");
-        JpowerAssert.isTrue(value >= 0 && value <= ITEM_MAX, JpowerError.Business,
-                "「" + label + "」得分需在 0-" + ITEM_MAX + " 之间");
+    private int score(Integer value, QualityRules rules, int index) {
+        DimensionRule dim = rules.dimensions.get(index);
+        JpowerAssert.notNull(value, JpowerError.Business, "请完成「" + dim.name + "」打分");
+        JpowerAssert.isTrue(value >= 0 && value <= dim.max, JpowerError.Business,
+                "「" + dim.name + "」得分需在 0-" + dim.max + " 之间");
         return value;
     }
 
@@ -290,6 +295,7 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         setting.setSource(Fc.isBlank(setting.getSource()) ? SOURCE_TEXT : setting.getSource());
         setting.setInspector(Fc.isBlank(setting.getInspector()) ? DEFAULT_INSPECTOR : setting.getInspector());
         setting.setMinSeconds(Fc.isNull(setting.getMinSeconds()) ? DEFAULT_MIN_SECONDS : setting.getMinSeconds());
+        setting.setRules(Fc.isBlank(setting.getRules()) ? DEFAULT_RULES : setting.getRules());
         return setting;
     }
 
@@ -306,6 +312,12 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         setting.setInspector(Fc.isBlank(setting.getInspector()) ? DEFAULT_INSPECTOR : setting.getInspector().trim());
         setting.setMinSeconds(Fc.isNull(setting.getMinSeconds()) || setting.getMinSeconds() < 0
                 ? DEFAULT_MIN_SECONDS : setting.getMinSeconds());
+        // 评分规则留空表示用内置默认；填了就必须是合法的五维 JSON，格式错直接打回
+        if (Fc.isNotBlank(setting.getRules())) {
+            setting.setRules(writeRules(parseRules(setting.getRules())));
+        } else {
+            setting.setRules(null);
+        }
 
         QualitySettingDO current = qualitySettingDao.getCurrent();
         if (current != null) {
@@ -334,7 +346,8 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         JpowerAssert.isTrue(Fc.isNotBlank(dialog), JpowerError.Business,
                 "该通话没有对话文本，暂无内容可质检（人工坐席需先开通录音转写）");
 
-        String prompt = Fc.isBlank(setting.getPrompt()) ? DEFAULT_PROMPT : setting.getPrompt();
+        QualityRules rules = readRules(setting.getRules());
+        String prompt = buildPrompt(setting.getPrompt(), rules);
         String reply = chat().chat(model.getUrl(), model.getApiKey(), model.getModel(),
                 List.of(
                         Map.of("role", "system", "content", prompt),
@@ -344,11 +357,11 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
 
         QualityInspectDO inspect = new QualityInspectDO();
         inspect.setCallId(callId);
-        inspect.setScoreService(clamp(scores.path("service").asInt(0)));
-        inspect.setScoreBusiness(clamp(scores.path("business").asInt(0)));
-        inspect.setScoreStandard(clamp(scores.path("standard").asInt(0)));
-        inspect.setScoreEmotion(clamp(scores.path("emotion").asInt(0)));
-        inspect.setScoreRecord(clamp(scores.path("record").asInt(0)));
+        inspect.setScoreService(clamp(scores.path("service").asInt(0), rules, 0));
+        inspect.setScoreBusiness(clamp(scores.path("business").asInt(0), rules, 1));
+        inspect.setScoreStandard(clamp(scores.path("standard").asInt(0), rules, 2));
+        inspect.setScoreEmotion(clamp(scores.path("emotion").asInt(0), rules, 3));
+        inspect.setScoreRecord(clamp(scores.path("record").asInt(0), rules, 4));
         inspect.setComment(Fc.isBlank(scores.path("comment").asText(null))
                 ? "AI 自动质检" : scores.path("comment").asText());
         inspect.setInspector(setting.getInspector());
@@ -410,7 +423,128 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         setting.setSource(SOURCE_TEXT);
         setting.setInspector(DEFAULT_INSPECTOR);
         setting.setMinSeconds(DEFAULT_MIN_SECONDS);
+        setting.setRules(DEFAULT_RULES);
         return setting;
+    }
+
+    // ─────────────────────────── 评分规则（后台可配，不动代码） ───────────────────────────
+
+    /** 读规则：空/格式坏都回退内置默认并打 WARN，保证质检这条链路永远跑得下去 */
+    private QualityRules readRules(String json) {
+        if (Fc.isBlank(json)) {
+            return parseRules(DEFAULT_RULES);
+        }
+        try {
+            return parseRules(json);
+        } catch (Exception e) {
+            log.warn("[Quality] 评分规则不合法，回退内置默认==>>error={}", e.getMessage());
+            return parseRules(DEFAULT_RULES);
+        }
+    }
+
+    /** 解析并校验规则；五维 key 必须与固定顺序一致（对应五个 score_* 列），满分和等级线要合理 */
+    private QualityRules parseRules(String json) {
+        QualityRules rules;
+        try {
+            rules = objectMapper.readValue(json, QualityRules.class);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("评分规则不是合法 JSON：" + abbreviate(json), e);
+        }
+        JpowerAssert.notNull(rules.dimensions, JpowerError.Business, "评分规则缺少 dimensions");
+        JpowerAssert.isTrue(rules.dimensions.size() == RULE_KEYS.size(), JpowerError.Business,
+                "评分规则必须是 " + RULE_KEYS.size() + " 个维度，当前 " + rules.dimensions.size() + " 个");
+        for (int i = 0; i < RULE_KEYS.size(); i++) {
+            DimensionRule dim = rules.dimensions.get(i);
+            JpowerAssert.notNull(dim, JpowerError.Business, "评分规则第 " + (i + 1) + " 个维度为空");
+            JpowerAssert.isTrue(Fc.equalsValue(RULE_KEYS.get(i), dim.key), JpowerError.Business,
+                    "评分规则第 " + (i + 1) + " 个维度的 key 必须是 " + RULE_KEYS.get(i));
+            JpowerAssert.isTrue(Fc.isNotBlank(dim.name), JpowerError.Business,
+                    "评分规则第 " + (i + 1) + " 个维度缺少名称");
+            JpowerAssert.isTrue(Fc.notNull(dim.max) && dim.max >= 1 && dim.max <= 100, JpowerError.Business,
+                    "「" + dim.name + "」满分需在 1-100 之间");
+            dim.name = dim.name.trim();
+            dim.key = dim.key.trim();
+            dim.hint = Fc.isBlank(dim.hint) ? "" : dim.hint.trim();
+        }
+        JpowerAssert.isTrue(Fc.notNull(rules.excellent) && rules.excellent >= 0 && rules.excellent <= 100,
+                JpowerError.Business, "优秀线需在 0-100 之间");
+        JpowerAssert.isTrue(Fc.notNull(rules.pass) && rules.pass >= 0 && rules.pass <= 100,
+                JpowerError.Business, "合格线需在 0-100 之间");
+        JpowerAssert.isTrue(rules.excellent > rules.pass, JpowerError.Business, "优秀线必须高于合格线");
+        return rules;
+    }
+
+    /** 规范化输出，后台存库的 JSON 永远是干净的固定结构 */
+    private String writeRules(QualityRules rules) {
+        try {
+            return objectMapper.writeValueAsString(rules);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("评分规则序列化失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 没填自定义评分要求时，按后台规则拼提示词：维度名称、含义、满分都来自配置 */
+    private String buildPrompt(String customPrompt, QualityRules rules) {
+        if (Fc.isNotBlank(customPrompt)) {
+            return customPrompt;
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("你是呼叫中心质检员。根据下面这通电话的对话记录按五个维度打分，每项给 0 到该项满分的整数：\n");
+        for (DimensionRule dim : rules.dimensions) {
+            sb.append(dim.key).append(' ').append(dim.name);
+            if (Fc.isNotBlank(dim.hint)) {
+                sb.append("（").append(dim.hint).append("）");
+            }
+            sb.append("，0-").append(dim.max).append(" 分\n");
+        }
+        sb.append("只输出一个 JSON 对象，不要任何解释、不要代码块标记，格式：\n{");
+        for (int i = 0; i < rules.dimensions.size(); i++) {
+            DimensionRule dim = rules.dimensions.get(i);
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append('"').append(dim.key).append("\":").append(Math.round(dim.max * 0.9));
+        }
+        sb.append(",\"comment\":\"一句话点评\"}");
+        return sb.toString();
+    }
+
+    /** 等级按「总分占满分比例」对照优秀线/合格线，满分被改小也不失真 */
+    private int levelOf(int total, QualityRules rules) {
+        int maxTotal = rules.maxTotal();
+        if (maxTotal <= 0) {
+            return 3;
+        }
+        int percent = (int) Math.round(total * 100.0 / maxTotal);
+        return percent >= rules.excellent ? 1 : (percent >= rules.pass ? 2 : 3);
+    }
+
+    private int clamp(int value, QualityRules rules, int index) {
+        return Math.max(0, Math.min(rules.dimensions.get(index).max, value));
+    }
+
+    /** 评分规则载体：五维名称/含义/满分 + 两条等级线，全部来自后台 JSON */
+    public static class QualityRules {
+        public List<DimensionRule> dimensions;
+        public Integer excellent;
+        public Integer pass;
+
+        public int maxTotal() {
+            int total = 0;
+            if (dimensions != null) {
+                for (DimensionRule dim : dimensions) {
+                    total += Fc.isNull(dim.max) ? 0 : dim.max;
+                }
+            }
+            return total;
+        }
+    }
+
+    public static class DimensionRule {
+        public String key;
+        public String name;
+        public String hint;
+        public Integer max;
     }
 
     /** 对话文本：明细按时间正序拼成「客户：…／机器人：…」，AI 通话本身就有，不需要再转写录音 */
@@ -459,10 +593,6 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
     private String abbreviate(String text) {
         String value = text == null ? "" : text.trim();
         return value.length() <= 200 ? value : value.substring(0, 200) + "…";
-    }
-
-    private int clamp(int value) {
-        return Math.max(0, Math.min(ITEM_MAX, value));
     }
 
     private boolean existsInspect(Long callId) {

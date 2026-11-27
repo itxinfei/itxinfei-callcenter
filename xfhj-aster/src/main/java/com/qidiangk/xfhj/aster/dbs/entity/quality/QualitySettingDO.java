@@ -40,6 +40,9 @@ public class QualitySettingDO extends TenantEntity {
     @Schema(description = "评分要求，留空用内置默认")
     private String prompt;
 
+    @Schema(description = "评分规则 JSON：五维名称/含义/满分 + 优秀线/合格线，留空用内置默认")
+    private String rules;
+
     @Schema(description = "通话时长低于该秒数不自动质检")
     private Integer minSeconds;
 }
