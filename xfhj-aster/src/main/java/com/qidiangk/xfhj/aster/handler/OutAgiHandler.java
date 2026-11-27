@@ -5,8 +5,10 @@ import cn.hutool.core.util.StrUtil;
 import com.qidiangk.xfhj.aster.constants.VariableNameEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.EndpointsDao;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.EndpointsDO;
+import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.handler.service.AgiSupportImpl;
 import com.qidiangk.xfhj.aster.service.IProcessService;
+import com.qidiangk.xfhj.aster.service.impl.CallRecordRecorder;
 import com.qidiangk.xfhj.aster.utils.RecordUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
@@ -41,6 +43,7 @@ public class OutAgiHandler extends AgiAbstractScript {
     private final EndpointsDao endpointsDao;
     private final JpowerProperties jpowerProperties;
     private final AsteriskMediaProperties mediaProperties;
+    private final CallRecordRecorder callRecordRecorder;
 
     @Override
     public void hangup(AgiSupport agiSupport) {
@@ -59,22 +62,30 @@ public class OutAgiHandler extends AgiAbstractScript {
         // 获取到线路ID
         String lineId = agiSupport.getVariable(LINE_ID.getName());
         EndpointsDO endpointsDO = Fc.isBlank(lineId) ? getLine(agiSupport) : endpointsDao.getById(lineId);
-        if (endpointsDO != null) {
 
-            String phone = StrUtil.concat(true, endpointsDO.getPrefix(), agiSupport.getPhone());
-            if (processService.isPhoneZero(agiSupport.getPhone(), endpointsDO)) {
-                phone = "0"+phone;
+        // 外呼通话记录：拨号前落一条响铃态，挂机后补齐接听时间与挂断原因；
+        // 以前外呼完全不落库，通话记录/质检/报表都查不到，录音回传也没地方关联
+        String seatExtension = StrUtil.subBetween(agiSupport.channel().getName(), "/", "-");
+        CallInfoDO callRecord = callRecordRecorder.beginOutbound(agiSupport, agiSupport.getPhone(), seatExtension, endpointsDO);
+        try {
+            if (endpointsDO != null) {
+
+                String phone = StrUtil.concat(true, endpointsDO.getPrefix(), agiSupport.getPhone());
+                if (processService.isPhoneZero(agiSupport.getPhone(), endpointsDO)) {
+                    phone = "0" + phone;
+                }
+
+                // 外呼号码设置
+                log.info("外呼号码=={}, 处理后的号码: {}, 外呼显示号码=={}", agiSupport.getPhone(), phone, endpointsDO.getCallerid());
+
+                // 实现外呼
+                agiSupport.channel().dial("PJSIP/" + phone + "@" + endpointsDO.getId(), Fc.toInt(endpointsDO.getWaitAnswerSeconds(), 60), "g");
+            } else {
+                log.error("未找到线路ID: {}", lineId);
             }
-
-            // 外呼号码设置
-            log.info("外呼号码=={}, 处理后的号码: {}, 外呼显示号码=={}", agiSupport.getPhone(), phone, endpointsDO.getCallerid());
-
-            // 实现外呼
-            agiSupport.channel().dial("PJSIP/"+phone+"@"+endpointsDO.getId(), Fc.toInt(endpointsDO.getWaitAnswerSeconds(), 60),"g");
-        } else {
-            log.error("未找到线路ID: {}", lineId);
+        } finally {
+            callRecordRecorder.finishOutbound(callRecord, agiSupport, endpointsDO);
         }
-
     }
 
     /**

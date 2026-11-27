@@ -225,6 +225,9 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
         JpowerAssert.notNull(status, JpowerError.Business, "状态不能为空");
         CallSeatDO seat = getById(id);
         JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
+        // 通话中的状态由 AMI 事件驱动（桥接置通话中、挂机置话后处理），手动改会跟真实通话状态打架
+        JpowerAssert.notTrue(seat.getStatus() == SeatStatusEnum.BUSY, JpowerError.Business,
+                "坐席正在通话中，不能手动改状态，请等通话结束后再操作");
         seat.setStatus(status);
         return updateById(seat);
     }
