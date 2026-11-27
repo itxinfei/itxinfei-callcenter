@@ -28,6 +28,8 @@ import { useViewport } from '@/composables/useViewport'
 
 const today = dayjs()
 const { isMobile } = useViewport()
+/** 1200 以下内容区只剩 950 出头，十列固定宽塞不下，收掉「线路/挂断原因/转人工」三列 —— 它们详情里有 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 const statsDate = ref<Dayjs>(today)
 const stats = ref<CdrStats | null>(null)
 const statsLoading = ref(false)
@@ -50,18 +52,30 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = [
-  { title: '通话时间', key: 'callTime', width: 116 },
-  { title: '类型', key: 'type', width: 96 },
-  { title: '号码', dataIndex: 'phone', key: 'phone', width: 176 },
-  { title: '坐席/分机', dataIndex: 'extension', width: 110 },
-  { title: '线路', dataIndex: 'channelLine', width: 120 },
-  { title: '状态', key: 'state', width: 92 },
-  { title: '挂断原因', key: 'hangup', width: 130 },
-  { title: '通话时长', key: 'duration', width: 100 },
-  { title: '转人工', key: 'transfer', width: 80 },
-  { title: '操作', key: 'action', width: 90, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '通话时间', key: 'callTime', width: 110 },
+        { title: '类型', key: 'type', width: 80 },
+        { title: '号码', dataIndex: 'phone', key: 'phone', width: 150 },
+        { title: '坐席/分机', dataIndex: 'extension', width: 100 },
+        { title: '状态', key: 'state', width: 88 },
+        { title: '通话时长', key: 'duration', width: 90 },
+        { title: '操作', key: 'action', width: 80 }
+      ]
+    : [
+        { title: '通话时间', key: 'callTime', width: 116 },
+        { title: '类型', key: 'type', width: 96 },
+        { title: '号码', dataIndex: 'phone', key: 'phone', width: 176 },
+        { title: '坐席/分机', dataIndex: 'extension', width: 110 },
+        { title: '线路', dataIndex: 'channelLine', width: 120 },
+        { title: '状态', key: 'state', width: 92 },
+        { title: '挂断原因', key: 'hangup', width: 130 },
+        { title: '通话时长', key: 'duration', width: 100 },
+        { title: '转人工', key: 'transfer', width: 80 },
+        { title: '操作', key: 'action', width: 90 }
+      ]
+)
 
 const pagination = computed(() => ({
   current: query.pageNum,
@@ -443,7 +457,6 @@ onMounted(() => {
         :data-source="list"
         :loading="loading"
         :pagination="pagination"
-        :scroll="{ x: 1000 }"
         row-key="id"
         size="small"
         @change="onTableChange"

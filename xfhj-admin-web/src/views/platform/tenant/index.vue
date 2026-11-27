@@ -60,34 +60,50 @@ const auditQuery = reactive({
   pageSize: 20
 })
 
-const tenantColumns = [
-  { title: '租户', key: 'tenant' },
-  { title: '联系人', key: 'contact' },
-  { title: '状态', key: 'enabled' },
-  { title: '账号额度', key: 'accountNumber', dataIndex: 'accountNumber' },
-  { title: '资源用量', key: 'usage' },
-  { title: '到期时间', key: 'expireTime' },
-  { title: '操作', key: 'action', width: 195, fixed: 'right' }
-]
+/** 1200 以下内容区不到 960：租户表收掉「账号额度/资源用量」，审计表收掉「原因/令牌指纹」，都不挂表格内滚动 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 
-const auditColumns = [
-  { title: '时间', key: 'createTime' },
-  { title: '操作人', key: 'operator' },
-  { title: '来源 → 目标', key: 'tenant' },
-  { title: '动作', key: 'action' },
-  { title: '原因', dataIndex: 'reason', ellipsis: true },
-  { title: '说明', dataIndex: 'detail', ellipsis: true },
-  { title: '令牌指纹', dataIndex: 'tokenFingerprint', ellipsis: true }
-]
+const tenantColumns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '租户', key: 'tenant', width: 150 },
+        { title: '联系人', key: 'contact', width: 110 },
+        { title: '状态', key: 'enabled', width: 80 },
+        { title: '到期时间', key: 'expireTime', width: 110 },
+        { title: '操作', key: 'action', width: 170 }
+      ]
+    : [
+        { title: '租户', key: 'tenant' },
+        { title: '联系人', key: 'contact' },
+        { title: '状态', key: 'enabled' },
+        { title: '账号额度', key: 'accountNumber', dataIndex: 'accountNumber' },
+        { title: '资源用量', key: 'usage' },
+        { title: '到期时间', key: 'expireTime' },
+        { title: '操作', key: 'action', width: 195 }
+      ]
+)
 
-/** 桌面端列宽能放下就不挂横向滚动，避免空表格也出现滚动条；窄屏再退回表格内滚动 */
-const windowWidth = ref(window.innerWidth)
-const tableScroll = computed(() => (windowWidth.value >= 1340 ? undefined : { x: 1020 }))
+const auditColumns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '时间', key: 'createTime', width: 150 },
+        { title: '操作人', key: 'operator', width: 100 },
+        { title: '来源 → 目标', key: 'tenant', width: 150 },
+        { title: '动作', key: 'action', width: 90 },
+        { title: '说明', dataIndex: 'detail', ellipsis: true }
+      ]
+    : [
+        { title: '时间', key: 'createTime' },
+        { title: '操作人', key: 'operator' },
+        { title: '来源 → 目标', key: 'tenant' },
+        { title: '动作', key: 'action' },
+        { title: '原因', dataIndex: 'reason', ellipsis: true },
+        { title: '说明', dataIndex: 'detail', ellipsis: true },
+        { title: '令牌指纹', dataIndex: 'tokenFingerprint', ellipsis: true }
+      ]
+)
 
-function syncWindowWidth() {
-  windowWidth.value = window.innerWidth
-}
-
+/** 按断点裁列之后两张表都放得下，不再挂表格内横向滚动（空表格出现滚动条最难看） */
 const tenantPagination = computed(() => ({
   current: tenantQuery.pageNum,
   pageSize: tenantQuery.pageSize,
@@ -421,9 +437,6 @@ function confirmDelete(record: PlatformTenant) {
   })
 }
 
-onMounted(() => window.addEventListener('resize', syncWindowWidth))
-onBeforeUnmount(() => window.removeEventListener('resize', syncWindowWidth))
-
 onMounted(async () => {
   try {
     const res = await getCurrentTenant()
@@ -517,7 +530,6 @@ onMounted(async () => {
               :pagination="tenantPagination"
               row-key="tenantCode"
               size="small"
-              :scroll="tableScroll"
               @change="handleTenantChange"
             >
               <template #bodyCell="{ column, record }">
@@ -655,7 +667,6 @@ onMounted(async () => {
               :pagination="auditPagination"
               row-key="id"
               size="small"
-              :scroll="tableScroll"
               @change="handleAuditChange"
             >
               <template #bodyCell="{ column, record }">

@@ -31,6 +31,8 @@ const showMore = ref(false)
 const list = ref<CallTrunk[]>([])
 const total = ref(0)
 const { isMobile } = useViewport()
+/** 1200 以下内容区不到 960，八列塞不下；收掉「对接方式/线路号码/端点标识」，编辑弹窗里都有 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出线路列表 */
 const filtersOpen = ref(false)
 const query = reactive({
@@ -43,16 +45,26 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = [
-  { title: '线路名称', dataIndex: 'name', width: 160, ellipsis: true },
-  { title: '用途', key: 'trunkType' },
-  { title: '对接方式', key: 'connectType' },
-  { title: '对端地址', key: 'host', width: 150 },
-  { title: '线路号码', dataIndex: 'lineNumber', width: 110 },
-  { title: '端点标识', key: 'endpoint', width: 160, ellipsis: true },
-  { title: '启用', key: 'enabled' },
-  { title: '操作', key: 'action', width: 190, fixed: 'right' as const }
-]
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '线路名称', dataIndex: 'name', width: 150, ellipsis: true },
+        { title: '用途', key: 'trunkType', width: 88 },
+        { title: '对端地址', key: 'host', width: 150 },
+        { title: '启用', key: 'enabled', width: 80 },
+        { title: '操作', key: 'action', width: 160 }
+      ]
+    : [
+        { title: '线路名称', dataIndex: 'name', width: 160, ellipsis: true },
+        { title: '用途', key: 'trunkType' },
+        { title: '对接方式', key: 'connectType' },
+        { title: '对端地址', key: 'host', width: 150 },
+        { title: '线路号码', dataIndex: 'lineNumber', width: 110 },
+        { title: '端点标识', key: 'endpoint', width: 160, ellipsis: true },
+        { title: '启用', key: 'enabled' },
+        { title: '操作', key: 'action', width: 190 }
+      ]
+)
 
 /**
  * 端点标识由后端 CallTrunkDO.getEndpoint() 派生成 trunk_<id>。
@@ -389,7 +401,6 @@ onMounted(fetchList)
         :pagination="pagination"
         row-key="id"
         size="small"
-        :scroll="{ x: 1090 }"
         @change="onTableChange"
       >
         <template #bodyCell="{ column, record }">
