@@ -74,7 +74,8 @@ export interface OutboundTask {
   waitCallNum?: number
   playedCallNum?: number
   playingCallNum?: number
-  createTime?: string
+  /** 后端 LocalDateTime 序列化成数组，格式化成 yyyy-MM-dd HH:mm 后才能进表格 */
+  createTime?: string | number[]
 }
 
 export interface OutboundTaskQuery {

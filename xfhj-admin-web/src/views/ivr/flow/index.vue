@@ -730,6 +730,8 @@ onMounted(fetchList)
             </a-tooltip>
             <span v-else class="muted">—</span>
           </template>
+          <template v-else-if="column.dataIndex === 'callingReg'">{{ record.callingReg || '不限制' }}</template>
+          <template v-else-if="column.dataIndex === 'calledReg'">{{ record.calledReg || '不限制' }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a v-permission="'CALL_ROUTER_CONFIG'" @click="openEdit(record)">设计流程</a>
