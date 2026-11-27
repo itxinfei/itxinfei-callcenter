@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { confirmAction } from '@/utils/confirm'
-import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SoundOutlined, UploadOutlined } from '@ant-design/icons-vue'
+import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons-vue'
 import {
   VOICE_FORMAT_OPTIONS,
   VOICE_PURPOSE_OPTIONS,
@@ -407,12 +407,18 @@ onMounted(fetchList)
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
-              <a v-if="record.fileId" @click="preview(record)">
-                <SoundOutlined />
-                试听
-              </a>
               <a @click="openEdit(record)">编辑</a>
-              <a class="danger" @click="confirmRemove(record)">删除</a>
+              <a-dropdown :trigger="['click']">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item v-if="record.fileId" key="preview" @click="preview(record)">试听</a-menu-item>
+                    <a-menu-item key="remove" @click="confirmRemove(record)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </a-space>
           </template>
         </template>
@@ -454,9 +460,18 @@ onMounted(fetchList)
               </div>
             </div>
             <div class="xf-mcard__actions">
-              <a v-if="item.fileId" @click="preview(item)">试听</a>
               <a @click="openEdit(item)">编辑</a>
-              <a class="danger" @click="confirmRemove(item)">删除</a>
+              <a-dropdown :trigger="['click']" placement="topRight">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item v-if="item.fileId" key="preview" @click="preview(item)">试听</a-menu-item>
+                    <a-menu-item key="remove" @click="confirmRemove(item)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </div>
           </template>
         </MobileCardList>
@@ -565,7 +580,8 @@ onMounted(fetchList)
   }
 }
 
-.danger {
+.danger,
+.danger-link {
   color: var(--xf-danger);
 }
 
