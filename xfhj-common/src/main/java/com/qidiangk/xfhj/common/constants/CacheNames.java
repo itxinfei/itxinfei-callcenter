@@ -134,4 +134,6 @@ public interface CacheNames {
 
     /** 录音文件ID缓存 **/
     String RECORD_ID_KEY = "smart:record";
+    /** 已落存储的录音标记缓存：recordId -> fileId，用于录音上传幂等判重 **/
+    String RECORD_UPLOADED_KEY = "smart:record:uploaded";
 }

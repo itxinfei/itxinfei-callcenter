@@ -1,5 +1,6 @@
 package com.qidiangk.xfhj.aster.service.impl;
 
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.thread.ThreadUtil;
 import com.qidiangk.xfhj.aster.dbs.dao.cdr.CallInfoDao;
 import com.qidiangk.xfhj.aster.dbs.dao.cdr.CallTransferInfoDao;
@@ -24,6 +25,7 @@ import top.jpower.core.util.utils.Fc;
 import java.util.concurrent.TimeUnit;
 
 import static com.qidiangk.xfhj.common.constants.CacheNames.RECORD_ID_KEY;
+import static com.qidiangk.xfhj.common.constants.CacheNames.RECORD_UPLOADED_KEY;
 
 @Slf4j
 @Service
@@ -39,6 +41,17 @@ public class CallInfoServiceImpl extends BaseServiceImpl<CallInfoMapper, CallInf
     private static final long FILE_ASSOCIATE_POLL_MS = 250L;
     /** 等待录音关联记录出现的总超时（ms）：转接录音上传与 TRANSFER_RECORD_ID 变量回写存在竞态，此为兜底上限 */
     private static final long FILE_ASSOCIATE_WAIT_MS = 5_000L;
+    /** 录音已落存储标记的保留时长（天）：覆盖补传脚本重跑窗口，过期后判重失效 */
+    private static final long RECORD_UPLOADED_TTL_DAYS = 7L;
+
+    @Override
+    public Long getUploadedFileId(String recordId) {
+        if (Fc.isBlank(recordId)) {
+            return null;
+        }
+        Object value = redissonClient.getMapCache(RECORD_UPLOADED_KEY).get(recordId);
+        return value == null ? null : Convert.toLong(value, null);
+    }
 
     @Async
     @Override
@@ -49,6 +62,8 @@ public class CallInfoServiceImpl extends BaseServiceImpl<CallInfoMapper, CallInf
         }
 
         redissonClient.getMapCache(RECORD_ID_KEY).put(recordId, fileId, 1, TimeUnit.HOURS);
+        // 对象已经落存储这件事本身不可逆，先打标记；即使后面回写超时，重复上传也会被挡住
+        redissonClient.getMapCache(RECORD_UPLOADED_KEY).put(recordId, fileId, RECORD_UPLOADED_TTL_DAYS, TimeUnit.DAYS);
 
         long deadline = System.currentTimeMillis() + FILE_ASSOCIATE_WAIT_MS;
         while (true) {
