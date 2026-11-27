@@ -246,12 +246,21 @@ public class CallControlServiceImpl implements ICallControlService {
         }
 
         synchronized (call) {
-            if (isTerminal(call.getStatus())) {
+            // TRANSFERRED 是“坐席已退出、客户与第三方还在会议”的终态；
+            // 仍允许按 callId 结束残留会议，否则这通电话只能等对方自己挂。
+            if (isTerminal(call.getStatus()) && !STATUS_TRANSFERRED.equals(call.getStatus())) {
                 return copy(call);
             }
             List<String> channels = new ArrayList<>();
             if (Fc.isNotBlank(channel)) {
                 channels.add(channel);
+            } else if (STATUS_TRANSFERRED.equals(call.getStatus())) {
+                if (Fc.isNotBlank(call.getTargetChannel())) {
+                    channels.add(call.getTargetChannel());
+                }
+                if (Fc.isNotBlank(call.getThirdChannel()) && !channels.contains(call.getThirdChannel())) {
+                    channels.add(call.getThirdChannel());
+                }
             } else {
                 if (Fc.isNotBlank(call.getAgentChannel())) {
                     channels.add(call.getAgentChannel());
@@ -321,6 +330,7 @@ public class CallControlServiceImpl implements ICallControlService {
                 call.setThirdTarget(target);
                 call.setThirdChannel(third.channel());
                 call.setThirdJoined(Boolean.FALSE);
+                call.setThirdAnswerNotified(Boolean.FALSE);
                 call.setRoom(room);
                 call.setStatus(STATUS_CONSULTING);
                 call.setDetail("正在咨询 " + target + "，客户听保持音乐");
@@ -385,6 +395,7 @@ public class CallControlServiceImpl implements ICallControlService {
                 call.setThirdTarget(target);
                 call.setThirdChannel(third.channel());
                 call.setThirdJoined(Boolean.FALSE);
+                call.setThirdAnswerNotified(Boolean.FALSE);
                 call.setRoom(room);
                 call.setStatus(STATUS_CONFERENCE);
                 call.setDetail("三方会议，正在呼叫 " + target);
@@ -1130,8 +1141,13 @@ public class CallControlServiceImpl implements ICallControlService {
     }
 
     @Override
-    public void onDialEnd(String linkedId, String targetChannel, String dialStatus) {
+    public void onDialEnd(String linkedId, String targetChannel, String dialStatus, String accountCode) {
         CallControlCallVO call = find(linkedId, null, targetChannel);
+        if (call == null && Fc.isNotBlank(accountCode) && accountCode.startsWith(THIRD_ACTION_PREFIX)) {
+            // 第三方 Local 腿的 linkedId 是它自己的，和主通话不同；Originate 的 accountCode
+            // 带了 xfhj-third-<callId>，用它兜底找回主会话。
+            call = calls.get(accountCode.substring(THIRD_ACTION_PREFIX.length()));
+        }
         if (call == null) {
             return;
         }
@@ -1139,10 +1155,19 @@ public class CallControlServiceImpl implements ICallControlService {
             if (Fc.isNotBlank(targetChannel) && targetChannel.equals(call.getAgentChannel())) {
                 return;
             }
-            if (Fc.isNotBlank(targetChannel) && targetChannel.equals(call.getThirdChannel())) {
+            if (isThirdLegChannel(targetChannel, call)) {
+                // 异步 Originate 的 OriginateResponse 可能晚于 DialEnd，通道为空时在这里补上，
+                // 否则后续取消/结束会拿不到第三方通道。
+                if (Fc.isBlank(call.getThirdChannel())) {
+                    call.setThirdChannel(targetChannel);
+                    bindChannel(call.getCallId(), targetChannel, call);
+                }
                 if ("ANSWER".equalsIgnoreCase(dialStatus)) {
                     call.setDetail("第三方已接听: " + call.getThirdTarget());
-                    emit(call, "THIRD_ANSWERED", "third=" + call.getThirdTarget());
+                    if (!Boolean.TRUE.equals(call.getThirdAnswerNotified())) {
+                        call.setThirdAnswerNotified(Boolean.TRUE);
+                        emit(call, "THIRD_ANSWERED", "third=" + call.getThirdTarget());
+                    }
                 } else if (Fc.isNotBlank(dialStatus)) {
                     call.setDetail("第三方未接通: " + dialStatus);
                     emit(call, "THIRD_FAILED", "third=" + call.getThirdTarget() + ", status=" + dialStatus);
@@ -1556,6 +1581,24 @@ public class CallControlServiceImpl implements ICallControlService {
         }
         if (System.currentTimeMillis() - at > THIRD_CLOSING_TTL_MS) {
             closingThirdCalls.remove(call.getCallId());
+            return false;
+        }
+        return !channel.equals(call.getAgentChannel()) && !channel.equals(call.getTargetChannel());
+    }
+
+    /**
+     * 判断 DialEnd 的通道是不是咨询/会议的第三方腿。
+     * 第三方可能是 Local/...;1 或 ;2，也可能是它拉起的 PJSIP 腿；
+     * 不能只做字符串相等，否则异步 Originate 回填 thirdChannel 之前的事件会漏掉。
+     */
+    private boolean isThirdLegChannel(String channel, CallControlCallVO call) {
+        if (Fc.isBlank(channel)) {
+            return false;
+        }
+        if (channel.equals(call.getThirdChannel()) || sameLocalPair(channel, call.getThirdChannel())) {
+            return true;
+        }
+        if (!STATUS_CONSULTING.equals(call.getStatus()) && !STATUS_CONFERENCE.equals(call.getStatus())) {
             return false;
         }
         return !channel.equals(call.getAgentChannel()) && !channel.equals(call.getTargetChannel());

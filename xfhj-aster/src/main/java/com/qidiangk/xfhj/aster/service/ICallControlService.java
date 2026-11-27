@@ -113,7 +113,7 @@ public interface ICallControlService {
 
     void onDialBegin(String linkedId, String targetChannel, String targetUniqueId, String dialString);
 
-    void onDialEnd(String linkedId, String targetChannel, String dialStatus);
+    void onDialEnd(String linkedId, String targetChannel, String dialStatus, String accountCode);
 
     void onBridge(String uniqueId1, String uniqueId2, String channel1, String channel2);
 
