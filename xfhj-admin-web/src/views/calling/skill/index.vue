@@ -440,8 +440,17 @@ onMounted(fetchList)
                 <TeamOutlined />
                 坐席
               </a>
-              <a @click="syncToAsterisk(record)">重推队列</a>
-              <a class="danger" @click="confirmRemove(record)">删除</a>
+              <a-dropdown :trigger="['click']">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="sync" @click="syncToAsterisk(record)">重推队列</a-menu-item>
+                    <a-menu-item key="remove" @click="confirmRemove(record)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </a-space>
           </template>
         </template>
@@ -492,8 +501,17 @@ onMounted(fetchList)
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
               <a @click="openSeats(item)">坐席</a>
-              <a @click="syncToAsterisk(item)">重推队列</a>
-              <a class="danger" @click="confirmRemove(item)">删除</a>
+              <a-dropdown :trigger="['click']">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="sync" @click="syncToAsterisk(item)">重推队列</a-menu-item>
+                    <a-menu-item key="remove" @click="confirmRemove(item)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </div>
           </template>
         </MobileCardList>
@@ -654,7 +672,8 @@ onMounted(fetchList)
   }
 }
 
-.danger {
+.danger,
+.danger-link {
   color: var(--xf-danger);
 }
 
