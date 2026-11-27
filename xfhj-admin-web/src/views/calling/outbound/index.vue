@@ -689,11 +689,20 @@ onMounted(() => {
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
-              <a @click="openPhones(record)">号码</a>
               <a v-if="record.status === 0" @click="confirmStart(record)">启动</a>
               <a v-else-if="record.status === 1" @click="changeTaskStatus(record, 'pause')">暂停</a>
-              <a v-if="record.status === 1" @click="confirmFinish(record)">结束</a>
-              <a class="danger" @click="confirmRemove(record)">删除</a>
+              <a-dropdown :trigger="['click']">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="phones" @click="openPhones(record)">号码</a-menu-item>
+                    <a-menu-item v-if="record.status === 1" key="finish" @click="confirmFinish(record)">结束</a-menu-item>
+                    <a-menu-item key="remove" @click="confirmRemove(record)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </a-space>
           </template>
         </template>
@@ -739,11 +748,20 @@ onMounted(() => {
             </div>
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
-              <a @click="openPhones(item)">号码</a>
               <a v-if="item.status === 0" @click="confirmStart(item)">启动</a>
               <a v-else-if="item.status === 1" @click="changeTaskStatus(item, 'pause')">暂停</a>
-              <a v-if="item.status === 1" @click="confirmFinish(item)">结束</a>
-              <a class="danger" @click="confirmRemove(item)">删除</a>
+              <a-dropdown :trigger="['click']" placement="topRight">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="phones" @click="openPhones(item)">号码</a-menu-item>
+                    <a-menu-item v-if="item.status === 1" key="finish" @click="confirmFinish(item)">结束</a-menu-item>
+                    <a-menu-item key="remove" @click="confirmRemove(item)">
+                      <span class="danger-link">删除</span>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </div>
           </template>
         </MobileCardList>
@@ -1065,7 +1083,8 @@ onMounted(() => {
   word-break: break-all;
 }
 
-.danger {
+.danger,
+.danger-link {
   color: var(--xf-danger);
 }
 
