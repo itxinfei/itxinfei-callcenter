@@ -1,0 +1,185 @@
+package com.qidiangk.xfhj.aster.listener;
+
+import cn.hutool.core.util.StrUtil;
+import com.mybatisflex.core.tenant.TenantManager;
+import com.qidiangk.xfhj.aster.constants.SeatStatusEnum;
+import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
+import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.asteriskjava.manager.event.BridgeEvent;
+import org.asteriskjava.manager.event.HangupEvent;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import top.jpower.core.asterisk.ami.annotation.AmiEvent;
+import top.jpower.core.asterisk.ami.annotation.AmiListener;
+import top.jpower.core.dbs.support.Wrappers;
+import top.jpower.core.util.utils.Fc;
+
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 坐席通话状态同步（BUSY / AFTER_CALL）。
+ *
+ * <p>解决的问题：坐席状态原来只有 离线 / 空闲 / 小休 三态，通话中后台仍显示"空闲"，
+ * 看板和班长看到的在岗人数是假的，后续按状态挑人的派单也没法做——一个正在通话的坐席
+ * 会被当成可接单。</p>
+ *
+ * <p>处理策略：
+ * <ul>
+ *     <li>订阅 AMI {@code Bridge} 事件，坐席通道与任一方桥接成功即置"通话中"；</li>
+ *     <li>订阅 AMI {@code Hangup} 事件，坐席通道挂断后置"话后处理"；</li>
+ *     <li>话后处理超过 {@code call.seat.acw-seconds} 秒自动回空闲（默认 30 秒，配 0 表示不自动回收，靠坐席手动恢复）；</li>
+ *     <li>没签入的坐席（离线）不参与，避免把散打的话机状态写进系统。</li>
+ * </ul>
+ * 会议（ConfBridge）不产生 Bridge 事件，坐席在会议里时状态保持不变，看板按通话明细判断。</p>
+ *
+ * @author 心飞
+ */
+@Slf4j
+@Order(45)
+@Component
+@RequiredArgsConstructor
+@AmiListener({BridgeEvent.class, HangupEvent.class})
+public class SeatStatusSyncListener {
+
+    private final CallSeatDao callSeatDao;
+
+    /**
+     * 话后处理开始时刻，key 为坐席 ID。
+     * 只在进程内维护：重启后没人知道话后处理是从什么时候开始的，启动对账统一回收。
+     */
+    private final Map<Long, Long> afterCallSince = new ConcurrentHashMap<>();
+
+    /** 话后处理时长，0 表示不自动回收 */
+    @Value("${call.seat.acw-seconds:30}")
+    private int acwSeconds;
+
+    @AmiEvent(BridgeEvent.class)
+    public void onBridge(BridgeEvent event) {
+        if (!event.isLink()) {
+            return;
+        }
+        try {
+            markBusy(endpointOf(event.getChannel1()), event.getChannel1());
+            markBusy(endpointOf(event.getChannel2()), event.getChannel2());
+        } catch (Exception exception) {
+            // AMI 分发线程不能因为状态同步失败中断
+            log.warn("[SeatStatus] 桥接事件同步坐席状态失败: {}", exception.getMessage());
+        }
+    }
+
+    @AmiEvent(HangupEvent.class)
+    public void onHangup(HangupEvent event) {
+        try {
+            markAfterCall(endpointOf(event.getChannel()), event.getChannel());
+        } catch (Exception exception) {
+            log.warn("[SeatStatus] 挂断事件同步坐席状态失败: {}", exception.getMessage());
+        }
+    }
+
+    /** 话后处理超时自动回空闲，避免坐席挂机后一直停在话后处理接不了新电话 */
+    @Scheduled(fixedDelay = 10000L)
+    public void releaseAfterCall() {
+        if (acwSeconds <= 0) {
+            return;
+        }
+        long deadline = System.currentTimeMillis() - acwSeconds * 1000L;
+        afterCallSince.forEach((seatId, since) -> {
+            if (since > deadline) {
+                return;
+            }
+            try {
+                CallSeatDO seat = TenantManager.withoutTenantCondition(() -> callSeatDao.getById(seatId));
+                if (seat != null && seat.getStatus() == SeatStatusEnum.AFTER_CALL) {
+                    seat.setStatus(SeatStatusEnum.IDLE);
+                    TenantManager.withoutTenantCondition(() -> callSeatDao.updateById(seat));
+                    log.info("[SeatStatus] 坐席 {}（分机 {}）话后处理超时，自动恢复空闲", seat.getSeatNo(), seat.getExtension());
+                }
+                afterCallSince.remove(seatId);
+            } catch (Exception exception) {
+                // 单条回收失败留到下一轮，不清标记
+                log.warn("[SeatStatus] 回收坐席 {} 话后处理失败: {}", seatId, exception.getMessage());
+            }
+        });
+    }
+
+    /**
+     * 启动对账：库里停在"话后处理"的坐席直接回空闲。
+     * 重启后没有任何"正在话后处理"的上下文，不回的话这些坐席会永远卡住。
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void resetAfterCallOnStartup() {
+        try {
+            List<CallSeatDO> seats = TenantManager.withoutTenantCondition(() -> callSeatDao.list(
+                    Wrappers.getQueryWrapper().eq(CallSeatDO::getStatus, SeatStatusEnum.AFTER_CALL.getValue())));
+            if (seats == null || seats.isEmpty()) {
+                return;
+            }
+            for (CallSeatDO seat : seats) {
+                seat.setStatus(SeatStatusEnum.IDLE);
+                TenantManager.withoutTenantCondition(() -> callSeatDao.updateById(seat));
+            }
+            log.warn("[SeatStatus] 启动对账：{} 个坐席从话后处理恢复空闲", seats.size());
+        } catch (Exception exception) {
+            log.error("[SeatStatus] 启动回收话后处理状态失败", exception);
+        }
+    }
+
+    /**
+     * 通道名转端点名：{@code PJSIP/1001-0000000a → 1001}，
+     * 非默认租户的端点带前缀（{@code t000001_1001}）也能原样解析出来。
+     */
+    private String endpointOf(String channel) {
+        if (Fc.isBlank(channel) || !channel.contains("/")) {
+            return null;
+        }
+        String name = StrUtil.subBetween(channel, "/", "-");
+        return Fc.isBlank(name) ? null : name.trim();
+    }
+
+    private void markBusy(String endpoint, String channel) {
+        if (Fc.isBlank(endpoint)) {
+            return;
+        }
+        List<CallSeatDO> seats = seatsOf(endpoint);
+        for (CallSeatDO seat : seats) {
+            // 离线说明没签入，话机在打也不代表在岗；已经通话中的不重复写
+            if (seat.getStatus() == SeatStatusEnum.OFFLINE || seat.getStatus() == SeatStatusEnum.BUSY) {
+                continue;
+            }
+            seat.setStatus(SeatStatusEnum.BUSY);
+            TenantManager.withoutTenantCondition(() -> callSeatDao.updateById(seat));
+            afterCallSince.remove(seat.getId());
+            log.info("[SeatStatus] 坐席 {}（分机 {}）通话中==>>channel={}", seat.getSeatNo(), seat.getExtension(), channel);
+        }
+    }
+
+    private void markAfterCall(String endpoint, String channel) {
+        if (Fc.isBlank(endpoint)) {
+            return;
+        }
+        List<CallSeatDO> seats = seatsOf(endpoint);
+        for (CallSeatDO seat : seats) {
+            if (seat.getStatus() != SeatStatusEnum.BUSY) {
+                continue;
+            }
+            seat.setStatus(SeatStatusEnum.AFTER_CALL);
+            TenantManager.withoutTenantCondition(() -> callSeatDao.updateById(seat));
+            afterCallSince.put(seat.getId(), System.currentTimeMillis());
+            log.info("[SeatStatus] 坐席 {}（分机 {}）进入话后处理==>>channel={}", seat.getSeatNo(), seat.getExtension(), channel);
+        }
+    }
+
+    private List<CallSeatDO> seatsOf(String endpoint) {
+        List<CallSeatDO> seats = TenantManager.withoutTenantCondition(() -> callSeatDao.list(
+                Wrappers.getQueryWrapper().eq(CallSeatDO::getEndpointId, endpoint)));
+        return seats == null ? List.of() : seats;
+    }
+}
