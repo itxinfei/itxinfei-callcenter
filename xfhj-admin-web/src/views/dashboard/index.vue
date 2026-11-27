@@ -87,6 +87,8 @@ const tenantTotal = ref(0)
 const tenantEnabled = ref(0)
 const usersTotal = ref(0)
 const lines = ref<LineRow[]>([])
+/** 今日没走中继的通话数（后端 line 报表里的「(未走中继)」组），单独提示，免得和线路行对不上 */
+const unroutedToday = ref(0)
 const onboardingSeats = ref<Seat[]>([])
 const routeTotal = ref(0)
 const flowTotal = ref(0)
@@ -638,6 +640,9 @@ async function load() {
     for (const row of lineReportRes.value.data ?? []) {
       lineStats.set(row.key, row)
     }
+    // 后端把没有 channel_line 的通话单列成「(未走中继)」一组，不在任何线路行里出现，
+    // 不单独说出来就会出现「今日通话 2 / 线路今日呼叫 0」这种让人以为丢了数据的组合
+    unroutedToday.value = lineStats.get('(未走中继)')?.total ?? 0
   } else {
     failed.push('线路报表')
   }
@@ -964,7 +969,7 @@ onBeforeUnmount(() => {
             <RouterLink to="/calling/trunk" class="card__link">全部线路</RouterLink>
           </div>
           <p class="tile__sub">
-            {{ sourceOk.trunks ? `启用 ${resources.trunkEnabled} / 共 ${resources.trunk} 条 · 今日呼叫只算落在本线路的通话 · 每 15 秒自动刷新` : '线路数据未取到' }}
+            {{ sourceOk.trunks ? `启用 ${resources.trunkEnabled} / 共 ${resources.trunk} 条 · 今日呼叫只算落在本线路的通话${unroutedToday ? `，另有 ${unroutedToday} 通未走中继` : ''} · 每 15 秒自动刷新` : '线路数据未取到' }}
           </p>
           <a-table
             :columns="lineColumns"
