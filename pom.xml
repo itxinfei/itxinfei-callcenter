@@ -137,12 +137,14 @@
                 <artifactId>mybatis-flex-spring</artifactId>
                 <version>${mybatis-flex.version}</version>
             </dependency>
+            <!-- Boot 4 用官方 spring-boot4-starter（1.11.6+ 提供）；
+                 其传递的 boot3-starter 旧自动配置由 fork 的 MybatisFlexLegacyImportFilter 过滤 -->
             <dependency>
                 <groupId>com.mybatis-flex</groupId>
-                <artifactId>mybatis-flex-spring-boot3-starter</artifactId>
+                <artifactId>mybatis-flex-spring-boot4-starter</artifactId>
                 <version>${mybatis-flex.version}</version>
             </dependency>
-            <!-- spring-boot3-starter 内部还会带出 2.x starter，一起对齐，避免同一个框架两套版本 -->
+            <!-- spring-boot4-starter 内部还会传递 boot3-starter，版本一起对齐，避免同一个框架两套版本 -->
             <dependency>
                 <groupId>com.mybatis-flex</groupId>
                 <artifactId>mybatis-flex-spring-boot-starter</artifactId>
