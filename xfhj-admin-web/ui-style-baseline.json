@@ -1,0 +1,41 @@
+{
+  "note": "样式存量基线（7.7）。基线内放行，新增即失败；清一页下调一次，不要用它洗新违规。",
+  "fingerprint": "文件|规则|该行声明文本",
+  "generatedAt": "2026-11-28T06:24:09.316Z",
+  "total": 33,
+  "metrics": {
+    "inlineStyle": {
+      "files": 2,
+      "occurrences": 4
+    },
+    "tableTags": {
+      "files": 32,
+      "occurrences": 45
+    }
+  },
+  "counts": {
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|background: #1f6feb;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|background: #e4f7ec;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|background: #f1f4f7;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|background: #f3f5f7;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|background: #f5f7fa;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|background: #f8fafc;": 2,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|background: #fff4db;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|background: #fff;": 3,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|border-color: #1f6feb;": 2,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|border-color: #e1e7ed;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|border-radius: 12px;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|border-radius: 8px;": 4,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|border-radius: 999px;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #0b6b3a;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #14202b;": 3,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #24303d;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #51606f;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #5c6a78;": 2,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #6b7785;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #7a8794;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #8a5a00;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #9aa6b2;": 1,
+    "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #fff;": 1
+  }
+}
