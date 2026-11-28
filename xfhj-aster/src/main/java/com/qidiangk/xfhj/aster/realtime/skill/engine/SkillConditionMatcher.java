@@ -141,7 +141,7 @@ public class SkillConditionMatcher {
                             .temperature(0.1)
                             .maxTokens(200)
                             .jsonMode()
-                            .build())
+                            )
                     .system(JUDGE_SYSTEM_PROMPT)
                     .user(u -> u.text(question))
                     .call()

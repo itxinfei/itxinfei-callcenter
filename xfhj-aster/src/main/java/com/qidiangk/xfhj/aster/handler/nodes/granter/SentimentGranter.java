@@ -115,7 +115,7 @@ public class SentimentGranter implements NodeGranter<UserIntent.Node.SentimentNo
                         .temperature(0.1)
                         .maxTokens(600)
                         .jsonMode()
-                        .build())
+                        )
                 .system(SYSTEM_PROMPT)
                 .user(u -> u.text(PROMPT_TEMPLATE)
                         .param("message", message)

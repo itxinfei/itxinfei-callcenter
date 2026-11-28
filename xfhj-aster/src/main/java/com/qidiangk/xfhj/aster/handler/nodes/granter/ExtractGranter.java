@@ -77,7 +77,7 @@ public class ExtractGranter implements NodeGranter<UserIntent.Node.ExtractNode> 
                             .temperature(0.5)
                             .maxTokens(1000)
                             .jsonMode()
-                            .build())
+                            )
                     .system(SYSTEM_PROMPT)
                     .user(u -> u.text(PROMPT_TEMPLATE)
                             .param("text", text)
