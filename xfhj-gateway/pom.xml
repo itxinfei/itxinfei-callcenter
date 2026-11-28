@@ -62,9 +62,10 @@
             <artifactId>caffeine</artifactId>
         </dependency>
 
+        <!-- SC 2025.1 起 starter-gateway 更名为 gateway-server-webflux -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
-            <artifactId>spring-cloud-starter-gateway</artifactId>
+            <artifactId>spring-cloud-starter-gateway-server-webflux</artifactId>
         </dependency>
 
         <dependency>
