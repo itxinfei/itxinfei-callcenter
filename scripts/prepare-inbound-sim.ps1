@@ -44,7 +44,7 @@ function Invoke-ContainerScript([string]$scriptBody) {
 
 try {
     if ($Cleanup) {
-        $sql = "mysql -uxf -p$DbPassword smartaster -N -B -e `"DELETE FROM call_route WHERE route_num='^027123456$'`" 2>/dev/null; mysql -uxf -p$DbPassword smartaster_asterisk -N -B -e `"DELETE FROM ps_endpoint_id_ips WHERE id LIKE 'simcarrier%'; DELETE FROM ps_aors WHERE id='simcarrier'; DELETE FROM ps_endpoints WHERE id='simcarrier';`" 2>/dev/null"
+        $sql = "mysql -uxf -p$DbPassword smartaster -N -B -e `"DELETE FROM call_route WHERE route_num='^027123456$'`" 2>/dev/null; mysql -uxf -p$DbPassword smartaster_asterisk -N -B -e `"DELETE FROM ps_endpoint_id_ips WHERE id LIKE 'simcarrier%' OR endpoint LIKE 'sim-carrier%'; DELETE FROM ps_aors WHERE id LIKE 'simcarrier%' OR id LIKE 'sim-carrier%'; DELETE FROM ps_endpoints WHERE id LIKE 'simcarrier%' OR id LIKE 'sim-carrier%';`" 2>/dev/null"
         Invoke-MysqlScript $sql | Out-Null
         Invoke-ContainerScript "asterisk -rx `"pjsip reload`"" | Out-Null
         Record "清理 sim 路由与端点" $true "route ^027123456$ + simcarrier 已删除"
@@ -80,14 +80,15 @@ try {
     # 注意：ps_endpoint_id_ips.match 是 MySQL 8 保留字，SQL 文件方式执行无 shell 解析风险；
     # ps_endpoints 为定制 schema（含 business_type 枚举），无 qualify_frequency 列
     $sql = @"
-DELETE FROM ps_endpoint_id_ips WHERE id LIKE 'simcarrier%';
-DELETE FROM ps_aors WHERE id='simcarrier';
-DELETE FROM ps_endpoints WHERE id='simcarrier';
+DELETE FROM ps_endpoint_id_ips WHERE id LIKE 'simcarrier%' OR endpoint LIKE 'sim-carrier%';
+DELETE FROM ps_aors WHERE id LIKE 'simcarrier%' OR id LIKE 'sim-carrier%';
+DELETE FROM ps_endpoints WHERE id LIKE 'simcarrier%' OR id LIKE 'sim-carrier%';
 INSERT INTO ps_endpoints (id,business_type,transport,aors,context,disallow,allow,identify_by,dtmf_mode,direct_media,rewrite_contact,force_rport,tenantid) VALUES ('simcarrier','line','transport-udp','simcarrier','inbound-dialer','all','ulaw,alaw,g729,gsm','ip','rfc4733','0','1','1','000000');
 INSERT INTO ps_aors (id,contact,max_contacts,remove_existing,qualify_frequency) VALUES ('simcarrier',NULL,1,'no',60);
-INSERT INTO ps_endpoint_id_ips (id,endpoint,``match``,srv_lookups) VALUES ('simcarrier_ip','simcarrier','127.0.0.1',0),('simcarrier_ip_vm','simcarrier','192.168.20.88',0);
+INSERT INTO ps_endpoint_id_ips (id,endpoint,``match``,srv_lookups) VALUES ('simcarrier_ip','simcarrier','127.0.0.1','0'),('simcarrier_ip_vm','simcarrier','192.168.20.88','0');
 "@
     Invoke-MysqlScript $sql | Out-Null
+    Invoke-ContainerScript "asterisk -rx \"pjsip reload\"" | Out-Null
     $rows = Invoke-MysqlScript "SELECT COUNT(*) FROM ps_endpoints WHERE id='simcarrier'; SELECT COUNT(*) FROM ps_aors WHERE id='simcarrier'; SELECT COUNT(*) FROM ps_endpoint_id_ips WHERE endpoint='simcarrier';"
     Record "simcarrier 三件套落库" ($rows -match '1') ($rows -replace "`n", ' / ')
 
