@@ -25,7 +25,7 @@
 | 分页返回 | `R<PageResult<T>>` + `PageQuery` 入参，**无 TableDataInfo、无 BaseServiceImpl** | `Pg` + `PaginationContext` | 内化 `Pg`，适配 `PageQuery` |
 | 权限数据源 | `PermissionService` 接口（`SaPermissionImpl` 实现 `StpInterface`） | `ShieldUtil` + `@Menu/@Function` 注解注册 | 自研实现 `PermissionService` |
 
-> ⚠️ 纠正既有文档 `docs/底座选型对比评估-2026-11-28.md` 的一句：它写"RuoYi-Cloud-Plus 多租户：ruoyi-common-tenant 插件"——**6.1.0 实测没有这个模块**，6.0 已公告移除。决策依据要按实测走。
+> ⚠️ 纠正既有文档 `docs/43-底座选型对比评估-2026-11-28.md` 的一句：它写"RuoYi-Cloud-Plus 多租户：ruoyi-common-tenant 插件"——**6.1.0 实测没有这个模块**，6.0 已公告移除。决策依据要按实测走。
 
 ## 2. 五个硬差异与处理策略
 
