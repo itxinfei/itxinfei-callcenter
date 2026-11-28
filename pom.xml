@@ -48,6 +48,7 @@
         <module>xfhj-upms</module>
         <module>xfhj-ops</module>
         <module>xfhj-platform-common</module>
+        <module>xfhj-platform-auth</module>
         <module>xfhj-common</module>
         <module>xfhj-boot</module>
         <module>xfhj-aster</module>
