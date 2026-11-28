@@ -12,7 +12,7 @@ param(
     [switch]$Cleanup
 )
 
-# 呼入方向仿真准备：sim-carrier 中继端点（identify 按 IP）+ 坐席直达路由 + sipp UAC 场景下发。
+# 呼入方向仿真准备：simcarrier 中继端点（identify 按 IP）+ 坐席直达路由 + sipp UAC 场景下发。
 # 被叫坐席腿复用 prepare-call-control-sim.ps1 的 5080 UAS 与模拟联系人。
 # 命令一律走 base64 脚本传输，绕开 Windows ssh 的嵌套引号剥除。
 $ErrorActionPreference = "Stop"
@@ -44,10 +44,10 @@ function Invoke-ContainerScript([string]$scriptBody) {
 
 try {
     if ($Cleanup) {
-        $sql = "mysql -uxf -p$DbPassword smartaster -N -B -e `"DELETE FROM call_route WHERE route_num='^027123456$'`" 2>/dev/null; mysql -uxf -p$DbPassword smartaster_asterisk -N -B -e `"DELETE FROM ps_endpoint_id_ips WHERE id LIKE 'sim-carrier%'; DELETE FROM ps_aors WHERE id='sim-carrier'; DELETE FROM ps_endpoints WHERE id='sim-carrier';`" 2>/dev/null"
+        $sql = "mysql -uxf -p$DbPassword smartaster -N -B -e `"DELETE FROM call_route WHERE route_num='^027123456$'`" 2>/dev/null; mysql -uxf -p$DbPassword smartaster_asterisk -N -B -e `"DELETE FROM ps_endpoint_id_ips WHERE id LIKE 'simcarrier%'; DELETE FROM ps_aors WHERE id='simcarrier'; DELETE FROM ps_endpoints WHERE id='simcarrier';`" 2>/dev/null"
         Invoke-MysqlScript $sql | Out-Null
         Invoke-ContainerScript "asterisk -rx `"pjsip reload`"" | Out-Null
-        Record "清理 sim 路由与端点" $true "route ^027123456$ + sim-carrier 已删除"
+        Record "清理 sim 路由与端点" $true "route ^027123456$ + simcarrier 已删除"
         exit 0
     }
 
@@ -76,20 +76,20 @@ try {
     $routeCheck = Invoke-MysqlScript "SELECT route_num,route_type,route_value FROM call_route WHERE route_num='^027123456$'" "smartaster"
     Record "坐席直达路由" ([bool]($routeCheck -match '027123456')) $routeCheck
 
-    # 4. 建立仿真中继端点（sim-carrier，识别 sipp 来源 IP），不动平台已配置的 trunk
+    # 4. 建立仿真中继端点（simcarrier，识别 sipp 来源 IP），不动平台已配置的 trunk
     # 注意：ps_endpoint_id_ips.match 是 MySQL 8 保留字，SQL 文件方式执行无 shell 解析风险；
     # ps_endpoints 为定制 schema（含 business_type 枚举），无 qualify_frequency 列
     $sql = @"
-DELETE FROM ps_endpoint_id_ips WHERE id LIKE 'sim-carrier%';
-DELETE FROM ps_aors WHERE id='sim-carrier';
-DELETE FROM ps_endpoints WHERE id='sim-carrier';
-INSERT INTO ps_endpoints (id,business_type,transport,aors,context,disallow,allow) VALUES ('sim-carrier','line','transport-udp','sim-carrier','inbound-dialer','all','alaw,ulaw,gsm');
-INSERT INTO ps_aors (id,contact,max_contacts) VALUES ('sim-carrier','sip:sim-carrier@192.168.20.88:$UacPort',1);
-INSERT INTO ps_endpoint_id_ips (id,endpoint,``match``) VALUES ('sim-carrier-identify','sim-carrier','127.0.0.1'),('sim-carrier-identify-vm','sim-carrier','192.168.20.88');
+DELETE FROM ps_endpoint_id_ips WHERE id LIKE 'simcarrier%';
+DELETE FROM ps_aors WHERE id='simcarrier';
+DELETE FROM ps_endpoints WHERE id='simcarrier';
+INSERT INTO ps_endpoints (id,business_type,transport,aors,context,disallow,allow,identify_by,dtmf_mode,direct_media,rewrite_contact,force_rport,tenantid) VALUES ('simcarrier','line','transport-udp','simcarrier','inbound-dialer','all','ulaw,alaw,g729,gsm','ip','rfc4733','0','1','1','000000');
+INSERT INTO ps_aors (id,contact,max_contacts,remove_existing,qualify_frequency) VALUES ('simcarrier',NULL,1,'no',60);
+INSERT INTO ps_endpoint_id_ips (id,endpoint,``match``,srv_lookups) VALUES ('simcarrier_ip','simcarrier','127.0.0.1',0),('simcarrier_ip_vm','simcarrier','192.168.20.88',0);
 "@
     Invoke-MysqlScript $sql | Out-Null
-    $rows = Invoke-MysqlScript "SELECT COUNT(*) FROM ps_endpoints WHERE id='sim-carrier'; SELECT COUNT(*) FROM ps_aors WHERE id='sim-carrier'; SELECT COUNT(*) FROM ps_endpoint_id_ips WHERE endpoint='sim-carrier';"
-    Record "sim-carrier 三件套落库" ($rows -match '1') ($rows -replace "`n", ' / ')
+    $rows = Invoke-MysqlScript "SELECT COUNT(*) FROM ps_endpoints WHERE id='simcarrier'; SELECT COUNT(*) FROM ps_aors WHERE id='simcarrier'; SELECT COUNT(*) FROM ps_endpoint_id_ips WHERE endpoint='simcarrier';"
+    Record "simcarrier 三件套落库" ($rows -match '1') ($rows -replace "`n", ' / ')
 
     # 5. 下发 sipp UAC 呼入场景（INVITE → 接通 → 保持 15s → BYE）
     $scenario = @"
@@ -97,38 +97,23 @@ INSERT INTO ps_endpoint_id_ips (id,endpoint,``match``) VALUES ('sim-carrier-iden
 <scenario name="inbound_call">
   <send retrans="500">
     <![CDATA[INVITE sip:$SimDid@[remote_ip]:[remote_port] SIP/2.0
-\r\n
-\r\nVia: SIP/2.0/UDP [local_ip]:[local_port];branch=[branch]
-\r\n
-\r\nFrom: "075588880000" <sip:075588880000@[local_ip]:[local_port]>
-\r\n
-\r\nTo: <sip:$SimDid@[remote_ip]:[remote_port]>
-\r\n
-\r\nCall-ID: [call_id]
-\r\n
-\r\nCSeq: 1 INVITE
-\r\n
-\r\nContact: <sip:075588880000@[local_ip]:[local_port]>
-\r\n
-\r\nContent-Type: application/sdp
-\r\n
-\r\nContent-Length: [len]
-\r\n
-\r\nv=0
-\r\n
-\r\no=user 0 0 IN IP4 [local_ip]
-\r\n
-\r\ns=xfhj inbound sim
-\r\n
-\r\nc=IN IP4 [local_ip]
-\r\n
-\r\nt=0 0
-\r\n
-\r\nm=audio [media_port] RTP/AVP 0 8 101
-\r\n
-\r\na=rtpmap:0 PCMU/8000
-\r\n
-\r\na=rtpmap:101 telephone-event/8000
+Via: SIP/2.0/UDP [local_ip]:[local_port];branch=[branch]
+From: "075588880000" <sip:075588880000@[local_ip]:[local_port]>
+To: <sip:$SimDid@[remote_ip]:[remote_port]>
+Call-ID: [call_id]
+CSeq: 1 INVITE
+Contact: <sip:075588880000@[local_ip]:[local_port]>
+Content-Type: application/sdp
+Content-Length: [len]
+
+v=0
+o=user 0 0 IN IP4 [local_ip]
+s=xfhj inbound sim
+c=IN IP4 [local_ip]
+t=0 0
+m=audio [media_port] RTP/AVP 0 8 101
+a=rtpmap:0 PCMU/8000
+a=rtpmap:101 telephone-event/8000
 ]]>
   </send>
   <recv response="100" optional="true"/>
@@ -137,35 +122,23 @@ INSERT INTO ps_endpoint_id_ips (id,endpoint,``match``) VALUES ('sim-carrier-iden
   <recv response="200" rtd="true"/>
   <send retrans="500">
     <![CDATA[ACK sip:[service]@[remote_ip]:[remote_port] SIP/2.0
-\r\n
-\r\nVia: SIP/2.0/UDP [local_ip]:[local_port];branch=[branch]
-\r\n
-\r\nFrom: "075588880000" <sip:075588880000@[local_ip]:[local_port]>
-\r\n
-\r\nTo: <sip:[service]@[remote_ip]:[remote_port]>[peer_tag_param]
-\r\n
-\r\nCall-ID: [call_id]
-\r\n
-\r\nCSeq: 2 ACK
-\r\n
-\r\nContent-Length: 0
+Via: SIP/2.0/UDP [local_ip]:[local_port];branch=[branch]
+From: "075588880000" <sip:075588880000@[local_ip]:[local_port]>
+To: <sip:[service]@[remote_ip]:[remote_port]>[peer_tag_param]
+Call-ID: [call_id]
+CSeq: 2 ACK
+Content-Length: 0
 ]]>
   </send>
   <pause milliseconds="15000"/>
   <send retrans="500">
     <![CDATA[BYE sip:[service]@[remote_ip]:[remote_port] SIP/2.0
-\r\n
-\r\nVia: SIP/2.0/UDP [local_ip]:[local_port];branch=[branch]
-\r\n
-\r\nFrom: "075588880000" <sip:075588880000@[local_ip]:[local_port]>
-\r\n
-\r\nTo: <sip:[service]@[remote_ip]:[remote_port]>[peer_tag_param]
-\r\n
-\r\nCall-ID: [call_id]
-\r\n
-\r\nCSeq: 2 BYE
-\r\n
-\r\nContent-Length: 0
+Via: SIP/2.0/UDP [local_ip]:[local_port];branch=[branch]
+From: "075588880000" <sip:075588880000@[local_ip]:[local_port]>
+To: <sip:[service]@[remote_ip]:[remote_port]>[peer_tag_param]
+Call-ID: [call_id]
+CSeq: 2 BYE
+Content-Length: 0
 ]]>
   </send>
   <recv response="200"/>

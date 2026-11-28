@@ -67,7 +67,8 @@ try {
     $script:token = Login
     Record "登录" $true "token 已获取"
     $checkIn = Api "Post" "/xfhj-aster/seat/workbench/$SeatId/check-in"
-    Record "坐席签入（$SeatId）" ($checkIn.code -eq 200) ($checkIn.message)
+    $alreadyIn = $checkIn.message -match "无需|空闲|已签入"
+    Record "坐席签入（$SeatId）" (($checkIn.code -eq 200) -or $alreadyIn) ($checkIn.message)
 
     # 2. 呼入前 CDR 基线
     $before = Invoke-MysqlScript "mysql -uxf -p$DbPassword smartaster_asterisk -N -B -e `"SELECT COUNT(*) FROM cdr WHERE dcontext='inbound-dialer'`" 2>/dev/null"
