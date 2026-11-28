@@ -74,6 +74,10 @@ try {
     $before = Invoke-MysqlScript "mysql -uxf -p$DbPassword smartaster_asterisk -N -B -e `"SELECT COUNT(*) FROM cdr WHERE dcontext='inbound-dialer'`" 2>/dev/null"
     Record "CDR 基线" ($before -match '^\d+$') "呼入 CDR 现有 $before 条"
 
+    # 2b. 等待坐席话后处理回收（上一通电话后 30s 自动回空闲；首跑无此状态，等待无害）
+    Write-Host "等待坐席话后处理回收（35 秒）..."
+    Start-Sleep -Seconds 35
+
     # 3. 发起模拟呼入（sipp UAC 后台，保持 15s）
     $start = Invoke-Ssh "cd /tmp && nohup sipp -sf /tmp/inbound_uac.xml 127.0.0.1:5060 -p 5062 -l 1 -trace_msg -message_file /tmp/sipp_uac_msgs.log >/tmp/sipp_uac.log 2>&1 </dev/null & echo started"
     Record "模拟呼入已发起" ($start -match 'started') "sipp pid=$(Invoke-Ssh 'pgrep -x sipp | tail -1')"
@@ -115,3 +119,4 @@ catch {
 if ($script:failures -gt 0) { exit 1 }
 Write-Host "呼入仿真验收通过: $($script:checks) 项" -ForegroundColor Green
 exit 0
+
