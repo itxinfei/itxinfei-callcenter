@@ -1,7 +1,6 @@
 package com.qidiangk.xfhj.aster.handler;
 
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.util.StrUtil;
 import com.qidiangk.xfhj.aster.constants.CallRouteProcessEnum;
 import com.qidiangk.xfhj.aster.constants.VariableNameEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.EndpointsDao;
@@ -16,6 +15,7 @@ import com.qidiangk.xfhj.aster.service.impl.CallRecordRecorder;
 import com.qidiangk.xfhj.aster.service.support.CallEntryResolver;
 import com.qidiangk.xfhj.aster.service.support.InboundDidGuard;
 import com.qidiangk.xfhj.aster.service.support.InboundRouteDispatcher;
+import com.qidiangk.xfhj.aster.utils.AsteriskChannelName;
 import com.qidiangk.xfhj.aster.utils.RecordUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
@@ -81,7 +81,7 @@ public class AgiHandler extends AgiAbstractScript {
     @Override
     @SneakyThrows(Exception.class)
     public void service(final AgiSupport agiSupport) {
-        String endpointName = StrUtil.subBetween(agiSupport.channel().getName(), "/", "-");
+        String endpointName = AsteriskChannelName.endpointOf(agiSupport.channel().getName());
         EndpointsDO endpoint = endpointsDao.getById(endpointName);
         if (endpoint == null || Fc.isBlank(endpoint.getTenantid())) {
             log.error("呼入端点不存在或缺少租户配置：channel={}, endpoint={}", agiSupport.channel().getName(), endpointName);
