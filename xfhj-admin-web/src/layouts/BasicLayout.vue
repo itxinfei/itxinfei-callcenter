@@ -15,7 +15,7 @@ import { brandAsset } from '@/consts/brand'
 import { clearToken, exitTenantScope, getUser, isTenantScope } from '@/utils/auth'
 import { logout } from '@/apis/auth'
 import { getCurrentTenant, type PlatformTenant } from '@/apis/platform'
-import { ensurePermissions, resetPermissions } from '@/utils/permission'
+import { ensurePermissions, hasMenuPermission, resetPermissions } from '@/utils/permission'
 import { navPrefs, saveNavPrefs } from '@/composables/useNavPrefs'
 import { dashboardHero } from '@/composables/useDashboardHero'
 import SideNav from '@/components/SideNav.vue'
@@ -34,9 +34,19 @@ const tenantInfo = ref<PlatformTenant | null>(null)
 const scoped = ref(isTenantScope())
 const avatarDefault = brandAsset('avatar-default.png')
 
-/** 平台运营入口只对平台根身份可见，普通租户与作用域令牌都看不到 */
+/**
+ * 导航收敛：平台入口只对平台根身份可见；其余分组/页面按后端已授权菜单编码过滤。
+ * 后端接口未就绪（menuReady=false）时 hasMenuPermission 一律放行，避免抖动把菜单清空。
+ */
 const visibleGroups = computed(() =>
-  menuTree.filter((group: MenuGroup) => !group.platformOnly || tenantInfo.value?.platform === true)
+  menuTree
+    .filter((group: MenuGroup) => !group.platformOnly || tenantInfo.value?.platform === true)
+    .filter((group: MenuGroup) => hasMenuPermission(group.perm))
+    .map((group: MenuGroup) => ({
+      ...group,
+      items: (group.items ?? []).filter((leaf) => hasMenuPermission(leaf.perm))
+    }))
+    .filter((group: MenuGroup) => group.path || (group.items?.length ?? 0) > 0)
 )
 
 const pageTitle = computed(() => (route.meta.title as string) || '')

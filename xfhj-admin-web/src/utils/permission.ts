@@ -1,15 +1,29 @@
 import { ref } from 'vue'
-import { listButtonCodes } from '@/apis/systemMenu'
+import { listButtonCodes, listMenuTree, type MenuTreeNode } from '@/apis/systemMenu'
 
 /** 当前用户可用的后端按钮/接口编码，登录后只拉一次 */
 const codes = ref<Set<string>>(new Set())
 const ready = ref(false)
+
+/** 当前用户已授权菜单的编码集合（listMenuTree 递归汇总） */
+const menuCodes = ref<Set<string>>(new Set())
+const menuReady = ref(false)
+
 let pending: Promise<void> | null = null
+
+function collectMenuCodes(nodes: MenuTreeNode[] | undefined, into: Set<string>): void {
+  for (const node of nodes ?? []) {
+    if (node.code) into.add(String(node.code))
+    if (node.children?.length) collectMenuCodes(node.children, into)
+  }
+}
 
 /** 切换账号或重新登录时清空，避免沿用上一个用户的权限 */
 export function resetPermissions() {
   codes.value = new Set()
   ready.value = false
+  menuCodes.value = new Set()
+  menuReady.value = false
   pending = null
 }
 
@@ -20,17 +34,27 @@ export function resetPermissions() {
  */
 export async function ensurePermissions(force = false) {
   if (pending && !force) return pending
-  if (ready.value && !force) return
+  if (ready.value && menuReady.value && !force) return
   pending = (async () => {
-    try {
-      const res = await listButtonCodes()
-      codes.value = new Set((res.data ?? []).map((code) => String(code)))
+    const [buttons, menus] = await Promise.allSettled([listButtonCodes(), listMenuTree()])
+
+    if (buttons.status === 'fulfilled') {
+      codes.value = new Set((buttons.value.data ?? []).map((code) => String(code)))
       ready.value = true
-    } catch {
+    } else {
       ready.value = false
-    } finally {
-      pending = null
     }
+
+    if (menus.status === 'fulfilled') {
+      const collected = new Set<string>()
+      collectMenuCodes(menus.value.data, collected)
+      menuCodes.value = collected
+      menuReady.value = true
+    } else {
+      menuReady.value = false
+    }
+
+    pending = null
   })()
   return pending
 }
@@ -41,6 +65,17 @@ export function hasPermission(required?: string | string[]) {
   if (!ready.value) return true
   const list = Array.isArray(required) ? required : [required]
   return list.some((code) => codes.value.has(code))
+}
+
+/**
+ * 菜单可见性判据。
+ * 未传 code 视为公开入口；接口未就绪时按“可见”处理，与按钮级权限同策略，
+ * 真正的边界仍由后端 function URL 拦截兜底。
+ */
+export function hasMenuPermission(code?: string): boolean {
+  if (!code) return true
+  if (!menuReady.value) return true
+  return menuCodes.value.has(code)
 }
 
 /** 供开发调试或权限页展示当前已加载编码 */

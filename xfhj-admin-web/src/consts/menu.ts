@@ -5,6 +5,11 @@ export interface MenuLeaf {
   key: string
   title: string
   path: string
+  /**
+   * 可见性判据：后端 tb_core_function.code。
+   * 为空表示登录即可见；有值则要求当前用户的授权菜单树里存在该编码。
+   */
+  perm?: string
 }
 
 /**
@@ -19,6 +24,8 @@ export interface MenuGroup {
   path?: string
   /** 平台运营专属入口，普通租户看不到 */
   platformOnly?: boolean
+  /** 同 MenuLeaf.perm：分组自身需要授权时才显示 */
+  perm?: string
   items?: MenuLeaf[]
 }
 
@@ -33,6 +40,7 @@ export const menuTree: MenuGroup[] = [
     key: 'seatOps',
     title: '坐席与技能',
     icon: 'seat',
+    perm: 'XFHJ_CALL_SEAT_OPS',
     items: [
       { key: 'seat', title: '坐席管理', path: '/calling/seat' },
       { key: 'workbench', title: '坐席工作台', path: '/calling/workbench' },
@@ -44,6 +52,7 @@ export const menuTree: MenuGroup[] = [
     key: 'resource',
     title: '线路与号码',
     icon: 'trunk',
+    perm: 'XFHJ_CALL_RESOURCE',
     items: [
       { key: 'trunk', title: '线路管理', path: '/calling/trunk' },
       { key: 'number', title: '号码管理', path: '/calling/number' },
@@ -57,6 +66,7 @@ export const menuTree: MenuGroup[] = [
     key: 'insight',
     title: '运营与数据',
     icon: 'cdr',
+    perm: 'XFHJ_CALL_INSIGHT',
     items: [
       { key: 'outbound', title: '外呼任务', path: '/calling/outbound' },
       { key: 'cdr', title: '通话记录', path: '/calling/cdr' },
@@ -71,6 +81,7 @@ export const menuTree: MenuGroup[] = [
     key: 'ivr',
     title: 'IVR 编排',
     icon: 'agent',
+    perm: 'XFHJ_CALL_IVR',
     items: [
       { key: 'ivrAgent', title: '智能体管理', path: '/ivr/agent' },
       { key: 'ivrFlow', title: '流程管理', path: '/ivr/flow' },
@@ -86,12 +97,12 @@ export const menuTree: MenuGroup[] = [
     title: '系统管理',
     icon: 'settings',
     items: [
-      { key: 'sysUser', title: '用户管理', path: '/system/user' },
-      { key: 'sysRole', title: '角色管理', path: '/system/role' },
-      { key: 'sysMenu', title: '菜单权限', path: '/system/menu' },
-      { key: 'sysOrg', title: '组织机构', path: '/system/org' },
-      { key: 'sysDict', title: '字典管理', path: '/system/dict' },
-      { key: 'sysLog', title: '操作日志', path: '/system/log' }
+      { key: 'sysUser', title: '用户管理', path: '/system/user', perm: 'SYSTEM_USER' },
+      { key: 'sysRole', title: '角色管理', path: '/system/role', perm: 'SYSTEM_ROLE' },
+      { key: 'sysMenu', title: '菜单权限', path: '/system/menu', perm: 'SYSTEM_FUNCTION' },
+      { key: 'sysOrg', title: '组织机构', path: '/system/org', perm: 'SYSTEM_ORG' },
+      { key: 'sysDict', title: '字典管理', path: '/system/dict', perm: 'SYSTEM_DICT' },
+      { key: 'sysLog', title: '操作日志', path: '/system/log', perm: 'OPERATE_LOG' }
     ]
   },
   {
