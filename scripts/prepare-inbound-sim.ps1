@@ -70,27 +70,32 @@ try {
 
     # 3. 建立坐席直达路由（幂等：先删后插）
     Write-Host "[step 3] 写入坐席直达路由"
-    $sql = "DELETE FROM call_route WHERE route_num='^027123456$'; INSERT INTO call_route (name,route_num,type,level,route_type,route_value,enabled,tenant_code,create_user) VALUES ('inbound-sim','^027123456`$',1,0,1,'$seatId',1,'000000',1);"
+    # 必须先删后插会产生新自增ID；call_did.route_id 若还指向旧路由，InboundDidGuard 会报
+    # DID_ROUTE_NOT_FOUND，呼入直接被拒。因此插入后立刻回写 call_did。
+    $sql = "DELETE FROM call_route WHERE route_num='^027123456$'; INSERT INTO call_route (name,route_num,type,level,route_type,route_value,enabled,tenant_code,create_user) VALUES ('inbound-sim','^027123456`$',1,0,1,'$seatId',1,'000000',1); UPDATE call_did SET route_id=(SELECT id FROM call_route WHERE route_num='^027123456$' LIMIT 1) WHERE phone='027123456' AND tenant_code='000000';"
     Invoke-MysqlScript $sql "smartaster" | Out-Null
     Write-Host "[step 3b] 校验路由"
-    $routeCheck = Invoke-MysqlScript "SELECT route_num,route_type,route_value FROM call_route WHERE route_num='^027123456$'" "smartaster"
-    Record "坐席直达路由" ([bool]($routeCheck -match '027123456')) $routeCheck
+    $routeCheck = Invoke-MysqlScript "SELECT r.id,r.route_num,r.route_type,r.route_value,d.trunk_id,d.route_id AS did_route_id FROM call_route r JOIN call_did d ON d.phone='027123456' AND d.tenant_code='000000' WHERE r.route_num='^027123456$'" "smartaster"
+    $dataLine = ($routeCheck -split "`n" | Where-Object { $_ -match '^\d' } | Select-Object -First 1)
+    # Invoke-MysqlScript 会把 mysql 的密码告警一起带回来，必须先剔除告警行再按列取数
+    $didRouteOk = ([bool]$dataLine) -and (($dataLine -split "`t")[0].Trim() -eq ($dataLine -split "`t")[5].Trim())
+    Record "坐席直达路由 + call_did 绑定" $didRouteOk $dataLine
 
-    # 4. 建立仿真中继端点（simcarrier，识别 sipp 来源 IP），不动平台已配置的 trunk
-    # 注意：ps_endpoint_id_ips.match 是 MySQL 8 保留字，SQL 文件方式执行无 shell 解析风险；
-    # ps_endpoints 为定制 schema（含 business_type 枚举），无 qualify_frequency 列
+    # 4. 入站端点识别：UAC(127.0.0.1) 必须落到 call_did 已绑定的 trunk_* 端点上。
+    # 不能再新建 simcarrier 端点——identify by ip 会与 trunk 的 127.0.0.1 条目冲突并抢占，
+    # 而 call_did.trunk_id 指向 trunk_115099999999999901，命中 simcarrier 会被
+    # InboundDidGuard 以 DID_TRUNK_MISMATCH 直接拒掉（实测：AGI returning 4、INVITE 只收到 100）。
+    # ps_endpoints/ps_aors/ps_endpoint_id_ips 均为 realtime 表，改完需 pjsip reload 生效。
     $sql = @"
 DELETE FROM ps_endpoint_id_ips WHERE id LIKE 'simcarrier%' OR endpoint LIKE 'sim-carrier%';
 DELETE FROM ps_aors WHERE id LIKE 'simcarrier%' OR id LIKE 'sim-carrier%';
 DELETE FROM ps_endpoints WHERE id LIKE 'simcarrier%' OR id LIKE 'sim-carrier%';
-INSERT INTO ps_endpoints (id,business_type,transport,aors,context,disallow,allow,identify_by,dtmf_mode,direct_media,rewrite_contact,force_rport,tenantid) VALUES ('simcarrier','line','transport-udp','simcarrier','inbound-dialer','all','ulaw,alaw,g729,gsm','ip','rfc4733','0','1','1','000000');
-INSERT INTO ps_aors (id,contact,max_contacts,remove_existing,qualify_frequency) VALUES ('simcarrier',NULL,1,'no',60);
-INSERT INTO ps_endpoint_id_ips (id,endpoint,``match``,srv_lookups) VALUES ('simcarrier_ip','simcarrier','127.0.0.1','0'),('simcarrier_ip_vm','simcarrier','192.168.20.88','0');
+INSERT INTO ps_endpoint_id_ips (id,endpoint,``match``,srv_lookups) VALUES ('trunk_115099999999999901_ip','trunk_115099999999999901','127.0.0.1','0') ON DUPLICATE KEY UPDATE ``match``='127.0.0.1';
 "@
     Invoke-MysqlScript $sql | Out-Null
     Invoke-ContainerScript "asterisk -rx \"pjsip reload\"" | Out-Null
-    $rows = Invoke-MysqlScript "SELECT COUNT(*) FROM ps_endpoints WHERE id='simcarrier'; SELECT COUNT(*) FROM ps_aors WHERE id='simcarrier'; SELECT COUNT(*) FROM ps_endpoint_id_ips WHERE endpoint='simcarrier';"
-    Record "simcarrier 三件套落库" ($rows -match '1') ($rows -replace "`n", ' / ')
+    $rows = Invoke-MysqlScript "SELECT COUNT(*) FROM ps_endpoints WHERE id='trunk_115099999999999901'; SELECT COUNT(*) FROM ps_endpoint_id_ips WHERE endpoint='trunk_115099999999999901' AND ``match``='127.0.0.1'; SELECT COUNT(*) FROM ps_endpoint_id_ips WHERE endpoint='simcarrier';"
+    Record "呼入端点识别（trunk_115099999999999901@127.0.0.1）" (($rows -split "`n" | Where-Object { $_ -match '^\d' } | Select-Object -First 2) -join '/' -match '^[1-9]') ($rows -replace "`n", ' / ')
 
     # 5. 下发 sipp UAC 呼入场景（INVITE → 接通 → 保持 15s → BYE）
     $scenario = @"
@@ -121,24 +126,25 @@ a=rtpmap:101 telephone-event/8000
   <recv response="180" optional="true"/>
   <recv response="183" optional="true"/>
   <recv response="200" rtd="true"/>
-  <send retrans="500">
-    <![CDATA[ACK sip:[service]@[remote_ip]:[remote_port] SIP/2.0
+  <send>
+    <![CDATA[ACK sip:$SimDid@[remote_ip]:[remote_port] SIP/2.0
 Via: SIP/2.0/UDP [local_ip]:[local_port];branch=[branch]
 From: "075588880000" <sip:075588880000@[local_ip]:[local_port]>
-To: <sip:[service]@[remote_ip]:[remote_port]>[peer_tag_param]
+To: <sip:$SimDid@[remote_ip]:[remote_port]>[peer_tag_param]
 Call-ID: [call_id]
-CSeq: 2 ACK
+CSeq: [cseq] ACK
 Content-Length: 0
 ]]>
   </send>
   <pause milliseconds="15000"/>
-  <send retrans="500">
-    <![CDATA[BYE sip:[service]@[remote_ip]:[remote_port] SIP/2.0
+  <send>
+    <![CDATA[BYE sip:$SimDid@[remote_ip]:[remote_port] SIP/2.0
 Via: SIP/2.0/UDP [local_ip]:[local_port];branch=[branch]
 From: "075588880000" <sip:075588880000@[local_ip]:[local_port]>
-To: <sip:[service]@[remote_ip]:[remote_port]>[peer_tag_param]
+To: <sip:$SimDid@[remote_ip]:[remote_port]>[peer_tag_param]
 Call-ID: [call_id]
-CSeq: 2 BYE
+CSeq: [cseq] BYE
+Max-Forwards: 70
 Content-Length: 0
 ]]>
   </send>
