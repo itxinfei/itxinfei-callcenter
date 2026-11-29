@@ -10,7 +10,7 @@
     <a href="https://gitee.com/itxinfei/xfhj"><img src="https://img.shields.io/badge/Gitee-xfhj-c71d23?style=flat-square&logo=gitee&logoColor=white" alt="Gitee"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2563eb?style=flat-square" alt="License"></a>
     <img src="https://img.shields.io/badge/JDK-25-f97316?style=flat-square" alt="JDK 25">
-    <img src="https://img.shields.io/badge/Spring%20Boot-4.1.3-6db33f?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot">
+    <img src="https://img.shields.io/badge/Spring%20Boot-4.0.10-6db33f?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot">
     <img src="https://img.shields.io/badge/Asterisk-22%20LTS-0ea5e9?style=flat-square" alt="Asterisk">
     <img src="https://img.shields.io/badge/Vue-3.5-42b883?style=flat-square&logo=vuedotjs&logoColor=white" alt="Vue">
     <img src="https://img.shields.io/badge/status-v1.0.9%20%C2%B7%20alpha-f59e0b?style=flat-square" alt="Status">
@@ -78,7 +78,7 @@
 
 **四、单仓单包，一条命令出交付物。** `build.ps1` 后端 + 前端一起构建，`package.ps1` 直接产出 `release/xfhj-*.zip`；前端类型不过不产包。
 
-**五、技术栈不将就。** JDK 25、Spring Boot 4.1.3、MyBatis-Flex 1.11.8、Vue 3.5、Vite 8、Ant Design Vue 4。不为了兼容旧环境把版本压回去。
+**五、技术栈不将就。** JDK 25、Spring Boot 4.0.10、MyBatis-Flex 1.11.8、Vue 3.5、Vite 8、Ant Design Vue 4。不为了兼容旧环境把版本压回去。
 
 **六、实时语音是 20ms 帧级。** AudioPacer 匀速投喂、实时打断、静默引导、挂机结束语全链路跑通，实时模型适配器可插拔，换厂商不改主流程。
 
@@ -201,14 +201,14 @@ GET  /xfhj-aster/call-control/events?afterId=0&limit=50
 
 | 层 | 技术 |
 | --- | --- |
-| 管理端 | Vue 3.5.46、Vite 8.3.8、TypeScript 5.9.3、Ant Design Vue 4.2.6、Pinia |
-| 服务端 | JDK 25、Spring Boot 4.1.3、MyBatis-Flex 1.11.8、jpower 3.0.7 |
+| 管理端 | Vue 3.5.46、Vite 8.4.0、TypeScript 5.9.3、Ant Design Vue 4.2.6、Pinia |
+| 服务端 | JDK 25、Spring Boot 4.0.10、MyBatis-Flex 1.11.8、jpower 3.0.7 |
 | 话务 | Asterisk 22 LTS、PJSIP、AGI、AMI、AudioSocket |
 | 数据 | MySQL 8.0+、Redis 7.x |
 
 ## 十、快速开始
 
-前置：JDK 25、Maven 3.9.x、Node 22.12+、MySQL 8.0+、Redis 7.x；联调再准备 Asterisk 22。
+前置：JDK 25、Maven 3.9.x、Node 26.13.1、MySQL 8.0+、Redis 7.x；联调再准备 Asterisk 22。
 
 ```powershell
 git clone https://gitee.com/itxinfei/xfhj.git
