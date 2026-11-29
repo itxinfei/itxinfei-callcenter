@@ -1,11 +1,11 @@
 package com.qidiangk.xfhj.aster.listener;
 
-import cn.hutool.core.util.StrUtil;
 import com.mybatisflex.core.tenant.TenantManager;
 import com.qidiangk.xfhj.aster.constants.SeatStatusEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
 import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.qidiangk.xfhj.aster.service.support.SeatQueueAvailability;
+import com.qidiangk.xfhj.aster.utils.AsteriskChannelName;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -278,14 +278,11 @@ public class SeatStatusSyncListener {
      * 通道名转端点名：{@code PJSIP/1001-0000000a → 1001}，
      * 非默认租户的端点带前缀（{@code t000001_1001}）也能原样解析出来。
      *
-     * <p>包级可见，便于单元测试覆盖通道名截取规则。</p>
+     * <p>包级可见，便于单元测试覆盖通道名截取规则；实现统一委托 {@link AsteriskChannelName}。</p>
      */
     String endpointOf(String channel) {
-        if (Fc.isBlank(channel) || !channel.contains("/")) {
-            return null;
-        }
-        String name = StrUtil.subBetween(channel, "/", "-");
-        return Fc.isBlank(name) ? null : name.trim();
+        // 端点名可能自带连字符（sim-carrier），必须按最后一个 '-' 截，否则会被截成 sim
+        return AsteriskChannelName.endpointOf(channel);
     }
 
     private void markBusy(String endpoint, String channel) {

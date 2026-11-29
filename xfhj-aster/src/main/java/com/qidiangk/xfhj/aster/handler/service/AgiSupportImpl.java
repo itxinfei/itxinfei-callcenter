@@ -1,12 +1,12 @@
 package com.qidiangk.xfhj.aster.handler.service;
 
-import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.EndpointsDao;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.EndpointsDO;
 import com.qidiangk.xfhj.aster.pojo.UserIntent;
 import com.qidiangk.xfhj.aster.service.IProcessService;
+import com.qidiangk.xfhj.aster.utils.AsteriskChannelName;
 import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.fastagi.AgiChannel;
 import org.asteriskjava.fastagi.AgiRequest;
@@ -41,7 +41,7 @@ public class AgiSupportImpl extends AgiSupport {
     }
 
     public boolean isAgent() {
-        String endpointName = StrUtil.subBetween(super.channel().getName(), "/", "-");
+        String endpointName = AsteriskChannelName.endpointOf(super.channel().getName());
         EndpointsDO endpoint = SpringUtil.getBean(EndpointsDao.class).getById(endpointName);
 
         if (Fc.notNull(endpoint)) {
@@ -145,7 +145,7 @@ public class AgiSupportImpl extends AgiSupport {
     public String getPhone() {
         String phone = super.getPhone();
 
-        String endpointName = StrUtil.subBetween(super.channel().getName(), "/", "-");
+        String endpointName = AsteriskChannelName.endpointOf(super.channel().getName());
         EndpointsDO endpoint = endpointsDao.getById(endpointName);
         if (endpoint != null) {
             if (endpoint.getAddZero()){
