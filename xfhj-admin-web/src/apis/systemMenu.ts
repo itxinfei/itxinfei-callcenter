@@ -31,6 +31,20 @@ export interface SystemFunction {
   children?: SystemFunction[]
 }
 
+/** 菜单树节点，与底座 /core/function/listMenuTree 返回结构一致 */
+export interface MenuTreeNode {
+  id: Id
+  parentId?: Id | number
+  functionName?: string
+  code?: string
+  route?: string | null
+  url?: string | null
+  functionType?: FunctionType
+  isHide?: boolean
+  sort?: number
+  children?: MenuTreeNode[]
+}
+
 export interface RoleFunctions {
   roleId: Id
   functionIds: Array<string | number>
@@ -49,6 +63,11 @@ const MENU_PATH = '/core/function'
 /** 当前登录用户可用的按钮/接口编码，用于前端按钮级权限 */
 export function listButtonCodes() {
   return systemRequest.get<string[]>(`${MENU_PATH}/but/code`)
+}
+
+/** 当前登录用户已授权的菜单树（type=1），用于菜单可见性收敛 */
+export function listMenuTree() {
+  return systemRequest.get<MenuTreeNode[]>(`${MENU_PATH}/listMenuTree`)
 }
 
 /** 客户端与顶部菜单，listName 返回 client -> 顶部菜单 */

@@ -331,6 +331,7 @@ async function submitEnter() {
     message.success(`已进入 ${target.tenantName}，作用域令牌 ${res.data.expiresIn / 60} 分钟后失效`)
     enterVisible.value = false
     await router.push('/dashboard')
+    // 整页刷新后 BasicLayout 重新挂载，菜单权限按新作用域令牌重新拉取
     window.location.reload()
   } catch (error) {
     message.error(getErrorMessage(error))
