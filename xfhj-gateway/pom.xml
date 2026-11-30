@@ -20,6 +20,20 @@
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-starter</artifactId>
                 </exclusion>
+                <!-- jpower-core-deploy -> jpower-core-util 带来的 POI 全家桶约 15MB，
+                     网关不做 Excel 导入导出，源码零引用，整棵子树剔除 -->
+                <exclusion>
+                    <groupId>org.apache.poi</groupId>
+                    <artifactId>poi</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.poi</groupId>
+                    <artifactId>poi-ooxml</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.poi</groupId>
+                    <artifactId>poi-ooxml-lite</artifactId>
+                </exclusion>
             </exclusions>
         </dependency>
 
@@ -71,6 +85,15 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webflux</artifactId>
+            <exclusions>
+                <!-- reactor-netty 会带 netty-codec-http3，后者再带 5 个平台的
+                     netty-codec-native-quic（linux/osx/windows × arch，约 12.6MB）。
+                     网关不走 HTTP/3，部署只跑 linux，整棵 h3 子树剔除 -->
+                <exclusion>
+                    <groupId>io.netty</groupId>
+                    <artifactId>netty-codec-http3</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Boot 4 把 WebClient 抽成独立模块，starter-webflux 不再传递；
