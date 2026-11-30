@@ -73,6 +73,20 @@
             <artifactId>spring-boot-starter-webflux</artifactId>
         </dependency>
 
+        <!-- Boot 4 把 WebClient 抽成独立模块，starter-webflux 不再传递；
+             WebClientCustomizer 在 org.springframework.boot.webclient 包下 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-webclient</artifactId>
+        </dependency>
+
+        <!-- Boot 4 把 HttpMessageConverters 迁到 org.springframework.boot.http.converter.autoconfigure，
+             原 spring-boot-autoconfigure 中的类已移除 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-http-converter</artifactId>
+        </dependency>
+
     </dependencies>
 
     <build>
