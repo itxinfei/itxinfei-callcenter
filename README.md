@@ -204,11 +204,11 @@ GET  /xfhj-aster/call-control/events?afterId=0&limit=50
 | 管理端 | Vue 3.5.46、Vite 8.4.0、TypeScript 5.9.3、Ant Design Vue 4.2.6、Pinia |
 | 服务端 | JDK 25、Spring Boot 4.0.10、MyBatis-Flex 1.11.8、jpower 3.0.7 |
 | 话务 | Asterisk 22 LTS、PJSIP、AGI、AMI、AudioSocket |
-| 数据 | MySQL 8.0+、Redis 7.x |
+| 数据 | MySQL 8.4.13、Redis 8.10.3 |
 
 ## 十、快速开始
 
-前置：JDK 25、Maven 3.9.x、Node 26.13.1、MySQL 8.0+、Redis 7.x；联调再准备 Asterisk 22。
+前置：JDK 25、Maven 3.9.x、Node 26.13.1、MySQL 8.4.13、Redis 8.10.3；联调再准备 Asterisk 22。
 
 ```powershell
 git clone https://gitee.com/itxinfei/xfhj.git

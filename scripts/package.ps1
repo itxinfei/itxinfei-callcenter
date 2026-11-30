@@ -108,7 +108,7 @@ $deployDoc = @'
 
 ## 部署步骤
 
-1. 安装 JDK 25、MySQL 8、Redis 7；需要话务时再装 Asterisk 22。
+1. 安装 JDK 25、MySQL 8.4.13、Redis 8.10.3；需要话务时再装 Asterisk 22。
 2. 建库并按顺序导入 SQL：先 `sql/base`，再 `sql/xfhj`。
 3. 修改 `config/application.yml` 中的 MySQL、Redis 与外部服务配置。
 4. 设置环境变量（至少数据库密码、AI Key），例如：
