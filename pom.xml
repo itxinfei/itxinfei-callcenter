@@ -26,6 +26,7 @@
         <jib-maven-plugin.version>3.5.1</jib-maven-plugin.version>
         <spring-boot.version>4.0.10</spring-boot.version>
         <mybatis-flex.version>1.11.8</mybatis-flex.version>
+        <nacos.version>3.3.1</nacos.version>
         <auto.service.version>1.1.1</auto.service.version>
 
         <easy-captcha.version>1.6.2</easy-captcha.version>
@@ -121,6 +122,45 @@
                 <version>${top.jpower.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <!-- Nacos 客户端与服务端（192.168.20.88）对齐到 3.3.1。
+                 SCA 2025.1.0.0 由 jpower-core-nacos 传递，其编译期配的是 nacos-client 3.1.1；
+                 3.3.1 对 3.1.1 的签名完全覆盖（NamingService 64/64、ConfigService 19⊆23、
+                 NamingMaintainService 16/16、Instance 33/33、NamingFactory/NacosFactory 全方法），
+                 jpower-core-nacos 与本项目源码引用的类均保留。
+                 成套锁定：只锁 nacos-client 会导致 client-basic/auth-plugin 等混搭版本。
+                 注：nacos-client 3.3.1 已内嵌全部 api 类（568 个与 nacos-api 重叠），
+                 不要再额外引入 nacos-api，否则重复类 -->
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-client</artifactId>
+                <version>${nacos.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-client-basic</artifactId>
+                <version>${nacos.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-auth-plugin</artifactId>
+                <version>${nacos.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-encryption-plugin</artifactId>
+                <version>${nacos.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-logback-adapter-12</artifactId>
+                <version>${nacos.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-log4j2-adapter</artifactId>
+                <version>${nacos.version}</version>
             </dependency>
 
             <!-- jpower BOM 管理着 MyBatis-Flex 的版本，这里直接声明覆盖 -->
