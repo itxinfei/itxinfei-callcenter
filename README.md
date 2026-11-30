@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://gitee.com/itxinfei/xfhj">
-    <img src="docs/images/brand/readme-banner.jpg" alt="心飞呼叫 · 开源 AI 呼叫中心" width="100%" />
+    <img src="docs/brand/banner.png" alt="心飞呼叫 · XINFEI CALL CENTER" width="100%" />
   </a>
 
   <h3>心飞呼叫 · 开源 AI 呼叫中心</h3>
