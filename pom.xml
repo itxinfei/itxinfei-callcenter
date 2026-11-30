@@ -268,6 +268,13 @@
                     <version>${maven-resources.version}</version>
                 </plugin>
 
+                <!-- 依赖门禁：默认不启用，-Pdep-guard 激活（见文件末尾 profiles） -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-enforcer-plugin</artifactId>
+                    <version>3.6.1</version>
+                </plugin>
+
             </plugins>
         </pluginManagement>
 
@@ -339,6 +346,82 @@
             </testResource>
         </testResources>
     </build>
+
+    <!-- =====================================================================
+         优化与门禁 profile（默认不激活，需要时显式 -P 指定）
+         dep-guard : 依赖门禁，CI 用；本地日常构建不受影响
+         aot-image : 把 target/aot-work/app.aot 打进镜像并启用 AOT Cache
+                     先跑 scripts/aot-cache.ps1 生成 app.aot，再 -Paot-image 出镜像
+         ===================================================================== -->
+    <profiles>
+        <profile>
+            <id>dep-guard</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>enforce-dependency-guard</id>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireReleaseDeps>
+                                            <message>禁止 SNAPSHOT 依赖进入构建。</message>
+                                        </requireReleaseDeps>
+                                        <requireUpperBoundDeps>
+                                            <message>依赖被传递依赖降版，请在 dependencyManagement 里显式锁版。</message>
+                                            <excludes>
+                                                <!-- 已知历史坑，先在审计报告里跟踪，修完再移出 -->
+                                                <exclude>commons-io:commons-io</exclude>
+                                                <exclude>org.dom4j:dom4j</exclude>
+                                            </excludes>
+                                        </requireUpperBoundDeps>
+                                        <dependencyConvergence>
+                                            <message>同一依赖出现多个版本，必须收敛。</message>
+                                        </dependencyConvergence>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <profile>
+            <id>aot-image</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.google.cloud.tools</groupId>
+                        <artifactId>jib-maven-plugin</artifactId>
+                        <configuration>
+                            <container>
+                                <jvmFlags>
+                                    <jvmFlag>-XX:AOTCache=/app/app.aot</jvmFlag>
+                                </jvmFlags>
+                            </container>
+                            <extraDirectories>
+                                <paths>
+                                    <path>
+                                        <from>${project.build.directory}/aot-work</from>
+                                        <into>/app</into>
+                                        <includes>
+                                            <include>app.aot</include>
+                                        </includes>
+                                    </path>
+                                </paths>
+                            </extraDirectories>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
     <!-- 指定 Maven 源 -->
     <repositories>
