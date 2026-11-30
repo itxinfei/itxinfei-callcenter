@@ -30,7 +30,7 @@
         <auto.service.version>1.1.1</auto.service.version>
 
         <easy-captcha.version>1.6.2</easy-captcha.version>
-        <spring-boot-admin.version>4.1.5</spring-boot-admin.version>
+        <spring-boot-admin.version>4.0.4</spring-boot-admin.version>
         <fastdfs.version>1.27.2</fastdfs.version>
         <aliyun.sms.version>4.3.1</aliyun.sms.version>
         <aliyun.oss.version>3.18.3</aliyun.oss.version>
@@ -107,7 +107,8 @@
                 <version>1.87</version>
             </dependency>
 
-            <!-- Spring Cloud 对齐 Boot 4.1：2025.1.x（Oakwood），Gateway starter 已更名 server-webflux -->
+            <!-- Spring Cloud 2025.1.5 的 BOM 内部声明 spring-boot.version=4.0.10，与上面的 Boot 锁定同代配套；
+                 Gateway starter 已更名 server-webflux -->
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
