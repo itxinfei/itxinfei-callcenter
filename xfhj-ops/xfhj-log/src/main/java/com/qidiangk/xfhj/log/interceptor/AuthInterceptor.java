@@ -14,7 +14,6 @@ import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
 import okhttp3.Request;
 import okhttp3.Response;
-import org.apache.commons.lang.NullArgumentException;
 import top.jpower.core.exception.throwable.BusinessException;
 import top.jpower.core.util.constants.StringPool;
 import top.jpower.core.util.utils.CacheMap;
@@ -136,7 +135,7 @@ public final class AuthInterceptor implements Interceptor {
      * @return java.lang.String
      **/
     @SneakyThrows
-    private String requestToken(String domain) throws NullArgumentException {
+    private String requestToken(String domain) throws IllegalArgumentException {
 
         String httpUrl = StringUtil.startWithIgnoreCase(authInfo.getUrl(),"http")?authInfo.getUrl():domain.concat(authInfo.getUrl());
 
@@ -195,7 +194,7 @@ public final class AuthInterceptor implements Interceptor {
             }
 
             if (Fc.isBlank(authInfo.getTokenField())){
-                throw new NullArgumentException("auth request yml param error: jpower.monitor-restful.token-field配置为空");
+                throw new IllegalArgumentException("auth request yml param error: jpower.monitor-restful.token-field配置为空");
             }
             token = DeepJson.findString(jsonObject,authInfo.getTokenField());
             if (Fc.isBlank(token)){
