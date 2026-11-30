@@ -19,7 +19,7 @@ import top.jpower.core.auth.dto.UserInfo;
 import top.jpower.core.auth.utils.JwtUtil;
 import top.jpower.core.auth.utils.ShieldUtil;
 import top.jpower.core.dbs.tenant.TenantConstant;
-import top.jpower.core.exception.throwable.JpowerException;
+import com.qidiangk.xfhj.platform.exception.JpowerException;
 import top.jpower.core.redis.cache.RedisService;
 
 import java.util.Collections;

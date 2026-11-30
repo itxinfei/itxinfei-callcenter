@@ -5,8 +5,8 @@ import com.qidiangk.xfhj.aster.dbs.entity.ivr.AnswerNoInterruptDO;
 import com.qidiangk.xfhj.aster.pojo.SelectVO;
 import com.qidiangk.xfhj.common.enums.YN01Enum;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 
 import java.util.List;
 

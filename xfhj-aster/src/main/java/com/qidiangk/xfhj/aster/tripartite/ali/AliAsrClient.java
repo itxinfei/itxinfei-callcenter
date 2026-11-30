@@ -13,10 +13,10 @@ import com.qidiangk.xfhj.aster.tripartite.property.AliProperty;
 import lombok.extern.slf4j.Slf4j;
 import top.jpower.core.asterisk.audio.AsrClient;
 import top.jpower.core.asterisk.audio.AsrResult;
-import top.jpower.core.util.utils.BeanUtil;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.SpringUtil;
-import top.jpower.core.util.utils.StringUtil;
+import com.qidiangk.xfhj.platform.util.BeanUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.SpringUtil;
+import com.qidiangk.xfhj.platform.util.StringUtil;
 
 import java.io.IOException;
 import java.io.PipedInputStream;

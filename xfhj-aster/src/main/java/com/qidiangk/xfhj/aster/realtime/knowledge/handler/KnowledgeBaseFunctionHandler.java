@@ -15,7 +15,7 @@ import com.qidiangk.xfhj.aster.realtime.knowledge.retriever.KbResult;
 import com.qidiangk.xfhj.aster.realtime.knowledge.retriever.KbRetrieverFactory;
 import com.qidiangk.xfhj.aster.realtime.knowledge.utils.KbPrompt;
 import lombok.extern.slf4j.Slf4j;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.LinkedHashMap;
 import java.util.List;

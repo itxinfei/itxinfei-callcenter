@@ -5,7 +5,7 @@ import top.jpower.core.asterisk.media.AudioPacer;
 import top.jpower.core.asterisk.media.AudioSocketProtocol;
 import top.jpower.core.asterisk.media.MediaStreamPlayer;
 import top.jpower.core.asterisk.media.MediaStreamSession;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.io.ByteArrayOutputStream;
 import java.util.function.Consumer;

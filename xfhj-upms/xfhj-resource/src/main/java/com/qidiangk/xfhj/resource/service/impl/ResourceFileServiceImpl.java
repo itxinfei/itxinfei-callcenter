@@ -10,10 +10,10 @@ import com.qidiangk.xfhj.resource.pojo.MoveBO;
 import com.qidiangk.xfhj.resource.service.ResourceFileService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import top.jpower.core.dbs.service.impl.BaseServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import top.jpower.core.redis.cache.CacheUtil;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;
 import java.util.Map;

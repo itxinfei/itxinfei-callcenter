@@ -14,10 +14,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import top.jpower.core.asterisk.audio.TtsClient;
 import top.jpower.core.asterisk.audio.TtsResult;
-import top.jpower.core.util.utils.BeanUtil;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.SpringUtil;
-import top.jpower.core.util.utils.StringUtil;
+import com.qidiangk.xfhj.platform.util.BeanUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.SpringUtil;
+import com.qidiangk.xfhj.platform.util.StringUtil;
 
 import java.io.IOException;
 import java.io.OutputStream;

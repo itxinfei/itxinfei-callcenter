@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.log.properties;
 
 import lombok.Data;
-import top.jpower.core.util.constants.StringPool;
+import com.qidiangk.xfhj.platform.constants.StringPool;
 
 import java.util.concurrent.TimeUnit;
 

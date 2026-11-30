@@ -6,7 +6,7 @@ import com.qidiangk.xfhj.aster.realtime.intercept.TurnContext;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.text.StringSubstitutor;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.HashMap;
 import java.util.Map;

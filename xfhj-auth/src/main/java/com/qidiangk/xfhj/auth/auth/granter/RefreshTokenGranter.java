@@ -9,9 +9,9 @@ import com.qidiangk.xfhj.auth.auth.TokenGranter;
 import com.qidiangk.xfhj.auth.dto.TokenParameter;
 import com.qidiangk.xfhj.auth.utils.TokenUtil;
 import top.jpower.core.auth.utils.JwtUtil;
-import top.jpower.core.exception.throwable.JpowerException;
+import com.qidiangk.xfhj.platform.exception.JpowerException;
 import top.jpower.core.util.constants.TokenConstant;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.user.api.cache.UserCache;
 import com.qidiangk.xfhj.user.api.dto.CoreUserDTO;
 

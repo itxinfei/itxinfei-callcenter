@@ -25,7 +25,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import top.jpower.core.dbs.tenant.TenantContextHolder;
-import top.jpower.core.exception.throwable.JpowerException;
+import com.qidiangk.xfhj.platform.exception.JpowerException;
 
 import java.util.List;
 import java.util.function.Supplier;

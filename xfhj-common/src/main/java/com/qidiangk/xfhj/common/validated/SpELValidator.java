@@ -1,11 +1,11 @@
 package com.qidiangk.xfhj.common.validated;
 
+import com.qidiangk.xfhj.platform.util.support.JpowerSpelExpressionParser;
 import cn.hutool.core.text.CharSequenceUtil;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import org.springframework.expression.ParseException;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
-import top.jpower.core.util.support.JpowerSpelExpressionParser;
 
 public class SpELValidator implements ConstraintValidator<SpEL, String> {
 

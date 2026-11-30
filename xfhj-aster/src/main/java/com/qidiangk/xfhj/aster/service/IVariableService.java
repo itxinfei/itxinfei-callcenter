@@ -7,8 +7,8 @@ import com.qidiangk.xfhj.aster.pojo.vo.variable.AgentVariableQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.variable.VariableListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.variable.VariableSelectVO;
 import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 import java.util.List;
 import java.util.Map;

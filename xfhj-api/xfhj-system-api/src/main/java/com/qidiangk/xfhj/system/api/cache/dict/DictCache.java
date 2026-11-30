@@ -4,10 +4,10 @@ import cn.hutool.core.text.StrPool;
 import com.qidiangk.xfhj.common.constants.CacheNames;
 import com.qidiangk.xfhj.common.enums.YYZLEnum;
 import top.jpower.core.redis.cache.CacheUtil;
-import top.jpower.core.util.constants.StringPool;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.SpringUtil;
+import com.qidiangk.xfhj.platform.constants.StringPool;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.SpringUtil;
 import top.jpower.core.util.utils.WebUtil;
 import com.qidiangk.xfhj.system.api.dto.SelectDTO;
 import com.qidiangk.xfhj.system.api.feign.DictClient;
@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static top.jpower.core.util.constants.JpowerConstants.I18N_KEY;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.I18N_KEY;
 
 /**
  * 字典缓存

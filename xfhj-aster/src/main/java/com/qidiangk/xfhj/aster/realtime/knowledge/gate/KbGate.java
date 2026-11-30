@@ -5,7 +5,7 @@ import com.qidiangk.xfhj.aster.realtime.knowledge.dto.KbTriggerConfig;
 import com.qidiangk.xfhj.aster.realtime.knowledge.utils.KbConstants;
 import com.qidiangk.xfhj.aster.utils.StrMatchUtil;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;
 

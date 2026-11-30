@@ -10,8 +10,8 @@ import com.github.lianjiatech.retrofit.spring.boot.util.RetrofitUtils;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.Request;
 import okhttp3.Response;
-import top.jpower.core.exception.throwable.JpowerException;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.exception.JpowerException;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.io.IOException;
 

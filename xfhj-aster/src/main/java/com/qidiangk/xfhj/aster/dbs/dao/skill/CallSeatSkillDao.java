@@ -3,8 +3,8 @@ package com.qidiangk.xfhj.aster.dbs.dao.skill;
 import com.qidiangk.xfhj.aster.dbs.dao.skill.mapper.CallSeatSkillMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.skill.CallSeatSkillDO;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 
 import java.util.List;
 

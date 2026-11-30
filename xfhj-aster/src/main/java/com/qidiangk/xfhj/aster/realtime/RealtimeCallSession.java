@@ -49,8 +49,8 @@ import org.asteriskjava.manager.action.HangupAction;
 import org.asteriskjava.manager.response.ManagerResponse;
 import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
 import top.jpower.core.asterisk.media.MediaStreamSession;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.SpringUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.SpringUtil;
 import top.jpower.core.util.utils.WavUtil;
 
 import java.io.ByteArrayOutputStream;

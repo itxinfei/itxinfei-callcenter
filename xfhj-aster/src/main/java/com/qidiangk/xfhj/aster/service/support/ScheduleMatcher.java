@@ -4,7 +4,7 @@ import com.qidiangk.xfhj.aster.dbs.dao.schedule.CallScheduleDao;
 import com.qidiangk.xfhj.aster.dbs.entity.schedule.CallScheduleDO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

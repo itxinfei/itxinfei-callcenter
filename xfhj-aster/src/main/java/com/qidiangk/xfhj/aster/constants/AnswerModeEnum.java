@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.aster.constants;
 
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 
 /**
  * 坐席接听模式。

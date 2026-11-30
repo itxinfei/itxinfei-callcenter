@@ -10,8 +10,8 @@ import com.qidiangk.xfhj.common.constants.ParamsConstants;
 import top.jpower.core.boot.controller.BaseController;
 import top.jpower.core.dbs.config.properties.DemoProperties;
 import top.jpower.core.dbs.tenant.JpowerTenantProperties;
-import top.jpower.core.util.constants.JpowerConstants;
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.constants.JpowerConstants;
+import com.qidiangk.xfhj.platform.rsp.R;
 import top.jpower.core.util.utils.ChainMap;
 import com.qidiangk.xfhj.system.api.cache.param.ParamCache;
 

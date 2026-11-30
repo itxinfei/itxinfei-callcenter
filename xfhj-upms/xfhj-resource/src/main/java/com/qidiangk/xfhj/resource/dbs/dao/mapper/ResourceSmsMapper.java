@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.resource.dbs.dao.mapper;
 
 import com.qidiangk.xfhj.resource.dbs.entity.ResourceSms;
 import org.apache.ibatis.annotations.Mapper;
-import top.jpower.core.dbs.dbs.dao.mapper.base.JpowerBaseMapper;
+import com.qidiangk.xfhj.platform.dbs.mapper.JpowerBaseMapper;
 
 /**
  * <p>

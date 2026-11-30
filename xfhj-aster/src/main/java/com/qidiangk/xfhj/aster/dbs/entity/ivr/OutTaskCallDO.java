@@ -10,7 +10,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import com.qidiangk.xfhj.common.validated.InEnum;
 import top.jpower.core.dbs.dictbind.annotation.Dict;
-import top.jpower.core.dbs.tenant.entity.TenantEntity;
+import com.qidiangk.xfhj.platform.dbs.entity.TenantEntity;
 import com.qidiangk.xfhj.aster.constants.CallHangStateEnum;
 import com.qidiangk.xfhj.aster.constants.DictTypeConstants;
 import com.qidiangk.xfhj.aster.constants.OutCallStatusEnum;

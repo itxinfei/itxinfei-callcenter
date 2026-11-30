@@ -18,7 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import top.jpower.core.boot.controller.BaseController;
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.rsp.R;
 
 import java.io.IOException;
 import java.util.List;

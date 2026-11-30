@@ -15,7 +15,7 @@ import org.springframework.cloud.gateway.route.RouteDefinition;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import top.jpower.core.deploy.property.JpowerProperties;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;
 import java.util.Properties;

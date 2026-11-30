@@ -13,7 +13,7 @@ import org.asteriskjava.manager.event.ManagerEvent;
 import top.jpower.core.asterisk.ami.listener.LinkedEventListener;
 import top.jpower.core.asterisk.properties.AsteriskAmiProperties;
 import top.jpower.core.dbs.tenant.TenantBroker;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.Map;
 

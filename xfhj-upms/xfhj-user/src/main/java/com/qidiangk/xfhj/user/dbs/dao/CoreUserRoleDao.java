@@ -2,8 +2,8 @@ package com.qidiangk.xfhj.user.dbs.dao;
 
 
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 import com.qidiangk.xfhj.user.dbs.dao.mapper.CoreUserRoleMapper;
 import com.qidiangk.xfhj.user.dbs.entity.CoreUserRole;
 

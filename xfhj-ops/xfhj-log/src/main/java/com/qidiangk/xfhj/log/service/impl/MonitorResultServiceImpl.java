@@ -2,9 +2,9 @@ package com.qidiangk.xfhj.log.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import top.jpower.core.dbs.service.impl.BaseServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 import com.qidiangk.xfhj.log.dbs.dao.LogMonitorResultDao;
 import com.qidiangk.xfhj.log.dbs.dao.mapper.LogMonitorResultMapper;
 import com.qidiangk.xfhj.log.dbs.entity.LogMonitorResult;

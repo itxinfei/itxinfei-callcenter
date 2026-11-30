@@ -4,8 +4,8 @@ import com.qidiangk.xfhj.aster.dbs.entity.skill.CallSkillGroupDO;
 import com.qidiangk.xfhj.aster.pojo.vo.skill.SeatSkillAssignVO;
 import com.qidiangk.xfhj.aster.pojo.vo.skill.SeatSkillVO;
 import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillGroupQueryVO;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 import java.util.List;
 

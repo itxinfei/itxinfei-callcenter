@@ -4,8 +4,8 @@ import com.qidiangk.xfhj.resource.dbs.dao.mapper.ResourceFileGroupMapper;
 import com.qidiangk.xfhj.resource.dbs.entity.ResourceFileGroupDO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 
 import java.util.List;
 import java.util.Map;

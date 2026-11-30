@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.user.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import top.jpower.core.dbs.service.impl.BaseServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.qidiangk.xfhj.user.dbs.dao.CoreUserRoleDao;
 import com.qidiangk.xfhj.user.dbs.dao.mapper.CoreUserRoleMapper;
 import com.qidiangk.xfhj.user.dbs.entity.CoreUserRole;

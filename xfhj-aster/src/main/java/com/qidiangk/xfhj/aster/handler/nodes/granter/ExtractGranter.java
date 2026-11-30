@@ -16,8 +16,8 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 import top.jpower.core.ai.client.ChatClients;
 import top.jpower.core.ai.client.JpowerChatOptions;
-import top.jpower.core.util.support.JpowerSpelExpressionParser;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.support.JpowerSpelExpressionParser;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;

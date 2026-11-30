@@ -18,8 +18,8 @@ import top.jpower.core.auth.annotation.Function;
 import top.jpower.core.auth.annotation.Menu;
 import top.jpower.core.boot.controller.BaseController;
 import top.jpower.core.exception.annotation.OperateLog;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;
 import java.util.Map;

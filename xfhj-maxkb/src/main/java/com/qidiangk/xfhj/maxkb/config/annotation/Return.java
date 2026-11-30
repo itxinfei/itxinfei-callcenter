@@ -1,6 +1,6 @@
 package com.qidiangk.xfhj.maxkb.config.annotation;
 
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.rsp.R;
 
 import java.lang.annotation.*;
 

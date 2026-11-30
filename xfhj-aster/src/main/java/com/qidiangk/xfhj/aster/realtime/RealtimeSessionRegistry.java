@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.aster.realtime;
 
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.ArrayList;
 import java.util.List;

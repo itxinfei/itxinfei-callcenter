@@ -6,7 +6,7 @@ import com.qidiangk.xfhj.maxkb.client.po.TokenPO;
 import retrofit2.Response;
 import retrofit2.http.Body;
 import retrofit2.http.POST;
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.rsp.R;
 
 /**
  * MaxKB登录

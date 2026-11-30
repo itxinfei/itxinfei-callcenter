@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mybatisflex.annotation.Column;
 import com.mybatisflex.annotation.Table;
 import lombok.*;
-import top.jpower.core.dbs.dbs.entity.base.BaseEntity;
+import com.qidiangk.xfhj.platform.dbs.entity.BaseEntity;
 import top.jpower.core.dbs.support.type.YesOrNoEnumTypeHandler;
 
 import java.math.BigInteger;

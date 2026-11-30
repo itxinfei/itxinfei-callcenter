@@ -2,8 +2,8 @@ package com.qidiangk.xfhj.aster.utils;
 
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
-import top.jpower.core.util.utils.DateUtil;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.DateUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;

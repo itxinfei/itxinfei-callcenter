@@ -12,8 +12,8 @@ import lombok.val;
 import okhttp3.ResponseBody;
 import retrofit2.Converter;
 import retrofit2.Retrofit;
-import top.jpower.core.exception.throwable.JpowerException;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.exception.JpowerException;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.io.IOException;
 import java.lang.annotation.Annotation;

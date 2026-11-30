@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.aster.dbs.entity;
 import com.mybatisflex.annotation.Table;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import top.jpower.core.dbs.dbs.entity.base.BaseEntity;
+import com.qidiangk.xfhj.platform.dbs.entity.BaseEntity;
 
 @Data
 @Table(value = "phone_place")

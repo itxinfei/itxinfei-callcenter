@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.aster.realtime.knowledge.retriever;
 
 import lombok.Data;
 import lombok.experimental.Accessors;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.ArrayList;
 import java.util.List;

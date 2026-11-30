@@ -1,9 +1,9 @@
 package com.qidiangk.xfhj.common.validated;
 
 import cn.hutool.core.util.StrUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-import top.jpower.core.util.utils.Fc;
 
 import java.util.List;
 

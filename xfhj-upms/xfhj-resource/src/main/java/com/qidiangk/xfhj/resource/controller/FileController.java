@@ -28,13 +28,13 @@ import org.springframework.web.multipart.MultipartFile;
 import top.jpower.core.auth.annotation.Function;
 import top.jpower.core.auth.annotation.Menu;
 import top.jpower.core.boot.controller.BaseController;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import top.jpower.core.redis.cache.CacheUtil;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.rsp.R;
 import top.jpower.core.util.utils.DesUtil;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.io.IOException;
 import java.util.List;

@@ -2,12 +2,12 @@ package com.qidiangk.xfhj.system.service.params.impl;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import top.jpower.core.dbs.service.impl.BaseServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
+import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import top.jpower.core.redis.cache.CacheUtil;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 import com.qidiangk.xfhj.system.dbs.dao.params.CoreParamsDao;
 import com.qidiangk.xfhj.system.dbs.dao.params.mapper.CoreParamsMapper;
 import com.qidiangk.xfhj.system.dbs.entity.params.CoreParam;

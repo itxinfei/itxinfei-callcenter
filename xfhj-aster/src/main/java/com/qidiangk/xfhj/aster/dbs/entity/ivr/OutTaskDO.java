@@ -16,7 +16,7 @@ import lombok.EqualsAndHashCode;
 import com.qidiangk.xfhj.common.validated.group.Validation;
 import top.jpower.core.dbs.support.type.IntegerListTypeHandler;
 import top.jpower.core.dbs.support.type.StringListTypeHandler;
-import top.jpower.core.dbs.tenant.entity.TenantEntity;
+import com.qidiangk.xfhj.platform.dbs.entity.TenantEntity;
 import com.qidiangk.xfhj.aster.constants.TaskStartWayEnum;
 import com.qidiangk.xfhj.aster.constants.TaskStatusEnum;
 

@@ -1,9 +1,9 @@
 package com.qidiangk.xfhj.aster.dbs.dao.asterisk.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import top.jpower.core.dbs.dbs.dao.mapper.base.JpowerBaseMapper;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.exception.throwable.JpowerException;
+import com.qidiangk.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.exception.JpowerException;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.TransportsDO;
 
 /**

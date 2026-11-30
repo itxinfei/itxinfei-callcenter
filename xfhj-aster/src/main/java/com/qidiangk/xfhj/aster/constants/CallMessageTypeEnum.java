@@ -7,7 +7,7 @@ import com.qidiangk.xfhj.aster.handler.nodes.granter.*;
 import com.qidiangk.xfhj.common.enums.ArrayValuable;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 @JsonFormat(shape = JsonFormat.Shape.OBJECT)
 @AllArgsConstructor

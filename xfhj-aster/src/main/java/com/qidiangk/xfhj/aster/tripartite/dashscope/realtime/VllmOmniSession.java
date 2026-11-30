@@ -12,7 +12,7 @@ import com.qidiangk.xfhj.aster.realtime.model.RealtimeModelSession;
 import com.qidiangk.xfhj.aster.realtime.model.RealtimeSessionConfig;
 import com.qidiangk.xfhj.aster.realtime.model.RealtimeSessionListener;
 import lombok.extern.slf4j.Slf4j;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.Base64;
 

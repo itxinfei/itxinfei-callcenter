@@ -4,7 +4,7 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.qidiangk.xfhj.aster.dbs.entity.number.CallNumberPoolCursorDO;
 import org.apache.ibatis.annotations.Mapper;
 import top.jpower.core.dbs.config.annotation.NoSqlLog;
-import top.jpower.core.dbs.dbs.dao.mapper.base.JpowerBaseMapper;
+import com.qidiangk.xfhj.platform.dbs.mapper.JpowerBaseMapper;
 
 /**
  * 号码池取号游标 Mapper

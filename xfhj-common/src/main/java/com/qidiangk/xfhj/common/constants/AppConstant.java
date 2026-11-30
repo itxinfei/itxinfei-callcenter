@@ -1,8 +1,8 @@
 package com.qidiangk.xfhj.common.constants;
 
+import com.qidiangk.xfhj.platform.constants.ClientNameConstant;
+import com.qidiangk.xfhj.platform.constants.LogConstant;
 import lombok.Data;
-import top.jpower.core.auth.utils.constant.ClientNameConstant;
-import top.jpower.core.exception.enums.constants.LogConstant;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;

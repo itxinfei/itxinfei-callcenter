@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.aster.voice;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.Collections;
 import java.util.List;

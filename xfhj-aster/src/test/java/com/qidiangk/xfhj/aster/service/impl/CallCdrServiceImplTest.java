@@ -19,8 +19,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import top.jpower.core.exception.throwable.JpowerException;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.exception.JpowerException;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;

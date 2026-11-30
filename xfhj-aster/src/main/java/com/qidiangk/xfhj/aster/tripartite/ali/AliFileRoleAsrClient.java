@@ -21,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
 import top.jpower.core.asterisk.audio.AsrClient;
 import top.jpower.core.asterisk.audio.AsrResult;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.aster.tripartite.property.AliProperty;
 
 import java.io.File;

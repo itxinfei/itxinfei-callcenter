@@ -5,8 +5,8 @@ import com.qidiangk.xfhj.aster.dbs.entity.quality.QualityInspectDO;
 import com.qidiangk.xfhj.aster.dbs.entity.quality.QualitySettingDO;
 import com.qidiangk.xfhj.aster.pojo.vo.quality.QualityInspectQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.quality.QualitySummaryVO;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 /**
  * 录音质检 Service

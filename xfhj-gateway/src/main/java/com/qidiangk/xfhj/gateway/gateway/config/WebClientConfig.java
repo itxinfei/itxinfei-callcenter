@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.reactive.function.client.ClientRequest;
 import org.springframework.web.reactive.function.client.WebClient;
-import top.jpower.core.util.constants.JpowerConstants;
+import com.qidiangk.xfhj.platform.constants.JpowerConstants;
 import com.qidiangk.xfhj.gateway.gateway.utils.HttpRequestContextHolder;
 
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;

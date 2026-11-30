@@ -23,7 +23,7 @@ import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
 import top.jpower.core.asterisk.properties.AsteriskMediaProperties;
 import top.jpower.core.asterisk.utils.AgiContext;
 import top.jpower.core.deploy.property.JpowerProperties;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import static com.qidiangk.xfhj.aster.constants.ConstantUtil.ONLINE_AGENT;
 import static com.qidiangk.xfhj.aster.constants.VariableNameEnum.LINE_ID;

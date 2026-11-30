@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.auth.auth;
 
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.auth.auth.granter.PasswordTokenGranter;
 import top.jpower.core.exception.throwable.BusinessException;
 
