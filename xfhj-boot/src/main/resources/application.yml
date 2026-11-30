@@ -44,8 +44,8 @@ spring:
   #通用配置
   mvc:
     async:
-      # SSE流式响应需要无限超时
-      request-timeout: -1
+      # -1 在 Undertow 下会落到容器默认 0，SSE 发完 ready 就被完成；显式给 1 小时。
+      request-timeout: 3600000
   servlet:
     multipart:
       enabled: true
@@ -459,3 +459,20 @@ maxkb:
   baseUrl: ${MAXKB_BASE_URL:http://127.0.0.1:8081/}
   # 外网访问地址
   externalBaseUrl: ${MAXKB_EXTERNAL_BASE_URL:${maxkb.baseUrl}}
+
+# 线路供应商接入：没有真实外线时保持 mock；真实 SIP 中继用 sip-trunk；运营商 HTTP API 用 api
+# 真实密钥只走环境变量或 Nacos，不写进本文件
+xfhj:
+  line:
+    provider: ${XFJ_LINE_PROVIDER:mock}
+    mock-enabled: ${XFJ_LINE_MOCK_ENABLED:true}
+    mock:
+      latency-ms: ${XFJ_LINE_MOCK_LATENCY_MS:30}
+      did-prefix: ${XFJ_LINE_MOCK_DID_PREFIX:400}
+      test-number: ${XFJ_LINE_MOCK_TEST_NUMBER:13800138000}
+    api:
+      base-url: ${XFJ_LINE_API_BASE_URL:}
+      app-id: ${XFJ_LINE_API_APP_ID:}
+      app-secret: ${XFJ_LINE_API_APP_SECRET:}
+      callback-secret: ${XFJ_LINE_API_CALLBACK_SECRET:}
+      timeout-ms: ${XFJ_LINE_API_TIMEOUT_MS:5000}
