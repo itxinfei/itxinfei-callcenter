@@ -1,8 +1,8 @@
 package com.qidiangk.xfhj.system.dbs.dao.client;
 
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 import com.qidiangk.xfhj.system.dbs.dao.client.mapper.CoreClientMapper;
 import com.qidiangk.xfhj.system.dbs.entity.client.CoreClient;
 import com.qidiangk.xfhj.system.vo.SelectIdNameVO;

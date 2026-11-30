@@ -11,7 +11,7 @@ import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
 import top.jpower.core.asterisk.utils.AgiContext;
 import top.jpower.core.asterisk.utils.support.FutureConcurrentHashMap;
 import top.jpower.core.asterisk.utils.support.FutureEvaluationContext;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.aster.utils.IdcardUtil;
 
 import javax.script.SimpleBindings;

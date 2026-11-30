@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.aster.realtime;
 
 import cn.hutool.core.thread.ThreadUtil;
 import lombok.extern.slf4j.Slf4j;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;

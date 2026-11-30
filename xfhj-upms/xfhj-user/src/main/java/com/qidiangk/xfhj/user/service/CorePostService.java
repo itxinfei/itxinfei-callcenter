@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.user.service;
 
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 import com.qidiangk.xfhj.user.dbs.entity.CorePost;
 import com.qidiangk.xfhj.user.pojo.PostSelectVO;
 import com.qidiangk.xfhj.user.pojo.PostVO;

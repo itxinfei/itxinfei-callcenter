@@ -4,7 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import top.jpower.core.exception.throwable.BusinessException;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.auth.auth.AuthUserInfo;
 import com.qidiangk.xfhj.auth.auth.TokenGranter;
 import com.qidiangk.xfhj.auth.dto.TokenParameter;

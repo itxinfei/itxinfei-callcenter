@@ -10,9 +10,9 @@ import com.qidiangk.xfhj.resource.dbs.entity.ResourceOss;
 import com.qidiangk.xfhj.resource.service.file.FileOperate;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.util.constants.StringPool;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.constants.StringPool;
 import top.jpower.core.util.utils.*;
 
 import java.io.File;

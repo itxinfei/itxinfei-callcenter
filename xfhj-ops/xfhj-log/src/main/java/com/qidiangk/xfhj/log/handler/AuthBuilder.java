@@ -1,6 +1,6 @@
 package com.qidiangk.xfhj.log.handler;
 
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.log.interceptor.AuthInterceptor;
 import com.qidiangk.xfhj.log.properties.MonitorRestfulProperties;
 

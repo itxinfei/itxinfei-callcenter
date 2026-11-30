@@ -19,12 +19,12 @@ import org.springframework.web.bind.annotation.*;
 import top.jpower.core.auth.annotation.Function;
 import top.jpower.core.auth.annotation.Menu;
 import top.jpower.core.boot.controller.BaseController;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;
 import java.util.Map;

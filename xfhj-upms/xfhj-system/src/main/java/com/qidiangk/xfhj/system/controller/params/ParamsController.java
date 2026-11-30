@@ -16,9 +16,9 @@ import com.qidiangk.xfhj.common.validated.group.Validation;
 import top.jpower.core.auth.annotation.Function;
 import top.jpower.core.auth.annotation.Menu;
 import top.jpower.core.boot.controller.BaseController;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.system.dbs.entity.params.CoreParam;
 import com.qidiangk.xfhj.system.service.params.CoreParamService;
 

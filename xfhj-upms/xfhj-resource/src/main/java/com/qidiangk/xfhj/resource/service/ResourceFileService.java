@@ -4,8 +4,8 @@ package com.qidiangk.xfhj.resource.service;
 import com.qidiangk.xfhj.resource.dbs.entity.ResourceFile;
 import com.qidiangk.xfhj.resource.dbs.entity.ResourceFileGroupDO;
 import com.qidiangk.xfhj.resource.pojo.MoveBO;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 import java.util.List;
 import java.util.Map;

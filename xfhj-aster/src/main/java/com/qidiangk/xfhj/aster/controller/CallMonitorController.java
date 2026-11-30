@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import top.jpower.core.boot.controller.BaseController;
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.rsp.R;
 
 /**
  * 主管实时监控。

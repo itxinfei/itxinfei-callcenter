@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import top.jpower.core.asterisk.ami.annotation.AmiEvent;
 import top.jpower.core.asterisk.ami.annotation.AmiListener;
 import top.jpower.core.asterisk.ami.listener.EventAbstractListener;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;

@@ -15,13 +15,13 @@ import okhttp3.Interceptor;
 import okhttp3.Request;
 import okhttp3.Response;
 import top.jpower.core.exception.throwable.BusinessException;
-import top.jpower.core.util.constants.StringPool;
+import com.qidiangk.xfhj.platform.constants.StringPool;
 import top.jpower.core.util.utils.CacheMap;
 import top.jpower.core.util.utils.DeepJson;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 import top.jpower.core.util.utils.JsonUtil;
 import top.jpower.core.util.utils.OkHttp;
-import top.jpower.core.util.utils.StringUtil;
+import com.qidiangk.xfhj.platform.util.StringUtil;
 import com.qidiangk.xfhj.log.properties.AuthInfoConfiguration;
 
 import java.nio.charset.Charset;

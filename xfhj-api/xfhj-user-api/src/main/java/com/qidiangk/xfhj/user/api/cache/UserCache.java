@@ -2,8 +2,8 @@ package com.qidiangk.xfhj.user.api.cache;
 
 import com.qidiangk.xfhj.common.constants.CacheNames;
 import top.jpower.core.redis.cache.CacheUtil;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.utils.SpringUtil;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.SpringUtil;
 import com.qidiangk.xfhj.user.api.dto.CoreUserDTO;
 import com.qidiangk.xfhj.user.api.feign.UserClient;
 

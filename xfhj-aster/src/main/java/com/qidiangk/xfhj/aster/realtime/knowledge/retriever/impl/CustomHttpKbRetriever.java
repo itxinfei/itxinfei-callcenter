@@ -18,7 +18,7 @@ import com.qidiangk.xfhj.aster.realtime.knowledge.retriever.KnowledgeRetriever;
 import com.qidiangk.xfhj.aster.realtime.knowledge.utils.KbConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

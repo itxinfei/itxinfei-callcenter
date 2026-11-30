@@ -4,7 +4,7 @@ import com.qidiangk.xfhj.aster.pojo.vo.ivr.IvrFlowDetailVO;
 import com.qidiangk.xfhj.aster.pojo.vo.ivr.IvrFlowPageVO;
 import com.qidiangk.xfhj.aster.pojo.vo.ivr.IvrFlowQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.ivr.IvrFlowSaveVO;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 /**
  * IVR 流程编排服务

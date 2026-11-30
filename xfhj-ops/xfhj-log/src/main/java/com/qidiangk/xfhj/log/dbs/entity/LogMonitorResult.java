@@ -5,7 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
-import top.jpower.core.dbs.dbs.entity.base.BaseEntity;
+import com.qidiangk.xfhj.platform.dbs.entity.BaseEntity;
 import top.jpower.core.util.support.excel.Excel;
 
 /**

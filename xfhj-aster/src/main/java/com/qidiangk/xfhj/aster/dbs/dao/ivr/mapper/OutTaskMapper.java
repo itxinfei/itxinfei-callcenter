@@ -10,7 +10,7 @@ import org.apache.ibatis.annotations.ResultMap;
 import org.apache.ibatis.annotations.SelectProvider;
 import org.apache.ibatis.annotations.Update;
 import top.jpower.core.dbs.config.annotation.NoSqlLog;
-import top.jpower.core.dbs.dbs.dao.mapper.base.JpowerBaseMapper;
+import com.qidiangk.xfhj.platform.dbs.mapper.JpowerBaseMapper;
 
 import java.util.List;
 

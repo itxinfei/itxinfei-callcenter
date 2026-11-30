@@ -17,10 +17,10 @@ import com.qidiangk.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 /**
  * 中继下发：把业务中继配置写到 Asterisk realtime 的四张表。

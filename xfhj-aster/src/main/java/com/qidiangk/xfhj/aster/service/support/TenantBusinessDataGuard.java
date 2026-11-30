@@ -3,9 +3,9 @@ package com.qidiangk.xfhj.aster.service.support;
 import com.qidiangk.xfhj.system.api.tenant.TenantDeleteGuard;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import javax.sql.DataSource;
 import java.util.Collection;

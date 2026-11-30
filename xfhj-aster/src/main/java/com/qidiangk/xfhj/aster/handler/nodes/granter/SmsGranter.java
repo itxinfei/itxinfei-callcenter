@@ -15,9 +15,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.support.JpowerSpelExpressionParser;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.support.JpowerSpelExpressionParser;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;

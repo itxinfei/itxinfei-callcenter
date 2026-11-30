@@ -4,12 +4,12 @@ import com.qidiangk.xfhj.aster.dbs.dao.quality.mapper.QualityInspectMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.quality.QualityInspectDO;
 import com.qidiangk.xfhj.aster.pojo.vo.quality.QualityInspectQueryVO;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.BaseDaoWrapper;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.page.PaginationContext;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.dbs.support.BaseDaoWrapper;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.page.PaginationContext;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 /**
  * 录音质检 Dao

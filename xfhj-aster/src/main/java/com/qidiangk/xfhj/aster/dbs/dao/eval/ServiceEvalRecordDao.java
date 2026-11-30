@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.aster.dbs.dao.eval;
 import com.qidiangk.xfhj.aster.dbs.dao.eval.mapper.ServiceEvalRecordMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.eval.ServiceEvalRecordDO;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
 
 /**
  * 服务评价记录 DAO

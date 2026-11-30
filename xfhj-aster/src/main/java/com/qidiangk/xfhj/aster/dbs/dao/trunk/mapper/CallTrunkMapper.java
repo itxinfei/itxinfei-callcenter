@@ -5,7 +5,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Update;
 import top.jpower.core.dbs.config.annotation.NoSqlLog;
-import top.jpower.core.dbs.dbs.dao.mapper.base.JpowerBaseMapper;
+import com.qidiangk.xfhj.platform.dbs.mapper.JpowerBaseMapper;
 
 /**
  * 中继 Mapper

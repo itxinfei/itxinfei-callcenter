@@ -3,10 +3,10 @@ package com.qidiangk.xfhj.system.api.cache;
 import com.qidiangk.xfhj.system.api.dto.*;
 import com.qidiangk.xfhj.common.constants.CacheNames;
 import top.jpower.core.redis.cache.CacheUtil;
-import top.jpower.core.util.constants.StringPool;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.SpringUtil;
+import com.qidiangk.xfhj.platform.constants.StringPool;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.SpringUtil;
 import com.qidiangk.xfhj.system.api.feign.SystemClient;
 
 import java.util.List;

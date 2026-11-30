@@ -24,13 +24,13 @@ import top.jpower.core.auth.utils.constant.RoleConstant;
 import top.jpower.core.dbs.datascope.DataScope;
 import top.jpower.core.deploy.property.JpowerProperties;
 import top.jpower.core.redis.cache.RedisService;
-import top.jpower.core.util.constants.JpowerConstants;
-import top.jpower.core.util.constants.StringPool;
+import com.qidiangk.xfhj.platform.constants.JpowerConstants;
+import com.qidiangk.xfhj.platform.constants.StringPool;
 import top.jpower.core.util.constants.TokenConstant;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.utils.BeanUtil;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.BeanUtil;
 import top.jpower.core.util.utils.ChainMap;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 import top.jpower.core.util.utils.WebUtil;
 import com.qidiangk.xfhj.system.api.dto.DataScopeDTO;
 import com.qidiangk.xfhj.system.service.role.CoreDataScopeService;
@@ -44,7 +44,7 @@ import java.util.Map;
 
 import static top.jpower.core.auth.utils.constant.RoleConstant.ANONYMOUS_ID;
 import static top.jpower.core.auth.utils.constant.RoleConstant.ROOT_ID;
-import static top.jpower.core.util.constants.JpowerConstants.HEADER_MENU;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.HEADER_MENU;
 
 
 /**

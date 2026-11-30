@@ -17,10 +17,10 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import top.jpower.core.asterisk.audio.AsrClient;
 import top.jpower.core.asterisk.audio.AsrResult;
-import top.jpower.core.util.utils.BeanUtil;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.BeanUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
 import top.jpower.core.util.utils.JsonUtil;
-import top.jpower.core.util.utils.StringUtil;
+import com.qidiangk.xfhj.platform.util.StringUtil;
 
 import java.io.IOException;
 import java.io.PipedInputStream;

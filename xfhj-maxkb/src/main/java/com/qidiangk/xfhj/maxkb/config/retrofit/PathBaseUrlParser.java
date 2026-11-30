@@ -4,7 +4,7 @@ import com.github.lianjiatech.retrofit.spring.boot.core.DefaultBaseUrlParser;
 import com.github.lianjiatech.retrofit.spring.boot.core.RetrofitClient;
 import org.springframework.core.env.Environment;
 import org.springframework.util.StringUtils;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.Objects;
 

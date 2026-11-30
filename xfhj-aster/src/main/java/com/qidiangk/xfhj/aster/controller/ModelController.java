@@ -21,8 +21,8 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import top.jpower.core.boot.controller.BaseController;
 import top.jpower.core.ai.client.ChatClients;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.rsp.R;
 
 import java.util.List;
 

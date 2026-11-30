@@ -8,7 +8,7 @@ import okio.BufferedSource;
 import top.jpower.core.util.constants.CharsetKit;
 import top.jpower.core.util.utils.BufferUtil;
 import top.jpower.core.util.utils.ExceptionUtil;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.io.IOException;
 import java.nio.charset.Charset;

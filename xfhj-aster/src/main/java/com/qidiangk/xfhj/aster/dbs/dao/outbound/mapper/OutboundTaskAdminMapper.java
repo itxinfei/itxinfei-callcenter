@@ -6,7 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
 import top.jpower.core.dbs.config.annotation.NoSqlLog;
-import top.jpower.core.dbs.dbs.dao.mapper.base.JpowerBaseMapper;
+import com.qidiangk.xfhj.platform.dbs.mapper.JpowerBaseMapper;
 
 /**
  * 外呼任务全字段更新：可清空周末时段、重呼状态等配置。

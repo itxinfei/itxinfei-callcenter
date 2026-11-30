@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.user.api.feign;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 import com.qidiangk.xfhj.common.constants.AppConstant;
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.rsp.R;
 import com.qidiangk.xfhj.user.api.dto.CoreUserDTO;
 import com.qidiangk.xfhj.user.api.dto.ValidatePasswordDTO;
 

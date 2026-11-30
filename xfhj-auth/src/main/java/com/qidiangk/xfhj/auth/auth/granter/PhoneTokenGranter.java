@@ -2,10 +2,10 @@ package com.qidiangk.xfhj.auth.auth.granter;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import top.jpower.core.exception.enums.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
 import top.jpower.core.exception.throwable.BusinessException;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.auth.auth.AuthUserInfo;
 import com.qidiangk.xfhj.auth.auth.TokenGranter;
 import com.qidiangk.xfhj.auth.dto.TokenParameter;

@@ -9,7 +9,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import top.jpower.core.dbs.dbs.entity.base.BaseEntity;
+import com.qidiangk.xfhj.platform.dbs.entity.BaseEntity;
 
 /**
  * 文件

@@ -17,8 +17,8 @@ import com.qidiangk.xfhj.aster.tripartite.property.DashScopeProperty;
 import lombok.extern.slf4j.Slf4j;
 import top.jpower.core.asterisk.audio.TtsClient;
 import top.jpower.core.asterisk.audio.TtsResult;
-import top.jpower.core.util.utils.BeanUtil;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.BeanUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.io.OutputStream;
 import java.util.ArrayList;

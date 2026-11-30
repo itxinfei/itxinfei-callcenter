@@ -19,11 +19,11 @@ import com.qidiangk.xfhj.aster.pojo.dto.VariableInfoDTO;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.text.StringSubstitutor;
-import top.jpower.core.util.constants.StringPool;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.constants.StringPool;
+import com.qidiangk.xfhj.platform.util.Fc;
 import top.jpower.core.util.utils.JsonUtil;
-import top.jpower.core.util.utils.MapUtil;
-import top.jpower.core.util.utils.StringUtil;
+import com.qidiangk.xfhj.platform.util.MapUtil;
+import com.qidiangk.xfhj.platform.util.StringUtil;
 
 import java.util.HashMap;
 import java.util.List;

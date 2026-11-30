@@ -1,6 +1,6 @@
 package com.qidiangk.xfhj.aster.utils;
 
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 /**
  * 号码脱敏。

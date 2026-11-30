@@ -1,8 +1,8 @@
 package com.qidiangk.xfhj.common.enums;
 
+import com.qidiangk.xfhj.platform.util.Fc;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import top.jpower.core.util.utils.Fc;
 
 import java.util.Arrays;
 

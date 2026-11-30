@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.system.service.dict;
 
 import cn.hutool.core.lang.tree.Tree;
-import top.jpower.core.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
 import com.qidiangk.xfhj.system.dbs.entity.dict.CoreDictType;
 
 import java.util.List;

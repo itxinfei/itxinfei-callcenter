@@ -27,7 +27,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
-import top.jpower.core.util.constants.StringPool;
+import com.qidiangk.xfhj.platform.constants.StringPool;
 import top.jpower.core.util.utils.*;
 
 import java.io.File;

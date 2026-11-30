@@ -5,7 +5,7 @@ import jakarta.validation.Payload;
 
 import java.lang.annotation.*;
 
-import static top.jpower.core.util.constants.StringPool.COMMA;
+import static com.qidiangk.xfhj.platform.constants.StringPool.COMMA;
 
 /**
  * 校验是否是手机号

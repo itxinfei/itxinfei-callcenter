@@ -10,7 +10,7 @@ import com.qidiangk.xfhj.aster.realtime.skill.engine.SkillConditionMatcher;
 import com.qidiangk.xfhj.aster.realtime.skill.utils.SkillConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 /**
  * 数据库驱动型拦截器技能（一条 {@link AgentSkillDO} 拦截器型记录对应一个实例）

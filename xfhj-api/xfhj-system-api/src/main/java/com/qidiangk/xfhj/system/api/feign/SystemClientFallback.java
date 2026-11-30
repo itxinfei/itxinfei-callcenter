@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.system.api.feign;
 
 import com.qidiangk.xfhj.system.api.dto.*;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.rsp.R;
 
 import java.util.List;
 

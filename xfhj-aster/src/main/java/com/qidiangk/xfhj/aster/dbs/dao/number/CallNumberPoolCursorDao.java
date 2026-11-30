@@ -4,8 +4,8 @@ import com.mybatisflex.core.update.UpdateWrapper;
 import com.qidiangk.xfhj.aster.dbs.dao.number.mapper.CallNumberPoolCursorMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.number.CallNumberPoolCursorDO;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 
 /**
  * 号码池取号游标 DAO
