@@ -84,6 +84,32 @@ if (Test-Path $analyzeFile) {
 }
 
 $report = Join-Path $work "report.md"
+
+# ---- 打包体积画像：看每个可执行包的 BOOT-INF/lib 都被谁占满了 ----
+Write-Host "[3/3] 打包体积画像 ..." -ForegroundColor Cyan
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$jarStats = @()
+$jars = Get-ChildItem -Path $repoRoot -Recurse -Filter '*-exec.jar' -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -notmatch '\\target\\target\\' }
+foreach ($j in $jars) {
+    try {
+        $z = [IO.Compression.ZipFile]::OpenRead($j.FullName)
+        $libs = $z.Entries | Where-Object { $_.FullName -like 'BOOT-INF/lib/*' -and $_.Name -ne '' }
+        $libSum = ($libs | Measure-Object Length -Sum).Sum
+        $top = ($libs | Sort-Object Length -Descending | Select-Object -First 5 |
+                ForEach-Object { "{0} {1:N1}MB" -f $_.Name, ($_.Length / 1MB) }) -join " / "
+        $jarStats += [pscustomobject]@{
+            Module   = $j.Directory.Parent.Name
+            SizeMb   = [math]::Round($j.Length / 1MB, 1)
+            LibMb    = [math]::Round($libSum / 1MB, 1)
+            SelfMb   = [math]::Round(($j.Length - $libSum) / 1MB, 1)
+            LibCount = $libs.Count
+            Top5     = $top
+        }
+        $z.Dispose()
+    } catch { Write-Host "  读取失败：$($j.FullName)" -ForegroundColor Yellow }
+}
+
 $md = @(
     "# 依赖体检报告",
     "",
@@ -106,6 +132,16 @@ $md = @(
     '```',
     ($(if ($usedUndeclared.Count) { $usedUndeclared -join "`n" } else { "无" })),
     '```',
+    "",
+    "## 打包体积画像（依赖体积 vs 自身代码）",
+    "",
+    "| 模块 | 包体(MB) | 依赖(MB) | 自身(MB) | 依赖数 | Top5 依赖 |",
+    "|---|---|---|---|---|---|"
+)
+foreach ($s in ($jarStats | Sort-Object SizeMb -Descending)) {
+    $md += "| $($s.Module) | $($s.SizeMb) | $($s.LibMb) | $($s.SelfMb) | $($s.LibCount) | $($s.Top5) |"
+}
+$md += @(
     "",
     "原始文件：tree-all.txt（全量依赖树）、analyze.txt（插件原始输出）"
 )
