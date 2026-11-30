@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>心飞呼叫 · XinFei Call Center — Asterisk 22 AI 呼叫中心</title>
+<meta name="description" content="心飞呼叫 xfhj：Asterisk 22 内核承载通话，AI 与人工坐席共用同一条通话链，多租户物理资源级隔离。17 个 Maven 模块、110 条接口路由、13 个真实页面。">
+<link rel="icon" href="banner.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav-inner">
+    <div class="nav-logo">心飞呼叫 <span class="nav-logo-sub">XINFEI CALL CENTER</span></div>
+    <nav class="nav-links">
+      <a href="#flow">通话链路</a>
+      <a href="#integration">对接方式</a>
+      <a href="#engineering">技术栈</a>
+      <a href="#status">现状</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-primary" href="https://gitee.com/itxinfei/xfhj">Gitee 仓库</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <div class="badges">
+        <span class="tag">Asterisk 22 LTS</span>
+        <span class="tag">Spring Boot 4.0.10</span>
+        <span class="tag">JDK 25</span>
+        <span class="tag">Apache-2.0</span>
+      </div>
+      <h1>电话进来，交给 AI 或人工，记好账、分好租户</h1>
+      <p class="lead">一套能编译、能打包、能继续演进的 AI 呼叫中心工程：Asterisk 管通话，应用层管链路，管理端管运营。AI 转人工不是换系统，是换接听对象。</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://gitee.com/itxinfei/xfhj">查看源码</a>
+        <a class="btn btn-outline" href="#license">开源许可</a>
+      </div>
+      <div class="stats">
+        <div><div class="num">17</div><div class="lab">Maven 模块</div></div>
+        <div><div class="num">110</div><div class="lab">接口路由</div></div>
+        <div><div class="num">13</div><div class="lab">真实页面</div></div>
+        <div><div class="num">21</div><div class="lab">多租户隔离断言</div></div>
+      </div>
+    </div>
+    <figure class="hero-shot">
+      <img src="banner.png" alt="心飞呼叫 banner：来电弹屏 · 智能外呼 · 坐席工作台 · 通话质检">
+      <figcaption>后端、管理端、SQL、部署脚本、压测工具、验收文档同仓维护。</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="flow">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">CALL FLOW</span>
+      <h2>呼入与呼出，同一条通话链</h2>
+      <p>信令、媒体、排队、录音、话单全在 Asterisk 里完成，不在应用层模拟电话；AI 与人工坐席共用同一个中继、同一套路由、同一份录音、同一张话单。</p>
+    </div>
+    <ol class="flow">
+      <li>号码 / DID</li>
+      <li>路由分派</li>
+      <li>技能组队列</li>
+      <li>AI / 坐席接听</li>
+      <li>录音留痕</li>
+      <li>话单落库</li>
+    </ol>
+    <div class="card-grid">
+      <div class="card">
+        <h3>呼入闭环</h3>
+        <p>DID 呼入后按 <code>call_route</code> 分派坐席、技能组、SIP 或 IVR，DID 归属优先；接通、挂断原因与 CDR 全量入库。</p>
+      </div>
+      <div class="card">
+        <h3>AI 外呼</h3>
+        <p>名单导入去重，按并发、间隔、时间窗自动拨；接通后先由 AI 跑首轮筛选，有意向再转人工坐席，超时自动回收。</p>
+      </div>
+      <div class="card">
+        <h3>坐席工作台</h3>
+        <p>签入签出、示忙示闲、保持转接、WebRTC 浏览器坐席；桌面端用仓库自带的 MicroSIP 便携版，填四个字段即可拨号。</p>
+      </div>
+      <div class="card">
+        <h3>多租户运营台</h3>
+        <p>队列、分机、中继、DID 全部带租户命名空间，跨租户写 401、停用租户 403、作用域令牌带审计。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="integration">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">INTEGRATION</span>
+      <h2>八种对接方式</h2>
+      <p>从运营商中继到浏览器坐席，从 REST 呼叫控制到 AMI 事件与话单，同一套能力对外开八个口子。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>对接方式</th><th>入口</th><th>状态</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>运营商 SIP 中继</td><td>中继端点 <code>trunk_&lt;ID&gt;</code>、<code>outbound-dialer</code> 出局</td><td>代码完成，待真线</td></tr>
+          <tr><td>桌面 SIP 软电话</td><td><code>UDP 5060</code>，标准 REGISTER</td><td>MicroSIP 实测</td></tr>
+          <tr><td>SIP 硬话机</td><td>同软电话，物理端点独立凭据</td><td>协议兼容</td></tr>
+          <tr><td>浏览器 WebRTC</td><td><code>ws://:8092/ws</code>、<code>wss://:8093/ws</code></td><td>H5 实测</td></tr>
+          <tr><td>AI 智能体直连</td><td>AGI + AudioSocket，<code>8888</code> 直连号</td><td>实测</td></tr>
+          <tr><td>REST 呼叫控制</td><td><code>/xfhj-aster/call-control/*</code></td><td>实测</td></tr>
+          <tr><td>坐席配置下发</td><td><code>POST /seat/{id}/client-profile</code></td><td>实测</td></tr>
+          <tr><td>事件与话单</td><td>AMI 事件 JSON 增量 + <code>cdr</code> 表</td><td>实测</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="notice">
+      容量有实测：单机 16 vCPU 跑 200 路 AI 并发、20cps 起呼，SIPp <strong>200/200 全通、媒体建连 0 失败、会话 0 错误</strong>；300 路压出真实拐点。一个大模型 Key 都不填也能起，没配 Key 的厂商自动配置整体排除，话务、坐席、工单、话单、报表照常工作。
+    </div>
+  </div>
+</section>
+
+<section class="section" id="engineering">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">ENGINEERING</span>
+      <h2>技术栈与端口</h2>
+      <p>技术栈不将就：JDK 25、Spring Boot 4.0.10、MyBatis-Flex 1.11.8、Vue 3.5、Vite 8、Ant Design Vue 4，不为了兼容旧环境把版本压回去。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>层</th><th>技术</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>管理端</td><td>Vue 3.5.46、Vite 8.4.0、TypeScript 5.9.3、Ant Design Vue 4.2.6、Pinia</td></tr>
+          <tr><td>服务端</td><td>JDK 25、Spring Boot 4.0.10、MyBatis-Flex 1.11.8、jpower 3.0.7</td></tr>
+          <tr><td>话务</td><td>Asterisk 22 LTS、PJSIP、AGI、AMI、AudioSocket</td></tr>
+          <tr><td>数据</td><td>MySQL 8.4.13、Redis 8.10.3</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-grid">
+      <div class="card">
+        <h3>默认端口</h3>
+        <p>后端 <code>http://127.0.0.1:9999</code>；管理端 <code>http://localhost:3008</code>；WebRTC 信令 <code>8092</code> / <code>8093</code>。数据库、Redis、Asterisk 的端口与版本见 <code>docs/04-中间件版本要求.md</code>。</p>
+      </div>
+      <div class="card">
+        <h3>单仓单包交付</h3>
+        <p><code>build.ps1</code> 后端 + 前端一起构建，<code>package.ps1</code> 直接产出 <code>release/xfhj-*.zip</code>；前端类型不过不产包。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="status">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">STATUS</span>
+      <h2>当前现状，不是规划稿</h2>
+      <p>状态分三档：已跑通 / 代码完成待真实运营商外线验收 / 规划中。写在前面的是已经验证过的部分。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>模块</th><th>状态</th><th>落地内容</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>话务资源</td><td>已跑通</td><td>坐席、技能组、队列、号码池、中继、DID、路由、语音文件、日程</td></tr>
+          <tr><td>呼入链路</td><td>待真实外线</td><td><code>call_route</code> 分派坐席 / 技能组 / SIP / IVR，DID 归属优先</td></tr>
+          <tr><td>外呼任务</td><td>待真实外线</td><td>任务配置、导入去重、并发 / 间隔 / 时间窗、Originate、AMI 回写、超时回收</td></tr>
+          <tr><td>AI 智能体</td><td>已跑通</td><td>模型、音色、开场语、提示词、VAD、实时会话、打断、静默、挂机</td></tr>
+          <tr><td>多租户平台</td><td>已跑通</td><td>租户隔离、启停、配额、作用域令牌、平台审计、21 项回归</td></tr>
+          <tr><td>管理端</td><td>已跑通</td><td>13 个业务页接真实接口，110 条路由前后端对齐</td></tr>
+          <tr><td>坐席工作台</td><td>规划中</td><td>签入签出、示忙示闲、保持转接、WebRTC</td></tr>
+          <tr><td>报表与 IVR 编排</td><td>规划中</td><td>底座已有 <code>ivr_call_route.flow</code> JSON，待节点编辑器</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-grid" id="license">
+      <div class="card">
+        <h3>许可：Apache 2.0</h3>
+        <p>代码采用 Apache License 2.0。上游 SmartCall 与 openCallHub 同为 Apache 2.0，二次开发与分发需保留原版权声明、LICENSE 与 NOTICE；商用前请自行确认上游依赖授权范围。</p>
+      </div>
+      <div class="card">
+        <h3>实测记录</h3>
+        <p>MicroSIP 注册 2002 在线拨 8888 接通 9.5 秒；WebRTC 双方 Established、CDR 22 秒 ANSWERED；点击外呼坐席接听后自动呼被叫并桥接，事件五连、CDR 落库。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div>
+      仓库：<a href="https://gitee.com/itxinfei/xfhj">gitee.com/itxinfei/xfhj</a>
+      　完整文档见仓库 <code>docs/</code>
+    </div>
+    <div>作者：心飞为你飞（itxinfei） · Apache-2.0</div>
+  </div>
+</footer>
+
+</body>
+</html>
