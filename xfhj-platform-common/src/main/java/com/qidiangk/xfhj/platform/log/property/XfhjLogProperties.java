@@ -1,0 +1,63 @@
+package com.qidiangk.xfhj.platform.log.property;
+
+import lombok.Data;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * 日志配置：对应 xfhj.log.*，驱动文件/ELK/Skywalking 输出与请求日志开关。
+ *
+ * @author mr.g
+ */
+@Data
+@ConfigurationProperties(prefix = "xfhj.log")
+public class XfhjLogProperties {
+
+    /** 输出模式：file / elk / skywalking */
+    private String mode;
+
+    private Elk elk;
+
+    private File file;
+
+    private Skywalking skywalking;
+
+    private Request request;
+
+    public static class Elk {
+        private String destination;
+
+        public String getDestination() {
+            return destination;
+        }
+
+        public void setDestination(String destination) {
+            this.destination = destination;
+        }
+    }
+
+    @Data
+    public static class File {
+        private String info;
+        private String base;
+        private int historyDay;
+        private String pattern;
+    }
+
+    public static class Skywalking {
+        private String pattern;
+
+        public String getPattern() {
+            return pattern;
+        }
+
+        public void setPattern(String pattern) {
+            this.pattern = pattern;
+        }
+    }
+
+    @Data
+    public static class Request {
+        private boolean enable;
+        private java.util.List<String> excludes;
+    }
+}

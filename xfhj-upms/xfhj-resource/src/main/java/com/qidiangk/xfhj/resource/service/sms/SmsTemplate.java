@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.resource.service.sms;
 import cn.hutool.core.util.PhoneUtil;
 import com.qidiangk.xfhj.common.constants.CacheNames;
 import com.qidiangk.xfhj.resource.service.sms.properties.SmsResponse;
-import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.deploy.property.XfhjProperties;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import com.qidiangk.xfhj.platform.exception.JpowerException;
@@ -140,15 +140,15 @@ public interface SmsTemplate {
      * @return boolean 是否验证正确
      */
     default boolean validate(String phone, String code){
-        JpowerProperties jpowerProperties = SpringUtil.getBean(JpowerProperties.class);
+        XfhjProperties xfhjProperties = SpringUtil.getBean(XfhjProperties.class);
         // 获取验证码
         String redisCode = RedisService.getInstance().valueOps(String.class).get(CacheNames.PHONE_KEY + phone);
         // 判断验证码;
         if (Fc.isBlank(code)){
             return Boolean.FALSE;
         }
-        if (Fc.notEqualsValue(jpowerProperties.getEnv(), JpowerConstants.DEV_CODE)){
-            if (Fc.equalsValue(jpowerProperties.getEnv(), JpowerConstants.TEST_CODE)){
+        if (Fc.notEqualsValue(xfhjProperties.getEnv(), JpowerConstants.DEV_CODE)){
+            if (Fc.equalsValue(xfhjProperties.getEnv(), JpowerConstants.TEST_CODE)){
                 // 测试环境固定0000
                 if (!StringUtil.equalsIgnoreCase(CODE_TEST, code) && !StringUtil.equalsIgnoreCase(redisCode, code)) {
                     return Boolean.FALSE;

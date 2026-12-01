@@ -1,6 +1,11 @@
 com.qidiangk.xfhj.platform.argument.SingleBodyConfig
+com.qidiangk.xfhj.platform.boot.config.AsyncSupportConfig
+com.qidiangk.xfhj.platform.boot.config.TransactionConfig
+com.qidiangk.xfhj.platform.boot.config.XssConfig
+com.qidiangk.xfhj.platform.config.XfhjJacksonConfig
 com.qidiangk.xfhj.platform.dbs.datascope.DataScopeConfig
 com.qidiangk.xfhj.platform.dbs.dictbind.DictBindConfig
 com.qidiangk.xfhj.platform.dbs.config.PlatformMybatisInterceptorConfig
 com.qidiangk.xfhj.platform.dbs.tenant.TenantConfiguration
 com.qidiangk.xfhj.platform.dbs.tenant.ReactorTtlConfiguration
+com.qidiangk.xfhj.platform.log.config.RequestLogConfig

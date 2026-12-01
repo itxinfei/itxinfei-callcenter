@@ -22,7 +22,7 @@ import com.qidiangk.xfhj.aster.internal.agi.fastagi.AgiAbstractScript;
 import com.qidiangk.xfhj.aster.internal.agi.fastagi.support.AgiSupport;
 import com.qidiangk.xfhj.aster.internal.properties.AsteriskMediaProperties;
 import com.qidiangk.xfhj.aster.internal.utils.AgiContext;
-import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.deploy.property.XfhjProperties;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 import static com.qidiangk.xfhj.aster.constants.ConstantUtil.ONLINE_AGENT;
@@ -42,7 +42,7 @@ public class OutAgiHandler extends AgiAbstractScript {
     private final IProcessService processService;
     private final RedissonClient redissonClient;
     private final EndpointsDao endpointsDao;
-    private final JpowerProperties jpowerProperties;
+    private final XfhjProperties xfhjProperties;
     private final AsteriskMediaProperties mediaProperties;
     private final CallRecordRecorder callRecordRecorder;
 

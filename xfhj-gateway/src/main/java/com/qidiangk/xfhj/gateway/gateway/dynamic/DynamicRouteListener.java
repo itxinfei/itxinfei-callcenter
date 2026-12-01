@@ -14,7 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.route.RouteDefinition;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.deploy.property.XfhjProperties;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;
@@ -35,7 +35,7 @@ public class DynamicRouteListener {
     private final DynamicRouteService dynamicRouteService;
     private final NacosDiscoveryProperties nacosDiscoveryProperties;
     private final NacosConfigProperties nacosConfigProperties;
-	private final JpowerProperties jpowerProperties;
+	private final XfhjProperties xfhjProperties;
 
     private ConfigService configService;
 
@@ -111,9 +111,9 @@ public class DynamicRouteListener {
     }
 
 	public String getRouteDataId() {
-		return jpowerProperties.getApplicationName() +
+		return xfhjProperties.getApplicationName() +
 				"-" +
-				jpowerProperties.getEnv() +
+				xfhjProperties.getEnv() +
 				".json";
 	}
 

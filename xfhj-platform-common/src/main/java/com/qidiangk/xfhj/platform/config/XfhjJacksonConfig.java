@@ -14,6 +14,7 @@ import com.fasterxml.jackson.datatype.jsr310.ser.LocalTimeSerializer;
 import com.qidiangk.xfhj.platform.jackson.DateJacksonConverter;
 import com.qidiangk.xfhj.platform.jackson.Long2StringJacksonConverter;
 import com.qidiangk.xfhj.platform.util.ChainMap;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.servlet.filter.OrderedCharacterEncodingFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.converter.json.Jackson2ObjectMapperFactoryBean;
@@ -31,6 +32,7 @@ import java.util.Map;
  *
  * @author mr.g
  */
+@AutoConfiguration
 public class XfhjJacksonConfig {
 
     private static final String DATETIME_PATTERN = "yyyy-MM-dd HH:mm:ss";

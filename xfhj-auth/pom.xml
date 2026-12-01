@@ -34,11 +34,6 @@
 
         <dependency>
             <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-boot</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>top.jpower</groupId>
             <artifactId>jpower-core-swagger</artifactId>
         </dependency>
 
@@ -50,11 +45,6 @@
         <dependency>
             <groupId>top.jpower</groupId>
             <artifactId>jpower-core-deploy</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-log</artifactId>
         </dependency>
 
         <dependency>

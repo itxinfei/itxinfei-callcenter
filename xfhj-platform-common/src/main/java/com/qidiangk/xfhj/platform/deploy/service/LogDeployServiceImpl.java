@@ -18,7 +18,7 @@ public class LogDeployServiceImpl implements DeployService {
     @Override
     public void deploy(SpringApplication builder, ConfigurableEnvironment properties, String appName, String profile) {
         Map<String, Object> map = ChainMap.<String, Object>create()
-                .put("logging.config", "classpath:logback-spring.xml")
+                .put("logging.config", "classpath:xfhj-log/xfhj-logback-spring.xml")
                 .put("spring.sleuth.web.filterOrder", Integer.MIN_VALUE)
                 .map();
         properties.getPropertySources().addFirst(new MapPropertySource("logDeployService", map));
