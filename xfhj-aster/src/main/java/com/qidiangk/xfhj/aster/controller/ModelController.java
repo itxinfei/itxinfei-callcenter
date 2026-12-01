@@ -20,7 +20,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.qidiangk.xfhj.platform.controller.BaseController;
-import top.jpower.core.ai.client.ChatClients;
+import com.qidiangk.xfhj.aster.ai.client.ChatClients;
 import com.qidiangk.xfhj.platform.rsp.Pg;
 import com.qidiangk.xfhj.platform.rsp.R;
 

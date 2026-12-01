@@ -14,8 +14,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
-import top.jpower.core.ai.client.ChatClients;
-import top.jpower.core.ai.client.JpowerChatOptions;
+import com.qidiangk.xfhj.aster.ai.client.ChatClients;
+import com.qidiangk.xfhj.aster.ai.client.JpowerChatOptions;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.time.LocalTime;

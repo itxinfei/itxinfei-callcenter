@@ -17,8 +17,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
-import top.jpower.core.ai.client.ChatClients;
-import top.jpower.core.ai.client.JpowerChatOptions;
+import com.qidiangk.xfhj.aster.ai.client.ChatClients;
+import com.qidiangk.xfhj.aster.ai.client.JpowerChatOptions;
 import com.qidiangk.xfhj.platform.util.support.JpowerSpelExpressionParser;
 import com.qidiangk.xfhj.platform.util.Fc;
 
