@@ -12,7 +12,7 @@ import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import com.qidiangk.xfhj.common.enums.YN01Enum;
-import top.jpower.core.exception.throwable.BusinessException;
+import com.qidiangk.xfhj.platform.exception.throwable.BusinessException;
 import com.qidiangk.xfhj.platform.constants.StringPool;
 import com.qidiangk.xfhj.platform.util.*;
 import com.qidiangk.xfhj.log.dbs.dao.LogMonitorResultDao;

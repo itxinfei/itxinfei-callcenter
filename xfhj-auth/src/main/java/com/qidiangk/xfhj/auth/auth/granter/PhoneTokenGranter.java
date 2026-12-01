@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.auth.auth.granter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
-import top.jpower.core.exception.throwable.BusinessException;
+import com.qidiangk.xfhj.platform.exception.throwable.BusinessException;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.auth.auth.AuthUserInfo;

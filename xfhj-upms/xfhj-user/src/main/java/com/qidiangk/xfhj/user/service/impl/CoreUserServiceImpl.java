@@ -22,7 +22,7 @@ import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 import com.qidiangk.xfhj.platform.dbs.tenant.JpowerTenantProperties;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
-import top.jpower.core.exception.throwable.BusinessException;
+import com.qidiangk.xfhj.platform.exception.throwable.BusinessException;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import top.jpower.core.redis.cache.CacheUtil;
 import top.jpower.core.redis.cache.RedisService;

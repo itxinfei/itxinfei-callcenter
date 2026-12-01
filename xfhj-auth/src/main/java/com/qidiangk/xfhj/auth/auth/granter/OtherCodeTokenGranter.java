@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.auth.auth.granter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import top.jpower.core.exception.throwable.BusinessException;
+import com.qidiangk.xfhj.platform.exception.throwable.BusinessException;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.auth.auth.AuthUserInfo;
 import com.qidiangk.xfhj.auth.auth.TokenGranter;

@@ -6,7 +6,7 @@ import com.qidiangk.xfhj.platform.auth.properties.AuthProperties;
 import com.qidiangk.xfhj.platform.auth.utils.JwtUtil;
 import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
 import top.jpower.core.dbs.datascope.DataScope;
-import top.jpower.core.exception.throwable.BusinessException;
+import com.qidiangk.xfhj.platform.exception.throwable.BusinessException;
 import top.jpower.core.redis.cache.RedisService;
 import com.qidiangk.xfhj.platform.constants.JpowerConstants;
 import com.qidiangk.xfhj.platform.constants.StringPool;
