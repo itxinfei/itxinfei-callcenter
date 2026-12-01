@@ -20,14 +20,15 @@
 
     <dependencies>
 
+        <!-- 原 jpower-core-redis 已内化删除；Redis/Redisson 能力改为显式声明 -->
         <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-swagger</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
-
         <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-redis</artifactId>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson-spring-boot-starter</artifactId>
+            <version>4.8.0</version>
         </dependency>
 
         <dependency>
@@ -36,10 +37,7 @@
             <version>${project.version}</version>
         </dependency>
 
-        <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-dbs</artifactId>
-        </dependency>
+        <!-- 原 jpower-core-dbs 已内化删除；dbs 能力由 xfhj-platform-common 传递 -->
     </dependencies>
 
     <build>

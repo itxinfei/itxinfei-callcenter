@@ -1,2 +1,9 @@
 com.qidiangk.xfhj.aster.ai.config.ChatClientAutoConfiguration
 com.qidiangk.xfhj.aster.ai.config.PromptAutoConfiguration
+com.qidiangk.xfhj.aster.internal.agi.config.AgiConfig
+com.qidiangk.xfhj.aster.internal.media.MediaStreamConfig
+com.qidiangk.xfhj.aster.internal.ami.AmiConfig
+com.qidiangk.xfhj.aster.internal.properties.AsteriskProperties
+com.qidiangk.xfhj.aster.internal.ami.service.AmiPJSipService
+com.qidiangk.xfhj.aster.internal.ami.AmiEventEmitter
+com.qidiangk.xfhj.aster.internal.ami.listener.LinkedCountInitializer

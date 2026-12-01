@@ -13,11 +13,7 @@
     <packaging>jar</packaging>
 
     <dependencies>
-        <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-dbs</artifactId>
-            <optional>true</optional>
-        </dependency>
+        <!-- 原 jpower-core-dbs 已内化删除；分页/拦截器等能力由 xfhj-platform-common 传递 -->
     </dependencies>
 
 </project>

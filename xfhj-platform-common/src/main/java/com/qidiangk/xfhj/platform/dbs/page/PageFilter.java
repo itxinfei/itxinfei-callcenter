@@ -8,7 +8,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.annotation.Order;
+import com.qidiangk.xfhj.platform.dbs.config.properties.MybatisProperties;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.io.IOException;
@@ -23,7 +25,10 @@ import java.io.IOException;
  * @author mr.g
  */
 @Order(10)
+@RequiredArgsConstructor
 public class PageFilter implements Filter {
+
+    private final MybatisProperties.Page page;
 
     @Override
     public void destroy() {
@@ -34,6 +39,7 @@ public class PageFilter implements Filter {
 
         HttpServletRequest httpRequest = (HttpServletRequest) request;
 
+        PaginationContext.setOptimizeCountQuery(page.isOptimizeCountQuery());
         PaginationContext.setPageNum(getPageNum(httpRequest));
         PaginationContext.setPageSize(getPageSize(httpRequest));
         PaginationContext.setAsc(getAsc(httpRequest));

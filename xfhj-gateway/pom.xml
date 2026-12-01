@@ -12,29 +12,29 @@
     <artifactId>xfhj-gateway</artifactId>
 
     <dependencies>
-        <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-redis</artifactId>
-            <exclusions>
-                <!-- redisson 4.8 引用 byte-buddy 的只有 6 个类（RedissonLiveObjectService 等
-                     Live Object 功能），网关不用把 Redis 对象映射成本地对象，整包 8.6MB 剔除 -->
-                <exclusion>
-                    <groupId>net.bytebuddy</groupId>
-                    <artifactId>byte-buddy</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
+<!-- 原 jpower-core-redis 已内化删除；Redis/Redisson 能力改为显式声明 -->
+<dependency>
+<groupId>org.springframework.boot</groupId>
+<artifactId>spring-boot-starter-data-redis</artifactId>
+</dependency>
+<dependency>
+<groupId>org.redisson</groupId>
+<artifactId>redisson-spring-boot-starter</artifactId>
+<version>4.8.0</version>
+<exclusions>
+<!-- redisson 4.8 引用 byte-buddy 的只有 6 个类（RedissonLiveObjectService 等
+     Live Object 功能），网关不用把 Redis 对象映射成本地对象，整包 8.6MB 剔除 -->
+<exclusion>
+<groupId>net.bytebuddy</groupId>
+<artifactId>byte-buddy</artifactId>
+</exclusion>
+</exclusions>
+</dependency>
 
         <dependency>
             <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-common</artifactId>
             <version>${project.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>top.jpower</groupId>
-                    <artifactId>jpower-core-exception</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
 		<!--应用监控和管理-->

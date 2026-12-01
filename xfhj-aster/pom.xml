@@ -32,24 +32,30 @@
             <version>${project.version}</version>
         </dependency>
 
+        <!-- 原 jpower-core-redis 已内化删除；Redis/Redisson 能力改为显式声明 -->
         <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-swagger</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson-spring-boot-starter</artifactId>
+            <version>4.8.0</version>
         </dependency>
 
-        <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-redis</artifactId>
-        </dependency>
+        <!-- 原 jpower-core-dbs 已内化删除；dbs 能力由 xfhj-platform-common 传递 -->
 
+        <!-- 原 jpower-core-asterisk 已内化到 aster.internal；AGI/AMI/SIP 客户端库显式声明 -->
         <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-dbs</artifactId>
+            <groupId>org.asteriskjava</groupId>
+            <artifactId>asterisk-java</artifactId>
+            <version>3.42.2</version>
         </dependency>
-
+        <!-- OpenAIAsrClient 使用；原 jpower-core-asterisk 传递 -->
         <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-asterisk</artifactId>
+            <groupId>org.java-websocket</groupId>
+            <artifactId>Java-WebSocket</artifactId>
+            <version>1.5.4</version>
         </dependency>
 
         <dependency>
