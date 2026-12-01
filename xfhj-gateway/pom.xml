@@ -14,31 +14,6 @@
     <dependencies>
         <dependency>
             <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-deploy</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter</artifactId>
-                </exclusion>
-                <!-- jpower-core-deploy -> jpower-core-util 带来的 POI 全家桶约 15MB，
-                     网关不做 Excel 导入导出，源码零引用，整棵子树剔除 -->
-                <exclusion>
-                    <groupId>org.apache.poi</groupId>
-                    <artifactId>poi</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.apache.poi</groupId>
-                    <artifactId>poi-ooxml</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.apache.poi</groupId>
-                    <artifactId>poi-ooxml-lite</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-
-        <dependency>
-            <groupId>top.jpower</groupId>
             <artifactId>jpower-core-redis</artifactId>
             <exclusions>
                 <!-- redisson 4.8 引用 byte-buddy 的只有 6 个类（RedissonLiveObjectService 等

@@ -40,11 +40,6 @@
         </dependency>
 
         <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-deploy</artifactId>
-        </dependency>
-
-        <dependency>
             <groupId>com.github.lianjiatech</groupId>
             <artifactId>retrofit-spring-boot-starter</artifactId>
             <version>${retrofit.version}</version>

@@ -21,12 +21,6 @@
     <dependencies>
 
         <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-deploy</artifactId>
-        </dependency>
-        
-
-        <dependency>
             <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-common</artifactId>
             <version>${project.version}</version>
