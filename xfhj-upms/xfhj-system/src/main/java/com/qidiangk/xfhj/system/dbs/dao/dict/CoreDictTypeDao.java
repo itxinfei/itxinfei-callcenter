@@ -3,8 +3,8 @@ package com.qidiangk.xfhj.system.dbs.dao.dict;
 import cn.hutool.core.lang.tree.Tree;
 import org.springframework.stereotype.Repository;
 import com.qidiangk.xfhj.common.enums.YN01Enum;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 import com.qidiangk.xfhj.system.dbs.dao.dict.mapper.CoreDictTypeMapper;
 import com.qidiangk.xfhj.system.dbs.entity.dict.CoreDictType;
 

@@ -11,7 +11,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.time.LocalDateTime;
 import java.util.Objects;

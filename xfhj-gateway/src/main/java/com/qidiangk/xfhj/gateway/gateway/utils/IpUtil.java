@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.gateway.gateway.utils;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
-import top.jpower.core.util.utils.StringUtil;
+import com.qidiangk.xfhj.platform.util.StringUtil;
 
 /**
  * @ClassName IpUtil

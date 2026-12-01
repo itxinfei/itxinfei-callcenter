@@ -24,12 +24,13 @@
         <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
         <maven-resources.version>3.4.0</maven-resources.version>
         <jib-maven-plugin.version>3.5.1</jib-maven-plugin.version>
-        <spring-boot.version>4.1.3</spring-boot.version>
+        <spring-boot.version>4.0.10</spring-boot.version>
         <mybatis-flex.version>1.11.8</mybatis-flex.version>
+        <nacos.version>3.3.1</nacos.version>
         <auto.service.version>1.1.1</auto.service.version>
 
         <easy-captcha.version>1.6.2</easy-captcha.version>
-        <spring-boot-admin.version>4.1.5</spring-boot-admin.version>
+        <spring-boot-admin.version>4.0.4</spring-boot-admin.version>
         <fastdfs.version>1.27.2</fastdfs.version>
         <aliyun.sms.version>4.3.1</aliyun.sms.version>
         <aliyun.oss.version>3.18.3</aliyun.oss.version>
@@ -47,6 +48,8 @@
         <module>xfhj-gateway</module>
         <module>xfhj-upms</module>
         <module>xfhj-ops</module>
+        <module>xfhj-platform-common</module>
+        <module>xfhj-platform-auth</module>
         <module>xfhj-common</module>
         <module>xfhj-boot</module>
         <module>xfhj-aster</module>
@@ -104,7 +107,8 @@
                 <version>1.87</version>
             </dependency>
 
-            <!-- Spring Cloud 对齐 Boot 4.1：2025.1.x（Oakwood），Gateway starter 已更名 server-webflux -->
+            <!-- Spring Cloud 2025.1.5 的 BOM 内部声明 spring-boot.version=4.0.10，与上面的 Boot 锁定同代配套；
+                 Gateway starter 已更名 server-webflux -->
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
@@ -119,6 +123,45 @@
                 <version>${top.jpower.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <!-- Nacos 客户端与服务端（192.168.20.88）对齐到 3.3.1。
+                 SCA 2025.1.0.0 由 jpower-core-nacos 传递，其编译期配的是 nacos-client 3.1.1；
+                 3.3.1 对 3.1.1 的签名完全覆盖（NamingService 64/64、ConfigService 19⊆23、
+                 NamingMaintainService 16/16、Instance 33/33、NamingFactory/NacosFactory 全方法），
+                 jpower-core-nacos 与本项目源码引用的类均保留。
+                 成套锁定：只锁 nacos-client 会导致 client-basic/auth-plugin 等混搭版本。
+                 注：nacos-client 3.3.1 已内嵌全部 api 类（568 个与 nacos-api 重叠），
+                 不要再额外引入 nacos-api，否则重复类 -->
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-client</artifactId>
+                <version>${nacos.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-client-basic</artifactId>
+                <version>${nacos.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-auth-plugin</artifactId>
+                <version>${nacos.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-encryption-plugin</artifactId>
+                <version>${nacos.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-logback-adapter-12</artifactId>
+                <version>${nacos.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-log4j2-adapter</artifactId>
+                <version>${nacos.version}</version>
             </dependency>
 
             <!-- jpower BOM 管理着 MyBatis-Flex 的版本，这里直接声明覆盖 -->
@@ -226,6 +269,13 @@
                     <version>${maven-resources.version}</version>
                 </plugin>
 
+                <!-- 依赖门禁：默认不启用，-Pdep-guard 激活（见文件末尾 profiles） -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-enforcer-plugin</artifactId>
+                    <version>3.6.1</version>
+                </plugin>
+
             </plugins>
         </pluginManagement>
 
@@ -297,6 +347,82 @@
             </testResource>
         </testResources>
     </build>
+
+    <!-- =====================================================================
+         优化与门禁 profile（默认不激活，需要时显式 -P 指定）
+         dep-guard : 依赖门禁，CI 用；本地日常构建不受影响
+         aot-image : 把 target/aot-work/app.aot 打进镜像并启用 AOT Cache
+                     先跑 scripts/aot-cache.ps1 生成 app.aot，再 -Paot-image 出镜像
+         ===================================================================== -->
+    <profiles>
+        <profile>
+            <id>dep-guard</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>enforce-dependency-guard</id>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireReleaseDeps>
+                                            <message>禁止 SNAPSHOT 依赖进入构建。</message>
+                                        </requireReleaseDeps>
+                                        <requireUpperBoundDeps>
+                                            <message>依赖被传递依赖降版，请在 dependencyManagement 里显式锁版。</message>
+                                            <excludes>
+                                                <!-- 已知历史坑，先在审计报告里跟踪，修完再移出 -->
+                                                <exclude>commons-io:commons-io</exclude>
+                                                <exclude>org.dom4j:dom4j</exclude>
+                                            </excludes>
+                                        </requireUpperBoundDeps>
+                                        <dependencyConvergence>
+                                            <message>同一依赖出现多个版本，必须收敛。</message>
+                                        </dependencyConvergence>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <profile>
+            <id>aot-image</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.google.cloud.tools</groupId>
+                        <artifactId>jib-maven-plugin</artifactId>
+                        <configuration>
+                            <container>
+                                <jvmFlags>
+                                    <jvmFlag>-XX:AOTCache=/app/app.aot</jvmFlag>
+                                </jvmFlags>
+                            </container>
+                            <extraDirectories>
+                                <paths>
+                                    <path>
+                                        <from>${project.build.directory}/aot-work</from>
+                                        <into>/app</into>
+                                        <includes>
+                                            <include>app.aot</include>
+                                        </includes>
+                                    </path>
+                                </paths>
+                            </extraDirectories>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
     <!-- 指定 Maven 源 -->
     <repositories>

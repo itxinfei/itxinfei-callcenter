@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.aster.dbs.dao.queue;
 import com.qidiangk.xfhj.aster.dbs.dao.queue.mapper.CallQueueEventMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.queue.CallQueueEventDO;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
 
 /**
  * 队列事件流水 DAO

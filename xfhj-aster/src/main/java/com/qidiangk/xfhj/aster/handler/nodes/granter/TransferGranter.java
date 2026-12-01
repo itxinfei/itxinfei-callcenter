@@ -16,9 +16,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
-import top.jpower.core.asterisk.utils.AgiContext;
-import top.jpower.core.util.support.JpowerSpelExpressionParser;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.aster.internal.utils.AgiContext;
+import com.qidiangk.xfhj.platform.util.support.JpowerSpelExpressionParser;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 /**
  * 转接

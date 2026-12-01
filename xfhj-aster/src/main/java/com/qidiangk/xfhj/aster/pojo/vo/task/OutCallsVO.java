@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import com.qidiangk.xfhj.aster.constants.TaskStartWayEnum;
 import com.qidiangk.xfhj.aster.constants.TaskStatusEnum;
-import top.jpower.core.dbs.dictbind.annotation.Dict;
+import com.qidiangk.xfhj.platform.dbs.dictbind.annotation.Dict;
 
 import java.io.Serializable;
 import java.util.HashMap;

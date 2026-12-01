@@ -17,10 +17,10 @@ import com.qidiangk.xfhj.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.security.SecureRandom;
 import java.util.Objects;

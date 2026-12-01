@@ -2,10 +2,10 @@ package com.qidiangk.xfhj.auth.auth.granter;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.BusinessException;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.throwable.BusinessException;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.auth.auth.AuthUserInfo;
 import com.qidiangk.xfhj.auth.auth.TokenGranter;
 import com.qidiangk.xfhj.auth.dto.TokenParameter;
@@ -15,7 +15,7 @@ import com.qidiangk.xfhj.resource.api.feign.SmsClient;
 import com.qidiangk.xfhj.user.api.cache.UserCache;
 import com.qidiangk.xfhj.user.api.dto.CoreUserDTO;
 
-import static top.jpower.core.util.constants.JpowerConstants.VALIDATE_SMS_CODE;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.VALIDATE_SMS_CODE;
 import static com.qidiangk.xfhj.auth.auth.granter.PhoneTokenGranter.GRANT_TYPE;
 
 

@@ -8,8 +8,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import top.jpower.core.dbs.dictbind.annotation.Dict;
-import top.jpower.core.dbs.tenant.entity.TenantEntity;
+import com.qidiangk.xfhj.platform.dbs.dictbind.annotation.Dict;
+import com.qidiangk.xfhj.platform.dbs.entity.TenantEntity;
 
 /**
  * 字典

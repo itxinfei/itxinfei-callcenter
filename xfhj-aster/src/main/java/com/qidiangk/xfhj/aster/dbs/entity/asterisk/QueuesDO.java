@@ -10,8 +10,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
-import top.jpower.core.dbs.support.type.YesOrNoEnumTypeHandler;
-import top.jpower.core.dbs.tenant.entity.TenantEntity;
+import com.qidiangk.xfhj.platform.dbs.support.type.YesOrNoEnumTypeHandler;
+import com.qidiangk.xfhj.platform.dbs.entity.TenantEntity;
 import com.qidiangk.xfhj.aster.constants.QueueStrategyEnum;
 
 import java.math.BigInteger;

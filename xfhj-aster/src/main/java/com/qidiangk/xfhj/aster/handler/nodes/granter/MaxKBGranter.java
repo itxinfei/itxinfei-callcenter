@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.text.StringSubstitutor;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.rsp.R;
 
 /**
  * 智能体会话

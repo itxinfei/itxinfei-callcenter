@@ -8,12 +8,12 @@ import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentSkillDO;
 import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillQueryVO;
 import com.qidiangk.xfhj.aster.realtime.skill.dto.ActionDTO;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.BaseDaoWrapper;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.page.PaginationContext;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.dbs.support.BaseDaoWrapper;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.page.PaginationContext;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;
 

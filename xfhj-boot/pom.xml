@@ -18,6 +18,13 @@
             <artifactId>knife4j-openapi3-ui</artifactId>
         </dependency>
 
+        <!-- 平台认证语义层：@Function/@Menu、ShieldUtil/JwtUtil、FunctionGenerate 等 -->
+        <dependency>
+            <groupId>com.qidiangk.xfhj</groupId>
+            <artifactId>xfhj-platform-auth</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <dependency>
             <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-auth</artifactId>

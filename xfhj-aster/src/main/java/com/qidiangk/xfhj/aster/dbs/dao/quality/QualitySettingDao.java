@@ -4,9 +4,9 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.qidiangk.xfhj.aster.dbs.dao.quality.mapper.QualitySettingMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.quality.QualitySettingDO;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.BaseDaoWrapper;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.dbs.support.BaseDaoWrapper;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 
 /**
  * 录音质检设置 Dao

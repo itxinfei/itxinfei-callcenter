@@ -4,7 +4,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.asterisk.QueuesDO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
-import top.jpower.core.dbs.dbs.dao.mapper.base.JpowerBaseMapper;
+import com.qidiangk.xfhj.platform.dbs.mapper.JpowerBaseMapper;
 
 @Mapper
 public interface QueuesMapper extends JpowerBaseMapper<QueuesDO> {

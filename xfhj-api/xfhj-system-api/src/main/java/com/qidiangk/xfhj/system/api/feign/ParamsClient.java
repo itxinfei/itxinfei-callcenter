@@ -4,7 +4,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import com.qidiangk.xfhj.common.constants.AppConstant;
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.rsp.R;
 
 /**
  * 系统参数客户端

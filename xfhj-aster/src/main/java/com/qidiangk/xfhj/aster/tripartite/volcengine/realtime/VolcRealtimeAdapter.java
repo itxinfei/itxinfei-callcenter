@@ -7,7 +7,7 @@ import com.qidiangk.xfhj.aster.realtime.model.RealtimeSessionListener;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 /**
  * 火山引擎豆包端到端实时语音（Seeduplex 全双工）适配策略

@@ -7,7 +7,7 @@ import com.qidiangk.xfhj.resource.service.ResourceOssService;
 import com.qidiangk.xfhj.system.api.dto.SelectDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import top.jpower.core.dbs.service.impl.BaseServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 
 import java.util.List;
 

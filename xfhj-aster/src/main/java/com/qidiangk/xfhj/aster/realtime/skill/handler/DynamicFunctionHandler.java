@@ -19,7 +19,7 @@ import com.qidiangk.xfhj.aster.realtime.skill.engine.SkillActionExecutor;
 import com.qidiangk.xfhj.aster.realtime.skill.utils.SkillConstants;
 import com.qidiangk.xfhj.aster.realtime.skill.utils.SkillParamValidator;
 import lombok.extern.slf4j.Slf4j;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.LinkedHashMap;
 import java.util.List;

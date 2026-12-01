@@ -14,11 +14,11 @@ import lombok.Data;
 import lombok.SneakyThrows;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
-import top.jpower.core.asterisk.audio.TtsClient;
-import top.jpower.core.asterisk.audio.TtsResult;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.JsonUtil;
-import top.jpower.core.util.utils.StringUtil;
+import com.qidiangk.xfhj.aster.internal.audio.TtsClient;
+import com.qidiangk.xfhj.aster.internal.audio.TtsResult;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.JsonUtil;
+import com.qidiangk.xfhj.platform.util.StringUtil;
 
 import java.io.IOException;
 import java.io.OutputStream;

@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.system.service.role;
 
 import cn.hutool.core.lang.tree.Tree;
 import com.qidiangk.xfhj.system.vo.*;
-import top.jpower.core.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
 import com.qidiangk.xfhj.system.dbs.entity.function.CoreFunction;
 
 import java.util.List;

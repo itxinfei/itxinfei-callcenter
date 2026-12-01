@@ -5,8 +5,8 @@ import com.qidiangk.xfhj.aster.pojo.vo.number.NumberPoolNextVO;
 import com.qidiangk.xfhj.aster.pojo.vo.number.NumberPoolQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.number.NumberPoolRelAssignVO;
 import com.qidiangk.xfhj.aster.pojo.vo.number.NumberPoolRelVO;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 import java.util.List;
 

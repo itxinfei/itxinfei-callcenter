@@ -7,7 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.support.JpowerSpelExpressionParser;
+import com.qidiangk.xfhj.platform.util.support.JpowerSpelExpressionParser;
 import com.qidiangk.xfhj.aster.handler.nodes.NodeContext;
 import com.qidiangk.xfhj.aster.handler.nodes.NodeGranter;
 import com.qidiangk.xfhj.aster.handler.nodes.NodeResult;

@@ -17,16 +17,16 @@ import org.springframework.web.bind.annotation.*;
 import com.qidiangk.xfhj.common.enums.YN01Enum;
 import com.qidiangk.xfhj.common.enums.YYZLEnum;
 import com.qidiangk.xfhj.common.validated.group.Validation;
-import top.jpower.core.auth.annotation.Function;
-import top.jpower.core.auth.annotation.Menu;
-import top.jpower.core.boot.argument.RequestSingleBody;
-import top.jpower.core.boot.controller.BaseController;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.MapUtil;
+import com.qidiangk.xfhj.platform.auth.annotation.Function;
+import com.qidiangk.xfhj.platform.auth.annotation.Menu;
+import com.qidiangk.xfhj.platform.argument.RequestSingleBody;
+import com.qidiangk.xfhj.platform.controller.BaseController;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.MapUtil;
 import com.qidiangk.xfhj.system.dbs.entity.dict.CoreDict;
 import com.qidiangk.xfhj.system.dbs.entity.dict.CoreDictType;
 import com.qidiangk.xfhj.system.service.dict.CoreDictService;
@@ -39,8 +39,8 @@ import java.util.Map;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.MISS_REQUIRED_PARAMETER;
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.PARAMETER_ILLEGAL;
-import static top.jpower.core.util.constants.JpowerConstants.I18N_KEY;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.I18N_KEY;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE;
 
 /**
  * 字典相关

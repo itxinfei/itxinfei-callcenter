@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.aster.service.support;
 import com.qidiangk.xfhj.aster.constants.TaskStartWayEnum;
 import com.qidiangk.xfhj.aster.constants.TaskStatusEnum;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskDO;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;

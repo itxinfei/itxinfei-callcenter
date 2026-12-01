@@ -9,8 +9,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import top.jpower.core.dbs.dbs.entity.base.BaseEntity;
-import top.jpower.core.dbs.dictbind.annotation.Dict;
+import com.qidiangk.xfhj.platform.dbs.entity.BaseEntity;
+import com.qidiangk.xfhj.platform.dbs.dictbind.annotation.Dict;
 
 /**
  * 客户端信息

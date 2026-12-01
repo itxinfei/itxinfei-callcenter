@@ -23,8 +23,8 @@ import com.qiniu.util.Auth;
 import lombok.Cleanup;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
-import top.jpower.core.util.constants.StringPool;
-import top.jpower.core.util.utils.*;
+import com.qidiangk.xfhj.platform.constants.StringPool;
+import com.qidiangk.xfhj.platform.util.*;
 
 import java.io.File;
 import java.io.IOException;

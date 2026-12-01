@@ -14,16 +14,16 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.qidiangk.xfhj.common.constants.CacheNames;
 import com.qidiangk.xfhj.common.validated.group.Validation;
-import top.jpower.core.auth.annotation.Function;
-import top.jpower.core.auth.annotation.Menu;
-import top.jpower.core.boot.argument.RequestSingleBody;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.redis.cache.CacheUtil;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.RandomUtil;
+import com.qidiangk.xfhj.platform.auth.annotation.Function;
+import com.qidiangk.xfhj.platform.auth.annotation.Menu;
+import com.qidiangk.xfhj.platform.argument.RequestSingleBody;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.redis.cache.CacheUtil;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.RandomUtil;
 import com.qidiangk.xfhj.system.dbs.entity.function.CoreDataScope;
 import com.qidiangk.xfhj.system.service.role.CoreDataScopeService;
 import com.qidiangk.xfhj.system.service.role.CoreFunctionService;
@@ -35,8 +35,8 @@ import java.util.Map;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.NOT_FOUND_DATA;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE_LONG;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE_LONG;
 
 /**
  * 数据权限入口

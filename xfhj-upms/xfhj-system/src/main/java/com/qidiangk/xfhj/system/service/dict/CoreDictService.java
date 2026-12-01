@@ -2,8 +2,8 @@ package com.qidiangk.xfhj.system.service.dict;
 
 
 import cn.hutool.core.lang.tree.Tree;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 import com.qidiangk.xfhj.system.api.dto.SelectDTO;
 import com.qidiangk.xfhj.system.dbs.entity.dict.CoreDict;
 import com.qidiangk.xfhj.system.vo.DictVO;

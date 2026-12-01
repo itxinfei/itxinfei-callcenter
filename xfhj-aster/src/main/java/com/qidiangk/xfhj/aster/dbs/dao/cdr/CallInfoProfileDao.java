@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.aster.dbs.dao.cdr;
 import com.qidiangk.xfhj.aster.dbs.dao.cdr.mapper.CallInfoProfileMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoProfileDO;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
 
 /**
  * 用户画像 Dao

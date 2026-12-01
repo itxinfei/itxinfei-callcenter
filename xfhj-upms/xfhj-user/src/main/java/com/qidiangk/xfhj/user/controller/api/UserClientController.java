@@ -11,9 +11,9 @@ import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.utils.BeanUtil;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.BeanUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;
 

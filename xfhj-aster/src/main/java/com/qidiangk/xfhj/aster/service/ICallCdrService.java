@@ -8,7 +8,7 @@ import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDimensionStatVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrStatsVO;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 import java.util.List;
 

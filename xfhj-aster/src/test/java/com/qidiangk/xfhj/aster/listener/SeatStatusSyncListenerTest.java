@@ -30,7 +30,7 @@ import static org.mockito.Mockito.when;
  * 坐席状态扫描的解析口径与话后处理回收。
  *
  * <p>这里钉的每一条都是实机踩过的坑：State 不在第 4 列、非 PJSIP 通道不能算、
- * 端点名要从通道名里按第一个 "-" 截断。写错任何一条，表现都是"状态一次都不变"。</p>
+ * 端点名要从通道名里按最后一个 "-" 截断（端点名自带连字符时不能被截断）。写错任何一条，表现都是"状态一次都不变"。</p>
  */
 @ExtendWith(MockitoExtension.class)
 class SeatStatusSyncListenerTest {
@@ -110,12 +110,14 @@ class SeatStatusSyncListenerTest {
     }
 
     @Test
-    void endpointIsCutAtFirstDashAfterSlash() {
+    void endpointIsCutAtLastDashAfterSlash() {
         assertEquals("1001", listener.endpointOf("PJSIP/1001-00000001"));
         assertEquals("t000001_3001", listener.endpointOf("PJSIP/t000001_3001-00000002"));
-        // Local 通道的 context 自己就带连字符（from-internal），这条规则会截在 "from"，只对 PJSIP 端点可信；
+        // 端点名自带连字符：按第一个 '-' 截会得到 "sim"，实测导致 DID_TRUNK_MISMATCH
+        assertEquals("sim-carrier", listener.endpointOf("PJSIP/sim-carrier-00000005"));
+        // Local 通道的 context 自己就带连字符（from-internal），新口径下取到 "88888888@from-internal"；
         // talkingEndpoints 已经把非 PJSIP 通道过滤掉，正常流程走不到这种入参
-        assertEquals("88888888@from", listener.endpointOf("Local/88888888@from-internal-00000003"));
+        assertEquals("88888888@from-internal", listener.endpointOf("Local/88888888@from-internal-00000003"));
     }
 
     @Test

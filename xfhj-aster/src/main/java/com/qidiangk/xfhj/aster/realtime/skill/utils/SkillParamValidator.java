@@ -5,7 +5,7 @@ import cn.hutool.json.JSONObject;
 import com.qidiangk.xfhj.aster.constants.JsonSchemaTypeEnum;
 import com.qidiangk.xfhj.aster.realtime.skill.dto.ActionDTO;
 import lombok.experimental.UtilityClass;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.ArrayList;
 import java.util.Collection;

@@ -7,8 +7,8 @@ import com.qidiangk.xfhj.aster.realtime.model.RealtimeSessionListener;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.StringUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.StringUtil;
 
 /**
  * Omni开源模型使用VLLM推理框架 协议端对端实时模型适配策略

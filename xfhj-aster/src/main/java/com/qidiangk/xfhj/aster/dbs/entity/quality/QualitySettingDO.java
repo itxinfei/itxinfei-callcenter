@@ -7,7 +7,7 @@ import com.mybatisflex.core.keygen.KeyGenerators;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import top.jpower.core.dbs.tenant.entity.TenantEntity;
+import com.qidiangk.xfhj.platform.dbs.entity.TenantEntity;
 
 /**
  * 录音质检设置：决定「谁来质检、什么时候质检、按什么要求质检」

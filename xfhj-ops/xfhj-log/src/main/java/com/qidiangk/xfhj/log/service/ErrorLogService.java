@@ -1,6 +1,6 @@
 package com.qidiangk.xfhj.log.service;
 
-import top.jpower.core.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
 import com.qidiangk.xfhj.log.dbs.entity.LogError;
 
 /**

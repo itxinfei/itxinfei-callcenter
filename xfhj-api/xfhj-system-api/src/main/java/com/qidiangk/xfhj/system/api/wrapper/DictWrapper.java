@@ -2,11 +2,11 @@ package com.qidiangk.xfhj.system.api.wrapper;
 
 import org.apache.ibatis.reflection.MetaObject;
 import org.springframework.stereotype.Component;
-import top.jpower.core.dbs.dictbind.annotation.Dict;
-import top.jpower.core.dbs.dictbind.handler.IDictBindHandler;
-import top.jpower.core.util.constants.StringPool;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.GuavaCache;
+import com.qidiangk.xfhj.platform.dbs.dictbind.annotation.Dict;
+import com.qidiangk.xfhj.platform.dbs.dictbind.handler.IDictBindHandler;
+import com.qidiangk.xfhj.platform.constants.StringPool;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.GuavaCache;
 import com.qidiangk.xfhj.system.api.cache.dict.DictCache;
 import com.qidiangk.xfhj.system.api.dto.SelectDTO;
 

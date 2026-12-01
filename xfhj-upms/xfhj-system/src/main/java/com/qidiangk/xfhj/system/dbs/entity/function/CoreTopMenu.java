@@ -10,7 +10,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import com.qidiangk.xfhj.common.validated.group.Validation;
-import top.jpower.core.dbs.dbs.entity.base.BaseEntity;
+import com.qidiangk.xfhj.platform.dbs.entity.BaseEntity;
 
 /**
  * 顶级菜单

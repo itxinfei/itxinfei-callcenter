@@ -5,8 +5,8 @@ import com.qidiangk.xfhj.aster.pojo.vo.skill.AgentSkillListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillSimulateDTO;
 import com.qidiangk.xfhj.aster.pojo.vo.skill.SkillSimulateVO;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 /**
  * 智能体技能 Service

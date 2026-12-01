@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.system.service.tenant;
 
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 import com.qidiangk.xfhj.system.dbs.entity.tenant.CoreTenant;
 import com.qidiangk.xfhj.system.vo.SelectVO;
 import com.qidiangk.xfhj.system.vo.TenantCreateVO;

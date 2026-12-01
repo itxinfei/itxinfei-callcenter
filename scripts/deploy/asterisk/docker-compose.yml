@@ -11,8 +11,11 @@ services:
 #      - "host.docker.internal:host-gateway"
     environment:
       - TZ=Asia/Shanghai
-      # 数据库地址（VM 本机）
-      - DB_HOST=192.168.20.88
+      # 数据库地址：mysql 容器在 middleware 网络的 IP。
+      # 不能用 192.168.20.88 / 127.0.0.1——那是 VM 宿主机地址，宿主机源经
+      # docker-proxy(userland) 或 DNAT 到 mysql 的连接实测 accept 后不发握手包，
+      # ODBC 报 errno=2013/EAGAIN；同 bridge 网络内容器直连此 IP 秒通（2026-11-29 实测）。
+      - DB_HOST=172.23.0.3
       # 数据库端口
       - DB_PORT=3306
       # 数据库用户名

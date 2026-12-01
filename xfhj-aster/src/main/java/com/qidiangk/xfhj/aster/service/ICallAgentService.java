@@ -6,8 +6,8 @@ import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentModelOptionVO;
 import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentVoiceOptionVO;
 import com.qidiangk.xfhj.aster.pojo.vo.agent.DialogueAgentListVO;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 import java.util.List;
 

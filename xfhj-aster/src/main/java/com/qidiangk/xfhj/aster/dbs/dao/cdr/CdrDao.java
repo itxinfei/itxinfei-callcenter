@@ -12,12 +12,12 @@ import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
 import com.mybatisflex.core.query.QueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.page.PaginationContext;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.dbs.tenant.TenantContextHolder;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.page.PaginationContext;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantContextHolder;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.Date;
 import java.util.List;

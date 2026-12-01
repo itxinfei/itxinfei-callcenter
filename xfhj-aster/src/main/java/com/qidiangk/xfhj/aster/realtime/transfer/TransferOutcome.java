@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.aster.realtime.transfer;
 
 import jodd.util.StringPool;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 /**
  * 转人工结果（{@code Queue()} 返回后一次性判定的快照）

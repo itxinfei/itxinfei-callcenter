@@ -1,6 +1,6 @@
 package com.qidiangk.xfhj.system.service.role;
 
-import top.jpower.core.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
 import com.qidiangk.xfhj.system.dbs.entity.role.CoreRoleFunction;
 import com.qidiangk.xfhj.system.vo.RoleFunctionSaveVO;
 import com.qidiangk.xfhj.system.vo.RoleFunctionVO;

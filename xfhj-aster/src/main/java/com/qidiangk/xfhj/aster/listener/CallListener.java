@@ -3,17 +3,17 @@ package com.qidiangk.xfhj.aster.listener;
 import cn.hutool.cache.CacheUtil;
 import cn.hutool.cache.impl.TimedCache;
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.EndpointsDao;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.EndpointsDO;
+import com.qidiangk.xfhj.aster.utils.AsteriskChannelName;
 import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.manager.event.AbstractChannelEvent;
 import org.asteriskjava.manager.event.ManagerEvent;
-import top.jpower.core.asterisk.ami.listener.LinkedEventListener;
-import top.jpower.core.asterisk.properties.AsteriskAmiProperties;
-import top.jpower.core.dbs.tenant.TenantBroker;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.aster.internal.ami.listener.LinkedEventListener;
+import com.qidiangk.xfhj.aster.internal.properties.AsteriskAmiProperties;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantBroker;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.Map;
 
@@ -64,7 +64,7 @@ public class CallListener extends LinkedEventListener {
                 if (Fc.isBlank(tenant)) {
 
                     if (event instanceof AbstractChannelEvent abstractChannelEvent) {
-                        String endpointName = StrUtil.subBetween(abstractChannelEvent.getChannel(), "/", "-");
+                        String endpointName = AsteriskChannelName.endpointOf(abstractChannelEvent.getChannel());
 
                         EndpointsDO endpoint = endpointsDao.getById(endpointName);
                         if (endpoint != null) {

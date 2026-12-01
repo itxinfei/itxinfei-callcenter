@@ -15,7 +15,7 @@ import com.qidiangk.xfhj.aster.service.line.model.LineProviderTestCommand;
 import com.qidiangk.xfhj.aster.service.line.model.LineProviderTestResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;

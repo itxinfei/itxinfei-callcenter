@@ -4,7 +4,7 @@ import com.qidiangk.xfhj.aster.pojo.vo.platform.PlatformAuditQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.platform.PlatformAuditVO;
 import com.qidiangk.xfhj.aster.pojo.vo.platform.PlatformTenantQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.platform.PlatformTenantVO;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 import java.util.Date;
 

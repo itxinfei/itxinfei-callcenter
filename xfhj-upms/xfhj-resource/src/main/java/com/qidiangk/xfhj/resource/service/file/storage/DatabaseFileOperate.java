@@ -9,7 +9,7 @@ import com.qidiangk.xfhj.resource.dbs.entity.ResourceFile;
 import com.qidiangk.xfhj.resource.service.file.FileOperate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.utils.*;
+import com.qidiangk.xfhj.platform.util.*;
 
 import java.io.IOException;
 

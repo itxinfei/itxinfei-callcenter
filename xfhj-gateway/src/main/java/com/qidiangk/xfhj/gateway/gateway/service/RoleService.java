@@ -11,19 +11,19 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 import reactor.util.retry.Retry;
 import com.qidiangk.xfhj.common.enums.YN01Enum;
-import top.jpower.core.auth.utils.constant.ClientNameConstant;
-import top.jpower.core.util.constants.StringPool;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.utils.ExceptionUtil;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.MapUtil;
-import top.jpower.core.util.utils.StringUtil;
+import com.qidiangk.xfhj.platform.constants.ClientNameConstant;
+import com.qidiangk.xfhj.platform.constants.StringPool;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.ExceptionUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.MapUtil;
+import com.qidiangk.xfhj.platform.util.StringUtil;
 
 import java.time.Duration;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static top.jpower.core.util.constants.StringPool.NEWLINE;
+import static com.qidiangk.xfhj.platform.constants.StringPool.NEWLINE;
 
 /**
  * @author mr.g
