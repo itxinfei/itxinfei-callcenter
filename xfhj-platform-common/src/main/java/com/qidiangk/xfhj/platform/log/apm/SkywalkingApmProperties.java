@@ -1,0 +1,19 @@
+package com.qidiangk.xfhj.platform.log.apm;
+
+import lombok.Data;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Skywalking APM 属性：开关与排除路径。
+ *
+ * @author mr.g
+ */
+@Data
+public class SkywalkingApmProperties {
+
+    private boolean enable = true;
+
+    private List<String> excludes = new ArrayList<>();
+}

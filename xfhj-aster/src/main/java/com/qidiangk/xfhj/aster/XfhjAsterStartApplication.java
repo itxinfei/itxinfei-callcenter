@@ -5,7 +5,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 import com.qidiangk.xfhj.common.constants.AppConstant;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
-import top.jpower.core.deploy.JpowerApplication;
+import com.qidiangk.xfhj.platform.deploy.XfhjApplication;
 
 /**
  * 呼叫中心管理入口
@@ -19,7 +19,7 @@ import top.jpower.core.deploy.JpowerApplication;
 public class XfhjAsterStartApplication {
 
     public static void main(String[] args) {
-        JpowerApplication.run(AppConstant.JPOWER_SMART_ASTER, XfhjAsterStartApplication.class,args);
+        XfhjApplication.run(AppConstant.JPOWER_SMART_ASTER, XfhjAsterStartApplication.class,args);
     }
 
 }

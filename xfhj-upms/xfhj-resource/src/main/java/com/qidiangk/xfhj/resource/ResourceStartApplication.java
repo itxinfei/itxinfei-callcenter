@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.resource;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import com.qidiangk.xfhj.common.constants.AppConstant;
-import top.jpower.core.deploy.JpowerApplication;
+import com.qidiangk.xfhj.platform.deploy.XfhjApplication;
 
 /**
  * 资源服务启动类
@@ -18,7 +18,7 @@ import top.jpower.core.deploy.JpowerApplication;
 public class ResourceStartApplication {
 
     public static void main(String[] args) {
-        JpowerApplication.run(AppConstant.JPOWER_RESOURCE, ResourceStartApplication.class,args);
+        XfhjApplication.run(AppConstant.JPOWER_RESOURCE, ResourceStartApplication.class,args);
     }
 
 }

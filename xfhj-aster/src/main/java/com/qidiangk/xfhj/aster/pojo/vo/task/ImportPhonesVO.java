@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
-import top.jpower.core.util.support.excel.Excel;
+import com.qidiangk.xfhj.platform.util.support.excel.Excel;
 
 import java.io.Serializable;
 

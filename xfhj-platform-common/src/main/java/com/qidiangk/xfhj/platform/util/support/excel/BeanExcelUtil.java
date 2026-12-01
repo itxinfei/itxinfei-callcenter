@@ -1,7 +1,6 @@
 package com.qidiangk.xfhj.platform.util.support.excel;
 
 import cn.hutool.core.util.StrUtil;
-import org.apache.poi.hssf.usermodel.HSSFDateUtil;
 import org.apache.poi.hssf.usermodel.HSSFFont;
 import org.apache.poi.hssf.util.HSSFColor;
 import org.apache.poi.ss.usermodel.*;
@@ -565,6 +564,13 @@ public class BeanExcelUtil<T> {
     }
 
     /**
+     * 按文件路径打开工作簿（替代原 jpower ExcelUtil.getExcel）
+     */
+    private static Workbook getExcel(String path) throws IOException {
+        return WorkbookFactory.create(new File(path));
+    }
+
+    /**
      * 对excel表单指定表格索引名转换成list
      *
      * @param sheetName 表格索引名
@@ -579,7 +585,7 @@ public class BeanExcelUtil<T> {
 
         this.type = Excel.Type.IMPORT;
 //        this.wb = WorkbookFactory.create(is);
-        this.wb = ExcelUtil.getExcel(file.getAbsolutePath());
+        this.wb = getExcel(file.getAbsolutePath());
         List<T> list = new ArrayList<T>();
         Sheet sheet = null;
         if (Fc.isNotBlank(sheetName))
@@ -776,10 +782,10 @@ public class BeanExcelUtil<T> {
             Cell cell = row.getCell(column);
             if (cell != null)
             {
-                if (cell.getCellTypeEnum() == CellType.NUMERIC)
+                if (cell.getCellType() == CellType.NUMERIC)
                 {
                     val = cell.getNumericCellValue();
-                    if (HSSFDateUtil.isCellDateFormatted(cell))
+                    if (DateUtil.isCellDateFormatted(cell))
                     {
                         val = DateUtil.getJavaDate((Double) val); // POI Excel 日期格式转换
                     }
@@ -795,15 +801,15 @@ public class BeanExcelUtil<T> {
                         }
                     }
                 }
-                else if (cell.getCellTypeEnum() == CellType.STRING)
+                else if (cell.getCellType() == CellType.STRING)
                 {
                     val = cell.getStringCellValue();
                 }
-                else if (cell.getCellTypeEnum() == CellType.BOOLEAN)
+                else if (cell.getCellType() == CellType.BOOLEAN)
                 {
                     val = cell.getBooleanCellValue();
                 }
-                else if (cell.getCellTypeEnum() == CellType.ERROR)
+                else if (cell.getCellType() == CellType.ERROR)
                 {
                     val = cell.getErrorCellValue();
                 }

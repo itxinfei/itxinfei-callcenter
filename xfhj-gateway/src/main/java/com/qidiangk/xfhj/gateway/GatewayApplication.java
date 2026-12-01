@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.gateway;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import com.qidiangk.xfhj.common.constants.AppConstant;
-import top.jpower.core.deploy.JpowerApplication;
+import com.qidiangk.xfhj.platform.deploy.XfhjApplication;
 
 /**
  * 网关启动
@@ -13,7 +13,7 @@ import top.jpower.core.deploy.JpowerApplication;
 public class GatewayApplication {
 
     public static void main(String[] args) {
-        JpowerApplication.run(AppConstant.JPOWER_GATEWAY, GatewayApplication.class, args);
+        XfhjApplication.run(AppConstant.JPOWER_GATEWAY, GatewayApplication.class, args);
     }
 
 }

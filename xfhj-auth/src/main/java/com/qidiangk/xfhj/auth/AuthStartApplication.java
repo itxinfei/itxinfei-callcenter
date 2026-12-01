@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.auth;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import com.qidiangk.xfhj.common.constants.AppConstant;
-import top.jpower.core.deploy.JpowerApplication;
+import com.qidiangk.xfhj.platform.deploy.XfhjApplication;
 
 /**
  * 登录服务入口
@@ -14,6 +14,6 @@ import top.jpower.core.deploy.JpowerApplication;
 @EnableFeignClients(basePackages = {"com.qidiangk.xfhj.*.api"})
 public class AuthStartApplication {
     public static void main(String[] args) {
-        JpowerApplication.run(AppConstant.JPOWER_AUTH,AuthStartApplication.class,args);
+        XfhjApplication.run(AppConstant.JPOWER_AUTH,AuthStartApplication.class,args);
     }
 }

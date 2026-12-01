@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.log;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import com.qidiangk.xfhj.common.constants.AppConstant;
-import top.jpower.core.deploy.JpowerApplication;
+import com.qidiangk.xfhj.platform.deploy.XfhjApplication;
 
 /**
  * 日志服务启动入口
@@ -15,7 +15,7 @@ import top.jpower.core.deploy.JpowerApplication;
 public class LogStartApplication {
 
     public static void main(String[] args) {
-        JpowerApplication.run(AppConstant.JPOWER_LOG, LogStartApplication.class,args);
+        XfhjApplication.run(AppConstant.JPOWER_LOG, LogStartApplication.class,args);
     }
 
 }

@@ -3,9 +3,9 @@ package com.qidiangk.xfhj.admin;
 import de.codecentric.boot.admin.server.config.EnableAdminServer;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import com.qidiangk.xfhj.common.constants.AppConstant;
-import top.jpower.core.boot.config.JpowerJacksonConfig;
-import top.jpower.core.deploy.JpowerApplication;
-import top.jpower.core.log.config.SkywalkingConfig;
+import com.qidiangk.xfhj.platform.config.XfhjJacksonConfig;
+import com.qidiangk.xfhj.platform.deploy.XfhjApplication;
+import com.qidiangk.xfhj.platform.log.config.SkywalkingConfig;
 
 /**
  * spring boot admin启动入口
@@ -15,14 +15,14 @@ import top.jpower.core.log.config.SkywalkingConfig;
 @SpringBootApplication(
         exclude = {
 			SkywalkingConfig.class,
-			JpowerJacksonConfig.class,
+			XfhjJacksonConfig.class,
         }
 )
 @EnableAdminServer
 public class AdminStartApplication {
 
     public static void main(String[] args) {
-        JpowerApplication.run(AppConstant.JPOWER_ADMIN, AdminStartApplication.class, args);
+        XfhjApplication.run(AppConstant.JPOWER_ADMIN, AdminStartApplication.class, args);
     }
 
 }

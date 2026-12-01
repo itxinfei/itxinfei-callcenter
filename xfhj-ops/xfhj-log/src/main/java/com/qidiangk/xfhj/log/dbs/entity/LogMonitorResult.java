@@ -6,7 +6,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
 import com.qidiangk.xfhj.platform.dbs.entity.BaseEntity;
-import top.jpower.core.util.support.excel.Excel;
+import com.qidiangk.xfhj.platform.util.support.excel.Excel;
 
 /**
  * @author mr.g

@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.auth.controller;
 
 import cn.hutool.core.lang.Validator;
 import cn.hutool.core.util.NumberUtil;
-import top.jpower.core.util.support.mail.MailHelper;
+import com.qidiangk.xfhj.platform.util.support.mail.MailHelper;
 import com.wf.captcha.SpecCaptcha;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
