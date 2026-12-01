@@ -19,10 +19,6 @@
     </modules>
 
     <dependencies>
-        <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-boot</artifactId>
-        </dependency>
 
         <dependency>
             <groupId>top.jpower</groupId>
@@ -32,11 +28,6 @@
         <dependency>
             <groupId>top.jpower</groupId>
             <artifactId>jpower-core-redis</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>top.jpower</groupId>
-            <artifactId>jpower-core-log</artifactId>
         </dependency>
 
         <dependency>

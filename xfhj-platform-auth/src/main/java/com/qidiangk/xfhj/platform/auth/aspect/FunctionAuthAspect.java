@@ -15,7 +15,7 @@ import org.springframework.core.annotation.AnnotationUtils;
 import com.qidiangk.xfhj.platform.auth.annotation.Function;
 import com.qidiangk.xfhj.platform.auth.properties.AuthProperties;
 import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
-import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.deploy.property.XfhjProperties;
 import com.qidiangk.xfhj.platform.constants.JpowerConstants;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.platform.util.WebUtil;
@@ -36,7 +36,7 @@ import java.util.Arrays;
 @RequiredArgsConstructor
 public class FunctionAuthAspect {
 
-    private final JpowerProperties jpowerProperties;
+    private final XfhjProperties xfhjProperties;
     private final AuthProperties authProperties;
 
     /**
@@ -55,7 +55,7 @@ public class FunctionAuthAspect {
     public void doBefore(JoinPoint joinPoint){
 
         // 开发环境不检测
-        if (Fc.equalsValue(jpowerProperties.getEnv(), JpowerConstants.DEV_CODE)){
+        if (Fc.equalsValue(xfhjProperties.getEnv(), JpowerConstants.DEV_CODE)){
             return;
         }
 

@@ -26,7 +26,7 @@ import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
 import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.qidiangk.xfhj.platform.dbs.support.ForestNodeMerger;
 import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
-import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.deploy.property.XfhjProperties;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import com.qidiangk.xfhj.platform.exception.JpowerException;
@@ -59,7 +59,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
     private final CoreRoleFunctionDao coreRoleFunctionDao;
     private final CoreFunctionMenuDao functionMenuDao;
     private final CoreClientDao clientDao;
-    private final JpowerProperties jpowerProperties;
+    private final XfhjProperties xfhjProperties;
 
     @Override
     public List<Tree<Long>> treeMenuTypeByClientId(List<Long> roleIds, Long clientId) {
@@ -292,7 +292,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 
     private List<Map> getFunctionList() {
 
-        if (JpowerProperties.SERVER.BOOT.equals(jpowerProperties.getServer())) {
+        if (XfhjProperties.Server.BOOT.equals(xfhjProperties.getServer())) {
             return ListUtil.of(FunctionGenerate.functions);
         }
 

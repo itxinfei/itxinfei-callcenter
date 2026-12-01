@@ -20,7 +20,9 @@ import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.ServiceLoader;
 
@@ -38,6 +40,21 @@ public final class XfhjApplication {
     private static final String VERSION = "1.0.9";
 
     private static final List<String> SUPPORTED_PROFILES = Arrays.asList("dev", "test", "prod");
+
+    /**
+     * 已被平台同名实现替代的 jpower 自动配置：继续注册会造成双份 bean（ObjectMapper、事务属性源、
+     * 请求日志过滤器等），这里统一从 spring.autoconfigure.exclude 里剔除，等 jpower 依赖删除后本清单可移除。
+     */
+    private static final List<String> EXCLUDED_JPOWER_AUTOCONFIGURATIONS = List.of(
+            "top.jpower.core.boot.argument.SingleBodyConfig",
+            "top.jpower.core.boot.config.JpowerJacksonConfig",
+            "top.jpower.core.boot.config.XssConfig",
+            "top.jpower.core.boot.config.TransactionConfig",
+            "top.jpower.core.boot.config.AsyncSupportConfig",
+            "top.jpower.core.log.config.LogConfig",
+            "top.jpower.core.log.config.SkywalkingConfig",
+            "top.jpower.core.log.config.RequestLogConfig"
+    );
 
     private XfhjApplication() {
     }
@@ -86,6 +103,7 @@ public final class XfhjApplication {
 
             SpringApplication application = builder.build();
             application.addListeners((ApplicationListener<org.springframework.boot.context.event.ApplicationEnvironmentPreparedEvent>) event -> {
+                excludeJpowerAutoConfigurations(event);
                 List<DeployService> services = new ArrayList<>();
                 ServiceLoader.load(DeployService.class).forEach(services::add);
                 services.stream()
@@ -96,5 +114,24 @@ public final class XfhjApplication {
         } catch (UnknownHostException e) {
             throw new IllegalStateException("无法获取本机信息", e);
         }
+    }
+
+    /** 把已被平台替代的 jpower 自动配置并入 spring.autoconfigure.exclude，保留用户已有排除项 */
+    private static void excludeJpowerAutoConfigurations(
+            org.springframework.boot.context.event.ApplicationEnvironmentPreparedEvent event) {
+        List<String> excludes = new ArrayList<>(EXCLUDED_JPOWER_AUTOCONFIGURATIONS);
+        String existing = event.getEnvironment().getProperty("spring.autoconfigure.exclude");
+        if (StringUtils.hasText(existing)) {
+            for (String item : existing.split(",")) {
+                String trimmed = item.trim();
+                if (!trimmed.isEmpty() && !excludes.contains(trimmed)) {
+                    excludes.add(trimmed);
+                }
+            }
+        }
+        Map<String, Object> source = new LinkedHashMap<>();
+        source.put("spring.autoconfigure.exclude", excludes);
+        event.getEnvironment().getPropertySources()
+                .addFirst(new MapPropertySource("xfhjExcludeJpowerAutoconfig", source));
     }
 }

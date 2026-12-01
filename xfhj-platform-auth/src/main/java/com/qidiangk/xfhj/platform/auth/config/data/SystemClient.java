@@ -4,7 +4,7 @@ import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.client.RestTemplate;
 import com.qidiangk.xfhj.platform.constants.ClientNameConstant;
-import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.deploy.property.XfhjProperties;
 import com.qidiangk.xfhj.platform.rsp.R;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.platform.util.GuavaCache;
@@ -26,8 +26,8 @@ public class SystemClient {
 
         Map<String,Object> map = CLIENT_CACHE.get(code);
         if (Fc.isNull(map)){
-            JpowerProperties.SERVER server = SpringUtil.getBean(JpowerProperties.class).getServer();
-            if (server == JpowerProperties.SERVER.BOOT){
+            XfhjProperties.Server server = SpringUtil.getBean(XfhjProperties.class).getServer();
+            if (server == XfhjProperties.Server.BOOT){
                 try {
                     map = SpringUtil.getBean(JdbcTemplate.class).queryForMap("select name,client_code as clientCode,client_secret as clientSecret,access_token_validity as accessTokenValidity,refresh_token_validity as refreshTokenValidity from tb_core_client where client_code = ?",code);
                 } catch (EmptyResultDataAccessException e){

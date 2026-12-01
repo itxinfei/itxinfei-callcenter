@@ -22,7 +22,7 @@ import com.qidiangk.xfhj.platform.auth.utils.JwtUtil;
 import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
 import com.qidiangk.xfhj.platform.auth.utils.constant.RoleConstant;
 import com.qidiangk.xfhj.platform.dbs.datascope.DataScope;
-import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.deploy.property.XfhjProperties;
 import com.qidiangk.xfhj.platform.redis.cache.RedisService;
 import com.qidiangk.xfhj.platform.constants.JpowerConstants;
 import com.qidiangk.xfhj.platform.constants.StringPool;
@@ -62,7 +62,7 @@ public class AuthFilter implements Filter {
 
     private final RedisService redisUtil;
     private final AuthProperties authProperties;
-    private final JpowerProperties jpowerProperties;
+    private final XfhjProperties xfhjProperties;
     private final CoreDataScopeService dataScopeService;
     private final CoreFunctionService coreFunctionService;
 
@@ -80,7 +80,7 @@ public class AuthFilter implements Filter {
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
         HttpServletRequest httpRequest = (HttpServletRequest)request;
 //        仅在显式开启 dev-bypass 时，开发/测试环境才跳过鉴权；默认强制走令牌校验
-        if (devBypass && (Fc.equals(jpowerProperties.getEnv(), JpowerConstants.DEV_CODE) || (Fc.equals(jpowerProperties.getEnv(), JpowerConstants.TEST_CODE) && Fc.equals(isLogin,false)))){
+        if (devBypass && (Fc.equals(xfhjProperties.getEnv(), JpowerConstants.DEV_CODE) || (Fc.equals(xfhjProperties.getEnv(), JpowerConstants.TEST_CODE) && Fc.equals(isLogin,false)))){
             chain.doFilter(request, response);
             return;
         }

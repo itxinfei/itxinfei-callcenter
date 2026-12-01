@@ -7,7 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RMapCache;
 import org.redisson.api.RedissonClient;
 import com.qidiangk.xfhj.aster.internal.properties.AsteriskMediaProperties;
-import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.deploy.property.XfhjProperties;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.platform.util.SpringUtil;
 
@@ -20,7 +20,7 @@ import static com.qidiangk.xfhj.common.constants.CacheNames.RECORD_ID_KEY;
 @UtilityClass
 public class RecordUtil {
 
-    private final JpowerProperties jpowerProperties;
+    private final XfhjProperties xfhjProperties;
     private final AsteriskMediaProperties mediaProperties;
     private final RedissonClient redissonClient;
 
@@ -30,18 +30,18 @@ public class RecordUtil {
     private static final long RECORD_ID_WAIT_MS = 60_000L;
 
     static {
-        jpowerProperties = SpringUtil.getBean(JpowerProperties.class);
+        xfhjProperties = SpringUtil.getBean(XfhjProperties.class);
         mediaProperties = SpringUtil.getBean(AsteriskMediaProperties.class);
         redissonClient = SpringUtil.getBean(RedissonClient.class);
     }
 
     public String getServerAddress() {
-        return "http://"+mediaProperties.getStream().getHost()+":"+jpowerProperties.getPort();
+        return "http://"+mediaProperties.getStream().getHost()+":"+xfhjProperties.getPort();
     }
 
     public String getServerRecord() {
         String prefix = "";
-        if (Fc.equalsValue(jpowerProperties.getServer(), JpowerProperties.SERVER.BOOT)) {
+        if (Fc.equalsValue(xfhjProperties.getServer(), XfhjProperties.Server.BOOT)) {
             prefix = "/" + AppConstant.JPOWER_SMART_ASTER;
         }
         return getServerAddress() + prefix + "/record/upload";
