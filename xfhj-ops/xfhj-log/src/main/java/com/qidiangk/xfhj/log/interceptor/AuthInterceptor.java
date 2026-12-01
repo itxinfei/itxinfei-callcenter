@@ -14,7 +14,7 @@ import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
 import okhttp3.Request;
 import okhttp3.Response;
-import top.jpower.core.exception.throwable.BusinessException;
+import com.qidiangk.xfhj.platform.exception.throwable.BusinessException;
 import com.qidiangk.xfhj.platform.constants.StringPool;
 import com.qidiangk.xfhj.platform.util.CacheMap;
 import com.qidiangk.xfhj.platform.util.DeepJson;

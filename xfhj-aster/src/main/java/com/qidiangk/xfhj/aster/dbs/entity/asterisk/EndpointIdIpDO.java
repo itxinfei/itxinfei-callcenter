@@ -8,7 +8,7 @@ import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import lombok.*;
 import com.qidiangk.xfhj.platform.dbs.entity.BaseEntity;
-import top.jpower.core.dbs.support.type.YesOrNoEnumTypeHandler;
+import com.qidiangk.xfhj.platform.dbs.support.type.YesOrNoEnumTypeHandler;
 
 import java.math.BigInteger;
 

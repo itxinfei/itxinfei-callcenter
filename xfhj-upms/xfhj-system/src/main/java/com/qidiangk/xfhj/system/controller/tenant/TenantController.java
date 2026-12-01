@@ -18,7 +18,7 @@ import com.qidiangk.xfhj.platform.auth.annotation.Menu;
 import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
 import top.jpower.core.boot.argument.RequestSingleBody;
 import top.jpower.core.boot.controller.BaseController;
-import top.jpower.core.exception.annotation.OperateLog;
+import com.qidiangk.xfhj.platform.exception.annotation.OperateLog;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import com.qidiangk.xfhj.platform.rsp.Pg;
@@ -37,7 +37,7 @@ import java.util.Map;
 import static io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.NOT_SUPER_ADMIN_MODIFY_TENANT;
-import static top.jpower.core.exception.annotation.OperateLog.BusinessType.DELETE;
+import static com.qidiangk.xfhj.platform.exception.annotation.OperateLog.BusinessType.DELETE;
 
 /**
  * 租户管理控制器

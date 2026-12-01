@@ -3,7 +3,7 @@ package com.qidiangk.xfhj.resource.pojo;
 import com.mybatisflex.annotation.Column;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import top.jpower.core.dbs.support.type.StringListTypeHandler;
+import com.qidiangk.xfhj.platform.dbs.support.type.StringListTypeHandler;
 
 import java.io.Serializable;
 import java.util.List;
