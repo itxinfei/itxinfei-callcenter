@@ -4,7 +4,7 @@ import com.google.auto.service.AutoService;
 import org.springframework.boot.SpringApplication;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
-import top.jpower.core.deploy.service.DeployService;
+import com.qidiangk.xfhj.platform.deploy.DeployService;
 
 import java.util.Collections;
 

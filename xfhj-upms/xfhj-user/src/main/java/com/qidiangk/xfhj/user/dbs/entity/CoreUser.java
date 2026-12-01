@@ -19,7 +19,7 @@ import com.qidiangk.xfhj.common.validated.Mobile;
 import com.qidiangk.xfhj.common.validated.group.Validation;
 import com.qidiangk.xfhj.platform.dbs.dictbind.annotation.Dict;
 import com.qidiangk.xfhj.platform.dbs.entity.TenantEntity;
-import top.jpower.core.util.support.excel.Excel;
+import com.qidiangk.xfhj.platform.util.support.excel.Excel;
 
 import java.io.Serial;
 import java.io.Serializable;

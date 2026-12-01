@@ -4,7 +4,7 @@ import com.mybatisflex.annotation.Column;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import top.jpower.core.util.support.excel.Excel;
+import com.qidiangk.xfhj.platform.util.support.excel.Excel;
 import com.qidiangk.xfhj.user.dbs.entity.CoreUser;
 
 import java.io.Serial;

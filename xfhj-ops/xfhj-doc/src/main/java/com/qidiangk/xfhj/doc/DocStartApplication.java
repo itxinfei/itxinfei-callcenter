@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.doc;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import com.qidiangk.xfhj.common.constants.AppConstant;
-import top.jpower.core.deploy.JpowerApplication;
+import com.qidiangk.xfhj.platform.deploy.XfhjApplication;
 
 /**
  * Knife4jAggregation模式我发现Knife4j作者有弃用的想法，并已经推广使用Knife4jInsight模式
@@ -16,7 +16,7 @@ import top.jpower.core.deploy.JpowerApplication;
 public class DocStartApplication {
 
     public static void main(String[] args) {
-        JpowerApplication.run(AppConstant.JPOWER_DOC, DocStartApplication.class,args);
+        XfhjApplication.run(AppConstant.JPOWER_DOC, DocStartApplication.class,args);
     }
 
 }
