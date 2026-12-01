@@ -6,7 +6,7 @@ import com.qidiangk.xfhj.aster.constants.CallStateEnum;
 import com.qidiangk.xfhj.aster.constants.CallTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import top.jpower.core.dbs.dictbind.annotation.Dict;
+import com.qidiangk.xfhj.platform.dbs.dictbind.annotation.Dict;
 
 import java.io.Serializable;
 import java.util.Date;

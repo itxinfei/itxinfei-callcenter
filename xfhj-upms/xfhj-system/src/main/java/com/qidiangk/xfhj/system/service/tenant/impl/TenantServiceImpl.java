@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import com.qidiangk.xfhj.common.constants.CacheNames;
 import com.qidiangk.xfhj.common.enums.UserTypeEnum;
 import org.springframework.transaction.annotation.Transactional;
-import top.jpower.core.auth.utils.ShieldUtil;
+import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
 import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
@@ -17,7 +17,7 @@ import com.qidiangk.xfhj.platform.rsp.Pg;
 import com.qidiangk.xfhj.platform.rsp.R;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.platform.util.StringUtil;
-import top.jpower.core.util.utils.WebUtil;
+import com.qidiangk.xfhj.platform.util.WebUtil;
 import com.qidiangk.xfhj.system.dbs.dao.dict.CoreDictDao;
 import com.qidiangk.xfhj.system.dbs.dao.org.CoreOrgDao;
 import com.qidiangk.xfhj.system.dbs.dao.role.CoreFunctionDao;
@@ -44,11 +44,11 @@ import java.util.stream.Collectors;
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.CODE_EXIST;
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.DOMAIN_EXIST;
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.SAVE_FAILURE;
-import static top.jpower.core.dbs.tenant.TenantConstant.DEFAULT_TENANT_CODE;
-import static top.jpower.core.dbs.tenant.TenantConstant.TENANT_ACCOUNT_NUMBER;
-import static top.jpower.core.dbs.tenant.TenantConstant.getLicenseKey;
-import static top.jpower.core.dbs.tenant.TenantConstant.tenantCode;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE;
+import static com.qidiangk.xfhj.platform.dbs.tenant.TenantConstant.DEFAULT_TENANT_CODE;
+import static com.qidiangk.xfhj.platform.dbs.tenant.TenantConstant.TENANT_ACCOUNT_NUMBER;
+import static com.qidiangk.xfhj.platform.dbs.tenant.TenantConstant.getLicenseKey;
+import static com.qidiangk.xfhj.platform.dbs.tenant.TenantConstant.tenantCode;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE;
 
 /**
  * 租户业务实现

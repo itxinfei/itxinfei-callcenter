@@ -9,7 +9,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import com.qidiangk.xfhj.common.validated.InEnum;
-import top.jpower.core.dbs.dictbind.annotation.Dict;
+import com.qidiangk.xfhj.platform.dbs.dictbind.annotation.Dict;
 import com.qidiangk.xfhj.platform.dbs.entity.TenantEntity;
 import com.qidiangk.xfhj.aster.constants.CallHangStateEnum;
 import com.qidiangk.xfhj.aster.constants.DictTypeConstants;

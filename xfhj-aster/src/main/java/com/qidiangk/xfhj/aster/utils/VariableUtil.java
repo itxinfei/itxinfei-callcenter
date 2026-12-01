@@ -21,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.text.StringSubstitutor;
 import com.qidiangk.xfhj.platform.constants.StringPool;
 import com.qidiangk.xfhj.platform.util.Fc;
-import top.jpower.core.util.utils.JsonUtil;
+import com.qidiangk.xfhj.platform.util.JsonUtil;
 import com.qidiangk.xfhj.platform.util.MapUtil;
 import com.qidiangk.xfhj.platform.util.StringUtil;
 

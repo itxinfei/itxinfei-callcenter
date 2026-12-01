@@ -16,11 +16,11 @@ import okhttp3.Request;
 import okhttp3.Response;
 import top.jpower.core.exception.throwable.BusinessException;
 import com.qidiangk.xfhj.platform.constants.StringPool;
-import top.jpower.core.util.utils.CacheMap;
-import top.jpower.core.util.utils.DeepJson;
+import com.qidiangk.xfhj.platform.util.CacheMap;
+import com.qidiangk.xfhj.platform.util.DeepJson;
 import com.qidiangk.xfhj.platform.util.Fc;
-import top.jpower.core.util.utils.JsonUtil;
-import top.jpower.core.util.utils.OkHttp;
+import com.qidiangk.xfhj.platform.util.JsonUtil;
+import com.qidiangk.xfhj.platform.util.OkHttp;
 import com.qidiangk.xfhj.platform.util.StringUtil;
 import com.qidiangk.xfhj.log.properties.AuthInfoConfiguration;
 

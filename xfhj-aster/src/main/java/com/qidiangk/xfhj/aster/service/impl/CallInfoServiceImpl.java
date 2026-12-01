@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
-import top.jpower.core.dbs.tenant.TenantBroker;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantBroker;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.concurrent.TimeUnit;

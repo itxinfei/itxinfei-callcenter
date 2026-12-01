@@ -13,7 +13,7 @@ import org.apache.commons.lang3.StringUtils;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import com.qidiangk.xfhj.platform.constants.StringPool;
-import top.jpower.core.util.utils.*;
+import com.qidiangk.xfhj.platform.util.*;
 
 import java.io.File;
 import java.io.IOException;

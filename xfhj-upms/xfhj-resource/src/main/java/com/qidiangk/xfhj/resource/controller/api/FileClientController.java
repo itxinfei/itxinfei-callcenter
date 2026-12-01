@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import com.qidiangk.xfhj.platform.rsp.R;
 import com.qidiangk.xfhj.platform.util.BeanUtil;
 import com.qidiangk.xfhj.platform.util.Fc;
-import top.jpower.core.util.utils.FileUtil;
+import com.qidiangk.xfhj.platform.util.FileUtil;
 
 import java.io.File;
 

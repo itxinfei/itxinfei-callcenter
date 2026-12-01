@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import top.jpower.core.boot.controller.BaseController;
 import com.qidiangk.xfhj.platform.rsp.R;
-import top.jpower.core.util.utils.ChainMap;
+import com.qidiangk.xfhj.platform.util.ChainMap;
 
 import java.util.Map;
 

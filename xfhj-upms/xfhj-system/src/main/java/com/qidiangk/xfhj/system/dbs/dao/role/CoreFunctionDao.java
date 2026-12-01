@@ -13,7 +13,7 @@ import com.qidiangk.xfhj.system.vo.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import com.qidiangk.xfhj.common.enums.FunctionTypeEnum;
-import top.jpower.core.auth.utils.ShieldUtil;
+import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
 import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
 import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 import com.qidiangk.xfhj.platform.constants.JpowerConstants;

@@ -30,7 +30,7 @@ import top.jpower.core.asterisk.agi.annotation.Agi;
 import top.jpower.core.asterisk.agi.fastagi.AgiAbstractScript;
 import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
 import top.jpower.core.asterisk.utils.AgiContext;
-import top.jpower.core.dbs.tenant.TenantBroker;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantBroker;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.Collection;

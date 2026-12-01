@@ -3,13 +3,13 @@ package com.qidiangk.xfhj.resource.service.sms;
 import cn.hutool.core.util.PhoneUtil;
 import com.qidiangk.xfhj.common.constants.CacheNames;
 import com.qidiangk.xfhj.resource.service.sms.properties.SmsResponse;
-import top.jpower.core.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import com.qidiangk.xfhj.platform.exception.JpowerException;
 import top.jpower.core.redis.cache.RedisService;
 import com.qidiangk.xfhj.platform.constants.JpowerConstants;
-import top.jpower.core.util.utils.*;
+import com.qidiangk.xfhj.platform.util.*;
 
 import java.util.Collections;
 import java.util.List;

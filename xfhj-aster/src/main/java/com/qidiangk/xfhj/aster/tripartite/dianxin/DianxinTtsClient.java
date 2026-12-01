@@ -17,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import top.jpower.core.asterisk.audio.TtsClient;
 import top.jpower.core.asterisk.audio.TtsResult;
 import com.qidiangk.xfhj.platform.util.Fc;
-import top.jpower.core.util.utils.JsonUtil;
+import com.qidiangk.xfhj.platform.util.JsonUtil;
 import com.qidiangk.xfhj.platform.util.StringUtil;
 
 import java.io.IOException;

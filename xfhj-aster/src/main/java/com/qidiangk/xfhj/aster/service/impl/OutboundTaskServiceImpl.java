@@ -36,7 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.qidiangk.xfhj.platform.dbs.page.PaginationContext;
 import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
-import top.jpower.core.dbs.tenant.TenantContextHolder;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantContextHolder;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import com.qidiangk.xfhj.platform.rsp.Pg;

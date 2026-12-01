@@ -14,7 +14,7 @@ import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
 import top.jpower.core.asterisk.audio.AsrClient;
 import top.jpower.core.asterisk.audio.TtsClient;
 import com.qidiangk.xfhj.platform.util.Fc;
-import top.jpower.core.util.utils.ReflectUtil;
+import com.qidiangk.xfhj.platform.util.ReflectUtil;
 import com.qidiangk.xfhj.platform.util.StringUtil;
 
 import java.util.Arrays;

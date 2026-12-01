@@ -19,7 +19,7 @@ import top.jpower.core.asterisk.audio.AsrClient;
 import top.jpower.core.asterisk.audio.AsrResult;
 import com.qidiangk.xfhj.platform.util.BeanUtil;
 import com.qidiangk.xfhj.platform.util.Fc;
-import top.jpower.core.util.utils.JsonUtil;
+import com.qidiangk.xfhj.platform.util.JsonUtil;
 import com.qidiangk.xfhj.platform.util.StringUtil;
 
 import java.io.IOException;

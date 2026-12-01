@@ -12,7 +12,7 @@ import com.qidiangk.xfhj.platform.dbs.page.PaginationContext;
 import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 import com.qidiangk.xfhj.platform.rsp.Pg;
 import com.qidiangk.xfhj.platform.util.Fc;
-import top.jpower.core.util.utils.GuavaCache;
+import com.qidiangk.xfhj.platform.util.GuavaCache;
 import com.qidiangk.xfhj.platform.util.MapUtil;
 
 import java.util.HashMap;

@@ -24,11 +24,11 @@ import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import com.qidiangk.xfhj.platform.rsp.R;
 import com.qidiangk.xfhj.platform.util.Fc;
-import top.jpower.core.util.utils.JsonUtil;
+import com.qidiangk.xfhj.platform.util.JsonUtil;
 
 import java.time.Duration;
 
-import static top.jpower.core.util.constants.ReturnConstants.RECODE_SUCCESS;
+import static com.qidiangk.xfhj.platform.constants.ReturnConstants.RECODE_SUCCESS;
 
 @Slf4j
 @Service

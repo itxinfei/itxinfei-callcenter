@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.log.dbs.dao.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import top.jpower.core.dbs.config.annotation.NoSqlLog;
+import com.qidiangk.xfhj.platform.dbs.config.annotation.NoSqlLog;
 import com.qidiangk.xfhj.platform.dbs.mapper.JpowerBaseMapper;
 import com.qidiangk.xfhj.log.dbs.entity.LogError;
 

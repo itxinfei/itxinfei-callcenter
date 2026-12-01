@@ -16,11 +16,11 @@ import com.qidiangk.xfhj.common.constants.ParamsConstants;
 import com.qidiangk.xfhj.common.enums.IdTypeEnum;
 import com.qidiangk.xfhj.common.enums.UserTypeEnum;
 import com.qidiangk.xfhj.common.validated.group.Validation;
-import top.jpower.core.auth.utils.ShieldUtil;
-import top.jpower.core.auth.utils.constant.RoleConstant;
+import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
+import com.qidiangk.xfhj.platform.auth.utils.constant.RoleConstant;
 import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
-import top.jpower.core.dbs.tenant.JpowerTenantProperties;
+import com.qidiangk.xfhj.platform.dbs.tenant.JpowerTenantProperties;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
 import top.jpower.core.exception.throwable.BusinessException;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
@@ -28,7 +28,7 @@ import top.jpower.core.redis.cache.CacheUtil;
 import top.jpower.core.redis.cache.RedisService;
 import com.qidiangk.xfhj.platform.constants.StringPool;
 import com.qidiangk.xfhj.platform.rsp.Pg;
-import top.jpower.core.util.utils.DigestUtil;
+import com.qidiangk.xfhj.platform.util.DigestUtil;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.platform.util.UuidUtil;
 import com.qidiangk.xfhj.system.api.cache.SystemCache;
@@ -57,9 +57,9 @@ import java.util.stream.Collectors;
 
 import static com.qidiangk.xfhj.common.constants.CacheNames.TOKEN_USER_KEY;
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.*;
-import static top.jpower.core.dbs.tenant.TenantConstant.DEFAULT_TENANT_CODE;
-import static top.jpower.core.dbs.tenant.TenantConstant.TENANT_ACCOUNT_NUMBER;
-import static top.jpower.core.dbs.tenant.TenantConstant.getAccountNumber;
+import static com.qidiangk.xfhj.platform.dbs.tenant.TenantConstant.DEFAULT_TENANT_CODE;
+import static com.qidiangk.xfhj.platform.dbs.tenant.TenantConstant.TENANT_ACCOUNT_NUMBER;
+import static com.qidiangk.xfhj.platform.dbs.tenant.TenantConstant.getAccountNumber;
 
 /**
  * 用户服务

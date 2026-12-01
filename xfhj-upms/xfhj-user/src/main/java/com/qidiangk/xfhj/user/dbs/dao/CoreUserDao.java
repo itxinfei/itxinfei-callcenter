@@ -6,7 +6,7 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.update.UpdateWrapper;
 import com.mybatisflex.core.util.UpdateEntity;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.auth.utils.ShieldUtil;
+import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
 import com.qidiangk.xfhj.platform.dbs.support.BaseDaoWrapper;
 import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
 import com.qidiangk.xfhj.platform.dbs.page.PaginationContext;

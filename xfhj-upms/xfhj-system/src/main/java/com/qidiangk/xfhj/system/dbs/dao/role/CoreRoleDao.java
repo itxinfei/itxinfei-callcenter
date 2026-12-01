@@ -4,7 +4,7 @@ package com.qidiangk.xfhj.system.dbs.dao.role;
 import cn.hutool.core.lang.tree.Tree;
 import com.mybatisflex.core.util.LambdaUtil;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.auth.utils.ShieldUtil;
+import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
 import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
 import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 import com.qidiangk.xfhj.platform.constants.StringPool;

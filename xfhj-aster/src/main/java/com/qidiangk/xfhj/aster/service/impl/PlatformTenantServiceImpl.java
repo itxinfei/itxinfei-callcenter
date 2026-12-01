@@ -12,11 +12,11 @@ import com.qidiangk.xfhj.common.constants.CacheNames;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import top.jpower.core.auth.dto.UserInfo;
-import top.jpower.core.auth.utils.JwtUtil;
-import top.jpower.core.auth.utils.ShieldUtil;
-import top.jpower.core.dbs.tenant.TenantConstant;
-import top.jpower.core.dbs.tenant.TenantContextHolder;
+import com.qidiangk.xfhj.platform.auth.dto.UserInfo;
+import com.qidiangk.xfhj.platform.auth.utils.JwtUtil;
+import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantConstant;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantContextHolder;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import top.jpower.core.redis.cache.CacheUtil;
@@ -33,7 +33,7 @@ import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
-import static top.jpower.core.auth.utils.constant.RoleConstant.ROOT_ID;
+import static com.qidiangk.xfhj.platform.auth.utils.constant.RoleConstant.ROOT_ID;
 
 /**
  * 平台租户服务。
@@ -211,7 +211,7 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
 
     private String currentIp() {
         try {
-            return Fc.toStr(top.jpower.core.util.utils.WebUtil.getIp(), "127.0.0.1");
+            return Fc.toStr(com.qidiangk.xfhj.platform.util.WebUtil.getIp(), "127.0.0.1");
         } catch (Exception ignored) {
             return "127.0.0.1";
         }

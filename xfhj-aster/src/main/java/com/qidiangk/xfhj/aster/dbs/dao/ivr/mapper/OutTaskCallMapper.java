@@ -5,7 +5,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
-import top.jpower.core.dbs.config.annotation.NoSqlLog;
+import com.qidiangk.xfhj.platform.dbs.config.annotation.NoSqlLog;
 import com.qidiangk.xfhj.platform.dbs.mapper.JpowerBaseMapper;
 
 import java.time.LocalDateTime;

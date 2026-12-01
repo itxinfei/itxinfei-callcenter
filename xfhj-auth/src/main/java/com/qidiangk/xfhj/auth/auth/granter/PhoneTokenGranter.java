@@ -15,7 +15,7 @@ import com.qidiangk.xfhj.resource.api.feign.SmsClient;
 import com.qidiangk.xfhj.user.api.cache.UserCache;
 import com.qidiangk.xfhj.user.api.dto.CoreUserDTO;
 
-import static top.jpower.core.util.constants.JpowerConstants.VALIDATE_SMS_CODE;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.VALIDATE_SMS_CODE;
 import static com.qidiangk.xfhj.auth.auth.granter.PhoneTokenGranter.GRANT_TYPE;
 
 

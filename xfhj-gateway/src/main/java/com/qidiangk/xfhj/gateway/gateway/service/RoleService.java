@@ -14,7 +14,7 @@ import com.qidiangk.xfhj.common.enums.YN01Enum;
 import com.qidiangk.xfhj.platform.constants.ClientNameConstant;
 import com.qidiangk.xfhj.platform.constants.StringPool;
 import com.qidiangk.xfhj.platform.rsp.R;
-import top.jpower.core.util.utils.ExceptionUtil;
+import com.qidiangk.xfhj.platform.util.ExceptionUtil;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.platform.util.MapUtil;
 import com.qidiangk.xfhj.platform.util.StringUtil;

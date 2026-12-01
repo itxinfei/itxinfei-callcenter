@@ -17,7 +17,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import com.qidiangk.xfhj.common.validated.Mobile;
 import com.qidiangk.xfhj.common.validated.group.Validation;
-import top.jpower.core.dbs.dictbind.annotation.Dict;
+import com.qidiangk.xfhj.platform.dbs.dictbind.annotation.Dict;
 import com.qidiangk.xfhj.platform.dbs.entity.TenantEntity;
 import top.jpower.core.util.support.excel.Excel;
 

@@ -15,7 +15,7 @@ import org.springframework.stereotype.Repository;
 import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
 import com.qidiangk.xfhj.platform.dbs.page.PaginationContext;
 import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
-import top.jpower.core.dbs.tenant.TenantContextHolder;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantContextHolder;
 import com.qidiangk.xfhj.platform.rsp.Pg;
 import com.qidiangk.xfhj.platform.util.Fc;
 

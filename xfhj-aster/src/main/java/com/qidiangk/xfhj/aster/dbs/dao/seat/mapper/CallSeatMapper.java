@@ -5,7 +5,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
-import top.jpower.core.dbs.config.annotation.NoSqlLog;
+import com.qidiangk.xfhj.platform.dbs.config.annotation.NoSqlLog;
 import com.qidiangk.xfhj.platform.dbs.mapper.JpowerBaseMapper;
 
 import static com.mybatisflex.core.query.QueryMethods.count;
