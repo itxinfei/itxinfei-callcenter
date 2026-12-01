@@ -1,12 +1,12 @@
 package com.qidiangk.xfhj.platform.swagger.property;
 
 import cn.hutool.core.collection.ListUtil;
+import com.qidiangk.xfhj.platform.constants.JpowerConstants;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.http.HttpHeaders;
-import com.qidiangk.xfhj.platform.constants.JpowerConstants;
 
 import java.util.List;
 import java.util.Map;
@@ -27,34 +27,21 @@ public class SwaggerProperties {
     public static final String MENU_CODE = JpowerConstants.HEADER_MENU;
 
     /**
-     * swagger会解析的url规则
-     **/
-//    private List<String> bath = ListUtil.of("/**");
-    /**
-     * 在basePath基础上需要排除的url规则
-     **/
-//    private List<String> excludePath = ListUtil.of("/error", "/actuator/**", "/getAllFunction");
-
-    /**
-     * host信息
-     **/
-//    private String host = "";
-    /**
      * 接口文档名称
      **/
-    private String title = "Jpower 接口文档系统";
+    private String title = "心飞接口文档系统";
     /**
      * 接口文档描述
      **/
-    private String description = "Jpower 接口文档系统";
+    private String description = "心飞接口文档系统";
     /**
      * 文档下方的license显示信息
      **/
-    private String license = "Powered By Jpower";
+    private String license = "Powered By 心飞";
     /**
      * license点击跳转链接
      **/
-    private String licenseUrl = "https://gitee.com/gdzWork/JPower";
+    private String licenseUrl = "https://www.qidiangk.com";
     /**
      * 服务条款
      **/
@@ -70,7 +57,7 @@ public class SwaggerProperties {
     /**
      * 联系人信息
      **/
-    private Contact contact = new Contact().name("mr.g").url("localhost").email("");
+    private Contact contact = new Contact().name("心飞").url("localhost").email("");
     /**
      * 鉴权信息
      **/

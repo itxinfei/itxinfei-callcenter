@@ -29,84 +29,42 @@
             <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-auth</artifactId>
             <version>${project.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>top.jpower</groupId>
-                    <artifactId>jpower-core-nacos</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <dependency>
             <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-resource</artifactId>
             <version>${project.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>top.jpower</groupId>
-                    <artifactId>jpower-core-nacos</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <dependency>
             <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-system</artifactId>
             <version>${project.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>top.jpower</groupId>
-                    <artifactId>jpower-core-nacos</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <dependency>
             <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-user</artifactId>
             <version>${project.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>top.jpower</groupId>
-                    <artifactId>jpower-core-nacos</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <dependency>
             <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-log</artifactId>
             <version>${project.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>top.jpower</groupId>
-                    <artifactId>jpower-core-nacos</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <dependency>
             <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-aster</artifactId>
             <version>${project.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>top.jpower</groupId>
-                    <artifactId>jpower-core-nacos</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <dependency>
             <groupId>com.qidiangk.xfhj</groupId>
             <artifactId>xfhj-maxkb</artifactId>
             <version>${project.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>top.jpower</groupId>
-                    <artifactId>jpower-core-nacos</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
     </dependencies>

@@ -1,7 +1,9 @@
 package com.qidiangk.xfhj.platform.util;
 
 import lombok.Getter;
+import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
+import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.context.event.ApplicationStartingEvent;
 import org.springframework.context.ApplicationListener;
@@ -43,6 +45,21 @@ public class SpringUtil extends cn.hutool.extra.spring.SpringUtil implements App
         } catch (NoSuchBeanDefinitionException e){
             return false;
         }
+    }
+
+    /**
+     * 动态注册单例 bean（如接口文档多分组 GroupedOpenApi）
+     *
+     * @param beanName bean名称
+     * @param bean     bean实例
+     */
+    public static void registerBean(String beanName, Object bean) {
+        ListableBeanFactory beanFactory = getBeanFactory();
+        if (beanFactory instanceof ConfigurableListableBeanFactory registry) {
+            registry.registerSingleton(beanName, bean);
+            return;
+        }
+        throw new IllegalStateException("当前 BeanFactory 不支持动态注册单例：" + beanFactory.getClass().getName());
     }
 
     /**
