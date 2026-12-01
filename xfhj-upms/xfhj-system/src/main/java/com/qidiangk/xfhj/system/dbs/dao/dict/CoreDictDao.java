@@ -11,11 +11,11 @@ import com.mybatisflex.spring.datasource.DataSourceAdvice;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import com.qidiangk.xfhj.common.enums.YN01Enum;
-import top.jpower.core.auth.utils.ShieldUtil;
-import top.jpower.core.dbs.config.datasource.DefaultDataSourceProcessor;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
+import com.qidiangk.xfhj.platform.dbs.config.datasource.DefaultDataSourceProcessor;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 import com.qidiangk.xfhj.system.api.dto.SelectDTO;
 import com.qidiangk.xfhj.system.dbs.dao.dict.mapper.CoreDictMapper;
 import com.qidiangk.xfhj.system.dbs.entity.dict.CoreDict;
@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 import static com.mybatisflex.core.query.QueryMethods.selectOne;
-import static top.jpower.core.dbs.tenant.TenantConstant.DEFAULT_TENANT_CODE;
+import static com.qidiangk.xfhj.platform.dbs.tenant.TenantConstant.DEFAULT_TENANT_CODE;
 import static com.qidiangk.xfhj.system.dbs.entity.dict.table.CoreDictTableDef.CORE_DICT;
 
 /**

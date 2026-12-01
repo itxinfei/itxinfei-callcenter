@@ -10,8 +10,8 @@ import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundTaskQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundTaskSaveVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundTaskStatsVO;
 import com.qidiangk.xfhj.aster.pojo.vo.task.PhoneListVO;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 import java.util.List;
 

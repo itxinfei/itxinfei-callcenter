@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.aster.dbs.dao;
 
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
 import com.qidiangk.xfhj.aster.dbs.dao.mapper.PhonePlaceMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.PhonePlaceDO;
 

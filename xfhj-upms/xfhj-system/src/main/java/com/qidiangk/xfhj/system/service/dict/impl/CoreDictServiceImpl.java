@@ -1,18 +1,18 @@
 package com.qidiangk.xfhj.system.service.dict.impl;
 
 import cn.hutool.core.lang.tree.Tree;
-import top.jpower.core.util.utils.NumberUtil;
+import com.qidiangk.xfhj.platform.util.NumberUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import com.qidiangk.xfhj.common.constants.CacheNames;
 import com.qidiangk.xfhj.common.enums.YYZLEnum;
-import top.jpower.core.dbs.service.impl.BaseServiceImpl;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.redis.cache.CacheUtil;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.WebUtil;
+import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.redis.cache.CacheUtil;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.WebUtil;
 import com.qidiangk.xfhj.system.api.dto.SelectDTO;
 import com.qidiangk.xfhj.system.dbs.dao.dict.CoreDictDao;
 import com.qidiangk.xfhj.system.dbs.dao.dict.CoreDictTypeDao;
@@ -31,8 +31,8 @@ import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.DELETE_CHI
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.DICT_EXIST_CHILD;
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.NOT_FOUND_DICT_RYPE;
 import static com.qidiangk.xfhj.common.enums.YYZLEnum.CHINA;
-import static top.jpower.core.util.constants.JpowerConstants.I18N_KEY;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.I18N_KEY;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE;
 
 /**
  * 字典服务实现

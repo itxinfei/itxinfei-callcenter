@@ -7,11 +7,11 @@ import com.qidiangk.xfhj.resource.service.sms.properties.AliSmsProperties;
 import com.qidiangk.xfhj.resource.service.sms.storage.AliSmsTemplate;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.util.utils.BeanUtil;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.GuavaCache;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.util.BeanUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.GuavaCache;
 
 import java.util.concurrent.TimeUnit;
 

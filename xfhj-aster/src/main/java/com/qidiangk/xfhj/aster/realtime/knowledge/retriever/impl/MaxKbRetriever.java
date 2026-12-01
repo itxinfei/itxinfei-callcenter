@@ -14,7 +14,7 @@ import com.qidiangk.xfhj.maxkb.api.feign.dto.KbParagraphVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.rsp.R;
 
 import java.util.List;
 import java.util.Objects;

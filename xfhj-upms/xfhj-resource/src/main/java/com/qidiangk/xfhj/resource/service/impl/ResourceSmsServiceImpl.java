@@ -6,7 +6,7 @@ import com.qidiangk.xfhj.resource.dbs.entity.ResourceSms;
 import com.qidiangk.xfhj.resource.service.ResourceSmsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import top.jpower.core.dbs.service.impl.BaseServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 
 /**
  * 短信配置服务实现类

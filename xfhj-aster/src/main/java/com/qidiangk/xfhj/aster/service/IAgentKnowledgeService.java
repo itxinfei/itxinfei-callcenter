@@ -5,8 +5,8 @@ import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentKnowledgeListVO;
 import com.qidiangk.xfhj.aster.pojo.vo.knowledge.KnowledgeQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.knowledge.KnowledgeTestDTO;
 import com.qidiangk.xfhj.aster.pojo.vo.knowledge.KnowledgeTestVO;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 /**
  * 智能体知识库 Service

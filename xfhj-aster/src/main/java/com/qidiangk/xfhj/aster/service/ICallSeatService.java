@@ -6,8 +6,8 @@ import com.qidiangk.xfhj.aster.pojo.vo.seat.ExtensionCredentialVO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.SeatWorkbenchVO;
 import com.qidiangk.xfhj.aster.pojo.vo.seat.SipClientProfileVO;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 /**
  * 人工坐席服务

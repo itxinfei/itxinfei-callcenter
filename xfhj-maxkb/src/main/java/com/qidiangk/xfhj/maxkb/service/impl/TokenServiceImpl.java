@@ -20,15 +20,15 @@ import okhttp3.Response;
 import org.redisson.api.RBucket;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.JsonUtil;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.JsonUtil;
 
 import java.time.Duration;
 
-import static top.jpower.core.util.constants.ReturnConstants.RECODE_SUCCESS;
+import static com.qidiangk.xfhj.platform.constants.ReturnConstants.RECODE_SUCCESS;
 
 @Slf4j
 @Service

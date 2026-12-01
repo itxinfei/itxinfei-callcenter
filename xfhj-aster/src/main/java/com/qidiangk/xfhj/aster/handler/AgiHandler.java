@@ -1,7 +1,6 @@
 package com.qidiangk.xfhj.aster.handler;
 
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.util.StrUtil;
 import com.qidiangk.xfhj.aster.constants.CallRouteProcessEnum;
 import com.qidiangk.xfhj.aster.constants.VariableNameEnum;
 import com.qidiangk.xfhj.aster.dbs.dao.asterisk.EndpointsDao;
@@ -16,6 +15,7 @@ import com.qidiangk.xfhj.aster.service.impl.CallRecordRecorder;
 import com.qidiangk.xfhj.aster.service.support.CallEntryResolver;
 import com.qidiangk.xfhj.aster.service.support.InboundDidGuard;
 import com.qidiangk.xfhj.aster.service.support.InboundRouteDispatcher;
+import com.qidiangk.xfhj.aster.utils.AsteriskChannelName;
 import com.qidiangk.xfhj.aster.utils.RecordUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
@@ -26,12 +26,12 @@ import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
-import top.jpower.core.asterisk.agi.annotation.Agi;
-import top.jpower.core.asterisk.agi.fastagi.AgiAbstractScript;
-import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
-import top.jpower.core.asterisk.utils.AgiContext;
-import top.jpower.core.dbs.tenant.TenantBroker;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.aster.internal.agi.annotation.Agi;
+import com.qidiangk.xfhj.aster.internal.agi.fastagi.AgiAbstractScript;
+import com.qidiangk.xfhj.aster.internal.agi.fastagi.support.AgiSupport;
+import com.qidiangk.xfhj.aster.internal.utils.AgiContext;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantBroker;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.Collection;
 import java.util.List;
@@ -81,7 +81,7 @@ public class AgiHandler extends AgiAbstractScript {
     @Override
     @SneakyThrows(Exception.class)
     public void service(final AgiSupport agiSupport) {
-        String endpointName = StrUtil.subBetween(agiSupport.channel().getName(), "/", "-");
+        String endpointName = AsteriskChannelName.endpointOf(agiSupport.channel().getName());
         EndpointsDO endpoint = endpointsDao.getById(endpointName);
         if (endpoint == null || Fc.isBlank(endpoint.getTenantid())) {
             log.error("呼入端点不存在或缺少租户配置：channel={}, endpoint={}", agiSupport.channel().getName(), endpointName);

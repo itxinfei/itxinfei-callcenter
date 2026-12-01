@@ -25,14 +25,14 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import com.qidiangk.xfhj.common.constants.CacheNames;
-import top.jpower.core.auth.properties.AuthProperties;
-import top.jpower.core.auth.utils.JwtUtil;
-import top.jpower.core.redis.cache.RedisService;
-import top.jpower.core.util.constants.StringPool;
-import top.jpower.core.util.constants.TokenConstant;
-import top.jpower.core.util.utils.ChainMap;
-import top.jpower.core.util.utils.CollectionUtil;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.auth.properties.AuthProperties;
+import com.qidiangk.xfhj.platform.auth.utils.JwtUtil;
+import com.qidiangk.xfhj.platform.redis.cache.RedisService;
+import com.qidiangk.xfhj.platform.constants.StringPool;
+import com.qidiangk.xfhj.platform.constants.TokenConstant;
+import com.qidiangk.xfhj.platform.util.ChainMap;
+import com.qidiangk.xfhj.platform.util.CollectionUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.gateway.gateway.utils.ExculdesUrl;
 import com.qidiangk.xfhj.gateway.gateway.utils.IpUtil;
 import com.qidiangk.xfhj.gateway.gateway.utils.TokenUtil;
@@ -45,8 +45,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-import static top.jpower.core.auth.utils.constant.RoleConstant.*;
-import static top.jpower.core.util.constants.JpowerConstants.HEADER_MENU;
+import static com.qidiangk.xfhj.platform.auth.utils.constant.RoleConstant.*;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.HEADER_MENU;
 
 /**
  * 鉴权

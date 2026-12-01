@@ -14,9 +14,9 @@ import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import top.jpower.core.boot.controller.BaseController;
-import top.jpower.core.util.rsp.R;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.controller.BaseController;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.Arrays;
 import java.util.regex.Pattern;

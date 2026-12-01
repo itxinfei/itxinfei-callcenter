@@ -1,14 +1,14 @@
 package com.qidiangk.xfhj.gateway.gateway.config;
 
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.web.reactive.function.client.WebClientCustomizer;
+import org.springframework.boot.webclient.WebClientCustomizer;
 import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.reactive.function.client.ClientRequest;
 import org.springframework.web.reactive.function.client.WebClient;
-import top.jpower.core.util.constants.JpowerConstants;
+import com.qidiangk.xfhj.platform.constants.JpowerConstants;
 import com.qidiangk.xfhj.gateway.gateway.utils.HttpRequestContextHolder;
 
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;

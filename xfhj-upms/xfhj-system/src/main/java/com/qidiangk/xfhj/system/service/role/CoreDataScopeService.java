@@ -1,6 +1,6 @@
 package com.qidiangk.xfhj.system.service.role;
 
-import top.jpower.core.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
 import com.qidiangk.xfhj.system.api.dto.DataScopeDTO;
 import com.qidiangk.xfhj.system.dbs.entity.function.CoreDataScope;
 

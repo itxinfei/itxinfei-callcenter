@@ -7,13 +7,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.qidiangk.xfhj.common.constants.CacheNames;
 import com.qidiangk.xfhj.common.enums.YN01Enum;
-import top.jpower.core.dbs.service.impl.BaseServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.redis.cache.CacheUtil;
-import top.jpower.core.util.constants.StringPool;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.redis.cache.CacheUtil;
+import com.qidiangk.xfhj.platform.constants.StringPool;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.system.dbs.dao.role.CoreFunctionDao;
 import com.qidiangk.xfhj.system.dbs.dao.role.CoreRoleDao;
 import com.qidiangk.xfhj.system.dbs.dao.role.CoreRoleDataDao;
@@ -30,8 +30,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.DELETE_EXIST_CHILD;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE_LONG;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE_LONG;
 
 /**
  * 角色服务实现

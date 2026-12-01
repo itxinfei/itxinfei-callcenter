@@ -12,10 +12,10 @@ import com.qidiangk.xfhj.resource.service.sms.properties.SmsResponse;
 import lombok.Getter;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
-import top.jpower.core.exception.throwable.JpowerException;
-import top.jpower.core.util.constants.ReturnConstants;
-import top.jpower.core.util.constants.StringPool;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.exception.JpowerException;
+import com.qidiangk.xfhj.platform.constants.ReturnConstants;
+import com.qidiangk.xfhj.platform.constants.StringPool;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;
 import java.util.Map;

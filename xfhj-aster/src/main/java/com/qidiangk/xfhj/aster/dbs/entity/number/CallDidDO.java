@@ -10,7 +10,7 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-import top.jpower.core.dbs.tenant.entity.TenantEntity;
+import com.qidiangk.xfhj.platform.dbs.entity.TenantEntity;
 
 /**
  * 呼入 DID 归属。

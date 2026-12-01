@@ -7,11 +7,11 @@ import com.qidiangk.xfhj.aster.constants.TaskStartWayEnum;
 import com.qidiangk.xfhj.aster.constants.TaskStatusEnum;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskCallDO;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.mapper.OutTaskMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskDO;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.time.LocalDate;
 import java.util.List;

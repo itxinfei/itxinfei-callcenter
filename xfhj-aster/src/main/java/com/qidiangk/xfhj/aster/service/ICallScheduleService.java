@@ -2,8 +2,8 @@ package com.qidiangk.xfhj.aster.service;
 
 import com.qidiangk.xfhj.aster.dbs.entity.schedule.CallScheduleDO;
 import com.qidiangk.xfhj.aster.pojo.vo.schedule.ScheduleQueryVO;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 import java.util.List;
 

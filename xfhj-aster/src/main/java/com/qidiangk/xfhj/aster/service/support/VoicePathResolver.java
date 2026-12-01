@@ -5,7 +5,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.media.CallVoiceFileDO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 /**
  * 放音值解析：把"语音库 ID"换成 Asterisk 能播的本地路径。

@@ -13,8 +13,8 @@ import org.asteriskjava.live.AsteriskServer;
 import org.asteriskjava.manager.action.CommandAction;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;
 

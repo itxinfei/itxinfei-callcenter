@@ -7,8 +7,8 @@ import com.qidiangk.xfhj.aster.pojo.vo.platform.PlatformTenantVO;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import javax.sql.DataSource;
 import java.sql.ResultSet;

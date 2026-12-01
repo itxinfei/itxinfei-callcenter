@@ -20,30 +20,30 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
-import top.jpower.core.auth.annotation.Menu;
-import top.jpower.core.auth.config.FunctionGenerate;
-import top.jpower.core.auth.utils.ShieldUtil;
-import top.jpower.core.dbs.service.impl.BaseServiceImpl;
-import top.jpower.core.dbs.support.ForestNodeMerger;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.deploy.property.JpowerProperties;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.exception.throwable.JpowerException;
+import com.qidiangk.xfhj.platform.auth.annotation.Menu;
+import com.qidiangk.xfhj.platform.auth.config.FunctionGenerate;
+import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
+import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.ForestNodeMerger;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.exception.JpowerException;
 import top.jpower.core.nacos.utils.NacosUtil;
-import top.jpower.core.redis.cache.CacheUtil;
-import top.jpower.core.util.constants.StringPool;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.MapUtil;
-import top.jpower.core.util.utils.StringUtil;
+import com.qidiangk.xfhj.platform.redis.cache.CacheUtil;
+import com.qidiangk.xfhj.platform.constants.StringPool;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.MapUtil;
+import com.qidiangk.xfhj.platform.util.StringUtil;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.*;
-import static top.jpower.core.auth.endpoint.BuiltEndpoint.PATH;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE_LONG;
+import static com.qidiangk.xfhj.platform.auth.endpoint.BuiltEndpoint.PATH;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE_LONG;
 
 /**
  * 功能服务实现

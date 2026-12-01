@@ -2,8 +2,8 @@ package com.qidiangk.xfhj.aster.service;
 
 import com.qidiangk.xfhj.aster.dbs.entity.number.CallDidDO;
 import com.qidiangk.xfhj.aster.pojo.vo.number.DidQueryVO;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 /**
  * 呼入 DID 归属服务

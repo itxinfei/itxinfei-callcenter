@@ -12,9 +12,9 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import top.jpower.core.boot.controller.BaseController;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.controller.BaseController;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.rsp.R;
 
 /**
  * 智能体变量：第三方接口取数 + JSON 路径映射，供提示词 ${变量ID.字段} 占位符使用

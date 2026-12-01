@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.aster.service;
 
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
-import top.jpower.core.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
 
 public interface ICallInfoService extends BaseService<CallInfoDO> {
 

@@ -6,7 +6,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import com.qidiangk.xfhj.common.validated.InEnum;
-import top.jpower.core.dbs.dictbind.annotation.Dict;
+import com.qidiangk.xfhj.platform.dbs.dictbind.annotation.Dict;
 import com.qidiangk.xfhj.aster.constants.CallHangStateEnum;
 import com.qidiangk.xfhj.aster.constants.DictTypeConstants;
 import com.qidiangk.xfhj.aster.constants.OutCallStatusEnum;

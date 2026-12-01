@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.aster.handler.nodes.NodeContext;
 import com.qidiangk.xfhj.aster.handler.nodes.NodeGranter;
 import com.qidiangk.xfhj.aster.handler.nodes.NodeResult;

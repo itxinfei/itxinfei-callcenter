@@ -11,8 +11,8 @@ import com.qidiangk.xfhj.aster.constants.EndpointsDtmfModeEnum;
 import com.qidiangk.xfhj.aster.constants.EndpointsMediaEncryptionEnum;
 import com.qidiangk.xfhj.aster.constants.EndpointsTypeEnum;
 import lombok.*;
-import top.jpower.core.dbs.dbs.entity.base.BaseEntity;
-import top.jpower.core.dbs.support.type.YesOrNoEnumTypeHandler;
+import com.qidiangk.xfhj.platform.dbs.entity.BaseEntity;
+import com.qidiangk.xfhj.platform.dbs.support.type.YesOrNoEnumTypeHandler;
 
 import java.math.BigInteger;
 import java.util.List;

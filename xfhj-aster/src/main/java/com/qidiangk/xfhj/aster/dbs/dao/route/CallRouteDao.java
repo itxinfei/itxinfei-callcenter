@@ -6,11 +6,11 @@ import com.qidiangk.xfhj.aster.dbs.dao.route.mapper.RouteMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.route.CallRouteDO;
 import com.qidiangk.xfhj.aster.pojo.vo.route.RouteQueryVO;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.page.PaginationContext;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.util.rsp.Pg;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.page.PaginationContext;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.rsp.Pg;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;
 

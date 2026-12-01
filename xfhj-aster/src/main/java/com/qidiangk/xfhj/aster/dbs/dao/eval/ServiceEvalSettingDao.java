@@ -3,9 +3,9 @@ package com.qidiangk.xfhj.aster.dbs.dao.eval;
 import com.qidiangk.xfhj.aster.dbs.dao.eval.mapper.ServiceEvalSettingMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.eval.ServiceEvalSettingDO;
 import org.springframework.stereotype.Repository;
-import top.jpower.core.dbs.dbs.dao.JpowerServiceImpl;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 /**
  * 服务评价设置 DAO

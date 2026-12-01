@@ -11,7 +11,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import top.jpower.core.dbs.tenant.entity.TenantEntity;
+import com.qidiangk.xfhj.platform.dbs.entity.TenantEntity;
 
 /**
  * 用户画像模版

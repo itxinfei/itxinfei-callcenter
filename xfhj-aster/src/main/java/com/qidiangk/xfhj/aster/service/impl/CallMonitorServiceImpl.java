@@ -9,7 +9,7 @@ import com.qidiangk.xfhj.aster.service.ICallSeatService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.time.Instant;
 import java.time.LocalDateTime;

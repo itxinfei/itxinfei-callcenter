@@ -15,10 +15,10 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-import top.jpower.core.asterisk.ami.annotation.AmiEvent;
-import top.jpower.core.asterisk.ami.annotation.AmiListener;
-import top.jpower.core.dbs.support.Wrappers;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.aster.internal.ami.annotation.AmiEvent;
+import com.qidiangk.xfhj.aster.internal.ami.annotation.AmiListener;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;
 import java.util.Map;

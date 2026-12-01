@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.aster.utils;
 
 import lombok.experimental.UtilityClass;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.math.BigDecimal;
 

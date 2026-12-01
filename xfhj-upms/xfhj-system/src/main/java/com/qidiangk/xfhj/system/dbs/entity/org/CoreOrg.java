@@ -10,8 +10,8 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import com.qidiangk.xfhj.common.validated.group.Validation;
-import top.jpower.core.dbs.dictbind.annotation.Dict;
-import top.jpower.core.dbs.tenant.entity.TenantEntity;
+import com.qidiangk.xfhj.platform.dbs.dictbind.annotation.Dict;
+import com.qidiangk.xfhj.platform.dbs.entity.TenantEntity;
 
 /**
  * 组织机构信息

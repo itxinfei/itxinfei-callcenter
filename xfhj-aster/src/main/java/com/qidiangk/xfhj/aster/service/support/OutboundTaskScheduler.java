@@ -34,9 +34,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import top.jpower.core.asterisk.properties.AsteriskProperties;
-import top.jpower.core.dbs.tenant.TenantBroker;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.aster.internal.properties.AsteriskProperties;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantBroker;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

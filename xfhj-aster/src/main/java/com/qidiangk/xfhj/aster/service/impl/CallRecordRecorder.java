@@ -12,8 +12,8 @@ import com.qidiangk.xfhj.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.aster.internal.agi.fastagi.support.AgiSupport;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.Date;
 

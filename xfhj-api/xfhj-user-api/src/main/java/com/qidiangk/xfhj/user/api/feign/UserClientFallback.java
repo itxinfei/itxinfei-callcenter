@@ -4,10 +4,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.openfeign.FallbackFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RequestParam;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerAssert;
-import top.jpower.core.util.constants.ReturnConstants;
-import top.jpower.core.util.rsp.R;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.constants.ReturnConstants;
+import com.qidiangk.xfhj.platform.rsp.R;
 import com.qidiangk.xfhj.user.api.dto.CoreUserDTO;
 import com.qidiangk.xfhj.user.api.dto.ValidatePasswordDTO;
 

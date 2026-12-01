@@ -9,8 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
-import top.jpower.core.util.support.JpowerSpelExpressionParser;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.support.JpowerSpelExpressionParser;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.aster.handler.nodes.*;
 import com.qidiangk.xfhj.aster.pojo.UserIntent;
 

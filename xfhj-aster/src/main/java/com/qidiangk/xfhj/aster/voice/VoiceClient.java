@@ -1,8 +1,8 @@
 package com.qidiangk.xfhj.aster.voice;
 
 import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
-import top.jpower.core.exception.enums.JpowerError;
-import top.jpower.core.exception.throwable.JpowerException;
+import com.qidiangk.xfhj.platform.exception.JpowerError;
+import com.qidiangk.xfhj.platform.exception.JpowerException;
 
 import java.util.Collections;
 import java.util.Set;

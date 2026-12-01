@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.aster.realtime.knowledge.utils;
 
 import cn.hutool.core.util.StrUtil;
 import com.qidiangk.xfhj.aster.realtime.knowledge.retriever.KbChunk;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;
 

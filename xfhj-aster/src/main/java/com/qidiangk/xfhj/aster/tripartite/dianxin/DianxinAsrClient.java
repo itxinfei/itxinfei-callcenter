@@ -15,12 +15,12 @@ import com.qidiangk.xfhj.aster.tripartite.property.DianxinProperty;
 import jakarta.websocket.*;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
-import top.jpower.core.asterisk.audio.AsrClient;
-import top.jpower.core.asterisk.audio.AsrResult;
-import top.jpower.core.util.utils.BeanUtil;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.JsonUtil;
-import top.jpower.core.util.utils.StringUtil;
+import com.qidiangk.xfhj.aster.internal.audio.AsrClient;
+import com.qidiangk.xfhj.aster.internal.audio.AsrResult;
+import com.qidiangk.xfhj.platform.util.BeanUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.JsonUtil;
+import com.qidiangk.xfhj.platform.util.StringUtil;
 
 import java.io.IOException;
 import java.io.PipedInputStream;

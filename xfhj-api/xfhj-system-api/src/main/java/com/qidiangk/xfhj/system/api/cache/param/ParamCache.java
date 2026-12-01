@@ -2,10 +2,10 @@ package com.qidiangk.xfhj.system.api.cache.param;
 
 import org.apache.commons.lang3.StringUtils;
 import com.qidiangk.xfhj.system.api.feign.ParamsClient;
-import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.SpringUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.platform.util.SpringUtil;
 import com.qidiangk.xfhj.common.constants.CacheNames;
-import top.jpower.core.redis.cache.CacheUtil;
+import com.qidiangk.xfhj.platform.redis.cache.CacheUtil;
 
 /**
  * 系统参数缓存

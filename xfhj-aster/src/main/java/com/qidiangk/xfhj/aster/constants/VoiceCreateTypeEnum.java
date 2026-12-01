@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.aster.constants;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 /**
  * 音色创建类型 字典：VOICE_CREATE_TYPE

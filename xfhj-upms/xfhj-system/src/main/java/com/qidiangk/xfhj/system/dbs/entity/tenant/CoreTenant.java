@@ -17,7 +17,7 @@ import lombok.EqualsAndHashCode;
 import org.springframework.format.annotation.DateTimeFormat;
 import com.qidiangk.xfhj.common.validated.Mobile;
 import com.qidiangk.xfhj.common.validated.group.Validation;
-import top.jpower.core.dbs.dbs.entity.base.BaseEntity;
+import com.qidiangk.xfhj.platform.dbs.entity.BaseEntity;
 
 import java.util.Date;
 import java.util.Map;

@@ -4,8 +4,8 @@ import com.qidiangk.xfhj.aster.dbs.entity.agent.AgentProfileDO;
 import com.qidiangk.xfhj.aster.pojo.vo.agent.AgentProfileQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.agent.ProfilePreviewDTO;
 import com.qidiangk.xfhj.aster.pojo.vo.agent.ProfilePreviewVO;
-import top.jpower.core.dbs.service.BaseService;
-import top.jpower.core.util.rsp.Pg;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.rsp.Pg;
 
 /**
  * 用户画像模版 Service

@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.user.dbs.dao.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import top.jpower.core.dbs.dbs.dao.mapper.base.JpowerBaseMapper;
+import com.qidiangk.xfhj.platform.dbs.mapper.JpowerBaseMapper;
 import com.qidiangk.xfhj.user.dbs.entity.CorePost;
 
 /**

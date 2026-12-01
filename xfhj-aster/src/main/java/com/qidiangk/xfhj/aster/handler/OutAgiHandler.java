@@ -9,6 +9,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.handler.service.AgiSupportImpl;
 import com.qidiangk.xfhj.aster.service.IProcessService;
 import com.qidiangk.xfhj.aster.service.impl.CallRecordRecorder;
+import com.qidiangk.xfhj.aster.utils.AsteriskChannelName;
 import com.qidiangk.xfhj.aster.utils.RecordUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
@@ -16,13 +17,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.fastagi.AgiException;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Component;
-import top.jpower.core.asterisk.agi.annotation.Agi;
-import top.jpower.core.asterisk.agi.fastagi.AgiAbstractScript;
-import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
-import top.jpower.core.asterisk.properties.AsteriskMediaProperties;
-import top.jpower.core.asterisk.utils.AgiContext;
-import top.jpower.core.deploy.property.JpowerProperties;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.aster.internal.agi.annotation.Agi;
+import com.qidiangk.xfhj.aster.internal.agi.fastagi.AgiAbstractScript;
+import com.qidiangk.xfhj.aster.internal.agi.fastagi.support.AgiSupport;
+import com.qidiangk.xfhj.aster.internal.properties.AsteriskMediaProperties;
+import com.qidiangk.xfhj.aster.internal.utils.AgiContext;
+import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.util.Fc;
 
 import static com.qidiangk.xfhj.aster.constants.ConstantUtil.ONLINE_AGENT;
 import static com.qidiangk.xfhj.aster.constants.VariableNameEnum.LINE_ID;
@@ -65,7 +66,7 @@ public class OutAgiHandler extends AgiAbstractScript {
 
         // 外呼通话记录：拨号前落一条响铃态，挂机后补齐接听时间与挂断原因；
         // 以前外呼完全不落库，通话记录/质检/报表都查不到，录音回传也没地方关联
-        String seatExtension = StrUtil.subBetween(agiSupport.channel().getName(), "/", "-");
+        String seatExtension = AsteriskChannelName.endpointOf(agiSupport.channel().getName());
         CallInfoDO callRecord = callRecordRecorder.beginOutbound(agiSupport, agiSupport.getPhone(), seatExtension, endpointsDO);
         try {
             if (endpointsDO != null) {
@@ -95,7 +96,7 @@ public class OutAgiHandler extends AgiAbstractScript {
      * @return
      */
     private EndpointsDO getLine(AgiSupport agiSupport) {
-        String attend = StrUtil.subBetween(agiSupport.channel().getName(), "/", "-");
+        String attend = AsteriskChannelName.endpointOf(agiSupport.channel().getName());
         String lineId = Fc.toStr(redissonClient.getMap(ONLINE_AGENT).get(attend));
         if (Fc.isBlank(lineId)) {
             log.info("未获取到当前坐席的选中线路=={}, {}", attend, lineId);

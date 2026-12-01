@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.resource.service;
 
 import com.qidiangk.xfhj.resource.dbs.entity.ResourceOss;
 import com.qidiangk.xfhj.system.api.dto.SelectDTO;
-import top.jpower.core.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
 
 import java.util.List;
 

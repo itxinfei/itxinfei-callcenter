@@ -1,6 +1,6 @@
 package com.qidiangk.xfhj.user.service;
 
-import top.jpower.core.dbs.service.BaseService;
+import com.qidiangk.xfhj.platform.dbs.service.BaseService;
 import com.qidiangk.xfhj.user.dbs.entity.CoreUserRole;
 
 import java.util.List;

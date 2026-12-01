@@ -25,9 +25,9 @@ import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.util.UriComponentsBuilder;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-import top.jpower.core.util.constants.CharsetKit;
-import top.jpower.core.util.utils.BufferUtil;
-import top.jpower.core.util.utils.Fc;
+import com.qidiangk.xfhj.platform.constants.CharsetKit;
+import com.qidiangk.xfhj.platform.util.BufferUtil;
+import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.gateway.gateway.reactive.RecorderServerHttpRequestDecorator;
 
 import java.net.URI;
@@ -35,7 +35,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import static top.jpower.core.util.constants.StringPool.*;
+import static com.qidiangk.xfhj.platform.constants.StringPool.*;
 
 /**
  * @author mr.g
