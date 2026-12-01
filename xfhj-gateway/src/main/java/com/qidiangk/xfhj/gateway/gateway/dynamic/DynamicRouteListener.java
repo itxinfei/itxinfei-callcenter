@@ -14,7 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.route.RouteDefinition;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-import top.jpower.core.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.List;

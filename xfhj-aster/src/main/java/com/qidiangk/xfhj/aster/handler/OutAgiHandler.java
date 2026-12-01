@@ -22,7 +22,7 @@ import top.jpower.core.asterisk.agi.fastagi.AgiAbstractScript;
 import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
 import top.jpower.core.asterisk.properties.AsteriskMediaProperties;
 import top.jpower.core.asterisk.utils.AgiContext;
-import top.jpower.core.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 import static com.qidiangk.xfhj.aster.constants.ConstantUtil.ONLINE_AGENT;

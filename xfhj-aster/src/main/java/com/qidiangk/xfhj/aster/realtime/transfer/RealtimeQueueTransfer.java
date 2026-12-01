@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
 import top.jpower.core.asterisk.properties.AsteriskMediaProperties;
-import top.jpower.core.deploy.property.JpowerProperties;
+import com.qidiangk.xfhj.platform.deploy.property.JpowerProperties;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 /**

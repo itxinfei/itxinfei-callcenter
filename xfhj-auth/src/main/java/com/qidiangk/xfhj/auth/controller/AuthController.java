@@ -26,12 +26,12 @@ import com.qidiangk.xfhj.common.constants.ParamsConstants;
 import com.qidiangk.xfhj.common.enums.LoginLimitEnum;
 import com.qidiangk.xfhj.common.enums.UserTypeEnum;
 import com.qidiangk.xfhj.common.validated.Mobile;
-import top.jpower.core.auth.dto.UserInfo;
-import top.jpower.core.auth.utils.JwtUtil;
-import top.jpower.core.auth.utils.ShieldUtil;
+import com.qidiangk.xfhj.platform.auth.dto.UserInfo;
+import com.qidiangk.xfhj.platform.auth.utils.JwtUtil;
+import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
 import top.jpower.core.boot.argument.RequestSingleBody;
 import top.jpower.core.boot.controller.BaseController;
-import top.jpower.core.dbs.tenant.JpowerTenantProperties;
+import com.qidiangk.xfhj.platform.dbs.tenant.JpowerTenantProperties;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import top.jpower.core.redis.cache.RedisService;
@@ -39,7 +39,7 @@ import top.jpower.core.swagger.property.SwaggerProperties;
 import com.qidiangk.xfhj.platform.constants.JpowerConstants;
 import com.qidiangk.xfhj.platform.constants.StringPool;
 import com.qidiangk.xfhj.platform.rsp.R;
-import top.jpower.core.util.utils.*;
+import com.qidiangk.xfhj.platform.util.*;
 import com.qidiangk.xfhj.resource.api.dto.SmsValidateDTO;
 import com.qidiangk.xfhj.resource.api.feign.SmsClient;
 import com.qidiangk.xfhj.system.api.cache.SystemCache;
@@ -58,8 +58,8 @@ import java.util.concurrent.TimeUnit;
 
 import static com.qidiangk.xfhj.common.constants.CacheNames.TOKEN_USER_KEY;
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.*;
-import static top.jpower.core.dbs.tenant.TenantConstant.DEFAULT_TENANT_CODE;
-import static top.jpower.core.dbs.tenant.TenantConstant.getExpireTime;
+import static com.qidiangk.xfhj.platform.dbs.tenant.TenantConstant.DEFAULT_TENANT_CODE;
+import static com.qidiangk.xfhj.platform.dbs.tenant.TenantConstant.getExpireTime;
 
 /**
  * 登录相关

@@ -11,7 +11,7 @@ import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import com.qidiangk.xfhj.platform.util.BeanUtil;
 import com.qidiangk.xfhj.platform.util.Fc;
-import top.jpower.core.util.utils.GuavaCache;
+import com.qidiangk.xfhj.platform.util.GuavaCache;
 
 import java.util.concurrent.TimeUnit;
 

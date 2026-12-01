@@ -24,7 +24,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import top.jpower.core.dbs.tenant.TenantContextHolder;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantContextHolder;
 import com.qidiangk.xfhj.platform.exception.JpowerException;
 
 import java.util.List;

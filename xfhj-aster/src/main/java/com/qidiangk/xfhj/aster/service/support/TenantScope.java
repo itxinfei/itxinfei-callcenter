@@ -1,7 +1,7 @@
 package com.qidiangk.xfhj.aster.service.support;
 
 import com.mybatisflex.core.tenant.TenantManager;
-import top.jpower.core.dbs.tenant.TenantContextHolder;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantContextHolder;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import com.qidiangk.xfhj.platform.util.Fc;

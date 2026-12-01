@@ -20,9 +20,9 @@ import org.springframework.web.multipart.MultipartFile;
 import com.qidiangk.xfhj.common.constants.CacheNames;
 import com.qidiangk.xfhj.common.validated.Mobile;
 import com.qidiangk.xfhj.common.validated.group.Validation;
-import top.jpower.core.auth.annotation.Function;
-import top.jpower.core.auth.annotation.Menu;
-import top.jpower.core.auth.utils.ShieldUtil;
+import com.qidiangk.xfhj.platform.auth.annotation.Function;
+import com.qidiangk.xfhj.platform.auth.annotation.Menu;
+import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
 import top.jpower.core.boot.argument.RequestSingleBody;
 import top.jpower.core.boot.controller.BaseController;
 import top.jpower.core.exception.annotation.OperateLog;
@@ -31,13 +31,13 @@ import top.jpower.core.exception.throwable.BusinessException;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import top.jpower.core.redis.cache.CacheUtil;
 import top.jpower.core.redis.cache.RedisService;
-import top.jpower.core.util.constants.ImportExportConstants;
+import com.qidiangk.xfhj.platform.constants.ImportExportConstants;
 import com.qidiangk.xfhj.platform.constants.StringPool;
 import com.qidiangk.xfhj.platform.rsp.Pg;
 import com.qidiangk.xfhj.platform.rsp.R;
 import top.jpower.core.util.support.excel.BeanExcelUtil;
 import com.qidiangk.xfhj.platform.util.Fc;
-import top.jpower.core.util.utils.FileUtil;
+import com.qidiangk.xfhj.platform.util.FileUtil;
 import com.qidiangk.xfhj.platform.util.StringUtil;
 import com.qidiangk.xfhj.resource.api.dto.ValidateDTO;
 import com.qidiangk.xfhj.resource.api.feign.SmsClient;
@@ -58,7 +58,7 @@ import static io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY;
 import static com.qidiangk.xfhj.common.constants.CacheNames.TOKEN_USER_KEY;
 import static top.jpower.core.exception.annotation.OperateLog.BusinessType.DELETE;
 import static top.jpower.core.exception.annotation.OperateLog.BusinessType.UPDATE;
-import static top.jpower.core.util.constants.JpowerConstants.VALIDATE_SMS_CODE;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.VALIDATE_SMS_CODE;
 
 @Slf4j
 @Tag(name = "用户管理")

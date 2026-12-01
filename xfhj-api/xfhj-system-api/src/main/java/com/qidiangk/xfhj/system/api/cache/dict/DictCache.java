@@ -8,7 +8,7 @@ import com.qidiangk.xfhj.platform.constants.StringPool;
 import com.qidiangk.xfhj.platform.rsp.R;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.platform.util.SpringUtil;
-import top.jpower.core.util.utils.WebUtil;
+import com.qidiangk.xfhj.platform.util.WebUtil;
 import com.qidiangk.xfhj.system.api.dto.SelectDTO;
 import com.qidiangk.xfhj.system.api.feign.DictClient;
 

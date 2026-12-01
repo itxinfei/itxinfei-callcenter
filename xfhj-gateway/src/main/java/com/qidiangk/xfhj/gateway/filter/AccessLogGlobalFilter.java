@@ -25,8 +25,8 @@ import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.util.UriComponentsBuilder;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-import top.jpower.core.util.constants.CharsetKit;
-import top.jpower.core.util.utils.BufferUtil;
+import com.qidiangk.xfhj.platform.constants.CharsetKit;
+import com.qidiangk.xfhj.platform.util.BufferUtil;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.gateway.gateway.reactive.RecorderServerHttpRequestDecorator;
 

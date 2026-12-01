@@ -51,7 +51,7 @@ import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
 import top.jpower.core.asterisk.media.MediaStreamSession;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.platform.util.SpringUtil;
-import top.jpower.core.util.utils.WavUtil;
+import com.qidiangk.xfhj.platform.util.WavUtil;
 
 import java.io.ByteArrayOutputStream;
 import java.util.Comparator;

@@ -15,10 +15,10 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.ValueOperations;
-import top.jpower.core.auth.dto.UserInfo;
-import top.jpower.core.auth.utils.JwtUtil;
-import top.jpower.core.auth.utils.ShieldUtil;
-import top.jpower.core.dbs.tenant.TenantConstant;
+import com.qidiangk.xfhj.platform.auth.dto.UserInfo;
+import com.qidiangk.xfhj.platform.auth.utils.JwtUtil;
+import com.qidiangk.xfhj.platform.auth.utils.ShieldUtil;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantConstant;
 import com.qidiangk.xfhj.platform.exception.JpowerException;
 import top.jpower.core.redis.cache.RedisService;
 

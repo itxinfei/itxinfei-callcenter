@@ -24,7 +24,7 @@ import lombok.Cleanup;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import com.qidiangk.xfhj.platform.constants.StringPool;
-import top.jpower.core.util.utils.*;
+import com.qidiangk.xfhj.platform.util.*;
 
 import java.io.File;
 import java.io.IOException;

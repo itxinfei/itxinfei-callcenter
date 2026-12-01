@@ -2,7 +2,7 @@ package com.qidiangk.xfhj.system.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import top.jpower.core.dbs.dictbind.annotation.Dict;
+import com.qidiangk.xfhj.platform.dbs.dictbind.annotation.Dict;
 
 import java.io.Serial;
 import java.io.Serializable;

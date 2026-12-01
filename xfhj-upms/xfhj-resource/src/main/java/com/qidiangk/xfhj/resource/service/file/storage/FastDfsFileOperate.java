@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import com.qidiangk.xfhj.platform.constants.StringPool;
-import top.jpower.core.util.utils.*;
+import com.qidiangk.xfhj.platform.util.*;
 import java.io.IOException;
 
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.FILE_NOT_EXIST;

@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.*;
 import com.qidiangk.xfhj.common.enums.YN01Enum;
 import com.qidiangk.xfhj.common.enums.YYZLEnum;
 import com.qidiangk.xfhj.common.validated.group.Validation;
-import top.jpower.core.auth.annotation.Function;
-import top.jpower.core.auth.annotation.Menu;
+import com.qidiangk.xfhj.platform.auth.annotation.Function;
+import com.qidiangk.xfhj.platform.auth.annotation.Menu;
 import top.jpower.core.boot.argument.RequestSingleBody;
 import top.jpower.core.boot.controller.BaseController;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
@@ -39,8 +39,8 @@ import java.util.Map;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.MISS_REQUIRED_PARAMETER;
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.PARAMETER_ILLEGAL;
-import static top.jpower.core.util.constants.JpowerConstants.I18N_KEY;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.I18N_KEY;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE;
 
 /**
  * 字典相关

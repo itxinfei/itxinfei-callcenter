@@ -68,12 +68,12 @@ import org.springframework.stereotype.Service;
 import top.jpower.core.asterisk.agi.fastagi.support.AgiSupport;
 import top.jpower.core.asterisk.media.MediaStreamSession;
 import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
-import top.jpower.core.dbs.tenant.TenantBroker;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantBroker;
 import com.qidiangk.xfhj.platform.rsp.R;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.platform.util.MapUtil;
 import com.qidiangk.xfhj.platform.util.StringUtil;
-import top.jpower.core.util.utils.WavUtil;
+import com.qidiangk.xfhj.platform.util.WavUtil;
 
 import java.io.IOException;
 import java.math.BigDecimal;

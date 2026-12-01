@@ -30,8 +30,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.DELETE_EXIST_CHILD;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE_LONG;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE_LONG;
 
 /**
  * 角色服务实现

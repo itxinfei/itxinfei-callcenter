@@ -5,9 +5,9 @@ import okhttp3.*;
 import okhttp3.internal.http.HttpHeaders;
 import okio.Buffer;
 import okio.BufferedSource;
-import top.jpower.core.util.constants.CharsetKit;
-import top.jpower.core.util.utils.BufferUtil;
-import top.jpower.core.util.utils.ExceptionUtil;
+import com.qidiangk.xfhj.platform.constants.CharsetKit;
+import com.qidiangk.xfhj.platform.util.BufferUtil;
+import com.qidiangk.xfhj.platform.util.ExceptionUtil;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.io.IOException;
@@ -16,7 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-import static top.jpower.core.util.constants.StringPool.NEWLINE;
+import static com.qidiangk.xfhj.platform.constants.StringPool.NEWLINE;
 
 /**
  * @author mr.g

@@ -30,7 +30,7 @@ import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
 import com.qidiangk.xfhj.platform.constants.StringPool;
 import com.qidiangk.xfhj.platform.rsp.Pg;
-import top.jpower.core.util.utils.ChainMap;
+import com.qidiangk.xfhj.platform.util.ChainMap;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.platform.util.StringUtil;
 

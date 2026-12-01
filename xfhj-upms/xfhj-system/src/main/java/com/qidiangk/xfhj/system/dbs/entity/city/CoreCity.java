@@ -11,7 +11,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import com.qidiangk.xfhj.common.validated.group.Validation;
 import com.qidiangk.xfhj.platform.dbs.entity.BaseEntity;
-import top.jpower.core.dbs.dictbind.annotation.Dict;
+import com.qidiangk.xfhj.platform.dbs.dictbind.annotation.Dict;
 
 /**
  * 城市地区

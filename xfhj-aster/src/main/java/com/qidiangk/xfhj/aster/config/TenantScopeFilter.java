@@ -9,10 +9,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
-import top.jpower.core.dbs.tenant.TenantContextHolder;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantContextHolder;
 import com.qidiangk.xfhj.platform.rsp.R;
 import com.qidiangk.xfhj.platform.util.Fc;
-import top.jpower.core.util.utils.WebUtil;
+import com.qidiangk.xfhj.platform.util.WebUtil;
 
 import java.io.IOException;
 import java.util.Set;

@@ -14,8 +14,8 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.qidiangk.xfhj.common.constants.CacheNames;
 import com.qidiangk.xfhj.common.validated.group.Validation;
-import top.jpower.core.auth.annotation.Function;
-import top.jpower.core.auth.annotation.Menu;
+import com.qidiangk.xfhj.platform.auth.annotation.Function;
+import com.qidiangk.xfhj.platform.auth.annotation.Menu;
 import top.jpower.core.boot.argument.RequestSingleBody;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
@@ -35,8 +35,8 @@ import java.util.Map;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static com.qidiangk.xfhj.common.constants.ServiceCodeConstants.NOT_FOUND_DATA;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE;
-import static top.jpower.core.util.constants.JpowerConstants.TOP_CODE_LONG;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE;
+import static com.qidiangk.xfhj.platform.constants.JpowerConstants.TOP_CODE_LONG;
 
 /**
  * 数据权限入口

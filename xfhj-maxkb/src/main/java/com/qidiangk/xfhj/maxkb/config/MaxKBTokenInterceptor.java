@@ -13,7 +13,7 @@ import okhttp3.Response;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 import com.qidiangk.xfhj.platform.rsp.R;
-import top.jpower.core.util.utils.JsonUtil;
+import com.qidiangk.xfhj.platform.util.JsonUtil;
 
 import java.io.IOException;
 

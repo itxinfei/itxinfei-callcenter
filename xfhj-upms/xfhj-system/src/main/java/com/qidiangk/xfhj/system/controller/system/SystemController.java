@@ -9,17 +9,17 @@ import org.springframework.web.bind.annotation.RestController;
 import com.qidiangk.xfhj.common.constants.ParamsConstants;
 import top.jpower.core.boot.controller.BaseController;
 import top.jpower.core.dbs.config.properties.DemoProperties;
-import top.jpower.core.dbs.tenant.JpowerTenantProperties;
+import com.qidiangk.xfhj.platform.dbs.tenant.JpowerTenantProperties;
 import com.qidiangk.xfhj.platform.constants.JpowerConstants;
 import com.qidiangk.xfhj.platform.rsp.R;
-import top.jpower.core.util.utils.ChainMap;
+import com.qidiangk.xfhj.platform.util.ChainMap;
 import com.qidiangk.xfhj.system.api.cache.param.ParamCache;
 
 import java.util.Map;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
-import static top.jpower.core.auth.utils.constant.RoleConstant.ANONYMOUS_ID;
-import static top.jpower.core.auth.utils.constant.RoleConstant.ROOT_ID;
+import static com.qidiangk.xfhj.platform.auth.utils.constant.RoleConstant.ANONYMOUS_ID;
+import static com.qidiangk.xfhj.platform.auth.utils.constant.RoleConstant.ROOT_ID;
 
 /**
  * 系统设置控制器
