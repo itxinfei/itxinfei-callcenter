@@ -38,7 +38,7 @@ public class AiAutoConfigGuard implements EnvironmentPostProcessor, Ordered {
 
     private static final String DASHSCOPE_PKG = "com.alibaba.cloud.ai.autoconfigure.";
     private static final String SPRING_AI_MODEL_PKG = "org.springframework.ai.model.";
-    private static final String FRAMEWORK_AI_PKG = "top.jpower.core.ai.config";
+    private static final String FRAMEWORK_AI_PKG = "com.qidiangk.xfhj.aster.ai.config";
 
     /** 不依赖 API key 的同前缀配置，必须保留 */
     private static final List<String> KEEP_PREFIXES = List.of(
@@ -93,7 +93,7 @@ public class AiAutoConfigGuard implements EnvironmentPostProcessor, Ordered {
         }
         // 双保险：dashscope 没 key 时确保框架 AI 配置被排除（即使注册文件里没有该行）
         if (!dashscopeReady) {
-            addUnique(excludes, "top.jpower.core.ai.config.ChatClientAutoConfiguration");
+            addUnique(excludes, "com.qidiangk.xfhj.aster.ai.config.ChatClientAutoConfiguration");
         }
 
         if (excludes.isEmpty()) {
