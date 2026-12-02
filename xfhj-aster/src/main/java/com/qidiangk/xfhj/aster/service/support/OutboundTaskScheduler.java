@@ -12,6 +12,7 @@ import com.qidiangk.xfhj.aster.dbs.dao.ivr.CallRouteDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.OutTaskCallDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.OutTaskDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.OutTaskLineDao;
+import com.qidiangk.xfhj.aster.dbs.dao.outbound.mapper.OutboundStatsMapper;
 import com.qidiangk.xfhj.aster.dbs.dao.trunk.CallTrunkDao;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.EndpointsDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.CallRouteDO;
@@ -19,6 +20,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskCallDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskDO;
 import com.qidiangk.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
 import com.qidiangk.xfhj.aster.constants.TrunkEndpoint;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundPacingSampleVO;
 import com.qidiangk.xfhj.aster.service.ICallDncService;
 import com.qidiangk.xfhj.aster.service.IProcessService;
 import com.qidiangk.xfhj.aster.service.line.OutboundDialPlan;
@@ -87,6 +89,7 @@ public class OutboundTaskScheduler {
     private final EndpointsDao endpointsDao;
     private final IProcessService processService;
     private final ICallDncService callDncService;
+    private final OutboundStatsMapper outboundStatsMapper;
     private final OutTaskLineDao outTaskLineDao;
     private final OutboundDialPlan outboundDialPlan;
     private final RedissonClient redissonClient;
@@ -107,6 +110,25 @@ public class OutboundTaskScheduler {
      */
     @Value("${xfhj.outbound.auto-finish:true}")
     private boolean autoFinish;
+
+    /**
+     * 预测拨号：开启后并发不再固定，按最近一段真实接通率与平均通话时长动态取值。
+     * <p>默认关闭——先观察样本和效果，确认稳定后再逐任务打开。</p>
+     */
+    @Value("${xfhj.outbound.pacing.enabled:false}")
+    private boolean pacingEnabled;
+
+    /** 每路每小时期望触达的客户数，用于换算建议并发 */
+    @Value("${xfhj.outbound.pacing.target-hourly-per-robot:30}")
+    private int pacingTargetHourly;
+
+    /** 允许降到的最低并发，避免接通率异常时几乎停摆 */
+    @Value("${xfhj.outbound.pacing.min-concurrency:1}")
+    private int pacingMinConcurrency;
+
+    /** 统计样本上限，最近 N 条已出结果的外呼 */
+    @Value("${xfhj.outbound.pacing.sample-limit:50}")
+    private int pacingSampleLimit;
 
     /**
      * 占用回收是全局更新，不必每 5 秒扫一次，默认 60 秒一次。
@@ -217,7 +239,7 @@ public class OutboundTaskScheduler {
             if (!locked) {
                 return;
             }
-            int robotNum = Math.max(1, Fc.toInt(task.getRobotNum(), 1));
+            int robotNum = resolveRobotNum(task);
             int playing = outTaskCallDao.countPlaying(task.getId());
             int slots = robotNum - playing;
             if (slots <= 0) {
@@ -399,6 +421,30 @@ public class OutboundTaskScheduler {
         }
         log.info("[OutboundScheduler] Originate 已下发, task={}, call={}, phone={}, line={}, actionId={}",
                 task.getId(), call.getId(), call.getPhone(), lineId, action.getActionId());
+    }
+
+    /**
+     * 任务当前应使用的机器人并发：预测拨号关闭时沿用任务上配置的固定并发；
+     * 开启后按最近样本的接通率与平均通话时长换算建议值，异常时回落固定并发。
+     */
+    private int resolveRobotNum(OutTaskDO task) {
+        int configured = Math.max(1, Fc.toInt(task.getRobotNum(), 1));
+        if (!pacingEnabled) {
+            return configured;
+        }
+        try {
+            OutboundPacingSampleVO sample = outboundStatsMapper.pacingSample(task.getId(), pacingSampleLimit);
+            double rate = sample == null || sample.getAnswerRate() == null ? Double.NaN : sample.getAnswerRate();
+            Integer talk = sample == null ? null : sample.getAvgTalkSeconds();
+            int size = sample == null || sample.getSampleSize() == null ? 0 : sample.getSampleSize();
+            int planned = PacingPlanner.plan(configured, pacingTargetHourly, rate, talk,
+                    Fc.toInt(task.getRestSeconds(), 0), size, pacingMinConcurrency);
+            log.debug("[OutboundScheduler] 预测并发, task={}, 固定并发={}, 建议={}", task.getId(), configured, planned);
+            return planned;
+        } catch (Exception exception) {
+            log.warn("[OutboundScheduler] 预测并发计算失败，回落固定并发, task={}", task.getId(), exception);
+            return configured;
+        }
     }
 
     /**

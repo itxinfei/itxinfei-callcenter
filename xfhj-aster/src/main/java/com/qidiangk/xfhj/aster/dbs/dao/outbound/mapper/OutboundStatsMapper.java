@@ -2,6 +2,7 @@ package com.qidiangk.xfhj.aster.dbs.dao.outbound.mapper;
 
 import com.mybatisflex.core.query.QueryWrapper;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskCallDO;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundPacingSampleVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundTaskCountVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -36,4 +37,29 @@ public interface OutboundStatsMapper extends JpowerBaseMapper<OutTaskCallDO> {
             GROUP BY task_id
             """)
     List<OutboundTaskCountVO> countByTask(@Param("tenantCode") String tenantCode);
+
+    /**
+     * 预测拨号样本：任务最近 limit 条已出结果且能关联到通话记录的外呼，
+     * 统计接通率与平均通话时长。用派生表先取样本再聚合，避免 LIMIT 被聚合吞掉。
+     */
+    @Select("""
+            SELECT COUNT(1) AS sampleSize,
+                   AVG(CASE WHEN s.call_result = 1000 THEN 1.0 ELSE 0.0 END) AS answerRate,
+                   AVG(s.talk_seconds) AS avgTalkSeconds
+              FROM (
+                    SELECT t.call_result,
+                           TIMESTAMPDIFF(SECOND, c.answer_time, c.hangup_time) AS talk_seconds
+                      FROM ivr_out_task_call t
+                      JOIN call_info c
+                        ON c.linked_id = t.linked_id
+                       AND c.type = 2
+                       AND c.delete_time = 0
+                     WHERE t.task_id = #{taskId}
+                       AND t.call_result IS NOT NULL
+                       AND t.linked_id IS NOT NULL
+                     ORDER BY t.id DESC
+                     LIMIT #{limit}
+                   ) s
+            """)
+    OutboundPacingSampleVO pacingSample(@Param("taskId") Long taskId, @Param("limit") int limit);
 }
