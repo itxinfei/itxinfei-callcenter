@@ -7,12 +7,16 @@ import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.AorsDO;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.ContactsDO;
 import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
+import com.qidiangk.xfhj.aster.dbs.dao.ticket.CallMonitorTicketDao;
+import com.qidiangk.xfhj.aster.dbs.entity.ticket.CallMonitorTicketDO;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlOriginateDTO;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlTransferDTO;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlConsultDTO;
+import com.qidiangk.xfhj.aster.pojo.dto.MonitorTicketApplyDTO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlCallVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventPageVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventVO;
+import com.qidiangk.xfhj.aster.pojo.vo.call.MonitorTicketVO;
 import com.qidiangk.xfhj.aster.service.ICallControlService;
 import com.qidiangk.xfhj.aster.service.ICallDncService;
 import com.qidiangk.xfhj.aster.service.support.ExtensionProvisioner;
@@ -41,6 +45,7 @@ import org.springframework.web.context.request.async.WebAsyncUtils;
 import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 import com.qidiangk.xfhj.platform.exception.JpowerError;
 import com.qidiangk.xfhj.platform.exception.JpowerAssert;
+import com.qidiangk.xfhj.platform.exception.JpowerException;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 import jakarta.servlet.AsyncContext;
@@ -56,11 +61,13 @@ import java.time.ZoneId;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -117,6 +124,8 @@ public class CallControlServiceImpl implements ICallControlService {
     private static final String SPY_MODE_WHISPER = "bwq";
     private static final String SPY_MODE_BARGE = "bBq";
     private static final int MAX_EVENTS = 500;
+    /** 监听票据有效时长：5 分钟，足够主管走到话机前接听 */
+    private static final long MONITOR_TICKET_TTL_MS = 5 * 60 * 1000L;
     private static final int MAX_RETAINED_CALLS = 500;
     /** 呼入通话没有 Originate 会话，靠通道快照补建的"影子会话"用这个前缀，便于与真实会话区分 */
     private static final String LIVE_CALL_ID_PREFIX = "live-";
@@ -127,6 +136,7 @@ public class CallControlServiceImpl implements ICallControlService {
     private final AorsDao aorsDao;
     private final ExtensionProvisioner extensionProvisioner;
     private final ICallDncService callDncService;
+    private final CallMonitorTicketDao monitorTicketDao;
     private final ObjectMapper objectMapper;
 
     /**
@@ -615,8 +625,35 @@ public class CallControlServiceImpl implements ICallControlService {
     }
 
     @Override
-    public CallControlCallVO monitor(String callId, String mode, Long supervisorSeat) {
+    public MonitorTicketVO createMonitorTicket(MonitorTicketApplyDTO request) {
+        String mode = normalizeMonitorMode(request.getMode());
+        CallSeatDO supervisor = callSeatDao.getById(request.getSupervisorSeat());
+        JpowerAssert.notNull(supervisor, JpowerError.Business, "主管坐席不存在");
+        CallMonitorTicketDO ticket = new CallMonitorTicketDO()
+                .setCode(UUID.randomUUID().toString().replace("-", ""))
+                .setCallId(request.getCallId())
+                .setMode(mode)
+                .setSupervisorSeat(request.getSupervisorSeat())
+                .setHolder(request.getOperator())
+                .setStatus(0)
+                .setExpireTime(new Date(System.currentTimeMillis() + MONITOR_TICKET_TTL_MS));
+        monitorTicketDao.save(ticket);
+        log.info("[CallControl] 监听票据已下发 code={}, call={}, seat={}, mode={}",
+                ticket.getCode(), ticket.getCallId(), ticket.getSupervisorSeat(), mode);
+        MonitorTicketVO vo = new MonitorTicketVO();
+        vo.setCode(ticket.getCode());
+        vo.setCallId(ticket.getCallId());
+        vo.setMode(mode);
+        vo.setSupervisorSeat(ticket.getSupervisorSeat());
+        vo.setExpireTime(ticket.getExpireTime());
+        return vo;
+    }
+
+    @Override
+    public CallControlCallVO monitor(String callId, String mode, Long supervisorSeat, String ticketCode) {
         CallControlCallVO call = requireBridged(callId, "监听");
+        // 先确认通话还在、可监听，再核销票据：否则白扣一张票
+        requireUsableTicket(callId, mode, supervisorSeat, ticketCode);
         JpowerAssert.notNull(supervisorSeat, JpowerError.Business, "缺少主管坐席");
         String spyMode = resolveSpyMode(mode);
         CallSeatDO supervisor = callSeatDao.getById(supervisorSeat);
@@ -971,13 +1008,46 @@ public class CallControlServiceImpl implements ICallControlService {
     }
 
     private String resolveSpyMode(String mode) {
-        String value = Fc.isBlank(mode) ? "listen" : mode.trim().toLowerCase();
-        return switch (value) {
-            case "listen" -> SPY_MODE_LISTEN;
+        return switch (normalizeMonitorMode(mode)) {
             case "whisper" -> SPY_MODE_WHISPER;
             case "barge" -> SPY_MODE_BARGE;
-            default -> throw new IllegalArgumentException("不支持的监听模式: " + mode);
+            default -> SPY_MODE_LISTEN;
         };
+    }
+
+    /**
+     * 规范监听模式：留空按 listen，只接受 listen/whisper/barge，非法直接拒绝。
+     */
+    private String normalizeMonitorMode(String mode) {
+        String value = Fc.isBlank(mode) ? "listen" : mode.trim().toLowerCase();
+        if (!List.of("listen", "whisper", "barge").contains(value)) {
+            throw new JpowerException("不支持的监听模式: " + mode);
+        }
+        return value;
+    }
+
+    /**
+     * 校验并核销监听票据：一次一密、5 分钟时效、四要素（通话/模式/主管坐席/码）必须匹配。
+     *
+     * <p>包级可见，单测直接打这条路径，不必拉起 AMI。</p>
+     */
+    void requireUsableTicket(String callId, String mode, Long supervisorSeat, String ticketCode) {
+        JpowerAssert.isTrue(Fc.isNotBlank(ticketCode), JpowerError.Business, "缺少监听票据");
+        CallMonitorTicketDO ticket = monitorTicketDao.getByCode(ticketCode.trim());
+        JpowerAssert.notNull(ticket, JpowerError.Business, "监听票据不存在");
+        JpowerAssert.isTrue(Integer.valueOf(0).equals(ticket.getStatus()), JpowerError.Business,
+                Integer.valueOf(1).equals(ticket.getStatus()) ? "监听票据已使用" : "监听票据已过期");
+        if (ticket.getExpireTime() != null && ticket.getExpireTime().before(new Date())) {
+            monitorTicketDao.markExpired(ticket.getId());
+            throw new JpowerException("监听票据已过期");
+        }
+        boolean matched = callId.equals(ticket.getCallId())
+                && Objects.equals(supervisorSeat, ticket.getSupervisorSeat())
+                && normalizeMonitorMode(mode).equals(ticket.getMode());
+        JpowerAssert.isTrue(matched, JpowerError.Business, "票据与监听请求不匹配");
+        // CAS 核销：并发下只有一个请求能拿到这张票
+        JpowerAssert.isTrue(monitorTicketDao.consume(ticket.getId()),
+                JpowerError.Business, "监听票据已被使用");
     }
 
     private ManagerResponse requireSuccess(AbstractManagerAction action, String scene) {

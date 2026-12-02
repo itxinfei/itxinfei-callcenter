@@ -3,7 +3,9 @@ package com.qidiangk.xfhj.aster.controller;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlOriginateDTO;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlTransferDTO;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlConsultDTO;
+import com.qidiangk.xfhj.aster.pojo.dto.MonitorTicketApplyDTO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlCallVO;
+import com.qidiangk.xfhj.aster.pojo.vo.call.MonitorTicketVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventPageVO;
 import com.qidiangk.xfhj.aster.service.ICallControlService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,6 +14,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -116,13 +119,20 @@ public class CallControlController extends BaseController {
         return R.data(callControlService.unhold(callId));
     }
 
-    @Operation(summary = "监听", description = "监听 listen / 耳语 whisper / 强插 barge；先振铃主管终端，接听后进入")
+    @Operation(summary = "申请监听票据", description = "监听/耳语/强插前必须先取一次性票据，5 分钟有效")
+    @PostMapping("/monitor/ticket")
+    public R<MonitorTicketVO> monitorTicket(@Valid @RequestBody MonitorTicketApplyDTO request) {
+        return R.data(callControlService.createMonitorTicket(request));
+    }
+
+    @Operation(summary = "监听", description = "监听 listen / 耳语 whisper / 强插 barge；先振铃主管终端，接听后进入；ticket 为必传的监听票据码")
     @PostMapping("/{callId}/monitor")
     public R<CallControlCallVO> monitor(
             @Parameter(description = "呼叫ID") @PathVariable("callId") @NotNull String callId,
             @Parameter(description = "模式 listen/whisper/barge") @RequestParam(value = "mode", defaultValue = "listen") String mode,
-            @Parameter(description = "主管坐席ID") @RequestParam("supervisorSeat") @NotNull Long supervisorSeat) {
-        return R.data(callControlService.monitor(callId, mode, supervisorSeat));
+            @Parameter(description = "主管坐席ID") @RequestParam("supervisorSeat") @NotNull Long supervisorSeat,
+            @Parameter(description = "监听票据码，由 /monitor/ticket 下发") @RequestParam("ticket") @NotBlank String ticket) {
+        return R.data(callControlService.monitor(callId, mode, supervisorSeat, ticket));
     }
 
     @Operation(summary = "坐席在途通话", description = "呼入通话没有 Originate 会话，按坐席从 Asterisk 通道反查；seatId 为空时返回全部活动会话")

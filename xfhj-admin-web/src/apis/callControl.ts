@@ -156,9 +156,38 @@ export function unholdCall(callId: string) {
   return request.post<CallControlCall>(`/call-control/${callId}/unhold`)
 }
 
-/** 监听：listen 只听 / whisper 耳语 / barge 强插，先振铃主管终端 */
-export function monitorCall(callId: string, mode: 'listen' | 'whisper' | 'barge', supervisorSeat: Id) {
+/** 监听票据：一次一密，5 分钟有效 */
+export interface MonitorTicket {
+  code: string
+  callId: string
+  mode: string
+  supervisorSeat: Id
+  expireTime: string
+}
+
+/** 申请监听票据：监听/耳语/强插前必须先取一次性票据，防止接口被拿去无限监听 */
+export function applyMonitorTicket(
+  callId: string,
+  mode: 'listen' | 'whisper' | 'barge',
+  supervisorSeat: Id,
+  operator?: Id
+) {
+  return request.post<MonitorTicket>('/call-control/monitor/ticket', {
+    callId,
+    mode,
+    supervisorSeat,
+    operator
+  })
+}
+
+/** 监听：listen 只听 / whisper 耳语 / barge 强插，先振铃主管终端；ticket 为必传的监听票据码 */
+export function monitorCall(
+  callId: string,
+  mode: 'listen' | 'whisper' | 'barge',
+  supervisorSeat: Id,
+  ticket: string
+) {
   return request.post<CallControlCall>(
-    `/call-control/${callId}/monitor?mode=${mode}&supervisorSeat=${supervisorSeat}`
+    `/call-control/${callId}/monitor?mode=${mode}&supervisorSeat=${supervisorSeat}&ticket=${ticket}`
   )
 }
