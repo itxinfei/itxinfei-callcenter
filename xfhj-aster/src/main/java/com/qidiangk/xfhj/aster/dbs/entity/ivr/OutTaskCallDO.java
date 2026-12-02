@@ -83,4 +83,10 @@ public class OutTaskCallDO extends TenantEntity {
     @Schema(description = "通话链路ID")
     private String linkedId;
 
+    /**
+     * 是否命中禁呼名单被拦截：命中后不再发起呼叫，也不计入呼叫结果口径。
+     */
+    @Schema(description = "是否命中禁呼名单被拦截")
+    private Boolean dncBlocked;
+
 }

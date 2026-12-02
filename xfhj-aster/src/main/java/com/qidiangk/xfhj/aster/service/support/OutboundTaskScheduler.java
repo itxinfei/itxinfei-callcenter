@@ -18,6 +18,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskCallDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskDO;
 import com.qidiangk.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
 import com.qidiangk.xfhj.aster.constants.TrunkEndpoint;
+import com.qidiangk.xfhj.aster.service.ICallDncService;
 import com.qidiangk.xfhj.aster.service.IProcessService;
 import com.qidiangk.xfhj.aster.service.line.OutboundDialPlan;
 import lombok.RequiredArgsConstructor;
@@ -80,6 +81,7 @@ public class OutboundTaskScheduler {
     private final CallTrunkDao callTrunkDao;
     private final EndpointsDao endpointsDao;
     private final IProcessService processService;
+    private final ICallDncService callDncService;
     private final OutboundDialPlan outboundDialPlan;
     private final RedissonClient redissonClient;
     private final ObjectProvider<ManagerConnection> managerConnectionProvider;
@@ -215,7 +217,11 @@ public class OutboundTaskScheduler {
             if (slots <= 0) {
                 return;
             }
-            for (int i = 0; i < slots; i++) {
+            // 禁呼跳过不消耗并发位，所以用 while：命中后标记并继续取下一个号码；
+            // 普通发起和 CAS 失败（已被其他实例占用）都计入 dispatched，保持原有推进语义。
+            int dispatched = 0;
+            int dncSkipped = 0;
+            while (dispatched < slots) {
                 if (!acquirePace(task)) {
                     break;
                 }
@@ -223,10 +229,22 @@ public class OutboundTaskScheduler {
                 if (call == null) {
                     break;
                 }
-                int previous = Fc.toInt(call.getStatus(), OutCallStatusEnum.UN_PLAYING.getValue());
-                if (!outTaskCallDao.markPlaying(call.getId())) {
+                if (callDncService.isBlocked(call.getPhone())) {
+                    if (!outTaskCallDao.markDncBlocked(call.getId())) {
+                        // 记录状态已变化（被占用或已回写），原地重取会拿到同一条，直接退出本轮
+                        break;
+                    }
+                    dncSkipped++;
+                    log.info("[OutboundScheduler] 命中禁呼名单，跳过, task={}, call={}, phone={}",
+                            task.getId(), call.getId(), call.getPhone());
                     continue;
                 }
+                int previous = Fc.toInt(call.getStatus(), OutCallStatusEnum.UN_PLAYING.getValue());
+                if (!outTaskCallDao.markPlaying(call.getId())) {
+                    dispatched++;
+                    continue;
+                }
+                dispatched++;
                 String paramsId = UUID.randomUUID().toString().replace("-", "");
                 Map<String, Object> params;
                 try {
@@ -240,6 +258,9 @@ public class OutboundTaskScheduler {
                             task.getId(), call.getId(), call.getPhone(), exception);
                     break;
                 }
+            }
+            if (dncSkipped > 0) {
+                log.info("[OutboundScheduler] 本轮禁呼跳过 {} 个号码, task={}", dncSkipped, task.getId());
             }
             // 号码全部处理完（含重呼候选）后收尾，避免任务永远停在“进行中”
             if (autoFinish && !outTaskCallDao.hasPendingWork(task)) {
