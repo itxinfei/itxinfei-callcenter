@@ -89,4 +89,10 @@ public class OutTaskCallDO extends TenantEntity {
     @Schema(description = "是否命中禁呼名单被拦截")
     private Boolean dncBlocked;
 
+    /**
+     * 本次发起实际使用的外呼线路端点标识（trunk_*），按线路统计接通率时以此为准。
+     */
+    @Schema(description = "本次发起使用的外呼线路端点标识")
+    private String lineId;
+
 }

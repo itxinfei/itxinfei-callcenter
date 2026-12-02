@@ -166,4 +166,11 @@ public class OutTaskDO extends TenantEntity {
     @Schema(hidden = true)
     private Boolean autoStarted;
 
+    /**
+     * 线路池端点标识（含首选线路），仅详情/列表返回时填充，不参与持久化。
+     */
+    @Schema(description = "线路池端点标识列表")
+    @Column(ignore = true)
+    private List<String> lineIds;
+
 }

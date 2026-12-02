@@ -42,10 +42,13 @@ public class OutboundTaskPageVO {
 
     private String routeName;
 
-    @Schema(description = "线路端点标识")
+    @Schema(description = "首选线路端点标识")
     private String lineId;
 
-    @Schema(description = "线路主叫号码")
+    @Schema(description = "线路池端点标识列表（含首选线路，按轮换顺序）")
+    private List<String> lineIds;
+
+    @Schema(description = "首选线路主叫号码")
     private String lineNumber;
 
     private Boolean isReCall;

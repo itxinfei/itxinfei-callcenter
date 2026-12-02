@@ -46,8 +46,11 @@ public class OutboundTaskSaveVO {
     @Schema(description = "呼出模板ID，ivr_call_route")
     private Long agentRouteId;
 
-    @Schema(description = "线路端点标识，如 trunk_123")
+    @Schema(description = "首选线路端点标识，如 trunk_123；发起时按顺序轮换，此条为第一顺位")
     private String lineId;
+
+    @Schema(description = "附加外呼线路端点标识，与首选线路一起构成线路池；留空则只用首选线路")
+    private List<String> extraLineIds;
 
     private Boolean isReCall;
 

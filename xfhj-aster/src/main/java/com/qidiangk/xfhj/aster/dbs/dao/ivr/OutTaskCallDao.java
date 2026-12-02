@@ -25,15 +25,17 @@ public class OutTaskCallDao extends JpowerServiceImpl<OutTaskCallMapper, OutTask
     /**
      * 占用待呼号码记录：仅当状态不是「拨打中」时置为「拨打中」，
      * 由数据库单行更新的原子性保证同一记录只会被一个调度占用。
-     * <p>同时写入本次尝试时间，进程异常退出后可以据此识别长时间停留在「拨打中」的记录。
+     * <p>同时写入本次尝试时间和实际命中的外呼线路，进程异常退出后可以据此识别长时间停留在「拨打中」的记录。
      *
-     * @param id 号码记录ID
+     * @param id     号码记录ID
+     * @param lineId 本次发起使用的外呼线路端点标识
      * @return true=占用成功；false=记录已处于拨打中
      */
-    public boolean markPlaying(Long id) {
+    public boolean markPlaying(Long id, String lineId) {
         return getMapper().updateByQuery(UpdateWrapper.of(OutTaskCallDO.class)
                         .set(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYING.getValue())
                         .set(OutTaskCallDO::getCallTime, LocalDateTime.now(ZoneId.of("Asia/Shanghai")))
+                        .set(OutTaskCallDO::getLineId, lineId)
                         .toEntity(),
                 Wrappers.getQueryWrapper()
                         .eq(OutTaskCallDO::getId, id)
@@ -122,7 +124,7 @@ public class OutTaskCallDao extends JpowerServiceImpl<OutTaskCallMapper, OutTask
      *   <li>优先取未拨打号码；</li>
      *   <li>任务开启失败重呼时，再取结果命中重呼规则、次数未用完、且已超过重呼间隔的已拨打号码。</li>
      * </ol>
-     * 这里不直接改状态，真正的抢占交给 {@link #markPlaying(Long)}。
+     * 这里不直接改状态，真正的抢占交给 {@link #markPlaying(Long, String)}。
      */
     public OutTaskCallDO nextCallable(OutTaskDO task, LocalDateTime now) {
         // 先取从未拨过的号码。不能把未拨和重呼放进同一个 OR 再按 id 排序，

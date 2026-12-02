@@ -12,6 +12,7 @@ import com.qidiangk.xfhj.aster.constants.TrunkEndpoint;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.CallRouteDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.OutTaskCallDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.OutTaskDao;
+import com.qidiangk.xfhj.aster.dbs.dao.ivr.OutTaskLineDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.mapper.OutTaskMapper;
 import com.qidiangk.xfhj.aster.dbs.dao.outbound.mapper.OutboundStatsMapper;
 import com.qidiangk.xfhj.aster.dbs.dao.outbound.mapper.OutboundTaskAdminMapper;
@@ -69,12 +70,18 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
 
     private static final int MAX_IMPORT_PHONES = 5000;
 
+    /**
+     * 单个任务可配置的外呼线路上限。池子再大也只是在几条中继间轮换，超过 10 条只是配置噪音。
+     */
+    private static final int MAX_LINE_POOL_SIZE = 10;
+
     private final OutTaskCallDao outTaskCallDao;
     private final OutTaskDao outTaskDao;
     private final CallTrunkDao callTrunkDao;
     private final CallRouteDao callRouteDao;
     private final OutboundStatsMapper outboundStatsMapper;
     private final OutboundTaskAdminMapper outboundTaskAdminMapper;
+    private final OutTaskLineDao outTaskLineDao;
 
     @Override
     public Pg<OutboundTaskPageVO> page(OutboundTaskQueryVO query) {
@@ -105,9 +112,12 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         }
         Map<Long, String> routeNames = new HashMap<>();
         Map<String, String> lineNumbers = new HashMap<>();
+        Map<Long, List<String>> lineIdsMap = outTaskLineDao.mapLineIds(
+                pg.getList().stream().map(OutTaskDO::getId).toList());
 
         List<OutboundTaskPageVO> rows = pg.getList().stream()
-                .map(task -> convert(task, counts.get(task.getId()), routeNames, lineNumbers))
+                .map(task -> convert(task, counts.get(task.getId()), routeNames, lineNumbers,
+                        lineIdsMap.get(task.getId())))
                 .toList();
         return Pg.of(pg.getTotal(), rows);
     }
@@ -117,6 +127,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         JpowerAssert.notNull(id, JpowerError.Business, "任务ID不能为空");
         OutTaskDO task = getById(id);
         JpowerAssert.notNull(task, JpowerError.Business, "外呼任务不存在");
+        task.setLineIds(linesOf(task.getId(), task));
         return task;
     }
 
@@ -148,10 +159,12 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     @Transactional(rollbackFor = Exception.class)
     public boolean create(OutboundTaskSaveVO request) {
         OutTaskDO task = new OutTaskDO();
-        fill(task, request, null);
+        List<String> lines = fill(task, request, null);
         task.setStatus(TaskStatusEnum.DISABLE);
         task.setAutoStarted(Boolean.FALSE);
-        return save(task);
+        boolean saved = save(task);
+        outTaskLineDao.saveLines(task.getId(), lines);
+        return saved;
     }
 
     @Override
@@ -163,7 +176,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         JpowerAssert.notTrue(old.getStatus() == TaskStatusEnum.ENABLE, JpowerError.Business,
                 "任务进行中不能编辑，请先暂停");
         OutTaskDO task = new OutTaskDO();
-        fill(task, request, old);
+        List<String> lines = fill(task, request, old);
         task.setStatus(old.getStatus());
         boolean scheduleChanged = old.getStartWay() != task.getStartWay()
                 || !Objects.equals(old.getStartDate(), task.getStartDate())
@@ -172,11 +185,13 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
                 || !Objects.equals(old.getIsWeekend(), task.getIsWeekend())
                 || !Objects.equals(old.getWeekendTimes(), task.getWeekendTimes());
         task.setAutoStarted(scheduleChanged ? Boolean.FALSE : Boolean.TRUE.equals(old.getAutoStarted()));
-        return outboundTaskAdminMapper.updateAllFields(task,
+        boolean updated = outboundTaskAdminMapper.updateAllFields(task,
                 join(task.getTimes()),
                 join(task.getWeeks()),
                 join(task.getWeekendTimes()),
                 join(task.getReCallStatus())) > 0;
+        outTaskLineDao.saveLines(task.getId(), lines);
+        return updated;
     }
 
     @Override
@@ -191,6 +206,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
                         .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYING.getValue())),
                 JpowerError.Business, "还有号码正在拨打，请稍后再删除");
         outTaskCallDao.remove(Wrappers.getQueryWrapper().eq(OutTaskCallDO::getTaskId, id));
+        outTaskLineDao.removeByTask(id);
         return removeById(id);
     }
 
@@ -205,7 +221,16 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.FINISH, JpowerError.Business,
                 "任务已结束，请先导入新号码再启动");
         checkRoute(task.getAgentRouteId());
-        checkTrunk(task.getLineId());
+        // 历史任务没有线路池，启动时用首选线路补建；此后调度统一读池，不再区分新老任务
+        List<String> lines = outTaskLineDao.listLineIds(id);
+        if (lines.isEmpty()) {
+            checkTrunk(task.getLineId());
+            outTaskLineDao.saveLines(id, List.of(task.getLineId()));
+        } else {
+            for (String line : lines) {
+                checkTrunk(line);
+            }
+        }
         JpowerAssert.isTrue(hasCallable(task), JpowerError.Business,
                 "没有待拨打号码，也没有满足重呼条件的号码");
         boolean started = changeStatus(id, TaskStatusEnum.ENABLE);
@@ -333,7 +358,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         return outTaskCallDao.removeById(phoneId);
     }
 
-    private void fill(OutTaskDO task, OutboundTaskSaveVO request, OutTaskDO old) {
+    private List<String> fill(OutTaskDO task, OutboundTaskSaveVO request, OutTaskDO old) {
         JpowerAssert.notNull(request, JpowerError.Business, "任务参数不能为空");
         task.setId(old == null ? request.getId() : old.getId());
 
@@ -374,9 +399,8 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         task.setAgentRouteId(request.getAgentRouteId());
         checkRoute(task.getAgentRouteId());
 
-        task.setLineId(StrUtil.trimToNull(request.getLineId()));
-        JpowerAssert.notNull(task.getLineId(), JpowerError.Business, "请选择外呼线路");
-        checkTrunk(task.getLineId());
+        List<String> lines = resolveLines(request);
+        task.setLineId(lines.get(0));
 
         task.setIsReCall(Boolean.TRUE.equals(request.getIsReCall()));
         if (task.getIsReCall()) {
@@ -394,6 +418,41 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         }
 
         task.setIsDuplicates(Boolean.TRUE.equals(request.getIsDuplicates()));
+        return lines;
+    }
+
+    /**
+     * 合并首选线路与附加线路为线路池：保序去重，首条固定是首选线路；
+     * 每条都必须是启用且支持呼出的本系统端点，避免调度时才发现某条线不可用。
+     */
+    private List<String> resolveLines(OutboundTaskSaveVO request) {
+        String primary = StrUtil.trimToNull(request.getLineId());
+        JpowerAssert.notNull(primary, JpowerError.Business, "请选择外呼线路");
+        Set<String> merged = new LinkedHashSet<>();
+        merged.add(primary);
+        if (!Fc.isNull(request.getExtraLineIds())) {
+            for (String extra : request.getExtraLineIds()) {
+                String trimmed = StrUtil.trimToNull(extra);
+                if (!Fc.isNull(trimmed)) {
+                    merged.add(trimmed);
+                }
+            }
+        }
+        JpowerAssert.isTrue(merged.size() <= MAX_LINE_POOL_SIZE, JpowerError.Business,
+                "外呼线路最多配置 " + MAX_LINE_POOL_SIZE + " 条");
+        List<String> lines = new ArrayList<>(merged);
+        for (String line : lines) {
+            checkTrunk(line);
+        }
+        return lines;
+    }
+
+    /**
+     * 取任务的线路池；历史任务尚未回填时回落到首选线路，保证返回值非空。
+     */
+    private List<String> linesOf(Long taskId, OutTaskDO task) {
+        List<String> lines = outTaskLineDao.listLineIds(taskId);
+        return lines.isEmpty() ? List.of(task.getLineId()) : lines;
     }
 
     private void checkNameUnique(String name, Long excludeId) {
@@ -456,7 +515,8 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     }
 
     private OutboundTaskPageVO convert(OutTaskDO task, OutboundTaskCountVO count,
-                                       Map<Long, String> routeNames, Map<String, String> lineNumbers) {
+                                       Map<Long, String> routeNames, Map<String, String> lineNumbers,
+                                       List<String> lineIds) {
         OutboundTaskPageVO vo = new OutboundTaskPageVO();
         vo.setId(task.getId());
         vo.setName(task.getName());
@@ -475,6 +535,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
             return route == null ? null : route.getRouteName();
         }));
         vo.setLineId(task.getLineId());
+        vo.setLineIds(lineIds == null || lineIds.isEmpty() ? List.of(task.getLineId()) : lineIds);
         vo.setLineNumber(lineNumbers.computeIfAbsent(task.getLineId(), this::lineNumber));
         vo.setIsReCall(task.getIsReCall());
         vo.setReCallStatus(task.getReCallStatus());
