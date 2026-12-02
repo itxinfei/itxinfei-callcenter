@@ -40,6 +40,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
 import com.qidiangk.xfhj.aster.pojo.UserIntent;
 import com.qidiangk.xfhj.aster.realtime.RealtimeCallSession;
 import com.qidiangk.xfhj.aster.realtime.RealtimeSessionRunner;
+import com.qidiangk.xfhj.aster.realtime.archive.RealtimeTurnRecorder;
 import com.qidiangk.xfhj.aster.realtime.function.FunctionCallHandler;
 import com.qidiangk.xfhj.aster.realtime.intercept.RealtimeTurnInterceptor;
 import com.qidiangk.xfhj.aster.realtime.knowledge.KbBundle;
@@ -388,6 +389,9 @@ public class ProcessServiceImpl implements IProcessService {
         // ── 1.0 变量 ──
         Optional<AgentProfileDO> usedProfile = applyProfilePlaceholders(agent);
         Map<String, Object> dynamicVars = variableService.resolve(agent, support);
+        // 轮次留档要挂到通话上：把 uniqueId（= call_info.linked_id）注入会话变量，
+        // 拦截器从 TurnContext 属性里取（见 RealtimeTurnRecorder）
+        dynamicVars.put(RealtimeTurnRecorder.ATTR_LINKED_ID, support.getUniqueId());
         // 把外呼参数合并到变量中
         if (Fc.isNotEmpty(outParams)) {
             // 冗余存储结构化参数
