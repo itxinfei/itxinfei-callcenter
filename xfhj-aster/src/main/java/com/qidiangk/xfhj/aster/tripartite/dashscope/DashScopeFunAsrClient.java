@@ -325,7 +325,9 @@ public class DashScopeFunAsrClient implements AsrClient {
                 // ⑧ 清理本次识别资源：先关输入流，再停止识别会话，最后释放锁
                 try {
                     pipedInput.close();
-                } catch (IOException ignored) { }
+                } catch (IOException ignored) {
+                    // 关流失败没有副作用：识别结果已经拿到，不依赖这步释放
+                }
                 // 停止识别会话,阻塞的,需要等音频全部翻译完成，如果新线程执行会导致下一次识别报错，所以只能阻塞等待
                 currentRecognizer.stop();
                 semaphore.release();
@@ -344,10 +346,15 @@ public class DashScopeFunAsrClient implements AsrClient {
     public void close() {
         try {
             currentRecognizer.stop();
-        } catch (Exception ignored) { }
+        } catch (Exception e) {
+            // 会话已断/已停止时会抛，关闭阶段不再影响通话；留 debug 方便排查断连
+            log.debug("[DashScope-FunASR] 停止识别会话时异常（可能已断开）: {}", e.getMessage());
+        }
         try {
             currentRecognizer.getDuplexApi().close(1000, "Normal Shutdown");
-        } catch (Exception ignored) { }
+        } catch (Exception e) {
+            log.debug("[DashScope-FunASR] 关闭识别连接时异常（可能已断开）: {}", e.getMessage());
+        }
         log.info("[DashScope-FunASR] 客户端连接关闭");
     }
 

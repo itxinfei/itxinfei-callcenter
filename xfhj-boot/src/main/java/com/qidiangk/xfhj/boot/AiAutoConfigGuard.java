@@ -1,5 +1,7 @@
 package com.qidiangk.xfhj.boot;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.core.Ordered;
@@ -28,6 +30,8 @@ import java.util.Map;
  * 再查 {@code spring.ai.<vendor>.api-key}，避免厂商版本升级后漏排。
  */
 public class AiAutoConfigGuard implements EnvironmentPostProcessor, Ordered {
+
+    private static final Logger log = LoggerFactory.getLogger(AiAutoConfigGuard.class);
 
     private static final String EXCLUDE_KEY = "spring.autoconfigure.exclude";
     private static final String API_KEY_SUFFIX = ".api-key";
@@ -68,8 +72,9 @@ public class AiAutoConfigGuard implements EnvironmentPostProcessor, Ordered {
 
         boolean anyVendorReady = false;
         boolean dashscopeReady = hasApiKey(environment, "dashscope");
-        System.out.println("[xfhj] ai provider check: dashscope=" + (dashscopeReady ? "configured" : "absent")
-                + ", deepseek=" + (hasApiKey(environment, "deepseek") ? "configured" : "absent"));
+        log.info("[xfhj] ai provider check: dashscope={}, deepseek={}",
+                dashscopeReady ? "configured" : "absent",
+                hasApiKey(environment, "deepseek") ? "configured" : "absent");
         for (String className : scanAutoConfigurations()) {
             boolean keep = KEEP_PREFIXES.stream().anyMatch(className::startsWith);
             if (keep) {
@@ -106,8 +111,10 @@ public class AiAutoConfigGuard implements EnvironmentPostProcessor, Ordered {
         guarded.put(EXCLUDE_KEY, String.join(",", excludes));
         environment.getPropertySources().addFirst(new MapPropertySource("xfhjAiAutoConfigGuard", guarded));
 
-        System.out.println("[xfhj] skipped " + excludes.size() + " AI auto-configuration(s) whose provider has no api-key"
-                + (anyVendorReady ? "; provider configured, AI models enabled." : "; set spring.ai.dashscope.api-key to enable AI."));
+        log.info("[xfhj] skipped {} AI auto-configuration(s) whose provider has no api-key{}",
+                excludes.size(),
+                anyVendorReady ? "; provider configured, AI models enabled."
+                        : "; set spring.ai.dashscope.api-key to enable AI.");
     }
 
     /** 从自动配置类名推断厂商，取不到返回 null */
@@ -172,7 +179,7 @@ public class AiAutoConfigGuard implements EnvironmentPostProcessor, Ordered {
                 }
             }
         } catch (Exception e) {
-            System.out.println("[xfhj] Failed to scan auto-configuration imports: " + e.getMessage());
+            log.warn("[xfhj] Failed to scan auto-configuration imports", e);
         }
         return classes;
     }

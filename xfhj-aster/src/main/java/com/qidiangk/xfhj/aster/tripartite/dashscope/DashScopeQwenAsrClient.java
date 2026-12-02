@@ -360,7 +360,9 @@ public class DashScopeQwenAsrClient implements AsrClient {
             } finally {
                 try {
                     pipedInput.close();
-                } catch (IOException ignored) { }
+                } catch (IOException ignored) {
+                    // 关流失败没有副作用：识别结果已经拿到，不依赖这步释放
+                }
                 currentConversation.endSessionAsync();
                 // 等待 session.finished 排空上一轮残留的识别事件，防止泄漏到下一次 process
                 try {

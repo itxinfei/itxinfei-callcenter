@@ -21,7 +21,7 @@ public class SparkTTS {
             JSONObject json = JSON.parseObject(result);
             return json.getString("path");
         } catch (Exception e){
-            e.printStackTrace();
+            log.error("TTS 调用失败, text={}", text, e);
             throw e;
         }
     }

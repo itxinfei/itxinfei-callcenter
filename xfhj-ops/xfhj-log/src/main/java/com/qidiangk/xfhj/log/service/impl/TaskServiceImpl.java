@@ -90,8 +90,7 @@ public class TaskServiceImpl implements TaskService {
                 if (Fc.isNull(route)){
                     log.error("获取全部接口出错，route is null");
                 }else {
-                    e.printStackTrace();
-                    log.error("获取全部接口出错，name={},host={},error={}",route.getName(),route.getLocation(),e.getMessage());
+                    log.error("获取全部接口出错，name={}, host={}", route.getName(), route.getLocation(), e);
                 }
                 return new JSONObject();
             }
@@ -208,8 +207,7 @@ public class TaskServiceImpl implements TaskService {
 
             logMonitorResultDao.save(result);
         }catch (Exception e){
-            log.error("===>  保存请求结果出错 ==> {}",e.getMessage());
-            e.printStackTrace();
+            log.error("===>  保存请求结果出错", e);
         }finally {
             okHttp.close();
         }
