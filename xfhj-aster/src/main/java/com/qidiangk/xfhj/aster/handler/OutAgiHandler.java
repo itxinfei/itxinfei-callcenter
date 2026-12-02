@@ -68,6 +68,8 @@ public class OutAgiHandler extends AgiAbstractScript {
         // 以前外呼完全不落库，通话记录/质检/报表都查不到，录音回传也没地方关联
         String seatExtension = AsteriskChannelName.endpointOf(agiSupport.channel().getName());
         CallInfoDO callRecord = callRecordRecorder.beginOutbound(agiSupport, agiSupport.getPhone(), seatExtension, endpointsDO);
+        // AMD 结果：接通后才跑得起检测；未接通或线路不支持时保持为空
+        String amdStatus = null;
         try {
             if (endpointsDO != null) {
 
@@ -81,11 +83,28 @@ public class OutAgiHandler extends AgiAbstractScript {
 
                 // 实现外呼
                 agiSupport.channel().dial("PJSIP/" + phone + "@" + endpointsDO.getId(), Fc.toInt(endpointsDO.getWaitAnswerSeconds(), 60), "g");
+                // 接通后跑 AMD 识别留言信箱/传真：这类「接通」不算真人触达，挂机时按机器应答落库
+                amdStatus = detectAmd(agiSupport);
             } else {
                 log.error("未找到线路ID: {}", lineId);
             }
         } finally {
-            callRecordRecorder.finishOutbound(callRecord, agiSupport, endpointsDO);
+            callRecordRecorder.finishOutbound(callRecord, agiSupport, endpointsDO, amdStatus);
+        }
+    }
+
+    /**
+     * 执行 Asterisk AMD 应用并读取识别结果。
+     * <p>没接通的呼叫、通道已挂断、或线路商环境不支持该应用时都会抛错，一律吞掉
+     * 当作「没检测过」，绝不因为检测失败影响通话本身。</p>
+     */
+    private String detectAmd(AgiSupport agiSupport) {
+        try {
+            agiSupport.exec("AMD");
+            return agiSupport.getVariable("AMDSTATUS");
+        } catch (Exception exception) {
+            log.warn("[OutAgi] AMD 检测失败，本次按未检测处理==>>{}", exception.getMessage());
+            return null;
         }
     }
 

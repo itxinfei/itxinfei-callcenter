@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import com.qidiangk.xfhj.aster.internal.agi.fastagi.support.AgiSupport;
 import com.qidiangk.xfhj.aster.service.support.CallCustomerService;
+import com.qidiangk.xfhj.aster.service.support.AmdDetector;
 import com.qidiangk.xfhj.aster.service.support.CallEventPublisher;
 import com.qidiangk.xfhj.platform.dbs.tenant.TenantBroker;
 import com.qidiangk.xfhj.platform.util.Fc;
@@ -162,18 +163,33 @@ public class CallRecordRecorder {
      * 才算接通，接听时间优先取 {@code CDR(answer)}，取不到再用 {@code CDR(start)+CDR(duration)-CDR(billsec)} 反推。</p>
      */
     public void finishOutbound(CallInfoDO call, AgiSupport support, EndpointsDO endpoint) {
+        finishOutbound(call, support, endpoint, null);
+    }
+
+    /**
+     * 外呼结束（带 AMD 结果）。
+     *
+     * <p>AMD 在接通后跑过 {@code AMD()} 才有值；识别出留言信箱/传真时挂断状态记
+     * {@link CallHangStateEnum#MACHINE}——电话是接通了，但没跟真人说上话，
+     * 统计和重呼都按未触达处理。</p>
+     */
+    public void finishOutbound(CallInfoDO call, AgiSupport support, EndpointsDO endpoint, String amdStatus) {
         if (call == null) {
             return;
         }
         try {
             String dialStatus = safeVariable(support, "DIALSTATUS");
             Date answerTime = resolveAnswerTime(support, dialStatus);
+            String amd = AmdDetector.normalize(amdStatus);
             call.setHangupTime(DateUtil.date())
                     .setState(CallStateEnum.HANG)
-                    .setHangupUser(HANGUP_BY_AGENT);
+                    .setHangupUser(HANGUP_BY_AGENT)
+                    .setAmdStatus(amd);
             if (answerTime != null) {
                 call.setAnswerTime(answerTime);
-                call.setHangupState(CallHangStateEnum.NORMALLY);
+                call.setHangupState(AmdDetector.isMachine(amd)
+                        ? CallHangStateEnum.MACHINE
+                        : CallHangStateEnum.NORMALLY);
             } else {
                 call.setHangupState(unansweredState(dialStatus, endpoint));
             }

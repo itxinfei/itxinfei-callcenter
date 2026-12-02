@@ -216,6 +216,55 @@ class CallRecordRecorderTest {
         assertEquals(CallStateEnum.HANG, call.getState());
     }
 
+    /** 留言信箱/传真接起：电话是接通了但没跟真人说上话，按机器应答落库 */
+    @Test
+    void machineAnswerIsRecordedAsMachine() {
+        AgiSupport support = variables(Map.of("DIALSTATUS", "ANSWER"));
+        CallInfoDO call = inProgress();
+
+        recorder.finishOutbound(call, support, line("88888888"), "MACHINE");
+
+        assertEquals(CallHangStateEnum.MACHINE, call.getHangupState());
+        assertEquals("MACHINE", call.getAmdStatus());
+        assertNotNull(call.getAnswerTime());
+        verify(callInfoDao).updateById(call);
+    }
+
+    @Test
+    void faxAnswerIsRecordedAsMachine() {
+        AgiSupport support = variables(Map.of("DIALSTATUS", "ANSWER"));
+        CallInfoDO call = inProgress();
+
+        recorder.finishOutbound(call, support, line("88888888"), "FAX");
+
+        assertEquals(CallHangStateEnum.MACHINE, call.getHangupState());
+        assertEquals("FAX", call.getAmdStatus());
+    }
+
+    /** 真人在接听时，AMD=HUMAN 不改变正常挂断的既有口径 */
+    @Test
+    void humanAnswerKeepsNormalHangup() {
+        AgiSupport support = variables(Map.of("DIALSTATUS", "ANSWER"));
+        CallInfoDO call = inProgress();
+
+        recorder.finishOutbound(call, support, line("88888888"), "HUMAN");
+
+        assertEquals(CallHangStateEnum.NORMALLY, call.getHangupState());
+        assertEquals("HUMAN", call.getAmdStatus());
+    }
+
+    /** 没跑过 AMD（未接通/环境不支持）时保持空，不把未知误判成机器 */
+    @Test
+    void unansweredWithoutAmdKeepsExistingState() {
+        AgiSupport support = variables(Map.of("DIALSTATUS", "NOANSWER"));
+        CallInfoDO call = inProgress();
+
+        recorder.finishOutbound(call, support, line("88888888"), null);
+
+        assertEquals(CallHangStateEnum.NO_ANSWER, call.getHangupState());
+        assertNull(call.getAmdStatus());
+    }
+
     /** 线路对象都拿不到，说明这通外呼压根没线路可用，优先级高于 DIALSTATUS */
     @Test
     void missingLineWinsOverDialStatus() {
