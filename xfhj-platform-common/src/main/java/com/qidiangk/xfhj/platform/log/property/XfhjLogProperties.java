@@ -21,7 +21,11 @@ public class XfhjLogProperties {
 
     private Skywalking skywalking;
 
-    private Request request;
+    /**
+     * 必须给默认实例：xfhj.log.request 未配置时 getRequest() 为 null，
+     * RequestLoggingFilter 直接调用 isEnable() 会 NPE（每个请求 500）
+     */
+    private Request request = new Request();
 
     public static class Elk {
         private String destination;

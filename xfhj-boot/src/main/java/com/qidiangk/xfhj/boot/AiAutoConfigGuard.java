@@ -101,7 +101,9 @@ public class AiAutoConfigGuard implements EnvironmentPostProcessor, Ordered {
         }
 
         Map<String, Object> guarded = new LinkedHashMap<>();
-        guarded.put(EXCLUDE_KEY, excludes);
+        // 必须是逗号分隔的字符串：写成 List 时 getProperty 会返回 "[a, b]"，
+        // Boot 按逗号切分后每项都带方括号，排除匹配不上任何类名（等于没排除）
+        guarded.put(EXCLUDE_KEY, String.join(",", excludes));
         environment.getPropertySources().addFirst(new MapPropertySource("xfhjAiAutoConfigGuard", guarded));
 
         System.out.println("[xfhj] skipped " + excludes.size() + " AI auto-configuration(s) whose provider has no api-key"
