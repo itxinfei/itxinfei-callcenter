@@ -14,6 +14,11 @@ import lombok.Getter;
 public enum CallHangStateEnum {
 
     NORMALLY(1000, "正常挂断"),
+    /**
+     * AMD 识别出接电话的是机器（留言信箱/传真）：电话是接通了，但没跟真人说上话，
+     * 业务口径按未触达处理，可进重呼策略。
+     */
+    MACHINE(1003, "机器应答"),
     EMPTY(1001, "空号"),
     UN_ANSWER(1002, "拒接/关机/未接听"),
     BUSY(1017, "忙"),

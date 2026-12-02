@@ -90,6 +90,9 @@ public class CallInfoDO extends TenantEntity {
     @Schema(description = "录音文件")
     private String fileId;
 
+    @Schema(description = "AMD 检测结果：HUMAN/MACHINE/FAX，未检测为空")
+    private String amdStatus;
+
     @Schema(description = "输入 token（模型侧上报，拿不到为 0）")
     private Integer promptTokens;
 
