@@ -43,6 +43,8 @@ public class CallRecordRecorder {
 
     private final CallInfoDao callInfoDao;
     private final CallEventPublisher callEventPublisher;
+    /** 挂机后异步生成 AI 摘要，失败不影响通话落库 */
+    private final com.qidiangk.xfhj.aster.service.ICallSummaryService callSummaryService;
 
     /**
      * 通话接通：落占位记录。
@@ -102,6 +104,7 @@ public class CallRecordRecorder {
             log.info("[Cdr] 通话结束落库==>>uniqueid={}, transfer={}, hangupTime={}",
                     call.getLinkedId(), transfer, call.getHangupTime());
             callEventPublisher.publish("call.hangup", call.getTenantCode(), call);
+            callSummaryService.generateOnHangup(call.getId());
         } catch (Exception e) {
             log.warn("[Cdr] 通话结束记录更新失败==>>linkedId={}, error={}",
                     call.getLinkedId(), e.getMessage(), e);
@@ -173,6 +176,7 @@ public class CallRecordRecorder {
             log.info("[Cdr] 外呼结束落库==>>uniqueid={}, dialStatus={}, answered={}",
                     call.getLinkedId(), dialStatus, answerTime != null);
             callEventPublisher.publish("call.hangup", call.getTenantCode(), call);
+            callSummaryService.generateOnHangup(call.getId());
         } catch (Exception e) {
             log.warn("[Cdr] 外呼结束记录更新失败==>>linkedId={}, error={}", call.getLinkedId(), e.getMessage(), e);
         }
