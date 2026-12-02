@@ -48,6 +48,25 @@ public class OutTaskLineDao extends JpowerServiceImpl<OutTaskLineMapper, OutTask
     }
 
     /**
+     * 批量取多个任务的线路并发上限，key=lineId，避免列表页逐行查库。
+     * <p>只返回配了上限的线路，未配的按「不限」处理。</p>
+     */
+    public Map<Long, Map<String, Integer>> mapMaxConcurrent(List<Long> taskIds) {
+        if (taskIds == null || taskIds.isEmpty()) {
+            return new HashMap<>();
+        }
+        Map<Long, Map<String, Integer>> result = new HashMap<>();
+        for (OutTaskLineDO line : super.list(Wrappers.getQueryWrapper()
+                .in(OutTaskLineDO::getTaskId, taskIds)
+                .isNotNull(OutTaskLineDO::getMaxConcurrent)
+                .orderBy(OutTaskLineDO::getId, true))) {
+            result.computeIfAbsent(line.getTaskId(), id -> new HashMap<>())
+                    .put(line.getLineId(), line.getMaxConcurrent());
+        }
+        return result;
+    }
+
+    /**
      * 清空任务的线路池，保存任务时先删后插。
      */
     public void removeByTask(Long taskId) {
@@ -55,12 +74,22 @@ public class OutTaskLineDao extends JpowerServiceImpl<OutTaskLineMapper, OutTask
     }
 
     /**
-     * 重建任务的线路池。lineIds 必须已去重且非空。
+     * 重建任务的线路池。lineIds 必须已去重且非空，所有线路并发不限。
      */
     public void saveLines(Long taskId, List<String> lineIds) {
+        saveLines(taskId, lineIds, Map.of());
+    }
+
+    /**
+     * 重建任务的线路池，并写入每条线路的并发上限（map 里没有的视为不限）。
+     */
+    public void saveLines(Long taskId, List<String> lineIds, Map<String, Integer> maxConcurrent) {
         removeByTask(taskId);
+        Map<String, Integer> limits = maxConcurrent == null ? Map.of() : maxConcurrent;
         for (String lineId : lineIds) {
-            super.save(new OutTaskLineDO().setTaskId(taskId).setLineId(lineId));
+            Integer limit = limits.get(lineId);
+            super.save(new OutTaskLineDO().setTaskId(taskId).setLineId(lineId)
+                    .setMaxConcurrent(limit));
         }
     }
 }

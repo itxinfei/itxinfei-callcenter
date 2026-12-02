@@ -52,6 +52,9 @@ public class OutboundTaskSaveVO {
     @Schema(description = "附加外呼线路端点标识，与首选线路一起构成线路池；留空则只用首选线路")
     private List<String> extraLineIds;
 
+    @Schema(description = "各线路并发上限，key=lineId，value=最大并发路数（1-1000）；不配的线路不限")
+    private java.util.Map<String, Integer> lineConcurrency;
+
     private Boolean isReCall;
 
     @Schema(description = "触发重呼的挂断状态（未传 reCallPolicy 时按这套统一阈值生效）")

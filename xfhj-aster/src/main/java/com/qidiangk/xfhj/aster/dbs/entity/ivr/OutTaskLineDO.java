@@ -30,4 +30,12 @@ public class OutTaskLineDO extends TenantEntity {
 
     @Schema(description = "外呼线路端点标识 trunk_*")
     private String lineId;
+
+    /**
+     * 该线路允许的最大并发路数；为空表示不限。
+     * <p>调度器按线路池轮换发起时，某条中继自身容量往往只有几路，
+     * 不配上限会把一条小线打满、其他线路闲置。</p>
+     */
+    @Schema(description = "该线路最大并发路数，空为不限")
+    private Integer maxConcurrent;
 }

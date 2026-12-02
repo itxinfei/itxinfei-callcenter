@@ -81,6 +81,9 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
      */
     private static final int MAX_LINE_POOL_SIZE = 10;
 
+    /** 单条线路并发上限的取值范围，超出按业务错误处理 */
+    private static final int MAX_LINE_CONCURRENT = 1000;
+
     /**
      * 预约回拨时间的解析格式，与前端时间选择器一致。
      */
@@ -131,12 +134,13 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         }
         Map<Long, String> routeNames = new HashMap<>();
         Map<String, String> lineNumbers = new HashMap<>();
-        Map<Long, List<String>> lineIdsMap = outTaskLineDao.mapLineIds(
-                pg.getList().stream().map(OutTaskDO::getId).toList());
+        List<Long> taskIds = pg.getList().stream().map(OutTaskDO::getId).toList();
+        Map<Long, List<String>> lineIdsMap = outTaskLineDao.mapLineIds(taskIds);
+        Map<Long, Map<String, Integer>> lineLimitMap = outTaskLineDao.mapMaxConcurrent(taskIds);
 
         List<OutboundTaskPageVO> rows = pg.getList().stream()
                 .map(task -> convert(task, counts.get(task.getId()), routeNames, lineNumbers,
-                        lineIdsMap.get(task.getId())))
+                        lineIdsMap.get(task.getId()), lineLimitMap.get(task.getId())))
                 .toList();
         return Pg.of(pg.getTotal(), rows);
     }
@@ -147,6 +151,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         OutTaskDO task = getById(id);
         JpowerAssert.notNull(task, JpowerError.Business, "外呼任务不存在");
         task.setLineIds(linesOf(task.getId(), task));
+        task.setLineConcurrency(outTaskLineDao.mapMaxConcurrent(List.of(id)).getOrDefault(id, Map.of()));
         return task;
     }
 
@@ -182,7 +187,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         task.setStatus(TaskStatusEnum.DISABLE);
         task.setAutoStarted(Boolean.FALSE);
         boolean saved = save(task);
-        outTaskLineDao.saveLines(task.getId(), lines);
+        outTaskLineDao.saveLines(task.getId(), lines, resolveLineLimits(lines, request.getLineConcurrency()));
         return saved;
     }
 
@@ -210,7 +215,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
                 join(task.getWeekendTimes()),
                 join(task.getReCallStatus()),
                 task.getReCallPolicy()) > 0;
-        outTaskLineDao.saveLines(task.getId(), lines);
+        outTaskLineDao.saveLines(task.getId(), lines, resolveLineLimits(lines, request.getLineConcurrency()));
         return updated;
     }
 
@@ -518,6 +523,31 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     }
 
     /**
+     * 把前端传的「线路ID→并发上限」裁剪成当前线路池的子集：
+     * 只保留池内线路，未配的视为不限；非法值（<1 或超上限）直接报错而不是默默截断。
+     */
+    private Map<String, Integer> resolveLineLimits(List<String> lines, Map<String, Integer> raw) {
+        if (Fc.isNull(raw) || raw.isEmpty()) {
+            return Map.of();
+        }
+        Set<String> pool = new HashSet<>(lines);
+        Map<String, Integer> limits = new HashMap<>();
+        for (Map.Entry<String, Integer> entry : raw.entrySet()) {
+            String lineId = StrUtil.trimToNull(entry.getKey());
+            if (Fc.isNull(lineId) || !pool.contains(lineId)) {
+                continue;
+            }
+            Integer limit = entry.getValue();
+            JpowerAssert.isTrue(!Fc.isNull(limit), JpowerError.Business,
+                    "线路 " + lineId + " 的并发上限不能为空");
+            JpowerAssert.isTrue(limit >= 1 && limit <= MAX_LINE_CONCURRENT, JpowerError.Business,
+                    "线路 " + lineId + " 的并发上限需在 1-" + MAX_LINE_CONCURRENT + " 之间");
+            limits.put(lineId, limit);
+        }
+        return limits;
+    }
+
+    /**
      * 取任务的线路池；历史任务尚未回填时回落到首选线路，保证返回值非空。
      */
     private List<String> linesOf(Long taskId, OutTaskDO task) {
@@ -580,7 +610,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
 
     private OutboundTaskPageVO convert(OutTaskDO task, OutboundTaskCountVO count,
                                        Map<Long, String> routeNames, Map<String, String> lineNumbers,
-                                       List<String> lineIds) {
+                                       List<String> lineIds, Map<String, Integer> lineConcurrency) {
         OutboundTaskPageVO vo = new OutboundTaskPageVO();
         vo.setId(task.getId());
         vo.setName(task.getName());
@@ -600,6 +630,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         }));
         vo.setLineId(task.getLineId());
         vo.setLineIds(lineIds == null || lineIds.isEmpty() ? List.of(task.getLineId()) : lineIds);
+        vo.setLineConcurrency(lineConcurrency == null ? Map.of() : lineConcurrency);
         vo.setLineNumber(lineNumbers.computeIfAbsent(task.getLineId(), this::lineNumber));
         vo.setIsReCall(task.getIsReCall());
         vo.setReCallStatus(task.getReCallStatus());

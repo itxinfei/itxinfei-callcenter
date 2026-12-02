@@ -48,6 +48,9 @@ public class OutboundTaskPageVO {
     @Schema(description = "线路池端点标识列表（含首选线路，按轮换顺序）")
     private List<String> lineIds;
 
+    @Schema(description = "各线路并发上限，key=lineId；不在其中的线路不限")
+    private java.util.Map<String, Integer> lineConcurrency;
+
     @Schema(description = "首选线路主叫号码")
     private String lineNumber;
 

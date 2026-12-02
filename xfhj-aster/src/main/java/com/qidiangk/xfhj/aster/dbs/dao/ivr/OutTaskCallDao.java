@@ -81,6 +81,16 @@ public class OutTaskCallDao extends JpowerServiceImpl<OutTaskCallMapper, OutTask
     }
 
     /**
+     * 某条线路上正在进行的呼叫数（跨任务），给线路并发配比用。
+     */
+    public int countPlayingByLine(String lineId) {
+        if (Fc.isBlank(lineId)) {
+            return 0;
+        }
+        return getMapper().countPlayingByLine(lineId);
+    }
+
+    /**
      * 回收长时间未回写的「拨打中」记录，释放被占用的并发位。
      *
      * @param threshold 早于该时间的占用记录视为异常

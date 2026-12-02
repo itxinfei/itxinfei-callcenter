@@ -223,6 +223,14 @@ public class OutboundTaskScheduler {
             if (slots <= 0) {
                 return;
             }
+            // 本轮线路池与并发快照：池里某条线路跑满就不再往它身上堆，
+            // 本地扣减计数避免每选一条就查一次库
+            List<OutboundLineSelector.LineOption> lineOptions = lineOptionsOf(task);
+            Map<String, Integer> lineBusy = new HashMap<>();
+            for (OutboundLineSelector.LineOption option : lineOptions) {
+                lineBusy.put(option.lineId(), outTaskCallDao.countPlayingByLine(option.lineId()));
+            }
+            RAtomicLong lineCursor = redissonClient.getAtomicLong(LINE_CURSOR_PREFIX + task.getId());
             // 禁呼跳过不消耗并发位，所以用 while：命中后标记并继续取下一个号码；
             // 普通发起和 CAS 失败（已被其他实例占用）都计入 dispatched，保持原有推进语义。
             int dispatched = 0;
@@ -245,7 +253,11 @@ public class OutboundTaskScheduler {
                             task.getId(), call.getId(), call.getPhone());
                     continue;
                 }
-                String lineId = pickLine(task);
+                String lineId = pickLine(task, lineOptions, lineBusy, lineCursor.getAndIncrement());
+                if (Fc.isBlank(lineId)) {
+                    // 线路池全部满载：本号码先不发起，下一轮调度再试，避免堆在一条线上
+                    break;
+                }
                 int previous = Fc.toInt(call.getStatus(), OutCallStatusEnum.UN_PLAYING.getValue());
                 if (!outTaskCallDao.markPlaying(call.getId(), lineId)) {
                     dispatched++;
@@ -390,16 +402,32 @@ public class OutboundTaskScheduler {
     }
 
     /**
-     * 从任务的线路池按顺序取一条线路：Redis 自增游标对池大小取模，多实例部署时也均匀轮换。
-     * 历史任务尚未回填线路池时回落到首选线路。
+     * 从任务的线路池里选一条还有并发余量的线路：Redis 游标决定起点，
+     * {@link OutboundLineSelector} 负责跳过满载线路并在本地快照上扣减。
+     * 池为空（历史任务未回填）时回落首选线路；池内全满返回 null。
      */
-    private String pickLine(OutTaskDO task) {
-        List<String> lines = outTaskLineDao.listLineIds(task.getId());
-        if (lines.isEmpty()) {
+    private String pickLine(OutTaskDO task, List<OutboundLineSelector.LineOption> options,
+                            Map<String, Integer> busy, long cursor) {
+        if (options.isEmpty()) {
             return task.getLineId();
         }
-        RAtomicLong cursor = redissonClient.getAtomicLong(LINE_CURSOR_PREFIX + task.getId());
-        return lines.get((int) Math.floorMod(cursor.getAndIncrement(), lines.size()));
+        int index = OutboundLineSelector.choose(options, busy, cursor);
+        return index < 0 ? null : options.get(index).lineId();
+    }
+
+    /**
+     * 任务的线路池选项（含各自并发上限）；未回填线路池的历史任务返回空列表。
+     */
+    private List<OutboundLineSelector.LineOption> lineOptionsOf(OutTaskDO task) {
+        List<String> lines = outTaskLineDao.listLineIds(task.getId());
+        if (lines.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Integer> limits = outTaskLineDao.mapMaxConcurrent(List.of(task.getId()))
+                .getOrDefault(task.getId(), Map.of());
+        return lines.stream()
+                .map(line -> new OutboundLineSelector.LineOption(line, limits.get(line)))
+                .toList();
     }
 
     /**
