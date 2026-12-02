@@ -41,6 +41,22 @@ public class OutTaskCallDao extends JpowerServiceImpl<OutTaskCallMapper, OutTask
     }
 
     /**
+     * 标记命中禁呼名单：状态推进到「已拨打」并打拦截标记，避免下一轮重复取号；
+     * 仅当记录仍是「未拨打」时生效，不会覆盖已发起的呼叫。
+     *
+     * @param id 号码记录ID
+     * @return true=标记成功
+     */
+    public boolean markDncBlocked(Long id) {
+        return getMapper().updateByQuery(UpdateWrapper.of(OutTaskCallDO.class)
+                        .set(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
+                        .set(OutTaskCallDO::getDncBlocked, Boolean.TRUE).toEntity(),
+                Wrappers.getQueryWrapper()
+                        .eq(OutTaskCallDO::getId, id)
+                        .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.UN_PLAYING.getValue())) > 0;
+    }
+
+    /**
      * 回滚占用状态：仅当记录仍处于「拨打中」时还原为占用前的状态，避免覆盖呼叫结束后写入的结果。
      *
      * @param id     号码记录ID

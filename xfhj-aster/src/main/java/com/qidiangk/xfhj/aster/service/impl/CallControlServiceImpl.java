@@ -14,6 +14,7 @@ import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlCallVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventPageVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventVO;
 import com.qidiangk.xfhj.aster.service.ICallControlService;
+import com.qidiangk.xfhj.aster.service.ICallDncService;
 import com.qidiangk.xfhj.aster.service.support.ExtensionProvisioner;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -125,6 +126,7 @@ public class CallControlServiceImpl implements ICallControlService {
     private final ContactsDao contactsDao;
     private final AorsDao aorsDao;
     private final ExtensionProvisioner extensionProvisioner;
+    private final ICallDncService callDncService;
     private final ObjectMapper objectMapper;
 
     /**
@@ -158,6 +160,8 @@ public class CallControlServiceImpl implements ICallControlService {
         String device = Fc.isBlank(request.getDevice()) ? "auto" : request.getDevice().trim().toLowerCase();
         String endpoint = resolveAgentEndpoint(seat, device);
         String target = request.getTarget().trim();
+        // 禁呼名单对手动点击外呼同样生效，命中直接拒绝，避免占线路和封号风险
+        JpowerAssert.notTrue(callDncService.isBlocked(target), JpowerError.Business, "被叫号码在禁呼名单中");
         String callerId = Fc.isBlank(request.getCallerId()) ? seat.getExtension() : request.getCallerId().trim();
         int timeout = request.getTimeout() == null ? 30 : request.getTimeout();
 
