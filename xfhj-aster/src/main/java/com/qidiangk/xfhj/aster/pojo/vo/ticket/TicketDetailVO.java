@@ -1,5 +1,6 @@
 package com.qidiangk.xfhj.aster.pojo.vo.ticket;
 
+import com.qidiangk.xfhj.aster.dbs.entity.customer.CallCustomerDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ticket.CallTicketDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ticket.CallTicketLogDO;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -21,4 +22,7 @@ public class TicketDetailVO {
 
     @Schema(description = "流转记录，按时间正序")
     private List<CallTicketLogDO> logs;
+
+    @Schema(description = "客户档案，未挂档案时为空")
+    private CallCustomerDO customer;
 }

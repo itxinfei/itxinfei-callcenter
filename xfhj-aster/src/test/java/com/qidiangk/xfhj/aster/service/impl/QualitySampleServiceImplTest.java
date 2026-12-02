@@ -67,7 +67,8 @@ class QualitySampleServiceImplTest {
 
     @Test
     void runPicksByRatioAndKeepsFailedItems() {
-        QualitySampleDO sample = sample(50);
+        // 比例 100% 让 6 条候选全部入抽，避免 shuffle 抽签导致"指定哪条失败"变成碰运气
+        QualitySampleDO sample = sample(100);
         when(qualitySampleDao.getById(1L)).thenReturn(sample);
         // 6 个候选，无已质检
         when(callInfoDao.list(any(com.mybatisflex.core.query.QueryWrapper.class))).thenReturn(calls(6));
@@ -80,10 +81,10 @@ class QualitySampleServiceImplTest {
 
         service.run(1L);
 
-        // ceil(6*50%) = 3 条明细
+        // 6 条全抽
         ArgumentCaptor<QualitySampleItemDO> itemCaptor =
                 ArgumentCaptor.forClass(QualitySampleItemDO.class);
-        verify(qualitySampleItemDao, times(3)).save(itemCaptor.capture());
+        verify(qualitySampleItemDao, times(6)).save(itemCaptor.capture());
         long nullInspect = itemCaptor.getAllValues().stream()
                 .filter(item -> item.getInspectId() == null).count();
         assertEquals(1, nullInspect, "一条质检失败的明细应保留且 inspectId 为空");
@@ -93,8 +94,8 @@ class QualitySampleServiceImplTest {
         verify(qualitySampleDao).updateById(sampleCaptor.capture());
         QualitySampleDO updated = sampleCaptor.getValue();
         assertEquals(1, updated.getStatus());
-        assertEquals(3, updated.getTotalCount());
-        assertEquals(2, updated.getSuccessCount());
+        assertEquals(6, updated.getTotalCount());
+        assertEquals(5, updated.getSuccessCount());
     }
 
     @Test

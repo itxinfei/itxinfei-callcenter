@@ -45,6 +45,9 @@ public class CallTicketDO extends TenantEntity {
     @Schema(description = "关联通话 UniqueID")
     private String callId;
 
+    @Schema(description = "客户档案ID，建单时按号码自动匹配")
+    private Long customerId;
+
     @Schema(description = "来源：1 来电弹屏 2 手动 3 通话记录")
     private Integer source;
 

@@ -2,11 +2,14 @@ package com.qidiangk.xfhj.aster.service.support;
 
 import cn.hutool.core.date.DateUtil;
 import com.mybatisflex.core.query.QueryWrapper;
+import com.mybatisflex.core.tenant.TenantManager;
+import com.qidiangk.xfhj.aster.dbs.dao.customer.CallCustomerDao;
 import com.qidiangk.xfhj.aster.dbs.dao.seat.CallSeatDao;
 import com.qidiangk.xfhj.aster.dbs.dao.skill.CallSeatSkillDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ticket.CallTicketDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ticket.CallTicketLogDao;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
+import com.qidiangk.xfhj.aster.dbs.entity.customer.CallCustomerDO;
 import com.qidiangk.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.qidiangk.xfhj.aster.dbs.entity.skill.CallSeatSkillDO;
 import com.qidiangk.xfhj.aster.utils.PhoneMasker;
@@ -14,8 +17,10 @@ import com.qidiangk.xfhj.aster.dbs.entity.ticket.CallTicketDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ticket.CallTicketLogDO;
 import com.qidiangk.xfhj.aster.pojo.vo.ticket.TicketDetailVO;
 import com.qidiangk.xfhj.aster.pojo.vo.ticket.TicketQueryVO;
+import com.qidiangk.xfhj.aster.service.INotifyService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import com.qidiangk.xfhj.platform.dbs.page.PaginationContext;
 import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
@@ -56,6 +61,8 @@ public class CallTicketService {
     private final ScreenPopService screenPopService;
     private final CallSeatDao seatDao;
     private final CallSeatSkillDao seatSkillDao;
+    private final INotifyService notifyService;
+    private final CallCustomerDao customerDao;
 
     /**
      * 评价低分自动建单。同一通话只建一次，重复回调不会刷出一串工单。
@@ -123,6 +130,7 @@ public class CallTicketService {
         ticket.setContent(form.getContent());
         ticket.setPhone(form.getPhone());
         ticket.setCallId(form.getCallId());
+        ticket.setCustomerId(resolveCustomerId(form.getCustomerId(), form.getPhone()));
         ticket.setSource(Fc.isNull(form.getSource()) ? 2 : form.getSource());
         ticket.setCategory(form.getCategory());
         ticket.setPriority(priority);
@@ -153,6 +161,10 @@ public class CallTicketService {
         ticket.setStatus(STATUS_HANDLING);
         ticketDao.updateById(ticket);
         writeLog(ticket, "assign", from, STATUS_HANDLING, operator, "派单给 " + assignee);
+        notifyService.send(assignee, INotifyService.TYPE_ASSIGN,
+                "工单派给你：" + ticket.getTitle(),
+                deadlineText("工单 " + ticket.getTicketNo() + " 已指派给你处理", ticket.getDeadline()),
+                ticket.getId());
         return true;
     }
 
@@ -177,6 +189,10 @@ public class CallTicketService {
         ticket.setStatus(STATUS_PENDING);
         ticketDao.updateById(ticket);
         writeLog(ticket, "assign", from, STATUS_PENDING, operator, "派给处理组 #" + groupId + "，待认领");
+        notifyService.sendToUsers(groupUserIds(groupId), INotifyService.TYPE_GROUP_CLAIM,
+                "工单待认领：" + ticket.getTitle(),
+                "工单 " + ticket.getTicketNo() + " 已派到你们组，谁先接到客户谁先认领。",
+                ticket.getId());
         return true;
     }
 
@@ -190,18 +206,27 @@ public class CallTicketService {
         }
         int from = ticket.getStatus();
         boolean changed = from != STATUS_HANDLING;
+        boolean claimed = false;
         if (changed) {
             // 待派 + 挂在组上 = 认领动作，只有组内成员能认领；
             // 已经处理中的单子谁都能补记录（主管查进度、同事帮记，别卡死）
             assertGroupMember(ticket, operator);
             ticket.setStatus(STATUS_HANDLING);
-            if (Fc.isNull(ticket.getAssignee())) {
+            claimed = Fc.isNull(ticket.getAssignee());
+            if (claimed) {
                 ticket.setAssignee(operator);
             }
             ticketDao.updateById(ticket);
         }
         writeLog(ticket, "handle", from, ticket.getStatus(), operator,
                 Fc.isBlank(remark) ? "登记处理进展" : remark);
+        // 只在认领那一刻告知创建人，之后补记录不刷屏
+        if (claimed && Fc.notNull(ticket.getCreator()) && !ticket.getCreator().equals(operator)) {
+            notifyService.send(ticket.getCreator(), INotifyService.TYPE_CLAIMED,
+                    "你的工单被认领：" + ticket.getTitle(),
+                    "工单 " + ticket.getTicketNo() + " 已被认领处理。",
+                    ticket.getId());
+        }
         return true;
     }
 
@@ -222,6 +247,11 @@ public class CallTicketService {
         ticket.setCloseRemark(remark);
         ticketDao.updateById(ticket);
         writeLog(ticket, "close", from, STATUS_CLOSED, operator, remark);
+        if (Fc.notNull(ticket.getCreator()) && !ticket.getCreator().equals(operator)) {
+            notifyService.send(ticket.getCreator(), INotifyService.TYPE_CLOSED,
+                    "工单已关闭：" + ticket.getTitle(),
+                    "处理结果：" + remark, ticket.getId());
+        }
         return true;
     }
 
@@ -309,11 +339,83 @@ public class CallTicketService {
         CallTicketDO ticket = require(id);
         TicketDetailVO vo = new TicketDetailVO();
         vo.setTicket(ticket);
+        if (Fc.notNull(ticket.getCustomerId())) {
+            vo.setCustomer(customerDao.getById(ticket.getCustomerId()));
+        }
         List<CallTicketLogDO> logs = logDao.list(Wrappers.getQueryWrapper()
                 .eq(CallTicketLogDO::getTicketId, id)
                 .orderBy(CallTicketLogDO::getCreateTime, true));
         vo.setLogs(logs);
         return vo;
+    }
+
+    /**
+     * 扫一遍超时未关闭的工单，给当前处理人（没人处理就给创建人）发催办。
+     *
+     * <p>定时任务线程没有租户上下文，跨租户扫描要临时关掉租户条件；通知本身按唯一键幂等，
+     * 同一张单对同一个人只发一次，反复扫不会刷屏。</p>
+     */
+    @Scheduled(fixedDelayString = "${xfhj.ticket.overdue-scan-ms:1800000}",
+            initialDelayString = "${xfhj.ticket.overdue-initial-ms:60000}")
+    public void scanOverdue() {
+        try {
+            List<CallTicketDO> overdue = TenantManager.withoutTenantCondition(() ->
+                    ticketDao.list(Wrappers.getQueryWrapper()
+                            .ne(CallTicketDO::getStatus, STATUS_CLOSED)
+                            .isNotNull(CallTicketDO::getDeadline)
+                            .lt(CallTicketDO::getDeadline, new Date())
+                            .limit(200)));
+            for (CallTicketDO ticket : overdue) {
+                Long receiver = Fc.notNull(ticket.getAssignee()) ? ticket.getAssignee() : ticket.getCreator();
+                if (Fc.isNull(receiver)) {
+                    continue;
+                }
+                notifyService.send(receiver, INotifyService.TYPE_OVERDUE,
+                        "工单超时未关闭：" + ticket.getTitle(),
+                        "工单 " + ticket.getTicketNo() + " 已超过 SLA 截止时间，请尽快处理或说明原因。",
+                        ticket.getId());
+            }
+        } catch (Exception exception) {
+            log.error("[Ticket] SLA 超时扫描失败", exception);
+        }
+    }
+
+    /**
+     * 建单时挂客户档案：显式传了就用它，没传就按号码查已有档案自动带。
+     */
+    private Long resolveCustomerId(Long customerId, String phone) {
+        if (Fc.notNull(customerId) && customerId > 0) {
+            return customerId;
+        }
+        if (Fc.isBlank(phone)) {
+            return null;
+        }
+        CallCustomerDO customer = customerDao.getByPhone(phone);
+        return customer == null ? null : customer.getId();
+    }
+
+    /**
+     * 组内绑了系统用户的坐席 ID：派给组要给全组发待认领军知。
+     */
+    private List<Long> groupUserIds(Long groupId) {
+        List<Long> seatIds = seatSkillDao.listBySkill(groupId).stream()
+                .map(CallSeatSkillDO::getSeatId)
+                .filter(seatId -> Fc.notNull(seatId) && seatId > 0)
+                .distinct().toList();
+        if (seatIds.isEmpty()) {
+            return List.of();
+        }
+        return seatDao.list(Wrappers.getQueryWrapper().in(CallSeatDO::getId, seatIds)).stream()
+                .map(CallSeatDO::getUserId)
+                .filter(userId -> Fc.notNull(userId) && userId > 0)
+                .distinct().toList();
+    }
+
+    /**
+     * 把 SLA 截止拼进通知内容；历史数据 deadline 可能为空，不能直接格式化。
+     */
+    private String deadlineText(String prefix, Date deadline) {
+        return deadline == null ? prefix : prefix + "，SLA 截止 " + DateUtil.formatDateTime(deadline);
     }
 
     /**
