@@ -13,7 +13,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import com.qidiangk.xfhj.aster.internal.agi.fastagi.support.AgiSupport;
+import com.qidiangk.xfhj.aster.service.support.CallCustomerService;
 import com.qidiangk.xfhj.aster.service.support.CallEventPublisher;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantBroker;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.Date;
@@ -45,6 +47,8 @@ public class CallRecordRecorder {
     private final CallEventPublisher callEventPublisher;
     /** 挂机后异步生成 AI 摘要，失败不影响通话落库 */
     private final com.qidiangk.xfhj.aster.service.ICallSummaryService callSummaryService;
+    /** 接通过后自动补客户档案，坐席不用再切页登记 */
+    private final CallCustomerService callCustomerService;
 
     /**
      * 通话接通：落占位记录。
@@ -105,6 +109,7 @@ public class CallRecordRecorder {
                     call.getLinkedId(), transfer, call.getHangupTime());
             callEventPublisher.publish("call.hangup", call.getTenantCode(), call);
             callSummaryService.generateOnHangup(call.getId());
+            autoCreateCustomer(call);
         } catch (Exception e) {
             log.warn("[Cdr] 通话结束记录更新失败==>>linkedId={}, error={}",
                     call.getLinkedId(), e.getMessage(), e);
@@ -177,8 +182,30 @@ public class CallRecordRecorder {
                     call.getLinkedId(), dialStatus, answerTime != null);
             callEventPublisher.publish("call.hangup", call.getTenantCode(), call);
             callSummaryService.generateOnHangup(call.getId());
+            autoCreateCustomer(call);
         } catch (Exception e) {
             log.warn("[Cdr] 外呼结束记录更新失败==>>linkedId={}, error={}", call.getLinkedId(), e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 接通过的号码顺手建占位档案（{@code source=2}），坐席不必再切到档案页补录。
+     * <p>只在"已接通 + 非内部通话"时做：未接通的骚扰/误拨和分机互拨不是客户。
+     * 建档失败只告警，绝不影响通话记录本身。</p>
+     */
+    private void autoCreateCustomer(CallInfoDO call) {
+        try {
+            if (call == null || Fc.isBlank(call.getPhone())
+                    || call.getType() == CallTypeEnum.INNER
+                    || call.getAnswerTime() == null) {
+                return;
+            }
+            // AGI 线程没有租户上下文，按这通电话的租户落档案
+            TenantBroker.runAs(call.getTenantCode(),
+                    tenant -> callCustomerService.autoCreateIfAbsent(call.getPhone()));
+        } catch (Exception e) {
+            log.warn("[Cdr] 自动建档失败，不影响通话记录==>>phone={}, error={}",
+                    call == null ? null : call.getPhone(), e.getMessage());
         }
     }
 

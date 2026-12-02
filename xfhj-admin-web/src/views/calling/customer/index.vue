@@ -44,7 +44,7 @@ const columns = computed(() =>
         { title: '客户号码', dataIndex: 'maskedPhone', width: 140 },
         { title: '姓名', dataIndex: 'name', width: 110, ellipsis: true },
         { title: '等级', key: 'level', width: 80 },
-        { title: '更新时间', key: 'updateTime', width: 130 },
+        { title: '通话', key: 'calls', width: 100 },
         { title: '操作', key: 'action', width: 150 }
       ]
     : [
@@ -54,6 +54,7 @@ const columns = computed(() =>
         { title: '标签', key: 'tags', width: 200 },
         { title: '等级', key: 'level', width: 90 },
         { title: '备注', dataIndex: 'remark', ellipsis: true },
+        { title: '通话', key: 'calls', width: 120 },
         { title: '更新时间', key: 'updateTime', width: 140 },
         { title: '操作', key: 'action', width: 170 }
       ]
@@ -322,6 +323,10 @@ onMounted(load)
               {{ CUSTOMER_LEVEL_LABELS[record.level ?? 1] }}
             </a-tag>
           </template>
+          <template v-else-if="column.key === 'calls'">
+            <span>{{ record.totalCalls ?? 0 }} 次</span>
+            <span class="muted"> · 接 {{ record.connectedCalls ?? 0 }}</span>
+          </template>
           <template v-else-if="column.key === 'updateTime'">
             <span class="muted">{{ formatTime(record.updateTime) }}</span>
           </template>
@@ -377,6 +382,10 @@ onMounted(load)
               <div class="xf-mcard__row">
                 <label>更新时间</label>
                 <span>{{ formatTime(item.updateTime) }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>通话</label>
+                <span>{{ item.totalCalls ?? 0 }} 次 · 接通 {{ item.connectedCalls ?? 0 }}</span>
               </div>
             </div>
             <div class="xf-mcard__actions">
