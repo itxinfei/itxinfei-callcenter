@@ -79,11 +79,11 @@
             <version>4.8.0</version>
             <scope>provided</scope>
         </dependency>
+        <!-- JpowerRedissonCacheManager 直接引用其 CacheConfig/RedissonSpringCacheManager，运行期必需 -->
         <dependency>
             <groupId>org.redisson</groupId>
             <artifactId>redisson-spring-cache</artifactId>
             <version>4.8.0</version>
-            <scope>provided</scope>
         </dependency>
         <!-- swagger 模型：SwaggerProperties 编译需要 -->
         <dependency>
@@ -122,12 +122,18 @@
             <artifactId>mybatis-flex-spring-boot4-starter</artifactId>
             <version>1.11.8</version>
         </dependency>
-        <!-- Excel：BeanExcelUtil/Excel；版本与运行包一致 -->
+        <!-- mybatis-flex starter 把 spring-boot-jdbc 声明为 optional，不会传递；
+             其自动配置引用 org.springframework.boot.jdbc.autoconfigure.DataSourceProperties / DataSourceAutoConfiguration，
+             原 jpower-core-dbs 经 spring-boot-starter-jdbc 传递，内化后必须显式声明，否则启动即 ClassNotFoundException -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-jdbc</artifactId>
+        </dependency>
+        <!-- Excel：BeanExcelUtil/Excel 直接 import poi 类，运行期必需；原 jpower-core-exception 以 compile 传递 -->
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
             <version>6.0.0</version>
-            <scope>provided</scope>
         </dependency>
         <!-- CharacterEncodingFilter：XfhjJacksonConfig 编译需要 -->
         <dependency>
@@ -135,12 +141,24 @@
             <artifactId>spring-boot-servlet</artifactId>
             <scope>provided</scope>
         </dependency>
-        <!-- Skywalking APM：SkywalkingHttpInfoFilter 编译需要 -->
+        <!-- 嵌入式 Servlet 容器：原 jpower-core-web 以 compile 传递；
+             Boot 4 已移除 Undertow 支持，平台统一回到 Tomcat，
+             缺失会导致启动报 "no ServletWebServerFactory bean defined in the context" -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-tomcat</artifactId>
+        </dependency>
+        <!-- MySQL 驱动：原 jpower-core-dependencies BOM 以 compile 传递；
+             缺失时 Druid 初始化抛 ClassNotFoundException: com.mysql.cj.jdbc.Driver -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+        </dependency>
+        <!-- Skywalking APM：SkywalkingHttpInfoFilter/SkywalkingConfig 直接使用，运行期必需 -->
         <dependency>
             <groupId>org.apache.skywalking</groupId>
             <artifactId>apm-toolkit-trace</artifactId>
             <version>9.5.0</version>
-            <scope>provided</scope>
         </dependency>
         <!-- 日志：logback 自定义转换器、Skywalking 布局、ELK 编码器、logback if 条件 -->
         <dependency>
@@ -152,13 +170,11 @@
             <groupId>org.apache.skywalking</groupId>
             <artifactId>apm-toolkit-logback-1.x</artifactId>
             <version>9.5.0</version>
-            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>net.logstash.logback</groupId>
             <artifactId>logstash-logback-encoder</artifactId>
             <version>9.0</version>
-            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.codehaus.janino</groupId>
@@ -179,11 +195,12 @@
             <version>2.21.8</version>
             <scope>provided</scope>
         </dependency>
+        <!-- Jackson JavaTimeModule：XfhjJacksonConfig 直接 new LocalDateTimeSerializer 等，运行期必需；
+             原 jpower-core-boot 以 compile 传递，不能再降为 provided -->
         <dependency>
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jsr310</artifactId>
             <version>2.21.8</version>
-            <scope>provided</scope>
         </dependency>
         <!-- 事务：TransactionConfig 的方法名匹配事务属性 -->
         <dependency>
@@ -314,12 +331,11 @@
             <artifactId>druid-spring-boot-4-starter</artifactId>
             <version>1.2.28</version>
         </dependency>
-        <!-- 租户上下文 TTL 传播；版本与运行包一致 -->
+        <!-- 租户上下文 TTL 传播；Seata/TTLIntegrator 直接使用，运行期必需 -->
         <dependency>
             <groupId>com.alibaba</groupId>
             <artifactId>transmittable-thread-local</artifactId>
             <version>2.14.5</version>
-            <scope>provided</scope>
         </dependency>
         <!-- ReactorTtlConfiguration 编译需要，运行期由使用方传递提供 -->
         <dependency>

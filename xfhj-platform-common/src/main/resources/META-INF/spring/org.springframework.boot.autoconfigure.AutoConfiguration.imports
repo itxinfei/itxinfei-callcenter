@@ -24,3 +24,5 @@ com.qidiangk.xfhj.platform.feign.config.interceptor.HeaderRequestInterceptor
 com.qidiangk.xfhj.platform.feign.sentinel.datascource.SentinelNacosDataSource
 com.qidiangk.xfhj.platform.exception.config.JpowerLogConfig
 com.qidiangk.xfhj.platform.exception.handler.JpowerExceptionHandler
+# 邮件：MailHelper 标注 @AutoConfiguration 但原先未登记，AuthController 构造注入会失败
+com.qidiangk.xfhj.platform.util.support.mail.MailHelper

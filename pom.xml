@@ -232,6 +232,14 @@
                 <artifactId>mybatis-flex-processor</artifactId>
                 <version>${mybatis-flex.version}</version>
             </dependency>
+            <!-- mybatis-flex-spring 1.11.8 的 pom 把 mybatis-spring 写死成 2.1.2（String 型
+                 factoryBeanObjectType），Spring Framework 7 只接受 Class/ResolvableType，
+                 启动即抛 BeanDefinitionStoreException；boot4-starter 配套的是 4.0.0，在此固定 -->
+            <dependency>
+                <groupId>org.mybatis</groupId>
+                <artifactId>mybatis-spring</artifactId>
+                <version>4.0.0</version>
+            </dependency>
 
         </dependencies>
     </dependencyManagement>
