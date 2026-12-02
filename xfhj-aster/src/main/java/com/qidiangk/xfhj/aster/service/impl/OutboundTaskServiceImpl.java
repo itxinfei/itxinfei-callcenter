@@ -21,6 +21,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.ivr.CallRouteDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskCallDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskDO;
 import com.qidiangk.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundCallbackPhoneVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundPhoneImportVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundPhoneQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundRouteOptionVO;
@@ -29,8 +30,10 @@ import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundTaskPageVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundTaskQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundTaskSaveVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundTaskStatsVO;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.ReCallRule;
 import com.qidiangk.xfhj.aster.pojo.vo.task.PhoneListVO;
 import com.qidiangk.xfhj.aster.service.IOutboundTaskService;
+import com.qidiangk.xfhj.aster.service.support.RecallRules;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +47,9 @@ import com.qidiangk.xfhj.platform.rsp.Pg;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -74,6 +80,19 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
      * 单个任务可配置的外呼线路上限。池子再大也只是在几条中继间轮换，超过 10 条只是配置噪音。
      */
     private static final int MAX_LINE_POOL_SIZE = 10;
+
+    /**
+     * 预约回拨时间的解析格式，与前端时间选择器一致。
+     */
+    private static final DateTimeFormatter CALLBACK_TIME_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+    /**
+     * 预约时间最多允许多久以后，防止把号码挂到半年后变成僵尸数据。
+     */
+    private static final int MAX_CALLBACK_DAYS = 90;
+
+    private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
 
     private final OutTaskCallDao outTaskCallDao;
     private final OutTaskDao outTaskDao;
@@ -189,7 +208,8 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
                 join(task.getTimes()),
                 join(task.getWeeks()),
                 join(task.getWeekendTimes()),
-                join(task.getReCallStatus())) > 0;
+                join(task.getReCallStatus()),
+                task.getReCallPolicy()) > 0;
         outTaskLineDao.saveLines(task.getId(), lines);
         return updated;
     }
@@ -324,6 +344,9 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
 
         String callParams = request.getParams() == null || request.getParams().isEmpty()
                 ? null : JSONUtil.toJsonStr(request.getParams());
+        // 整批共享的预约时间：为空表示随时可拨，有值时每条号码都等到点才发起
+        LocalDateTime callbackTime = Fc.isBlank(request.getNextCallTime())
+                ? null : parseNextCallTime(request.getNextCallTime());
         List<OutTaskCallDO> calls = phones.stream().map(phone -> {
             OutTaskCallDO call = new OutTaskCallDO();
             call.setTaskId(taskId);
@@ -331,6 +354,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
             call.setCallParams(callParams);
             call.setStatus(OutCallStatusEnum.UN_PLAYING.getValue());
             call.setCount(0);
+            call.setNextCallTime(callbackTime);
             return call;
         }).toList();
         if (!calls.isEmpty()) {
@@ -343,6 +367,40 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
             outTaskDao.resetAutoStarted(taskId);
         }
         return calls.size();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean addCallbackPhone(Long taskId, OutboundCallbackPhoneVO request) {
+        JpowerAssert.notNull(request, JpowerError.Business, "预约回拨参数不能为空");
+        OutTaskDO task = detail(taskId);
+        JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.ENABLE, JpowerError.Business,
+                "任务进行中不能添加预约回拨，请先暂停");
+        List<String> phones = parsePhones(request.getPhone());
+        JpowerAssert.isTrue(phones.size() == 1, JpowerError.Business, "预约回拨一次只能提交一个号码");
+        String phone = phones.get(0);
+        LocalDateTime when = parseNextCallTime(request.getNextCallTime());
+
+        // 同一任务同一号码已有未拨打记录时只改约时间，避免坐席连点建出两条
+        OutTaskCallDO exist = outTaskCallDao.getOne(Wrappers.getQueryWrapper()
+                .eq(OutTaskCallDO::getTaskId, taskId)
+                .eq(OutTaskCallDO::getPhone, phone)
+                .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.UN_PLAYING.getValue())
+                .limit(1));
+        if (exist != null) {
+            exist.setNextCallTime(when);
+            return outTaskCallDao.updateById(exist);
+        }
+        String callParams = request.getParams() == null || request.getParams().isEmpty()
+                ? null : JSONUtil.toJsonStr(request.getParams());
+        OutTaskCallDO call = new OutTaskCallDO();
+        call.setTaskId(taskId);
+        call.setPhone(phone);
+        call.setCallParams(callParams);
+        call.setStatus(OutCallStatusEnum.UN_PLAYING.getValue());
+        call.setCount(0);
+        call.setNextCallTime(when);
+        return outTaskCallDao.save(call);
     }
 
     @Override
@@ -403,15 +461,27 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         task.setLineId(lines.get(0));
 
         task.setIsReCall(Boolean.TRUE.equals(request.getIsReCall()));
-        if (task.getIsReCall()) {
-            task.setReCallStatus(normalizeCallResults(request.getReCallStatus()));
-            task.setReCallNum(request.getReCallNum() == null ? 1 : request.getReCallNum());
-            JpowerAssert.isTrue(task.getReCallNum() >= 1 && task.getReCallNum() <= 10, JpowerError.Business,
-                    "重呼次数需在 1-10 之间");
-            task.setReCallMinutes(request.getReCallMinutes() == null ? 5 : request.getReCallMinutes());
-            JpowerAssert.isTrue(task.getReCallMinutes() >= 1 && task.getReCallMinutes() <= 1440,
-                    JpowerError.Business, "重呼间隔需在 1-1440 分钟之间");
+        if (Boolean.TRUE.equals(task.getIsReCall())) {
+            List<ReCallRule> policy = normalizeReCallPolicy(request.getReCallPolicy(),
+                    request.getReCallStatus(), request.getReCallNum(), request.getReCallMinutes());
+            if (!policy.isEmpty()) {
+                // 优先按分级策略存；旧字段仍写入统一阈值口径，兼容只读老字段的消费方
+                task.setReCallPolicy(JSONUtil.toJsonStr(policy));
+                task.setReCallStatus(policy.stream().map(ReCallRule::getResult).toList());
+                task.setReCallNum(policy.get(0).getTimes());
+                task.setReCallMinutes(policy.get(0).getMinutes());
+            } else {
+                task.setReCallPolicy(null);
+                task.setReCallStatus(normalizeCallResults(request.getReCallStatus()));
+                task.setReCallNum(request.getReCallNum() == null ? 1 : request.getReCallNum());
+                JpowerAssert.isTrue(task.getReCallNum() >= 1 && task.getReCallNum() <= 10, JpowerError.Business,
+                        "重呼次数需在 1-10 之间");
+                task.setReCallMinutes(request.getReCallMinutes() == null ? 5 : request.getReCallMinutes());
+                JpowerAssert.isTrue(task.getReCallMinutes() >= 1 && task.getReCallMinutes() <= 1440,
+                        JpowerError.Business, "重呼间隔需在 1-1440 分钟之间");
+            }
         } else {
+            task.setReCallPolicy(null);
             task.setReCallStatus(null);
             task.setReCallNum(null);
             task.setReCallMinutes(null);
@@ -491,22 +561,16 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
                 .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.UN_PLAYING.getValue()))) {
             return true;
         }
-        if (!Boolean.TRUE.equals(task.getIsReCall()) || Fc.isNull(task.getReCallStatus())
-                || task.getReCallStatus().isEmpty()) {
+        RecallRules recall = RecallRules.of(task);
+        if (!recall.enabled()) {
             return false;
         }
-        List<CallHangStateEnum> results = task.getReCallStatus().stream()
-                .map(CallHangStateEnum::valueOf)
-                .filter(Fc::notNull)
-                .toList();
-        if (results.isEmpty()) {
-            return false;
-        }
+        // 启动时只看「还有没有次数没用完的候选」，不卡重呼间隔：到点取号由 nextCallable 判
         return outTaskCallDao.exists(Wrappers.getQueryWrapper()
                 .eq(OutTaskCallDO::getTaskId, task.getId())
                 .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
-                .lt(OutTaskCallDO::getCount, task.getReCallNum())
-                .in(OutTaskCallDO::getCallResult, results));
+                .lt(OutTaskCallDO::getCount, recall.maxTimes())
+                .in(OutTaskCallDO::getCallResult, recall.results()));
     }
 
     private boolean changeStatus(Long id, TaskStatusEnum status) {
@@ -541,6 +605,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         vo.setReCallStatus(task.getReCallStatus());
         vo.setReCallNum(task.getReCallNum());
         vo.setReCallMinutes(task.getReCallMinutes());
+        vo.setReCallPolicy(RecallRules.of(task).rules());
         vo.setIsDuplicates(task.getIsDuplicates());
         vo.setStatus(task.getStatus() == null ? TaskStatusEnum.DISABLE.getStatus() : task.getStatus().getStatus());
         vo.setTotalCallNum(count == null ? 0L : count.getTotal());
@@ -645,6 +710,59 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
             JpowerAssert.isTrue(week >= 1 && week <= 7, JpowerError.Business, "星期取值需在 1-7 之间");
         }
         return weeks;
+    }
+
+    /**
+     * 规范化分级重呼策略：
+     * <ul>
+     *   <li>传了 {@code reCallPolicy} 就按它来，逐条校验并去重（同一结果只留第一条）；</li>
+     *   <li>没传则把旧的统一阈值摊成「每结果一条规则」，行为与旧版完全一致；</li>
+     *   <li>两者都没有时返回空列表，由调用方回落到旧的必填校验去报错。</li>
+     * </ul>
+     */
+    private List<ReCallRule> normalizeReCallPolicy(List<ReCallRule> values, List<Integer> legacyStatus,
+                                                    Integer legacyNum, Integer legacyMinutes) {
+        if (!Fc.isNull(values)) {
+            Set<Integer> seen = new HashSet<>();
+            List<ReCallRule> rules = new ArrayList<>();
+            for (ReCallRule rule : values) {
+                if (RecallRules.usable(rule) && seen.add(rule.getResult())) {
+                    rules.add(rule);
+                }
+            }
+            JpowerAssert.isTrue(!rules.isEmpty(), JpowerError.Business, "重呼策略不能为空，请至少配置一条");
+            JpowerAssert.isTrue(rules.size() <= RecallRules.MAX_RULES, JpowerError.Business,
+                    "重呼策略最多配置 " + RecallRules.MAX_RULES + " 条");
+            return rules;
+        }
+        List<ReCallRule> rules = new ArrayList<>();
+        if (legacyStatus != null && !legacyStatus.isEmpty()) {
+            int times = Math.max(1, Math.min(10, Fc.toInt(legacyNum, 1)));
+            int minutes = Math.max(1, Math.min(1440, Fc.toInt(legacyMinutes, 5)));
+            for (Integer value : normalizeCallResults(legacyStatus)) {
+                rules.add(new ReCallRule(value, times, minutes));
+            }
+        }
+        return rules;
+    }
+
+    /** 预约时间解析：yyyy-MM-dd HH:mm，必须晚于当前至少 1 分钟且不超过 90 天 */
+    private LocalDateTime parseNextCallTime(String value) {
+        JpowerAssert.isTrue(Fc.isNotBlank(value), JpowerError.Business, "预约拨打时间不能为空");
+        LocalDateTime when;
+        try {
+            when = LocalDateTime.parse(value.trim(), CALLBACK_TIME_FORMATTER);
+        } catch (DateTimeParseException exception) {
+            JpowerAssert.isTrue(false, JpowerError.Business,
+                    "预约时间格式应为 yyyy-MM-dd HH:mm：" + value);
+            return null;
+        }
+        LocalDateTime now = LocalDateTime.now(ZONE);
+        JpowerAssert.isTrue(when.isAfter(now.plusMinutes(1)), JpowerError.Business,
+                "预约时间必须晚于当前时间至少 1 分钟");
+        JpowerAssert.isTrue(!when.isAfter(now.plusDays(MAX_CALLBACK_DAYS)), JpowerError.Business,
+                "预约时间最长不能超过 " + MAX_CALLBACK_DAYS + " 天");
+        return when;
     }
 
     private List<Integer> normalizeCallResults(List<Integer> values) {

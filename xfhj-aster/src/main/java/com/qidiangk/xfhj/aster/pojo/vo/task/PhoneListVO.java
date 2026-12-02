@@ -57,6 +57,14 @@ public class PhoneListVO implements Serializable {
     private LocalDateTime callTime;
 
     /**
+     * 预约拨打时间；为空表示随时可拨，有值时必须到点才会被取走。
+     */
+    @Schema(description = "预约拨打时间")
+    @JsonFormat(shape = JsonFormat.Shape.STRING,timezone = "GMT+8", pattern = DatePattern.NORM_DATETIME_PATTERN,locale = "zh_CN")
+    @JSONField(format= DatePattern.NORM_DATETIME_PATTERN)
+    private LocalDateTime nextCallTime;
+
+    /**
      * 拨打状态：0-未拨打，1-已拨打，2-拨打中。
      */
     @Schema(description = "拨打状态")

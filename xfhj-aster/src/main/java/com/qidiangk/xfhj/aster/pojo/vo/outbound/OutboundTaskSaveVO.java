@@ -54,12 +54,15 @@ public class OutboundTaskSaveVO {
 
     private Boolean isReCall;
 
-    @Schema(description = "触发重呼的挂断状态")
+    @Schema(description = "触发重呼的挂断状态（未传 reCallPolicy 时按这套统一阈值生效）")
     private List<Integer> reCallStatus;
 
     private Integer reCallNum;
 
     private Integer reCallMinutes;
+
+    @Schema(description = "分级重呼策略：不同结果配不同次数与间隔，例如 [{\"result\":1001,\"times\":3,\"minutes\":15}]；留空则用上面的统一阈值")
+    private List<ReCallRule> reCallPolicy;
 
     @Schema(description = "是否自动去重")
     private Boolean isDuplicates;
