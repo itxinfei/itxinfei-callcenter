@@ -43,8 +43,6 @@ public class JpowerExceptionHandler {
     @Autowired(required = false)
     private UserConfig userConfig;
 
-    private static final String ROOT_PACKAGE;
-
     /**
      * Tomcat 客户端断连异常类名，用字符串判断避免强依赖 Tomcat（当前容器为 Undertow）
      */
@@ -61,8 +59,17 @@ public class JpowerExceptionHandler {
             "远程主机强迫关闭了一个现有的连接"
     };
 
-    static {
-        ROOT_PACKAGE = ClassUtil.getPackage(SpringUtil.getMainClass());
+    /**
+     * 根包名延迟获取：本类会被 BeanDefinitionRegistryPostProcessor（如 retrofit 的 PathMatchInterceptorBdfProcessor）
+     * 在容器 refresh 早期 Class.forName 触发 clinit，那时 SpringUtil 尚未拿到 SpringApplication；
+     * 放到独立 Holder 中首次调用才初始化，避开时机依赖。
+     */
+    private static String rootPackage() {
+        return RootPackageHolder.PACKAGE;
+    }
+
+    private static final class RootPackageHolder {
+        private static final String PACKAGE = ClassUtil.getPackage(SpringUtil.getMainClass());
     }
 
     /**
@@ -248,7 +255,7 @@ public class JpowerExceptionHandler {
 
     private StackTraceElement getStackTrace(StackTraceElement[] elements){
         for (StackTraceElement element : elements) {
-            if (StrUtil.startWith(element.getClassName(), ROOT_PACKAGE)){
+            if (StrUtil.startWith(element.getClassName(), rootPackage())){
                 return element;
             }
         }

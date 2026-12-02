@@ -26,13 +26,19 @@ public class DeployServiceImpl implements DeployService {
 
     @Override
     public void deploy(SpringApplication builder, ConfigurableEnvironment properties, String appName, String profile) {
+        ClassPathResource resource = new ClassPathResource(DEPLOY_YAML);
+        // 必须先判存在：Spring 7 的 YamlPropertySourceLoader 对缺失资源抛的是 IllegalStateException，
+        // 不是 IOException，只 catch IOException 会让缺文件直接拖垮启动（与"可选配置"的约定相反）
+        if (!resource.exists()) {
+            log.debug("{} 不存在，跳过", DEPLOY_YAML);
+            return;
+        }
         try {
-            ClassPathResource resource = new ClassPathResource(DEPLOY_YAML);
             List<PropertySource<?>> sources = new YamlPropertySourceLoader().load(resource.getFilename(), resource);
             if (!sources.isEmpty()) {
                 sources.forEach(source -> properties.getPropertySources().addLast(source));
             }
-        } catch (IOException e) {
+        } catch (IOException | IllegalStateException e) {
             log.error("读取{}文件错误", DEPLOY_YAML, e);
         }
     }

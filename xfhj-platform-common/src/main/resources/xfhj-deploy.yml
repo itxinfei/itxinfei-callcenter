@@ -1,0 +1,12 @@
+# 平台级部署默认配置。
+# 原 jpower-core-deploy 的 jpower-deploy.yml 随依赖内化删除，这里承接其默认值。
+spring:
+  main:
+    # 各业务模块的 *StartApplication 都会被 scanBasePackages 扫成配置类，
+    # 每个都带 @EnableFeignClients，同一服务名下的 FeignClientSpecification 会被注册多次；
+    # 不开启覆盖就会 BeanDefinitionOverrideException 直接起不来。
+    allow-bean-definition-overriding: true
+  web:
+    resources:
+      # 本项目前后端分离，无 static/public 目录，关闭静态资源映射与原来保持一致
+      add-mappings: false
