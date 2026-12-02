@@ -181,4 +181,8 @@ public class OutTaskDO extends TenantEntity {
     @Column(ignore = true)
     private List<String> lineIds;
 
+    /** 线路并发上限回显（key=lineId），不落库，详情接口用。 */
+    @Column(ignore = true)
+    private java.util.Map<String, Integer> lineConcurrency;
+
 }

@@ -29,6 +29,19 @@ public interface OutTaskCallMapper extends JpowerBaseMapper<OutTaskCallDO> {
     int countPlaying(@Param("taskId") Long taskId);
 
     /**
+     * 某条线路（跨任务）当前处于「拨打中」的呼叫数，用于线路并发配比。
+     * <p>同一条中继可能被多个任务共用，所以不限定 task_id。</p>
+     */
+    @NoSqlLog
+    @Select("""
+            SELECT COUNT(*)
+              FROM ivr_out_task_call
+             WHERE line_id = #{lineId}
+               AND status = 2
+            """)
+    int countPlayingByLine(@Param("lineId") String lineId);
+
+    /**
      * Originate 成功：回写通道唯一 ID 并把拨打次数加一。
      * <p>只对仍处于「拨打中」且还没有通道 ID 的记录生效，重复事件不会重复计数。
      */
