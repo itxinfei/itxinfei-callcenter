@@ -4,6 +4,7 @@ import com.qidiangk.xfhj.aster.dbs.dao.customer.mapper.CallCustomerMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.customer.CallCustomerDO;
 import org.springframework.stereotype.Repository;
 import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 
 /**
  * 客户档案 DAO
@@ -12,4 +13,16 @@ import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
  */
 @Repository
 public class CallCustomerDao extends JpowerServiceImpl<CallCustomerMapper, CallCustomerDO> {
+
+    /**
+     * 按全号查档案。号码是唯一键，理论上只有一条，limit 兜底。
+     */
+    public CallCustomerDO getByPhone(String phone) {
+        if (phone == null || phone.isBlank()) {
+            return null;
+        }
+        return super.getOne(Wrappers.getQueryWrapper()
+                .eq(CallCustomerDO::getPhone, phone)
+                .limit(1));
+    }
 }
