@@ -17,9 +17,15 @@
   </p>
 
   <p>
-    <b>GitHub Pages</b> <a href="https://itxinfei.github.io/xfhj/"><b>🌐 官网</b></a>
+    <b>GitHub Pages</b>
+    <a href="https://itxinfei.github.io/xfhj/"><b>🌐 官网</b></a> ·
+    <a href="https://itxinfei.github.io/xfhj/demo/admin/"><b>🖥 后台演示</b></a> ·
+    <a href="https://itxinfei.github.io/xfhj/demo/admin/softphone.html"><b>📞 H5 软电话</b></a>
     <br>
-    <b>Cloudflare</b> <a href="https://itxinfei-xfhj.pages.dev/xfhj/"><b>🌐 官网</b></a>
+    <b>Cloudflare</b>
+    <a href="https://itxinfei-xfhj.pages.dev/xfhj/"><b>🌐 官网</b></a> ·
+    <a href="https://itxinfei-xfhj.pages.dev/xfhj/demo/admin/"><b>🖥 后台演示</b></a> ·
+    <a href="https://itxinfei-xfhj.pages.dev/xfhj/demo/admin/softphone.html"><b>📞 H5 软电话</b></a>
   </p>
 
   <p>

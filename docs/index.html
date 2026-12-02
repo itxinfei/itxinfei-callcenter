@@ -468,10 +468,10 @@ img{max-width:100%;height:auto;display:block}
         <h1>Asterisk 22 内核，AI 与人工同一条通话链</h1>
         <p class="lead">开源呼叫中心。呼入与外呼都走同一台 Asterisk，AI 坐席和人工坐席共用队列、录音与话单；每个租户一套独立实例，不是靠一个字段把数据隔开。</p>
         <div class="hero-actions">
-          <a class="btn btn-repo btn-lg" href="https://gitee.com/itxinfei/xfhj" target="_blank" rel="noopener"><svg class="ico-gitee" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.984 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.016 0zm6.09 5.333c.328 0 .593.266.592.593v1.482a.594.594 0 0 1-.593.592H9.777c-.982 0-1.778.796-1.778 1.778v5.63c0 .327.266.592.593.592h5.63c.982 0 1.778-.796 1.778-1.778v-.296a.593.593 0 0 0-.592-.593h-4.15a.592.592 0 0 1-.592-.592v-1.482a.593.593 0 0 1 .593-.592h6.815c.327 0 .593.265.593.592v3.408a4 4 0 0 1-4 4H5.926a.593.593 0 0 1-.593-.593V9.778a4.444 4.444 0 0 1 4.445-4.444h8.296Z"/></svg>Gitee 仓库</a>
-          <a class="btn btn-repo btn-lg" href="https://github.com/itxinfei/xfhj" target="_blank" rel="noopener"><svg class="ico-github" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub 仓库</a>
+          <a class="btn btn-primary btn-lg" href="https://itxinfei.github.io/xfhj/demo/admin/" target="_blank" rel="noopener">GitHub 在线演示</a>
+          <a class="btn btn-primary btn-lg" href="https://itxinfei-xfhj.pages.dev/xfhj/demo/admin/" target="_blank" rel="noopener">Cloudflare 在线演示</a>
         </div>
-        <p class="hero-note">17 个 Maven 模块、110 条接口路由、21 项多租户断言；<b>不填大模型 Key 也能起</b>，AI 会降级成规则应答。</p>
+        <p class="hero-note"><a href="#demo">两个平台各部署 2 个页面，内容一致；查看全部演示入口</a> · 17 个 Maven 模块、110 条接口路由、21 项多租户断言；<b>不填大模型 Key 也能起</b>，AI 会降级成规则应答。</p>
       </div>
 
       <figure class="loc-figure">
@@ -534,6 +534,40 @@ img{max-width:100%;height:auto;display:block}
         <div class="stat-label">多租户断言</div>
         <div class="stat-note">每个租户物理隔离，断言逐条校验</div>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 在线演示 ============ -->
+<section class="section is-soft" id="demo">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>在线演示</h2>
+      <p>后台按真实界面 1:1 还原，假数据全部跑在浏览器里；账号已预填，点「登录」直接进坐席工作台。</p>
+    </div>
+    <div class="demo-grid">
+      <article class="demo-card">
+        <header class="demo-head">
+          <svg class="ico-github" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+          <h3>GitHub Pages</h3>
+          <span class="demo-count">2 个页面</span>
+        </header>
+        <ul class="demo-list">
+          <li><span class="demo-page">管理端 · 登录页</span><a class="demo-go" href="https://itxinfei.github.io/xfhj/demo/admin/" target="_blank" rel="noopener">打开 →</a></li>
+          <li><span class="demo-page">H5 软电话页</span><a class="demo-go" href="https://itxinfei.github.io/xfhj/demo/admin/softphone.html" target="_blank" rel="noopener">打开 →</a></li>
+        </ul>
+      </article>
+      <article class="demo-card">
+        <header class="demo-head">
+          <svg class="ico-cloudflare" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 5.6c-.42-.23-.87-.4-1.34-.5a4.47 4.47 0 0 0-8.66.55 5.5 5.5 0 0 0-1.4 5.3 4.5 4.5 0 0 0 1.75 3.55c.3.28.72.44 1.16.44.5 0 .97-.2 1.32-.56a4.5 4.5 0 0 0 1.05-3.99 4.49 4.49 0 0 0-4.49-4.5z"/></svg>
+          <h3>Cloudflare Pages</h3>
+          <span class="demo-count">2 个页面</span>
+        </header>
+        <ul class="demo-list">
+          <li><span class="demo-page">管理端 · 登录页</span><a class="demo-go" href="https://itxinfei-xfhj.pages.dev/xfhj/demo/admin/" target="_blank" rel="noopener">打开 →</a></li>
+          <li><span class="demo-page">H5 软电话页</span><a class="demo-go" href="https://itxinfei-xfhj.pages.dev/xfhj/demo/admin/softphone.html" target="_blank" rel="noopener">打开 →</a></li>
+        </ul>
+      </article>
     </div>
   </div>
 </section>
@@ -869,12 +903,12 @@ mvn -DskipTests install && mvn spring-boot:run</code></pre>
 <div class="final-cta">
   <div class="wrap">
     <div>
-      <h2>想拨一通电话试试？仓库里就能起。</h2>
-      <p>没有线上演示，但链路是完整的：<b>compose 起 Asterisk、一条命令跑后端</b>，浏览器打开坐席工作台就能互拨；不填 AI Key 也能跑通呼入呼出。</p>
+      <h2>想拨一通电话试试？先看演示，再进仓库。</h2>
+      <p>「在线演示」的坐席工作台是完整界面；仓库里链路同样是通的：<b>compose 起 Asterisk、一条命令跑后端</b>，浏览器打开坐席工作台就能互拨；不填 AI Key 也能跑通呼入呼出。演示账号已预填在标准入口上。</p>
     </div>
     <div class="cta-actions">
-      <a class="btn btn-primary btn-lg" href="https://gitee.com/itxinfei/xfhj" target="_blank" rel="noopener">Gitee 仓库</a>
-      <a class="btn btn-primary btn-lg" href="https://github.com/itxinfei/xfhj" target="_blank" rel="noopener">GitHub 仓库</a>
+      <a class="btn btn-primary btn-lg" href="https://itxinfei.github.io/xfhj/demo/admin/" target="_blank" rel="noopener">GitHub 在线演示</a>
+      <a class="btn btn-primary btn-lg" href="https://itxinfei-xfhj.pages.dev/xfhj/demo/admin/" target="_blank" rel="noopener">Cloudflare 在线演示</a>
     </div>
   </div>
 </div>
@@ -901,6 +935,12 @@ mvn -DskipTests install && mvn spring-boot:run</code></pre>
         </ul>
       </div>
       
+      <div class="footer-col">
+        <h3>入口</h3>
+        <ul>
+          <li><a href="#demo">在线演示 →</a></li>
+        </ul>
+      </div>
       <div class="footer-col">
         <h3>仓库</h3>
         <ul>
