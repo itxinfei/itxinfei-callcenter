@@ -6,6 +6,7 @@ import com.qidiangk.xfhj.aster.constants.CallHangStateEnum;
 import com.qidiangk.xfhj.aster.constants.OutCallStatusEnum;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskCallDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskDO;
+import com.qidiangk.xfhj.aster.service.support.RecallRules;
 import org.springframework.stereotype.Repository;
 import com.qidiangk.xfhj.platform.dbs.service.JpowerServiceImpl;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.mapper.OutTaskCallMapper;
@@ -94,72 +95,75 @@ public class OutTaskCallDao extends JpowerServiceImpl<OutTaskCallMapper, OutTask
      * <p>与 {@link #nextCallable} 的区别是不按重呼时间过滤，用于避免任务在等重呼窗口时被误判结束。
      */
     public boolean hasPendingWork(OutTaskDO task) {
-        boolean recall = Boolean.TRUE.equals(task.getIsReCall())
-                && task.getReCallStatus() != null && !task.getReCallStatus().isEmpty()
-                && task.getReCallNum() != null && task.getReCallNum() > 0;
+        // 未拨打（含还没到预约时间的）一律算待处理，任务才能安静等到预约时点而不是被自动结束
         QueryWrapper wrapper = Wrappers.getQueryWrapper()
                 .eq(OutTaskCallDO::getTaskId, task.getId())
-                .and(and -> {
-                    and.eq(OutTaskCallDO::getStatus, OutCallStatusEnum.UN_PLAYING.getValue())
-                            .or((java.util.function.Consumer<QueryWrapper>) or ->
-                                    or.eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYING.getValue()));
-                    if (recall) {
-                        List<Integer> results = task.getReCallStatus().stream()
-                                .filter(Fc::notNull)
-                                .toList();
-                        if (!results.isEmpty()) {
-                            and.or((java.util.function.Consumer<QueryWrapper>) or -> or
-                                    .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
-                                    .lt(OutTaskCallDO::getCount, task.getReCallNum())
-                                    .in(OutTaskCallDO::getCallResult, results));
-                        }
-                    }
-                });
-        return getMapper().selectCountByQuery(wrapper) > 0;
+                .and((java.util.function.Consumer<QueryWrapper>) condition -> condition
+                        .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.UN_PLAYING.getValue())
+                        .or((java.util.function.Consumer<QueryWrapper>) or ->
+                                or.eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYING.getValue())));
+        if (getMapper().selectCountByQuery(wrapper) > 0) {
+            return true;
+        }
+        RecallRules recall = RecallRules.of(task);
+        if (!recall.enabled()) {
+            return false;
+        }
+        // 粗筛即可：这里只回答「还要不要留着重呼窗口」，精确到没到间隔由 nextCallable 判
+        return getMapper().selectCountByQuery(Wrappers.getQueryWrapper()
+                .eq(OutTaskCallDO::getTaskId, task.getId())
+                .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
+                .in(OutTaskCallDO::getCallResult, recall.results())
+                .lt(OutTaskCallDO::getCount, recall.maxTimes())) > 0;
     }
 
     /**
      * 取下一条可拨号码：
      * <ol>
-     *   <li>优先取未拨打号码；</li>
-     *   <li>任务开启失败重呼时，再取结果命中重呼规则、次数未用完、且已超过重呼间隔的已拨打号码。</li>
+     *   <li>优先取未拨打、且已到预约时间的号码；</li>
+     *   <li>任务开启失败重呼时，再按分级规则取「次数未用完、且已过该结果自己的重呼间隔」的已拨打号码。</li>
      * </ol>
      * 这里不直接改状态，真正的抢占交给 {@link #markPlaying(Long, String)}。
      */
     public OutTaskCallDO nextCallable(OutTaskDO task, LocalDateTime now) {
         // 先取从未拨过的号码。不能把未拨和重呼放进同一个 OR 再按 id 排序，
         // 否则 id 较小的重呼号码会长期压住新号码，任务看起来一直在重呼。
+        // 预约时间没到的号码这一轮先不取，等它到点；任务自身的拨打时间窗仍由调度器卡。
         OutTaskCallDO waiting = getMapper().selectOneByQuery(Wrappers.getQueryWrapper()
                 .eq(OutTaskCallDO::getTaskId, task.getId())
                 .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.UN_PLAYING.getValue())
+                .and((java.util.function.Consumer<QueryWrapper>) condition -> {
+                    condition.isNull(OutTaskCallDO::getNextCallTime);
+                    condition.or((java.util.function.Consumer<QueryWrapper>) or ->
+                            or.le(OutTaskCallDO::getNextCallTime, now));
+                })
                 .orderBy(OutTaskCallDO::getId, true)
                 .limit(1));
         if (waiting != null) {
             return waiting;
         }
 
-        boolean recall = Boolean.TRUE.equals(task.getIsReCall())
-                && task.getReCallStatus() != null && !task.getReCallStatus().isEmpty()
-                && task.getReCallNum() != null && task.getReCallNum() > 0;
-        if (!recall) {
+        RecallRules recall = RecallRules.of(task);
+        if (!recall.enabled()) {
             return null;
         }
-        List<Integer> results = task.getReCallStatus().stream()
-                .filter(Fc::notNull)
-                .toList();
-        if (results.isEmpty()) {
-            return null;
-        }
-        int minutes = Fc.toInt(task.getReCallMinutes(), 5);
-        QueryWrapper wrapper = Wrappers.getQueryWrapper()
+        // SQL 先按「结果集合 + 全局最大次数 + 最早间隔」粗筛，再逐条按自己的阈值精判，
+        // 免得为每个结果拼一段 OR 条件把查询搅复杂。
+        List<OutTaskCallDO> candidates = getMapper().selectListByQuery(Wrappers.getQueryWrapper()
                 .eq(OutTaskCallDO::getTaskId, task.getId())
                 .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
-                .lt(OutTaskCallDO::getCount, task.getReCallNum())
-                .ne(OutTaskCallDO::getCallResult, CallHangStateEnum.NORMALLY.getValue())
-                .in(OutTaskCallDO::getCallResult, results)
-                .le(OutTaskCallDO::getCallTime, now.minusMinutes(minutes))
+                .in(OutTaskCallDO::getCallResult, recall.results())
+                .lt(OutTaskCallDO::getCount, recall.maxTimes())
+                .le(OutTaskCallDO::getCallTime, now.minusMinutes(recall.minMinutes()))
                 .orderBy(OutTaskCallDO::getId, true)
-                .limit(1);
-        return getMapper().selectOneByQuery(wrapper);
+                .limit(RecallRules.SCAN_LIMIT));
+        for (OutTaskCallDO candidate : candidates) {
+            CallHangStateEnum result = candidate.getCallResult();
+            if (result != null && recall.canRecall(result.getValue(),
+                    candidate.getCount(), candidate.getCallTime(), now)) {
+                return candidate;
+            }
+        }
+        return null;
     }
 }

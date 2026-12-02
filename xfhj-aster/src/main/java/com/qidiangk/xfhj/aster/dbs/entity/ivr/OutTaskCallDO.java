@@ -95,4 +95,11 @@ public class OutTaskCallDO extends TenantEntity {
     @Schema(description = "本次发起使用的外呼线路端点标识")
     private String lineId;
 
+    /**
+     * 预约拨打时间。为空表示随时可拨；有值时必须到点才会被调度器取走。
+     * <p>仅作为单条号码的额外门槛，不突破任务自身的拨打时间窗。</p>
+     */
+    @Schema(description = "预约拨打时间")
+    private LocalDateTime nextCallTime;
+
 }

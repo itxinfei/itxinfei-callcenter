@@ -148,6 +148,14 @@ public class OutTaskDO extends TenantEntity {
     private Integer reCallMinutes;
 
     /**
+     * 按结果分级的重呼策略，JSON 数组：[{"result":1001,"times":3,"minutes":15}]。
+     * <p>为空时回落到 {@link #reCallStatus} / {@link #reCallNum} / {@link #reCallMinutes}
+     * 这套统一阈值，老任务行为不变。</p>
+     */
+    @Schema(description = "分级重呼策略JSON")
+    private String reCallPolicy;
+
+    /**
      * 是否自动去除重复导入的号码（true=去除，false=保留重复）。
      */
     @Schema(description = "是否自动去除重复导入的号码")

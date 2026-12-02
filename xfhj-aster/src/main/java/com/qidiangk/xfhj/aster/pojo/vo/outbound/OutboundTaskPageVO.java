@@ -59,6 +59,9 @@ public class OutboundTaskPageVO {
 
     private Integer reCallMinutes;
 
+    @Schema(description = "分级重呼策略；为空表示沿用统一阈值")
+    private List<ReCallRule> reCallPolicy;
+
     private Boolean isDuplicates;
 
     @Schema(description = "任务状态 0:未开始 1:进行中 2:已结束")

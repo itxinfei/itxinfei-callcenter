@@ -2,6 +2,7 @@ package com.qidiangk.xfhj.aster.service;
 
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskDO;
 import com.qidiangk.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundCallbackPhoneVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundPhoneImportVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundPhoneQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundRouteOptionVO;
@@ -49,4 +50,10 @@ public interface IOutboundTaskService extends BaseService<OutTaskDO> {
     int importPhones(Long taskId, OutboundPhoneImportVO importVO);
 
     boolean removePhone(Long taskId, Long phoneId);
+
+    /**
+     * 预约回拨：往任务里加一条带预约拨打时间的号码。
+     * <p>同任务同号码已有未拨打记录时只改预约时间，不重复建号。</p>
+     */
+    boolean addCallbackPhone(Long taskId, OutboundCallbackPhoneVO request);
 }

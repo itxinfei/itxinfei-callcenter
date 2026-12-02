@@ -2,6 +2,7 @@ package com.qidiangk.xfhj.aster.controller;
 
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.OutTaskDO;
 import com.qidiangk.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
+import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundCallbackPhoneVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundPhoneImportVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundPhoneQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.outbound.OutboundRouteOptionVO;
@@ -116,6 +117,13 @@ public class OutboundTaskController extends BaseController {
     public R<Integer> importPhones(@Parameter(description = "任务ID") @PathVariable("id") @NotNull Long id,
                                    @RequestBody OutboundPhoneImportVO request) {
         return R.data(outboundTaskService.importPhones(id, request));
+    }
+
+    @Operation(summary = "预约回拨", description = "向任务添加一条带预约拨打时间的号码；同号码已有未拨打记录时只改约时间")
+    @PostMapping("/{id}/phones/callback")
+    public R<Boolean> addCallback(@Parameter(description = "任务ID") @PathVariable("id") @NotNull Long id,
+                                  @RequestBody OutboundCallbackPhoneVO request) {
+        return R.status(outboundTaskService.addCallbackPhone(id, request));
     }
 
     @Operation(summary = "删除未拨打号码")

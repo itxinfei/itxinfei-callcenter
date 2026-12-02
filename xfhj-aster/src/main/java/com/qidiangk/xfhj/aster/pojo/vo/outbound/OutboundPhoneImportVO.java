@@ -19,4 +19,7 @@ public class OutboundPhoneImportVO {
 
     @Schema(description = "整批共享的机器人参数")
     private Map<String, Object> params;
+
+    @Schema(description = "整批共享的预约拨打时间 yyyy-MM-dd HH:mm；必须晚于当前时间，留空表示随时可拨")
+    private String nextCallTime;
 }

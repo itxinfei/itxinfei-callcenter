@@ -37,6 +37,7 @@ public interface OutboundTaskAdminMapper extends JpowerBaseMapper<OutTaskDO> {
                 line_id = #{task.lineId},
                 is_re_call = #{task.isReCall},
                 re_call_status = #{reCallStatusText,jdbcType=VARCHAR},
+                re_call_policy = #{reCallPolicyText,jdbcType=VARCHAR},
                 re_call_num = #{task.reCallNum,jdbcType=INTEGER},
                 re_call_minutes = #{task.reCallMinutes,jdbcType=INTEGER},
                 is_duplicates = #{task.isDuplicates},
@@ -48,5 +49,6 @@ public interface OutboundTaskAdminMapper extends JpowerBaseMapper<OutTaskDO> {
                         @Param("timesText") String timesText,
                         @Param("weeksText") String weeksText,
                         @Param("weekendTimesText") String weekendTimesText,
-                        @Param("reCallStatusText") String reCallStatusText);
+                        @Param("reCallStatusText") String reCallStatusText,
+                        @Param("reCallPolicyText") String reCallPolicyText);
 }
