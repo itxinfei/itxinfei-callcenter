@@ -3,8 +3,10 @@ package com.qidiangk.xfhj.aster.service;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlOriginateDTO;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlTransferDTO;
 import com.qidiangk.xfhj.aster.pojo.dto.CallControlConsultDTO;
+import com.qidiangk.xfhj.aster.pojo.dto.MonitorTicketApplyDTO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlCallVO;
 import com.qidiangk.xfhj.aster.pojo.vo.call.CallControlEventPageVO;
+import com.qidiangk.xfhj.aster.pojo.vo.call.MonitorTicketVO;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -77,12 +79,18 @@ public interface ICallControlService {
     CallControlCallVO unhold(String callId);
 
     /**
+     * 申请监听票据：监听/耳语/强插必须先拿到一次性票据（5 分钟有效），防止接口被拿去无限监听。
+     */
+    MonitorTicketVO createMonitorTicket(MonitorTicketApplyDTO request);
+
+    /**
      * 监听坐席正在进行的通话。
      *
      * @param mode           listen 只听 / whisper 只对坐席说 / barge 双向强插
      * @param supervisorSeat 主管坐席，先振铃其终端，接听后进入监听
+     * @param ticketCode     监听票据码，由 {@link #createMonitorTicket} 下发，一次一密
      */
-    CallControlCallVO monitor(String callId, String mode, Long supervisorSeat);
+    CallControlCallVO monitor(String callId, String mode, Long supervisorSeat, String ticketCode);
 
     /**
      * 按坐席取当前在通话中的会话。呼入通话没有 Originate 会话，只能从 Asterisk 通道反查；
