@@ -17,6 +17,12 @@
   </p>
 
   <p>
+    <b>GitHub Pages</b> <a href="https://itxinfei.github.io/xfhj/"><b>🌐 官网</b></a>
+    <br>
+    <b>Cloudflare</b> <a href="https://itxinfei-xfhj.pages.dev/xfhj/"><b>🌐 官网</b></a>
+  </p>
+
+  <p>
     <a href="#二界面">界面</a> ·
     <a href="#五坐席怎么用">坐席上手</a> ·
     <a href="#七八种对接方式">对接方式</a> ·
