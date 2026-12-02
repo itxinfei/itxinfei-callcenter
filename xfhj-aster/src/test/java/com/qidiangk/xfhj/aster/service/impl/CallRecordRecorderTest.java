@@ -18,6 +18,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import com.qidiangk.xfhj.aster.internal.agi.fastagi.support.AgiSupport;
+import com.qidiangk.xfhj.aster.service.support.CallEventPublisher;
 
 import java.util.Date;
 import java.util.HashMap;
@@ -47,11 +48,14 @@ class CallRecordRecorderTest {
     @Mock
     private CallInfoDao callInfoDao;
 
+    @Mock
+    private CallEventPublisher callEventPublisher;
+
     private CallRecordRecorder recorder;
 
     @BeforeEach
     void setUp() {
-        recorder = new CallRecordRecorder(callInfoDao);
+        recorder = new CallRecordRecorder(callInfoDao, callEventPublisher);
     }
 
     @Test

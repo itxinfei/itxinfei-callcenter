@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import com.qidiangk.xfhj.aster.internal.ami.annotation.AmiEvent;
 import com.qidiangk.xfhj.aster.internal.ami.annotation.AmiListener;
 import com.qidiangk.xfhj.aster.internal.ami.listener.EventAbstractListener;
+import com.qidiangk.xfhj.aster.service.support.CallEventPublisher;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 /**
@@ -42,6 +43,7 @@ public class QueueEventRecorder extends EventAbstractListener {
     private static final String EVENT_LEAVE = "leave";
 
     private final CallQueueEventDao queueEventDao;
+    private final CallEventPublisher callEventPublisher;
 
     @AmiEvent(QueueCallerJoinEvent.class)
     public void onJoin(QueueCallerJoinEvent event) {
@@ -75,9 +77,21 @@ public class QueueEventRecorder extends EventAbstractListener {
             // setTenantCode 继承自 TenantEntity，链式返回值是父类，不能和上面的链写在一起
             entity.setTenantCode(parseTenantCode(queue));
             queueEventDao.save(entity);
+            callEventPublisher.publish(eventCode(eventType), entity.getTenantCode(), entity);
         } catch (Exception e) {
             log.warn("队列事件落库失败 queue={} type={} linkedId={}: {}", queue, eventType, linkedId, e.getMessage());
         }
+    }
+
+    /**
+     * 队列事件名 -> Webhook 事件编码。
+     */
+    private String eventCode(String eventType) {
+        return switch (eventType) {
+            case EVENT_JOIN -> "queue.join";
+            case EVENT_ABANDON -> "queue.abandon";
+            default -> "queue.leave";
+        };
     }
 
     /**
