@@ -40,4 +40,7 @@ public class CdrDimensionStatVO {
 
     @Schema(description = "平均通话时长（秒）")
     private Long avgSeconds = 0L;
+
+    @Schema(description = "通话时长占比，该维度通话总秒数 / 本次全部维度合计，保留两位；未分配行也参与分母")
+    private Double talkShare;
 }

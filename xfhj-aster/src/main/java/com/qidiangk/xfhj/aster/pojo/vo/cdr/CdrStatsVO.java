@@ -43,9 +43,15 @@ public class CdrStatsVO {
     @Schema(description = "AI 完成率，按已接听通话计算，保留两位")
     private double aiRate;
 
+    @Schema(description = "转人工占比，转人工数 / 已接听数，保留两位；与 AI 完成率同分母")
+    private double transferRate;
+
     @Schema(description = "平均通话时长（秒），已接听通话的接听至挂断时长")
     private long avgDurationSeconds;
 
     @Schema(description = "今日 24 小时通话分布，固定 24 条，凌晨到深夜顺序")
     private List<CdrHourlyStatVO> hourly;
+
+    @Schema(description = "今日 48 个半小时通话分布，固定 48 条，00:00-00:30 起顺序")
+    private List<CdrHalfHourStatVO> halfHourly;
 }
