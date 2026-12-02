@@ -12,6 +12,14 @@ export interface Customer {
   level?: number
   remark?: string
   updateTime?: string
+  /** 来源：1 手动建档 2 接通自动建档 */
+  source?: number
+  /** 累计通话次数（含未接通） */
+  totalCalls?: number
+  /** 接通次数 */
+  connectedCalls?: number
+  /** 最近一次通话时间 */
+  lastCallTime?: string
 }
 
 export const CUSTOMER_LEVEL_LABELS: Record<number, string> = {

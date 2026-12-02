@@ -37,4 +37,16 @@ public class CustomerVO {
 
     @Schema(description = "更新时间")
     private LocalDateTime updateTime;
+
+    @Schema(description = "来源：1 手动建档 2 接通自动建档")
+    private Integer source;
+
+    @Schema(description = "累计通话次数（含未接通）")
+    private Integer totalCalls;
+
+    @Schema(description = "接通次数")
+    private Integer connectedCalls;
+
+    @Schema(description = "最近一次通话时间")
+    private LocalDateTime lastCallTime;
 }

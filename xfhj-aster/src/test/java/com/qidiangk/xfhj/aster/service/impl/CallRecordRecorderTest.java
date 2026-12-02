@@ -19,7 +19,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import com.qidiangk.xfhj.aster.internal.agi.fastagi.support.AgiSupport;
 import com.qidiangk.xfhj.aster.service.ICallSummaryService;
+import com.qidiangk.xfhj.aster.service.support.CallCustomerService;
 import com.qidiangk.xfhj.aster.service.support.CallEventPublisher;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantBroker;
 
 import java.util.Date;
 import java.util.HashMap;
@@ -32,7 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -55,11 +60,14 @@ class CallRecordRecorderTest {
     @Mock
     private ICallSummaryService callSummaryService;
 
+    @Mock
+    private CallCustomerService callCustomerService;
+
     private CallRecordRecorder recorder;
 
     @BeforeEach
     void setUp() {
-        recorder = new CallRecordRecorder(callInfoDao, callEventPublisher, callSummaryService);
+        recorder = new CallRecordRecorder(callInfoDao, callEventPublisher, callSummaryService, callCustomerService);
     }
 
     @Test
@@ -236,6 +244,71 @@ class CallRecordRecorderTest {
         // 字段在 updateById 之前就写好了，落库失败也不该把这条记成未接
         assertNotNull(call.getAnswerTime());
         assertEquals(CallHangStateEnum.NORMALLY, call.getHangupState());
+    }
+
+    /** 呼入接通挂断：顺手补一条自动档案，坐席不用再切页登记 */
+    @Test
+    void answeredInboundAutoCreatesCustomer() {
+        CallInfoDO call = new CallInfoDO()
+                .setType(CallTypeEnum.IN)
+                .setPhone("13800138000")
+                .setLinkedId("1701234567.0009")
+                .setAnswerTime(new Date());
+        try (var tenant = mockStatic(TenantBroker.class)) {
+            tenant.when(() -> TenantBroker.runAs(nullable(String.class), any())).thenAnswer(invocation -> {
+                invocation.<TenantBroker.RunAs<String>>getArgument(1).run(invocation.getArgument(0));
+                return null;
+            });
+
+            recorder.finish(call, false, null);
+
+            verify(callCustomerService).autoCreateIfAbsent("13800138000");
+        }
+    }
+
+    /** 外呼接通：按这通电话的租户落档案，AGI 线程本身没有租户上下文 */
+    @Test
+    void answeredOutboundAutoCreatesCustomerUnderCallTenant() {
+        AgiSupport support = variables(Map.of("DIALSTATUS", "ANSWER"));
+        CallInfoDO call = inProgress();
+        call.setTenantCode("000001");
+        try (var tenant = mockStatic(TenantBroker.class)) {
+            tenant.when(() -> TenantBroker.runAs(nullable(String.class), any())).thenAnswer(invocation -> {
+                invocation.<TenantBroker.RunAs<String>>getArgument(1).run(invocation.getArgument(0));
+                return null;
+            });
+
+            recorder.finishOutbound(call, support, line("88888888"));
+
+            tenant.verify(() -> TenantBroker.runAs(eq("000001"), any()));
+            verify(callCustomerService).autoCreateIfAbsent("13800138000");
+        }
+    }
+
+    /** 未接通的外呼不是客户，不建档，也不该碰租户切换 */
+    @Test
+    void unansweredOutboundSkipsAutoCreate() {
+        AgiSupport support = variables(Map.of("DIALSTATUS", "NOANSWER"));
+        CallInfoDO call = inProgress();
+
+        recorder.finishOutbound(call, support, line("88888888"));
+
+        assertNull(call.getAnswerTime());
+        verifyNoInteractions(callCustomerService);
+    }
+
+    /** 内部通话的 phone 是分机号，建出来就是垃圾档案 */
+    @Test
+    void internalCallSkipsAutoCreate() {
+        CallInfoDO call = new CallInfoDO()
+                .setType(CallTypeEnum.INNER)
+                .setPhone("3002")
+                .setLinkedId("1701234567.0010")
+                .setAnswerTime(new Date());
+
+        recorder.finish(call, false, null);
+
+        verifyNoInteractions(callCustomerService);
     }
 
     private static CallInfoDO inProgress() {

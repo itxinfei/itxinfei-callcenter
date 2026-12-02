@@ -1,6 +1,10 @@
 package com.qidiangk.xfhj.aster.service.support;
 
+import com.mybatisflex.core.query.QueryWrapper;
+import com.mybatisflex.core.row.Row;
+import com.qidiangk.xfhj.aster.dbs.dao.cdr.CallInfoDao;
 import com.qidiangk.xfhj.aster.dbs.dao.customer.CallCustomerDao;
+import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.customer.CallCustomerDO;
 import com.qidiangk.xfhj.aster.pojo.vo.customer.CustomerVO;
 import com.qidiangk.xfhj.aster.utils.PhoneMasker;
@@ -12,8 +16,15 @@ import com.qidiangk.xfhj.platform.dbs.support.Wrappers;
 import com.qidiangk.xfhj.platform.rsp.Pg;
 import com.qidiangk.xfhj.platform.util.Fc;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 客户档案：按号码建档、查档。
@@ -32,7 +43,13 @@ public class CallCustomerService {
     public static final int LEVEL_IMPORTANT = 2;
     public static final int LEVEL_VIP = 3;
 
+    /** 来源：手动建档 */
+    public static final int SOURCE_MANUAL = 1;
+    /** 来源：接通后自动建档 */
+    public static final int SOURCE_AUTO = 2;
+
     private final CallCustomerDao customerDao;
+    private final CallInfoDao callInfoDao;
 
     /**
      * 分页查询。keyword 同时匹配姓名、公司、号码片段。
@@ -49,12 +66,12 @@ public class CallCustomerService {
 
         Pg<CallCustomerDO> raw = customerDao.getMapper()
                 .pageAs(PaginationContext.page(), wrapper, CallCustomerDO.class);
+        List<CallCustomerDO> entities = raw.getList() == null ? new ArrayList<>() : raw.getList();
         List<CustomerVO> list = new ArrayList<>();
-        if (raw.getList() != null) {
-            for (CallCustomerDO item : raw.getList()) {
-                list.add(toVO(item));
-            }
+        for (CallCustomerDO item : entities) {
+            list.add(toVO(item));
         }
+        fillCallStats(entities, list);
         return Pg.of(raw.getTotal(), list);
     }
 
@@ -71,7 +88,7 @@ public class CallCustomerService {
             return toVO(exist);
         }
         form.setLevel(Fc.isNull(form.getLevel()) ? LEVEL_NORMAL : form.getLevel());
-        form.setSource(1);
+        form.setSource(SOURCE_MANUAL);
         form.setCreateUser(operator);
         customerDao.save(form);
         return toVO(form);
@@ -132,6 +149,38 @@ public class CallCustomerService {
         return entity == null ? null : toVO(entity);
     }
 
+    /**
+     * 接通后顺手补一条占位档案（只有号码），坐席不用再切到档案页手动登记。
+     * <p>已存在不重复建；并发下撞 {@code uk_xfhj_customer_phone} 唯一键也视为成功。
+     * 未接通、内部通话、分机号等不建——那些不是客户。</p>
+     *
+     * @param phone 通话记录里的全号
+     */
+    public void autoCreateIfAbsent(String phone) {
+        if (Fc.isBlank(phone)) {
+            return;
+        }
+        String normalized = phone.trim();
+        // 与手动建档同口径，顺带挡掉分机号、通道名这类短号
+        if (normalized.length() < 7 || normalized.length() > 20) {
+            return;
+        }
+        try {
+            if (getByPhone(normalized) != null) {
+                return;
+            }
+            CallCustomerDO entity = new CallCustomerDO()
+                    .setPhone(normalized)
+                    .setLevel(LEVEL_NORMAL)
+                    .setSource(SOURCE_AUTO);
+            customerDao.save(entity);
+            log.info("[客户档案] 接通自动建档==>>phone={}, id={}", normalized, entity.getId());
+        } catch (Exception e) {
+            // 唯一键冲突说明别的线程刚建好，属正常竞态，不是错误
+            log.warn("[客户档案] 自动建档失败（可能已存在）==>>phone={}, error={}", normalized, e.getMessage());
+        }
+    }
+
     public CustomerVO toVO(CallCustomerDO entity) {
         if (entity == null) {
             return null;
@@ -145,7 +194,66 @@ public class CallCustomerService {
         vo.setLevel(entity.getLevel());
         vo.setRemark(entity.getRemark());
         vo.setUpdateTime(entity.getUpdateTime());
+        vo.setSource(entity.getSource());
         return vo;
+    }
+
+    /**
+     * 按本页号码批量统计通话次数：一次 {@code group by} 查完，不逐条 count。
+     * <p>口径与弹屏一致——{@code call_info} 里该号码的全部记录数、有接听时间的记录数、最近一次拨打时间。
+     * 统计不到就是 0 次，不影响档案列表本身返回。</p>
+     */
+    private void fillCallStats(List<CallCustomerDO> entities, List<CustomerVO> vos) {
+        if (entities.isEmpty()) {
+            return;
+        }
+        Set<String> phones = new LinkedHashSet<>();
+        for (CallCustomerDO entity : entities) {
+            if (Fc.isNotBlank(entity.getPhone())) {
+                phones.add(entity.getPhone());
+            }
+        }
+        if (phones.isEmpty()) {
+            return;
+        }
+        QueryWrapper agg = QueryWrapper.create()
+                .select("phone", "COUNT(*) AS total_calls",
+                        "SUM(answer_time IS NOT NULL) AS connected_calls",
+                        "MAX(call_time) AS last_call_time")
+                .from(CallInfoDO.class)
+                .in(CallInfoDO::getPhone, phones)
+                .groupBy("phone");
+        List<Row> rows = callInfoDao.getMapper().selectRowsByQuery(agg);
+        Map<String, Row> byPhone = new HashMap<>();
+        if (rows != null) {
+            for (Row row : rows) {
+                Object phone = row.get("phone");
+                if (phone != null) {
+                    byPhone.put(phone.toString(), row);
+                }
+            }
+        }
+        for (int i = 0; i < entities.size(); i++) {
+            Row row = byPhone.get(entities.get(i).getPhone());
+            if (row == null) {
+                continue;
+            }
+            CustomerVO vo = vos.get(i);
+            vo.setTotalCalls((int) longValue(row.get("total_calls")));
+            vo.setConnectedCalls((int) longValue(row.get("connected_calls")));
+            vo.setLastCallTime(localDateTime(row.get("last_call_time")));
+        }
+    }
+
+    private long longValue(Object value) {
+        return value instanceof Number ? ((Number) value).longValue() : 0L;
+    }
+
+    private LocalDateTime localDateTime(Object value) {
+        if (value instanceof Date date) {
+            return LocalDateTime.ofInstant(date.toInstant(), ZoneId.systemDefault());
+        }
+        return null;
     }
 
     private void validPhone(CallCustomerDO form) {
