@@ -11,6 +11,7 @@ import com.qidiangk.xfhj.aster.dbs.dao.asterisk.EndpointsDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.CallRouteDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.OutTaskCallDao;
 import com.qidiangk.xfhj.aster.dbs.dao.ivr.OutTaskDao;
+import com.qidiangk.xfhj.aster.dbs.dao.ivr.OutTaskLineDao;
 import com.qidiangk.xfhj.aster.dbs.dao.trunk.CallTrunkDao;
 import com.qidiangk.xfhj.aster.dbs.entity.asterisk.EndpointsDO;
 import com.qidiangk.xfhj.aster.dbs.entity.ivr.CallRouteDO;
@@ -27,6 +28,7 @@ import org.asteriskjava.manager.ManagerConnection;
 import org.asteriskjava.manager.ManagerConnectionState;
 import org.asteriskjava.manager.action.OriginateAction;
 import org.asteriskjava.manager.response.ManagerResponse;
+import org.redisson.api.RAtomicLong;
 import org.redisson.api.RBucket;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
@@ -43,6 +45,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -72,6 +75,8 @@ public class OutboundTaskScheduler {
     private static final String PARAMS_KEY_PREFIX = "call:variable:";
     private static final String PACE_KEY_PREFIX = "xfhj:outbound:pace:";
     private static final String LOCK_KEY_PREFIX = "xfhj:outbound:task:";
+    /** 线路轮换计数器：每个任务一个自增游标，对线路池大小取模取下一条线路。 */
+    private static final String LINE_CURSOR_PREFIX = "xfhj:outbound:line:cursor:";
     private static final long WARN_INTERVAL_MS = 60_000L;
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
 
@@ -82,6 +87,7 @@ public class OutboundTaskScheduler {
     private final EndpointsDao endpointsDao;
     private final IProcessService processService;
     private final ICallDncService callDncService;
+    private final OutTaskLineDao outTaskLineDao;
     private final OutboundDialPlan outboundDialPlan;
     private final RedissonClient redissonClient;
     private final ObjectProvider<ManagerConnection> managerConnectionProvider;
@@ -166,7 +172,7 @@ public class OutboundTaskScheduler {
                 continue;
             }
             AtomicBoolean ready = new AtomicBoolean(false);
-            TenantBroker.runAs(tenant(task), tenantCode -> ready.set(runtimeReady(task)));
+            TenantBroker.runAs(tenant(task), tenantCode -> ready.set(routeReady(task) && anyLineReady(task)));
             if (!ready.get()) {
                 continue;
             }
@@ -201,7 +207,7 @@ public class OutboundTaskScheduler {
         if (!OutboundScheduleMatcher.isDispatchable(task, now)) {
             return;
         }
-        if (!runtimeReady(task)) {
+        if (!routeReady(task)) {
             return;
         }
         RLock lock = redissonClient.getLock(LOCK_KEY_PREFIX + task.getId());
@@ -239,18 +245,25 @@ public class OutboundTaskScheduler {
                             task.getId(), call.getId(), call.getPhone());
                     continue;
                 }
+                String lineId = pickLine(task);
                 int previous = Fc.toInt(call.getStatus(), OutCallStatusEnum.UN_PLAYING.getValue());
-                if (!outTaskCallDao.markPlaying(call.getId())) {
+                if (!outTaskCallDao.markPlaying(call.getId(), lineId)) {
                     dispatched++;
                     continue;
                 }
                 dispatched++;
+                if (!lineReady(task.getId(), lineId)) {
+                    // 线路刚被停用或端点未下发：释放本次占用并暂停本轮，下一轮调度重新取线
+                    outTaskCallDao.restoreStatus(call.getId(), previous);
+                    log.warn("[OutboundScheduler] 外呼线路不可用，暂停本轮, task={}, line={}", task.getId(), lineId);
+                    break;
+                }
                 String paramsId = UUID.randomUUID().toString().replace("-", "");
                 Map<String, Object> params;
                 try {
                     params = parseParams(call.getCallParams());
                     putParams(paramsId, params);
-                    sendOriginate(task, call, paramsId, previous);
+                    sendOriginate(task, call, paramsId, previous, lineId);
                 } catch (Exception exception) {
                     deleteParams(paramsId);
                     outTaskCallDao.restoreStatus(call.getId(), previous);
@@ -327,10 +340,10 @@ public class OutboundTaskScheduler {
      * 发起呼叫。这里不设置 Application，而是把呼叫交给 {@code outbound-dialer} 的 {@code robot} 扩展，
      * 由 dialplan 执行 {@code call.agi?type=2}，与 SmartCall 现有 CDR 链路保持一致。
      */
-    private void sendOriginate(OutTaskDO task, OutTaskCallDO call, String paramsId, int previous) throws Exception {
-        EndpointsDO endpoint = endpointsDao.getById(task.getLineId());
+    private void sendOriginate(OutTaskDO task, OutTaskCallDO call, String paramsId, int previous, String lineId) throws Exception {
+        EndpointsDO endpoint = endpointsDao.getById(lineId);
         if (endpoint == null) {
-            throw new IllegalStateException("外呼线路端点不存在: " + task.getLineId());
+            throw new IllegalStateException("外呼线路端点不存在: " + lineId);
         }
         String dialPhone = Fc.toStr(endpoint.getPrefix(), "") + call.getPhone();
         if (processService.isPhoneZero(call.getPhone(), endpoint)) {
@@ -345,7 +358,7 @@ public class OutboundTaskScheduler {
 
         OriginateAction action = new OriginateAction();
         action.setActionId(ACTION_ID_PREFIX + call.getId() + "-" + previous);
-        action.setChannel(outboundDialPlan.buildChannel(task.getLineId(), dialPhone));
+        action.setChannel(outboundDialPlan.buildChannel(lineId, dialPhone));
         action.setContext(contextOut);
         action.setExten(exten);
         action.setPriority(1);
@@ -373,35 +386,71 @@ public class OutboundTaskScheduler {
             throw new IllegalStateException("Originate 被 Asterisk 拒绝: " + response.getMessage());
         }
         log.info("[OutboundScheduler] Originate 已下发, task={}, call={}, phone={}, line={}, actionId={}",
-                task.getId(), call.getId(), call.getPhone(), task.getLineId(), action.getActionId());
+                task.getId(), call.getId(), call.getPhone(), lineId, action.getActionId());
     }
 
     /**
-     * 线路、模板、Asterisk realtime 端点是否仍然可用。运行中允许停用线路，因此每轮都重新校验。
+     * 从任务的线路池按顺序取一条线路：Redis 自增游标对池大小取模，多实例部署时也均匀轮换。
+     * 历史任务尚未回填线路池时回落到首选线路。
      */
-    private boolean runtimeReady(OutTaskDO task) {
+    private String pickLine(OutTaskDO task) {
+        List<String> lines = outTaskLineDao.listLineIds(task.getId());
+        if (lines.isEmpty()) {
+            return task.getLineId();
+        }
+        RAtomicLong cursor = redissonClient.getAtomicLong(LINE_CURSOR_PREFIX + task.getId());
+        return lines.get((int) Math.floorMod(cursor.getAndIncrement(), lines.size()));
+    }
+
+    /**
+     * 单条外呼线路在发起时刻是否仍然可用：运行中允许停用线路，因此每次发起前重新校验。
+     */
+    private boolean lineReady(Long taskId, String lineId) {
+        Long trunkId = trunkId(lineId);
+        if (trunkId == null) {
+            warn("line-" + taskId, "外呼线路标识不正确, task=" + taskId + ", line=" + lineId);
+            return false;
+        }
+        CallTrunkDO trunk = callTrunkDao.getById(trunkId);
+        if (trunk == null || !Boolean.TRUE.equals(trunk.getEnabled())
+                || trunk.getTrunkType() == null || !trunk.getTrunkType().canOutbound()) {
+            warn("trunk-" + taskId, "外呼线路不可用, task=" + taskId);
+            return false;
+        }
+        EndpointsDO endpoint = endpointsDao.getById(lineId);
+        if (endpoint == null) {
+            warn("endpoint-" + taskId, "中继端点未下发, task=" + taskId + ", endpoint=" + lineId);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * 定时拉起前判断：模板可用且线路池里至少有一条线路可用；全不可用时本轮不激活，等下一轮重试。
+     */
+    private boolean anyLineReady(OutTaskDO task) {
+        List<String> lines = outTaskLineDao.listLineIds(task.getId());
+        if (lines.isEmpty()) {
+            lines = List.of(task.getLineId());
+        }
+        for (String line : lines) {
+            if (lineReady(task.getId(), line)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 呼出模板（路由）是否仍然可用。运行中允许停用模板，因此每轮都重新校验。
+     */
+    private boolean routeReady(OutTaskDO task) {
         CallRouteDO route = callRouteDao.getById(task.getAgentRouteId());
         if (route == null
                 || route.getProcess() == null
                 || route.getProcess() != CallRouteProcessEnum.OUTEND.getValue()
                 || !Boolean.TRUE.equals(route.getStatus())) {
             warn("route-" + task.getId(), "呼出模板不可用, task=" + task.getId());
-            return false;
-        }
-        Long trunkId = trunkId(task.getLineId());
-        if (trunkId == null) {
-            warn("line-" + task.getId(), "外呼线路标识不正确, task=" + task.getId() + ", line=" + task.getLineId());
-            return false;
-        }
-        CallTrunkDO trunk = callTrunkDao.getById(trunkId);
-        if (trunk == null || !Boolean.TRUE.equals(trunk.getEnabled())
-                || trunk.getTrunkType() == null || !trunk.getTrunkType().canOutbound()) {
-            warn("trunk-" + task.getId(), "外呼线路不可用, task=" + task.getId());
-            return false;
-        }
-        EndpointsDO endpoint = endpointsDao.getById(task.getLineId());
-        if (endpoint == null) {
-            warn("endpoint-" + task.getId(), "中继端点未下发, task=" + task.getId() + ", endpoint=" + task.getLineId());
             return false;
         }
         return true;
