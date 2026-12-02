@@ -291,7 +291,9 @@ public class OpenAIAsrClient implements AsrClient {
             } finally {
                 try {
                     pipedInput.close();
-                } catch (IOException ignored) { }
+                } catch (IOException ignored) {
+                    // 关流失败没有副作用：识别结果已经拿到，不依赖这步释放
+                }
                 // 关闭 WebSocket 连接
                 closeWebSocket();
                 semaphore.release();
@@ -320,7 +322,10 @@ public class OpenAIAsrClient implements AsrClient {
             if (wsClient != null && wsClient.isOpen()) {
                 wsClient.closeBlocking();
             }
-        } catch (Exception ignored) { }
+        } catch (Exception e) {
+            // 连接已断时会抛，关闭阶段不再影响通话；留 debug 方便排查断连
+            log.debug("[Whisper-ASR] 关闭 WebSocket 时异常（可能已断开）: {}", e.getMessage());
+        }
         wsClient = null;
     }
 
