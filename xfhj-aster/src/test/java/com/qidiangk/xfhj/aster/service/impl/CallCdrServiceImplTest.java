@@ -484,6 +484,74 @@ class CallCdrServiceImplTest {
         assertTrue(csv.endsWith("\r\n"));
     }
 
+    // ---------------- 报表补齐：半小时趋势 / 转人工占比 / 坐席负荷 ----------------
+
+    @Test
+    void statsFillsHalfHourlyBuckets() {
+        when(cdrDao.stats(any(), any())).thenReturn(Map.of(
+                "total", 3, "answered", 1, "ai", 0, "transferred", 0));
+        when(cdrDao.hourly(any(), any())).thenReturn(List.of());
+        when(cdrDao.halfHourly(any(), any())).thenReturn(List.of(
+                Map.of("slot", 0, "total", 2, "answered", 1),
+                Map.of("slot", 47, "total", 1, "answered", 0),
+                // 越界桶直接丢弃，不能把数组顶爆
+                Map.of("slot", 99, "total", 5, "answered", 5)));
+
+        CdrStatsVO stats = service.stats("2026-11-29");
+
+        assertEquals(48, stats.getHalfHourly().size());
+        assertEquals(0, stats.getHalfHourly().get(0).getSlot());
+        assertEquals(2L, stats.getHalfHourly().get(0).getTotal());
+        assertEquals(1L, stats.getHalfHourly().get(0).getMissed());
+        assertEquals(1L, stats.getHalfHourly().get(47).getTotal());
+        assertTrue(stats.getHalfHourly().get(1).getTotal() == 0L);
+        assertEquals(0.0D, stats.getTransferRate());
+    }
+
+    @Test
+    void statsComputesTransferRateSameDenominatorAsAiRate() {
+        when(cdrDao.stats(any(), any())).thenReturn(Map.of(
+                "total", 8, "answered", 4, "ai", 2, "transferred", 2));
+        when(cdrDao.hourly(any(), any())).thenReturn(List.of());
+        when(cdrDao.halfHourly(any(), any())).thenReturn(List.of());
+
+        CdrStatsVO stats = service.stats("2026-11-29");
+
+        // 分母都是已接听，AI 完成率与转人工占比同口径
+        assertEquals(50.0D, stats.getAiRate());
+        assertEquals(50.0D, stats.getTransferRate());
+    }
+
+    @Test
+    void reportFillsTalkShareByTalkSeconds() {
+        when(cdrDao.seatReport(any(), any(), anyInt())).thenReturn(List.of(
+                Map.of("dim_key", "3001", "total", 2, "answered", 2, "missed", 0,
+                        "inbound", 2, "outbound", 0, "transferred", 0,
+                        "talk_seconds", 60, "avg_seconds", 30),
+                Map.of("dim_key", "(未分配)", "total", 1, "answered", 1, "missed", 0,
+                        "inbound", 1, "outbound", 0, "transferred", 0,
+                        "talk_seconds", 180, "avg_seconds", 180)));
+
+        List<CdrDimensionStatVO> rows = report("seat");
+
+        assertEquals(25.0D, rows.get(0).getTalkShare());
+        assertEquals(75.0D, rows.get(1).getTalkShare());
+        // 占比来自通话时长，不是通话数
+        assertEquals(60L, rows.get(0).getTalkSeconds());
+    }
+
+    @Test
+    void reportLeavesTalkShareNullWhenNoTalkTime() {
+        when(cdrDao.lineReport(any(), any(), anyInt())).thenReturn(List.of(
+                Map.of("dim_key", "trunk_1", "total", 3, "answered", 0, "missed", 3,
+                        "inbound", 3, "outbound", 0, "transferred", 0,
+                        "talk_seconds", 0, "avg_seconds", 0)));
+
+        List<CdrDimensionStatVO> rows = report("line");
+
+        assertNull(rows.get(0).getTalkShare());
+    }
+
     // ---------------- helpers ----------------
 
     private List<CdrDimensionStatVO> report(String dimension) {

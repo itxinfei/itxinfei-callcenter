@@ -17,6 +17,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDetailVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDimensionStatVO;
+import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrHalfHourStatVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrHourlyStatVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrRecordingVO;
@@ -190,8 +191,9 @@ public class CallCdrServiceImpl implements ICallCdrService {
         Map<String, Object> row = cdrDao.stats(start, end);
         CdrStatsVO stats = new CdrStatsVO();
         stats.setDate(day.toString());
-        // 24 小时分布独立查一次：DB 只返回有通话的小时，这里补满 24 桶，前端不用自己补 0
+        // 分布独立查一次：DB 只返回有通话的桶，这里补满，前端不用自己补 0
         stats.setHourly(hourlyStats(start, end));
+        stats.setHalfHourly(halfHourStats(start, end));
         if (row == null || row.isEmpty()) {
             return stats;
         }
@@ -205,6 +207,8 @@ public class CallCdrServiceImpl implements ICallCdrService {
         stats.setAvgDurationSeconds(Math.max(0, toLong(row.get("avg_duration"))));
         stats.setAnswerRate(percent(stats.getAnsweredCalls(), stats.getTotalCalls()));
         stats.setAiRate(percent(stats.getAiCalls(), stats.getAnsweredCalls()));
+        // 转人工占比与 AI 完成率同分母（已接听），两者合计不含未接听部分
+        stats.setTransferRate(percent(stats.getTransferCalls(), stats.getAnsweredCalls()));
         return stats;
     }
 
@@ -234,6 +238,34 @@ public class CallCdrServiceImpl implements ICallCdrService {
             bucket.setMissed(Math.max(0, total - answered));
         }
         return hourly;
+    }
+
+    /**
+     * 今日 48 个半小时通话分布：DB 侧按 slot（小时×2+分钟/30）聚合，只返回有通话的桶，
+     * 这里按 0—47 顺序补满，保证前端拿到的永远是 48 条。
+     */
+    private List<CdrHalfHourStatVO> halfHourStats(Date start, Date end) {
+        List<CdrHalfHourStatVO> buckets = new ArrayList<>(48);
+        for (int slot = 0; slot < 48; slot++) {
+            buckets.add(new CdrHalfHourStatVO(slot));
+        }
+        List<Map<String, Object>> rows = cdrDao.halfHourly(start, end);
+        if (rows == null || rows.isEmpty()) {
+            return buckets;
+        }
+        for (Map<String, Object> row : rows) {
+            long slot = toLong(row.get("slot"));
+            if (slot < 0 || slot > 47) {
+                continue;
+            }
+            long total = toLong(row.get("total"));
+            long answered = toLong(row.get("answered"));
+            CdrHalfHourStatVO bucket = buckets.get((int) slot);
+            bucket.setTotal(total);
+            bucket.setAnswered(answered);
+            bucket.setMissed(Math.max(0, total - answered));
+        }
+        return buckets;
     }
 
     @Override
@@ -272,7 +304,26 @@ public class CallCdrServiceImpl implements ICallCdrService {
             vo.setAnswerRate(percent(vo.getAnswered(), vo.getTotal()));
             result.add(vo);
         }
+        fillTalkShare(result);
         return result;
+    }
+
+    /**
+     * 坐席负荷占比：各维度通话秒数 / 本次全部维度合计。
+     * <p>没有坐席签入/示忙流水，算不出标准 occupancy（通话+话后 / 签入时长），
+     * 这里只给可解释的时长占比；合计为 0 时全部留空，避免出现 0% 的假口径。</p>
+     */
+    private void fillTalkShare(List<CdrDimensionStatVO> rows) {
+        long sum = 0L;
+        for (CdrDimensionStatVO row : rows) {
+            sum += row.getTalkSeconds() == null ? 0L : row.getTalkSeconds();
+        }
+        if (sum <= 0) {
+            return;
+        }
+        for (CdrDimensionStatVO row : rows) {
+            row.setTalkShare(percent(row.getTalkSeconds() == null ? 0L : row.getTalkSeconds(), sum));
+        }
     }
 
     @Override

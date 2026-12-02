@@ -57,6 +57,25 @@ public interface CdrStatsMapper {
                                            @Param("tenantCode") String tenantCode);
 
     /**
+     * 按半小时桶统计通话量，只返回有通话的半小时，没命中的由上层补 0。
+     * <p>slot = 小时×2 + 分钟/30，取值 0—47；服务量波动看整点会被抹平，排班与趋势看半小时更准。</p>
+     */
+    @Select("""
+            SELECT FLOOR(HOUR(call_time) * 2 + MINUTE(call_time) / 30) AS slot,
+                   COUNT(*) AS total,
+                   COALESCE(SUM(CASE WHEN answer_time IS NOT NULL THEN 1 ELSE 0 END), 0) AS answered
+            FROM call_info
+            WHERE call_time >= #{start} AND call_time < #{end}
+              AND delete_time = 0
+              AND (#{tenantCode} IS NULL OR tenant_code = #{tenantCode})
+            GROUP BY slot
+            ORDER BY slot
+            """)
+    List<Map<String, Object>> selectHalfHourly(@Param("start") Date start,
+                                              @Param("end") Date end,
+                                              @Param("tenantCode") String tenantCode);
+
+    /**
      * 坐席维度统计：按最后处理分机聚合。空分机（IVR 未转人工、呼出未落地）单列一行。
      */
     @Select("""
