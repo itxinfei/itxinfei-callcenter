@@ -3,6 +3,8 @@ package com.qidiangk.xfhj.aster.controller;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallTransferInfoDO;
+import com.qidiangk.xfhj.aster.dbs.entity.realtime.CallRealtimeTurnDO;
+import com.qidiangk.xfhj.aster.service.realtime.CallRealtimeTurnService;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDetailVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDimensionStatVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
@@ -41,6 +43,7 @@ import java.util.List;
 public class CdrController extends BaseController {
 
     private final ICallCdrService callCdrService;
+    private final CallRealtimeTurnService realtimeTurnService;
 
     @Operation(summary = "通话记录分页", description = "只读查询，数据由 Asterisk 呼叫链路写入。时间支持 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss")
     @GetMapping("/page")
@@ -97,6 +100,13 @@ public class CdrController extends BaseController {
     public R<List<CallTransferInfoDO>> transfers(@Parameter(description = "通话记录ID")
                                                  @PathVariable("id") @NotNull Long id) {
         return R.data(callCdrService.transfers(id));
+    }
+
+    @Operation(summary = "实时对话轮次", description = "AI 通话的轮次级留档：第几句、模型整段应答、是否被打断；按轮次序号升序")
+    @GetMapping("/{id}/turns")
+    public R<List<CallRealtimeTurnDO>> turns(@Parameter(description = "通话记录ID")
+                                             @PathVariable("id") @NotNull Long id) {
+        return R.data(realtimeTurnService.listByCallId(id));
     }
 
     @Operation(summary = "录音标识", description = "数字 fileId 返回文件服务相对地址，Asterisk 本地路径只返回原值")
