@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import com.qidiangk.xfhj.aster.internal.agi.fastagi.support.AgiSupport;
+import com.qidiangk.xfhj.aster.service.support.CallEventPublisher;
 import com.qidiangk.xfhj.platform.util.Fc;
 
 import java.util.Date;
@@ -41,6 +42,7 @@ public class CallRecordRecorder {
     private static final String HANGUP_BY_AGENT = "agent";
 
     private final CallInfoDao callInfoDao;
+    private final CallEventPublisher callEventPublisher;
 
     /**
      * 通话接通：落占位记录。
@@ -67,6 +69,7 @@ public class CallRecordRecorder {
             callInfoDao.save(call);
             log.info("[Cdr] 通话开始落库==>>uniqueid={}, phone={}, agent={}, recordId={}",
                     support.getUniqueId(), call.getPhone(), ivrId, call.getFileId());
+            callEventPublisher.publish("call.begin", call.getTenantCode(), call);
             return call;
         } catch (Exception e) {
             log.warn("[Cdr] 通话开始记录落库失败，本次通话不写记录==>>uniqueid={}, error={}",
@@ -98,6 +101,7 @@ public class CallRecordRecorder {
             callInfoDao.updateById(call);
             log.info("[Cdr] 通话结束落库==>>uniqueid={}, transfer={}, hangupTime={}",
                     call.getLinkedId(), transfer, call.getHangupTime());
+            callEventPublisher.publish("call.hangup", call.getTenantCode(), call);
         } catch (Exception e) {
             log.warn("[Cdr] 通话结束记录更新失败==>>linkedId={}, error={}",
                     call.getLinkedId(), e.getMessage(), e);
@@ -135,6 +139,7 @@ public class CallRecordRecorder {
             callInfoDao.save(call);
             log.info("[Cdr] 外呼开始落库==>>uniqueid={}, phone={}, seat={}, recordId={}",
                     call.getLinkedId(), call.getPhone(), cleanExtension, call.getFileId());
+            callEventPublisher.publish("call.begin", call.getTenantCode(), call);
             return call;
         } catch (Exception e) {
             log.warn("[Cdr] 外呼开始记录落库失败，本次外呼不写记录==>>phone={}, error={}", phone, e.getMessage(), e);
@@ -167,6 +172,7 @@ public class CallRecordRecorder {
             callInfoDao.updateById(call);
             log.info("[Cdr] 外呼结束落库==>>uniqueid={}, dialStatus={}, answered={}",
                     call.getLinkedId(), dialStatus, answerTime != null);
+            callEventPublisher.publish("call.hangup", call.getTenantCode(), call);
         } catch (Exception e) {
             log.warn("[Cdr] 外呼结束记录更新失败==>>linkedId={}, error={}", call.getLinkedId(), e.getMessage(), e);
         }
