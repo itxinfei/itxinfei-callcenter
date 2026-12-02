@@ -3,6 +3,8 @@ package com.qidiangk.xfhj.platform.redis.config;
 import org.redisson.api.RedissonClient;
 import org.redisson.spring.cache.CacheConfig;
 import org.redisson.spring.starter.RedissonAutoConfiguration;
+import org.redisson.spring.starter.RedissonAutoConfigurationV2;
+import org.redisson.spring.starter.RedissonAutoConfigurationV4;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
@@ -33,9 +35,12 @@ import java.util.Optional;
  * @date 2024-10-29 0:30
  * @description
  */
+// Redisson starter 实际注册的是 V2/V4（见其 AutoConfiguration.imports），旧名 RedissonAutoConfiguration 只是
+// spring.factories 里的兼容入口；只锚旧类会导致排序失效，@ConditionalOnBean(RedissonClient) 评估时
+// RedissonClient 尚未注册，本底座的 CacheManager 就不会创建，缓存被 Boot 探测到的 JCache 占位而整体失效。
 @AutoConfiguration
 @AutoConfigureBefore(CacheAutoConfiguration.class)
-@AutoConfigureAfter(RedissonAutoConfiguration.class)
+@AutoConfigureAfter({RedissonAutoConfiguration.class, RedissonAutoConfigurationV2.class, RedissonAutoConfigurationV4.class})
 @EnableConfigurationProperties(RedisProperties.class)
 @ConditionalOnMissingBean(CacheManager.class)
 public class CacheManagerConfig {
