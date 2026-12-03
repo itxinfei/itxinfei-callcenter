@@ -18,7 +18,8 @@ import java.util.concurrent.ThreadPoolExecutor;
  * <p>这里拆成两个池，各管一段，避免互相拖死：</p>
  * <ul>
  *   <li>{@code recordExecutor}：上传成功后的回写，短任务，队列留大一些；</li>
- *   <li>{@code recordWaitExecutor}：等待 fileId 的轮询，长任务，线程数按并发通话量给。</li>
+ *   <li>{@code recordWaitExecutor}：等待 fileId 的轮询，长任务，线程数按并发通话量给；</li>
+ *   <li>{@code transcribeExecutor}：录音转写，耗时约等于音频时长，独立池避免拖住上面两个池。</li>
  * </ul>
  *
  * @author 心飞
@@ -37,6 +38,12 @@ public class RecordExecutorConfig {
     @Bean(name = "recordWaitExecutor")
     public ThreadPoolTaskExecutor recordWaitExecutor() {
         return build(8, 64, 100, "record-wait-", 70);
+    }
+
+    /** 录音转写线程池，单任务时长≈音频时长（分钟级），队列满时退回调用线程执行，不丢任务 */
+    @Bean(name = "transcribeExecutor")
+    public ThreadPoolTaskExecutor transcribeExecutor() {
+        return build(2, 8, 100, "transcribe-", 180);
     }
 
     private ThreadPoolTaskExecutor build(int core, int max, int queue, String prefix, int awaitSeconds) {

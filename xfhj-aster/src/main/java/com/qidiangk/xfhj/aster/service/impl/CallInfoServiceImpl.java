@@ -8,6 +8,7 @@ import com.qidiangk.xfhj.aster.dbs.dao.cdr.mapper.CallInfoMapper;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.qidiangk.xfhj.aster.service.ICallInfoService;
+import com.qidiangk.xfhj.aster.service.IRecordTranscriptService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.session.SqlSessionFactory;
@@ -36,6 +37,7 @@ public class CallInfoServiceImpl extends BaseServiceImpl<CallInfoMapper, CallInf
     private final CallTransferInfoDao callTransferInfoDao;
     private final RedissonClient redissonClient;
     private final SqlSessionFactory sqlSessionFactory;
+    private final IRecordTranscriptService recordTranscriptService;
 
     /** 等待录音关联记录出现的轮询间隔（ms） */
     private static final long FILE_ASSOCIATE_POLL_MS = 250L;
@@ -78,6 +80,8 @@ public class CallInfoServiceImpl extends BaseServiceImpl<CallInfoMapper, CallInf
                 if (Fc.notNull(callInfo)) {
                     callInfo.setFileId(Fc.toStr(fileId));
                     callInfoDao.updateById(callInfo);
+                    // 录音已落存储，异步触发转写（内部幂等：已有对话文本或已成功转写的通话会跳过）
+                    recordTranscriptService.trigger(callInfo.getId(), fileId);
                     return Boolean.TRUE;
                 }
 
