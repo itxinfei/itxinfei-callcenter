@@ -651,12 +651,12 @@ onMounted(fetchList)
           </a-col>
           <a-col :span="12">
             <a-form-item label="模型">
-              <a-input v-model:value="synthForm.model" placeholder="缺省 cosyvoice-v2" />
+              <a-input v-model:value="synthForm.model" placeholder="缺省 cosyvoice-v3-flash" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
             <a-form-item label="音色">
-              <a-input v-model:value="synthForm.voice" placeholder="缺省 longxiaochun" />
+              <a-input v-model:value="synthForm.voice" placeholder="缺省 longanyang" />
             </a-form-item>
           </a-col>
           <a-col :span="12">

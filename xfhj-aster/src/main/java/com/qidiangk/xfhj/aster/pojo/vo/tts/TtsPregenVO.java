@@ -23,10 +23,10 @@ public class TtsPregenVO {
     @Schema(description = "用途 0:通用 1:排队音 2:转坐席音 3:IVR 放音")
     private Integer purpose;
 
-    @Schema(description = "离线合成模型名，缺省 cosyvoice-v2；注意与实时会话模型名不通用")
+    @Schema(description = "合成模型名，缺省 cosyvoice-v3-flash；需与音色配套且账号已开通")
     private String model;
 
-    @Schema(description = "音色，缺省 longxiaochun")
+    @Schema(description = "音色，缺省 longanyang（cosyvoice-v3-flash 真机验证可用）")
     private String voice;
 
     @Schema(description = "采样率 Hz，缺省 8000（电话场景）")

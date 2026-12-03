@@ -15,6 +15,12 @@ server:
       enabled: true
       dir: logs
 
+# Seata：xfhj 主链路没有分布式事务需求（全仓库无 @GlobalTransactional），starter 由 xfhj-log
+# 的监控回滚拦截器带进来。VM/本机环境没有 TC 服务，客户端启动连不上会 fail-fast 直接拒绝启动，
+# 这里显式关闭；真要上分布式事务时再打开并配好 TC 地址。
+seata:
+  enabled: false
+
 spring:
   task:
     execution:
