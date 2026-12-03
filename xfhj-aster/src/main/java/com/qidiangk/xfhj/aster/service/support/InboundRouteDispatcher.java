@@ -33,6 +33,9 @@ public class InboundRouteDispatcher {
 
     private static final int DEFAULT_RING_SECONDS = 30;
 
+    /** 溢出链最大跳数：A 溢出到 B、B 又溢出回 A 这类互溢会死循环，超过即停止并交回上层挂断 */
+    private static final int MAX_OVERFLOW_DEPTH = 3;
+
     /**
      * 未接通状态集合：队列满、无坐席、排队超时、坐席全部掉线，都算"这通没接上"。
      * 判断用 QUEUESTATUS 而不是只看 ABANDONED，因为超时场景下 ABANDONED 有时不写入。
@@ -163,6 +166,14 @@ public class InboundRouteDispatcher {
         if (group == null) {
             return DispatchResult.fail("queue", route.getRouteValue(), "QUEUE_GROUP_NOT_FOUND");
         }
+        return enqueue(support, group, 0);
+    }
+
+    /**
+     * 把客户送进技能组队列：首次分派（depth=0）与溢出跳转（depth>0）共用同一条路径。
+     * <p>depth 是已发生的溢出次数，超过 {@link #MAX_OVERFLOW_DEPTH} 不再继续跳转，防止两个组互相溢出成环。</p>
+     */
+    private DispatchResult enqueue(AgiSupport support, CallSkillGroupDO group, int depth) {
         if (Boolean.FALSE.equals(group.getEnabled())) {
             return DispatchResult.fail("queue", group.getQueueName(), "QUEUE_GROUP_DISABLED");
         }
@@ -186,18 +197,19 @@ public class InboundRouteDispatcher {
         // group.timeOut 是 queues.timeout（单个成员振铃秒数），不是 Queue() 的 caller 等待时长。
         // 这里把 Queue() 的 timeout 留空，排队等待使用 Asterisk 默认/队列配置，避免把 45 秒振铃误当 45 毫秒等待。
         int result = support.exec("queue", queueName, "cn");
-        String queueStatus = Fc.isBlank(support.getVariable("QUEUESTATUS"))
-                ? "UNKNOWN" : support.getVariable("QUEUESTATUS").trim().toUpperCase();
+        String queueStatusValue = support.getVariable("QUEUESTATUS");
+        String queueStatus = Fc.isBlank(queueStatusValue)
+                ? "UNKNOWN" : queueStatusValue.trim().toUpperCase();
         String abandoned = support.getVariable("ABANDONED");
-        log.info("呼入分派队列：groupId={}, queue={}, status={}, abandoned={}, exec={}",
-                groupId, queueName, queueStatus, abandoned, result);
+        log.info("呼入分派队列：groupId={}, queue={}, status={}, abandoned={}, exec={}, depth={}",
+                group.getId(), queueName, queueStatus, abandoned, result, depth);
 
         if (result < 0) {
             return DispatchResult.fail("queue", queueName, "QUEUE_ERROR");
         }
         boolean missed = "TRUE".equalsIgnoreCase(abandoned) || MISSED_QUEUE_STATUS.contains(queueStatus);
         if (missed) {
-            return handleMissed(support, group, queueName, queueStatus, abandoned);
+            return handleMissed(support, group, queueName, queueStatus, abandoned, depth);
         }
         // 走到这里说明客户被坐席接过（没放弃、没全忙、没空队列），队列返回后客户通道仍活着
         serviceEvalService.evaluate(support, queueName);
@@ -208,13 +220,13 @@ public class InboundRouteDispatcher {
      * 队列没接上时的处理。技能组上的"全忙处理"决定走向：
      * <ul>
      *   <li>{@code QUEUE}(0，存量默认)：不做额外动作，交回上层按老行为挂机——存量 10 条技能组全配的 0，不能因为加功能改掉它们的表现；</li>
-     *   <li>{@code OVERFLOW}(1)：按 {@code overflow_type} 转 IVR 或挂机；</li>
+     *   <li>{@code OVERFLOW}(1)：按 {@code overflow_type} 转 IVR / 转技能组 / 转外线 / 挂机；</li>
      *   <li>{@code HANGUP}(2)：直接挂机。</li>
      * </ul>
      * 客户自己挂断时通道已失，任何溢出都无从谈起，先判存活再谈策略。
      */
     private DispatchResult handleMissed(AgiSupport support, CallSkillGroupDO group,
-                                        String queueName, String queueStatus, String abandoned) {
+                                        String queueName, String queueStatus, String abandoned, int depth) {
         if (support.isHangup()) {
             return DispatchResult.ok("queue", queueName, "QUEUE_CALLER_HANGUP");
         }
@@ -226,38 +238,96 @@ public class InboundRouteDispatcher {
         }
         OverflowTypeEnum overflow = group.getOverflowType() == null
                 ? OverflowTypeEnum.HANGUP : group.getOverflowType();
-        if (overflow != OverflowTypeEnum.IVR) {
-            log.info("[溢出] 队列 {} 未接通（{}），按配置挂机", queueName, queueStatus);
-            return DispatchResult.fail("queue", queueName, "OVERFLOW_HANGUP");
+        switch (overflow) {
+            case IVR -> {
+                DispatchResult ivr = resolveIvrTarget(group.getOverflowValue());
+                if (!ivr.handled()) {
+                    log.warn("[溢出] 队列 {} 想转 IVR，但溢出目标不可用：{}", queueName, ivr.reason());
+                    return DispatchResult.fail("queue", queueName, "OVERFLOW_IVR_" + ivr.reason());
+                }
+                log.info("[溢出] 队列 {} 未接通（{}），转 IVR 路由 {}", queueName, queueStatus, ivr.target());
+                return DispatchResult.ok("ivr", ivr.target(), "OVERFLOW_IVR");
+            }
+            case SKILL_GROUP -> {
+                return overflowToQueue(support, group, depth);
+            }
+            case OUTBOUND -> {
+                return overflowToOutbound(support, group);
+            }
+            default -> {
+                log.info("[溢出] 队列 {} 未接通（{}），按配置挂机", queueName, queueStatus);
+                return DispatchResult.fail("queue", queueName, "OVERFLOW_HANGUP");
+            }
         }
-        DispatchResult ivr = resolveIvrTarget(group.getOverflowValue());
-        if (!ivr.handled()) {
-            log.warn("[溢出] 队列 {} 想转 IVR，但溢出目标不可用：{}", queueName, ivr.reason());
-            return DispatchResult.fail("queue", queueName, "OVERFLOW_IVR_" + ivr.reason());
+    }
+
+    /**
+     * 溢出转技能组：把客户送进另一个组的队列。目标不可用、自指、或溢出链过深时返回未处理，由上层挂断。
+     */
+    private DispatchResult overflowToQueue(AgiSupport support, CallSkillGroupDO current, int depth) {
+        if (depth >= MAX_OVERFLOW_DEPTH) {
+            log.warn("[溢出] 队列 {} 溢出链已达上限 {}，停止跳转", current.getQueueName(), MAX_OVERFLOW_DEPTH);
+            return DispatchResult.fail("queue", current.getQueueName(), "OVERFLOW_CHAIN_TOO_DEEP");
         }
-        log.info("[溢出] 队列 {} 未接通（{}），转 IVR 路由 {}", queueName, queueStatus, ivr.target());
-        return DispatchResult.ok("ivr", ivr.target(), "OVERFLOW_IVR");
+        Long targetId = parseId(current.getOverflowValue());
+        if (targetId == null) {
+            return DispatchResult.fail("queue", current.getOverflowValue(), "OVERFLOW_QUEUE_TARGET_INVALID");
+        }
+        if (targetId.equals(current.getId())) {
+            return DispatchResult.fail("queue", String.valueOf(targetId), "OVERFLOW_QUEUE_SELF");
+        }
+        CallSkillGroupDO target = callSkillGroupDao.getById(targetId);
+        if (target == null) {
+            return DispatchResult.fail("queue", String.valueOf(targetId), "OVERFLOW_QUEUE_GROUP_NOT_FOUND");
+        }
+        log.info("[溢出] 队列 {} 未接通，转技能组 {}({})", current.getQueueName(), target.getName(), target.getQueueName());
+        DispatchResult result = enqueue(support, target, depth + 1);
+        return result.handled()
+                ? DispatchResult.ok("queue", target.getQueueName(), "OVERFLOW_QUEUE")
+                : result;
+    }
+
+    /**
+     * 溢出转外线：{@code overflow_value} 填完整拨号串（如 {@code PJSIP/90012345678@中继名} 或 {@code SIP/号码}），
+     * 缺前缀按 PJSIP 补。不绑定中继表，管理员按实际中继名填写。
+     */
+    private DispatchResult overflowToOutbound(AgiSupport support, CallSkillGroupDO group) {
+        if (Fc.isBlank(group.getOverflowValue())) {
+            return DispatchResult.fail("dial", null, "OVERFLOW_OUTBOUND_TARGET_INVALID");
+        }
+        DispatchResult result = dialTarget(support, group.getOverflowValue().trim(), "PJSIP/", "OUTBOUND_DIAL");
+        log.info("[溢出] 队列 {} 转外线 {}，结果 {}", group.getQueueName(), result.target(), result.reason());
+        return result.handled()
+                ? DispatchResult.ok("dial", result.target(), "OVERFLOW_OUTBOUND")
+                : result;
     }
 
     private DispatchResult dialSip(AgiSupport support, CallRouteDO route) {
         if (Fc.isBlank(route.getRouteValue())) {
             return DispatchResult.fail("dial", null, "SIP_TARGET_INVALID");
         }
-        String value = route.getRouteValue().trim();
-        String dialTarget = value.startsWith("PJSIP/") || value.startsWith("SIP/") ? value : "SIP/" + value;
+        return dialTarget(support, route.getRouteValue().trim(), "SIP/", "SIP_DIAL");
+    }
+
+    /**
+     * 拨一个完整目标串：已是 PJSIP/ 或 SIP/ 开头就直接用，否则按 defaultPrefix 补。
+     * 供 SIP 地址分派（默认 SIP/）与溢出转外线（默认 PJSIP/）共用，reason 前缀由调用方指定。
+     */
+    private DispatchResult dialTarget(AgiSupport support, String value, String defaultPrefix, String reasonPrefix) {
+        String dialTarget = value.startsWith("PJSIP/") || value.startsWith("SIP/") ? value : defaultPrefix + value;
         int result = support.exec("dial", dialTarget + "," + DEFAULT_RING_SECONDS + ",t");
         String dialStatusValue = support.getVariable("DIALSTATUS");
         String dialStatus = Fc.isBlank(dialStatusValue)
                 ? "UNKNOWN" : dialStatusValue.trim().toUpperCase();
-        log.info("呼入分派 SIP：target={}, dialStatus={}, exec={}", dialTarget, dialStatus, result);
+        log.info("呼入分派拨号：target={}, dialStatus={}, exec={}", dialTarget, dialStatus, result);
         if (result < 0) {
-            return DispatchResult.fail("dial", dialTarget, "SIP_DIAL_ERROR");
+            return DispatchResult.fail("dial", dialTarget, reasonPrefix + "_ERROR");
         }
         if ("ANSWER".equals(dialStatus)) {
             serviceEvalService.evaluate(support, dialTarget);
-            return DispatchResult.ok("dial", dialTarget, "SIP_DIAL_ANSWER");
+            return DispatchResult.ok("dial", dialTarget, reasonPrefix + "_ANSWER");
         }
-        return DispatchResult.fail("dial", dialTarget, "SIP_DIAL_" + dialStatus);
+        return DispatchResult.fail("dial", dialTarget, reasonPrefix + "_" + dialStatus);
     }
 
     private Long parseId(String value) {
