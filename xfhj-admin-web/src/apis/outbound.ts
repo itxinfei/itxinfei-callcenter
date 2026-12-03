@@ -149,7 +149,22 @@ export interface OutboundStats {
   wait: number
   played: number
   playing: number
+  /** 预测拨号全局开关（xfhj.outbound.pacing.enabled）；未开启时展示层只给说明 */
+  pacingEnabled?: boolean
+  /** 预测样本量：有挂断结果且能关联通话记录的最近外呼数 */
+  sampleSize?: number
+  /** 最近一段接通率 0~1 */
+  answerRate?: number | null
+  /** 最近一段平均通话时长（秒） */
+  avgTalkSeconds?: number | null
+  /** 本轮建议并发（PacingPlanner 公式，范围 [minConcurrency, robotNum]） */
+  plannedConcurrency?: number
+  /** 任务配置的并发上限 */
+  robotNum?: number
 }
+
+/** 样本量低于该值时调度器不动并发，界面同步提示积累中 */
+export const PACING_MIN_SAMPLE = 5
 
 export function pageOutboundTasks(params: OutboundTaskQuery) {
   return request.get<Pg<OutboundTask>>('/outbound/page', params as Record<string, unknown>)
