@@ -10,7 +10,7 @@
             <MaxHistory>${log.file.historyDay}</MaxHistory>
         </rollingPolicy>
         <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
-            <layout class="com.qidiangk.xfhj.platform.log.trace.TraceIdLayout">
+            <layout class="com.itxinfei.xfhj.platform.log.trace.TraceIdLayout">
                 <!--格式化输出：%d表示日期，%thread表示线程名，%-5level：级别从左显示5个字符宽度%msg：日志消息，%n是换行符-->
                 <pattern>${log.file.pattern}</pattern>
             </layout>
@@ -68,7 +68,7 @@
             <onMismatch>DENY</onMismatch>
         </filter>
         <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
-            <layout class="com.qidiangk.xfhj.platform.log.trace.TraceIdLayout">
+            <layout class="com.itxinfei.xfhj.platform.log.trace.TraceIdLayout">
                 <!--格式化输出：%d表示日期，%thread表示线程名，%-5level：级别从左显示5个字符宽度%msg：日志消息，%n是换行符-->
                 <pattern>${log.file.pattern}</pattern>
             </layout>

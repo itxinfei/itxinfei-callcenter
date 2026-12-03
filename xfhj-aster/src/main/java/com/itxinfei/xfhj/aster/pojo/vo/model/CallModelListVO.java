@@ -1,0 +1,77 @@
+package com.itxinfei.xfhj.aster.pojo.vo.model;
+
+import cn.hutool.core.date.DatePattern;
+import com.alibaba.fastjson2.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.mybatisflex.annotation.Column;
+import com.itxinfei.xfhj.aster.constants.DictTypeConstants;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+import com.itxinfei.xfhj.platform.dbs.dictbind.annotation.Dict;
+
+import java.io.Serial;
+import java.io.Serializable;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 模型列表 VO
+ *
+ * @author mr.g
+ */
+@Data
+@Schema(description = "模型列表 VO")
+public class CallModelListVO implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    @Schema(description = "模型ID")
+    private Long id;
+
+    @Schema(description = "模型名称")
+    private String name;
+
+    @Schema(description = "厂商")
+    @Dict(name = DictTypeConstants.MODEL_PROVIDER)
+    private String provider;
+
+    @Schema(description = "接入协议")
+    @Dict(name = DictTypeConstants.MODEL_PROTOCOL)
+    private String protocol;
+
+    @Schema(description = "模型类型")
+    @Dict(name = DictTypeConstants.MODEL_TYPE)
+    private String type;
+
+    @Schema(description = "模型名")
+    private String model;
+
+    @Schema(description = "模型地址")
+    private String url;
+
+    @Schema(description = "输入 token 单价（元/千 token）")
+    private java.math.BigDecimal promptPricePer1k;
+
+    @Schema(description = "输出 token 单价（元/千 token）")
+    private java.math.BigDecimal completionPricePer1k;
+
+    @Schema(description = "创建时间")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "GMT+8", pattern = DatePattern.NORM_DATETIME_PATTERN, locale = "zh_CN")
+    @JSONField(format = DatePattern.NORM_DATETIME_PATTERN)
+    private LocalDateTime createTime;
+
+    @Schema(description = "创建人")
+    private Long createUser;
+
+    @Schema(description = "创建人姓名")
+    private String createUserName;
+
+    /**
+     * 扩展参数/字典翻译
+     **/
+    @Column(ignore = true)
+    private Map<String, Object> params = new HashMap<>();
+
+}

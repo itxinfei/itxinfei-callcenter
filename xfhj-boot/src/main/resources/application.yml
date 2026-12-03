@@ -175,25 +175,25 @@ jpower:
     groups:
       system:
         packages-to-scan:
-          - com.qidiangk.xfhj.system
+          - com.itxinfei.xfhj.system
       user:
         packages-to-scan:
-          - com.qidiangk.xfhj.user
+          - com.itxinfei.xfhj.user
       resource:
         packages-to-scan:
-          - com.qidiangk.xfhj.resource
+          - com.itxinfei.xfhj.resource
       log:
         packages-to-scan:
-          - com.qidiangk.xfhj.log
+          - com.itxinfei.xfhj.log
       auth:
         packages-to-scan:
-          - com.qidiangk.xfhj.auth
+          - com.itxinfei.xfhj.auth
       smartaster:
         packages-to-scan:
-          - com.qidiangk.xfhj.aster
+          - com.itxinfei.xfhj.aster
       maxkb:
         packages-to-scan:
-          - com.qidiangk.xfhj.maxkb
+          - com.itxinfei.xfhj.maxkb
   log:
     mode: file
 #    elk:
@@ -296,7 +296,7 @@ mybatis-flex:
       url: jdbc:mysql://${DB_ASTERISK_ADDRESS:192.168.20.88:3306}/${DB_ASTERISK_NAME:smartaster_asterisk}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
       username: ${DB_ASTERISK_USERNAME:xf}
       password: ${DB_ASTERISK_PASSWORD:123456}
-  type-aliases-super-type: com.qidiangk.xfhj.platform.dbs.entity.BaseEntity
+  type-aliases-super-type: com.itxinfei.xfhj.platform.dbs.entity.BaseEntity
   mapper-locations: classpath*:com/qidiangk/xfhj/**/dbs/dao/mapper/**/*Mapper.xml
 
 
@@ -429,7 +429,7 @@ ivr:
 
 retrofit:
   global-converter-factories:
-    - com.qidiangk.xfhj.maxkb.config.retrofit.BodyCodeConverterFactory
+    - com.itxinfei.xfhj.maxkb.config.retrofit.BodyCodeConverterFactory
     - com.github.lianjiatech.retrofit.spring.boot.core.BasicTypeConverterFactory
     - retrofit2.converter.jackson.JacksonConverterFactory
   # 自动设置PathMathInterceptor的scope为prototype

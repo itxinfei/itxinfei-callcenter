@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.qidiangk.xfhj</groupId>
+        <groupId>com.itxinfei</groupId>
         <artifactId>xfhj-call</artifactId>
         <version>1.0.9</version>
         <relativePath>../pom.xml</relativePath>

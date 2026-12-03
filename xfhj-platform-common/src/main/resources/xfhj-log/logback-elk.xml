@@ -10,7 +10,7 @@
             <timestampPattern>yyyy-MM-dd HH:mm:ss.SSS</timestampPattern>
             <writeVersionAsInteger>false</writeVersionAsInteger>
             <version>${version}</version>
-            <provider class="com.qidiangk.xfhj.platform.log.trace.TraceIdJsonProvider" />
+            <provider class="com.itxinfei.xfhj.platform.log.trace.TraceIdJsonProvider" />
             <customFields>
                 {
                     "pid":"${PID:-}",
