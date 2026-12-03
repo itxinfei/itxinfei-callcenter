@@ -25,8 +25,21 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  * 演示适配器：所有请求不出网，按接口路径返回本地假数据
  * 返回体保持后端契约 {code,data,msg}，让业务拦截器照常解包
  */
-const demoAdapter = async (config: { url?: string; method?: string; responseType?: string; data?: unknown }) => {
-  const hit = resolveDemo(String(config.url ?? ''), String(config.method ?? 'get').toLowerCase(), config.data as unknown)
+const demoAdapter = async (config: {
+  url?: string
+  method?: string
+  responseType?: string
+  data?: unknown
+  params?: Record<string, unknown>
+}) => {
+  // 自定义 adapter 绕过了 axios 的 buildURL，params 不会自动拼进 url；
+  // 必须显式传给 resolveDemo，否则所有带参 GET 的筛选/分页都会丢参数
+  const hit = resolveDemo(
+    String(config.url ?? ''),
+    String(config.method ?? 'get').toLowerCase(),
+    config.data as unknown,
+    config.params ?? {}
+  )
   const isBinary = config.responseType === 'arraybuffer' || config.responseType === 'blob'
 
   // 轻微延迟，让表格 loading 有过程，观感更接近真实后端
