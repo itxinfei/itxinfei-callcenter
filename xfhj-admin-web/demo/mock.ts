@@ -44,6 +44,67 @@ bootstrap(() => SEED)
 
 const S = () => getState()
 
+/* ---------- 质检抽检：模块内存态，刷新即复位（演示轻量流程，不进 store） ---------- */
+interface DemoSample {
+  id: string
+  name: string
+  ratio: number
+  beginTime: string
+  endTime: string
+  status: number
+  totalCount: number
+  successCount: number
+  remark: string
+}
+
+let samples: DemoSample[] = [
+  // 总数 / 成功数与 sampleItems() 的实际明细条数对齐（话单池里 5 条人工接通），避免卡片与明细互相矛盾
+  { id: '30001', name: '本周呼入通话抽检', ratio: 20, beginTime: '2026-12-01 00:00:00', endTime: '2026-12-03 23:59:59', status: 1, totalCount: 5, successCount: 4, remark: '重点听开场语与禁语' },
+  { id: '30002', name: '夜间值班人工通话抽检', ratio: 50, beginTime: '2026-12-02 00:00:00', endTime: '2026-12-02 23:59:59', status: 0, totalCount: 0, successCount: 0, remark: '待执行' }
+]
+
+/** 抽中的分数梯度：8 条样例，覆盖优秀/合格/待改进三档 */
+const SAMPLE_SCORES = [92, 88, 79, 85, 95, 72, 81, 90]
+/** 明细默认复核记录：前三条已复核，其余待复核 */
+const SAMPLE_REVIEWERS = ['王演示', '李体验', '张接听']
+const SAMPLE_COMMENTS = ['维持原判', '开场语缺失，已扣服务分', '业务准确无误']
+
+/** 人工复核后的覆盖记录，key = `${sampleId}-${callId}` */
+const reviewedItems = new Map<string, { reviewer: string; reviewTime: string; reviewComment: string }>()
+
+function levelOfScore(score: number): number {
+  return score >= 90 ? 1 : score >= 70 ? 2 : 3
+}
+
+/** 抽检明细：从话单里取已接通的人工资质通话，逐条映射成分数行；任务未执行时为空 */
+function sampleItems(sampleId: string): Record<string, unknown>[] {
+  const task = samples.find((s) => s.id === String(sampleId))
+  if (!task || Number(task.status) !== 1) return []
+  return S()
+    .cdr.filter((c) => c.type === 1 && c.talkSeconds > 0)
+    .slice(0, SAMPLE_SCORES.length)
+    .map((c, index) => {
+      const key = `${sampleId}-${c.id}`
+      const review = reviewedItems.get(key)
+      const done = Boolean(review) || index < SAMPLE_REVIEWERS.length
+      const score = SAMPLE_SCORES[index % SAMPLE_SCORES.length]
+      return {
+        id: key,
+        sampleId,
+        callId: c.id,
+        inspectId: `ins-${key}`,
+        status: done ? 1 : 0,
+        reviewer: review?.reviewer ?? (index < SAMPLE_REVIEWERS.length ? SAMPLE_REVIEWERS[index] : undefined),
+        reviewTime: review?.reviewTime ?? (index < SAMPLE_REVIEWERS.length ? '2026-12-03 09:05:00' : undefined),
+        reviewComment: review?.reviewComment ?? (index < SAMPLE_COMMENTS.length ? SAMPLE_COMMENTS[index] : undefined),
+        phone: c.phone,
+        callTime: c.callTime,
+        totalScore: score,
+        level: levelOfScore(score)
+      }
+    })
+}
+
 function now(): string {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
@@ -126,6 +187,58 @@ export function resolveDemo(
   if (path === '/auth/logout' && m === 'get') return ok(true)
   if (path === '/auth/captcha' && m === 'get') {
     return ok({ key: 'demo-captcha-key', image: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="120" height="40" fill="%23f4f7fb"/><text x="30" y="27" font-size="20" fill="%23333">8462</text></svg>' })
+  }
+
+  // ---------- 质检抽检 ----------
+  if (path === '/quality/sample/page' && m === 'get') {
+    let list = samples.slice()
+    if (query.name !== undefined) list = list.filter((s) => String(s.name).includes(String(query.name)))
+    if (query.status !== undefined) list = list.filter((s) => Number(s.status) === Number(query.status))
+    return ok(pageOf(list, query))
+  }
+  if (path === '/quality/sample' && m === 'post') {
+    const id = 'S' + Date.now()
+    samples.unshift({
+      id,
+      name: String(query.name ?? ''),
+      ratio: Number(query.ratio ?? 10),
+      beginTime: String(query.beginTime ?? ''),
+      endTime: String(query.endTime ?? ''),
+      status: 0,
+      totalCount: 0,
+      successCount: 0,
+      remark: String(query.remark ?? '')
+    })
+    return ok(true)
+  }
+  const sampleRunMatch = /^\/quality\/sample\/([^/]+)\/run$/.exec(path)
+  if (sampleRunMatch && m === 'post') {
+    const task = samples.find((s) => s.id === sampleRunMatch[1])
+    if (task) {
+      task.status = 1
+      const count = sampleItems(task.id).length
+      task.totalCount = count
+      task.successCount = Math.max(0, count - 1)
+    }
+    return ok(null)
+  }
+  const sampleItemsMatch = /^\/quality\/sample\/([^/]+)\/items$/.exec(path)
+  if (sampleItemsMatch && m === 'get') {
+    return ok(pageOf(sampleItems(sampleItemsMatch[1]), query))
+  }
+  const sampleReviewMatch = /^\/quality\/sample\/item\/([^/]+)\/review$/.exec(path)
+  if (sampleReviewMatch && m === 'post') {
+    reviewedItems.set(sampleReviewMatch[1], {
+      reviewer: String(query.reviewer ?? ''),
+      reviewTime: now(),
+      reviewComment: String(query.comment ?? '')
+    })
+    return ok(null)
+  }
+  const sampleDeleteMatch = /^\/quality\/sample\/([^/]+)$/.exec(path)
+  if (sampleDeleteMatch && m === 'delete') {
+    samples = samples.filter((s) => s.id !== sampleDeleteMatch[1])
+    return ok(true)
   }
 
   // ---------- 工作台聚合 ----------
