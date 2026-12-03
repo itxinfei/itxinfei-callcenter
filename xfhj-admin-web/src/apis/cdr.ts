@@ -182,6 +182,25 @@ export function getCdrAiShare(params: { begin?: string; end?: string } = {}) {
   return request.get<CdrAiShare>('/cdr/ai-share', params as Record<string, unknown>)
 }
 
+/** 坐席工时行，数据源为坐席状态流水；占用率 =(通话+示忙)/在线 */
+export interface CdrSeatWorktime {
+  seatId: number
+  seatNo: string
+  name: string
+  extension: string
+  /** 在线时长（秒），离线段不计入 */
+  onlineSeconds: number
+  talkSeconds: number
+  /** 示忙时长（秒）：小休 + 话后处理 */
+  busySeconds: number
+  idleSeconds: number
+  occupancyRate: number
+}
+
+export function getCdrSeatWorktime(params: { begin?: string; end?: string } = {}) {
+  return request.get<CdrSeatWorktime[]>('/cdr/seat-worktime', params as Record<string, unknown>)
+}
+
 export interface CdrRecording {
   fileId?: string
   url?: string

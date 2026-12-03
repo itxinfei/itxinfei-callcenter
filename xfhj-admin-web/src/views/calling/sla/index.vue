@@ -4,9 +4,11 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { message } from 'ant-design-vue'
 import { DownloadOutlined, FilterOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import { getSlaReport, type SlaHourly, type SlaQueueRow, type SlaReport } from '@/apis/sla'
+import { getCdrSeatWorktime, type CdrSeatWorktime } from '@/apis/cdr'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
+import BarMeter from '@/components/BarMeter.vue'
 import { useViewport } from '@/composables/useViewport'
 
 const { isMobile } = useViewport()
@@ -53,6 +55,19 @@ const queueColumns = computed(() => {
   ]
 })
 
+/** 工时表：7 列合计约 830；1200 以下收掉「空闲」一列给占用率让位 */
+const worktimeColumns = computed(() => {
+  const base = [
+    { title: '坐席', key: 'seat', width: 150 },
+    { title: '分机', dataIndex: 'extension', width: 90 },
+    { title: '在线', key: 'onlineSeconds', width: 100 },
+    { title: '通话', key: 'talkSeconds', width: 100 },
+    { title: '示忙', key: 'busySeconds', width: 100 }
+  ]
+  if (isNarrowTable.value) return [...base, { title: '占用率', key: 'occupancyRate', width: 220 }]
+  return [...base, { title: '空闲', key: 'idleSeconds', width: 100 }, { title: '占用率', key: 'occupancyRate', width: 220 }]
+})
+
 /** 无排队事件时后端返回全 0，视作空数据而不是错误 */
 const isEmpty = computed(
   () => !loadError.value && (!report.value || (report.value.total === 0 && (report.value.queues?.length ?? 0) === 0))
@@ -60,6 +75,11 @@ const isEmpty = computed(
 
 /** 20 秒内接通量总览字段没有，从 24 小时桶累加 */
 const slaAnsweredTotal = computed(() => (report.value?.hourly ?? []).reduce((sum, h) => sum + (h.slaAnswered || 0), 0))
+
+/** 坐席工时：数据源是状态流水，与主报表同区间但独立加载，互不阻塞 */
+const worktimeRows = ref<CdrSeatWorktime[]>([])
+const worktimeLoading = ref(false)
+const worktimeError = ref('')
 
 function buildParams() {
   const params: { begin?: string; end?: string; queueName?: string } = {
@@ -74,6 +94,8 @@ function buildParams() {
 async function fetchReport() {
   loading.value = true
   loadError.value = false
+  // 工时与主报表同区间，但不互相阻塞：主表挂了不影响工时看数
+  void fetchWorktime()
   try {
     const res = await getSlaReport(buildParams())
     report.value = res.data ?? null
@@ -90,6 +112,28 @@ function resetQuery() {
   query.queueName = ''
   range.value = [dayjs().startOf('day'), dayjs().endOf('day')]
   fetchReport()
+}
+
+async function fetchWorktime() {
+  worktimeLoading.value = true
+  worktimeError.value = ''
+  try {
+    const params: { begin?: string; end?: string } = {
+      begin: range.value?.[0]?.format('YYYY-MM-DD'),
+      end: range.value?.[1]?.format('YYYY-MM-DD')
+    }
+    const res = await getCdrSeatWorktime(params)
+    worktimeRows.value = res.data ?? []
+  } catch (e) {
+    worktimeRows.value = []
+    worktimeError.value = getErrorMessage(e)
+  } finally {
+    worktimeLoading.value = false
+  }
+}
+
+function retryWorktime() {
+  void fetchWorktime()
 }
 
 function formatSeconds(value?: number) {
@@ -342,6 +386,67 @@ onMounted(fetchReport)
         </template>
       </a-spin>
     </div>
+
+    <div class="xf-card xf-card--solid xf-mt-md">
+      <div class="block-title">坐席工时</div>
+      <a-spin :spinning="worktimeLoading">
+        <EmptyState v-if="worktimeError" compact description="工时数据暂时取不到，请稍后重试">
+          <template #action>
+            <a-button type="link" @click="retryWorktime">重新加载</a-button>
+          </template>
+        </EmptyState>
+        <EmptyState v-else-if="!worktimeRows.length" description="该时间段没有坐席在线记录" />
+
+        <a-table
+          v-else-if="!isMobile"
+          :columns="worktimeColumns"
+          :data-source="worktimeRows"
+          :pagination="false"
+          row-key="seatId"
+          size="small"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'seat'">
+              <div class="wt-seat">{{ (record as CdrSeatWorktime).seatNo }}</div>
+              <div class="wt-name">{{ (record as CdrSeatWorktime).name }}</div>
+            </template>
+            <template v-else-if="column.key === 'onlineSeconds'">{{ formatSeconds((record as CdrSeatWorktime).onlineSeconds) }}</template>
+            <template v-else-if="column.key === 'talkSeconds'">{{ formatSeconds((record as CdrSeatWorktime).talkSeconds) }}</template>
+            <template v-else-if="column.key === 'busySeconds'">{{ formatSeconds((record as CdrSeatWorktime).busySeconds) }}</template>
+            <template v-else-if="column.key === 'idleSeconds'">{{ formatSeconds((record as CdrSeatWorktime).idleSeconds) }}</template>
+            <template v-else-if="column.key === 'occupancyRate'">
+              <div class="wt-meter">
+                <BarMeter
+                  :value="(record as CdrSeatWorktime).occupancyRate"
+                  :max="100"
+                  :tone="(record as CdrSeatWorktime).occupancyRate >= 80 ? 'success' : (record as CdrSeatWorktime).occupancyRate >= 50 ? 'primary' : 'warn'"
+                />
+                <span class="wt-meter__text">{{ rateText((record as CdrSeatWorktime).occupancyRate) }}</span>
+              </div>
+            </template>
+          </template>
+        </a-table>
+
+        <MobileCardList v-else :items="worktimeRows" empty-description="该时间段没有坐席在线记录">
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div class="xf-mcard__title">{{ item.seatNo }} · {{ item.name }}</div>
+              <div class="xf-mcard__sub">分机 {{ item.extension || '未绑定' }}</div>
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row"><span>在线时长</span><b>{{ formatSeconds(item.onlineSeconds) }}</b></div>
+              <div class="xf-mcard__row"><span>通话 / 示忙</span><b>{{ formatSeconds(item.talkSeconds) }} / {{ formatSeconds(item.busySeconds) }}</b></div>
+              <div class="xf-mcard__row"><span>空闲时长</span><b>{{ formatSeconds(item.idleSeconds) }}</b></div>
+              <div class="xf-mcard__row">
+                <span>占用率</span>
+                <b :class="rateTone(item.occupancyRate)">{{ rateText(item.occupancyRate) }}</b>
+              </div>
+            </div>
+          </template>
+        </MobileCardList>
+      </a-spin>
+      <div class="work-foot">口径：在线 = 非离线状态累计；示忙 = 小休 + 话后处理；占用率 =（通话 + 示忙）/ 在线；整天离线的坐席不展示。</div>
+    </div>
   </div>
 </template>
 
@@ -396,6 +501,47 @@ onMounted(fetchReport)
 
 /* 无进队的小时桶不参与分档，不给红色误报 */
 .sla-empty {
+  color: var(--xf-text-3);
+}
+
+/* 坐席工时 */
+.wt-seat {
+  font-size: var(--xf-font);
+  color: var(--xf-text-1);
+}
+
+.wt-name {
+  margin-top: var(--xf-gap-hair);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-2);
+}
+
+.wt-meter {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  min-width: 0;
+
+  &__text {
+    flex: none;
+    min-width: 64px;
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 手机卡片行：全局 main.less 的 span 带 min-width:0 + 省略号，flex 会先压 label，
+   出现「通话 /…」截断；这里让 label 按内容占宽，长数值自然折行、不被右缘裁掉 */
+.xf-mcard__row {
+  > span {
+    flex: none;
+  }
+}
+
+.work-foot {
+  margin-top: var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }
 </style>

@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <parent>
         <artifactId>xfhj-call</artifactId>
-        <groupId>com.qidiangk.xfhj</groupId>
+        <groupId>com.itxinfei</groupId>
         <version>1.0.9</version>
     </parent>
 
@@ -13,21 +13,21 @@
 
     <dependencies>
         <dependency>
-            <groupId>com.qidiangk.xfhj</groupId>
+            <groupId>com.itxinfei</groupId>
             <artifactId>xfhj-user-api</artifactId>
             <version>${project.version}</version>
             <optional>true</optional>
         </dependency>
 
         <dependency>
-            <groupId>com.qidiangk.xfhj</groupId>
+            <groupId>com.itxinfei</groupId>
             <artifactId>xfhj-system-api</artifactId>
             <version>${project.version}</version>
             <optional>true</optional>
         </dependency>
 
         <dependency>
-            <groupId>com.qidiangk.xfhj</groupId>
+            <groupId>com.itxinfei</groupId>
             <artifactId>xfhj-resource-api</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -48,7 +48,7 @@
 		<!-- 原 jpower-core-dbs 已内化删除；dbs 能力由 xfhj-platform-common 传递 -->
 
 		<dependency>
-			<groupId>com.qidiangk.xfhj</groupId>
+			<groupId>com.itxinfei</groupId>
 			<artifactId>xfhj-common</artifactId>
 			<version>${project.version}</version>
 		</dependency>
