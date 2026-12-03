@@ -12,6 +12,7 @@ import com.qidiangk.xfhj.aster.tripartite.dashscope.DashScopeQwenAsrClient;
 import com.qidiangk.xfhj.aster.tripartite.property.DashScopeProperty;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
+import com.mybatisflex.core.query.QueryWrapper;
 import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.qidiangk.xfhj.platform.dbs.tenant.TenantBroker;
 import com.qidiangk.xfhj.platform.rsp.R;
@@ -20,12 +21,15 @@ import com.qidiangk.xfhj.resource.api.dto.FileDTO;
 import com.qidiangk.xfhj.resource.api.feign.FileClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 录音转写文本服务实现。
@@ -59,6 +63,19 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.qidiangk.xf
     private final FileClient fileClient;
     private final DashScopeProperty dashScopeProperty;
     private final ICallQualityService callQualityService;
+
+    /** 补偿扫描总开关 */
+    @Value("${xfhj.transcript.compensate.enabled:true}")
+    private boolean compensateEnabled;
+    /** 自动补偿的最大重试次数（不含首次），超过后只剩人工重试入口 */
+    @Value("${xfhj.transcript.compensate.max-retry:3}")
+    private int maxRetry;
+    /** 单次扫描最多触发的条数，防止积压时集中打爆 ASR */
+    @Value("${xfhj.transcript.compensate.batch-limit:20}")
+    private int batchLimit;
+    /** 距上次尝试的最小间隔（分钟），刚失败的记录不当场重打 */
+    @Value("${xfhj.transcript.compensate.min-interval-minutes:2}")
+    private long minIntervalMinutes;
 
     @Override
     @Async("transcribeExecutor")
@@ -98,6 +115,36 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.qidiangk.xf
         return latest != null && STATUS_SUCCESS == safeStatus(latest.getStatus());
     }
 
+    @Override
+    public int compensate() {
+        if (!compensateEnabled) {
+            return 0;
+        }
+        // update_time 即最后一次尝试时间（成功/失败都会刷新），用它做最小重试间隔
+        LocalDateTime threshold = LocalDateTime.now().minusMinutes(minIntervalMinutes);
+        List<CallRecordTranscriptDO> rows = TenantBroker.noneAs(() ->
+                transcriptDao.list(QueryWrapper.create()
+                        .in(CallRecordTranscriptDO::getStatus, STATUS_WAIT, STATUS_FAIL)
+                        .lt(CallRecordTranscriptDO::getRetryCount, maxRetry)
+                        .lt(CallRecordTranscriptDO::getUpdateTime, threshold)
+                        .orderBy(CallRecordTranscriptDO::getCreateTime, true)
+                        .limit(batchLimit)));
+        if (rows.isEmpty()) {
+            return 0;
+        }
+        int triggered = 0;
+        for (CallRecordTranscriptDO row : rows) {
+            try {
+                trigger(Long.valueOf(row.getCallId()), Long.valueOf(row.getFileId()));
+                triggered++;
+            } catch (Exception e) {
+                log.warn("[Transcript] 补偿触发单条失败==>>callId={}, error={}", row.getCallId(), e.getMessage());
+            }
+        }
+        log.info("[Transcript] 补偿扫描==>>命中={}, 触发={}", rows.size(), triggered);
+        return triggered;
+    }
+
     /**
      * 执行一次转写并落库。调用方需已处于目标通话的租户上下文（{@link #trigger}）或已登录租户（Controller 手动重试）。
      */
@@ -112,6 +159,11 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.qidiangk.xf
         if (hasMessageText(callId)) {
             log.info("[Transcript] 该通话已有对话文本，无需录音转写==>>callId={}", callId);
             return;
+        }
+        // 已有记录且未成功才计数：本次是手动重试或补偿重试，累计次数给补偿任务做上限控制
+        if (exist != null) {
+            exist.setRetryCount(nextRetry(exist));
+            transcriptDao.updateById(exist);
         }
 
         long begin = System.currentTimeMillis();
@@ -208,6 +260,10 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.qidiangk.xf
 
     private int safeStatus(Integer status) {
         return status == null ? STATUS_WAIT : status;
+    }
+
+    private int nextRetry(CallRecordTranscriptDO row) {
+        return (row.getRetryCount() == null ? 0 : row.getRetryCount()) + 1;
     }
 
     /**
