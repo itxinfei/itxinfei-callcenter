@@ -25,8 +25,8 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  * 演示适配器：所有请求不出网，按接口路径返回本地假数据
  * 返回体保持后端契约 {code,data,msg}，让业务拦截器照常解包
  */
-const demoAdapter = async (config: { url?: string; method?: string; responseType?: string }) => {
-  const hit = resolveDemo(String(config.url ?? ''), String(config.method ?? 'get').toLowerCase())
+const demoAdapter = async (config: { url?: string; method?: string; responseType?: string; data?: unknown }) => {
+  const hit = resolveDemo(String(config.url ?? ''), String(config.method ?? 'get').toLowerCase(), config.data as unknown)
   const isBinary = config.responseType === 'arraybuffer' || config.responseType === 'blob'
 
   // 轻微延迟，让表格 loading 有过程，观感更接近真实后端
@@ -203,8 +203,8 @@ export function setupDemo(): void {
   setTimeout(() => {
     fillDemoLoginForm()
     notification.info({
-      title: '在线演示环境',
-      message: isPersistent()
+      message: '在线演示环境',
+      description: isPersistent()
         ? '坐席、通话记录、外呼等模块可以直接新建、修改、取消，数据保存在本机浏览器，刷新不会丢；点左下角「重置演示数据」可回到样例。'
         : '当前浏览器禁用了本地存储，改动只在本次会话内有效。',
       duration: 5000,

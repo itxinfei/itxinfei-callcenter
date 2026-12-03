@@ -121,7 +121,7 @@ function writeToStorage(state: DemoState): void {
 }
 
 /** 初始化：首次访问写入种子样例，之后一直读写浏览器里的那一份 */
-export function bootstrap(seed: () => Omit<DemoState, 'version'>): void {
+export function bootstrap(seed: () => Omit<DemoState, 'version' | 'savedAt'>): void {
   if (cached) return
   const stored = readFromStorage()
   if (stored) {
