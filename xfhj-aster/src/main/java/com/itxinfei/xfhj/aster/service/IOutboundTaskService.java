@@ -3,6 +3,7 @@ package com.itxinfei.xfhj.aster.service;
 import com.itxinfei.xfhj.aster.dbs.entity.ivr.OutTaskDO;
 import com.itxinfei.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundCallbackPhoneVO;
+import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundImportResultVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundPhoneImportVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundPhoneQueryVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundRouteOptionVO;
@@ -47,7 +48,7 @@ public interface IOutboundTaskService extends BaseService<OutTaskDO> {
 
     Pg<PhoneListVO> phones(Long taskId, OutboundPhoneQueryVO query);
 
-    int importPhones(Long taskId, OutboundPhoneImportVO importVO);
+    OutboundImportResultVO importPhones(Long taskId, OutboundPhoneImportVO importVO);
 
     boolean removePhone(Long taskId, Long phoneId);
 

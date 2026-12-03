@@ -648,9 +648,14 @@ async function submitImport() {
   importing.value = true
   try {
     const res = await importOutboundPhones(phoneTask.value.id, importText.value, params)
-    const count = res.data ?? 0
-    if (count > 0) {
-      message.success(`已导入 ${count} 个号码`)
+    const result = res.data ?? { imported: 0, dncBlocked: 0, duplicateSkipped: 0 }
+    if (result.imported > 0) {
+      const parts = [`已导入 ${result.imported} 个号码`]
+      if (result.dncBlocked > 0) parts.push(`禁呼剔除 ${result.dncBlocked}`)
+      if (result.duplicateSkipped > 0) parts.push(`重复跳过 ${result.duplicateSkipped}`)
+      message.success(parts.join('，'))
+    } else if (result.dncBlocked > 0) {
+      message.warning(`未导入：${result.dncBlocked} 个号码命中禁呼名单`)
     } else {
       message.warning('没有新增号码，可能全部与已有号码重复')
     }
