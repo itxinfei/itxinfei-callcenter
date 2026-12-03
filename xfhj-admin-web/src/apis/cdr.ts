@@ -29,6 +29,8 @@ export const CALL_STATE_OPTIONS = [
 /** 挂断状态，与后端 CallHangStateEnum 一致 */
 export const HANGUP_STATE_OPTIONS = [
   { label: '正常挂断', value: 1000 },
+  /** AMD 识别出留言信箱/传真：接通了但没跟真人说上话，业务口径按未触达处理 */
+  { label: '机器应答', value: 1003 },
   { label: '空号', value: 1001 },
   { label: '拒接/未接听', value: 1002 },
   { label: '忙', value: 1017 },
@@ -62,6 +64,8 @@ export interface CdrRecord {
   hangupState?: number
   hangupCause?: string
   hangupUser?: string
+  /** AMD 检测结果：HUMAN/MACHINE/FAX，未检测为空；由 Asterisk AMD() 在接通后得出 */
+  amdStatus?: string | null
   /** AI 重复同一句话的最高次数（≤1 视为正常） */
   repeatCount?: number
   callTime?: string | number
@@ -69,6 +73,28 @@ export interface CdrRecord {
   answerTime?: string | number
   hangupTime?: string | number
   fileId?: string
+}
+
+/**
+ * AMD 应答方展示辅助（与后端 AmdDetector 同口径：认含 MACHINE/FAX/HUMAN 字样）。
+ * 列表只在留言信箱/传真时挂提示标签，真人不挂——避免整列都是绿标签的噪音。
+ */
+export function amdLabel(amd?: string | null): string {
+  if (!amd) return '未检测'
+  const v = String(amd).toUpperCase()
+  if (v.includes('MACHINE')) return '留言信箱'
+  if (v.includes('FAX')) return '传真'
+  if (v.includes('HUMAN')) return '真人'
+  return String(amd)
+}
+
+/** 列表标签：仅机器应答需要额外提示；返回 null 表示该通话不展示标签 */
+export function amdTag(amd?: string | null): { label: string; color: string } | null {
+  if (!amd) return null
+  const v = String(amd).toUpperCase()
+  if (v.includes('MACHINE')) return { label: '留言信箱', color: 'red' }
+  if (v.includes('FAX')) return { label: '传真', color: 'volcano' }
+  return null
 }
 
 export interface CdrMessage {
