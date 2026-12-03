@@ -6,12 +6,10 @@ import 'ant-design-vue/dist/reset.css'
 import App from './App.vue'
 import router from './router'
 import { permission } from './directives/permission'
-import { setupDemo } from './demo/install-demo'
 import './styles/main.less'
 
-// 装配演示模式：接管请求层、清旧令牌、铺水印；生产构建 isDemo=false 时整段 no-op
-setupDemo()
-
+// 演示装配（mock adapter / 水印 / 预填）不在业务源码里：demo 构建时由
+// vite.config.ts 的 xf-demo-boot 插件注入，真实构建完全不引用 demo/ 目录
 const app = createApp(App)
 
 app.use(createPinia())
