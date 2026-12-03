@@ -104,6 +104,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '通话报表' }
       },
       {
+        path: 'calling/sla',
+        name: 'calling-sla',
+        component: () => import('@/views/calling/sla/index.vue'),
+        meta: { title: '服务水平报表' }
+      },
+      {
         path: 'calling/quality',
         name: 'calling-quality',
         component: () => import('@/views/calling/quality/index.vue'),
