@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { confirmAction } from '@/utils/confirm'
-import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons-vue'
+import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SoundOutlined, UploadOutlined } from '@ant-design/icons-vue'
 import {
   VOICE_FORMAT_OPTIONS,
   VOICE_PURPOSE_OPTIONS,
@@ -10,6 +10,7 @@ import {
   createVoiceFile,
   getVoiceFileUrl,
   pageVoiceFiles,
+  pregenerateVoice,
   removeVoiceFile,
   updateVoiceFile,
   uploadVoiceAudio,
@@ -310,6 +311,49 @@ function purposeLabel(value?: number) {
   return VOICE_PURPOSE_OPTIONS.find((item) => item.value === value)?.label ?? '通用'
 }
 
+const synthVisible = ref(false)
+const synthLoading = ref(false)
+const MAX_SYNTH_TEXT = 500
+const synthForm = reactive({
+  text: '',
+  name: '',
+  purpose: 0,
+  model: '',
+  voice: '',
+  sampleRate: 8000
+})
+
+function openSynth() {
+  resetFieldErrors()
+  Object.assign(synthForm, { text: '', name: '', purpose: 0, model: '', voice: '', sampleRate: 8000 })
+  synthVisible.value = true
+}
+
+async function submitSynth() {
+  const text = synthForm.text.trim()
+  if (!text) return failField('synthText', '合成文本不能为空')
+  if (text.length > MAX_SYNTH_TEXT) return failField('synthText', `合成文本最长 ${MAX_SYNTH_TEXT} 字`)
+  resetFieldErrors()
+  synthLoading.value = true
+  try {
+    await pregenerateVoice({
+      text,
+      name: synthForm.name.trim() || undefined,
+      purpose: synthForm.purpose,
+      model: synthForm.model.trim() || undefined,
+      voice: synthForm.voice.trim() || undefined,
+      sampleRate: synthForm.sampleRate
+    })
+    message.success('已合成并加入语音库')
+    synthVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    synthLoading.value = false
+  }
+}
+
 function formatDuration(value?: number) {
   if (value === undefined || value === null) return '—'
   const seconds = Math.round(value / 1000)
@@ -369,6 +413,10 @@ onMounted(fetchList)
           重置
         </a-button>
         <div class="toolbar__right">
+          <a-button @click="openSynth">
+            <SoundOutlined />
+            {{ isMobile ? '合成' : 'TTS 合成' }}
+          </a-button>
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
             {{ isMobile ? '新建' : '新建语音文件' }}
@@ -564,6 +612,67 @@ onMounted(fetchList)
         <audio class="xf-w-full" v-if="previewUrl" :src="previewUrl" controls autoplay />
         <p v-else class="hint">正在获取音频地址…</p>
       </a-spin>
+    </a-modal>
+
+    <a-modal
+      v-model:open="synthVisible"
+      title="TTS 预生成"
+      :confirm-loading="synthLoading"
+      width="640px"
+      ok-text="开始合成"
+      @ok="submitSynth"
+    >
+      <a-form layout="vertical">
+        <a-form-item
+          label="合成文本"
+          required
+          :validate-status="fieldStatus('synthText')"
+          :help="fieldHelp('synthText')"
+        >
+          <a-textarea
+            v-model:value="synthForm.text"
+            :rows="4"
+            :maxlength="MAX_SYNTH_TEXT"
+            show-count
+            placeholder="如：您好，欢迎致电，请稍候"
+          />
+          <div class="hint">离线合成后自动封装成 wav 入库，IVR 流程节点填 voice:&lt;返回的ID&gt; 即可引用</div>
+        </a-form-item>
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="文件名称">
+              <a-input v-model:value="synthForm.name" placeholder="留空自动生成" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="用途">
+              <a-select v-model:value="synthForm.purpose" :options="VOICE_PURPOSE_OPTIONS" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="模型">
+              <a-input v-model:value="synthForm.model" placeholder="缺省 cosyvoice-v2" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="音色">
+              <a-input v-model:value="synthForm.voice" placeholder="缺省 longxiaochun" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="采样率">
+              <a-select
+                v-model:value="synthForm.sampleRate"
+                :options="[
+                  { label: '8000 Hz（电话）', value: 8000 },
+                  { label: '16000 Hz', value: 16000 },
+                  { label: '24000 Hz', value: 24000 }
+                ]"
+              />
+            </a-form-item>
+          </a-col>
+        </a-row>
+      </a-form>
     </a-modal>
   </div>
 </template>

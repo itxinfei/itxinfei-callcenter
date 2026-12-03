@@ -61,6 +61,22 @@ export function changeVoiceFileEnabled(id: Id, enabled: boolean) {
   return request.post<boolean>(`/voice/${id}/enabled`, undefined, { params: { enabled } })
 }
 
+/** TTS 预生成入参：文本提前合成音频入库，返回语音库记录 */
+export interface TtsPregenInput {
+  text: string
+  name?: string
+  purpose?: number
+  /** 离线合成模型名，留空走后端缺省 cosyvoice-v2 */
+  model?: string
+  voice?: string
+  /** 采样率 Hz，留空走 8000 */
+  sampleRate?: number
+}
+
+export function pregenerateVoice(data: TtsPregenInput) {
+  return request.post<VoiceFile>('/tts/pregen', data)
+}
+
 /** 语音上传：走底座资源服务 /file/upload，返回文件记录 ID */
 export async function uploadVoiceAudio(file: File) {
   const data = new FormData()
