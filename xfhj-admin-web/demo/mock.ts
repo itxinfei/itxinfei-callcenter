@@ -119,6 +119,26 @@ function normalizePhone(phone: unknown): string {
   return digits.length === 13 && digits.startsWith('86') ? digits.slice(2) : digits
 }
 
+/* ---------- Webhook 事件订阅：模块内存态，刷新即复位（演示轻量流程，不进 store） ---------- */
+interface DemoWebhook { id: string; name: string; url: string; secret: string; events: string; enabled: number; remark: string }
+let webhooks: DemoWebhook[] = [
+  { id: '8001', name: 'CRM 通话同步', url: 'https://crm.example.com/xfhj/callback', secret: '', events: 'call.begin,call.hangup', enabled: 1, remark: '客户系统对接人：张工' },
+  { id: '8002', name: '数据中台队列事件', url: 'https://dw.example.com/api/webhook/queue', secret: 'demo-secret-key', events: '', enabled: 1, remark: '全部事件' },
+  { id: '8003', name: '旧版 BI 接收端', url: 'https://bi.example.com/hook', secret: '', events: 'queue.abandon', enabled: 0, remark: 'BI 已迁移，待下线' }
+]
+
+interface DemoWebhookLog {
+  id: string; webhookId: string; eventType: string; deliveryId: string; payload: string
+  statusCode: number | null; success: boolean; responseText: string; costMs: number
+}
+let webhookLogs: DemoWebhookLog[] = [
+  { id: 'l1', webhookId: '8001', eventType: 'call.hangup', deliveryId: 'd-20261202-0001', payload: '{"event":"call.hangup","callId":"90006","duration":446,"hangupBy":"customer"}', statusCode: 200, success: true, responseText: '{"code":0}', costMs: 87 },
+  { id: 'l2', webhookId: '8001', eventType: 'call.begin', deliveryId: 'd-20261202-0002', payload: '{"event":"call.begin","callId":"90008","phone":"15977778888"}', statusCode: 200, success: true, responseText: '{"code":0}', costMs: 64 },
+  { id: 'l3', webhookId: '8002', eventType: 'queue.join', deliveryId: 'd-20261202-0003', payload: '{"event":"queue.join","queue":"售前咨询组","callId":"90009"}', statusCode: 502, success: false, responseText: 'connect timeout', costMs: 3001 },
+  { id: 'l4', webhookId: '8002', eventType: 'queue.leave', deliveryId: 'd-20261202-0004', payload: '{"event":"queue.leave","queue":"售前咨询组","callId":"90009","reason":"answered"}', statusCode: 200, success: true, responseText: 'ok', costMs: 120 },
+  { id: 'l5', webhookId: '8003', eventType: 'queue.abandon', deliveryId: 'd-20261203-0001', payload: '{"event":"queue.abandon","queue":"售后支持组","callId":"90003","waitSeconds":26}', statusCode: 404, success: false, responseText: 'not found', costMs: 45 }
+]
+
 /* ---------- 外呼任务号码：模块内存态（演示轻量流程，不进 store） ---------- */
 interface DemoOutboundPhone { id: string; taskId: string; phone: string; status: number; callResult: number | null; callTime: string; count: number; nextCallTime?: string }
 let outboundPhones: DemoOutboundPhone[] = [
@@ -274,6 +294,84 @@ export function resolveDemo(
   if (sampleDeleteMatch && m === 'delete') {
     samples = samples.filter((s) => s.id !== sampleDeleteMatch[1])
     return ok(true)
+  }
+
+  // ---------- Webhook 事件订阅 ----------
+  if (path === '/webhook/page' && m === 'get') {
+    let list = webhooks.slice()
+    if (query.name !== undefined) {
+      const keyword = String(query.name).trim().toLowerCase()
+      if (keyword) list = list.filter((w) => w.name.toLowerCase().includes(keyword))
+    }
+    if (query.url !== undefined) {
+      const keyword = String(query.url).trim().toLowerCase()
+      if (keyword) list = list.filter((w) => w.url.toLowerCase().includes(keyword))
+    }
+    if (query.enabled !== undefined) list = list.filter((w) => Number(w.enabled) === Number(query.enabled))
+    return ok(pageOf(list, query))
+  }
+  if (path === '/webhook/save' && m === 'post') {
+    webhooks.unshift({
+      id: 'W' + Date.now(),
+      name: String(query.name ?? ''),
+      url: String(query.url ?? ''),
+      secret: String(query.secret ?? ''),
+      // 后端存的是逗号分隔串，数组转回来即可
+      events: Array.isArray(query.events) ? query.events.join(',') : String(query.events ?? ''),
+      enabled: Number(query.enabled ?? 1),
+      remark: String(query.remark ?? '')
+    })
+    return ok(true)
+  }
+  if (path === '/webhook/update' && m === 'put') {
+    const item = webhooks.find((w) => w.id === String(query.id))
+    if (item) {
+      item.name = String(query.name ?? item.name)
+      item.url = String(query.url ?? item.url)
+      item.events = Array.isArray(query.events) ? query.events.join(',') : String(query.events ?? '')
+      item.enabled = Number(query.enabled ?? item.enabled)
+      item.remark = String(query.remark ?? '')
+      // 密钥留空表示不改
+      const secret = String(query.secret ?? '').trim()
+      if (secret) item.secret = secret
+    }
+    return ok(true)
+  }
+  const webhookDelete = /^\/webhook\/([^/]+)$/.exec(path)
+  if (webhookDelete && m === 'delete') {
+    webhooks = webhooks.filter((w) => w.id !== webhookDelete[1])
+    return ok(true)
+  }
+  if (path === '/webhook/test' && m === 'post') {
+    const url = String(query.url ?? '')
+    const bad = /fail|bad|timeout/i.test(url)
+    return ok(
+      bad
+        ? { success: false, statusCode: 502, message: 'connect timeout（演示环境固定对含 fail/bad/timeout 的地址返回失败）', costMs: 3001 }
+        : { success: true, statusCode: 200, message: 'ok', costMs: 40 + Math.floor(Math.random() * 120) }
+    )
+  }
+  const retryMatch = /^\/webhook\/retry\/([^/]+)$/.exec(path)
+  if (retryMatch && m === 'post') {
+    const original = webhookLogs.find((log) => log.id === retryMatch[1])
+    if (original) {
+      original.success = true
+      original.statusCode = 200
+      original.responseText = 'ok'
+      original.costMs = 60 + Math.floor(Math.random() * 80)
+    }
+    return ok(Boolean(original))
+  }
+  if (path === '/webhook/log/page' && m === 'get') {
+    let list = webhookLogs.slice()
+    if (query.webhookId !== undefined) list = list.filter((log) => log.webhookId === String(query.webhookId))
+    if (query.eventType !== undefined && String(query.eventType)) {
+      list = list.filter((log) => log.eventType === String(query.eventType))
+    }
+    if (query.success !== undefined) {
+      list = list.filter((log) => log.success === (String(query.success) === 'true'))
+    }
+    return ok(pageOf(list, query))
   }
 
   // ---------- 禁呼名单（DNC）----------

@@ -222,6 +222,12 @@ const routes: RouteRecordRaw[] = [
         name: 'system-log',
         component: () => import('@/views/system/log/index.vue'),
         meta: { title: '操作日志' }
+      },
+      {
+        path: 'system/webhook',
+        name: 'system-webhook',
+        component: () => import('@/views/system/webhook/index.vue'),
+        meta: { title: '事件订阅' }
       }
     ]
   },
