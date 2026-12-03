@@ -7,6 +7,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.realtime.CallRecordTranscriptDO;
 import com.qidiangk.xfhj.aster.dbs.entity.realtime.CallRealtimeTurnDO;
 import com.qidiangk.xfhj.aster.service.realtime.CallRealtimeTurnService;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDetailVO;
+import com.qidiangk.xfhj.aster.pojo.vo.cdr.AiShareVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDimensionStatVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrRecordingVO;
@@ -59,6 +60,16 @@ public class CdrController extends BaseController {
     public R<CdrStatsVO> stats(@Parameter(description = "统计日期 yyyy-MM-dd")
                                @RequestParam(value = "date", required = false) String date) {
         return R.data(callCdrService.stats(date));
+    }
+
+    @Operation(summary = "AI 与人工服务占比",
+            description = "按区间统计已接听通话中 AI 独立完成、转人工、其他人工处理的占比；begin/end 为 yyyy-MM-dd 闭区间，不传取今天")
+    @GetMapping("/ai-share")
+    public R<AiShareVO> aiShare(@Parameter(description = "开始日期 yyyy-MM-dd，不传取今天")
+                                @RequestParam(value = "begin", required = false) String begin,
+                                @Parameter(description = "结束日期 yyyy-MM-dd，不传取今天")
+                                @RequestParam(value = "end", required = false) String end) {
+        return R.data(callCdrService.aiShare(begin, end));
     }
 
     @Operation(summary = "坐席/线路维度报表",

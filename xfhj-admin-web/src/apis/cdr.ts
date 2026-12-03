@@ -162,6 +162,26 @@ export interface CdrStats {
   hourly?: CdrHourlyStat[]
 }
 
+/** AI 与人工服务占比，以已接听通话为分母 */
+export interface CdrAiShare {
+  begin: string
+  end: string
+  totalCalls: number
+  answeredCalls: number
+  /** AI 独立完成（呼入、未转人工且已接听） */
+  aiCalls: number
+  transferCalls: number
+  /** 其他人工处理（已接听 - AI 独立完成 - 转人工，下限 0） */
+  otherCalls: number
+  aiRate: number
+  transferRate: number
+  otherRate: number
+}
+
+export function getCdrAiShare(params: { begin?: string; end?: string } = {}) {
+  return request.get<CdrAiShare>('/cdr/ai-share', params as Record<string, unknown>)
+}
+
 export interface CdrRecording {
   fileId?: string
   url?: string

@@ -30,6 +30,8 @@ const SEED: DemoSeed = {
     { id: '90005', phone: '186-3333-4444', type: 3, extension: '8005', channelLine: '内线-WebRTC', state: 10, hangupState: 1000, hangupUser: '坐席', callTime: '2026-12-02 09:40:00', answerTime: '2026-12-02 09:40:05', hangupTime: '2026-12-02 09:41:12', talkSeconds: 67, isAi: false, hasTransfer: false, repeatCount: 0 },
     { id: '90006', phone: '022-58565566', type: 1, extension: '8001', channelLine: '移动CMCC-Trunk-01', state: 10, hangupState: 1000, hangupUser: '客户', callTime: '2026-12-02 09:45:31', answerTime: '2026-12-02 09:45:48', hangupTime: '2026-12-02 09:52:14', talkSeconds: 446, isAi: false, hasTransfer: false, repeatCount: 0 },
     { id: '90007', phone: '137-5555-6666', type: 2, outType: 22, extension: '8004', channelLine: '联通CUCC-Trunk-02', state: 10, hangupState: 1021, hangupUser: '客户', callTime: '2026-12-02 09:50:02', answerTime: '', hangupTime: '2026-12-02 09:50:15', talkSeconds: 0, isAi: false, hasTransfer: false, repeatCount: 0 },
+    { id: '90008', phone: '159-7777-8888', type: 1, extension: '', channelLine: '移动CMCC-Trunk-01', state: 10, hangupState: 1000, hangupUser: '客户', callTime: '2026-12-02 10:05:12', answerTime: '2026-12-02 10:05:20', hangupTime: '2026-12-02 10:11:37', talkSeconds: 375, isAi: true, hasTransfer: false, repeatCount: 0 },
+    { id: '90009', phone: '136-9999-0000', type: 1, extension: '', channelLine: '电信CTCC-Trunk-03', state: 10, hangupState: 1000, hangupUser: '客户', callTime: '2026-12-02 14:22:40', answerTime: '2026-12-02 14:22:49', hangupTime: '2026-12-02 14:27:15', talkSeconds: 275, isAi: true, hasTransfer: false, repeatCount: 0 },
   ],
   outbound: [
     { id: '7001', name: '会员回访-十二月批次', status: 1, totalCallNum: 320, waitCallNum: 118, playedCallNum: 196, playingCallNum: 6, createTime: '2026-12-01 18:00:00' },
@@ -184,6 +186,26 @@ export function resolveDemo(
         avgSeconds: row.answered === 0 ? 0 : Math.round(row.talkSeconds / row.answered),
       }))
     )
+  }
+  if (path === '/cdr/ai-share' && m === 'get') {
+    const total = S().cdr.length
+    const answered = S().cdr.filter((c) => c.talkSeconds > 0).length
+    const ai = S().cdr.filter((c) => c.isAi && !c.hasTransfer && c.talkSeconds > 0).length
+    const transfer = S().cdr.filter((c) => c.hasTransfer).length
+    const other = Math.max(0, answered - ai - transfer)
+    const pct = (n: number) => (answered === 0 ? 0 : Math.round((n / answered) * 10000) / 100)
+    return ok({
+      begin: '2026-12-02',
+      end: '2026-12-02',
+      totalCalls: total,
+      answeredCalls: answered,
+      aiCalls: ai,
+      transferCalls: transfer,
+      otherCalls: other,
+      aiRate: pct(ai),
+      transferRate: pct(transfer),
+      otherRate: pct(other)
+    })
   }
   if (path === '/cdr/export' && m === 'get') return ok(new Blob(['心飞呼叫演示导出样例'], { type: 'application/octet-stream' }))
   // ---------- SLA 报表：服务水平/放弃率/24 小时趋势/队列维度 ----------

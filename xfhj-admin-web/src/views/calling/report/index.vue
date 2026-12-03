@@ -5,11 +5,14 @@ import { message } from 'ant-design-vue'
 import { DownloadOutlined, FilterOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   CALL_TYPE_OPTIONS,
+  getCdrAiShare,
   reportCdr,
+  type CdrAiShare,
   type CdrDimensionStat,
   type CdrQuery
 } from '@/apis/cdr'
 import { getErrorMessage } from '@/utils/error'
+import BarMeter from '@/components/BarMeter.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
@@ -22,6 +25,9 @@ const filtersOpen = ref(false)
 const dimension = ref<Dimension>('seat')
 const loading = ref(false)
 const rows = ref<CdrDimensionStat[]>([])
+const share = ref<CdrAiShare | null>(null)
+const shareLoading = ref(false)
+const shareError = ref('')
 const range = ref<[Dayjs, Dayjs]>([dayjs().startOf('day'), dayjs().endOf('day')])
 const query = reactive({
   type: undefined as number | undefined,
@@ -91,6 +97,8 @@ function buildParams(): CdrQuery {
 
 async function fetchReport() {
   loading.value = true
+  // 占比与主表同区间，但不互相阻塞：占比失败不影响维度报表展示
+  fetchShare()
   try {
     const res = await reportCdr(dimension.value, buildParams())
     rows.value = res.data ?? []
@@ -101,6 +109,37 @@ async function fetchReport() {
     loading.value = false
   }
 }
+
+async function fetchShare() {
+  shareLoading.value = true
+  shareError.value = ''
+  try {
+    const res = await getCdrAiShare({
+      begin: range.value?.[0]?.format('YYYY-MM-DD'),
+      end: range.value?.[1]?.format('YYYY-MM-DD')
+    })
+    share.value = res.data ?? null
+  } catch (e) {
+    share.value = null
+    shareError.value = getErrorMessage(e)
+  } finally {
+    shareLoading.value = false
+  }
+}
+
+function retryShare() {
+  fetchShare()
+}
+
+/** 三桶固定顺序，颜色由 BarMeter tone 承担，页面不写色值 */
+const shareRows = computed(() => {
+  if (!share.value) return []
+  return [
+    { key: 'ai', label: 'AI 独立完成', calls: share.value.aiCalls, rate: share.value.aiRate, tone: 'success' as const },
+    { key: 'transfer', label: '转人工', calls: share.value.transferCalls, rate: share.value.transferRate, tone: 'warn' as const },
+    { key: 'other', label: '其他人工处理', calls: share.value.otherCalls, rate: share.value.otherRate, tone: 'muted' as const }
+  ]
+})
 
 function switchDimension(value: Dimension) {
   dimension.value = value
@@ -197,6 +236,35 @@ onMounted(fetchReport)
         <div class="stat-card__value">{{ formatSeconds(summary.avgSeconds) }}</div>
         <div class="stat-card__foot">按已接听通话计算</div>
       </div>
+    </div>
+
+    <div class="xf-card xf-card--solid share-card">
+      <div class="share-card__head">
+        <span class="share-card__title">AI 与人工服务占比</span>
+        <span v-if="share" class="share-card__range">
+          {{ share.begin }} ~ {{ share.end }} · 已接听 {{ share.answeredCalls }} 通
+        </span>
+      </div>
+      <a-spin v-if="shareLoading" />
+      <EmptyState v-else-if="shareError" compact :description="`占比暂时取不到：${shareError}`">
+        <template #action>
+          <a-button size="small" @click="retryShare">重新加载</a-button>
+        </template>
+      </EmptyState>
+      <div v-else-if="share && share.answeredCalls > 0" class="share-list">
+        <div v-for="item in shareRows" :key="item.key" class="share-row">
+          <div class="share-row__meta">
+            <span class="share-row__label">{{ item.label }}</span>
+            <b class="share-row__value">{{ item.rate.toFixed(2) }}<span>%</span></b>
+          </div>
+          <BarMeter :value="item.calls" :max="share.answeredCalls" :tone="item.tone" />
+          <div class="share-row__calls">{{ item.calls }} 通</div>
+        </div>
+        <p class="share-card__foot">
+          口径：以已接听通话为分母。呼入接通即视为 AI 服务；AI 独立完成指未转人工的呼入通话，转人工含转接尝试，差额归入其他人工处理（含呼出与内部通话）。
+        </p>
+      </div>
+      <EmptyState v-else compact description="该时间段没有已接听的通话数据" />
     </div>
 
     <div class="xf-card xf-card--solid">
@@ -354,5 +422,76 @@ onMounted(fetchReport)
 
 .report__rate {
   font-weight: 600;
+}
+
+.share-card {
+  margin-bottom: var(--xf-gap-md);
+}
+
+.share-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--xf-gap);
+  flex-wrap: wrap;
+  margin-bottom: var(--xf-gap-md);
+}
+
+.share-card__title {
+  font-size: var(--xf-font-md);
+  font-weight: 600;
+  color: var(--xf-text-1);
+}
+
+.share-card__range {
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.share-list {
+  display: grid;
+  gap: var(--xf-gap);
+}
+
+.share-row {
+  display: grid;
+  gap: var(--xf-gap-2xs);
+}
+
+.share-row__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--xf-gap);
+}
+
+.share-row__label {
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+}
+
+.share-row__value {
+  font-size: var(--xf-font);
+  font-weight: 600;
+  color: var(--xf-text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.share-row__value span {
+  margin-left: var(--xf-gap-hair);
+  font-size: var(--xf-font-xs);
+  font-weight: 400;
+  color: var(--xf-text-3);
+}
+
+.share-row__calls {
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.share-card__foot {
+  margin: var(--xf-gap) 0 0;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
 }
 </style>
