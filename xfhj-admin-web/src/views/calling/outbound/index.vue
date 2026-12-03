@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
+import dayjs from 'dayjs'
 import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, ImportOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import {
@@ -10,6 +11,7 @@ import {
   OUTBOUND_START_WAY_OPTIONS,
   OUTBOUND_STATUS_OPTIONS,
   WEEK_OPTIONS,
+  addOutboundCallback,
   createOutboundTask,
   finishOutboundTask,
   getOutboundStats,
@@ -54,7 +56,7 @@ const numberColumns = computed(() =>
         { title: '拨打状态', key: 'status', width: 90 },
         { title: '拨打结果', key: 'result', width: 100 },
         { title: '拨打时间', dataIndex: 'callTime', width: 130 },
-        { title: '操作', key: 'action', width: 90 }
+        { title: '操作', key: 'action', width: 158 }
       ]
     : [
         { title: '号码', dataIndex: 'phone' },
@@ -63,7 +65,7 @@ const numberColumns = computed(() =>
         { title: '次数', dataIndex: 'count' },
         { title: '拨打时间', dataIndex: 'callTime' },
         { title: '链路ID', dataIndex: 'linkedId' },
-        { title: '操作', key: 'action', width: 90 }
+        { title: '操作', key: 'action', width: 158 }
       ]
 )
 /* 手机端筛选默认收起，首屏优先露出任务列表 */
@@ -531,6 +533,72 @@ function handlePhoneTableChange(page: { current?: number; pageSize?: number }) {
   phoneQuery.pageNum = page.current ?? 1
   phoneQuery.pageSize = page.pageSize ?? 20
   loadPhones()
+}
+
+/* ---------------------------- 预约回拨 ---------------------------- */
+const callbackVisible = ref(false)
+const callbackLoading = ref(false)
+const callbackForm = reactive({
+  phone: '',
+  nextCallTime: '',
+  paramsText: ''
+})
+
+function openCallback(record: OutboundPhone) {
+  if (!phoneTask.value) return
+  callbackForm.phone = record.phone
+  // 默认约明天上午 10:00，坐席可改；提交前还会校验必须晚于当前时间
+  callbackForm.nextCallTime = dayjs().add(1, 'day').hour(10).minute(0).format('YYYY-MM-DD HH:mm')
+  callbackForm.paramsText = ''
+  callbackVisible.value = true
+}
+
+function validateCallback() {
+  const digits = callbackForm.phone.replace(/\D/g, '')
+  if (digits.length < 5 || digits.length > 11) return '号码须为 5-11 位数字'
+  if (!callbackForm.nextCallTime) return '请选择预约拨打时间'
+  if (!dayjs(callbackForm.nextCallTime).isValid()) return '预约时间格式不正确'
+  if (!dayjs(callbackForm.nextCallTime).isAfter(dayjs())) return '预约时间必须晚于当前时间'
+  return ''
+}
+
+async function submitCallback() {
+  const error = validateCallback()
+  if (error) {
+    message.warning(error)
+    return
+  }
+  if (!phoneTask.value?.id) return
+  let params: Record<string, unknown> | undefined
+  const text = callbackForm.paramsText.trim()
+  if (text) {
+    try {
+      const parsed = JSON.parse(text) as unknown
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        message.warning('机器人参数必须是 JSON 对象')
+        return
+      }
+      params = parsed as Record<string, unknown>
+    } catch {
+      message.warning('机器人参数不是合法 JSON')
+      return
+    }
+  }
+  callbackLoading.value = true
+  try {
+    await addOutboundCallback(phoneTask.value.id, {
+      phone: callbackForm.phone.trim(),
+      nextCallTime: dayjs(callbackForm.nextCallTime).format('YYYY-MM-DD HH:mm'),
+      params
+    })
+    message.success('已加入预约回拨，到点自动呼出')
+    callbackVisible.value = false
+    await Promise.all([loadPhones(), loadStats()])
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    callbackLoading.value = false
+  }
 }
 
 async function submitImport() {
@@ -1039,8 +1107,11 @@ onMounted(() => {
           </template>
           <template v-else-if="column.key === 'result'">{{ callResultLabel(record.callResult) }}</template>
           <template v-else-if="column.key === 'action'">
-            <a v-if="record.status === 0" class="danger" @click="confirmRemovePhone(record)">删除</a>
-            <span v-else class="sub">—</span>
+            <a-space>
+              <a v-if="record.status === 0" class="danger" @click="confirmRemovePhone(record)">删除</a>
+              <a v-if="record.status !== 2" @click="openCallback(record)">预约回拨</a>
+              <span v-if="record.status === 2" class="sub">拨打中</span>
+            </a-space>
           </template>
           <template v-else-if="column.dataIndex === 'linkedId'">
             <span class="mono">{{ record.linkedId || '—' }}</span>
@@ -1051,6 +1122,43 @@ onMounted(() => {
         </template>
       </a-table>
     </a-drawer>
+
+    <!-- 预约回拨 -->
+    <a-modal
+      v-model:open="callbackVisible"
+      title="预约回拨"
+      :confirm-loading="callbackLoading"
+      width="480"
+      ok-text="保存"
+      cancel-text="取消"
+      destroy-on-close
+      @ok="submitCallback"
+    >
+      <a-alert type="info" show-icon message="到点由调度器自动呼出；同一任务同号码已有未拨打记录时只改约时间。" />
+      <a-form layout="vertical">
+        <a-form-item label="客户号码" required>
+          <a-input v-model:value="callbackForm.phone" allow-clear :maxlength="20" placeholder="5-11 位数字，可带 +86" />
+        </a-form-item>
+        <a-form-item label="预约拨打时间" required>
+          <a-date-picker
+            class="xf-w-full"
+            v-model:value="callbackForm.nextCallTime"
+            show-time
+            format="YYYY-MM-DD HH:mm"
+            value-format="YYYY-MM-DD HH:mm"
+            placeholder="选择客户约定的时间"
+          />
+          <div class="form-hint">必须晚于当前时间</div>
+        </a-form-item>
+        <a-form-item label="机器人参数（可选）">
+          <a-textarea
+            v-model:value="callbackForm.paramsText"
+            :rows="3"
+            placeholder='JSON 对象，如 {"play":"您好","userId":"123"}'
+          />
+        </a-form-item>
+      </a-form>
+    </a-modal>
   </div>
 </template>
 

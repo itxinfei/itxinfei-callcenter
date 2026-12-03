@@ -119,6 +119,17 @@ function normalizePhone(phone: unknown): string {
   return digits.length === 13 && digits.startsWith('86') ? digits.slice(2) : digits
 }
 
+/* ---------- 外呼任务号码：模块内存态（演示轻量流程，不进 store） ---------- */
+interface DemoOutboundPhone { id: string; taskId: string; phone: string; status: number; callResult: number | null; callTime: string; count: number; nextCallTime?: string }
+let outboundPhones: DemoOutboundPhone[] = [
+  { id: 'p1', taskId: '7001', phone: '138-0000-1234', status: 1, callResult: 1000, callTime: '2026-12-02 09:20:00', count: 1 },
+  { id: 'p2', taskId: '7001', phone: '139-1111-2222', status: 1, callResult: 1000, callTime: '2026-12-02 09:24:00', count: 1 },
+  { id: 'p3', taskId: '7001', phone: '137-5555-6666', status: 2, callResult: 1000, callTime: '2026-12-02 09:28:00', count: 1 },
+  // 两条未拨打：用于演示「删除」与「预约回拨」
+  { id: 'p4', taskId: '7001', phone: '186-3333-4444', status: 0, callResult: null, callTime: '', count: 0 },
+  { id: 'p5', taskId: '7001', phone: '135-2222-3333', status: 0, callResult: null, callTime: '', count: 0 }
+]
+
 function now(): string {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
@@ -191,7 +202,17 @@ export function resolveDemo(
 ): { data: unknown; persisted?: boolean } | null {
   const path = url.split('?')[0]
   const params = Object.fromEntries(new URLSearchParams(url.split('?')[1] ?? ''))
-  const query = { ...params, ...(body && typeof body === 'object' ? (body as Record<string, unknown>) : {}) }
+  // axios 的 transformRequest 会先把对象 body 序列化成 JSON 字符串才进 adapter，
+  // 不还原成对象的话所有写接口的 mock 分支都收不到参数（历史遗留坑）
+  let parsedBody: unknown = body
+  if (typeof body === 'string' && body.trim()) {
+    try {
+      parsedBody = JSON.parse(body)
+    } catch {
+      parsedBody = undefined
+    }
+  }
+  const query = { ...params, ...(parsedBody && typeof parsedBody === 'object' ? (parsedBody as Record<string, unknown>) : {}) }
   const m = method.toLowerCase()
 
   // ---------- 认证 ----------
@@ -704,13 +725,35 @@ export function resolveDemo(
   if (path === '/outbound/trunk/list' && m === 'get') {
     return ok([{ id: 't301', name: '移动CMCC-Trunk-01', lineNumber: '022-58560001', trunkType: 1, enabled: true }, { id: 't302', name: '联通CUCC-Trunk-02', lineNumber: '022-58560002', trunkType: 1, enabled: true }])
   }
+  // 预约回拨：同任务同号码已有未拨打记录时只改约时间，否则新增一条待拨打（与后端 addCallbackPhone 同口径）
+  const callbackMatch = /^\/outbound\/([^/]+)\/phones\/callback$/.exec(path)
+  if (callbackMatch && m === 'post') {
+    const taskId = callbackMatch[1]
+    const phone = normalizePhone(query.phone)
+    const when = String(query.nextCallTime ?? '')
+    if (!phone || !when) return ok(false)
+    const exist = outboundPhones.find((p) => p.taskId === taskId && normalizePhone(p.phone) === phone && p.status === 0)
+    if (exist) exist.nextCallTime = when
+    else outboundPhones.push({ id: 'P' + Date.now(), taskId, phone, status: 0, callResult: null, callTime: '', count: 0, nextCallTime: when })
+    return ok(true)
+  }
   if (path.startsWith('/outbound/') && path.includes('/phones') && m === 'get') {
-    const phones = ['138-0000-1234', '139-1111-2222', '137-5555-6666', '186-3333-4444', '135-2222-3333'].map((phone, i) => ({
-      id: 'p' + i, taskId: path.split('/')[2], phone, status: i === 2 ? 2 : 1, callResult: 1000, callTime: '2026-12-02 09:20:00', count: 1,
-    }))
-    return ok(pageOf(phones, query))
+    const taskId = path.split('/')[2]
+    let list = outboundPhones.filter((p) => p.taskId === taskId)
+    if (query.phone !== undefined) {
+      const keyword = normalizePhone(query.phone)
+      if (keyword) list = list.filter((p) => normalizePhone(p.phone).includes(keyword))
+    }
+    if (query.status !== undefined) list = list.filter((p) => p.status === Number(query.status))
+    if (query.callResult !== undefined) list = list.filter((p) => p.callResult === Number(query.callResult))
+    return ok(pageOf(list, query))
   }
   if (path.startsWith('/outbound/') && path.includes('/phones') && m === 'post') return ok(10)
+  const phoneDelete = /^\/outbound\/([^/]+)\/phones\/([^/]+)$/.exec(path)
+  if (phoneDelete && m === 'delete') {
+    outboundPhones = outboundPhones.filter((p) => !(p.taskId === phoneDelete[1] && p.id === phoneDelete[2]))
+    return ok(true)
+  }
   if (path.startsWith('/outbound/') && path.split('/').pop() !== 'phones' && m === 'delete') return ok(true)
 
   // ---------- 技能组 / 线路 / 号码 / DID / 路由 / IVR（只读统计） ----------
