@@ -2,6 +2,8 @@ package com.qidiangk.xfhj.aster.service;
 
 import com.qidiangk.xfhj.aster.dbs.entity.realtime.CallRecordTranscriptDO;
 
+import java.util.List;
+
 /**
  * 录音转写文本服务：人工/纯 IVR 通话只有录音没有对话文本，
  * 录音回传后异步送 ASR 转写并落库，供质检（source=ASR）、通话详情使用。
@@ -22,16 +24,18 @@ public interface IRecordTranscriptService {
     void trigger(Long callId, Long fileId);
 
     /**
-     * 按通话记录ID取转写文本。
+     * 按通话记录ID取该通话所有录音段的转写记录（主录音 + 各转接段），按创建时间正序。
      *
-     * @return 转写记录，没有（未触发、无录音、已有对话文本被跳过）返回 {@code null}
+     * <p>一段录音一行：多次转接会产生多行；没有（未触发、无录音、已有对话文本被跳过）返回空列表。</p>
+     *
+     * @return 转写记录列表，无记录返回空列表
      */
-    CallRecordTranscriptDO getByCallId(Long callId);
+    List<CallRecordTranscriptDO> listByCallId(Long callId);
 
     /**
-     * 手动重试转写：已成功的直接返回 true，失败或未转写的重新送一次 ASR。
+     * 手动重试转写：该通话下所有未成功的录音段重新送一次 ASR，已成功的段落跳过。
      *
-     * @return true 表示当前已有可用的转写文本
+     * @return true 表示该通话所有录音段都有可用的转写文本；没有可重试记录返回 false
      */
     boolean retry(Long callId);
 

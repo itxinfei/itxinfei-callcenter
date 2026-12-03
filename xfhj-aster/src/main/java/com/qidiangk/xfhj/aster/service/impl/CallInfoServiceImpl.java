@@ -90,6 +90,10 @@ public class CallInfoServiceImpl extends BaseServiceImpl<CallInfoMapper, CallInf
                 if (Fc.notNull(transfer)) {
                     transfer.setFileId(Fc.toStr(fileId));
                     callTransferInfoDao.updateById(transfer);
+                    // 转接段录音同样触发转写，归属到主通话；已有对话文本的 AI 通话内部会跳过
+                    if (Fc.notNull(transfer.getCallInfoId())) {
+                        recordTranscriptService.trigger(transfer.getCallInfoId(), fileId);
+                    }
                     return Boolean.TRUE;
                 }
                 return Boolean.FALSE;

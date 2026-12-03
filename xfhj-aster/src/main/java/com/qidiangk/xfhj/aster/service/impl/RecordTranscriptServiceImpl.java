@@ -92,27 +92,40 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.qidiangk.xf
     }
 
     @Override
-    public CallRecordTranscriptDO getByCallId(Long callId) {
+    public List<CallRecordTranscriptDO> listByCallId(Long callId) {
         if (Fc.isNull(callId)) {
-            return null;
+            return List.of();
         }
-        return transcriptDao.getOneByField(CallRecordTranscriptDO::getCallId, String.valueOf(callId));
+        // 调用方需处于目标租户上下文（Controller 登录租户 / retry 同上下文）
+        return transcriptDao.list(QueryWrapper.create()
+                .eq(CallRecordTranscriptDO::getCallId, String.valueOf(callId))
+                .orderBy(CallRecordTranscriptDO::getCreateTime, true));
     }
 
     @Override
     public boolean retry(Long callId) {
-        CallRecordTranscriptDO exist = getByCallId(callId);
-        if (exist != null && STATUS_SUCCESS == safeStatus(exist.getStatus())) {
-            return true;
-        }
-        CallInfoDO call = TenantBroker.noneAs(() -> callInfoDao.getById(callId));
-        if (call == null || !NumberUtil.isNumber(call.getFileId())) {
-            log.warn("[Transcript] 通话记录不存在或录音未落存储，无法重试==>>callId={}", callId);
+        List<CallRecordTranscriptDO> rows = listByCallId(callId);
+        if (rows.isEmpty()) {
+            log.warn("[Transcript] 该通话没有可重试的转写记录==>>callId={}", callId);
             return false;
         }
-        transcribe(callId, Long.valueOf(call.getFileId()));
-        CallRecordTranscriptDO latest = getByCallId(callId);
-        return latest != null && STATUS_SUCCESS == safeStatus(latest.getStatus());
+        boolean allSuccess = true;
+        for (CallRecordTranscriptDO row : rows) {
+            if (STATUS_SUCCESS == safeStatus(row.getStatus())) {
+                continue;
+            }
+            if (!NumberUtil.isNumber(row.getFileId())) {
+                log.warn("[Transcript] 转写记录缺录音文件ID，跳过==>>callId={}, fileId={}", callId, row.getFileId());
+                allSuccess = false;
+                continue;
+            }
+            transcribe(callId, Long.valueOf(row.getFileId()));
+            CallRecordTranscriptDO latest = transcriptDao.getOneByField(CallRecordTranscriptDO::getFileId, row.getFileId());
+            if (latest == null || STATUS_SUCCESS != safeStatus(latest.getStatus())) {
+                allSuccess = false;
+            }
+        }
+        return allSuccess;
     }
 
     @Override
@@ -150,9 +163,10 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.qidiangk.xf
      */
     private void transcribe(Long callId, Long fileId) {
         String callIdStr = String.valueOf(callId);
-        CallRecordTranscriptDO exist = transcriptDao.getOneByField(CallRecordTranscriptDO::getCallId, callIdStr);
+        // 判重按录音文件：一通通话可能有主录音 + 多个转接段，每段各自一行、各自幂等
+        CallRecordTranscriptDO exist = transcriptDao.getOneByField(CallRecordTranscriptDO::getFileId, String.valueOf(fileId));
         if (exist != null && STATUS_SUCCESS == safeStatus(exist.getStatus())) {
-            log.info("[Transcript] 该通话已转写过，跳过==>>callId={}", callId);
+            log.info("[Transcript] 该录音已转写过，跳过==>>callId={}, fileId={}", callId, fileId);
             return;
         }
         // 智能体/AI 链路的对话文本在通话过程中就落进了 call_info_detail，不需要再花 ASR 的钱
