@@ -3,6 +3,7 @@ package com.qidiangk.xfhj.aster.controller;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallTransferInfoDO;
+import com.qidiangk.xfhj.aster.dbs.entity.realtime.CallRecordTranscriptDO;
 import com.qidiangk.xfhj.aster.dbs.entity.realtime.CallRealtimeTurnDO;
 import com.qidiangk.xfhj.aster.service.realtime.CallRealtimeTurnService;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDetailVO;
@@ -11,6 +12,7 @@ import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrStatsVO;
 import com.qidiangk.xfhj.aster.service.ICallCdrService;
+import com.qidiangk.xfhj.aster.service.IRecordTranscriptService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -44,6 +46,7 @@ public class CdrController extends BaseController {
 
     private final ICallCdrService callCdrService;
     private final CallRealtimeTurnService realtimeTurnService;
+    private final IRecordTranscriptService recordTranscriptService;
 
     @Operation(summary = "通话记录分页", description = "只读查询，数据由 Asterisk 呼叫链路写入。时间支持 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss")
     @GetMapping("/page")
@@ -114,5 +117,18 @@ public class CdrController extends BaseController {
     public R<CdrRecordingVO> recording(@Parameter(description = "通话记录ID")
                                        @PathVariable("id") @NotNull Long id) {
         return R.data(callCdrService.recording(id));
+    }
+
+    @Operation(summary = "录音转写文本", description = "人工/纯 IVR 通话的录音 ASR 全文；未触发、无录音或已有对话文本的通话返回 null")
+    @GetMapping("/{id}/transcript")
+    public R<CallRecordTranscriptDO> transcript(
+            @Parameter(description = "通话记录ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(recordTranscriptService.getByCallId(id));
+    }
+
+    @Operation(summary = "重试录音转写", description = "转写失败或漏转时手动补一次；已成功转写的直接返回成功")
+    @PostMapping("/{id}/transcript/retry")
+    public R<Boolean> retryTranscript(@Parameter(description = "通话记录ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(recordTranscriptService.retry(id));
     }
 }

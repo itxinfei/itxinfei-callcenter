@@ -391,6 +391,147 @@ public class DashScopeQwenAsrClient implements AsrClient {
         currentConversation.close();
     }
 
+    // ─────────────────────── 离线全文转写（录音重放） ───────────────────────
+
+    /**
+     * 录音全文转写：把一段完整录音按实时速率流式重放给 DashScope，累积每次 VAD 断句的识别结果。
+     *
+     * <p>与 {@link #process(PipedInputStream)} 的区别：process 是「单次识别」语义
+     * （拿到第一句即结束，服务实时通话）；本方法跑到音频结束并收集全部句子，服务事后录音转写。
+     * 使用独立的会话，不触碰 {@code currentConversation}，正在进行中的实时识别不受影响。</p>
+     *
+     * @param audio 完整录音字节流（wav/pcm，参数取 {@code ivr.dashscope.asr-option}）
+     * @return 转写全文与句数
+     */
+    public TranscribeResult transcribe(java.io.InputStream audio) throws Exception {
+        DashScopeProperty.AsrOption asrOpt = property.getAsrOption();
+        if (Fc.isNotBlank(property.getWebsocketUrl())) {
+            OmniRealtimeParam.baseWebsocketApiUrl = property.getWebsocketUrl();
+        }
+
+        OmniRealtimeTranscriptionParam transcriptionParam = new OmniRealtimeTranscriptionParam();
+        transcriptionParam.setLanguage(asrOpt.getLanguage());
+        transcriptionParam.setInputSampleRate(asrOpt.getSampleRate());
+        transcriptionParam.setInputAudioFormat(asrOpt.getFormat());
+
+        OmniRealtimeConfig config = OmniRealtimeConfig.builder()
+                .modalities(Collections.singletonList(OmniRealtimeModality.TEXT))
+                .enableTurnDetection(Boolean.TRUE.equals(asrOpt.getEnableTurnDetection()))
+                .turnDetectionThreshold(asrOpt.getTurnDetectionThreshold())
+                .turnDetectionSilenceDurationMs(asrOpt.getMaxEndSilence())
+                .transcriptionConfig(transcriptionParam)
+                .build();
+
+        OmniRealtimeParam param = OmniRealtimeParam.builder()
+                .model(asrOpt.getModel())
+                .apikey(property.getApiKey())
+                .url(Fc.isNotBlank(property.getWebsocketUrl()) ? property.getWebsocketUrl() : null)
+                .build();
+
+        StringBuilder full = new StringBuilder();
+        int[] sentenceCount = {0};
+        AtomicReference<String> errorRef = new AtomicReference<>();
+        CountDownLatch endLatch = new CountDownLatch(1);
+
+        OmniRealtimeCallback callback = new OmniRealtimeCallback() {
+            @Override
+            public void onOpen() {
+                log.info("[DashScope-Transcribe] WebSocket 已连接");
+            }
+
+            @Override
+            public void onEvent(JsonObject message) {
+                String type = getString(message, "type");
+                if (Fc.isBlank(type)) {
+                    return;
+                }
+                switch (type) {
+                    case "conversation.item.input_audio_transcription.completed" -> {
+                        String transcript = getString(message, "transcript");
+                        if (Fc.isNotBlank(transcript)) {
+                            if (full.length() > 0) {
+                                full.append('，');
+                            }
+                            full.append(transcript);
+                            sentenceCount[0]++;
+                        }
+                    }
+                    case "conversation.item.input_audio_transcription.failed", "error" -> {
+                        errorRef.set(message.toString());
+                        log.error("[DashScope-Transcribe] 识别失败: {}", message);
+                    }
+                    case "session.finished" -> endLatch.countDown();
+                    default -> {
+                        // session.created / updated 等忽略
+                    }
+                }
+            }
+
+            @Override
+            public void onClose(int code, String reason) {
+                log.info("[DashScope-Transcribe] 连接关闭: code={}, reason={}", code, reason);
+                endLatch.countDown();
+            }
+        };
+
+        OmniRealtimeConversation conversation = new OmniRealtimeConversation(param, callback);
+        conversation.connect();
+        conversation.updateSession(config);
+
+        // 按实时速率重放：采样率 × 2 字节/样本（16bit 单声道）
+        long bytesPerSecond = Math.max(asrOpt.getSampleRate() * 2L, 1L);
+        Thread sender = new Thread(() -> {
+            byte[] buffer = new byte[3200];
+            int len;
+            try {
+                while ((len = audio.read(buffer)) >= 0) {
+                    if (len > 0) {
+                        conversation.appendAudio(Base64.getEncoder().encodeToString(Arrays.copyOf(buffer, len)));
+                        ThreadUtil.sleep(len * 1000L / bytesPerSecond);
+                    }
+                }
+            } catch (Exception e) {
+                log.error("[DashScope-Transcribe] 录音发送异常: {}", e.getMessage());
+            }
+        }, "dashscope-transcribe-sender");
+        sender.start();
+
+        try {
+            sender.join();
+            // 流已送完，再留出时间收尾部识别结果
+            if (!endLatch.await(15, TimeUnit.SECONDS)) {
+                // 部分网关不发 session.finished，此时文本已随音频送完全部收齐，按超时正常收尾
+                log.info("[DashScope-Transcribe] 未收到 session.finished，按超时收尾（文本以实际收到的为准）");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.warn("[DashScope-Transcribe] 转写被中断");
+        } finally {
+            conversation.endSessionAsync();
+            conversation.close();
+            try {
+                audio.close();
+            } catch (IOException ignored) {
+                // 关流失败没有副作用：识别结果已经拿到
+            }
+        }
+
+        if (full.length() == 0 && Fc.isNotBlank(errorRef.get())) {
+            throw new RuntimeException("[DashScope-Transcribe] 转写失败: " + errorRef.get());
+        }
+        log.info("[DashScope-Transcribe] 转写完成，句数={}, 字数={}", sentenceCount[0], full.length());
+        return new TranscribeResult(full.toString(), sentenceCount[0]);
+    }
+
+    /**
+     * 离线转写结果
+     *
+     * @param text          转写全文（多句以逗号连接）
+     * @param sentenceCount 识别句数
+     */
+    public record TranscribeResult(String text, int sentenceCount) {
+    }
+
     // ─────────────────────────── 内部工具 ───────────────────────────
 
     /**

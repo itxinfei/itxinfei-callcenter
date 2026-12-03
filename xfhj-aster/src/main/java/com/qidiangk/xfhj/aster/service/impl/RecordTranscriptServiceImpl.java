@@ -1,0 +1,242 @@
+package com.qidiangk.xfhj.aster.service.impl;
+
+import com.qidiangk.xfhj.aster.dbs.dao.cdr.CallInfoDao;
+import com.qidiangk.xfhj.aster.dbs.dao.cdr.CallInfoDetailDao;
+import com.qidiangk.xfhj.aster.dbs.dao.realtime.CallRecordTranscriptDao;
+import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
+import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
+import com.qidiangk.xfhj.aster.dbs.entity.realtime.CallRecordTranscriptDO;
+import com.qidiangk.xfhj.aster.service.IRecordTranscriptService;
+import com.qidiangk.xfhj.aster.tripartite.dashscope.DashScopeQwenAsrClient;
+import com.qidiangk.xfhj.aster.tripartite.property.DashScopeProperty;
+import cn.hutool.core.util.NumberUtil;
+import cn.hutool.core.util.StrUtil;
+import com.qidiangk.xfhj.platform.dbs.service.impl.BaseServiceImpl;
+import com.qidiangk.xfhj.platform.dbs.tenant.TenantBroker;
+import com.qidiangk.xfhj.platform.rsp.R;
+import com.qidiangk.xfhj.platform.util.Fc;
+import com.qidiangk.xfhj.resource.api.dto.FileDTO;
+import com.qidiangk.xfhj.resource.api.feign.FileClient;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * 录音转写文本服务实现。
+ *
+ * <p>触发点在 {@link CallInfoServiceImpl#saveFile}：录音回写成功后调 {@link #trigger}，
+ * 由独立的 {@code transcribeExecutor} 池执行，转写耗时约等于音频时长，不能挤占录音回写的短任务池。</p>
+ *
+ * <p>租户上下文：本服务的异步线程没有租户，先用 {@link TenantBroker#noneAs} 读主表拿 tenantCode，
+ * 再 {@link TenantBroker#runAs} 包裹落库，避免多租户插件把行写到错误租户或查不到。</p>
+ *
+ * @author 心飞
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.qidiangk.xfhj.aster.dbs.dao.realtime.mapper.CallRecordTranscriptMapper, CallRecordTranscriptDO>
+        implements IRecordTranscriptService {
+
+    /** 转写引擎标识，与建表默认值一致 */
+    private static final String ENGINE = "dashscope-qwen-asr";
+    /** 状态：待转写 */
+    private static final int STATUS_WAIT = 0;
+    /** 状态：成功 */
+    private static final int STATUS_SUCCESS = 1;
+    /** 状态：失败 */
+    private static final int STATUS_FAIL = 2;
+
+    private final CallRecordTranscriptDao transcriptDao;
+    private final CallInfoDao callInfoDao;
+    private final CallInfoDetailDao callInfoDetailDao;
+    private final FileClient fileClient;
+    private final DashScopeProperty dashScopeProperty;
+
+    @Override
+    @Async("transcribeExecutor")
+    public void trigger(Long callId, Long fileId) {
+        if (Fc.isNull(callId) || Fc.isNull(fileId)) {
+            return;
+        }
+        CallInfoDO call = TenantBroker.noneAs(() -> callInfoDao.getById(callId));
+        if (call == null) {
+            log.warn("[Transcript] 通话记录不存在，跳过转写==>>callId={}, fileId={}", callId, fileId);
+            return;
+        }
+        TenantBroker.runAs(call.getTenantCode(), t -> transcribe(callId, fileId));
+    }
+
+    @Override
+    public CallRecordTranscriptDO getByCallId(Long callId) {
+        if (Fc.isNull(callId)) {
+            return null;
+        }
+        return transcriptDao.getOneByField(CallRecordTranscriptDO::getCallId, String.valueOf(callId));
+    }
+
+    @Override
+    public boolean retry(Long callId) {
+        CallRecordTranscriptDO exist = getByCallId(callId);
+        if (exist != null && STATUS_SUCCESS == safeStatus(exist.getStatus())) {
+            return true;
+        }
+        CallInfoDO call = TenantBroker.noneAs(() -> callInfoDao.getById(callId));
+        if (call == null || !NumberUtil.isNumber(call.getFileId())) {
+            log.warn("[Transcript] 通话记录不存在或录音未落存储，无法重试==>>callId={}", callId);
+            return false;
+        }
+        transcribe(callId, Long.valueOf(call.getFileId()));
+        CallRecordTranscriptDO latest = getByCallId(callId);
+        return latest != null && STATUS_SUCCESS == safeStatus(latest.getStatus());
+    }
+
+    /**
+     * 执行一次转写并落库。调用方需已处于目标通话的租户上下文（{@link #trigger}）或已登录租户（Controller 手动重试）。
+     */
+    private void transcribe(Long callId, Long fileId) {
+        String callIdStr = String.valueOf(callId);
+        CallRecordTranscriptDO exist = transcriptDao.getOneByField(CallRecordTranscriptDO::getCallId, callIdStr);
+        if (exist != null && STATUS_SUCCESS == safeStatus(exist.getStatus())) {
+            log.info("[Transcript] 该通话已转写过，跳过==>>callId={}", callId);
+            return;
+        }
+        // 智能体/AI 链路的对话文本在通话过程中就落进了 call_info_detail，不需要再花 ASR 的钱
+        if (hasMessageText(callId)) {
+            log.info("[Transcript] 该通话已有对话文本，无需录音转写==>>callId={}", callId);
+            return;
+        }
+
+        long begin = System.currentTimeMillis();
+        try {
+            R<FileDTO> file = fileClient.getFileDetail(fileId);
+            byte[] audio = file != null && file.isStatus() && file.getData() != null ? file.getData().getContent() : null;
+            if (audio == null || audio.length == 0) {
+                markFail(exist, callIdStr, fileId, "录音文件读取失败");
+                log.warn("[Transcript] 录音文件读取失败==>>callId={}, fileId={}", callId, fileId);
+                return;
+            }
+
+            int duration = wavDurationSeconds(audio);
+            DashScopeQwenAsrClient client = new DashScopeQwenAsrClient(dashScopeProperty);
+            DashScopeQwenAsrClient.TranscribeResult result = client.transcribe(new ByteArrayInputStream(audio));
+            long cost = System.currentTimeMillis() - begin;
+
+            if (Fc.isBlank(result.text())) {
+                markFail(exist, callIdStr, fileId, "ASR 返回空文本");
+                log.warn("[Transcript] ASR 返回空文本==>>callId={}, fileId={}", callId, fileId);
+                return;
+            }
+
+            CallRecordTranscriptDO row = exist == null ? new CallRecordTranscriptDO() : exist;
+            row.setCallId(callIdStr);
+            row.setFileId(String.valueOf(fileId));
+            row.setEngine(ENGINE);
+            row.setStatus(STATUS_SUCCESS);
+            row.setTextContent(result.text());
+            row.setSentenceCount(result.sentenceCount());
+            row.setDurationSeconds(duration);
+            row.setCostMs(cost);
+            row.setErrorMsg(null);
+            persist(row);
+            log.info("[Transcript] 转写完成==>>callId={}, fileId={}, 句数={}, 字数={}, 时长={}s, 耗时={}ms",
+                    callId, fileId, result.sentenceCount(), result.text().length(), duration, cost);
+        } catch (Exception e) {
+            log.error("[Transcript] 转写异常==>>callId={}, fileId={}", callId, fileId, e);
+            markFail(exist, callIdStr, fileId, e.getMessage());
+        }
+    }
+
+    private boolean hasMessageText(Long callId) {
+        CallInfoDetailDO detail = callInfoDetailDao.getOneByField(CallInfoDetailDO::getCallId, callId);
+        return detail != null;
+    }
+
+    private void markFail(CallRecordTranscriptDO exist, String callId, Long fileId, String message) {
+        CallRecordTranscriptDO row = exist == null ? new CallRecordTranscriptDO() : exist;
+        row.setCallId(callId);
+        row.setFileId(String.valueOf(fileId));
+        row.setEngine(ENGINE);
+        row.setStatus(STATUS_FAIL);
+        row.setErrorMsg(StrUtil.maxLength(message, 500));
+        persist(row);
+    }
+
+    private void persist(CallRecordTranscriptDO row) {
+        if (Fc.isNull(row.getId())) {
+            row.setStatus(row.getStatus() == null ? STATUS_WAIT : row.getStatus());
+            try {
+                transcriptDao.save(row);
+                return;
+            } catch (DuplicateKeyException e) {
+                // 重复上传/补传并发触发时另一个线程已经插入了同一通话，改为更新
+                log.info("[Transcript] 转写记录已存在，改为更新==>>callId={}", row.getCallId());
+            }
+        }
+        CallRecordTranscriptDO exist = transcriptDao.getOneByField(CallRecordTranscriptDO::getCallId, row.getCallId());
+        if (exist == null) {
+            transcriptDao.save(row);
+            return;
+        }
+        row.setId(exist.getId());
+        transcriptDao.updateById(row);
+    }
+
+    private int safeStatus(Integer status) {
+        return status == null ? STATUS_WAIT : status;
+    }
+
+    /**
+     * 从 WAV 头解析音频时长（秒）：遍历 RIFF chunk 取 fmt 的字节率与 data 长度。
+     * 解析不出来时返回 0，不影响转写本身。
+     */
+    private int wavDurationSeconds(byte[] data) {
+        if (data == null || data.length < 44) {
+            return 0;
+        }
+        try {
+            int byteRate = 0;
+            int dataSize = 0;
+            int pos = 12;
+            while (pos + 8 <= data.length) {
+                String id = new String(data, pos, 4, StandardCharsets.US_ASCII);
+                int size = leInt(data, pos + 4);
+                if ("fmt ".equals(id) && pos + 24 <= data.length) {
+                    int channels = leShort(data, pos + 10);
+                    int sampleRate = leInt(data, pos + 12);
+                    byteRate = leInt(data, pos + 16);
+                    if (byteRate <= 0 && sampleRate > 0 && channels > 0) {
+                        byteRate = sampleRate * channels * Math.max(leShort(data, pos + 22), 1) / 8;
+                    }
+                } else if ("data".equals(id)) {
+                    dataSize = Math.min(size, data.length - pos - 8);
+                }
+                pos += 8 + size + (size & 1);
+            }
+            if (dataSize <= 0) {
+                dataSize = Math.max(0, data.length - 44);
+            }
+            if (byteRate <= 0) {
+                Integer optionRate = dashScopeProperty.getAsrOption().getSampleRate();
+                byteRate = Math.max(optionRate == null ? 8000 : optionRate, 1) * 2;
+            }
+            return (int) Math.round(dataSize * 1.0d / byteRate);
+        } catch (Exception e) {
+            log.warn("[Transcript] WAV 时长解析失败，记 0==>>{}", e.getMessage());
+            return 0;
+        }
+    }
+
+    private static int leShort(byte[] b, int i) {
+        return (b[i] & 0xFF) | ((b[i + 1] & 0xFF) << 8);
+    }
+
+    private static int leInt(byte[] b, int i) {
+        return (b[i] & 0xFF) | ((b[i + 1] & 0xFF) << 8) | ((b[i + 2] & 0xFF) << 16) | ((b[i + 3] & 0xFF) << 24);
+    }
+}
