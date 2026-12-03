@@ -207,3 +207,5 @@ dist-demo/
 .flattened-pom.xml
 .tmp-cdp-profile*/
 sql/xfhj-db-*.sql
+.tmp-*
+__probe*.vue
