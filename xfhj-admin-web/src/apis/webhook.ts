@@ -19,6 +19,13 @@ export function webhookEventLabel(code?: string) {
   return WEBHOOK_EVENT_OPTIONS.find((item) => item.value === code)?.label ?? code ?? ''
 }
 
+/**
+ * 表单占位示例地址。
+ * 抽成常量而不是写在模板属性字面量里：vue-tsc 对模板中形如 https:// 的字面量
+ * 会生成错误的虚拟代码，导致同区块后续绑定误报 TS2339。
+ */
+export const WEBHOOK_CALLBACK_URL_HINT = 'https://crm.example.com/xfhj/callback'
+
 export interface WebhookRecord {
   id: Id
   /** 订阅名称 */

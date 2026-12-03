@@ -69,6 +69,7 @@ export const menuTree: MenuGroup[] = [
     perm: 'XFHJ_CALL_INSIGHT',
     items: [
       { key: 'outbound', title: '外呼任务', path: '/calling/outbound' },
+      { key: 'dnc', title: '禁呼名单', path: '/calling/dnc' },
       { key: 'cdr', title: '通话记录', path: '/calling/cdr' },
       { key: 'report', title: '通话报表', path: '/calling/report' },
       { key: 'sla', title: '服务水平报表', path: '/calling/sla' },
@@ -103,7 +104,8 @@ export const menuTree: MenuGroup[] = [
       { key: 'sysMenu', title: '菜单权限', path: '/system/menu', perm: 'SYSTEM_FUNCTION' },
       { key: 'sysOrg', title: '组织机构', path: '/system/org', perm: 'SYSTEM_ORG' },
       { key: 'sysDict', title: '字典管理', path: '/system/dict', perm: 'SYSTEM_DICT' },
-      { key: 'sysLog', title: '操作日志', path: '/system/log', perm: 'OPERATE_LOG' }
+      { key: 'sysLog', title: '操作日志', path: '/system/log', perm: 'OPERATE_LOG' },
+      { key: 'sysWebhook', title: '事件订阅', path: '/system/webhook' }
     ]
   },
   {
