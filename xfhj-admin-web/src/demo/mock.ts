@@ -186,10 +186,22 @@ export function resolveDemo(
     )
   }
   if (path === '/cdr/export' && m === 'get') return ok(new Blob(['心飞呼叫演示导出样例'], { type: 'application/octet-stream' }))
+  // 实时轮次留档：仅 AI 通话有数据，演示固定三条（含一次被打断），让详情页能直接看到效果
+  if (path.startsWith('/cdr/') && path.endsWith('/turns') && m === 'get') {
+    const callId = path.split('/')[2]
+    const detail = S().cdr.find((c) => c.id === callId)
+    if (!detail?.isAi) return ok([])
+    return ok([
+      { id: `${callId}-1`, seq: 1, userText: '你好，我想咨询一下会员套餐', botText: '您好，本月会员套餐包含每月 8 折优惠，需要我为您详细介绍吗？', interrupted: false, createTime: detail.callTime },
+      { id: `${callId}-2`, seq: 2, userText: '好的，先说说是怎么扣费的', botText: '扣费规则是……', interrupted: true, createTime: detail.callTime },
+      { id: `${callId}-3`, seq: 3, userText: '那帮我开通吧', botText: '已为您登记开通，稍后会有短信确认，感谢来电。', interrupted: false, createTime: detail.answerTime || detail.callTime },
+    ])
+  }
   if (path.startsWith('/cdr/') && path.endsWith('/recording') && m === 'get') {
     return ok({ url: `demo-recording-${path.split('/')[2]}.wav` })
   }
-  if (path.startsWith('/cdr/') && m === 'get' && !path.includes('/')) {
+  // /cdr/{id}：split 后 ['','cdr','{id}'] 长度 3；原来写 !path.includes('/') 与 startsWith('/cdr/') 自相矛盾，永远不命中
+  if (path.startsWith('/cdr/') && m === 'get' && path.split('/').length === 3) {
     const detail = S().cdr.find((c) => c.id === path.split('/')[2])
     if (!detail) return miss()
     const base = toCdr(detail)
@@ -388,7 +400,7 @@ export function resolveDemo(
     if (!t) return miss()
     return ok({ taskId: t.id, total: t.totalCallNum, wait: t.waitCallNum, played: t.playedCallNum, playing: t.playingCallNum })
   }
-  if (path.startsWith('/outbound/') && m === 'get' && !path.includes('/')) {
+  if (path.startsWith('/outbound/') && m === 'get' && path.split('/').length === 3) {
     const t = S().outbound.find((x) => x.id === path.split('/')[2])
     return ok(t ?? miss())
   }

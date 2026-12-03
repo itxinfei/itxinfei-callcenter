@@ -81,6 +81,21 @@ export interface CdrMessage {
   createTime?: string
 }
 
+/** AI 实时会话轮次留档 */
+export interface CdrTurn {
+  id: string
+  agentId?: string
+  linkedId?: string
+  channelName?: string
+  /** 轮次序号，从 1 开始 */
+  seq?: number
+  userText?: string
+  botText?: string
+  /** true 表示本轮被客户打断，botText 为截断前已生成部分 */
+  interrupted?: boolean
+  createTime?: string | number
+}
+
 export interface CdrTransfer {
   id: string
   callInfoId?: string
@@ -199,6 +214,11 @@ export function getCdrStats(date?: string) {
 
 export function getCdrRecording(id: string) {
   return request.get<CdrRecording>(`/cdr/${id}/recording`)
+}
+
+/** AI 通话的轮次级留档：第几句、模型整段应答、是否被打断；按轮次序号升序 */
+export function getCdrTurns(id: string) {
+  return request.get<CdrTurn[]>(`/cdr/${id}/turns`)
 }
 
 /** 坐席、线路或队列维度报表 */
