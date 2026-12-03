@@ -34,4 +34,14 @@ public interface IRecordTranscriptService {
      * @return true 表示当前已有可用的转写文本
      */
     boolean retry(Long callId);
+
+    /**
+     * 补偿扫描：把失败或待转写的记录重新送一次 ASR，兜住实时触发漏掉（进程重启、线程池拒绝、临时故障）的通话。
+     *
+     * <p>只处理 {@code retryCount < maxRetry} 且距上次尝试超过最小间隔的记录，单次限量，避免集中重试打爆 ASR 配额。
+     * 转写耗时约等于音频时长，逐条触发为异步执行，本方法立即返回。</p>
+     *
+     * @return 本次触发的转写条数
+     */
+    int compensate();
 }

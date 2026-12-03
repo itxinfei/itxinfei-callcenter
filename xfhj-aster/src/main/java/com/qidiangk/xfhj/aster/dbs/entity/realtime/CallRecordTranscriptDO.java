@@ -52,4 +52,7 @@ public class CallRecordTranscriptDO extends TenantEntity {
 
     @Schema(description = "失败原因")
     private String errorMsg;
+
+    @Schema(description = "已重试次数：每次实际送 ASR 前累加，补偿任务据此控制最大重试次数")
+    private Integer retryCount;
 }
