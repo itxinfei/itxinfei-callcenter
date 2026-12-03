@@ -23,7 +23,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 function Resolve-Jdk {
     if ($JdkHome) { if (Test-Path $JdkHome) { return $JdkHome } else { throw "JDK 不存在：$JdkHome" } }
     $candidates = @(
-        "D:\Program Files\Java\jdk-25.0.3",
+        "D:\Program Files\Java\jdk-25.0.5.1",
         "C:\Program Files\Java\latest\jdk-25"
     )
     foreach ($c in $candidates) { if (Test-Path (Join-Path $c "bin\java.exe")) { return $c } }
