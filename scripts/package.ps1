@@ -144,7 +144,7 @@ location /api/ {
 
 ## 从旧版升级
 
-本包把 Java 包名从 `com.qidiangk.smart` 迁到了 `com.qidiangk.xfhj`。如果目标环境的 Redis 里还有旧版缓存，首次启动前先清空应用使用的 Redis 库；否则登录会因旧 Kryo 数据无法反序列化而返回 500：
+本包把 Java 包名从 `com.itxinfei.smart` 迁到了 `com.itxinfei.xfhj`。如果目标环境的 Redis 里还有旧版缓存，首次启动前先清空应用使用的 Redis 库；否则登录会因旧 Kryo 数据无法反序列化而返回 500：
 
 ```powershell
 redis-cli -h 127.0.0.1 -p 6379 -a 你的密码 FLUSHDB

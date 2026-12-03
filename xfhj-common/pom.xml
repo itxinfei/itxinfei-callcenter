@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <artifactId>xfhj-call</artifactId>
-        <groupId>com.qidiangk.xfhj</groupId>
+        <groupId>com.itxinfei</groupId>
         <version>1.0.9</version>
     </parent>
 
@@ -14,12 +14,12 @@
 
     <dependencies>
         <dependency>
-            <groupId>com.qidiangk.xfhj</groupId>
+            <groupId>com.itxinfei</groupId>
             <artifactId>xfhj-platform-common</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>com.qidiangk.xfhj</groupId>
+            <groupId>com.itxinfei</groupId>
             <artifactId>xfhj-platform-auth</artifactId>
             <version>${project.version}</version>
         </dependency>

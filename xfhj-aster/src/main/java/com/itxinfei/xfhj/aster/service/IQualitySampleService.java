@@ -1,0 +1,46 @@
+package com.itxinfei.xfhj.aster.service;
+
+import com.itxinfei.xfhj.aster.dbs.entity.quality.QualitySampleDO;
+import com.itxinfei.xfhj.aster.pojo.vo.quality.SampleItemVO;
+import com.itxinfei.xfhj.aster.pojo.vo.quality.SampleQueryVO;
+import com.itxinfei.xfhj.aster.pojo.vo.quality.SampleSaveVO;
+import com.itxinfei.xfhj.aster.pojo.vo.quality.ReviewVO;
+import com.itxinfei.xfhj.platform.rsp.Pg;
+
+/**
+ * 质检抽检与复核服务
+ *
+ * @author 心飞
+ */
+public interface IQualitySampleService {
+
+    /**
+     * 创建抽检任务（只登记，执行走 run）
+     */
+    boolean create(SampleSaveVO vo);
+
+    /**
+     * 执行抽检：随机抽取已接通且未质检的通话，逐条自动质检并生成复核明细
+     */
+    void run(Long id);
+
+    /**
+     * 任务分页
+     */
+    Pg<QualitySampleDO> page(SampleQueryVO query);
+
+    /**
+     * 明细分页（带号码/分数/复核状态）
+     */
+    Pg<SampleItemVO> items(Long sampleId);
+
+    /**
+     * 复核：改分并回写质检记录，明细标记已复核
+     */
+    void review(Long itemId, ReviewVO vo);
+
+    /**
+     * 删除任务（明细一并清掉）
+     */
+    boolean delete(Long id);
+}
