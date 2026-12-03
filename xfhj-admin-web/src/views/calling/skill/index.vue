@@ -40,7 +40,9 @@ const FULL_BUSY_OPTIONS = [
 
 const OVERFLOW_OPTIONS = [
   { label: '挂机', value: 0 },
-  { label: '转 IVR', value: 1 }
+  { label: '转 IVR', value: 1 },
+  { label: '转技能组', value: 2 },
+  { label: '转外线', value: 3 }
 ]
 
 const SEAT_STATUS: Record<number, string> = {
@@ -567,7 +569,7 @@ onMounted(fetchList)
           </a-col>
           <a-col :span="12">
             <a-form-item label="溢出值">
-              <a-input v-model:value="form.overflowValue" placeholder="转 IVR 时填路由编码" />
+              <a-input v-model:value="form.overflowValue" placeholder="IVR 填路由编码；技能组填组ID；外线填 PJSIP/号码@中继" />
             </a-form-item>
           </a-col>
           <a-col :span="12">

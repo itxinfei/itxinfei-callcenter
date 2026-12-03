@@ -11,7 +11,9 @@ import com.mybatisflex.annotation.EnumValue;
 public enum OverflowTypeEnum {
 
     HANGUP(0, "挂机"),
-    IVR(1, "转 IVR");
+    IVR(1, "转 IVR"),
+    SKILL_GROUP(2, "转技能组"),
+    OUTBOUND(3, "转外线");
 
     @EnumValue
     @JsonValue

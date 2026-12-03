@@ -45,7 +45,7 @@ public class CallSkillGroupDO extends TenantEntity {
     @Schema(description = "溢出策略")
     private OverflowTypeEnum overflowType;
 
-    @Schema(description = "溢出策略值，如 IVR 路由编码")
+    @Schema(description = "溢出策略值：转IVR=路由编码或ID；转技能组=技能组ID；转外线=完整拨号串(如 PJSIP/号码@中继名)")
     private String overflowValue;
 
     @Schema(description = "排队超时时间（秒）")
