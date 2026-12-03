@@ -11,11 +11,13 @@ import com.qidiangk.xfhj.aster.dbs.dao.model.CallModelDao;
 import com.qidiangk.xfhj.aster.dbs.dao.quality.QualityInspectDao;
 import com.qidiangk.xfhj.aster.dbs.dao.quality.QualitySettingDao;
 import com.qidiangk.xfhj.aster.dbs.dao.quality.mapper.QualityInspectMapper;
+import com.qidiangk.xfhj.aster.dbs.dao.realtime.CallRecordTranscriptDao;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
 import com.qidiangk.xfhj.aster.dbs.entity.quality.QualityInspectDO;
 import com.qidiangk.xfhj.aster.dbs.entity.quality.QualitySettingDO;
+import com.qidiangk.xfhj.aster.dbs.entity.realtime.CallRecordTranscriptDO;
 import com.qidiangk.xfhj.aster.pojo.vo.quality.QualityInspectQueryVO;
 import com.qidiangk.xfhj.aster.pojo.vo.quality.QualitySummaryVO;
 import com.qidiangk.xfhj.aster.realtime.cascaded.OpenAiChatClient;
@@ -71,6 +73,8 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
     /** 设置没配置时的兜底署名 */
     private static final String DEFAULT_INSPECTOR = "AI质检";
     private static final String SOURCE_TEXT = "TEXT";
+    /** 文本来源：录音转写（人工/纯 IVR 通话没有对话明细，用 ASR 转写文本） */
+    private static final String SOURCE_ASR = "ASR";
     private static final int DEFAULT_MIN_SECONDS = 10;
     /** 质检来源：人工 */
     private static final int SOURCE_MANUAL = 1;
@@ -82,6 +86,7 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
     private final CallInfoDetailDao callInfoDetailDao;
     private final QualitySettingDao qualitySettingDao;
     private final CallModelDao callModelDao;
+    private final CallRecordTranscriptDao transcriptDao;
     private final ObjectMapper objectMapper;
 
     /** 文本大模型客户端按需创建：质检是低频动作，复用同一个 HttpClient 即可 */
@@ -342,7 +347,7 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         JpowerAssert.notNull(call, JpowerError.Business, "通话记录不存在：" + callId);
         JpowerAssert.isTrue(!existsInspect(callId), JpowerError.Business,
                 "该通话已存在质检记录，请直接编辑原记录");
-        String dialog = dialogText(callId);
+        String dialog = dialogText(callId, setting);
         JpowerAssert.isTrue(Fc.isNotBlank(dialog), JpowerError.Business,
                 "该通话没有对话文本，暂无内容可质检（人工坐席需先开通录音转写）");
 
@@ -398,8 +403,8 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
             if (existsInspect(call.getId())) {
                 return;
             }
-            if (Fc.isBlank(dialogText(call.getId()))) {
-                log.info("[Quality] 通话无对话文本，跳过自动质检==>>callId={}", call.getId());
+            if (Fc.isBlank(dialogText(call.getId(), setting))) {
+                log.info("[Quality] 通话无对话文本，跳过自动质检==>>callId={}, source={}", call.getId(), setting.getSource());
                 return;
             }
             // 写库放到异步线程，挂断收尾不被模型响应时间拖住；异步线程没有租户上下文，显式补上
@@ -547,8 +552,17 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         public Integer max;
     }
 
-    /** 对话文本：明细按时间正序拼成「客户：…／机器人：…」，AI 通话本身就有，不需要再转写录音 */
-    private String dialogText(Long callId) {
+    /**
+     * 对话文本：按设置的文本来源取。
+     * <ul>
+     *   <li>TEXT：明细按时间正序拼成「客户：…／机器人：…」，AI 通话本身就有；</li>
+     *   <li>ASR：读录音转写表 {@code call_record_transcript} 的全文，供人工/纯 IVR 通话使用。</li>
+     * </ul>
+     */
+    private String dialogText(Long callId, QualitySettingDO setting) {
+        if (setting != null && SOURCE_ASR.equalsIgnoreCase(setting.getSource())) {
+            return asrText(callId);
+        }
         List<CallInfoDetailDO> details = callInfoDetailDao.listByCallInfoId(callId);
         if (details.isEmpty()) {
             return null;
@@ -561,6 +575,15 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
             sb.append(role(detail.getType())).append("：").append(detail.getMessage().trim()).append('\n');
         }
         return sb.length() == 0 ? null : sb.toString();
+    }
+
+    /** ASR 全文：只取转写成功的记录，未转写/失败返回 null（由调用方提示先开通录音转写） */
+    private String asrText(Long callId) {
+        CallRecordTranscriptDO transcript = transcriptDao.getOneByField(CallRecordTranscriptDO::getCallId, String.valueOf(callId));
+        if (transcript == null || !Fc.equalsValue(transcript.getStatus(), 1)) {
+            return null;
+        }
+        return Fc.isBlank(transcript.getTextContent()) ? null : transcript.getTextContent();
     }
 
     private String role(Integer type) {

@@ -7,6 +7,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.qidiangk.xfhj.aster.dbs.entity.realtime.CallRecordTranscriptDO;
 import com.qidiangk.xfhj.aster.service.IRecordTranscriptService;
+import com.qidiangk.xfhj.aster.service.ICallQualityService;
 import com.qidiangk.xfhj.aster.tripartite.dashscope.DashScopeQwenAsrClient;
 import com.qidiangk.xfhj.aster.tripartite.property.DashScopeProperty;
 import cn.hutool.core.util.NumberUtil;
@@ -57,6 +58,7 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.qidiangk.xf
     private final CallInfoDetailDao callInfoDetailDao;
     private final FileClient fileClient;
     private final DashScopeProperty dashScopeProperty;
+    private final ICallQualityService callQualityService;
 
     @Override
     @Async("transcribeExecutor")
@@ -146,6 +148,8 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.qidiangk.xf
             persist(row);
             log.info("[Transcript] 转写完成==>>callId={}, fileId={}, 句数={}, 字数={}, 时长={}s, 耗时={}ms",
                     callId, fileId, result.sentenceCount(), result.text().length(), duration, cost);
+            // 人工通话没有 realtime 收尾入口，转写完成后在这里补一次自动质检触发（内部按设置判断 source）
+            triggerQuality(callId);
         } catch (Exception e) {
             log.error("[Transcript] 转写异常==>>callId={}, fileId={}", callId, fileId, e);
             markFail(exist, callIdStr, fileId, e.getMessage());
@@ -155,6 +159,21 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.qidiangk.xf
     private boolean hasMessageText(Long callId) {
         CallInfoDetailDO detail = callInfoDetailDao.getOneByField(CallInfoDetailDO::getCallId, callId);
         return detail != null;
+    }
+
+    /**
+     * 触发自动质检：仅转写成功的通话会走到这里。
+     * <p>质检设置 source=TEXT 时该通话没有对话明细会被内部拦下，不会产生垃圾记录。</p>
+     */
+    private void triggerQuality(Long callId) {
+        try {
+            CallInfoDO call = callInfoDao.getById(callId);
+            if (call != null) {
+                callQualityService.triggerAutoInspect(call);
+            }
+        } catch (Exception e) {
+            log.warn("[Transcript] 触发自动质检失败==>>callId={}, error={}", callId, e.getMessage());
+        }
     }
 
     private void markFail(CallRecordTranscriptDO exist, String callId, Long fileId, String message) {
