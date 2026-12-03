@@ -98,6 +98,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '外呼任务' }
       },
       {
+        path: 'calling/dnc',
+        name: 'calling-dnc',
+        component: () => import('@/views/calling/dnc/index.vue'),
+        meta: { title: '禁呼名单' }
+      },
+      {
         path: 'calling/report',
         name: 'calling-report',
         component: () => import('@/views/calling/report/index.vue'),

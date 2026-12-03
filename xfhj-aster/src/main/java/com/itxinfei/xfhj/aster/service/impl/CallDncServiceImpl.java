@@ -93,8 +93,9 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
         if (Fc.isBlank(phone)) {
             return false;
         }
+        // 只拦启用中的名单：changeEnabled 停用后，实时拦截与外呼调度都不应再命中
         String normalized = normalize(phone);
-        return callDncDao.existsPhone(normalized, null);
+        return callDncDao.existsEnabledPhone(normalized);
     }
 
     private String normalize(String phone) {
