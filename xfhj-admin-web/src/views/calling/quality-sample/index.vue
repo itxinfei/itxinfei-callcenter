@@ -232,15 +232,16 @@ const items = ref<QualitySampleItem[]>([])
 const itemTotal = ref(0)
 const itemQuery = reactive({ pageNum: 1, pageSize: 10 })
 
+/* 列宽预算：弹窗 960、内容区约 928；固定列合计 682，剩余全给「复核意见」自适应 */
 const itemColumns = [
   { title: '客户号码', dataIndex: 'phone', width: 120 },
   { title: '拨打时间', key: 'callTime', width: 140 },
   { title: '总分', key: 'totalScore', width: 64 },
+  { title: '五维得分', key: 'dims', width: 108 },
   { title: '等级', key: 'level', width: 84 },
   { title: '复核状态', key: 'reviewStatus', width: 90 },
-  { title: '复核人', dataIndex: 'reviewer', width: 90 },
   { title: '复核意见', dataIndex: 'reviewComment', ellipsis: true },
-  { title: '操作', key: 'action', width: 80 }
+  { title: '操作', key: 'action', width: 76 }
 ]
 
 const itemPagination = computed(() => ({
@@ -257,6 +258,18 @@ function levelLabel(value?: number) {
 
 function levelColor(value?: number) {
   return QUALITY_LEVEL_COLORS[Number(value)] ?? 'default'
+}
+
+/** 五维紧凑显示：服务/业务/规范/情绪/记录 顺序固定；悬停与移动端长文给全称 */
+function dimensionText(item: QualitySampleItem) {
+  return [item.scoreService, item.scoreBusiness, item.scoreStandard, item.scoreEmotion, item.scoreRecord]
+    .map((value) => (value === undefined || value === '' ? '—' : value))
+    .join('/')
+}
+
+function dimensionTitle(item: QualitySampleItem) {
+  const values = dimensionText(item).split('/')
+  return QUALITY_DIMENSIONS.map((dim, index) => `${dim.label} ${values[index] ?? '—'}`).join(' · ')
 }
 
 async function openDetail(record: QualitySample) {
@@ -319,13 +332,14 @@ const reviewRows = SCORE_FIELDS.map((field, index) => ({ field, label: QUALITY_D
 
 function openReview(item: QualitySampleItem) {
   reviewingItem.value = item
-  reviewForm.scoreService = 16
-  reviewForm.scoreBusiness = 16
-  reviewForm.scoreStandard = 16
-  reviewForm.scoreEmotion = 16
-  reviewForm.scoreRecord = 16
+  // 默认按 AI 原分预填，复核人只改该改的项；填过意见的带回来
+  reviewForm.scoreService = Number(item.scoreService ?? 16)
+  reviewForm.scoreBusiness = Number(item.scoreBusiness ?? 16)
+  reviewForm.scoreStandard = Number(item.scoreStandard ?? 16)
+  reviewForm.scoreEmotion = Number(item.scoreEmotion ?? 16)
+  reviewForm.scoreRecord = Number(item.scoreRecord ?? 16)
   reviewForm.reviewer = getUser()?.userName || getUser()?.loginId || ''
-  reviewForm.comment = ''
+  reviewForm.comment = item.reviewComment ?? ''
   reviewVisible.value = true
 }
 
@@ -544,6 +558,9 @@ onMounted(() => {
             <template v-else-if="column.key === 'totalScore'">
               <b>{{ record.totalScore ?? '—' }}</b>
             </template>
+            <template v-else-if="column.key === 'dims'">
+              <span class="dim-score" :title="dimensionTitle(record)">{{ dimensionText(record) }}</span>
+            </template>
             <template v-else-if="column.key === 'level'">
               <a-tag :color="levelColor(record.level)">{{ levelLabel(record.level) }}</a-tag>
             </template>
@@ -551,8 +568,8 @@ onMounted(() => {
               <a-tag :color="Number(record.status) === 1 ? 'success' : 'warning'">
                 {{ Number(record.status) === 1 ? '已复核' : '待复核' }}
               </a-tag>
+              <div class="cell-sub">{{ record.reviewer || '—' }}</div>
             </template>
-            <template v-else-if="column.dataIndex === 'reviewer'">{{ record.reviewer || '—' }}</template>
             <template v-else-if="column.dataIndex === 'reviewComment'">{{ record.reviewComment || '—' }}</template>
             <template v-else-if="column.dataIndex === 'phone'">{{ record.phone || '—' }}</template>
             <template v-else-if="column.key === 'action'">
@@ -584,6 +601,10 @@ onMounted(() => {
               </div>
               <div class="xf-mcard__rows">
                 <div class="xf-mcard__row"><span>总分 / 等级</span><b>{{ item.totalScore ?? '—' }} · {{ levelLabel(item.level) }}</b></div>
+                <div class="xf-mcard__row">
+                  <span>五维得分</span>
+                  <b :title="dimensionTitle(item)">{{ dimensionText(item) }}</b>
+                </div>
                 <div class="xf-mcard__row">
                   <span>复核状态</span>
                   <b>{{ Number(item.status) === 1 ? '已复核' : '待复核' }}</b>
@@ -681,6 +702,11 @@ onMounted(() => {
 
 .reviewed-text {
   color: var(--xf-text-3);
+}
+
+.dim-score {
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-2);
 }
 
 /* 表格主副双行单元格：名称 + 备注、状态 + 抽取数 */

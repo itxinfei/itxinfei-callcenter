@@ -44,6 +44,143 @@ bootstrap(() => SEED)
 
 const S = () => getState()
 
+/* ---------- 录音质检：模块内存态，刷新即复位（演示轻量流程，不进 store） ----------
+   与后端同口径：一通电话一条有效记录；总分 = 五维之和，等级按百分制判（≥90 优秀、≥70 合格） */
+interface DemoInspect {
+  id: string
+  callId: string
+  phone: string
+  extension: string
+  callTime: string
+  fileId?: string
+  scoreService: number
+  scoreBusiness: number
+  scoreStandard: number
+  scoreEmotion: number
+  scoreRecord: number
+  totalScore: number
+  level: number
+  /** 1 人工 2 AI */
+  source: number
+  inspector: string
+  comment: string
+  createTime: string
+}
+
+const INSPECT_DIM_KEYS = ['scoreService', 'scoreBusiness', 'scoreStandard', 'scoreEmotion', 'scoreRecord'] as const
+type InspectDraft = Omit<DemoInspect, 'totalScore' | 'level'>
+
+/** 补总分与等级；等级复用抽检段的 levelOfScore（函数声明提升） */
+function withInspectTotal<T extends Record<(typeof INSPECT_DIM_KEYS)[number], number>>(
+  draft: T
+): T & Pick<DemoInspect, 'totalScore' | 'level'> {
+  const totalScore = INSPECT_DIM_KEYS.reduce((sum, key) => sum + draft[key], 0)
+  return { ...draft, totalScore, level: levelOfScore(totalScore) }
+}
+
+/** 内置评分规则 JSON：与前端 DEFAULT_QUALITY_RULES 同构，设置页读它回显 */
+const DEFAULT_RULES_JSON = JSON.stringify({
+  dimensions: [
+    { key: 'service', name: '服务态度', hint: '语气礼貌、耐心、不敷衍', max: 20 },
+    { key: 'business', name: '业务准确', hint: '答案正确、流程完整、无错漏', max: 20 },
+    { key: 'standard', name: '沟通规范', hint: '开场收尾语规范、无禁语', max: 20 },
+    { key: 'emotion', name: '情绪控制', hint: '不急不躁、能化解冲突', max: 20 },
+    { key: 'record', name: '信息记录', hint: '关键信息完整、可追溯', max: 20 }
+  ],
+  excellent: 90,
+  pass: 70
+})
+
+const SEED_INSPECTS: InspectDraft[] = [
+  { id: 'q1001', callId: '90001', phone: '022-58561234', extension: '8001', callTime: '2026-12-02 09:12:03', fileId: 'rec-90001', scoreService: 18, scoreBusiness: 18, scoreStandard: 17, scoreEmotion: 18, scoreRecord: 17, source: 1, inspector: '王演示', comment: '开场语完整，套餐解释清楚', createTime: '2026-12-02 10:20:00' },
+  { id: 'q1002', callId: '90004', phone: '139-1111-2222', extension: '8003', callTime: '2026-12-02 09:31:20', fileId: 'rec-90004', scoreService: 19, scoreBusiness: 18, scoreStandard: 18, scoreEmotion: 17, scoreRecord: 16, source: 1, inspector: '李体验', comment: '转接前未向客户说明，扣规范分', createTime: '2026-12-02 11:05:00' },
+  { id: 'q1003', callId: '90006', phone: '022-58565566', extension: '8001', callTime: '2026-12-02 09:45:31', fileId: 'rec-90006', scoreService: 19, scoreBusiness: 19, scoreStandard: 18, scoreEmotion: 18, scoreRecord: 17, source: 1, inspector: '王演示', comment: '机器号识别后的补救话术到位', createTime: '2026-12-02 14:10:00' },
+  { id: 'q1004', callId: '90005', phone: '186-3333-4444', extension: '8005', callTime: '2026-12-02 09:40:00', fileId: 'rec-90005', scoreService: 14, scoreBusiness: 13, scoreStandard: 15, scoreEmotion: 12, scoreRecord: 13, source: 1, inspector: '张接听', comment: '内线通话态度生硬，需辅导', createTime: '2026-12-02 16:40:00' },
+  { id: 'q1005', callId: '90008', phone: '159-7777-8888', extension: '', callTime: '2026-12-02 10:05:12', scoreService: 18, scoreBusiness: 17, scoreStandard: 16, scoreEmotion: 18, scoreRecord: 17, source: 2, inspector: 'AI质检', comment: 'AI 自动打分：FAQ 命中准确，结束语略仓促', createTime: '2026-12-02 10:12:00' },
+  { id: 'q1006', callId: '90009', phone: '136-9999-0000', extension: '', callTime: '2026-12-02 14:22:40', scoreService: 19, scoreBusiness: 18, scoreStandard: 17, scoreEmotion: 18, scoreRecord: 18, source: 2, inspector: 'AI质检', comment: 'AI 自动打分：诉求记录完整', createTime: '2026-12-02 14:30:00' }
+]
+
+let inspects: DemoInspect[] = SEED_INSPECTS.map(withInspectTotal)
+
+interface DemoQualitySetting {
+  enabled: number
+  modelId: string | null
+  source: string
+  inspector: string
+  prompt: string
+  rules: string
+  minSeconds: number
+}
+
+let qualitySetting: DemoQualitySetting = {
+  enabled: 0,
+  modelId: null,
+  source: 'TEXT',
+  inspector: 'AI质检',
+  prompt: '',
+  rules: DEFAULT_RULES_JSON,
+  minSeconds: 10
+}
+
+/** 由提交载荷造一条质检记录；号码/分机/录音地址从话单带出，缺项留空不挡演示 */
+function inspectFromPayload(payload: Record<string, unknown>, source: number, id?: string): DemoInspect {
+  const callId = String(payload.callId ?? '')
+  const cdr = S().cdr.find((c) => c.id === callId)
+  return withInspectTotal({
+    id: id ?? 'Q' + Date.now(),
+    callId,
+    phone: cdr?.phone ?? '',
+    extension: cdr?.extension ?? '',
+    callTime: cdr?.callTime ?? '',
+    fileId: cdr?.isAi ? undefined : `rec-${cdr?.id ?? callId}`,
+    scoreService: Number(payload.scoreService ?? 0),
+    scoreBusiness: Number(payload.scoreBusiness ?? 0),
+    scoreStandard: Number(payload.scoreStandard ?? 0),
+    scoreEmotion: Number(payload.scoreEmotion ?? 0),
+    scoreRecord: Number(payload.scoreRecord ?? 0),
+    source,
+    inspector: String(payload.inspector ?? 'AI质检'),
+    comment: String(payload.comment ?? ''),
+    createTime: now()
+  })
+}
+
+/** 汇总口径与前端 QualitySummary 对齐：均分保留两位，质检人按人聚合 */
+function qualitySummary(): Record<string, unknown> {
+  const list = inspects
+  const total = list.length
+  if (total === 0) {
+    return { total: 0, excellent: 0, qualified: 0, improve: 0, avgScore: 0, avgService: 0, avgBusiness: 0, avgStandard: 0, avgEmotion: 0, avgRecord: 0, inspectors: [] }
+  }
+  const avg = (pick: (row: DemoInspect) => number) => Math.round((list.reduce((sum, row) => sum + pick(row), 0) / total) * 100) / 100
+  const byInspector = new Map<string, { inspector: string; total: number; scoreSum: number; excellent: number }>()
+  for (const row of list) {
+    const entry = byInspector.get(row.inspector) ?? { inspector: row.inspector, total: 0, scoreSum: 0, excellent: 0 }
+    entry.total += 1
+    entry.scoreSum += Number(row.totalScore)
+    if (Number(row.level) === 1) entry.excellent += 1
+    byInspector.set(row.inspector, entry)
+  }
+  return {
+    total,
+    excellent: list.filter((row) => Number(row.level) === 1).length,
+    qualified: list.filter((row) => Number(row.level) === 2).length,
+    improve: list.filter((row) => Number(row.level) === 3).length,
+    avgScore: avg((row) => Number(row.totalScore)),
+    avgService: avg((row) => Number(row.scoreService)),
+    avgBusiness: avg((row) => Number(row.scoreBusiness)),
+    avgStandard: avg((row) => Number(row.scoreStandard)),
+    avgEmotion: avg((row) => Number(row.scoreEmotion)),
+    avgRecord: avg((row) => Number(row.scoreRecord)),
+    inspectors: [...byInspector.values()].map((entry) => ({
+      inspector: entry.inspector,
+      total: entry.total,
+      avgScore: Math.round((entry.scoreSum / entry.total) * 100) / 100,
+      excellent: entry.excellent
+    }))
+  }
+}
+
 /* ---------- 质检抽检：模块内存态，刷新即复位（演示轻量流程，不进 store） ---------- */
 interface DemoSample {
   id: string
@@ -58,19 +195,28 @@ interface DemoSample {
 }
 
 let samples: DemoSample[] = [
-  // 总数 / 成功数与 sampleItems() 的实际明细条数对齐（话单池里 5 条人工接通），避免卡片与明细互相矛盾
+  // 总数 / 成功数与 sampleItems() 的实际明细条数对齐（话单池里 5 条呼入接通，含 2 条智能体通话——抽检口径按“呼入接通”计、不限人工），避免卡片与明细互相矛盾
   { id: '30001', name: '本周呼入通话抽检', ratio: 20, beginTime: '2026-12-01 00:00:00', endTime: '2026-12-03 23:59:59', status: 1, totalCount: 5, successCount: 4, remark: '重点听开场语与禁语' },
   { id: '30002', name: '夜间值班人工通话抽检', ratio: 50, beginTime: '2026-12-02 00:00:00', endTime: '2026-12-02 23:59:59', status: 0, totalCount: 0, successCount: 0, remark: '待执行' }
 ]
 
-/** 抽中的分数梯度：8 条样例，覆盖优秀/合格/待改进三档 */
-const SAMPLE_SCORES = [92, 88, 79, 85, 95, 72, 81, 90]
+/** 抽中的分数梯度：8 组五维分，每组合计依次 92/88/79/85/95/72/81/90，覆盖优秀/合格/待改进三档 */
+const SAMPLE_DIM_SCORES = [
+  [19, 19, 18, 18, 18],
+  [18, 18, 17, 18, 17],
+  [16, 16, 16, 16, 15],
+  [17, 17, 17, 17, 17],
+  [19, 19, 19, 19, 19],
+  [15, 15, 14, 14, 14],
+  [17, 16, 16, 16, 16],
+  [18, 18, 18, 18, 18]
+]
 /** 明细默认复核记录：前三条已复核，其余待复核 */
 const SAMPLE_REVIEWERS = ['王演示', '李体验', '张接听']
 const SAMPLE_COMMENTS = ['维持原判', '开场语缺失，已扣服务分', '业务准确无误']
 
-/** 人工复核后的覆盖记录，key = `${sampleId}-${callId}` */
-const reviewedItems = new Map<string, { reviewer: string; reviewTime: string; reviewComment: string }>()
+/** 人工复核后的覆盖记录（含改分后的五维），key = `${sampleId}-${callId}` */
+const reviewedItems = new Map<string, { reviewer: string; reviewTime: string; reviewComment: string; scores?: number[] }>()
 
 function levelOfScore(score: number): number {
   return score >= 90 ? 1 : score >= 70 ? 2 : 3
@@ -82,12 +228,13 @@ function sampleItems(sampleId: string): Record<string, unknown>[] {
   if (!task || Number(task.status) !== 1) return []
   return S()
     .cdr.filter((c) => c.type === 1 && c.talkSeconds > 0)
-    .slice(0, SAMPLE_SCORES.length)
+    .slice(0, SAMPLE_DIM_SCORES.length)
     .map((c, index) => {
       const key = `${sampleId}-${c.id}`
       const review = reviewedItems.get(key)
       const done = Boolean(review) || index < SAMPLE_REVIEWERS.length
-      const score = SAMPLE_SCORES[index % SAMPLE_SCORES.length]
+      const dims = review?.scores ?? SAMPLE_DIM_SCORES[index % SAMPLE_DIM_SCORES.length]
+      const score = dims.reduce((sum, value) => sum + value, 0)
       return {
         id: key,
         sampleId,
@@ -99,6 +246,11 @@ function sampleItems(sampleId: string): Record<string, unknown>[] {
         reviewComment: review?.reviewComment ?? (index < SAMPLE_COMMENTS.length ? SAMPLE_COMMENTS[index] : undefined),
         phone: c.phone,
         callTime: c.callTime,
+        scoreService: dims[0],
+        scoreBusiness: dims[1],
+        scoreStandard: dims[2],
+        scoreEmotion: dims[3],
+        scoreRecord: dims[4],
         totalScore: score,
         level: levelOfScore(score)
       }
@@ -254,6 +406,88 @@ export function resolveDemo(
     return ok({ key: 'demo-captcha-key', image: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="120" height="40" fill="%23f4f7fb"/><text x="30" y="27" font-size="20" fill="%23333">8462</text></svg>' })
   }
 
+  // ---------- 录音质检 ----------
+  if (path === '/quality/page' && m === 'get') {
+    let list = inspects.slice()
+    const callId = String(query.callId ?? '').trim()
+    if (callId) list = list.filter((row) => String(row.callId) === callId)
+    const extension = String(query.extension ?? '').trim()
+    if (extension) list = list.filter((row) => String(row.extension) === extension)
+    if (query.level !== undefined) list = list.filter((row) => Number(row.level) === Number(query.level))
+    const inspector = String(query.inspector ?? '').trim()
+    if (inspector) list = list.filter((row) => String(row.inspector).includes(inspector))
+    return ok(pageOf(list, query))
+  }
+  if (path === '/quality/summary' && m === 'get') return ok(qualitySummary())
+  if (path === '/quality/setting' && m === 'get') return ok(qualitySetting)
+  if (path === '/quality/setting' && m === 'put') {
+    qualitySetting = {
+      ...qualitySetting,
+      enabled: Number(query.enabled ?? qualitySetting.enabled),
+      modelId: query.modelId ? String(query.modelId) : null,
+      source: String(query.source ?? qualitySetting.source),
+      inspector: String(query.inspector ?? qualitySetting.inspector),
+      prompt: String(query.prompt ?? ''),
+      rules: String(query.rules ?? qualitySetting.rules),
+      minSeconds: Number(query.minSeconds ?? qualitySetting.minSeconds)
+    }
+    return ok(true)
+  }
+  // AI 手动质检：按通话号生成确定性五维（演示口径），找不到话单也照打，避免演示卡在异常分支
+  const autoInspectMatch = /^\/quality\/auto\/([^/]+)$/.exec(path)
+  if (autoInspectMatch && m === 'post') {
+    const callId = decodeURIComponent(autoInspectMatch[1])
+    const seedNum = [...callId].reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
+    const [scoreService, scoreBusiness, scoreStandard, scoreEmotion, scoreRecord] = [18, 17, 16, 17, 16].map(
+      (base, index) => Math.min(20, base + ((seedNum + index) % 4))
+    )
+    const row = inspectFromPayload(
+      { callId, scoreService, scoreBusiness, scoreStandard, scoreEmotion, scoreRecord, inspector: 'AI质检', comment: 'AI 自动打分（演示按通话号生成固定梯度）' },
+      2
+    )
+    inspects.unshift(row)
+    return ok(row)
+  }
+  // /quality/{id}：与 /quality/sample/{id} 靠段数区分（这里正好 3 段）
+  if (path.startsWith('/quality/') && m === 'get' && path.split('/').length === 3) {
+    const row = inspects.find((item) => item.id === path.split('/')[2])
+    return row ? ok(row) : miss()
+  }
+  if (path === '/quality' && m === 'post') {
+    inspects.unshift(inspectFromPayload(query as Record<string, unknown>, 1))
+    return ok(true)
+  }
+  if (path === '/quality' && m === 'put') {
+    const id = String(query.id ?? '')
+    const row = inspects.find((item) => item.id === id)
+    if (row) {
+      Object.assign(row, {
+        scoreService: Number(query.scoreService ?? row.scoreService),
+        scoreBusiness: Number(query.scoreBusiness ?? row.scoreBusiness),
+        scoreStandard: Number(query.scoreStandard ?? row.scoreStandard),
+        scoreEmotion: Number(query.scoreEmotion ?? row.scoreEmotion),
+        scoreRecord: Number(query.scoreRecord ?? row.scoreRecord),
+        inspector: String(query.inspector ?? row.inspector),
+        comment: String(query.comment ?? row.comment)
+      })
+      const totalScore = INSPECT_DIM_KEYS.reduce((sum, key) => sum + row[key], 0)
+      row.totalScore = totalScore
+      row.level = levelOfScore(totalScore)
+    }
+    return ok(Boolean(row))
+  }
+  const inspectDeleteMatch = /^\/quality\/([^/]+)$/.exec(path)
+  if (inspectDeleteMatch && m === 'delete') {
+    inspects = inspects.filter((row) => row.id !== inspectDeleteMatch[1])
+    return ok(true)
+  }
+  if (path === '/model/dropdown' && m === 'get') {
+    return ok([
+      { id: 'm1', name: '通义千问-Max（演示）', code: 'qwen-max' },
+      { id: 'm2', name: 'DeepSeek-V3（演示）', code: 'deepseek-v3' }
+    ])
+  }
+
   // ---------- 质检抽检 ----------
   if (path === '/quality/sample/page' && m === 'get') {
     let list = samples.slice()
@@ -293,10 +527,12 @@ export function resolveDemo(
   }
   const sampleReviewMatch = /^\/quality\/sample\/item\/([^/]+)\/review$/.exec(path)
   if (sampleReviewMatch && m === 'post') {
+    const scores = ['scoreService', 'scoreBusiness', 'scoreStandard', 'scoreEmotion', 'scoreRecord'].map((key) => Number(query[key]))
     reviewedItems.set(sampleReviewMatch[1], {
       reviewer: String(query.reviewer ?? ''),
       reviewTime: now(),
-      reviewComment: String(query.comment ?? '')
+      reviewComment: String(query.comment ?? ''),
+      scores: scores.every((value) => Number.isFinite(value)) ? scores : undefined
     })
     return ok(null)
   }
@@ -682,6 +918,7 @@ export function resolveDemo(
         { id: '33', parentId: 'g3', functionName: '通话报表', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
         { id: '38', parentId: 'g3', functionName: '服务水平报表', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
         { id: '34', parentId: 'g3', functionName: '录音质检', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
+        { id: '39', parentId: 'g3', functionName: '质检抽检', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
         { id: '35', parentId: 'g3', functionName: '服务评价', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
         { id: '36', parentId: 'g3', functionName: '工单', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
         { id: '37', parentId: 'g3', functionName: '客户档案', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
