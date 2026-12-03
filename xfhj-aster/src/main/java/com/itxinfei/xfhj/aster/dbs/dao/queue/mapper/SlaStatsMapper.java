@@ -56,10 +56,11 @@ public interface SlaStatsMapper {
                                        @Param("queueName") String queueName);
 
     /**
-     * 小时趋势：只返回有进队的小时，没命中的小时由上层补 0。
+     * 半小时趋势：slot = HOUR × 2 + FLOOR(MINUTE / 30)，得 0—47 槽位；只返回有进队的槽，没命中的由上层补 0。
+     * <p>跨天查询时同一槽位是多日合并值（与既有小时口径一致），看逐日趋势请按单天查。</p>
      */
     @Select("""
-            SELECT HOUR(join_time) AS h,
+            SELECT HOUR(join_time) * 2 + FLOOR(MINUTE(join_time) / 30) AS h,
                    COUNT(*) AS total,
                    COALESCE(SUM(CASE WHEN has_leave = 1 AND has_abandon = 0 THEN 1 ELSE 0 END), 0) AS answered,
                    COALESCE(SUM(CASE WHEN has_abandon = 1 THEN 1 ELSE 0 END), 0) AS abandoned,
@@ -83,10 +84,10 @@ public interface SlaStatsMapper {
             GROUP BY h
             ORDER BY h
             """)
-    List<Map<String, Object>> selectHourly(@Param("start") Date start,
-                                           @Param("end") Date end,
-                                           @Param("tenantCode") String tenantCode,
-                                           @Param("queueName") String queueName);
+    List<Map<String, Object>> selectHalfHourly(@Param("start") Date start,
+                                               @Param("end") Date end,
+                                               @Param("tenantCode") String tenantCode,
+                                               @Param("queueName") String queueName);
 
     /**
      * 队列维度明细，按进队量倒序，最多 limit 行。

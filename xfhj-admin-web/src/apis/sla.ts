@@ -1,8 +1,8 @@
 import request from '@/utils/request'
 
-/** SLA 小时趋势桶，固定 0—23 点，按进队时间归属 */
-export interface SlaHourly {
-  hour: number
+/** SLA 半小时趋势槽，固定 0—47（slot = 小时 × 2 + 半点），按进队时间归属 */
+export interface SlaSlot {
+  slot: number
   /** 进队量 */
   total: number
   /** 接通量 */
@@ -50,8 +50,8 @@ export interface SlaReport {
   avgAbandonSeconds: number
   /** 服务水平：20 秒内接通的占比，百分比，保留两位 */
   serviceLevel: number
-  /** 24 小时趋势，固定 24 条 */
-  hourly: SlaHourly[]
+  /** 半小时趋势，固定 48 条；跨天查询时同一槽位为多日合并值 */
+  slots: SlaSlot[]
   /** 队列维度明细 */
   queues: SlaQueueRow[]
 }

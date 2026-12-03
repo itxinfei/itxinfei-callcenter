@@ -24,8 +24,8 @@ public class CallSlaDao {
         return slaStatsMapper.selectOverview(start, end, TenantContextHolder.getTenantCode(), queueName);
     }
 
-    public List<Map<String, Object>> hourly(Date start, Date end, String queueName) {
-        return slaStatsMapper.selectHourly(start, end, TenantContextHolder.getTenantCode(), queueName);
+    public List<Map<String, Object>> halfHourly(Date start, Date end, String queueName) {
+        return slaStatsMapper.selectHalfHourly(start, end, TenantContextHolder.getTenantCode(), queueName);
     }
 
     public List<Map<String, Object>> queueRows(Date start, Date end, String queueName, int limit) {
