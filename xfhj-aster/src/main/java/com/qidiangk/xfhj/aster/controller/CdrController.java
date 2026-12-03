@@ -119,11 +119,11 @@ public class CdrController extends BaseController {
         return R.data(callCdrService.recording(id));
     }
 
-    @Operation(summary = "录音转写文本", description = "人工/纯 IVR 通话的录音 ASR 全文；未触发、无录音或已有对话文本的通话返回 null")
+    @Operation(summary = "录音转写文本", description = "人工/纯 IVR 通话的录音 ASR 全文；一段录音一条（主录音+各转接段），未触发或无录音返回空列表")
     @GetMapping("/{id}/transcript")
-    public R<CallRecordTranscriptDO> transcript(
+    public R<List<CallRecordTranscriptDO>> transcript(
             @Parameter(description = "通话记录ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(recordTranscriptService.getByCallId(id));
+        return R.data(recordTranscriptService.listByCallId(id));
     }
 
     @Operation(summary = "重试录音转写", description = "转写失败或漏转时手动补一次；已成功转写的直接返回成功")

@@ -577,13 +577,22 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         return sb.length() == 0 ? null : sb.toString();
     }
 
-    /** ASR 全文：只取转写成功的记录，未转写/失败返回 null（由调用方提示先开通录音转写） */
+    /**
+     * ASR 全文：聚合该通话所有转写成功的录音段（主录音 + 各转接段），按转写完成时间正序拼接。
+     * 未转写/全部失败返回 null（由调用方提示先开通录音转写）。
+     */
     private String asrText(Long callId) {
-        CallRecordTranscriptDO transcript = transcriptDao.getOneByField(CallRecordTranscriptDO::getCallId, String.valueOf(callId));
-        if (transcript == null || !Fc.equalsValue(transcript.getStatus(), 1)) {
-            return null;
+        List<CallRecordTranscriptDO> rows = transcriptDao.list(Wrappers.getQueryWrapper()
+                .eq(CallRecordTranscriptDO::getCallId, String.valueOf(callId))
+                .eq(CallRecordTranscriptDO::getStatus, 1)
+                .orderBy(CallRecordTranscriptDO::getCreateTime, true));
+        StringBuilder sb = new StringBuilder();
+        for (CallRecordTranscriptDO row : rows) {
+            if (Fc.isNotBlank(row.getTextContent())) {
+                sb.append(row.getTextContent().trim()).append('\n');
+            }
         }
-        return Fc.isBlank(transcript.getTextContent()) ? null : transcript.getTextContent();
+        return sb.length() == 0 ? null : sb.toString();
     }
 
     private String role(Integer type) {
