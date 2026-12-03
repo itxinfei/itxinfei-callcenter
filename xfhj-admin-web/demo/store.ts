@@ -48,6 +48,8 @@ export interface SeedCdr {
   channelLine: string
   state: number
   hangupState: number
+  /** AMD 检测结果：HUMAN/MACHINE/FAX，未检测为空 */
+  amdStatus?: string
   hangupUser: string
   callTime: string
   answerTime: string

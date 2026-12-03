@@ -9,6 +9,8 @@ import {
   CALL_TYPE_OPTIONS,
   HANGUP_STATE_OPTIONS,
   MESSAGE_TYPE_OPTIONS,
+  amdLabel,
+  amdTag,
   exportCdrCsv,
   getCdrDetail,
   getCdrRecording,
@@ -287,6 +289,8 @@ function stateColor(value?: number) {
 
 function hangupColor(value?: number) {
   if (value === 1000) return 'green'
+  /** 机器应答：接通了但对面是留言信箱/传真，按未触达处理，标红提示 */
+  if (value === 1003) return 'red'
   if (value === 9999) return 'red'
   if (value === 1001) return 'default'
   return 'orange'
@@ -531,6 +535,9 @@ onMounted(() => {
           <template v-else-if="column.key === 'hangup'">
             <a-tag :color="hangupColor(record.hangupState)">{{ hangupLabel(record.hangupState) }}</a-tag>
             <span v-if="record.hangupCause" class="cause">{{ record.hangupCause }}</span>
+            <a-tag v-if="amdTag(record.amdStatus)" :color="amdTag(record.amdStatus)!.color">
+              {{ amdTag(record.amdStatus)!.label }}
+            </a-tag>
           </template>
           <template v-else-if="column.key === 'duration'">
             {{ callDuration(record) }}
@@ -567,6 +574,9 @@ onMounted(() => {
                 <a-tag :color="stateColor(item.state)">{{ stateLabel(item.state) }}</a-tag>
                 <a-tag>{{ typeLabel(item.type) }}</a-tag>
                 <a-tag v-if="isRepeated(item)" color="volcano">念稿×{{ item.repeatCount }}</a-tag>
+                <a-tag v-if="amdTag(item.amdStatus)" :color="amdTag(item.amdStatus)!.color">
+                  {{ amdTag(item.amdStatus)!.label }}
+                </a-tag>
               </a-space>
             </div>
             <div class="xf-mcard__rows">
@@ -589,6 +599,10 @@ onMounted(() => {
               <div class="xf-mcard__row xf-mcard__row--full">
                 <label>挂断</label>
                 <span>{{ hangupLabel(item.hangupState) }}{{ item.hangupCause ? ' / ' + item.hangupCause : '' }}</span>
+              </div>
+              <div class="xf-mcard__row xf-mcard__row--full">
+                <label>应答方</label>
+                <span :class="{ 'cdr-amd-warn': amdTag(item.amdStatus) }">{{ amdLabel(item.amdStatus) }}</span>
               </div>
             </div>
             <div class="xf-mcard__actions">
@@ -629,6 +643,12 @@ onMounted(() => {
             <a-descriptions-item label="通话时长">{{ callDuration(detail) }}</a-descriptions-item>
             <a-descriptions-item label="挂断状态">
               <a-tag :color="hangupColor(detail.hangupState)">{{ hangupLabel(detail.hangupState) }}</a-tag>
+            </a-descriptions-item>
+            <a-descriptions-item label="应答方">
+              <a-tag v-if="detail.amdStatus" :color="amdTag(detail.amdStatus)?.color || 'green'">
+                {{ amdLabel(detail.amdStatus) }}
+              </a-tag>
+              <span v-else class="cdr-ai-hint">未检测（非 AMD 链路或未接通）</span>
             </a-descriptions-item>
             <a-descriptions-item label="挂断原因">{{ detail.hangupCause || '—' }}</a-descriptions-item>
             <a-descriptions-item label="主动挂断方">{{ detail.hangupUser || '—' }}</a-descriptions-item>
@@ -875,6 +895,11 @@ onMounted(() => {
   color: var(--xf-danger);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* 移动端卡片：应答方为机器应答时标红 */
+.cdr-amd-warn {
+  color: var(--xf-danger);
 }
 
 .turn-list {
