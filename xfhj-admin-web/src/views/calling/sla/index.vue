@@ -3,12 +3,13 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { message } from 'ant-design-vue'
 import { DownloadOutlined, FilterOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
-import { getSlaReport, type SlaHourly, type SlaQueueRow, type SlaReport } from '@/apis/sla'
+import { getSlaReport, type SlaQueueRow, type SlaReport, type SlaSlot } from '@/apis/sla'
 import { getCdrSeatWorktime, type CdrSeatWorktime } from '@/apis/cdr'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import BarMeter from '@/components/BarMeter.vue'
+import SlaTrendChart from '@/components/SlaTrendChart.vue'
 import { useViewport } from '@/composables/useViewport'
 
 const { isMobile } = useViewport()
@@ -28,7 +29,7 @@ const query = reactive({
 
 const hourlyColumns = computed(() => {
   const base = [
-    { title: '时段', key: 'hour', width: 130 },
+    { title: '时段', key: 'slot', width: 130 },
     { title: '进队', dataIndex: 'total', width: 80 },
     { title: '接通', dataIndex: 'answered', width: 80 },
     { title: '放弃', dataIndex: 'abandoned', width: 80 },
@@ -73,8 +74,8 @@ const isEmpty = computed(
   () => !loadError.value && (!report.value || (report.value.total === 0 && (report.value.queues?.length ?? 0) === 0))
 )
 
-/** 20 秒内接通量总览字段没有，从 24 小时桶累加 */
-const slaAnsweredTotal = computed(() => (report.value?.hourly ?? []).reduce((sum, h) => sum + (h.slaAnswered || 0), 0))
+/** 20 秒内接通量总览字段没有，从 48 个半小时槽累加 */
+const slaAnsweredTotal = computed(() => (report.value?.slots ?? []).reduce((sum, s) => sum + (s.slaAnswered || 0), 0))
 
 /** 坐席工时：数据源是状态流水，与主报表同区间但独立加载，互不阻塞 */
 const worktimeRows = ref<CdrSeatWorktime[]>([])
@@ -156,17 +157,18 @@ function rateTone(value?: number) {
   return 'xf-tone-bad'
 }
 
-function hourLabel(hour: number) {
-  const h = String(Math.max(0, Math.min(23, hour))).padStart(2, '0')
-  return `${h}:00–${h}:59`
+function slotLabel(slot: number) {
+  const s = Math.max(0, Math.min(47, slot))
+  const hh = String(Math.floor(s / 2)).padStart(2, '0')
+  return s % 2 === 0 ? `${hh}:00–${hh}:29` : `${hh}:30–${hh}:59`
 }
 
-/** 小时桶的接听率与服务水平：分母为 0 时按 0 计，不出 NaN */
-function hourAnswerRate(item: SlaHourly) {
+/** 半小时槽的接听率与服务水平：分母为 0 时按 0 计，不出 NaN；服务水平与时段表明细同口径（分母=进队） */
+function slotAnswerRate(item: SlaSlot) {
   return item.total > 0 ? (item.answered / item.total) * 100 : 0
 }
 
-function hourServiceLevel(item: SlaHourly) {
+function slotServiceLevel(item: SlaSlot) {
   return item.total > 0 ? (item.slaAnswered / item.total) * 100 : 0
 }
 
@@ -293,28 +295,29 @@ onMounted(fetchReport)
       <a-spin v-else :spinning="loading">
         <template v-if="!isMobile">
           <div class="block-title">时段趋势</div>
+          <SlaTrendChart :slots="report?.slots ?? []" class="xf-mb-md" />
           <a-table
             :columns="hourlyColumns"
-            :data-source="report?.hourly ?? []"
+            :data-source="report?.slots ?? []"
             :pagination="false"
-            row-key="hour"
+            row-key="slot"
             size="small"
             class="xf-mb-md"
           >
             <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'hour'">{{ hourLabel(record.hour) }}</template>
+              <template v-if="column.key === 'slot'">{{ slotLabel((record as SlaSlot).slot) }}</template>
               <template v-else-if="column.key === 'answerRate'">
-                <template v-if="(record as SlaHourly).total > 0">
-                  <span class="sla-rate" :class="rateTone(hourAnswerRate(record as SlaHourly))">
-                    {{ rateText(hourAnswerRate(record as SlaHourly)) }}
+                <template v-if="(record as SlaSlot).total > 0">
+                  <span class="sla-rate" :class="rateTone(slotAnswerRate(record as SlaSlot))">
+                    {{ rateText(slotAnswerRate(record as SlaSlot)) }}
                   </span>
                 </template>
                 <span v-else class="sla-empty">—</span>
               </template>
               <template v-else-if="column.key === 'serviceLevel'">
-                <template v-if="(record as SlaHourly).total > 0">
-                  <span class="sla-rate" :class="rateTone(hourServiceLevel(record as SlaHourly))">
-                    {{ rateText(hourServiceLevel(record as SlaHourly)) }}
+                <template v-if="(record as SlaSlot).total > 0">
+                  <span class="sla-rate" :class="rateTone(slotServiceLevel(record as SlaSlot))">
+                    {{ rateText(slotServiceLevel(record as SlaSlot)) }}
                   </span>
                 </template>
                 <span v-else class="sla-empty">—</span>
@@ -347,21 +350,22 @@ onMounted(fetchReport)
 
         <template v-else>
           <div class="block-title">时段趋势</div>
-          <MobileCardList :items="report?.hourly ?? []" empty-description="该时间段没有排队数据">
+          <SlaTrendChart :slots="report?.slots ?? []" class="xf-mb-md" />
+          <MobileCardList :items="report?.slots ?? []" empty-description="该时间段没有排队数据">
             <template #item="{ item }">
               <div class="xf-mcard__head">
-                <div class="xf-mcard__title">{{ hourLabel(item.hour) }}</div>
+                <div class="xf-mcard__title">{{ slotLabel(item.slot) }}</div>
                 <div class="xf-mcard__sub">进队 {{ item.total }}</div>
               </div>
               <div class="xf-mcard__rows">
                 <div class="xf-mcard__row"><span>接通 / 放弃</span><b>{{ item.answered }} / {{ item.abandoned }}</b></div>
                 <div class="xf-mcard__row">
                   <span>接听率</span>
-                  <b :class="item.total > 0 ? rateTone(hourAnswerRate(item)) : ''">{{ item.total > 0 ? rateText(hourAnswerRate(item)) : '—' }}</b>
+                  <b :class="item.total > 0 ? rateTone(slotAnswerRate(item)) : ''">{{ item.total > 0 ? rateText(slotAnswerRate(item)) : '—' }}</b>
                 </div>
                 <div class="xf-mcard__row">
                   <span>服务水平</span>
-                  <b :class="item.total > 0 ? rateTone(hourServiceLevel(item)) : ''">{{ item.total > 0 ? rateText(hourServiceLevel(item)) : '—' }}</b>
+                  <b :class="item.total > 0 ? rateTone(slotServiceLevel(item)) : ''">{{ item.total > 0 ? rateText(slotServiceLevel(item)) : '—' }}</b>
                 </div>
               </div>
             </template>

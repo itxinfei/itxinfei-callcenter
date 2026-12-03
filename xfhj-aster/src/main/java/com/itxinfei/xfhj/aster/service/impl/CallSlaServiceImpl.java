@@ -63,7 +63,7 @@ public class CallSlaServiceImpl implements ICallSlaService {
         SlaReportVO report = new SlaReportVO();
         report.setBegin(startDay.toString());
         report.setEnd(endDay.toString());
-        report.setHourly(hourly(start, endExclusive, queue));
+        report.setSlots(halfHourly(start, endExclusive, queue));
         report.setQueues(queueRows(start, endExclusive, queue, maxRows));
 
         Map<String, Object> row = callSlaDao.overview(startDate(start), startDate(endExclusive), queue);
@@ -83,29 +83,29 @@ public class CallSlaServiceImpl implements ICallSlaService {
     }
 
     /**
-     * 24 小时趋势：DB 只返回有进队的小时，这里补满 24 桶。
+     * 半小时趋势：DB 只返回有进队的槽位，这里补满 48 桶。
      */
-    private List<SlaHourlyVO> hourly(LocalDateTime start, LocalDateTime endExclusive, String queue) {
-        List<SlaHourlyVO> hourly = new ArrayList<>(24);
-        for (int hour = 0; hour < 24; hour++) {
-            hourly.add(new SlaHourlyVO(hour));
+    private List<SlaHourlyVO> halfHourly(LocalDateTime start, LocalDateTime endExclusive, String queue) {
+        List<SlaHourlyVO> slots = new ArrayList<>(48);
+        for (int slot = 0; slot < 48; slot++) {
+            slots.add(new SlaHourlyVO(slot));
         }
-        List<Map<String, Object>> rows = callSlaDao.hourly(startDate(start), startDate(endExclusive), queue);
+        List<Map<String, Object>> rows = callSlaDao.halfHourly(startDate(start), startDate(endExclusive), queue);
         if (rows == null || rows.isEmpty()) {
-            return hourly;
+            return slots;
         }
         for (Map<String, Object> row : rows) {
-            long hour = toLong(row.get("h"));
-            if (hour < 0 || hour > 23) {
+            long slot = toLong(row.get("h"));
+            if (slot < 0 || slot > 47) {
                 continue;
             }
-            SlaHourlyVO bucket = hourly.get((int) hour);
+            SlaHourlyVO bucket = slots.get((int) slot);
             bucket.setTotal(toLong(row.get("total")));
             bucket.setAnswered(toLong(row.get("answered")));
             bucket.setAbandoned(toLong(row.get("abandoned")));
             bucket.setSlaAnswered(toLong(row.get("sla_answered")));
         }
-        return hourly;
+        return slots;
     }
 
     private List<SlaQueueVO> queueRows(LocalDateTime start, LocalDateTime endExclusive,

@@ -536,27 +536,35 @@ export function resolveDemo(
     return ok(rows)
   }
   if (path === '/cdr/export' && m === 'get') return ok(new Blob(['心飞呼叫演示导出样例'], { type: 'application/octet-stream' }))
-  // ---------- SLA 报表：服务水平/放弃率/24 小时趋势/队列维度 ----------
+  // ---------- SLA 报表：服务水平/放弃率/48 个半小时槽趋势/队列维度 ----------
   if (path === '/sla/report' && m === 'get') {
     const queues = [
       { queueName: '售前咨询组', total: 26, answered: 24, abandoned: 2, answerRate: 92.31, abandonRate: 7.69, avgWaitSeconds: 9, serviceLevel: 88.46 },
       { queueName: '售后支持组', total: 15, answered: 11, abandoned: 4, answerRate: 73.33, abandonRate: 26.67, avgWaitSeconds: 21, serviceLevel: 60.00 },
       { queueName: '会员专线', total: 7, answered: 6, abandoned: 1, answerRate: 85.71, abandonRate: 14.29, avgWaitSeconds: 14, serviceLevel: 71.43 }
     ]
-    // 8 个繁忙时段分配进队/接通/放弃/20s 内接通，合计 48/41/7/39；其余时段为 0
+    // 16 个繁忙半小时槽（slot = 小时 × 2 + 半点）分配进队/接通/放弃/20s 内接通，合计 48/41/7/39；其余槽为 0
     const busy: Record<number, [number, number, number, number]> = {
-      8: [6, 6, 0, 6],
-      9: [9, 8, 1, 7],
-      10: [8, 7, 1, 7],
-      11: [5, 4, 1, 4],
-      14: [7, 6, 1, 6],
-      15: [6, 5, 1, 5],
-      16: [4, 3, 1, 3],
-      17: [3, 2, 1, 1]
+      16: [4, 4, 0, 4],
+      17: [2, 2, 0, 2],
+      18: [5, 5, 0, 5],
+      19: [4, 3, 1, 2],
+      20: [5, 5, 0, 5],
+      21: [3, 2, 1, 2],
+      22: [3, 3, 0, 3],
+      23: [2, 1, 1, 1],
+      28: [4, 4, 0, 4],
+      29: [3, 2, 1, 2],
+      30: [4, 4, 0, 4],
+      31: [2, 1, 1, 1],
+      32: [3, 3, 0, 3],
+      33: [1, 0, 1, 0],
+      34: [2, 2, 0, 1],
+      35: [1, 0, 1, 0]
     }
-    const hourly = Array.from({ length: 24 }, (_, h) => {
-      const [total, answered, abandoned, slaAnswered] = busy[h] ?? [0, 0, 0, 0]
-      return { hour: h, total, answered, abandoned, slaAnswered }
+    const slots = Array.from({ length: 48 }, (_, s) => {
+      const [total, answered, abandoned, slaAnswered] = busy[s] ?? [0, 0, 0, 0]
+      return { slot: s, total, answered, abandoned, slaAnswered }
     })
     return ok({
       begin: '2026-12-02',
@@ -569,7 +577,7 @@ export function resolveDemo(
       avgWaitSeconds: 12,
       avgAbandonSeconds: 25,
       serviceLevel: 81.25,
-      hourly,
+      slots,
       queues
     })
   }

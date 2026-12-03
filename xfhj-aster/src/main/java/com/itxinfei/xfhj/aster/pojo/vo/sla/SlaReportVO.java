@@ -47,8 +47,8 @@ public class SlaReportVO {
     @Schema(description = "服务水平：20 秒内接通的占比，百分比，保留两位")
     private double serviceLevel;
 
-    @Schema(description = "24 小时趋势，固定 24 条")
-    private List<SlaHourlyVO> hourly;
+    @Schema(description = "半小时粒度趋势，固定 48 条（每 30 分钟一槽；跨天查询时同一槽位为多日合并值）")
+    private List<SlaHourlyVO> slots;
 
     @Schema(description = "队列维度明细")
     private List<SlaQueueVO> queues;
