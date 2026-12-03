@@ -877,7 +877,23 @@ export function resolveDemo(
     if (query.callResult !== undefined) list = list.filter((p) => p.callResult === Number(query.callResult))
     return ok(pageOf(list, query))
   }
-  if (path.startsWith('/outbound/') && path.includes('/phones') && m === 'post') return ok(10)
+  // 号码导入：按后端同口径解析（空白/逗号/分号切分 + 剥 86 + 5-11 位数字），
+  // 命中启用禁呼名单的剔除；演示固定按「任务开启去重」处理，新号码真实入池可见。
+  if (path.startsWith('/outbound/') && path.includes('/phones') && m === 'post') {
+    const taskId = path.split('/')[2]
+    const raw = String(query.phones ?? '')
+    const parsed = [...new Set(raw.split(/[\s,;]+/).map(normalizePhone).filter((p) => /^\d{5,11}$/.test(p)))]
+    const exists = new Set(outboundPhones.filter((p) => p.taskId === taskId).map((p) => normalizePhone(p.phone)))
+    const duplicateSkipped = parsed.filter((p) => exists.has(p)).length
+    let kept = parsed.filter((p) => !exists.has(p))
+    const blocked = dncs.filter((d) => d.enabled).map((d) => d.phone)
+    const dncBlocked = kept.filter((p) => blocked.includes(p)).length
+    kept = kept.filter((p) => !blocked.includes(p))
+    for (const phone of kept) {
+      outboundPhones.push({ id: 'P' + Date.now() + Math.random().toString(36).slice(2, 6), taskId, phone, status: 0, callResult: null, callTime: '', count: 0 })
+    }
+    return ok({ imported: kept.length, dncBlocked, duplicateSkipped })
+  }
   const phoneDelete = /^\/outbound\/([^/]+)\/phones\/([^/]+)$/.exec(path)
   if (phoneDelete && m === 'delete') {
     outboundPhones = outboundPhones.filter((p) => !(p.taskId === phoneDelete[1] && p.id === phoneDelete[2]))

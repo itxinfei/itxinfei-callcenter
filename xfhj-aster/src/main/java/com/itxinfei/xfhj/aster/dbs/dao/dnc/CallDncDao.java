@@ -10,6 +10,10 @@ import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
 
+import java.util.Collection;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 /**
  * 禁呼名单 DAO
  *
@@ -45,5 +49,23 @@ public class CallDncDao extends JpowerServiceImpl<CallDncMapper, CallDncDO> {
         return super.getOne(Wrappers.getQueryWrapper()
                 .eq(CallDncDO::getPhone, phone)
                 .eq(CallDncDO::getEnabled, Boolean.TRUE)) != null;
+    }
+
+    /**
+     * 批量查启用中的禁呼号码（导入预检用）：一次 in 查询代替逐条 existsEnabledPhone，
+     * 避免单次最多 5000 个号码打 5000 次 SQL。返回值已归一化为库内存储口径（纯数字）。
+     */
+    public Set<String> listEnabledPhones(Collection<String> phones) {
+        if (phones == null || phones.isEmpty()) {
+            return Set.of();
+        }
+        return super.list(Wrappers.getQueryWrapper()
+                        .select(CallDncDO::getPhone)
+                        .in(CallDncDO::getPhone, phones)
+                        .eq(CallDncDO::getEnabled, Boolean.TRUE))
+                .stream()
+                .map(CallDncDO::getPhone)
+                .filter(Fc::isNotBlank)
+                .collect(Collectors.toSet());
     }
 }

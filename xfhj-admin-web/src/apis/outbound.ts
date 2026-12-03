@@ -214,8 +214,18 @@ export function pageOutboundPhones(taskId: string, params: OutboundPhoneQuery) {
   return request.get<Pg<OutboundPhone>>(`/outbound/${taskId}/phones`, params as Record<string, unknown>)
 }
 
+/** 号码导入结果：除入库数外，把禁呼剔除与重复跳过回给页面，避免「导了 100 个只进去 92 个」说不清 */
+export interface OutboundImportResult {
+  /** 实际入库号码数 */
+  imported: number
+  /** 命中启用禁呼名单被剔除的号码数 */
+  dncBlocked: number
+  /** 任务开启去重时跳过的重复号码数（含与库内已有号码重复） */
+  duplicateSkipped: number
+}
+
 export function importOutboundPhones(taskId: string, phones: string, params: Record<string, unknown> | null) {
-  return request.post<number>(`/outbound/${taskId}/phones`, { phones, params })
+  return request.post<OutboundImportResult>(`/outbound/${taskId}/phones`, { phones, params })
 }
 
 export function removeOutboundPhone(taskId: string, phoneId: string) {

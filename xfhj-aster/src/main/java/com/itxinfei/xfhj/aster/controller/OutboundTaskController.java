@@ -3,6 +3,7 @@ package com.itxinfei.xfhj.aster.controller;
 import com.itxinfei.xfhj.aster.dbs.entity.ivr.OutTaskDO;
 import com.itxinfei.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundCallbackPhoneVO;
+import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundImportResultVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundPhoneImportVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundPhoneQueryVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundRouteOptionVO;
@@ -112,10 +113,10 @@ public class OutboundTaskController extends BaseController {
         return R.data(outboundTaskService.phones(id, query));
     }
 
-    @Operation(summary = "导入号码", description = "换行/逗号/分号分隔，单次最多 5000 个；可带整批共享参数")
+    @Operation(summary = "导入号码", description = "换行/逗号/分号分隔，单次最多 5000 个；命中禁呼名单的号码直接剔除并回传数量")
     @PostMapping("/{id}/phones")
-    public R<Integer> importPhones(@Parameter(description = "任务ID") @PathVariable("id") @NotNull Long id,
-                                   @RequestBody OutboundPhoneImportVO request) {
+    public R<OutboundImportResultVO> importPhones(@Parameter(description = "任务ID") @PathVariable("id") @NotNull Long id,
+                                                  @RequestBody OutboundPhoneImportVO request) {
         return R.data(outboundTaskService.importPhones(id, request));
     }
 

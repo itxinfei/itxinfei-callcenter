@@ -9,6 +9,7 @@ import com.itxinfei.xfhj.aster.constants.OutCallStatusEnum;
 import com.itxinfei.xfhj.aster.constants.TaskStartWayEnum;
 import com.itxinfei.xfhj.aster.constants.TaskStatusEnum;
 import com.itxinfei.xfhj.aster.constants.TrunkEndpoint;
+import com.itxinfei.xfhj.aster.dbs.dao.dnc.CallDncDao;
 import com.itxinfei.xfhj.aster.dbs.dao.ivr.CallRouteDao;
 import com.itxinfei.xfhj.aster.dbs.dao.ivr.OutTaskCallDao;
 import com.itxinfei.xfhj.aster.dbs.dao.ivr.OutTaskDao;
@@ -22,6 +23,7 @@ import com.itxinfei.xfhj.aster.dbs.entity.ivr.OutTaskCallDO;
 import com.itxinfei.xfhj.aster.dbs.entity.ivr.OutTaskDO;
 import com.itxinfei.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundCallbackPhoneVO;
+import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundImportResultVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundPhoneImportVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundPhoneQueryVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundRouteOptionVO;
@@ -104,6 +106,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     private final OutTaskDao outTaskDao;
     private final CallTrunkDao callTrunkDao;
     private final CallRouteDao callRouteDao;
+    private final CallDncDao callDncDao;
     private final OutboundStatsMapper outboundStatsMapper;
     private final OutboundTaskAdminMapper outboundTaskAdminMapper;
     private final OutTaskLineDao outTaskLineDao;
@@ -364,7 +367,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int importPhones(Long taskId, OutboundPhoneImportVO request) {
+    public OutboundImportResultVO importPhones(Long taskId, OutboundPhoneImportVO request) {
         OutTaskDO task = detail(taskId);
         JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.ENABLE, JpowerError.Business,
                 "任务进行中不能导入号码，请先暂停");
@@ -373,8 +376,11 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         JpowerAssert.isTrue(!phones.isEmpty(), JpowerError.Business, "没有解析到有效号码");
         JpowerAssert.isTrue(phones.size() <= MAX_IMPORT_PHONES, JpowerError.Business,
                 "单次最多导入 " + MAX_IMPORT_PHONES + " 个号码");
+        int duplicateSkipped = 0;
         if (Boolean.TRUE.equals(task.getIsDuplicates())) {
-            phones = new ArrayList<>(new LinkedHashSet<>(phones));
+            List<String> distinct = new ArrayList<>(new LinkedHashSet<>(phones));
+            duplicateSkipped += phones.size() - distinct.size();
+            phones = distinct;
         }
         if (Boolean.TRUE.equals(task.getIsDuplicates()) && !phones.isEmpty()) {
             Set<String> exists = new HashSet<>(outTaskCallDao.list(Wrappers.getQueryWrapper()
@@ -382,7 +388,20 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
                             .eq(OutTaskCallDO::getTaskId, taskId)
                             .in(OutTaskCallDO::getPhone, phones))
                     .stream().map(OutTaskCallDO::getPhone).toList());
+            int before = phones.size();
             phones.removeIf(exists::contains);
+            duplicateSkipped += before - phones.size();
+        }
+
+        // 禁呼预检：命中启用名单的号码直接剔除，不入号码池，避免发起后才被调度器拦掉
+        int dncBlocked = 0;
+        if (!phones.isEmpty()) {
+            Set<String> blocked = callDncDao.listEnabledPhones(phones);
+            if (!blocked.isEmpty()) {
+                int before = phones.size();
+                phones = phones.stream().filter(phone -> !blocked.contains(phone)).toList();
+                dncBlocked = before - phones.size();
+            }
         }
 
         String callParams = request.getParams() == null || request.getParams().isEmpty()
@@ -409,7 +428,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
             // 结束只代表本轮号码拨完；重新导入号码后，定时任务应能再次参与自动启动
             outTaskDao.resetAutoStarted(taskId);
         }
-        return calls.size();
+        return new OutboundImportResultVO(calls.size(), dncBlocked, duplicateSkipped);
     }
 
     @Override
