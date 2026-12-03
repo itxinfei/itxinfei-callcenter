@@ -214,14 +214,19 @@ function miss() {
   return null
 }
 
-/** 按 URL + 方法匹配演示数据；返回 null 表示未命中，由调用方兜底 */
+/**
+ * 按 URL + 方法匹配演示数据；返回 null 表示未命中，由调用方兜底。
+ * params 来自 axios config.params（自定义 adapter 不自动拼 query），与 url 上已有的 query 合并；
+ * body 放最后，维持写接口「body 覆盖同名 query」的既有口径。
+ */
 export function resolveDemo(
   url: string,
   method: string,
-  body: unknown
+  body: unknown,
+  params: Record<string, unknown> = {}
 ): { data: unknown; persisted?: boolean } | null {
   const path = url.split('?')[0]
-  const params = Object.fromEntries(new URLSearchParams(url.split('?')[1] ?? ''))
+  const queryFromUrl = Object.fromEntries(new URLSearchParams(url.split('?')[1] ?? ''))
   // axios 的 transformRequest 会先把对象 body 序列化成 JSON 字符串才进 adapter，
   // 不还原成对象的话所有写接口的 mock 分支都收不到参数（历史遗留坑）
   let parsedBody: unknown = body
@@ -232,7 +237,11 @@ export function resolveDemo(
       parsedBody = undefined
     }
   }
-  const query = { ...params, ...(parsedBody && typeof parsedBody === 'object' ? (parsedBody as Record<string, unknown>) : {}) }
+  const query = {
+    ...queryFromUrl,
+    ...params,
+    ...(parsedBody && typeof parsedBody === 'object' ? (parsedBody as Record<string, unknown>) : {})
+  }
   const m = method.toLowerCase()
 
   // ---------- 认证 ----------

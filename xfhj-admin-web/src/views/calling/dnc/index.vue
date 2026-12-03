@@ -252,8 +252,9 @@ async function submitCheck() {
   checkLoading.value = true
   checkResult.value = null
   try {
-    const blocked = await checkDnc(normalizeDncPhone(checkPhone.value))
-    checkResult.value = { blocked: Boolean(blocked), phone: normalizeDncPhone(checkPhone.value) }
+    // request.get<T> 返回 ApiResult<T>，命中与否在 res.data；直接 Boolean(res) 会恒为 true
+    const res = await checkDnc(normalizeDncPhone(checkPhone.value))
+    checkResult.value = { blocked: Boolean(res?.data), phone: normalizeDncPhone(checkPhone.value) }
   } catch (e) {
     message.error(getErrorMessage(e))
   } finally {
