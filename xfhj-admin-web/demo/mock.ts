@@ -207,6 +207,29 @@ export function resolveDemo(
       otherRate: pct(other)
     })
   }
+  if (path === '/cdr/seat-worktime' && m === 'get') {
+    // 演示按注册坐席推算：在线 8 小时基准逐人递减，示忙按话务量浮动；占用率=(通话+示忙)/在线
+    const rows = S().seats
+      .filter((s) => s.registered && s.status !== 0)
+      .map((s, index) => {
+        const online = 28800 - index * 600
+        const talk = s.todayTalkSeconds || 0
+        const busy = Math.round(online * (index === 3 ? 0.18 : 0.1))
+        const idle = Math.max(0, online - talk - busy)
+        return {
+          seatId: Number(s.id),
+          seatNo: s.seatNo,
+          name: s.name,
+          extension: s.extension,
+          onlineSeconds: online,
+          talkSeconds: talk,
+          busySeconds: busy,
+          idleSeconds: idle,
+          occupancyRate: Math.round(((talk + busy) / online) * 10000) / 100
+        }
+      })
+    return ok(rows)
+  }
   if (path === '/cdr/export' && m === 'get') return ok(new Blob(['心飞呼叫演示导出样例'], { type: 'application/octet-stream' }))
   // ---------- SLA 报表：服务水平/放弃率/24 小时趋势/队列维度 ----------
   if (path === '/sla/report' && m === 'get') {

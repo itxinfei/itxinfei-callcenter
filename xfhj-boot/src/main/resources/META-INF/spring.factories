@@ -1,2 +1,2 @@
 org.springframework.boot.env.EnvironmentPostProcessor=\
-com.qidiangk.xfhj.boot.AiAutoConfigGuard
+com.itxinfei.xfhj.boot.AiAutoConfigGuard
