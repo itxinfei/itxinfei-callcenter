@@ -255,3 +255,86 @@ export function saveQualitySetting(data: QualitySetting) {
 export function autoInspectQuality(callId: Id) {
   return request.post<QualityInspect>(`/quality/auto/${callId}`)
 }
+
+// ── 质检抽检：按比例抽通话自动质检，人工复核改分 ──
+
+export interface QualitySample {
+  id: Id
+  name: string
+  /** 抽检比例 1-100（百分比） */
+  ratio: number
+  beginTime?: string
+  endTime?: string
+  /** 0待执行 1已执行 */
+  status: number
+  totalCount: number
+  successCount: number
+  remark?: string
+}
+
+export interface QualitySampleQuery {
+  name?: string
+  status?: number
+  pageNum?: number
+  pageSize?: number
+}
+
+export function pageQualitySample(params: QualitySampleQuery) {
+  return request.get<Pg<QualitySample>>('/quality/sample/page', params as Record<string, unknown>)
+}
+
+export interface QualitySampleSave {
+  name: string
+  ratio: number
+  beginTime: string
+  endTime: string
+  remark?: string
+}
+
+/** 只登记不执行，执行走 runQualitySample */
+export function createQualitySample(data: QualitySampleSave) {
+  return request.post<boolean>('/quality/sample', data)
+}
+
+export function runQualitySample(id: Id) {
+  return request.post<void>(`/quality/sample/${id}/run`)
+}
+
+export function removeQualitySample(id: Id) {
+  return request.delete<boolean>(`/quality/sample/${id}`)
+}
+
+export interface QualitySampleItem {
+  id: Id
+  sampleId: Id
+  callId: Id
+  inspectId?: Id | null
+  /** 0待复核 1已复核 */
+  status: number
+  reviewer?: string
+  reviewTime?: string
+  reviewComment?: string
+  phone?: string
+  callTime?: string
+  totalScore?: number
+  /** 1优秀 2合格 3待改进 */
+  level?: number
+}
+
+export function getQualitySampleItems(sampleId: Id, params: { pageNum?: number; pageSize?: number } = {}) {
+  return request.get<Pg<QualitySampleItem>>(`/quality/sample/${sampleId}/items`, params as Record<string, unknown>)
+}
+
+export interface QualityReviewPayload {
+  scoreService: number
+  scoreBusiness: number
+  scoreStandard: number
+  scoreEmotion: number
+  scoreRecord: number
+  reviewer: string
+  comment: string
+}
+
+export function reviewQualitySampleItem(itemId: Id, data: QualityReviewPayload) {
+  return request.post<void>(`/quality/sample/item/${itemId}/review`, data)
+}

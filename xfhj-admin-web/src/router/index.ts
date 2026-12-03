@@ -116,6 +116,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '录音质检' }
       },
       {
+        path: 'calling/quality-sample',
+        name: 'calling-quality-sample',
+        component: () => import('@/views/calling/quality-sample/index.vue'),
+        meta: { title: '质检抽检' }
+      },
+      {
         path: 'calling/eval',
         name: 'calling-eval',
         component: () => import('@/views/calling/eval/index.vue'),
