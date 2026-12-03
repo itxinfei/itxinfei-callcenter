@@ -13,9 +13,11 @@ import {
   getCdrDetail,
   getCdrRecording,
   getCdrStats,
+  getCdrTurns,
   pageCdrRecords,
   type CdrDetail,
   type CdrRecord,
+  type CdrTurn,
   type CdrRecording,
   type CdrStats
 } from '@/apis/cdr'
@@ -195,13 +197,20 @@ const detailVisible = ref(false)
 const detailLoading = ref(false)
 const detail = ref<CdrDetail | null>(null)
 const recording = ref<CdrRecording | null>(null)
+const detailId = ref('')
+const turns = ref<CdrTurn[]>([])
+const turnsLoading = ref(false)
+const turnsError = ref(false)
 
 async function openDetail(record: CdrRecord) {
   if (!record.id) return
+  detailId.value = record.id
   detailVisible.value = true
   detailLoading.value = true
   detail.value = null
   recording.value = null
+  // 轮次留档单独拉：取不到不应阻断详情主体
+  loadTurns(record.id)
   try {
     const [detailRes, recordingRes] = await Promise.all([
       getCdrDetail(record.id),
@@ -214,6 +223,25 @@ async function openDetail(record: CdrRecord) {
   } finally {
     detailLoading.value = false
   }
+}
+
+/** 轮次级留档：第几句、模型整段应答、是否被打断；失败时区块内给重试 */
+async function loadTurns(id: string) {
+  turnsLoading.value = true
+  turnsError.value = false
+  try {
+    const res = await getCdrTurns(id)
+    turns.value = res.data ?? []
+  } catch (e) {
+    turnsError.value = true
+    turns.value = []
+  } finally {
+    turnsLoading.value = false
+  }
+}
+
+function retryTurns() {
+  if (detailId.value) loadTurns(detailId.value)
 }
 
 async function playRecording() {
@@ -653,6 +681,34 @@ onMounted(() => {
             </a-descriptions>
           </template>
 
+          <template v-if="hasAiInsight">
+            <a-divider orientation="left">实时轮次</a-divider>
+            <a-spin v-if="turnsLoading" size="small" />
+            <EmptyState v-else-if="turnsError" compact description="轮次暂时取不到，稍后重试">
+              <template #action>
+                <a-button size="small" @click="retryTurns">重新加载</a-button>
+              </template>
+            </EmptyState>
+            <div v-else-if="turns.length" class="turn-list">
+              <div v-for="item in turns" :key="item.id" class="turn-item">
+                <div class="turn-item__head">
+                  <span class="turn-item__seq">第 {{ item.seq ?? '—' }} 轮</span>
+                  <span class="turn-item__time">{{ formatTime(item.createTime) }}</span>
+                  <a-tag v-if="item.interrupted" color="orange">已打断</a-tag>
+                </div>
+                <div class="turn-item__line">
+                  <span class="turn-item__role">客户</span>
+                  <span class="turn-item__text">{{ item.userText || '—' }}</span>
+                </div>
+                <div class="turn-item__line">
+                  <span class="turn-item__role turn-item__role--bot">机器人</span>
+                  <span class="turn-item__text turn-item__text--bot">{{ item.botText || '（未应答）' }}</span>
+                </div>
+              </div>
+            </div>
+            <EmptyState v-else compact description="还没有实时轮次留档，AI 通话会逐轮记录客户与机器人的对话" />
+          </template>
+
           <a-divider orientation="left">对话明细</a-divider>
           <div v-if="detail.messages?.length" class="message-list">
             <div
@@ -819,6 +875,65 @@ onMounted(() => {
   color: var(--xf-danger);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.turn-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap);
+  max-height: 420px;
+  padding: var(--xf-gap-2xs);
+  overflow-y: auto;
+}
+
+.turn-item {
+  padding: var(--xf-gap);
+  background: var(--xf-bg);
+  border-radius: var(--xf-radius-sm);
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: var(--xf-gap-xs);
+    margin-bottom: var(--xf-gap-xs);
+  }
+
+  &__seq {
+    font-size: var(--xf-font-sm);
+    font-weight: 600;
+    color: var(--xf-text-1);
+  }
+
+  &__time {
+    font-size: var(--xf-font-xs);
+    color: var(--xf-text-3);
+  }
+
+  &__line {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--xf-gap-xs);
+  }
+
+  &__role {
+    flex: none;
+    font-size: var(--xf-font-xs);
+    line-height: 22px;
+    color: var(--xf-text-3);
+  }
+
+  &__role--bot {
+    color: var(--xf-primary-ink);
+  }
+
+  &__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: var(--xf-font);
+    line-height: 22px;
+    color: var(--xf-text-2);
+    word-break: break-word;
+  }
 }
 
 .message-list {
