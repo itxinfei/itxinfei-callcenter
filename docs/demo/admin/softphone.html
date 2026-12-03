@@ -4,9 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>心飞呼叫中心 · H5 软电话</title>
-    <script type="module" crossorigin src="/xfhj/demo/admin/assets/softphone-DbRX3e33.js"></script>
-    <link rel="modulepreload" crossorigin href="/xfhj/demo/admin/assets/modulepreload-polyfill-P2Xu9kJm.js">
-    <link rel="stylesheet" crossorigin href="/xfhj/demo/admin/assets/softphone-CB1wOYn_.css">
+    <link rel="stylesheet" href="/src/softphone/style.css" />
   </head>
   <body>
     <main class="phone">
@@ -24,7 +22,7 @@
           <label>API 地址<input id="apiBase" value="/api" autocomplete="off" /></label>
           <label>坐席 ID<input id="seatId" value="114999725355000111" inputmode="numeric" /></label>
         </div>
-        <label>登录令牌<textarea id="token" rows="2" placeholder="粘贴 jpower token，或通过 ?token= 传入"></textarea></label>
+        <label>登录令牌<textarea id="token" rows="2" placeholder="粘贴访问令牌，或通过 ?token= 传入"></textarea></label>
         <div class="row">
           <button id="load" class="primary">拉取接入配置</button>
           <button id="register" disabled>注册分机</button>
@@ -54,5 +52,6 @@
 
       <audio id="remoteAudio" autoplay playsinline></audio>
     </main>
+    <script type="module" src="/src/softphone/main.ts"></script>
   </body>
 </html>
