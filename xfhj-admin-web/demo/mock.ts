@@ -105,6 +105,20 @@ function sampleItems(sampleId: string): Record<string, unknown>[] {
     })
 }
 
+/* ---------- 禁呼名单（DNC）：模块内存态，刷新即复位（演示轻量流程，不进 store） ---------- */
+interface DemoDnc { id: string; phone: string; source: number; remark: string; enabled: boolean; createTime: string }
+let dncs: DemoDnc[] = [
+  { id: '5001', phone: '13800001234', source: 1, remark: '客户明确要求不再致电', enabled: true, createTime: '2026-11-28 10:12:00' },
+  { id: '5002', phone: '02258561234', source: 3, remark: '线路商提供的投诉高危号段样本', enabled: true, createTime: '2026-11-30 15:40:00' },
+  { id: '5003', phone: '13755556666', source: 2, remark: '外呼时客户口头要求拉黑，待复核后再启用', enabled: false, createTime: '2026-12-02 11:05:00' }
+]
+
+/** 号码规范化：只留数字，13 位且 86 开头剥前缀——与后端 CallDncServiceImpl#normalize 同口径 */
+function normalizePhone(phone: unknown): string {
+  const digits = String(phone ?? '').replace(/\D/g, '')
+  return digits.length === 13 && digits.startsWith('86') ? digits.slice(2) : digits
+}
+
 function now(): string {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
@@ -239,6 +253,55 @@ export function resolveDemo(
   if (sampleDeleteMatch && m === 'delete') {
     samples = samples.filter((s) => s.id !== sampleDeleteMatch[1])
     return ok(true)
+  }
+
+  // ---------- 禁呼名单（DNC）----------
+  if (path === '/dnc/page' && m === 'get') {
+    let list = dncs.slice()
+    if (query.phone !== undefined) {
+      const keyword = normalizePhone(query.phone)
+      if (keyword) list = list.filter((d) => d.phone.includes(keyword))
+    }
+    if (query.source !== undefined) list = list.filter((d) => Number(d.source) === Number(query.source))
+    if (query.enabled !== undefined) list = list.filter((d) => d.enabled === (String(query.enabled) === 'true'))
+    return ok(pageOf(list, query))
+  }
+  if (path === '/dnc' && m === 'post') {
+    dncs.unshift({
+      id: 'D' + Date.now(),
+      phone: normalizePhone(query.phone),
+      source: Number(query.source ?? 1),
+      remark: String(query.remark ?? ''),
+      enabled: query.enabled === undefined ? true : String(query.enabled) !== 'false',
+      createTime: now()
+    })
+    return ok(true)
+  }
+  if (path === '/dnc' && m === 'put') {
+    const item = dncs.find((d) => d.id === String(query.id))
+    if (item) {
+      item.phone = normalizePhone(query.phone || item.phone)
+      item.source = Number(query.source ?? item.source)
+      item.remark = String(query.remark ?? '')
+      item.enabled = query.enabled === undefined ? item.enabled : String(query.enabled) !== 'false'
+    }
+    return ok(true)
+  }
+  const dncEnabledMatch = /^\/dnc\/([^/]+)\/enabled$/.exec(path)
+  if (dncEnabledMatch && m === 'post') {
+    const item = dncs.find((d) => d.id === dncEnabledMatch[1])
+    if (item) item.enabled = String(query.enabled) === 'true'
+    return ok(true)
+  }
+  const dncDeleteMatch = /^\/dnc\/([^/]+)$/.exec(path)
+  if (dncDeleteMatch && m === 'delete') {
+    dncs = dncs.filter((d) => d.id !== dncDeleteMatch[1])
+    return ok(true)
+  }
+  if (path === '/dnc/check' && m === 'get') {
+    const phone = normalizePhone(query.phone)
+    // 与后端一致：只看启用中的名单，停用的号码不拦截
+    return ok(Boolean(phone) && dncs.some((d) => d.enabled && d.phone === phone))
   }
 
   // ---------- 工作台聚合 ----------

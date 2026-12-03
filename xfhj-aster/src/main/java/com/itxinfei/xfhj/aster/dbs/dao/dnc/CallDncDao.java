@@ -37,4 +37,13 @@ public class CallDncDao extends JpowerServiceImpl<CallDncMapper, CallDncDO> {
         }
         return super.getOne(wrapper) != null;
     }
+
+    /**
+     * 命中校验专用：只看启用中的名单，停用的号码不拦截外呼
+     */
+    public boolean existsEnabledPhone(String phone) {
+        return super.getOne(Wrappers.getQueryWrapper()
+                .eq(CallDncDO::getPhone, phone)
+                .eq(CallDncDO::getEnabled, Boolean.TRUE)) != null;
+    }
 }
