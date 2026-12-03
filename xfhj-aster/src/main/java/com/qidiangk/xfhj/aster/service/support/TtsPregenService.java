@@ -1,9 +1,9 @@
 package com.qidiangk.xfhj.aster.service.support;
 
 import cn.hutool.core.date.DateUtil;
-import com.alibaba.dashscope.audio.tts.SpeechSynthesisAudioFormat;
-import com.alibaba.dashscope.audio.tts.SpeechSynthesisParam;
-import com.alibaba.dashscope.audio.tts.SpeechSynthesizer;
+import com.alibaba.dashscope.audio.ttsv2.SpeechSynthesisAudioFormat;
+import com.alibaba.dashscope.audio.ttsv2.SpeechSynthesisParam;
+import com.alibaba.dashscope.audio.ttsv2.SpeechSynthesizer;
 import com.qidiangk.xfhj.aster.constants.VoicePurposeEnum;
 import com.qidiangk.xfhj.aster.dbs.entity.media.CallVoiceFileDO;
 import com.qidiangk.xfhj.aster.internal.audio.WavUtil;
@@ -15,6 +15,7 @@ import com.qidiangk.xfhj.platform.rsp.R;
 import com.qidiangk.xfhj.platform.util.Fc;
 import com.qidiangk.xfhj.resource.api.feign.FileClient;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.nio.ByteBuffer;
@@ -26,9 +27,12 @@ import java.util.List;
  * TTS 预生成：把文本提前合成成语音文件入语音库，之后 IVR 放音/排队音等场景直接引用文件，
  * 不必在通话现场等实时合成，首段语音更快播出。
  *
- * <p>为什么单独走离线合成而不用现有 {@code TtsClient}：那套客户端是给实时会话设计的流式接口
- * （边合成边往播放管道写、内部还有 5 秒完成等待），用来落盘长音频会被截断；离线接口一次调用拿全量 PCM，
- * 更适合"提前生成、长期复用"的场景。</p>
+ * <p>为什么不复用现有 {@code TtsClient}：那套客户端是给实时会话设计的流式接口（边合成边往播放管道写、
+ * 内部还有 5 秒完成等待），用来落盘长音频会被截断。这里走 DashScope ttsv2 的同步合成（与实时链路同协议，
+ * 但一次调用取回整段 PCM），更适合"提前生成、长期复用"的场景。</p>
+ *
+ * <p>注：DashScope 旧版 {@code audio.tts} 离线 SDK 的参数口径（{@code parameter("voice", ...)} +
+ * PCM + 采样率）在当前引擎上对 cosyvoice 系会报 InvalidParameter/418，已弃用。</p>
  *
  * <p>产物落在 {@code call_voice_file}，与手动上传的录音同库管理：文件名重名校验、启用开关、
  * 下发清单（{@code /voice/dispatch}）都自动生效，运营在流程节点填 {@code voice:<id>} 即可引用。</p>
@@ -45,15 +49,23 @@ public class TtsPregenService {
     /** 批量一次最多合成条数，避免一个请求长时间占住 HTTP 线程 */
     private static final int MAX_BATCH_SIZE = 20;
 
-    private static final String DEFAULT_MODEL = "cosyvoice-v2";
-    private static final String DEFAULT_VOICE = "longxiaochun";
+    /** 默认模型/音色：真机验证通过的组合（cosyvoice-v3-flash 只接受 longanyang） */
+    private static final String DEFAULT_MODEL = "cosyvoice-v3-flash";
+    private static final String DEFAULT_VOICE = "longanyang";
+    /** 呼叫中心线路是 8k，预生成沿用 8000 足够且省流量 */
     private static final int DEFAULT_SAMPLE_RATE = 8000;
+
+    /** ttsv2 支持的 PCM 采样率档位，其它取值一律拒绝，避免厂商静默回落 */
+    private static final List<Integer> SUPPORTED_SAMPLE_RATES =
+            List.of(8000, 16000, 22050, 24000, 44100, 48000);
 
     private final DashScopeProperty dashScopeProperty;
     private final FileClient fileClient;
     private final ICallVoiceFileService callVoiceFileService;
     private final PcmTtsEngine pcmTtsEngine;
 
+    // 两个构造器时 Spring 不会自动选，必须指定一个；四参那个只给测试注入引擎用
+    @Autowired
     public TtsPregenService(DashScopeProperty dashScopeProperty, FileClient fileClient,
                             ICallVoiceFileService callVoiceFileService) {
         this(dashScopeProperty, fileClient, callVoiceFileService,
@@ -199,8 +211,8 @@ public class TtsPregenService {
         if (sampleRate == null) {
             return DEFAULT_SAMPLE_RATE;
         }
-        if (sampleRate <= 0) {
-            throw new IllegalStateException("采样率必须大于 0");
+        if (!SUPPORTED_SAMPLE_RATES.contains(sampleRate)) {
+            throw new IllegalStateException("采样率仅支持 " + SUPPORTED_SAMPLE_RATES);
         }
         return sampleRate;
     }
@@ -216,8 +228,8 @@ public class TtsPregenService {
     }
 
     /**
-     * DashScope 离线合成：一次 HTTP 调用拿全量 PCM，输出格式固定 PCM（16bit 单声道），
-     * 采样率由调用方指定。模型名必须是离线模型（如 cosyvoice-v2），不能填实时会话那批模型名。
+     * DashScope 合成：ttsv2 同步调用一次拿全量 PCM（16bit 单声道），采样率由调用方指定。
+     * 模型/音色必须是该账号下真实可用的组合，否则引擎会以 InvalidParameter 拒绝。
      */
     private static final class DashScopeOfflinePcmEngine implements PcmTtsEngine {
 
@@ -235,19 +247,37 @@ public class TtsPregenService {
             SpeechSynthesisParam param = SpeechSynthesisParam.builder()
                     .apiKey(dashScopeProperty.getApiKey())
                     .model(model)
-                    // 离线接口没有独立的 voice 字段，音色走 parameters（请求体里的 "voice"）
-                    .parameter("voice", voice)
-                    .format(SpeechSynthesisAudioFormat.PCM)
-                    .sampleRate(sampleRate)
-                    .text(text)
+                    .voice(voice)
+                    .format(resolveFormat(sampleRate))
                     .build();
-            ByteBuffer buffer = new SpeechSynthesizer().call(param);
-            if (buffer == null || !buffer.hasRemaining()) {
-                throw new IllegalStateException("DashScope 返回空音频");
+            SpeechSynthesizer synthesizer = new SpeechSynthesizer(param, null);
+            try {
+                ByteBuffer buffer = synthesizer.call(text);
+                if (buffer == null || !buffer.hasRemaining()) {
+                    throw new IllegalStateException("DashScope 返回空音频");
+                }
+                byte[] pcm = new byte[buffer.remaining()];
+                buffer.get(pcm);
+                return pcm;
+            } finally {
+                try {
+                    synthesizer.getDuplexApi().close(1000, "bye");
+                } catch (Exception ignore) {
+                    // 关闭连接失败不影响结果判定
+                }
             }
-            byte[] pcm = new byte[buffer.remaining()];
-            buffer.get(pcm);
-            return pcm;
+        }
+
+        /** PCM 格式枚举按采样率分档，必须精确匹配，否则厂商侧会报错。 */
+        private SpeechSynthesisAudioFormat resolveFormat(int sampleRate) {
+            return switch (sampleRate) {
+                case 16000 -> SpeechSynthesisAudioFormat.PCM_16000HZ_MONO_16BIT;
+                case 22050 -> SpeechSynthesisAudioFormat.PCM_22050HZ_MONO_16BIT;
+                case 24000 -> SpeechSynthesisAudioFormat.PCM_24000HZ_MONO_16BIT;
+                case 44100 -> SpeechSynthesisAudioFormat.PCM_44100HZ_MONO_16BIT;
+                case 48000 -> SpeechSynthesisAudioFormat.PCM_48000HZ_MONO_16BIT;
+                default -> SpeechSynthesisAudioFormat.PCM_8000HZ_MONO_16BIT;
+            };
         }
     }
 }
