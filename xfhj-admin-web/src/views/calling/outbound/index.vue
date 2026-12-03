@@ -10,6 +10,7 @@ import {
   OUTBOUND_RECALL_OPTIONS,
   OUTBOUND_START_WAY_OPTIONS,
   OUTBOUND_STATUS_OPTIONS,
+  PACING_MIN_SAMPLE,
   WEEK_OPTIONS,
   addOutboundCallback,
   createOutboundTask,
@@ -455,6 +456,28 @@ const phoneTask = ref<OutboundTask | null>(null)
 const phoneList = ref<OutboundPhone[]>([])
 const phoneTotal = ref(0)
 const stats = ref<OutboundStats | null>(null)
+
+// ── 预测拨号展示：数据随 stats 接口下发，这里只做格式化，不重复算公式 ──
+const pacingOn = computed(() => stats.value?.pacingEnabled === true)
+const pacingWarmingUp = computed(() => (stats.value?.sampleSize ?? 0) < PACING_MIN_SAMPLE)
+const pacingStateText = computed(() => {
+  if (!pacingOn.value) return '未启用'
+  return pacingWarmingUp.value ? '样本积累中 · 维持配置并发' : '运行中 · 按接通率动态调并发'
+})
+const pacingRateText = computed(() => {
+  const rate = stats.value?.answerRate
+  return rate == null ? '—' : `${Math.round(rate * 100)}%`
+})
+const pacingTalkText = computed(() => {
+  const talk = stats.value?.avgTalkSeconds
+  return talk == null ? '—' : `${talk} 秒`
+})
+const pacingPlanText = computed(() => {
+  const planned = stats.value?.plannedConcurrency
+  const max = stats.value?.robotNum
+  if (planned == null) return '—'
+  return max == null ? `${planned} 路` : `${planned} / ${max} 路`
+})
 const importVisible = ref(false)
 const importText = ref('')
 const importParamsText = ref('')
@@ -1033,6 +1056,41 @@ onMounted(() => {
         </div>
       </div>
 
+      <!-- 预测拨号：开关与样本由调度器同源的 stats 接口下发，样本不足时如实说明而不是显示空数据 -->
+      <div class="pacing" :class="{ 'is-off': !pacingOn }">
+        <div class="pacing__head">
+          <span class="pacing__title">预测拨号</span>
+          <span class="pacing__state">{{ pacingStateText }}</span>
+        </div>
+        <template v-if="pacingOn">
+          <div class="pacing__items">
+            <div class="pacing__item">
+              <span class="pacing__label">样本量</span>
+              <span class="pacing__value">{{ stats?.sampleSize ?? 0 }}</span>
+            </div>
+            <div class="pacing__item">
+              <span class="pacing__label">接通率</span>
+              <span class="pacing__value">{{ pacingRateText }}</span>
+            </div>
+            <div class="pacing__item">
+              <span class="pacing__label">平均时长</span>
+              <span class="pacing__value">{{ pacingTalkText }}</span>
+            </div>
+            <div class="pacing__item">
+              <span class="pacing__label">建议并发</span>
+              <span class="pacing__value">{{ pacingPlanText }}</span>
+            </div>
+          </div>
+          <p class="pacing__hint">
+            <template v-if="pacingWarmingUp">样本不满 {{ PACING_MIN_SAMPLE }} 通前维持配置并发，攒够后由调度器动态调整。</template>
+            <template v-else>按最近一段接通率动态调整并发，上限 {{ stats?.robotNum ?? '—' }} 路；实际是否生效以全局开关 xfhj.outbound.pacing.enabled 为准。</template>
+          </p>
+        </template>
+        <p v-else class="pacing__hint">
+          当前按任务配置的固定并发 {{ stats?.robotNum ?? '—' }} 路外呼；开启全局开关 xfhj.outbound.pacing.enabled 后，调度器会按最近接通率动态调整。
+        </p>
+      </div>
+
       <div class="toolbar">
         <a-input class="xf-w-150" v-model:value="phoneQuery.phone" allow-clear placeholder="号码" />
         <a-select class="xf-w-130"
@@ -1223,6 +1281,75 @@ onMounted(() => {
   font-size: var(--xf-font-xl);
   font-weight: 600;
   line-height: 1.2;
+}
+
+/* 预测拨号：与统计卡片同层的一行说明区，未启用时整块弱化，不摆空数据 */
+.pacing {
+  padding: var(--xf-gap-md);
+  margin-bottom: var(--xf-gap-md);
+  border: 1px solid var(--xf-border);
+  border-radius: var(--xf-radius);
+  background: rgba(15, 23, 42, 0.03);
+}
+
+.pacing.is-off {
+  background: transparent;
+}
+
+.pacing__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--xf-gap-xs);
+  margin-bottom: var(--xf-gap);
+}
+
+.pacing__title {
+  color: var(--xf-text-1);
+  font-size: var(--xf-font-sm);
+  font-weight: 600;
+}
+
+.pacing__state {
+  color: var(--xf-text-3);
+  font-size: var(--xf-font-xs);
+}
+
+.pacing__items {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--xf-gap);
+}
+
+.pacing__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-xs);
+  min-width: 0;
+}
+
+.pacing__label {
+  color: var(--xf-text-3);
+  font-size: var(--xf-font-xs);
+}
+
+.pacing__value {
+  color: var(--xf-text-1);
+  font-size: var(--xf-font-lg);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.pacing__hint {
+  margin-top: var(--xf-gap-xs);
+  color: var(--xf-text-3);
+  font-size: var(--xf-font-xs);
+  line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+  .pacing__items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .import-panel {

@@ -785,7 +785,20 @@ export function resolveDemo(
   if (path.startsWith('/outbound/') && m === 'get' && path.endsWith('/stats')) {
     const t = S().outbound.find((x) => x.id === path.split('/')[2])
     if (!t) return miss()
-    return ok({ taskId: t.id, total: t.totalCallNum, wait: t.waitCallNum, played: t.playedCallNum, playing: t.playingCallNum })
+    // 预测字段为演示口径：与调度器 PacingPlanner 同公式的样例值（target=30/路·时、均长 95s、间隔 5s、接通率 0.68 → 约 2 路）
+    return ok({
+      taskId: t.id,
+      total: t.totalCallNum,
+      wait: t.waitCallNum,
+      played: t.playedCallNum,
+      playing: t.playingCallNum,
+      pacingEnabled: true,
+      sampleSize: 12,
+      answerRate: 0.68,
+      avgTalkSeconds: 95,
+      plannedConcurrency: 2,
+      robotNum: 6
+    })
   }
   if (path.startsWith('/outbound/') && m === 'get' && path.split('/').length === 3) {
     const t = S().outbound.find((x) => x.id === path.split('/')[2])

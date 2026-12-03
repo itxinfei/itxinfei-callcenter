@@ -29,12 +29,15 @@ import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundTaskCountVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundTaskPageVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundTaskQueryVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundTaskSaveVO;
+import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundPacingSampleVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundTaskStatsVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.ReCallRule;
 import com.itxinfei.xfhj.aster.pojo.vo.task.PhoneListVO;
 import com.itxinfei.xfhj.aster.service.IOutboundTaskService;
+import com.itxinfei.xfhj.aster.service.support.PacingPlanner;
 import com.itxinfei.xfhj.aster.service.support.RecallRules;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
@@ -104,6 +107,19 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     private final OutboundStatsMapper outboundStatsMapper;
     private final OutboundTaskAdminMapper outboundTaskAdminMapper;
     private final OutTaskLineDao outTaskLineDao;
+
+    // 预测拨号参数与调度器同 key：管理端只展示，真正生效在 OutboundTaskScheduler
+    @Value("${xfhj.outbound.pacing.enabled:false}")
+    private boolean pacingEnabled;
+
+    @Value("${xfhj.outbound.pacing.target-hourly-per-robot:30}")
+    private int pacingTargetHourly;
+
+    @Value("${xfhj.outbound.pacing.min-concurrency:1}")
+    private int pacingMinConcurrency;
+
+    @Value("${xfhj.outbound.pacing.sample-limit:50}")
+    private int pacingSampleLimit;
 
     @Override
     public Pg<OutboundTaskPageVO> page(OutboundTaskQueryVO query) {
@@ -293,7 +309,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
 
     @Override
     public OutboundTaskStatsVO stats(Long id) {
-        detail(id);
+        OutTaskDO task = detail(id);
         OutboundTaskStatsVO stats = emptyStats(id);
         for (OutboundTaskCountVO count : outboundStatsMapper.countByTask(TenantContextHolder.getTenantCode())) {
             if (count.getTaskId().equals(id)) {
@@ -304,7 +320,29 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
                 break;
             }
         }
+        fillPacing(stats, task);
         return stats;
+    }
+
+    /**
+     * 预测样本并入号码量统计：调度器按同一公式实时调并发，管理端把「样本—接通率—建议并发」
+     * 展示出来，运营才知道并发为什么被压/被放。样本不足时 plannedConcurrency 等于配置上限。
+     */
+    private void fillPacing(OutboundTaskStatsVO stats, OutTaskDO task) {
+        stats.setPacingEnabled(pacingEnabled);
+        stats.setRobotNum(task.getRobotNum());
+        OutboundPacingSampleVO sample = outboundStatsMapper.pacingSample(task.getId(), pacingSampleLimit);
+        int sampleSize = sample == null || sample.getSampleSize() == null ? 0 : sample.getSampleSize();
+        Double rate = sample == null ? null : sample.getAnswerRate();
+        Integer talk = sample == null ? null : sample.getAvgTalkSeconds();
+        stats.setSampleSize(sampleSize);
+        stats.setAnswerRate(rate);
+        stats.setAvgTalkSeconds(talk);
+        double answerRate = rate == null ? Double.NaN : rate;
+        int planned = PacingPlanner.plan(
+                Fc.toInt(task.getRobotNum(), 1), pacingTargetHourly, answerRate, talk,
+                Fc.toInt(task.getRestSeconds(), 0), sampleSize, pacingMinConcurrency);
+        stats.setPlannedConcurrency(planned);
     }
 
     @Override

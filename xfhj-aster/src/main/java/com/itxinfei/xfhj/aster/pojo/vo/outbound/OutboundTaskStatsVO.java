@@ -23,4 +23,22 @@ public class OutboundTaskStatsVO {
 
     @Schema(description = "拨打中")
     private Long playing;
+
+    @Schema(description = "预测拨号全局开关是否开启（未开启时其余 pacing 字段仅供说明，不参与调度）")
+    private Boolean pacingEnabled;
+
+    @Schema(description = "预测样本量：有挂断结果且能关联通话记录的最近外呼数")
+    private Integer sampleSize;
+
+    @Schema(description = "最近一段接通率 0~1；样本为空时为 null")
+    private Double answerRate;
+
+    @Schema(description = "最近一段平均通话时长（秒）")
+    private Integer avgTalkSeconds;
+
+    @Schema(description = "本轮建议并发（按 PacingPlanner 公式计算，范围 [minConcurrency, robotNum]）")
+    private Integer plannedConcurrency;
+
+    @Schema(description = "任务配置的并发上限")
+    private Integer robotNum;
 }
