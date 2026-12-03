@@ -1,6 +1,23 @@
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
+
+/**
+ * demo 构建专用入口注入：装配层放在项目根 demo/（不进 src），
+ * 只有 --mode demo 才给 src/main.ts 顶部补两行；真实构建源码无任何 demo 引用。
+ */
+function demoBoot(isDemo: boolean): Plugin {
+  return {
+    name: 'xf-demo-boot',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!isDemo) return null
+      const file = id.split('?')[0]
+      if (!/[/\\]src[/\\]main\.ts$/.test(file)) return null
+      return `import { setupDemo } from '@demo/install-demo'\nsetupDemo()\n${code}`
+    }
+  }
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -13,10 +30,12 @@ export default defineConfig(({ mode }) => {
   return {
     // demo 走绝对前缀 /xfhj/demo/admin/（对齐 GitHub Pages 子路径，CF 由 _redirects 抹平）
     base: isDemo ? env.VITE_BASE || '/' : '/',
-    plugins: [vue()],
+    plugins: [vue(), demoBoot(isDemo)],
     resolve: {
       alias: {
-        '@': fileURLToPath(new URL('src', import.meta.url))
+        '@': fileURLToPath(new URL('src', import.meta.url)),
+        // 演示装配层：与 src 同级，只有 demo 模式插件注入时才会被引用
+        '@demo': fileURLToPath(new URL('demo', import.meta.url))
       }
     },
     server: {
