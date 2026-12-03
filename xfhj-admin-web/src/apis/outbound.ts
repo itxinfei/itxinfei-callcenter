@@ -206,3 +206,17 @@ export function importOutboundPhones(taskId: string, phones: string, params: Rec
 export function removeOutboundPhone(taskId: string, phoneId: string) {
   return request.delete<boolean>(`/outbound/${taskId}/phones/${phoneId}`)
 }
+
+/** 预约回拨：客户说「下午再打给我」时，把号码连同约定时间丢回任务，到点自动呼出 */
+export interface OutboundCallbackPayload {
+  /** 客户号码，5-11 位数字，可带 +86 */
+  phone: string
+  /** 预约拨打时间 yyyy-MM-dd HH:mm，必须晚于当前时间 */
+  nextCallTime: string
+  /** 机器人参数（可选） */
+  params?: Record<string, unknown>
+}
+
+export function addOutboundCallback(taskId: string, data: OutboundCallbackPayload) {
+  return request.post<boolean>(`/outbound/${taskId}/phones/callback`, data)
+}
