@@ -90,6 +90,10 @@ public class CdrDao {
         return cdrStatsMapper.selectStats(start, end, TenantContextHolder.getTenantCode());
     }
 
+    public Map<String, Object> aiShare(Date start, Date end) {
+        return cdrStatsMapper.selectAiShare(start, end, TenantContextHolder.getTenantCode());
+    }
+
     public List<Map<String, Object>> hourly(Date start, Date end) {
         return cdrStatsMapper.selectHourly(start, end, TenantContextHolder.getTenantCode());
     }

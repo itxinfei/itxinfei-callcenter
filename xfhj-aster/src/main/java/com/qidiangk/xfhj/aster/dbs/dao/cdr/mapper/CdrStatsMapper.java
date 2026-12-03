@@ -39,6 +39,24 @@ public interface CdrStatsMapper {
                                     @Param("tenantCode") String tenantCode);
 
     /**
+     * AI 与人工服务占比：以已接听为分母，拆 AI 独立完成、转人工、其他三桶。
+     * <p>口径与 {@link #selectStats} 的 ai/transferred 完全一致，只是把字段取全供占比页使用。</p>
+     */
+    @Select("""
+            SELECT COUNT(*) AS total,
+                   COALESCE(SUM(CASE WHEN answer_time IS NOT NULL THEN 1 ELSE 0 END), 0) AS answered,
+                   COALESCE(SUM(CASE WHEN type = 1 AND is_transfer = 0 AND answer_time IS NOT NULL THEN 1 ELSE 0 END), 0) AS ai,
+                   COALESCE(SUM(CASE WHEN is_transfer = 1 THEN 1 ELSE 0 END), 0) AS transferred
+            FROM call_info
+            WHERE call_time >= #{start} AND call_time < #{end}
+              AND delete_time = 0
+              AND (#{tenantCode} IS NULL OR tenant_code = #{tenantCode})
+            """)
+    Map<String, Object> selectAiShare(@Param("start") Date start,
+                                      @Param("end") Date end,
+                                      @Param("tenantCode") String tenantCode);
+
+    /**
      * 按小时桶统计通话量，只返回有通话的小时，没命中的小时由上层补 0。
      */
     @Select("""

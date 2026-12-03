@@ -15,6 +15,7 @@ import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.qidiangk.xfhj.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.qidiangk.xfhj.aster.dbs.entity.model.ModelDO;
+import com.qidiangk.xfhj.aster.pojo.vo.cdr.AiShareVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDetailVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrDimensionStatVO;
 import com.qidiangk.xfhj.aster.pojo.vo.cdr.CdrHalfHourStatVO;
@@ -210,6 +211,37 @@ public class CallCdrServiceImpl implements ICallCdrService {
         // 转人工占比与 AI 完成率同分母（已接听），两者合计不含未接听部分
         stats.setTransferRate(percent(stats.getTransferCalls(), stats.getAnsweredCalls()));
         return stats;
+    }
+
+    @Override
+    public AiShareVO aiShare(String begin, String end) {
+        LocalDate day = parseDate(begin);
+        LocalDate last = Fc.isBlank(end) ? day : parseDate(end);
+        JpowerAssert.isTrue(!last.isBefore(day), JpowerError.Business, "结束日期不能早于开始日期");
+        Date start = toDate(day.atStartOfDay());
+        Date finish = toDate(last.plusDays(1).atStartOfDay());
+
+        AiShareVO share = new AiShareVO();
+        share.setBegin(day.toString());
+        share.setEnd(last.toString());
+        Map<String, Object> row = cdrDao.aiShare(start, finish);
+        if (row == null || row.isEmpty()) {
+            return share;
+        }
+        long answered = toLong(row.get("answered"));
+        long ai = toLong(row.get("ai"));
+        long transferred = toLong(row.get("transferred"));
+        // 转人工可能含未接听的转接尝试，兜住负数，保证三桶非负且合计等于已接听
+        long other = Math.max(0L, answered - ai - transferred);
+        share.setTotalCalls(toLong(row.get("total")));
+        share.setAnsweredCalls(answered);
+        share.setAiCalls(ai);
+        share.setTransferCalls(transferred);
+        share.setOtherCalls(other);
+        share.setAiRate(percent(ai, answered));
+        share.setTransferRate(percent(transferred, answered));
+        share.setOtherRate(percent(other, answered));
+        return share;
     }
 
     /**
