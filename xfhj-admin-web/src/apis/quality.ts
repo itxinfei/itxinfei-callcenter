@@ -317,6 +317,11 @@ export interface QualitySampleItem {
   phone?: string
   callTime?: string
   totalScore?: number
+  scoreService?: number | string
+  scoreBusiness?: number | string
+  scoreStandard?: number | string
+  scoreEmotion?: number | string
+  scoreRecord?: number | string
   /** 1优秀 2合格 3待改进 */
   level?: number
 }
