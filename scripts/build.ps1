@@ -1,6 +1,6 @@
 param(
     [string]$BackendPath = "",
-    [string]$JdkHome = "D:\Program Files\Java\jdk-25.0.3",
+    [string]$JdkHome = "D:\Program Files\Java\jdk-25.0.5.1",
     [string]$MavenHome = "D:\devops\apache-maven-3.9.16",
     [switch]$SkipBackend,
     [switch]$SkipFrontend

@@ -205,3 +205,4 @@ dist-demo/
 
 # Maven flatten 生成物
 .flattened-pom.xml
+.tmp-cdp-profile*/
