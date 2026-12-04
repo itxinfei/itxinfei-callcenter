@@ -499,3 +499,11 @@ xfhj:
     scan-initial-ms: ${XFHJ_VOICEMAIL_SCAN_INITIAL_MS:120000}
     scan-hours: ${XFHJ_VOICEMAIL_SCAN_HOURS:24}
     scan-limit: ${XFHJ_VOICEMAIL_SCAN_LIMIT:50}
+
+  # 实时大屏「此刻排队人数/最长等待」采集：定时向 Asterisk 发 AMI QueueStatus
+  # 默认关——本机没有真实 Asterisk 时不该空转；接了真实中继再开
+  monitor:
+    queue-status:
+      enabled: ${XFHJ_QUEUE_STATUS_ENABLED:false}
+      interval-ms: ${XFHJ_QUEUE_STATUS_INTERVAL_MS:10000}
+      initial-ms: ${XFHJ_QUEUE_STATUS_INITIAL_MS:15000}

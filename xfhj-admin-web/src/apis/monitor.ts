@@ -40,6 +40,10 @@ export interface WallboardQueue {
   members: number
   paused: number
   available: number
+  /** 此刻排队人数（AMI QueueStatus 实时；未采集为 null） */
+  waiting?: number | null
+  /** 此刻最长等待秒数（AMI QueueStatus 实时；未采集为 null） */
+  longestWaitSeconds?: number | null
   total: number
   answered: number
   abandoned: number
@@ -59,6 +63,12 @@ export interface WallboardToday {
   avgWaitSeconds: number
   avgAbandonSeconds: number
   serviceLevel: number
+  /** 全队列此刻排队总人数（实时采集关闭时为 null） */
+  totalWaiting?: number | null
+  /** 全队列此刻最长等待秒数（实时采集关闭时为 null） */
+  longestWaitSeconds?: number | null
+  /** 实时排队数据是否已采集到（false 时排队相关字段一律「—」） */
+  collected: boolean
 }
 
 export interface Wallboard {
