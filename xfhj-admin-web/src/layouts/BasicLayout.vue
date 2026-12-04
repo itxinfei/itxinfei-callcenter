@@ -122,8 +122,8 @@ let notifyTimer: number | undefined
 async function loadNotifyUnread() {
   /* userId 允许为空：后端按令牌识别当前用户，演示侧由 mock 兜底到演示账号 */
   try {
-    const count = await getNotifyUnreadCount(user.value?.userId)
-    notifyUnread.value = Number(count) || 0
+    const res = await getNotifyUnreadCount(user.value?.userId)
+    notifyUnread.value = Number(res?.data) || 0
   } catch {
     // 红点取不到就当没有，不打扰用户
   }
@@ -148,18 +148,12 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('resize', syncViewport)
   window.removeEventListener('xfhj:notify-read', onNotifyRead)
+  if (notifyTimer) window.clearInterval(notifyTimer)
 })
 onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
 onMounted(loadTenant)
 onMounted(() => ensurePermissions())
-onMounted(() => {
-  loadNotifyUnread()
-  notifyTimer = window.setInterval(loadNotifyUnread, 60000)
-})
-onBeforeUnmount(() => {
-  if (notifyTimer) window.clearInterval(notifyTimer)
-})
 
 function go(path: string) {
   drawerOpen.value = false

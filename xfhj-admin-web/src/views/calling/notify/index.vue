@@ -123,8 +123,8 @@ onMounted(async () => {
   await load()
   /* 与顶栏红点同源，进页面顺手校正一次 */
   try {
-    const count = await getNotifyUnreadCount(userId)
-    if (Number(count) > 0 && list.value.every((item) => item.readStatus === 1)) reload()
+    const res = await getNotifyUnreadCount(userId)
+    if (Number(res?.data) > 0 && list.value.every((item) => item.readStatus === 1)) reload()
   } catch {
     // 校正失败不影响列表
   }
