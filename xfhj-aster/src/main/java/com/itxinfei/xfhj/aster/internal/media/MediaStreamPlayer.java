@@ -10,6 +10,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import java.util.function.Consumer;
+
 /**
  * 裸音频流播放器（异步队列式）
  * <br />
@@ -47,6 +49,12 @@ public class MediaStreamPlayer implements AutoCloseable {
     private final AtomicBoolean running = new AtomicBoolean(true);
     private final AtomicBoolean idle = new AtomicBoolean(true);
 
+    /**
+     * 已发送帧监听器（回调用）：拿到的是重采样后真正发给 Asterisk 的 8kHz 帧，
+     * 供回声消除器（AEC）取下行参考信号。无监听器时零开销。
+     */
+    private volatile Consumer<byte[]> sentAudioListener;
+
     MediaStreamPlayer(AudioSocketConnection connection, String uniqueId, int sourceSampleRate, int maxBufferMs) {
         this.connection = connection;
         this.uniqueId = uniqueId;
@@ -56,6 +64,11 @@ public class MediaStreamPlayer implements AutoCloseable {
 
     void start() {
         ThreadUtil.execute(this::sendLoop);
+    }
+
+    /** 挂载已发送帧监听器（AEC 参考信号用），须在 {@link #start()} 前调用 */
+    public void setSentAudioListener(Consumer<byte[]> listener) {
+        this.sentAudioListener = listener;
     }
 
     /**
@@ -149,6 +162,14 @@ public class MediaStreamPlayer implements AutoCloseable {
                     accLen += n;
                     off += n;
                     if (accLen == AudioSocketProtocol.FRAME_BYTES) {
+                        Consumer<byte[]> listener = sentAudioListener;
+                        if (listener != null) {
+                            try {
+                                listener.accept(acc);
+                            } catch (Exception e) {
+                                log.warn("已发送帧监听器异常[通道={}]==>>{}", uniqueId, e.getMessage());
+                            }
+                        }
                         connection.sendAudio(acc, 0, accLen);
                         accLen = 0;
                         nextSendTime = pace(nextSendTime);

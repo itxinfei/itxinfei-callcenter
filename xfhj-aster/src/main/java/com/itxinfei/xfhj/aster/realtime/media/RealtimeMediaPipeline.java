@@ -3,6 +3,7 @@ package com.itxinfei.xfhj.aster.realtime.media;
 import lombok.extern.slf4j.Slf4j;
 import com.itxinfei.xfhj.aster.internal.media.AudioPacer;
 import com.itxinfei.xfhj.aster.internal.media.AudioSocketProtocol;
+import com.itxinfei.xfhj.aster.internal.media.EchoCanceler;
 import com.itxinfei.xfhj.aster.internal.media.MediaStreamPlayer;
 import com.itxinfei.xfhj.aster.internal.media.MediaStreamSession;
 import com.itxinfei.xfhj.platform.util.Fc;
@@ -85,6 +86,13 @@ public class RealtimeMediaPipeline {
     /** 用户音频留档缓冲（内存累积，转写结果到达时取出上送） */
     private final ByteArrayOutputStream userAudioBuffer = new ByteArrayOutputStream();
 
+    /**
+     * 回声消除器（AEC，可为 null）：
+     * 下行参考取“播放器已发送帧”（与真正发给 Asterisk 的音频完全一致），
+     * 上行在送模型/留档前先做对消。
+     */
+    private volatile EchoCanceler echoCanceler;
+
     public RealtimeMediaPipeline(MediaStreamSession streamSession, int outputSampleRate) {
         this.streamSession = streamSession;
         this.outputSampleRate = outputSampleRate;
@@ -100,9 +108,33 @@ public class RealtimeMediaPipeline {
     public void startPlayback(String channelName) {
         this.channelName = channelName;
         this.player = streamSession.createPlayer(outputSampleRate);
+        attachEchoReference(player);
         this.pacer = new AudioPacer(outputSampleRate, AudioSocketProtocol.FRAME_MS, p -> player.write(p));
         this.pacer.start(channelName);
         log.debug("[RealtimeMedia] 播放器已创建, 源采样率={}Hz, 目标=8000Hz", outputSampleRate);
+    }
+
+    /** 挂载 AEC 下行参考：把播放器已发送的 8kHz 帧喂给回声消除器 */
+    private void attachEchoReference(MediaStreamPlayer target) {
+        EchoCanceler aec = echoCanceler;
+        if (Fc.notNull(aec)) {
+            target.setSentAudioListener(aec::feedReference);
+        }
+    }
+
+    /**
+     * 设置回声消除器（须在 {@link #startPlayback} 前调用；会话重建播放链路时自动重挂参考）
+     */
+    public void setEchoCanceler(EchoCanceler echoCanceler) {
+        this.echoCanceler = echoCanceler;
+    }
+
+    /**
+     * 对消上行音频中的下行回声，返回可直接送模型与留档的 PCM；未启用 AEC 时原样返回。
+     */
+    public byte[] processUserAudio(byte[] rawMic) {
+        EchoCanceler aec = echoCanceler;
+        return Fc.isNull(aec) || Fc.isNull(rawMic) ? rawMic : aec.process(rawMic);
     }
 
     /**

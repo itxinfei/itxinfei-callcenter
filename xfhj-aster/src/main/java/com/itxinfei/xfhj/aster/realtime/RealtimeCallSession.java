@@ -404,12 +404,14 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
             return;
         }
         checkCallBudget();
+        // 先对消下行回声：送模型的与留档的必须是同一路“干净”音频，否则转写里会混进机器人自己的声音
+        byte[] clean = pipeline.processUserAudio(pcm);
         // 单次快照读，避免多次读 volatile modelSession 途中被置 null 导致 NPE
         RealtimeModelSession session = modelSession;
         if (phase.get() == SessionPhase.CONVERSING && Fc.notNull(session) && !session.isClosed()) {
-            session.appendAudio(pcm);
+            session.appendAudio(clean);
         }
-        pipeline.archiveUserAudio(pcm);
+        pipeline.archiveUserAudio(clean);
     }
 
     /**

@@ -45,6 +45,9 @@ import com.itxinfei.xfhj.aster.realtime.function.FunctionCallHandler;
 import com.itxinfei.xfhj.aster.realtime.intercept.RealtimeTurnInterceptor;
 import com.itxinfei.xfhj.aster.realtime.knowledge.KbBundle;
 import com.itxinfei.xfhj.aster.realtime.knowledge.KnowledgeBaseRegistry;
+import com.itxinfei.xfhj.aster.internal.media.AudioSocketProtocol;
+import com.itxinfei.xfhj.aster.internal.media.EchoCanceler;
+import com.itxinfei.xfhj.aster.internal.properties.AsteriskMediaProperties;
 import com.itxinfei.xfhj.aster.realtime.media.RealtimeMediaPipeline;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeModelAdapter;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeModelAdapterFactory;
@@ -122,6 +125,9 @@ public class ProcessServiceImpl implements IProcessService {
     /** 通话记录骨架（接通落占位行、挂断补收尾字段） */
     private final CallRecordRecorder callRecordRecorder;
     private final ICallQualityService callQualityService;
+
+    /** 媒体流配置：读取 AEC 参数（回声消除默认关闭，需真机标定后开启） */
+    private final AsteriskMediaProperties mediaProperties;
 
     @Async("recordWaitExecutor")
     @Override
@@ -443,6 +449,10 @@ public class ProcessServiceImpl implements IProcessService {
 
         // ── 3. 组装媒体管道与通话会话，建立模型连接（会话变量随构造器注入 TurnContext） ──
         RealtimeMediaPipeline pipeline = new RealtimeMediaPipeline(streamSession, adapter.getOutputSampleRate(config));
+        EchoCanceler echoCanceler = buildEchoCanceler();
+        if (Fc.notNull(echoCanceler)) {
+            pipeline.setEchoCanceler(echoCanceler);
+        }
         RealtimeCallSession session = new RealtimeCallSession(adapter, config, support, pipeline,
                 interceptors, handlers,
                 dynamicVars);
@@ -461,6 +471,21 @@ public class ProcessServiceImpl implements IProcessService {
 
         // ── 4. 会话调度：启动播放链路 → 单入口信号主循环 → 释放资源（阻塞至通话结束，须在 AGI 线程） ──
         sessionRunner.run(support, session, pipeline, config);
+    }
+
+    /**
+     * 装配回声消除器：仅在配置开启时创建；未开返回 null，链路保持原样。
+     * 参数全部来自 {@code asterisk.media.stream.aec-*}，默认值见 {@link AsteriskMediaProperties.Stream}。
+     */
+    private EchoCanceler buildEchoCanceler() {
+        AsteriskMediaProperties.Stream stream = mediaProperties.getStream();
+        if (!stream.isAecEnabled()) {
+            return null;
+        }
+        log.info("[AEC] 回声消除已启用: delay={}ms, taps={}, step={}",
+                stream.getAecDelayMs(), stream.getAecTaps(), stream.getAecStep());
+        return new EchoCanceler(AudioSocketProtocol.SAMPLE_RATE, stream.getAecDelayMs(),
+                stream.getAecTaps(), stream.getAecStep());
     }
 
     /**
