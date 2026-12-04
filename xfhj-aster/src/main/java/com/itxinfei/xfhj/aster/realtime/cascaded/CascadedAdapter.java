@@ -5,7 +5,9 @@ import com.itxinfei.xfhj.aster.realtime.model.RealtimeModelAdapter;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeModelSession;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeSessionConfig;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeSessionListener;
+import com.itxinfei.xfhj.aster.realtime.failover.ModelQuotaGuard;
 import com.itxinfei.xfhj.aster.tripartite.property.DashScopeProperty;
+import com.itxinfei.xfhj.platform.util.BeanUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.Order;
@@ -37,6 +39,7 @@ public class CascadedAdapter implements RealtimeModelAdapter {
 
     private final DashScopeProperty dashScope;
     private final ObjectMapper objectMapper;
+    private final ModelQuotaGuard quotaGuard;
 
     @Override
     public String provider() {
@@ -65,6 +68,28 @@ public class CascadedAdapter implements RealtimeModelAdapter {
 
     @Override
     public RealtimeModelSession createSession(RealtimeSessionConfig config, RealtimeSessionListener listener) {
-        return new CascadedSession(config, listener, dashScope, objectMapper);
+        // 建会话前按额度守卫挑型号：默认型号被标记耗尽时自动切备用，避免整通电话建不起来
+        DashScopeProperty effective = copyForSession();
+        String asrModel = quotaGuard.pickCandidate(ModelQuotaGuard.Modal.ASR,
+                effective.getAsrOption().getModel());
+        if (asrModel != null) {
+            effective.getAsrOption().setModel(asrModel);
+        }
+        String ttsModel = quotaGuard.pickCandidate(ModelQuotaGuard.Modal.TTS,
+                effective.getTtsOption().getModel());
+        if (ttsModel != null) {
+            effective.getTtsOption().setModel(ttsModel);
+        }
+        return new CascadedSession(config, listener, effective, objectMapper, quotaGuard);
+    }
+
+    /** 复制全局配置，避免选型结果污染其他会话 */
+    private DashScopeProperty copyForSession() {
+        DashScopeProperty copy = BeanUtil.copyProperties(dashScope, DashScopeProperty.class);
+        copy.setAsrOption(BeanUtil.copyProperties(
+                dashScope.getAsrOption(), DashScopeProperty.AsrOption.class));
+        copy.setTtsOption(BeanUtil.copyProperties(
+                dashScope.getTtsOption(), DashScopeProperty.TtsOption.class));
+        return copy;
     }
 }

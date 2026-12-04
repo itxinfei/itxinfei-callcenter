@@ -378,8 +378,9 @@ ivr:
     # 专属网关：wss://llm-<空间ID>.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime（路径与官方一致，注意不是 /compatible-mode/v1/realtime，那个是 404）
     websocket-url: ${DASHSCOPE_WS_URL:}
     asr-option:
-      # 模型
-      model: qwen3-asr-flash-realtime
+      # 模型：当前 OmniRealtime 通道仅支持 qwen3-asr-*；
+      # qwen-audio-3.1-asr-* 实测在此通道下 updateSession 被静默丢弃（无 session.created），需另接新协议后方可启用
+      model: ${DASHSCOPE_ASR_MODEL:qwen3-asr-flash-realtime}
       # 音频格式：pcm（默认）/ wav
       format: wav
       # 采样率：8000（电话场景）
@@ -401,10 +402,11 @@ ivr:
       # 自定义热词表 ID（对应 SDK 字段 phraseId），在 DashScope 控制台创建热词表后填入
       # phrase-id: phrasexxx
     tts-option:
-      # TTS 模型：CosyVoice 系列（cosyvoice-v3-flash 推荐）/ Qwen-TTS 系列（qwen3-tts-flash-realtime）
-      model: qwen3-tts-flash-realtime
-      # 音色：CosyVoice 常用 longanyang / longxiaochun；Qwen-TTS 常用 Cherry / Ethan
-#      voice: Cherry
+      # TTS 模型：qwen-audio-3.1-* / cosyvoice-* 走 CosyVoice(SpeechSynthesizer) 通道；qwen3-tts-* 走 QwenTtsRealtime 通道
+      model: ${DASHSCOPE_TTS_MODEL:qwen-audio-3.1-tts-flash}
+      # 音色必须与通道匹配：qwen-audio-3.1-* / cosyvoice-* 用 v3.1 预置（longanfengyue_v3.1）；qwen3-tts-* 用 Cherry / Ethan
+      # 配错会在建会话时被服务端以 voice invalid 拒绝
+      voice: ${DASHSCOPE_TTS_VOICE:longanfengyue_v3.1}
       # 采样率：8000（电话场景）/ 24000（Qwen-TTS 默认）
       sample-rate: 8000
       # 音量 [0, 100]，默认 50
@@ -491,6 +493,18 @@ xfhj:
       app-secret: ${XFJ_LINE_API_APP_SECRET:}
       callback-secret: ${XFJ_LINE_API_CALLBACK_SECRET:}
       timeout-ms: ${XFJ_LINE_API_TIMEOUT_MS:5000}
+
+  # 免费额度护栏：型号命中额度耗尽/欠费错误码后，进程内标记并自动切备用型号（TTL 到期自愈）
+  realtime:
+    model-failover:
+      enabled: ${XFJ_MODEL_FAILOVER_ENABLED:true}
+      ttl-hours: ${XFJ_MODEL_FAILOVER_TTL_HOURS:24}
+      # ASR 当前 OmniRealtime 通道仅支持 qwen3-asr-*；qwen-audio-3.1-asr-* 需另接新协议后再加入
+      asr: [qwen3-asr-flash-realtime]
+      # TTS qwen-audio-3.1-* 走 CosyVoice(SpeechSynthesizer) 通道，音色需用 v3.1 预置（见 ivr.dashscope.tts-option.voice）
+      tts: [qwen-audio-3.1-tts-flash, qwen-audio-3.1-tts-next]
+      chat: [qwen3.8-flash]
+      realtime: [qwen-audio-3.1-realtime-flash, qwen-audio-3.1-realtime-plus]
 
   # 语音留言（外呼 AMD 判机器应答）转写完成后自动建单；默认关，有真实 AMD/转写数据再开
   voicemail:

@@ -12,6 +12,8 @@ import com.google.gson.JsonObject;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeModelSession;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeSessionConfig;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeSessionListener;
+import com.itxinfei.xfhj.aster.realtime.failover.ModelQuotaGuard;
+import com.itxinfei.xfhj.aster.tripartite.dashscope.DashScopeCosyVoiceTtsClient;
 import com.itxinfei.xfhj.aster.tripartite.dashscope.DashScopeQwenTtsClient;
 import com.itxinfei.xfhj.aster.tripartite.property.DashScopeProperty;
 import lombok.extern.slf4j.Slf4j;
@@ -77,6 +79,8 @@ public class CascadedSession implements RealtimeModelSession {
     private final ObjectMapper objectMapper;
     private final DashScopeProperty dashScope;
     private final OpenAiChatClient chatClient;
+    /** 免费额度守卫：命中额度类错误时标记型号，后续会话自动切备用 */
+    private final ModelQuotaGuard quotaGuard;
 
     /** 采样率与断句参数（构造时定死，媒体线程只读） */
     private final int silenceMs;
@@ -103,11 +107,13 @@ public class CascadedSession implements RealtimeModelSession {
     private int silentFrames = 0;
 
     public CascadedSession(RealtimeSessionConfig config, RealtimeSessionListener listener,
-                           DashScopeProperty dashScope, ObjectMapper objectMapper) {
+                           DashScopeProperty dashScope, ObjectMapper objectMapper,
+                           ModelQuotaGuard quotaGuard) {
         this.config = config;
         this.listener = listener;
         this.dashScope = dashScope;
         this.objectMapper = objectMapper;
+        this.quotaGuard = quotaGuard;
         this.chatClient = new OpenAiChatClient(objectMapper);
         this.silenceMs = resolveSilenceMs(config);
         this.vadThreshold = resolveVadThreshold(config);
@@ -275,6 +281,7 @@ public class CascadedSession implements RealtimeModelSession {
                 reportUsage(result);
                 reply = result.text();
             } catch (Exception e) {
+                quotaGuard.markExhaustedIfNeeded(config.getModel(), e);
                 log.warn("[Cascaded] 对话接口调用失败: {}", e.getMessage());
                 listener.onError("对话接口调用失败：" + e.getMessage());
                 return;
@@ -308,6 +315,7 @@ public class CascadedSession implements RealtimeModelSession {
                 TtsResult result = client.process(text, new BotAudioSink(myEpoch));
                 result.future().join();
             } catch (Exception e) {
+                quotaGuard.markExhaustedIfNeeded(dashScope.getTtsOption().getModel(), e);
                 log.warn("[Cascaded] 语音合成失败: {}", e.getMessage());
                 listener.onError("语音合成失败：" + e.getMessage());
             } finally {
@@ -335,9 +343,10 @@ public class CascadedSession implements RealtimeModelSession {
         applyModelParam(asrOpt, "asrModel", asrOpt::setModel);
         applyModelParam(asrOpt, "asrLanguage", asrOpt::setLanguage);
         try {
-            asrStream = new AsrStream(prop, this::handleUserSentence);
+            asrStream = new AsrStream(prop, quotaGuard, this::handleUserSentence);
             asrStream.start();
         } catch (Exception e) {
+            quotaGuard.markExhaustedIfNeeded(asrOpt.getModel(), e);
             throw new IllegalStateException("ASR 初始化失败（检查 ivr.dashscope.apiKey 是否配置）：" + e.getMessage(), e);
         }
     }
@@ -357,10 +366,24 @@ public class CascadedSession implements RealtimeModelSession {
             }
         }
         try {
-            ttsClient = new DashScopeQwenTtsClient(prop);
+            ttsClient = createTtsClient(prop);
         } catch (Exception e) {
+            quotaGuard.markExhaustedIfNeeded(prop.getTtsOption().getModel(), e);
             throw new IllegalStateException("TTS 初始化失败（检查 ivr.dashscope.apiKey 是否配置）：" + e.getMessage(), e);
         }
+    }
+
+    /**
+     * 按模型选择 TTS 通道：qwen-audio-* / cosyvoice-* 走 CosyVoice(SpeechSynthesizer) 协议；
+     * qwen3-tts-* 等旧型号走 QwenTtsRealtime 协议。两者端点与握手协议不同，串用会被服务端以 voice invalid 拒绝。
+     */
+    private TtsClient createTtsClient(DashScopeProperty prop) {
+        String model = prop.getTtsOption().getModel();
+        if (Fc.isNotBlank(model)
+                && (model.startsWith("qwen-audio-") || model.startsWith("cosyvoice-"))) {
+            return new DashScopeCosyVoiceTtsClient(prop);
+        }
+        return new DashScopeQwenTtsClient(prop);
     }
 
     /** 复制全局配置，避免改采样率/音色时污染其他会话 */
@@ -530,8 +553,12 @@ public class CascadedSession implements RealtimeModelSession {
         private OmniRealtimeConversation conversation;
         private volatile boolean stopped = false;
 
-        private AsrStream(DashScopeProperty property, Consumer<String> sentenceSink) {
+        private final ModelQuotaGuard quotaGuard;
+
+        private AsrStream(DashScopeProperty property, ModelQuotaGuard quotaGuard,
+                          Consumer<String> sentenceSink) {
             this.property = property;
+            this.quotaGuard = quotaGuard;
             this.sentenceSink = sentenceSink;
         }
 
@@ -581,6 +608,8 @@ public class CascadedSession implements RealtimeModelSession {
                         case "conversation.item.input_audio_transcription.failed":
                         case "error":
                             log.warn("[Cascaded-ASR] 服务端异常事件: {}", message);
+                            quotaGuard.markExhaustedIfNeeded(property.getAsrOption().getModel(),
+                                    message == null ? null : message.toString());
                             break;
                         default:
                             // session.created / speech_started / committed 等不需要处理
@@ -623,6 +652,7 @@ public class CascadedSession implements RealtimeModelSession {
                     buffer.reset();
                 }
             } catch (Exception e) {
+                quotaGuard.markExhaustedIfNeeded(property.getAsrOption().getModel(), e);
                 log.warn("[Cascaded-ASR] 音频帧发送失败: {}", e.getMessage());
             }
         }
