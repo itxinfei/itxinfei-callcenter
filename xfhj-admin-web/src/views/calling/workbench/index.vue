@@ -19,6 +19,7 @@ import { createTicketFromSeat } from '@/apis/ticket'
 import { getUser } from '@/utils/auth'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
+import SeatAssistantPanel from '@/components/SeatAssistantPanel.vue'
 import { useViewport } from '@/composables/useViewport'
 import { SEAT_STATUS_COLOR } from '@/consts/status'
 
@@ -35,6 +36,18 @@ const popVisible = ref(false)
 const popLoading = ref(false)
 /** 已经弹过的 callId，避免同一通电话每轮轮询都重新弹 */
 const poppedCallIds = new Set<string>()
+/** AI 助手抽屉：按在途通话的 linkedId 订阅实时转写与预警 */
+const assistantOpen = ref(false)
+const assistantLinkedId = ref('')
+const assistantTitle = ref('')
+
+function openAssistant(seat: WorkbenchSeat) {
+  const call = liveCalls.value[String(seat.id)]
+  if (!call?.linkedId) return
+  assistantLinkedId.value = call.linkedId
+  assistantTitle.value = `${seat.name || seat.seatNo} · ${seat.extension}`
+  assistantOpen.value = true
+}
 /** 盲转/咨询转/三方会议共用「转接目标」弹窗，差异只在提交接口和说明 */
 type TransferMode = 'blind' | 'consult' | 'conference'
 const transferVisible = ref(false)
@@ -661,6 +674,13 @@ onBeforeUnmount(() => {
     </a-form>
   </a-modal>
 
+  <SeatAssistantPanel
+    :open="assistantOpen"
+    :linked-id="assistantLinkedId"
+    :title="assistantTitle"
+    @close="assistantOpen = false"
+  />
+
   <div class="workbench-page">
     <div class="stat-grid">
       <div v-for="card in summaryCards" :key="card.label" class="xf-card stat-card">
@@ -691,9 +711,20 @@ onBeforeUnmount(() => {
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
-            <a-tag :color="liveStatusColor(record) ?? SEAT_STATUS_COLOR[record.status] ?? 'default'">
-              {{ liveStatusLabel(record) || record.statusName }}
-            </a-tag>
+            <div class="seat-status">
+              <a-tag :color="liveStatusColor(record) ?? SEAT_STATUS_COLOR[record.status] ?? 'default'">
+                {{ liveStatusLabel(record) || record.statusName }}
+              </a-tag>
+              <a-button
+                v-if="record.status === 2 && liveCalls[String(record.id)]?.linkedId"
+                type="link"
+                size="small"
+                class="seat-status__ai"
+                @click="openAssistant(record)"
+              >
+                AI 助手
+              </a-button>
+            </div>
           </template>
           <template v-else-if="column.key === 'device'">
             <a-tag v-if="!record.extension" color="default">无分机</a-tag>
@@ -1059,6 +1090,18 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--xf-gap-md);
+}
+
+.seat-status {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  flex-wrap: wrap;
+}
+
+.seat-status__ai {
+  padding: 0;
+  height: auto;
 }
 
 .stat-grid {
