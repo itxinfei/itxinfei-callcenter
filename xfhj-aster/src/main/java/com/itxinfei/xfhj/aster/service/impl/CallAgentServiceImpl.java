@@ -251,10 +251,13 @@ public class CallAgentServiceImpl extends BaseServiceImpl<AgentMapper, AgentDO>
                     JpowerError.Business, "静默引导超时需在 5000-30000 毫秒之间");
         }
         if (!Fc.isNull(agent.getIdleHangupCount())) {
-            JpowerAssert.notNull(agent.getIdleTimeoutMs(), JpowerError.Business,
-                    "设置静默挂机次数前，请先设置静默引导超时");
-            JpowerAssert.isTrue(agent.getIdleHangupCount() >= 1 && agent.getIdleHangupCount() <= 10,
-                    JpowerError.Business, "静默挂机次数需在 1-10 次之间");
+            // 0 表示不启用静默挂机（isIdleHangupEnabled 判定 >0），存量数据多为 0，不能按 1-10 卡死编辑
+            JpowerAssert.isTrue(agent.getIdleHangupCount() >= 0 && agent.getIdleHangupCount() <= 10,
+                    JpowerError.Business, "静默挂机次数需在 0-10 次之间（0 表示不启用）");
+            if (agent.getIdleHangupCount() > 0) {
+                JpowerAssert.notNull(agent.getIdleTimeoutMs(), JpowerError.Business,
+                        "设置静默挂机次数前，请先设置静默引导超时");
+            }
         }
         agent.setIdleHangupText(StrUtil.trimToNull(agent.getIdleHangupText()));
         JpowerAssert.isTrue(agent.getIdleHangupText() == null || agent.getIdleHangupText().length() <= 999,
