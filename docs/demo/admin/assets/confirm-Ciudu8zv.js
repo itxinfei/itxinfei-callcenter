@@ -1,1 +1,0 @@
-import{B as e}from"./main-BWi6K5v4.js";var t=480;function n(n){return e.confirm({width:t,centered:!0,okText:`确定`,cancelText:`取消`,okType:`danger`,...n})}export{n as t};
