@@ -9,6 +9,8 @@ import com.itxinfei.xfhj.aster.dbs.dao.cdr.CallInfoDao;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.CallInfoDetailDao;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.CallSummaryDao;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.mapper.CallSummaryMapper;
+import com.itxinfei.xfhj.aster.dbs.dao.realtime.CallRealtimeTurnDao;
+import com.itxinfei.xfhj.aster.dbs.entity.realtime.CallRealtimeTurnDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallSummaryDO;
@@ -56,6 +58,8 @@ public class CallSummaryServiceImpl extends BaseServiceImpl<CallSummaryMapper, C
     private final CallSummaryDao callSummaryDao;
     private final CallInfoDao callInfoDao;
     private final CallInfoDetailDao callInfoDetailDao;
+    /** 轮次留档优先作为摘要数据源，碎消息表作兼容回退 */
+    private final CallRealtimeTurnDao callRealtimeTurnDao;
     /** 大模型客户端惰性获取：未配置 API Key 时 Bean 不存在，摘要整体跳过 */
     private final ObjectProvider<ChatClients> chatClientsProvider;
 
@@ -105,9 +109,14 @@ public class CallSummaryServiceImpl extends BaseServiceImpl<CallSummaryMapper, C
             return;
         }
         String tenantCode = StrUtil.blankToDefault(call.getTenantCode(), "000000");
-        List<CallInfoDetailDO> details = TenantBroker.applyAs(tenantCode,
-                tenant -> callInfoDetailDao.listByCallInfoId(callId));
-        String transcript = buildTranscript(details);
+        // 优先用轮次留档：能区分「客户/机器人」且带打断状态；没有再回退到碎消息表
+        String transcript = TenantBroker.applyAs(tenantCode,
+                tenant -> buildTranscriptFromTurns(callRealtimeTurnDao.listByLinkedId(call.getLinkedId())));
+        if (StrUtil.isBlank(transcript)) {
+            List<CallInfoDetailDO> details = TenantBroker.applyAs(tenantCode,
+                    tenant -> callInfoDetailDao.listByCallInfoId(callId));
+            transcript = buildTranscript(details);
+        }
         if (StrUtil.isBlank(transcript)) {
             log.info("[摘要] 无轮次文本不生成摘要 callId={}", callId);
             return;
@@ -117,6 +126,8 @@ public class CallSummaryServiceImpl extends BaseServiceImpl<CallSummaryMapper, C
             log.warn("[摘要] 未配置大模型（缺少 API Key），跳过 callId={}", callId);
             return;
         }
+        // 进 lambda 的变量必须不可变，transcript 前面回退赋值过
+        final String promptTranscript = transcript;
         try {
             SummaryResult result = chatClients.client()
                     .prompt()
@@ -125,7 +136,7 @@ public class CallSummaryServiceImpl extends BaseServiceImpl<CallSummaryMapper, C
                             .maxTokens(1000)
                             .jsonMode())
                     .system(SYSTEM_PROMPT)
-                    .user(u -> u.text(USER_PROMPT).param("transcript", transcript))
+                    .user(u -> u.text(USER_PROMPT).param("transcript", promptTranscript))
                     .call()
                     .entity(SummaryResult.class);
 
@@ -153,7 +164,36 @@ public class CallSummaryServiceImpl extends BaseServiceImpl<CallSummaryMapper, C
     }
 
     /**
-     * 轮次文本 → 「角色：内容」按行拼接，超长从尾部截断
+     * 轮次留档 → 摘要输入。每轮两行（客户/机器人），被打断的应答标注出来，
+     * 便于模型判断沟通质量而不是把半截话当成完整应答。
+     */
+    private String buildTranscriptFromTurns(List<CallRealtimeTurnDO> turns) {
+        if (turns == null || turns.isEmpty()) {
+            return "";
+        }
+        StringBuilder builder = new StringBuilder();
+        for (CallRealtimeTurnDO turn : turns) {
+            if (StrUtil.isNotBlank(turn.getUserText())) {
+                builder.append("客户：").append(turn.getUserText().trim()).append('\n');
+            }
+            if (StrUtil.isNotBlank(turn.getBotText())) {
+                String suffix = Boolean.TRUE.equals(turn.getInterrupted()) ? "（被打断）" : "";
+                builder.append("机器人：").append(turn.getBotText().trim()).append(suffix).append('\n');
+            }
+        }
+        return truncateTail(builder.toString().trim());
+    }
+
+    private String truncateTail(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        return text.length() > MAX_TRANSCRIPT_CHARS
+                ? text.substring(text.length() - MAX_TRANSCRIPT_CHARS) : text;
+    }
+
+    /**
+     * 碎消息 → 「角色：内容」按行拼接，超长从尾部截断（历史链路兼容）
      */
     private String buildTranscript(List<CallInfoDetailDO> details) {
         if (details == null || details.isEmpty()) {
@@ -166,11 +206,7 @@ public class CallSummaryServiceImpl extends BaseServiceImpl<CallSummaryMapper, C
             }
             builder.append(roleOf(detail.getType())).append("：").append(detail.getMessage().trim()).append('\n');
         }
-        String text = builder.toString().trim();
-        if (text.length() > MAX_TRANSCRIPT_CHARS) {
-            return text.substring(text.length() - MAX_TRANSCRIPT_CHARS);
-        }
-        return text;
+        return truncateTail(builder.toString().trim());
     }
 
     private String roleOf(Integer type) {

@@ -4,6 +4,8 @@ import com.itxinfei.xfhj.aster.ai.client.ChatClients;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.CallInfoDao;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.CallInfoDetailDao;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.CallSummaryDao;
+import com.itxinfei.xfhj.aster.dbs.dao.realtime.CallRealtimeTurnDao;
+import com.itxinfei.xfhj.aster.dbs.entity.realtime.CallRealtimeTurnDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallSummaryDO;
@@ -36,6 +38,7 @@ class CallSummaryServiceImplTest {
     private CallSummaryDao callSummaryDao;
     private CallInfoDao callInfoDao;
     private CallInfoDetailDao callInfoDetailDao;
+    private CallRealtimeTurnDao callRealtimeTurnDao;
     @SuppressWarnings("unchecked")
     private final ObjectProvider<ChatClients> chatClientsProvider = mock(ObjectProvider.class);
     private CallSummaryServiceImpl service;
@@ -45,7 +48,9 @@ class CallSummaryServiceImplTest {
         callSummaryDao = mock(CallSummaryDao.class);
         callInfoDao = mock(CallInfoDao.class);
         callInfoDetailDao = mock(CallInfoDetailDao.class);
-        service = new CallSummaryServiceImpl(callSummaryDao, callInfoDao, callInfoDetailDao, chatClientsProvider);
+        callRealtimeTurnDao = mock(CallRealtimeTurnDao.class);
+        service = new CallSummaryServiceImpl(callSummaryDao, callInfoDao, callInfoDetailDao,
+                callRealtimeTurnDao, chatClientsProvider);
     }
 
     @Test
@@ -69,6 +74,55 @@ class CallSummaryServiceImplTest {
         verify(callInfoDetailDao).listByCallInfoId(2L);
         verify(callSummaryDao, never()).save(any());
         verify(callSummaryDao, never()).updateById(any());
+    }
+
+    @Test
+    void prefersTurnArchiveOverLegacyDetails() {
+        // 轮次留档优先：哪怕碎消息表也有数据，也只喂轮次，且打断应答会带标注
+        when(callInfoDao.getById(4L)).thenReturn(callWithLinked(4L, "linked-4", new Date()));
+        when(callRealtimeTurnDao.listByLinkedId("linked-4")).thenReturn(List.of(
+                turn("你们套餐多少钱", "基础版每月 99 元", false),
+                turn("太贵了", "那我给您介绍优惠版", true)));
+        ChatClients clients = stubClients();
+        when(chatClientsProvider.getIfAvailable()).thenReturn(clients);
+
+        service.generateOnHangup(4L);
+
+        ArgumentCaptor<CallSummaryDO> captor = ArgumentCaptor.forClass(CallSummaryDO.class);
+        verify(callSummaryDao).save(captor.capture());
+        verify(callInfoDetailDao, never()).listByCallInfoId(any());
+        assertEquals("客户咨询价格", captor.getValue().getSummary());
+    }
+
+    /** 打桩大模型客户端，返回固定摘要结构 */
+    private ChatClients stubClients() {
+        ChatClients clients = mock(ChatClients.class);
+        ChatClient chatClient = mock(ChatClient.class);
+        ChatClient.ChatClientRequestSpec spec = mock(ChatClient.ChatClientRequestSpec.class);
+        ChatClient.CallResponseSpec response = mock(ChatClient.CallResponseSpec.class);
+        when(clients.client()).thenReturn(chatClient);
+        when(chatClient.prompt()).thenReturn(spec);
+        when(spec.options(any(org.springframework.ai.chat.prompt.ChatOptions.Builder.class))).thenReturn(spec);
+        when(spec.system(anyString())).thenReturn(spec);
+        when(spec.user(any(java.util.function.Consumer.class))).thenReturn(spec);
+        when(spec.call()).thenReturn(response);
+        when(response.entity(CallSummaryServiceImpl.SummaryResult.class))
+                .thenReturn(new CallSummaryServiceImpl.SummaryResult(
+                        "客户咨询价格", "a", "高意向-询价", "主动问价"));
+        return clients;
+    }
+
+    private CallRealtimeTurnDO turn(String userText, String botText, boolean interrupted) {
+        return new CallRealtimeTurnDO()
+                .setUserText(userText)
+                .setBotText(botText)
+                .setInterrupted(interrupted);
+    }
+
+    private CallInfoDO callWithLinked(Long id, String linkedId, Date answerTime) {
+        CallInfoDO call = call(id, answerTime);
+        call.setLinkedId(linkedId);
+        return call;
     }
 
     @Test
