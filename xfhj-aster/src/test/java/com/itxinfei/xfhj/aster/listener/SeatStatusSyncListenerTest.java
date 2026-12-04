@@ -42,13 +42,17 @@ class SeatStatusSyncListenerTest {
     private SeatQueueAvailability seatQueueAvailability;
 
     @Mock
+    private com.itxinfei.xfhj.aster.service.support.SeatStateLogRecorder seatStateLogRecorder;
+
+    @Mock
     private ObjectProvider<ManagerConnection> managerConnectionProvider;
 
     private SeatStatusSyncListener listener;
 
     @BeforeEach
     void setUp() {
-        listener = new SeatStatusSyncListener(callSeatDao, seatQueueAvailability, managerConnectionProvider);
+        listener = new SeatStatusSyncListener(callSeatDao, seatQueueAvailability,
+                seatStateLogRecorder, managerConnectionProvider);
     }
 
     @AfterEach

@@ -82,6 +82,8 @@ class CallSeatServiceImplTest {
     private SipClientProperties sipClientProperties;
     @Mock
     private SeatQueueAvailability seatQueueAvailability;
+    @Mock
+    private com.itxinfei.xfhj.aster.service.support.SeatStateLogRecorder seatStateLogRecorder;
 
     private CallSeatServiceImpl service;
 
@@ -89,7 +91,8 @@ class CallSeatServiceImplTest {
     void setUp() {
         service = Mockito.spy(new CallSeatServiceImpl(callSeatDao, callSeatSkillDao, callRouteDao,
                 extensionProvisioner, physicalNameResolver, callSkillGroupService, callSkillGroupDao,
-                queueMembersDao, contactsDao, cdrDao, sipClientProperties, seatQueueAvailability));
+                queueMembersDao, contactsDao, cdrDao, sipClientProperties, seatQueueAvailability,
+                seatStateLogRecorder));
     }
 
     // ---------------- changeStatus ----------------
