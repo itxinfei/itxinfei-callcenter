@@ -50,6 +50,39 @@ export const MODEL_PROVIDER_OPTIONS = [
 ]
 
 /**
+ * 已核实的 OpenAI 兼容地址预置（截至 2026-12，均取自厂商官方文档或实测）：
+ * 在模型表单里点一下即填入，地址仍可改。
+ * <br/>
+ * 未列出的厂商同样支持：级联协议对任何 OpenAI 兼容端点通用，
+ * 填该厂商控制台给出的兼容地址（通常形如 https://域名/v1），再点「检测」验证即可。
+ */
+export interface ProviderPreset {
+  /** OpenAI 兼容基地址，填到版本号即可（自动补 /chat/completions） */
+  url: string
+  /** 该厂商当前可用的代表模型标识，点选即填入模型标识 */
+  models: string[]
+}
+
+export const MODEL_PROVIDER_PRESETS: Record<string, ProviderPreset> = {
+  dashscope: {
+    url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    models: ['qwen3.8-flash']
+  },
+  deepseek: {
+    url: 'https://api.deepseek.com',
+    models: ['deepseek-flash']
+  },
+  moonshot: {
+    url: 'https://api.moonshot.cn/v1',
+    models: ['kimi-k3.1-pro']
+  },
+  baichuan: {
+    url: 'https://api.baichuan-ai.com/v1',
+    models: ['Baichuan4-Turbo', 'Baichuan4-Air']
+  }
+}
+
+/**
  * 接入协议，与底座字典 MODEL_PROTOCOL 保持一致。
  * <br/>
  * 决定运行期用哪个适配器连模型：同协议的厂商换一家只改本页数据，跨协议族才需要新增适配器实现。
