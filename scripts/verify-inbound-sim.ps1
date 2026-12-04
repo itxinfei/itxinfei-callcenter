@@ -79,6 +79,15 @@ try {
     Start-Sleep -Seconds 35
 
     # 3. 发起模拟呼入（sipp UAC 后台，保持 15s）
+    # 场景文件由 prepare-inbound-sim.ps1 下发；/tmp 被清或环境重启后会缺失，
+    # 现象是 sipp 立刻报 Unable to load or parse、pgrep 为空——先自检，省得对着空日志猜。
+    $xmlReady = Invoke-Ssh "test -s /tmp/inbound_uac.xml && echo yes || echo no"
+    if ($xmlReady -notmatch 'yes') {
+        Record "UAC 场景就绪" $false "缺少 /tmp/inbound_uac.xml：请先运行 scripts\prepare-inbound-sim.ps1"
+        throw "UAC 场景未就绪"
+    }
+    Record "UAC 场景就绪" $true "/tmp/inbound_uac.xml 存在"
+
     # PowerShell→sshpass.exe 传参会吞掉 &/</dev/null 等元字符，且 ssh 通道易被后台子进程句柄挂住；
     # 统一走 base64 落盘执行，与 Invoke-MysqlScript 同一套路。
     # -m 1：sipp 默认不设总呼叫数会一直打下去（实测被 ssh/pgrep 反复拉起，CDR 一次验收多出 6 条）；
@@ -87,8 +96,9 @@ try {
     $uac = @'
 #!/bin/sh
 cd /tmp
-nohup sipp -sf /tmp/inbound_uac.xml 127.0.0.1:5060 -p 5062 -l 1 -m 1 -timeout 60 -trace_msg -message_file /tmp/sipp_uac_msgs.log >/tmp/sipp_uac.log 2>&1 </dev/null &
-sleep 1
+# -nostdin：后台运行时 stdin 立即 EOF，sipp 会当交互结束而 pause 失效（实测 Failed call）；必须显式忽略。
+nohup sipp -sf /tmp/inbound_uac.xml 127.0.0.1:5060 -p 5062 -l 1 -m 1 -timeout 60 -nostdin -trace_msg -message_file /tmp/sipp_uac_msgs.log >/tmp/sipp_uac.log 2>&1 </dev/null &
+sleep 2
 pgrep -x sipp | tail -1
 '@
     # here-string 在 Windows 上带 CRLF，远端 sh 会把 \r 当命令，统一转 LF
