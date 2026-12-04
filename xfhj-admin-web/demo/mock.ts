@@ -311,6 +311,36 @@ const SEED_APPEALS: DemoAppeal[] = [
 
 let appeals: DemoAppeal[] = SEED_APPEALS.map((row) => ({ ...row }))
 
+/* ---------- AI 通话摘要：挂机后生成，列表/详情/重新生成三个演示接口 ---------- */
+interface DemoSummary {
+  id: string
+  callId: string
+  intentLevel?: string
+  intentLabel?: string
+  summary?: string
+  reason?: string
+  modelName?: string
+  createTime?: string
+}
+
+const SEED_SUMMARIES: DemoSummary[] = [
+  { id: '2001', callId: '90001', intentLevel: 'A', intentLabel: '续费意向强', summary: '客户咨询套餐续费，对比年付优惠后表示要考虑，约定三天内回复。', reason: '明确询问续费价格与优惠，态度积极', modelName: 'QWEN_MAX', createTime: '2026-12-02 09:25:00' },
+  { id: '2002', callId: '90002', intentLevel: 'B', intentLabel: '套餐比价中', summary: '外呼未接通，AI 留言告知回拨方式，客户此前咨询过流量包。', reason: '有兴趣但未确认办理', modelName: 'QWEN_MAX', createTime: '2026-12-02 09:30:00' },
+  { id: '2003', callId: '90004', intentLevel: 'C', intentLabel: '明确拒绝营销', summary: '客户表示不需要任何推荐，要求不要再拨打。', reason: '无兴趣并明确拒绝', modelName: 'QWEN_MAX', createTime: '2026-12-02 09:45:00' },
+  { id: '2004', callId: '90005', intentLevel: 'N', intentLabel: '内部协调电话', summary: '内线通话，内容是排班交接，与业务推广无关。', reason: '无法判断业务意向', modelName: 'DEEPSEEK_V3', createTime: '2026-12-02 09:55:00' },
+  { id: '2005', callId: '90008', intentLevel: 'B', intentLabel: '故障申报已记录', summary: '客户反馈宽带频繁掉线，坐席已建单并预约检修时间。', reason: '有服务诉求但未涉及购买', modelName: 'QWEN_MAX', createTime: '2026-12-02 10:20:00' },
+  { id: '2006', callId: '90009', intentLevel: 'A', intentLabel: '预约上门办理', summary: '客户确认新装宽带，约定周六上午上门，需携带身份证。', reason: '明确购买行为且时间确定', modelName: 'QWEN_MAX', createTime: '2026-12-02 14:35:00' }
+]
+
+let summaries: DemoSummary[] = SEED_SUMMARIES.map((row) => ({ ...row }))
+
+/** 摘要行补号码与拨打时间（从话单取，不重复维护一份） */
+function withCall(row: DemoSummary) {
+  const c = S().cdr.find((x) => x.id === row.callId)
+  return { ...row, phone: c?.phone ?? '', callTime: c?.callTime ?? '' }
+}
+
+
 /** 由提交载荷造一条质检记录；号码/分机/录音地址从话单带出，缺项留空不挡演示 */
 function inspectFromPayload(payload: Record<string, unknown>, source: number, id?: string): DemoInspect {
   const callId = String(payload.callId ?? '')
@@ -736,6 +766,32 @@ export function resolveDemo(
         }
       }
     }
+    return ok(true)
+  }
+
+  // ---------- AI 通话摘要 ----------
+  if (path === '/summary/page' && m === 'get') {
+    let list = summaries.map((row) => withCall(row))
+    if (query.phone) list = list.filter((row) => String(row.phone ?? '').includes(String(query.phone)))
+    if (query.intentLevel !== undefined) {
+      list = list.filter((row) => String(row.intentLevel) === String(query.intentLevel))
+    }
+    list.sort((a, b) => String(b.createTime ?? '').localeCompare(String(a.createTime ?? '')))
+    return ok(pageOf(list, query))
+  }
+  const summaryDetailMatch = /^\/summary\/([^/]+)$/.exec(path)
+  if (summaryDetailMatch && m === 'get') {
+    const row = summaries.find((item) => String(item.callId) === String(summaryDetailMatch[1]))
+    if (!row) return miss()
+    return ok(withCall(row))
+  }
+  const summaryRegenMatch = /^\/summary\/regenerate\/([^/]+)$/.exec(path)
+  if (summaryRegenMatch && m === 'post') {
+    const row = summaries.find((item) => String(item.callId) === String(summaryRegenMatch[1]))
+    if (!row) return miss()
+    // 演示口径：重新生成只刷新文案与时间，不真调大模型
+    row.summary = `${row.summary ?? ''}（已按最新轮次重新生成）`
+    row.createTime = now()
     return ok(true)
   }
 
