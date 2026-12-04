@@ -152,7 +152,7 @@ watch(
       teardown()
       if (open && demoMode) {
         reset()
-        errorText.value = '演示模式不提供实时推送，请启动后端服务查看真实事件。'
+        errorText.value = '当前未连接实时推送服务，启动后端后即可查看实时事件。'
       }
     }
   },
@@ -176,7 +176,7 @@ watch(
     </template>
 
     <div class="assistant">
-      <div v-if="demoMode" class="assistant__note">演示模式不提供实时推送，请启动后端服务查看真实事件。</div>
+      <div v-if="demoMode" class="assistant__note">当前未连接实时推送服务，启动后端后即可查看实时事件。</div>
 
       <template v-else>
         <div v-if="errorText" class="assistant__alert">
