@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
+  BellOutlined,
   DownOutlined,
   LogoutOutlined,
   MenuUnfoldOutlined,
@@ -14,6 +15,7 @@ import { findGroupByPath, menuTree, type MenuGroup } from '@/consts/menu'
 import { brandAsset } from '@/consts/brand'
 import { clearToken, exitTenantScope, getUser, isTenantScope } from '@/utils/auth'
 import { logout } from '@/apis/auth'
+import { getNotifyUnreadCount } from '@/apis/notify'
 import { getCurrentTenant, type PlatformTenant } from '@/apis/platform'
 import { ensurePermissions, hasMenuPermission, resetPermissions } from '@/utils/permission'
 import { navPrefs, saveNavPrefs } from '@/composables/useNavPrefs'
@@ -113,6 +115,28 @@ async function loadTenant() {
   }
 }
 
+/* 顶栏未读红点：60s 轮询，失败静默不影响主流程 */
+const notifyUnread = ref(0)
+let notifyTimer: number | undefined
+
+async function loadNotifyUnread() {
+  const userId = user.value?.userId
+  if (!userId) {
+    notifyUnread.value = 0
+    return
+  }
+  try {
+    const count = await getNotifyUnreadCount(userId)
+    notifyUnread.value = Number(count) || 0
+  } catch {
+    // 红点取不到就当没有，不打扰用户
+  }
+}
+
+function goNotify() {
+  router.push('/calling/notify')
+}
+
 onMounted(() => {
   syncViewport()
   window.addEventListener('resize', syncViewport)
@@ -122,6 +146,13 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
 onMounted(loadTenant)
 onMounted(() => ensurePermissions())
+onMounted(() => {
+  loadNotifyUnread()
+  notifyTimer = window.setInterval(loadNotifyUnread, 60000)
+})
+onBeforeUnmount(() => {
+  if (notifyTimer) window.clearInterval(notifyTimer)
+})
 
 function go(path: string) {
   drawerOpen.value = false
@@ -213,6 +244,14 @@ async function onLogout() {
         </div>
 
         <div class="header__right">
+          <a-tooltip title="站内通知">
+            <button class="header__icon-btn" type="button" aria-label="站内通知" @click="goNotify">
+              <a-badge :count="notifyUnread" :overflow-count="99">
+                <BellOutlined />
+              </a-badge>
+            </button>
+          </a-tooltip>
+
           <a-tooltip title="搜索菜单（Ctrl K）">
             <button class="header__icon-btn" type="button" aria-label="搜索菜单" @click="paletteOpen = true">
               <SearchOutlined />

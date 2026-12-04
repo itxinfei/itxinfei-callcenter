@@ -77,6 +77,7 @@ export const menuTree: MenuGroup[] = [
       { key: 'quality-sample', title: '质检抽检', path: '/calling/quality-sample' },
       { key: 'eval', title: '服务评价', path: '/calling/eval' },
       { key: 'ticket', title: '工单', path: '/calling/ticket' },
+      { key: 'notify', title: '站内通知', path: '/calling/notify' },
       { key: 'customer', title: '客户档案', path: '/calling/customer' }
     ]
   },

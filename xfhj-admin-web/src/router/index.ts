@@ -140,6 +140,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '工单' }
       },
       {
+        path: 'calling/notify',
+        name: 'calling-notify',
+        component: () => import('@/views/calling/notify/index.vue'),
+        meta: { title: '站内通知' }
+      },
+      {
         path: 'calling/customer',
         name: 'calling-customer',
         component: () => import('@/views/calling/customer/index.vue'),

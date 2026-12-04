@@ -44,6 +44,156 @@ bootstrap(() => SEED)
 
 const S = () => getState()
 
+/* ---------- 客户档案 / 工单 / 站内通知：模块内存态，刷新即复位 ----------
+   后端三件（通知、SLA 催办、客户ID）已落地，演示站补齐消费链 */
+interface DemoCustomer {
+  id: string
+  phone: string
+  maskedPhone: string
+  name?: string
+  company?: string
+  tags?: string
+  level?: number
+  remark?: string
+  totalCalls?: number
+  connectedCalls?: number
+  lastCallTime?: string
+  source?: number
+}
+
+const customers: DemoCustomer[] = [
+  { id: 'C1001', phone: '13911112222', maskedPhone: '139****2222', name: '陈先生', company: '演示商贸', tags: '套餐咨询,回头客', level: 3, remark: '关注资费与发票', totalCalls: 5, connectedCalls: 3, lastCallTime: '2026-12-02 09:31:20', source: 2 },
+  { id: 'C1002', phone: '02258561234', maskedPhone: '022-58****34', name: '前台总机', company: '心飞呼叫科技有限公司', tags: '内部测试', level: 1, remark: '', totalCalls: 3, connectedCalls: 2, lastCallTime: '2026-12-02 09:12:03', source: 1 },
+  { id: 'C1003', phone: '18633334444', maskedPhone: '186****4444', name: '李体验', company: '', tags: '投诉倾向', level: 2, remark: '对等待时长敏感', totalCalls: 2, connectedCalls: 1, lastCallTime: '2026-12-02 09:40:00', source: 2 }
+]
+
+interface DemoTicket {
+  id: string
+  ticketNo: string
+  title: string
+  content?: string
+  phone?: string
+  callId?: string
+  source?: number
+  category?: string
+  priority?: number
+  status?: number
+  assignee?: number
+  assigneeGroup?: number
+  creator?: number
+  customerId?: string
+  deadline?: string
+  closeTime?: string
+  closeRemark?: string
+  createTime?: string
+}
+
+interface DemoTicketLog {
+  id: string
+  ticketId: string
+  action: string
+  fromStatus?: number
+  toStatus?: number
+  operator?: number
+  remark?: string
+  createTime?: string
+}
+
+interface DemoNotify {
+  id: string
+  userId?: number
+  /** 1派单 2待认领 3已被认领 4关闭 5SLA催办 */
+  type?: number
+  title?: string
+  content?: string
+  bizType?: string
+  bizId?: string
+  readStatus?: number
+  readTime?: string
+  createTime?: string
+}
+
+let tickets: DemoTicket[] = [
+  { id: 'TK1001', ticketNo: 'TK-20261202-001', title: '客户反映套餐扣费疑问', content: '客户称 11 月套餐多扣一笔，要求核对账单并回复。', phone: '13911112222', callId: '90004', category: '账单', priority: 3, status: 2, assignee: 2001, creator: 2001, customerId: 'C1001', deadline: '2026-12-02 12:31:00', createTime: '2026-12-02 10:31:00' },
+  { id: 'TK1002', ticketNo: 'TK-20261202-002', title: '外呼回访未接通，预约回拨', content: '客户方便的回电时间：次日上午。', phone: '02258561234', category: '回访', priority: 2, status: 1, assigneeGroup: 2001, creator: 2001, customerId: 'C1002', deadline: '2026-12-04 22:00:00', createTime: '2026-12-02 14:10:00' },
+  { id: 'TK1003', ticketNo: 'TK-20261202-003', title: 'IVR 流程建议增加人工入口', content: '客户按 2 后听不到转人工提示，建议优化语音。', phone: '', callId: '90006', category: '产品建议', priority: 1, status: 1, creator: 2001, deadline: '2026-12-03 10:45:00', createTime: '2026-12-02 09:45:00' },
+  { id: 'TK1004', ticketNo: 'TK-20261202-004', title: '内线通话态度投诉', content: '客户反映接听生硬，要求复盘录音。', phone: '18633334444', callId: '90005', category: '服务投诉', priority: 2, status: 3, assignee: 2002, creator: 2001, customerId: 'C1003', deadline: '2026-12-03 10:40:00', closeTime: '2026-12-02 17:00:00', closeRemark: '已辅导并复训', createTime: '2026-12-02 09:40:00' },
+  { id: 'TK1005', ticketNo: 'TK-20261202-005', title: '新员工工牌申领', content: '本周五前需发到工位。', phone: '', category: '行政', priority: 1, status: 2, assignee: 2002, creator: 2001, deadline: '2026-12-05 18:00:00', createTime: '2026-12-02 16:20:00' }
+]
+
+let ticketLogs: DemoTicketLog[] = [
+  { id: 'L1', ticketId: 'TK1001', action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 10:31:00' },
+  { id: 'L2', ticketId: 'TK1001', action: 'assign', fromStatus: 1, toStatus: 2, operator: 2001, remark: '派单', createTime: '2026-12-02 10:35:00' },
+  { id: 'L3', ticketId: 'TK1002', action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 14:10:00' },
+  { id: 'L4', ticketId: 'TK1003', action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 09:45:00' },
+  { id: 'L5', ticketId: 'TK1004', action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 09:40:00' },
+  { id: 'L6', ticketId: 'TK1004', action: 'handle', fromStatus: 1, toStatus: 2, operator: 2002, remark: '先听录音再回复', createTime: '2026-12-02 15:10:00' },
+  { id: 'L7', ticketId: 'TK1004', action: 'close', fromStatus: 2, toStatus: 3, operator: 2002, remark: '已辅导并复训', createTime: '2026-12-02 17:00:00' },
+  { id: 'L8', ticketId: 'TK1005', action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 16:20:00' },
+  { id: 'L9', ticketId: 'TK1005', action: 'handle', fromStatus: 1, toStatus: 2, operator: 2002, remark: '认领', createTime: '2026-12-02 16:30:00' }
+]
+
+let notifies: DemoNotify[] = [
+  { id: 'N1', userId: 2001, type: 1, title: '工单 TK-20261202-001 派给你处理', content: '客户反映套餐扣费疑问', bizType: 'ticket', bizId: 'TK1001', readStatus: 0, createTime: '2026-12-02 10:35:00' },
+  { id: 'N2', userId: 2001, type: 5, title: '工单 TK-20261202-003 SLA 即将超时', content: '低优先级工单 24 小时内需闭环', bizType: 'ticket', bizId: 'TK1003', readStatus: 0, createTime: '2026-12-03 09:00:00' },
+  { id: 'N3', userId: 2001, type: 3, title: '工单 TK-20261202-005 已被认领', content: '坐席8001 已认领处理', bizType: 'ticket', bizId: 'TK1005', readStatus: 1, readTime: '2026-12-02 16:35:00', createTime: '2026-12-02 16:31:00' },
+  { id: 'N4', userId: 2001, type: 4, title: '工单 TK-20261202-004 已关闭', content: '处理结果：已辅导并复训', bizType: 'ticket', bizId: 'TK1004', readStatus: 1, readTime: '2026-12-02 17:05:00', createTime: '2026-12-02 17:01:00' }
+]
+
+function futureTime(hours: number): string {
+  const d = new Date(Date.now() + hours * 3600_000)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:00`
+}
+
+/** SLA 口径与后端一致：高 2h / 中 8h / 低 24h */
+function slaDeadline(priority: number): string {
+  return futureTime(priority >= 3 ? 2 : priority === 2 ? 8 : 24)
+}
+
+function customerByPhone(phone: string) {
+  const target = normalizePhone(phone)
+  return customers.find((c) => normalizePhone(String(c.phone)) === target) ?? null
+}
+
+function pushTicketLog(ticketId: string, action: string, fromStatus: number | undefined, toStatus: number | undefined, operator: number | undefined, remark?: string) {
+  ticketLogs.push({
+    id: 'L' + Date.now() + Math.random().toString(36).slice(2, 5),
+    ticketId,
+    action,
+    fromStatus,
+    toStatus,
+    operator,
+    remark,
+    createTime: now()
+  })
+}
+
+/** 幂等：同一工单同一类事件对同一人只留一条，和后端 uk_xfhj_notify_biz 同口径 */
+function pushNotify(userId: number | string, type: number, title: string, content: string, bizId: string) {
+  const exists = notifies.some(
+    (n) => String(n.userId) === String(userId) && Number(n.type) === type && String(n.bizId) === bizId
+  )
+  if (exists) return
+  notifies.unshift({
+    id: 'N' + Date.now() + Math.random().toString(36).slice(2, 5),
+    userId: Number(userId),
+    type,
+    title,
+    content,
+    bizType: 'ticket',
+    bizId,
+    readStatus: 0,
+    createTime: now()
+  })
+}
+
+function saveDemoTicket(row: DemoTicket) {
+  tickets.unshift(row)
+  pushTicketLog(row.id, 'create', undefined, 1, row.creator)
+  return row
+}
+
 /* ---------- 录音质检：模块内存态，刷新即复位（演示轻量流程，不进 store） ----------
    与后端同口径：一通电话一条有效记录；总分 = 五维之和，等级按百分制判（≥90 优秀、≥70 合格） */
 interface DemoInspect {
@@ -919,6 +1069,7 @@ export function resolveDemo(
         { id: '38', parentId: 'g3', functionName: '服务水平报表', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
         { id: '34', parentId: 'g3', functionName: '录音质检', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
         { id: '39', parentId: 'g3', functionName: '质检抽检', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
+        { id: '40', parentId: 'g3', functionName: '站内通知', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
         { id: '35', parentId: 'g3', functionName: '服务评价', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
         { id: '36', parentId: 'g3', functionName: '工单', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
         { id: '37', parentId: 'g3', functionName: '客户档案', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
@@ -1020,7 +1171,173 @@ export function resolveDemo(
     return ok({ phone: '139-1111-2222', maskedPhone: '139****2222', customer: { name: '演示客户', level: 'VIP', history: '3 次来电，2026-11 有一次咨询套餐' }, lastCalls: S().cdr.filter((c) => c.phone.startsWith('139')).slice(0, 3).map(toCdr) })
   }
   if (path === '/customer/save-from-seat' && m === 'post') return ok(true)
-  if (path === '/ticket/create-from-seat' && m === 'post') return ok({ id: 'T' + Date.now(), title: '演示工单' })
+  // ---------- 客户档案 / 工单 / 站内通知 ----------
+  if (path === '/customer/page' && m === 'get') {
+    const keyword = normalizePhone(query.keyword ?? '')
+    let list = customers.slice()
+    if (keyword) {
+      list = list.filter((c) => normalizePhone(String(c.phone)).includes(keyword) || String(c.name ?? '').includes(String(query.keyword ?? '')))
+    }
+    return ok(pageOf(list, query))
+  }
+  if (path === '/ticket/page' && m === 'get') {
+    let list = tickets.slice().sort((a, b) => String(b.createTime).localeCompare(String(a.createTime)))
+    const keyword = String(query.keyword ?? '').trim()
+    if (keyword) {
+      list = list.filter((t) => String(t.title).includes(keyword) || String(t.ticketNo).includes(keyword) || String(t.phone ?? '').includes(keyword))
+    }
+    if (query.status !== undefined) list = list.filter((t) => Number(t.status) === Number(query.status))
+    if (query.overdue === 'true' || query.overdue === true) {
+      list = list.filter((t) => Number(t.status) !== 3 && Boolean(t.deadline) && String(t.deadline) < now())
+    }
+    const scope = String(query.scope ?? 'all')
+    const operatorId = query.operatorId === undefined ? undefined : String(query.operatorId)
+    if (scope === 'mine' && operatorId) {
+      list = list.filter((t) => String(t.assignee) === operatorId || String(t.creator) === operatorId)
+    }
+    if (scope === 'group' && operatorId) {
+      list = list.filter((t) => Number(t.status) === 1 && !t.assignee && (String(t.assigneeGroup) === operatorId || !t.assigneeGroup))
+    }
+    return ok(pageOf(list, query))
+  }
+  if (path === '/ticket/create' && m === 'post') {
+    const phone = normalizePhone(query.phone)
+    const operator = Number(query.operator)
+    const id = 'TK' + Date.now()
+    const day = now().slice(0, 10).replace(/-/g, '')
+    const row: DemoTicket = {
+      id,
+      ticketNo: `TK-${day}-${String(tickets.length + 1).padStart(3, '0')}`,
+      title: String(query.title ?? '未命名工单'),
+      content: String(query.content ?? ''),
+      phone,
+      callId: query.callId ? String(query.callId) : undefined,
+      category: query.category ? String(query.category) : undefined,
+      priority: Number(query.priority ?? 2),
+      status: 1,
+      creator: operator,
+      customerId: customerByPhone(phone)?.id,
+      deadline: slaDeadline(Number(query.priority ?? 2)),
+      createTime: now()
+    }
+    return ok(saveDemoTicket(row))
+  }
+  if (path === '/ticket/assign' && m === 'post') {
+    const t = tickets.find((x) => x.id === String(query.id))
+    const operator = Number(query.operator)
+    if (t) {
+      t.assignee = Number(query.assignee)
+      t.assigneeGroup = undefined
+      t.status = 2
+      pushTicketLog(t.id, 'assign', 1, 2, operator, '派单')
+      pushNotify(String(query.assignee), 1, `工单 ${t.ticketNo} 派给你处理`, t.title, t.id)
+    }
+    return ok(Boolean(t))
+  }
+  if (path === '/ticket/assign-group' && m === 'post') {
+    const t = tickets.find((x) => x.id === String(query.id))
+    const operator = Number(query.operator)
+    if (t) {
+      t.assigneeGroup = Number(query.groupId)
+      t.assignee = undefined
+      pushTicketLog(t.id, 'assign', t.status, t.status, operator, '派给处理组')
+      pushNotify(operator, 2, `工单 ${t.ticketNo} 挂在组里待认领`, t.title, t.id)
+    }
+    return ok(Boolean(t))
+  }
+  if (path === '/ticket/handle' && m === 'post') {
+    const t = tickets.find((x) => x.id === String(query.id))
+    const operator = Number(query.operator)
+    if (t) {
+      const from = Number(t.status)
+      t.status = 2
+      if (!t.assignee) t.assignee = operator
+      pushTicketLog(t.id, 'handle', from, 2, operator, String(query.remark ?? ''))
+      if (t.creator && String(t.creator) !== String(operator)) {
+        pushNotify(t.creator, 3, `工单 ${t.ticketNo} 已被认领`, t.title, t.id)
+      }
+    }
+    return ok(Boolean(t))
+  }
+  if (path === '/ticket/close' && m === 'post') {
+    const t = tickets.find((x) => x.id === String(query.id))
+    const operator = Number(query.operator)
+    if (t) {
+      const from = Number(t.status)
+      t.status = 3
+      t.closeTime = now()
+      t.closeRemark = String(query.remark ?? '')
+      pushTicketLog(t.id, 'close', from, 3, operator, String(query.remark ?? ''))
+      if (t.creator && String(t.creator) !== String(operator)) {
+        pushNotify(t.creator, 4, `工单 ${t.ticketNo} 已关闭`, t.title, t.id)
+      }
+    }
+    return ok(Boolean(t))
+  }
+  if (path === '/ticket/detail' && m === 'get') {
+    const t = tickets.find((x) => x.id === String(query.id))
+    if (!t) return miss()
+    return ok({
+      ticket: t,
+      logs: ticketLogs.filter((l) => l.ticketId === t.id),
+      customer: t.customerId ? customers.find((c) => c.id === t.customerId) ?? null : null
+    })
+  }
+  if (path === '/ticket/create-from-seat' && m === 'post') {
+    const operator = Number(query.operator)
+    const seat = S().seats.find((s) => s.id === String(query.seatId))
+    const call = S().cdr.find((c) => c.talkSeconds > 0)
+    const id = 'TK' + Date.now()
+    const day = now().slice(0, 10).replace(/-/g, '')
+    const row: DemoTicket = {
+      id,
+      ticketNo: `TK-${day}-${String(tickets.length + 1).padStart(3, '0')}`,
+      title: String(query.title ?? '未命名工单'),
+      phone: call ? String(call.phone) : '',
+      callId: call ? String(call.id) : undefined,
+      source: 2,
+      priority: 2,
+      status: 1,
+      creator: operator,
+      customerId: call ? customerByPhone(call.phone)?.id : undefined,
+      deadline: slaDeadline(2),
+      createTime: now()
+    }
+    void seat
+    return ok(saveDemoTicket(row))
+  }
+  if (path === '/notify/unread-count' && m === 'get') {
+    const uid = String(query.userId)
+    return ok(notifies.filter((n) => String(n.userId) === uid && Number(n.readStatus) === 0).length)
+  }
+  if (path === '/notify/page' && m === 'get') {
+    const uid = String(query.userId)
+    let list = notifies.filter((n) => String(n.userId) === uid)
+    if (query.readStatus !== undefined) list = list.filter((n) => Number(n.readStatus) === Number(query.readStatus))
+    return ok(pageOf(list, query))
+  }
+  const notifyReadMatch = /^\/notify\/read\/([^/]+)$/.exec(path)
+  if (notifyReadMatch && m === 'post') {
+    const uid = String(query.userId)
+    const row = notifies.find((n) => n.id === decodeURIComponent(notifyReadMatch[1]) && String(n.userId) === uid)
+    if (row) {
+      row.readStatus = 1
+      row.readTime = now()
+    }
+    return ok(Boolean(row))
+  }
+  if (path === '/notify/read-all' && m === 'post') {
+    const uid = String(query.userId)
+    let affected = 0
+    for (const n of notifies) {
+      if (String(n.userId) === uid && Number(n.readStatus) === 0) {
+        n.readStatus = 1
+        n.readTime = now()
+        affected += 1
+      }
+    }
+    return ok(affected)
+  }
 
   // ---------- 外呼任务 ----------
   if (path === '/outbound/page' && m === 'get') {
