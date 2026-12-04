@@ -43,6 +43,9 @@ public class OutboundTaskSaveVO {
     @Schema(description = "并发机器人数")
     private Integer robotNum;
 
+    @Schema(description = "预测拨号开关：不填=跟随全局配置，true=本任务开启，false=本任务关闭")
+    private Boolean pacingEnabled;
+
     @Schema(description = "呼出模板ID，ivr_call_route")
     private Long agentRouteId;
 

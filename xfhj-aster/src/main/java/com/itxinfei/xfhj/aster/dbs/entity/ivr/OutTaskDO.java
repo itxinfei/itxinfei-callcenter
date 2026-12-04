@@ -109,6 +109,13 @@ public class OutTaskDO extends TenantEntity {
     private Integer robotNum;
 
     /**
+     * 预测拨号开关：NULL=跟随全局配置 {@code xfhj.outbound.pacing.enabled}，1=本任务开启，0=本任务关闭。
+     * <p>任务进行中允许调整，下一轮调度生效。</p>
+     */
+    @Schema(description = "预测拨号开关：不填跟随全局配置")
+    private Boolean pacingEnabled;
+
+    /**
      * 呼出模板ID
      */
     @Schema(description = "呼出模板ID")

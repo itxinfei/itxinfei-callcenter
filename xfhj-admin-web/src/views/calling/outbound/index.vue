@@ -11,6 +11,7 @@ import {
   OUTBOUND_START_WAY_OPTIONS,
   OUTBOUND_STATUS_OPTIONS,
   PACING_MIN_SAMPLE,
+  PACING_OPTIONS,
   WEEK_OPTIONS,
   addOutboundCallback,
   createOutboundTask,
@@ -222,6 +223,7 @@ const form = reactive({
   weeks: [1, 2, 3, 4, 5] as number[],
   isWeekend: false,
   robotNum: 1,
+  pacingEnabled: null as boolean | null,
   agentRouteId: '',
   lineId: '',
   isReCall: false,
@@ -241,6 +243,7 @@ function resetForm() {
     weeks: [1, 2, 3, 4, 5],
     isWeekend: false,
     robotNum: 1,
+    pacingEnabled: null as boolean | null,
     agentRouteId: '',
     lineId: '',
     isReCall: false,
@@ -281,6 +284,7 @@ async function openEdit(record: OutboundTask) {
       weeks: detail.weeks ?? [1, 2, 3, 4, 5],
       isWeekend: detail.isWeekend === true,
       robotNum: detail.robotNum ?? 1,
+      pacingEnabled: detail.pacingEnabled ?? null,
       agentRouteId: detail.agentRouteId ?? '',
       lineId: detail.lineId ?? '',
       isReCall: detail.isReCall === true,
@@ -363,6 +367,8 @@ function buildPayload(): OutboundTaskSave | null {
     isWeekend: form.isWeekend,
     weekendTimes,
     robotNum: form.robotNum,
+    // 三态：null=跟随全局配置，true/false=任务级覆盖；undefined 等价于不传
+    pacingEnabled: form.pacingEnabled ?? undefined,
     agentRouteId: form.agentRouteId,
     lineId: form.lineId,
     isReCall: form.isReCall,
@@ -458,7 +464,14 @@ const phoneTotal = ref(0)
 const stats = ref<OutboundStats | null>(null)
 
 // ── 预测拨号展示：数据随 stats 接口下发，这里只做格式化，不重复算公式 ──
-const pacingOn = computed(() => stats.value?.pacingEnabled === true)
+// 任务级开关优先，未配置（null）才回落全局
+const pacingOn = computed(
+  () => (stats.value?.taskPacingEnabled ?? stats.value?.pacingEnabled) === true
+)
+const pacingSourceText = computed(() => {
+  if (stats.value?.taskPacingEnabled == null) return '跟随全局'
+  return stats.value.taskPacingEnabled ? '本任务开启' : '本任务关闭'
+})
 const pacingWarmingUp = computed(() => (stats.value?.sampleSize ?? 0) < PACING_MIN_SAMPLE)
 const pacingStateText = computed(() => {
   if (!pacingOn.value) return '未启用'
@@ -898,6 +911,15 @@ onMounted(() => {
               <a-input-number class="xf-w-full" v-model:value="form.robotNum" :min="1" :max="50" />
             </a-form-item>
           </a-col>
+          <a-col :span="6">
+            <a-form-item label="预测拨号" extra="按接通率动态调并发">
+              <a-select
+                class="xf-w-full"
+                v-model:value="form.pacingEnabled"
+                :options="PACING_OPTIONS"
+              />
+            </a-form-item>
+          </a-col>
           <a-col :span="12">
             <a-form-item
               label="呼出模板"
@@ -1088,11 +1110,11 @@ onMounted(() => {
           </div>
           <p class="pacing__hint">
             <template v-if="pacingWarmingUp">样本不满 {{ PACING_MIN_SAMPLE }} 通前维持配置并发，攒够后由调度器动态调整。</template>
-            <template v-else>按最近一段接通率动态调整并发，上限 {{ stats?.robotNum ?? '—' }} 路；实际是否生效以全局开关 xfhj.outbound.pacing.enabled 为准。</template>
+            <template v-else>按最近一段接通率动态调整并发，上限 {{ stats?.robotNum ?? '—' }} 路；当前 {{ pacingSourceText }}，未配置时跟随全局 xfhj.outbound.pacing.enabled。</template>
           </p>
         </template>
         <p v-else class="pacing__hint">
-          当前按任务配置的固定并发 {{ stats?.robotNum ?? '—' }} 路外呼；开启全局开关 xfhj.outbound.pacing.enabled 后，调度器会按最近接通率动态调整。
+          当前按任务配置的固定并发 {{ stats?.robotNum ?? '—' }} 路外呼；预测拨号任务级开关：{{ pacingSourceText }}，也可在任务编辑里切换。
         </p>
       </div>
 

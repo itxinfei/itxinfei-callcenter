@@ -13,6 +13,13 @@ export const OUTBOUND_START_WAY_OPTIONS = [
   { label: '定时启动', value: 2 }
 ]
 
+/** 预测拨号任务级开关：不填=跟随全局配置，true/false=按任务覆盖 */
+export const PACING_OPTIONS = [
+  { label: '跟随全局', value: null },
+  { label: '本任务开启', value: true },
+  { label: '本任务关闭', value: false }
+]
+
 /** 号码拨打状态 */
 export const OUTBOUND_PHONE_STATUS_OPTIONS = [
   { label: '未拨打', value: 0 },
@@ -60,6 +67,8 @@ export interface OutboundTask {
   isWeekend?: boolean
   weekendTimes?: string[]
   robotNum?: number
+  /** 预测拨号任务级开关：null/不填=跟随全局配置 */
+  pacingEnabled?: boolean | null
   agentRouteId?: string
   routeName?: string
   lineId?: string
@@ -100,6 +109,8 @@ export interface OutboundTaskSave {
   isWeekend: boolean
   weekendTimes: string[]
   robotNum: number
+  /** 预测拨号任务级开关：不填=跟随全局配置 */
+  pacingEnabled?: boolean | null
   agentRouteId: string
   lineId: string
   isReCall: boolean
@@ -151,6 +162,8 @@ export interface OutboundStats {
   playing: number
   /** 预测拨号全局开关（xfhj.outbound.pacing.enabled）；未开启时展示层只给说明 */
   pacingEnabled?: boolean
+  /** 任务级开关：null=跟随全局，true/false=按任务覆盖 */
+  taskPacingEnabled?: boolean | null
   /** 预测样本量：有挂断结果且能关联通话记录的最近外呼数 */
   sampleSize?: number
   /** 最近一段接通率 0~1 */
