@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itxinfei.xfhj.aster.constants.CallMessageTypeEnum;
 import com.itxinfei.xfhj.aster.constants.CallRouteProcessEnum;
 import com.itxinfei.xfhj.aster.constants.StatusEnum;
+import com.itxinfei.xfhj.aster.service.support.AmdDetector;
 import com.itxinfei.xfhj.aster.dbs.dao.PhonePlaceDao;
 import com.itxinfei.xfhj.aster.dbs.dao.agent.AgentKnowledgeDao;
 import com.itxinfei.xfhj.aster.dbs.dao.agent.AgentProfileDao;
@@ -292,13 +293,32 @@ public class ProcessServiceImpl implements IProcessService {
         // 会话在 doRealtime 内部创建，用引用把 token/打断统计带回收尾处
         AtomicReference<RealtimeCallSession> sessionRef = new AtomicReference<>();
         try {
-            doRealtime(agentId, support, outParams, sessionRef);
+            doRealtime(agentId, support, callRecord, outParams, sessionRef);
         } finally {
             BigDecimal tokenCost = reportTokens(Convert.toLong(agentId, null), sessionRef.get());
             fillUsage(callRecord, sessionRef.get(), tokenCost);
             callRecordRecorder.finish(callRecord, false, null);
             // 挂断收尾后按后台设置触发自动质检：开不开、用哪个模型、时长门槛都在「质检设置」里配
             callQualityService.triggerAutoInspect(callRecord);
+        }
+    }
+
+    /** 呼出链才做 AMD：呼入的主叫是客户本人，测了也没有业务意义还白等几秒 */
+    private boolean isOutbound(AgiSupport support) {
+        return CallRouteProcessEnum.OUTEND.getValue().equals(Fc.toInt(support.getCallType(), 0));
+    }
+
+    /**
+     * 执行 Asterisk AMD 应用并读取识别结果。
+     * <p>线路不支持或检测失败时返回 null，按未检测处理——绝不因为 AMD 异常把正常电话拦下来。</p>
+     */
+    private String detectAmd(AgiSupport support) {
+        try {
+            support.exec("AMD");
+            return support.getVariable("AMDSTATUS");
+        } catch (Exception exception) {
+            log.warn("[Realtime] AMD 检测失败，本次按未检测处理==>>{}", exception.getMessage());
+            return null;
         }
     }
 
@@ -382,7 +402,8 @@ public class ProcessServiceImpl implements IProcessService {
      * @param outParams
      * @author mr.g
      **/
-    private void doRealtime(String agentId, AgiSupport support, Map<String, Object> outParams,
+    private void doRealtime(String agentId, AgiSupport support, CallInfoDO callRecord,
+                            Map<String, Object> outParams,
                             AtomicReference<RealtimeCallSession> sessionRef) {
         // ── 1. 加载智能体配置 ──
         AgentDO agent = callAgentDao.getById(agentId);
@@ -390,6 +411,20 @@ public class ProcessServiceImpl implements IProcessService {
             log.error("[Realtime] 智能体不存在, 挂断通话, agentId={}", agentId);
             support.hangup();
             return;
+        }
+
+        // ── 1.1 外呼先识别机器应答（留言信箱/传真）──
+        // 机器人外呼链不跑 AMD 就分不清真人和答录机，会把假接通算成触达，
+        // 污染接通率、预测拨号样本与重呼策略；识别为机器直接挂断，不进对话
+        if (isOutbound(support)) {
+            String amdStatus = detectAmd(support);
+            if (AmdDetector.isMachine(amdStatus)) {
+                log.warn("[Realtime] 外呼识别为机器应答, 挂断并标记未触达==>>agentId={}, uniqueId={}, amd={}",
+                        agentId, support.getUniqueId(), amdStatus);
+                callRecordRecorder.markMachine(callRecord, amdStatus);
+                support.hangup();
+                return;
+            }
         }
 
         // ── 1.0 变量 ──

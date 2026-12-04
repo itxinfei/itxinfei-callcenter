@@ -71,6 +71,25 @@ class CallRecordRecorderTest {
     }
 
     @Test
+    void markMachineKeepsMachineHangupStateThroughFinish() {
+        CallInfoDO call = new CallInfoDO().setLinkedId("u-machine");
+
+        recorder.markMachine(call, "MACHINE");
+        assertEquals(CallHangStateEnum.MACHINE, call.getHangupState());
+        assertEquals("MACHINE", call.getAmdStatus());
+
+        recorder.finish(call, false, null);
+        // 挂机原因不能再被 Asterisk 的「正常」口径覆盖回 1000
+        assertEquals(CallHangStateEnum.MACHINE, call.getHangupState());
+        verify(callInfoDao).updateById(call);
+    }
+
+    @Test
+    void markMachineIgnoresNullRecord() {
+        assertDoesNotThrow(() -> recorder.markMachine(null, "MACHINE"));
+    }
+
+    @Test
     void channelNameIsNotWrittenIntoPhoneOrExtension() {
         AgiSupport support = agi("1701234567.0001", "Local/19999999999@from-internal-00000001;1",
                 Map.of(VariableNameEnum.RECORD_ID.getName(), "rec-19999999999"));

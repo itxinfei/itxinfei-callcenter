@@ -97,9 +97,13 @@ public class CallRecordRecorder {
             return;
         }
         try {
+            // AMD 已判机器应答时保留 MACHINE 口径：电话接通了但没跟真人说上话，
+            // 统计与重呼都按未触达处理，不能被 Asterisk 的正常挂机原因覆盖成 1000
             call.setHangupTime(DateUtil.date())
                     .setState(CallStateEnum.HANG)
-                    .setHangupState(CallHangStateEnum.NORMALLY)
+                    .setHangupState(AmdDetector.isMachine(call.getAmdStatus())
+                            ? CallHangStateEnum.MACHINE
+                            : CallHangStateEnum.NORMALLY)
                     .setHangupUser(HANGUP_BY_ROBOT)
                     .setIsTransfer(transfer);
             if (transfer && Fc.isNotBlank(extension)) {
@@ -202,6 +206,21 @@ public class CallRecordRecorder {
         } catch (Exception e) {
             log.warn("[Cdr] 外呼结束记录更新失败==>>linkedId={}, error={}", call.getLinkedId(), e.getMessage(), e);
         }
+    }
+
+    /**
+     * 外呼链路识别出机器应答（留言信箱/传真）：标记该通为 MACHINE。
+     * <p>只改内存对象不立即落库——这通电话的收尾必经 {@link #finish}，
+     * 由它 {@code updateById} 一次写下去；识别失败/空记录只告警。</p>
+     */
+    public void markMachine(CallInfoDO call, String amdStatus) {
+        if (call == null) {
+            return;
+        }
+        call.setAmdStatus(AmdDetector.normalize(amdStatus));
+        call.setHangupState(CallHangStateEnum.MACHINE);
+        log.warn("[Cdr] 外呼识别为机器应答，按未触达处理==>>linkedId={}, amd={}",
+                call.getLinkedId(), call.getAmdStatus());
     }
 
     /**

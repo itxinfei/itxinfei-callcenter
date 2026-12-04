@@ -100,6 +100,20 @@ public interface OutTaskCallMapper extends JpowerBaseMapper<OutTaskCallDO> {
     Long selectPlayingIdByLinkedId(@Param("linkedId") String linkedId);
 
     /**
+     * 取该通通话的挂断状态（call_info.hangup_state），用来判断 AMD 是否已判机器应答。
+     * <p>AMI 线程没有租户上下文，走显式 SQL 不依赖 TenantBroker。</p>
+     */
+    @NoSqlLog
+    @Select("""
+            SELECT hangup_state
+              FROM call_info
+             WHERE linked_id = #{linkedId}
+               AND delete_time = 0
+             LIMIT 1
+            """)
+    Integer selectHangupStateByLinkedId(@Param("linkedId") String linkedId);
+
+    /**
      * 回收长时间停留在「拨打中」的记录：进程崩溃、AMI 事件丢失或通道未正常挂机时，
      * 号码会一直占着并发位。超过阈值仍未回写，按异常结束处理，释放并发位。
      * <p>只改数据库状态，不主动挂断仍然存活的通道；阈值默认 60 分钟，避免误伤正常长通话。
