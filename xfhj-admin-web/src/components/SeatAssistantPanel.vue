@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, h, ref, watch } from 'vue'
 import { ReloadOutlined } from '@ant-design/icons-vue'
-import { openAssistantStream, type SeatAssistantEvent } from '@/apis/seatAssistant'
+import {
+  fetchSuggestions,
+  openAssistantStream,
+  type SeatAssistantEvent,
+  type Suggestion
+} from '@/apis/seatAssistant'
 import { useViewport } from '@/composables/useViewport'
 
 const { isMobile } = useViewport()
@@ -27,10 +32,14 @@ const connected = ref(false)
 const errorText = ref('')
 const lines = ref<TurnLine[]>([])
 const alerts = ref<string[]>([])
+const suggestions = ref<Suggestion[]>([])
+const suggesting = ref(false)
 const seqCounter = ref(0)
 
 let source: EventSource | null = null
 let retryTimer: number | undefined
+let suggestTimer: number | undefined
+let suggestSeq = 0
 
 const empty = computed(() => !demoMode && lines.value.length === 0 && alerts.value.length === 0)
 
@@ -39,6 +48,12 @@ function reset() {
   alerts.value = []
   errorText.value = ''
   seqCounter.value = 0
+  suggestions.value = []
+  suggesting.value = false
+  if (suggestTimer) window.clearTimeout(suggestTimer)
+  suggestTimer = undefined
+  // 序号递增使在途召回结果作废
+  suggestSeq += 1
 }
 
 function close() {
@@ -80,11 +95,40 @@ function applyEvent(event: SeatAssistantEvent) {
   const key = `${event.timestamp}-${seqCounter.value}`
   if (event.type === 'USER_TEXT') {
     pushLine({ key, role: 'user', text: event.text ?? '' })
+    scheduleSuggest(event.text ?? '')
   } else if (event.type === 'BOT_TEXT') {
     pushLine({ key, role: 'bot', text: event.text ?? '', interrupted: event.interrupted })
   } else if (event.type === 'ALERT') {
     const text = event.message || '客户状态变化'
     alerts.value = [...alerts.value.slice(-2), text]
+  }
+}
+
+/** 客户一句话结束后 600ms 再召回，避免每个转写碎片都打一次知识库 */
+function scheduleSuggest(text: string) {
+  if (demoMode) return
+  const content = text.trim()
+  if (!content) {
+    suggestions.value = []
+    return
+  }
+  if (suggestTimer) window.clearTimeout(suggestTimer)
+  suggestTimer = window.setTimeout(() => {
+    void runSuggest(content)
+  }, 600)
+}
+
+async function runSuggest(text: string) {
+  const seq = ++suggestSeq
+  suggesting.value = true
+  try {
+    const res = await fetchSuggestions(props.linkedId, text)
+    if (seq === suggestSeq) suggestions.value = res.data ?? []
+  } catch {
+    // 召回失败就清空推荐，不影响转写与通话
+    if (seq === suggestSeq) suggestions.value = []
+  } finally {
+    if (seq === suggestSeq) suggesting.value = false
   }
 }
 
@@ -146,6 +190,18 @@ watch(
 
         <div v-for="alert in alerts" :key="alert" class="assistant__warn">{{ alert }}</div>
 
+        <div v-if="suggesting || suggestions.length" class="assistant__sug">
+          <div class="assistant__sug-head">推荐话术 · 按客户上一句召回</div>
+          <div v-if="suggesting" class="assistant__sug-loading">正在召回…</div>
+          <div v-for="(item, index) in suggestions" :key="index" class="assistant__sug-item">
+            <div class="assistant__sug-title">
+              {{ item.title || '建议' }}
+              <span v-if="item.kbName" class="assistant__sug-kb">{{ item.kbName }}</span>
+            </div>
+            <div class="assistant__sug-content">{{ item.content }}</div>
+          </div>
+        </div>
+
         <div class="assistant__thread">
           <div v-for="line in lines" :key="line.key" class="assistant__line" :class="`assistant__line--${line.role}`">
             <div class="assistant__role">{{ line.role === 'user' ? '客户' : 'AI' }}</div>
@@ -195,6 +251,54 @@ watch(
   color: var(--xf-warn);
   font-size: var(--xf-font-xs);
   line-height: var(--xf-line-xs);
+}
+
+.assistant__sug {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-xs);
+  padding: var(--xf-gap);
+  border: 1px solid var(--xf-border);
+  border-radius: var(--xf-radius-sm);
+}
+
+.assistant__sug-head {
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.assistant__sug-loading {
+  font-size: var(--xf-font-s);
+  color: var(--xf-text-3);
+}
+
+.assistant__sug-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-2xs);
+}
+
+.assistant__sug-title {
+  font-size: var(--xf-font);
+  font-weight: 600;
+  color: var(--xf-text-1);
+}
+
+.assistant__sug-kb {
+  margin-left: var(--xf-gap-2xs);
+  padding: 0 var(--xf-gap-2xs);
+  border-radius: var(--xf-radius-xs);
+  background: var(--xf-primary-tint);
+  color: var(--xf-primary-ink);
+  font-size: var(--xf-font-xs);
+  font-weight: 400;
+}
+
+.assistant__sug-content {
+  font-size: var(--xf-font-s);
+  line-height: var(--xf-line-s);
+  color: var(--xf-text-2);
+  word-break: break-word;
 }
 
 .assistant__thread {
