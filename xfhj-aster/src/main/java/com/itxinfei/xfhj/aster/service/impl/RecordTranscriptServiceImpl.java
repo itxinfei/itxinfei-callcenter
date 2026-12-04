@@ -8,6 +8,7 @@ import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.itxinfei.xfhj.aster.dbs.entity.realtime.CallRecordTranscriptDO;
 import com.itxinfei.xfhj.aster.service.IRecordTranscriptService;
 import com.itxinfei.xfhj.aster.service.ICallQualityService;
+import com.itxinfei.xfhj.aster.service.support.VoicemailTicketService;
 import com.itxinfei.xfhj.aster.tripartite.dashscope.DashScopeQwenAsrClient;
 import com.itxinfei.xfhj.aster.tripartite.property.DashScopeProperty;
 import cn.hutool.core.util.NumberUtil;
@@ -63,6 +64,7 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.xf
     private final FileClient fileClient;
     private final DashScopeProperty dashScopeProperty;
     private final ICallQualityService callQualityService;
+    private final VoicemailTicketService voicemailTicketService;
 
     /** 补偿扫描总开关 */
     @Value("${xfhj.transcript.compensate.enabled:true}")
@@ -216,6 +218,8 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.xf
                     callId, fileId, result.sentenceCount(), result.text().length(), duration, cost);
             // 人工通话没有 realtime 收尾入口，转写完成后在这里补一次自动质检触发（内部按设置判断 source）
             triggerQuality(callId);
+            // 机器应答（答录机/信箱）的留言转出来后自动建跟进单；开关关闭时内部直接返回，异常不影响转写主流程
+            tryCreateVoicemailTicket(callId);
         } catch (Exception e) {
             log.error("[Transcript] 转写异常==>>callId={}, fileId={}", callId, fileId, e);
             markFail(exist, callIdStr, fileId, e.getMessage());
@@ -239,6 +243,17 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.xf
             }
         } catch (Exception e) {
             log.warn("[Transcript] 触发自动质检失败==>>callId={}, error={}", callId, e.getMessage());
+        }
+    }
+
+    /**
+     * 触发语音留言自动建单：仅机器应答且转写出文本才会建单，开关关闭或无留言时内部安静跳过。
+     */
+    private void tryCreateVoicemailTicket(Long callId) {
+        try {
+            voicemailTicketService.tryCreate(callId);
+        } catch (Exception e) {
+            log.warn("[Transcript] 触发语音留言建单失败==>>callId={}, error={}", callId, e.getMessage());
         }
     }
 
