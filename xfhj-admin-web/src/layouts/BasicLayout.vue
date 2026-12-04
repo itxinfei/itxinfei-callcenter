@@ -120,7 +120,7 @@ const notifyUnread = ref(0)
 let notifyTimer: number | undefined
 
 async function loadNotifyUnread() {
-  /* userId 允许为空：后端按令牌识别当前用户，演示侧由 mock 兜底到演示账号 */
+  /* userId 允许为空：后端按令牌识别当前用户，构建期数据接管按默认账号兜底 */
   try {
     const res = await getNotifyUnreadCount(user.value?.userId)
     notifyUnread.value = Number(res?.data) || 0
