@@ -8,12 +8,14 @@ import {
   checkDnc,
   createDnc,
   dncSourceLabel,
+  importDnc,
   normalizeDncPhone,
   pageDnc,
   removeDnc,
   setDncEnabled,
   updateDnc,
-  type DncRecord
+  type DncRecord,
+  type DncImportResult
 } from '@/apis/dnc'
 import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
@@ -232,6 +234,49 @@ function confirmRemove(record: DncRecord) {
   })
 }
 
+// ── 批量导入：把一批号码灌进禁呼名单 ──
+const importVisible = ref(false)
+const importLoading = ref(false)
+const importPhones = ref('')
+const importRemark = ref('')
+
+function openImport() {
+  importPhones.value = ''
+  importRemark.value = ''
+  importVisible.value = true
+}
+
+/** 本地先数一遍有效行数，避免空贴提交 */
+const importPreviewCount = computed(() =>
+  importPhones.value.split(/[\s,，;；]+/).filter((item) => normalizeDncPhone(item)).length
+)
+
+async function submitImport() {
+  if (!importPreviewCount.value) {
+    message.warning('请先粘贴号码，换行/逗号/分号分隔都可以')
+    return
+  }
+  importLoading.value = true
+  try {
+    // request.post<T> 返回 ApiResult<T>，导入结果在 res.data
+    const result = (
+      await importDnc({
+        phones: importPhones.value,
+        remark: importRemark.value.trim() || undefined
+      })
+    )?.data as DncImportResult | undefined
+    message.success(
+      `导入完成：新增 ${result?.imported ?? 0} 个，跳过 ${result?.duplicateSkipped ?? 0} 个（重复或已在名单中）`
+    )
+    importVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    importLoading.value = false
+  }
+}
+
 // ── 号码命中校验：外呼前查一下会不会被拦截 ──
 const checkVisible = ref(false)
 const checkLoading = ref(false)
@@ -297,6 +342,10 @@ onMounted(() => {
           重置
         </a-button>
         <div class="toolbar__right">
+          <a-button v-if="!isMobile || filtersOpen" @click="openImport">
+            <PlusOutlined />
+            {{ isMobile ? '导入' : '批量导入' }}
+          </a-button>
           <a-button @click="openCheck">
             <SearchOutlined />
             号码校验
@@ -405,6 +454,34 @@ onMounted(() => {
         />
       </template>
     </div>
+
+    <!-- 批量导入 -->
+    <a-modal
+      v-model:open="importVisible"
+      title="批量导入禁呼名单"
+      :confirm-loading="importLoading"
+      width="560"
+      ok-text="导入"
+      cancel-text="取消"
+      destroy-on-close
+      @ok="submitImport"
+    >
+      <a-form layout="vertical">
+        <a-form-item label="号码文本" required>
+          <a-textarea
+            v-model:value="importPhones"
+            :rows="10"
+            placeholder="一行一个，或逗号/分号分隔；带空格、横线、括号、+86 都可以"
+          />
+          <div class="form-hint">
+            识别到 {{ importPreviewCount }} 个有效号码；重复与已在名单中的会自动跳过，来源记为「名单导入」
+          </div>
+        </a-form-item>
+        <a-form-item label="整批备注">
+          <a-input v-model:value="importRemark" allow-clear :maxlength="200" placeholder="选填，如：某线路商要求禁呼的批次" />
+        </a-form-item>
+      </a-form>
+    </a-modal>
 
     <!-- 新增 / 编辑 -->
     <a-modal

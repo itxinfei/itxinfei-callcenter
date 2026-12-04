@@ -85,3 +85,19 @@ export function setDncEnabled(id: Id, enabled: boolean) {
 export function checkDnc(phone: string) {
   return request.get<boolean>('/dnc/check', { phone })
 }
+
+export interface DncImportPayload {
+  /** 号码文本：换行/逗号/分号分隔，支持 +86 前缀与空格横线括号 */
+  phones: string
+  remark?: string
+}
+
+export interface DncImportResult {
+  imported: number
+  duplicateSkipped: number
+}
+
+/** 批量导入禁呼名单：规范化后与批内/库内去重，已存在（含停用）跳过 */
+export function importDnc(data: DncImportPayload) {
+  return request.post<DncImportResult>('/dnc/import', data)
+}

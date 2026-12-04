@@ -68,4 +68,21 @@ public class CallDncDao extends JpowerServiceImpl<CallDncMapper, CallDncDO> {
                 .filter(Fc::isNotBlank)
                 .collect(Collectors.toSet());
     }
+
+    /**
+     * 批量查已存在的号码（导入去重用）：不看启用状态。
+     * <p>名单里已有就跳过，让用户用「编辑」去改状态，而不是插一条重复号码。</p>
+     */
+    public Set<String> listExistingPhones(Collection<String> phones) {
+        if (phones == null || phones.isEmpty()) {
+            return Set.of();
+        }
+        return super.list(Wrappers.getQueryWrapper()
+                        .select(CallDncDO::getPhone)
+                        .in(CallDncDO::getPhone, phones))
+                .stream()
+                .map(CallDncDO::getPhone)
+                .filter(Fc::isNotBlank)
+                .collect(Collectors.toSet());
+    }
 }

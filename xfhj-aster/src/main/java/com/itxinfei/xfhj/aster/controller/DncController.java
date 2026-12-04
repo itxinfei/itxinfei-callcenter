@@ -1,6 +1,8 @@
 package com.itxinfei.xfhj.aster.controller;
 
 import com.itxinfei.xfhj.aster.dbs.entity.dnc.CallDncDO;
+import com.itxinfei.xfhj.aster.pojo.vo.dnc.DncImportResultVO;
+import com.itxinfei.xfhj.aster.pojo.vo.dnc.DncImportVO;
 import com.itxinfei.xfhj.aster.pojo.vo.dnc.DncQueryVO;
 import com.itxinfei.xfhj.aster.service.ICallDncService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -64,6 +66,12 @@ public class DncController extends BaseController {
     public R<Boolean> changeEnabled(@Parameter(description = "名单ID") @PathVariable("id") @NotNull Long id,
                                     @Parameter(description = "是否启用") @RequestParam("enabled") @NotNull Boolean enabled) {
         return R.status(callDncService.changeEnabled(id, enabled));
+    }
+
+    @Operation(summary = "批量导入", description = "把一批号码加入禁呼名单：规范化后与批内/库内去重，已存在（含停用）跳过")
+    @PostMapping("/import")
+    public R<DncImportResultVO> importPhones(@Valid @RequestBody DncImportVO request) {
+        return R.data(callDncService.importPhones(request));
     }
 
     @Operation(summary = "命中查询", description = "外呼前校验被叫是否在禁呼名单；号码自动规范化后比对")
