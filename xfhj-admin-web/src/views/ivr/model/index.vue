@@ -8,6 +8,7 @@ import {
   MODEL_PROTOCOL_LABELS,
   MODEL_PROTOCOL_OPTIONS,
   MODEL_PROVIDER_OPTIONS,
+  MODEL_PROVIDER_PRESETS,
   MODEL_TYPE_LABELS,
   MODEL_TYPE_OPTIONS,
   createModel,
@@ -94,6 +95,24 @@ const providerMap = ref<Record<string, string>>(
   Object.fromEntries(MODEL_PROVIDER_OPTIONS.map((item) => [item.value, item.label]))
 )
 const protocolMap = ref<Record<string, string>>({ ...MODEL_PROTOCOL_LABELS })
+
+/** 当前厂商的 OpenAI 兼容预置（未核实的厂商为空，用户自填地址） */
+const preset = computed(() => MODEL_PROVIDER_PRESETS[modelForm.provider] ?? null)
+
+/**
+ * 协议选择的引导文案：国内大多数厂商只提供 OpenAI 兼容的文本接口，
+ * 端对端实时协议需要专用网关适配器，所以一律推荐级联。
+ */
+const protocolHint = computed(() => {
+  const value = modelForm.protocol
+  if (value === 'cascaded') {
+    return '文本大模型走上方「模型地址」，ASR/TTS 用系统语音配置；DeepSeek、智谱、Kimi、百川、MiniMax 等 OpenAI 兼容大模型都选这个'
+  }
+  if (value === 'openai-realtime') {
+    return '端对端实时协议，需要对应网关的专用适配器；非该网关的厂商请改用「级联」'
+  }
+  return '决定运行期用哪个适配器连模型'
+})
 
 async function loadDictOptions() {
   const [providers, protocols] = await Promise.all([
@@ -610,7 +629,7 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="接入协议" required>
+            <a-form-item label="接入协议" required :extra="protocolHint">
               <a-select
                 v-model:value="modelForm.protocol"
                 :options="protocolOptions"
@@ -626,12 +645,25 @@ onMounted(() => {
           </a-col>
           <a-col :span="24">
             <a-form-item label="模型标识" required>
-              <a-input v-model:value="modelForm.model" placeholder="如 qwen3.8-omni-flash-realtime" />
+              <a-input v-model:value="modelForm.model" placeholder="如 qwen3.8-flash 或 deepseek-flash" />
+              <div v-if="preset" class="preset-row">
+                <span class="preset-label">代表型号</span>
+                <a-tag
+                  v-for="item in preset.models"
+                  :key="item"
+                  class="preset-tag"
+                  @click="modelForm.model = item"
+                >{{ item }}</a-tag>
+              </div>
             </a-form-item>
           </a-col>
           <a-col :span="24">
-            <a-form-item label="模型地址" required>
-              <a-input v-model:value="modelForm.url" placeholder="实时接口地址，http(s) 或 ws(s) 开头" />
+            <a-form-item label="模型地址" required extra="OpenAI 兼容地址填到版本号即可，系统自动补对话接口路径">
+              <a-input v-model:value="modelForm.url" placeholder="填厂商控制台的 OpenAI 兼容地址" />
+              <div v-if="preset" class="preset-row">
+                <span class="preset-label">常用地址</span>
+                <a class="preset-link" @click="modelForm.url = preset.url">{{ preset.url }}</a>
+              </div>
             </a-form-item>
           </a-col>
           <a-col :span="24">
@@ -757,6 +789,30 @@ onMounted(() => {
 .url-text {
   word-break: break-all;
   text-align: right;
+}
+
+/* 厂商预置：地址与代表型号点一下就填，不自动覆盖已填内容 */
+.preset-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--xf-gap-2xs);
+  margin-top: var(--xf-gap-2xs);
+}
+
+.preset-label {
+  color: var(--xf-text-3);
+  font-size: var(--xf-font-xs);
+}
+
+.preset-tag {
+  cursor: pointer;
+  margin: 0;
+}
+
+.preset-link {
+  color: var(--xf-primary);
+  word-break: break-all;
 }
 
 /* 检测结果：四段结论逐行展示，"跳过"用中性色，避免和"未通过"混淆 */

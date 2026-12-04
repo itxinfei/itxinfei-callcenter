@@ -17,6 +17,7 @@ import com.itxinfei.xfhj.aster.pojo.vo.model.ModelQueryVO;
 import com.itxinfei.xfhj.aster.pojo.vo.model.ModelVerifyVO;
 import com.itxinfei.xfhj.aster.pojo.vo.model.ModelVerifyVO.CheckStep;
 import com.itxinfei.xfhj.aster.pojo.vo.model.ModelVoiceQueryVO;
+import com.itxinfei.xfhj.aster.realtime.cascaded.OpenAiChatClient;
 import com.itxinfei.xfhj.aster.service.ICallModelService;
 import com.itxinfei.xfhj.aster.support.crypto.SecretCipher;
 import lombok.RequiredArgsConstructor;
@@ -200,10 +201,18 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
 
         AuthResult auth = probeAuth(model);
         vo.getSteps().add(new CheckStep(STEP_AUTH, "Key 鉴权", auth.ok(), auth.millis(), auth.detail()));
+        // 级联没有"模型列表"可拉，模型名是随对话探测一起验掉的；其余协议仍走列表比对。
         // Key 没过就拿不到模型列表，这时候说"没有列表接口"会误导，要明确指出是被 Key 挡住的
-        vo.getSteps().add(Boolean.FALSE.equals(auth.ok())
-                ? new CheckStep(STEP_MODEL, "模型名", null, -1L, "Key 鉴权未通过，拿不到模型列表，模型名未校验")
-                : checkModelName(model, auth.models()));
+        if ("cascaded".equals(normalizeProtocol(model.getProtocol()))) {
+            vo.getSteps().add(Boolean.TRUE.equals(auth.ok())
+                    ? new CheckStep(STEP_MODEL, "模型名", true, -1L,
+                            "对话探测已返回内容，模型标识「" + model.getModel() + "」被服务端接受")
+                    : new CheckStep(STEP_MODEL, "模型名", null, -1L, "Key 鉴权未通过，模型名未校验"));
+        } else {
+            vo.getSteps().add(Boolean.FALSE.equals(auth.ok())
+                    ? new CheckStep(STEP_MODEL, "模型名", null, -1L, "Key 鉴权未通过，拿不到模型列表，模型名未校验")
+                    : checkModelName(model, auth.models()));
+        }
 
         boolean healthy = !Boolean.FALSE.equals(auth.ok()) && !Boolean.FALSE.equals(stepOf(vo, STEP_MODEL).getOk());
         vo.setHealthy(healthy);
@@ -218,10 +227,10 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
         }
     }
 
-    /** 按协议分流鉴权：HTTP 走模型列表，WS 走握手，级联跳过 */
+    /** 按协议分流鉴权：HTTP 走模型列表，WS 走握手，级联真发一轮对话 */
     private AuthResult probeAuth(ModelDO model) {
         if ("cascaded".equals(normalizeProtocol(model.getProtocol()))) {
-            return AuthResult.skipped("级联模式的语音段（ASR/TTS）各有独立鉴权，这里不合并校验；请分别确认各段 Key");
+            return probeAuthByChat(model);
         }
         String key = model.getApiKey();
         if (Fc.isBlank(key)) {
@@ -238,6 +247,36 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
             return probeAuthByWebSocket(uri, key);
         }
         return probeAuthByModelList(uri, key);
+    }
+
+    /**
+     * 级联模式鉴权：拿后台模型行的 url / apiKey / model 真发一轮对话。
+     * <br/>
+     * 级联的 ASR/TTS 段走独立的语音配置（ivr.dashscope），这里只验「大脑」；
+     * Key 错、地址错、模型名不被认可，都会在这一次的返回里暴露出来。
+     */
+    private AuthResult probeAuthByChat(ModelDO model) {
+        String key = model.getApiKey();
+        if (Fc.isBlank(key)) {
+            return new AuthResult(Boolean.FALSE, -1L, "模型 Key 为空，无法鉴权", List.of());
+        }
+        long start = System.nanoTime();
+        try {
+            OpenAiChatClient.ChatResult result = new OpenAiChatClient(VERIFY_MAPPER)
+                    .chatWithUsage(model.getUrl(), key, model.getModel(),
+                            List.of(Map.of("role", "user", "content", "你好，请只回复两个字：连通")), null);
+            return new AuthResult(Boolean.TRUE, elapsedMillis(start),
+                    "对话探测通过（模型回复 " + shorten(result.text(), 40) + "），Key、地址、模型名均可用",
+                    List.of(model.getModel()));
+        } catch (Exception e) {
+            String msg = shorten(e.getMessage(), 120);
+            boolean unauthorized = msg.contains("401") || msg.contains("403");
+            if (unauthorized) {
+                return new AuthResult(Boolean.FALSE, elapsedMillis(start),
+                        "对话接口鉴权失败（" + msg + "）：Key 无效、已过期，或不属于当前业务空间", List.of());
+            }
+            return new AuthResult(Boolean.FALSE, elapsedMillis(start), "对话探测失败：" + msg, List.of());
+        }
     }
 
     /**
