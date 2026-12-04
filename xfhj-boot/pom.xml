@@ -77,7 +77,7 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
                     <skip>false</skip>
-                    <mainClass>com.qidiangk.xfhj.boot.BootStartApplication</mainClass>
+                    <mainClass>com.itxinfei.xfhj.boot.BootStartApplication</mainClass>
                 </configuration>
             </plugin>
             <plugin>
@@ -86,7 +86,7 @@
                 <configuration>
                     <container>
                         <workingDirectory>/smart/boot</workingDirectory>
-                        <mainClass>com.qidiangk.xfhj.boot.BootStartApplication</mainClass>
+                        <mainClass>com.itxinfei.xfhj.boot.BootStartApplication</mainClass>
                         <ports>
                             <port>9999</port>
                         </ports>
