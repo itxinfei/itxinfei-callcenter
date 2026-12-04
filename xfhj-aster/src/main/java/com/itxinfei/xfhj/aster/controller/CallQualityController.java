@@ -1,14 +1,18 @@
 package com.itxinfei.xfhj.aster.controller;
 
+import com.itxinfei.xfhj.aster.dbs.entity.quality.QualityAppealDO;
 import com.itxinfei.xfhj.aster.dbs.entity.quality.QualityInspectDO;
 import com.itxinfei.xfhj.aster.dbs.entity.quality.QualitySettingDO;
+import com.itxinfei.xfhj.aster.pojo.vo.quality.QualityAppealQueryVO;
 import com.itxinfei.xfhj.aster.pojo.vo.quality.QualityInspectQueryVO;
 import com.itxinfei.xfhj.aster.pojo.vo.quality.QualitySummaryVO;
 import com.itxinfei.xfhj.aster.service.ICallQualityService;
+import com.itxinfei.xfhj.aster.service.IQualityAppealService;
 import com.itxinfei.xfhj.common.validated.group.Validation;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
@@ -30,6 +34,7 @@ import com.itxinfei.xfhj.platform.rsp.R;
 public class CallQualityController extends BaseController {
 
     private final ICallQualityService callQualityService;
+    private final IQualityAppealService qualityAppealService;
 
     @Operation(summary = "质检分页", description = "支持按通话ID、分机号、等级、质检人筛选")
     @GetMapping("/page")
@@ -85,5 +90,30 @@ public class CallQualityController extends BaseController {
     @PostMapping("/auto/{callId}")
     public R<QualityInspectDO> autoInspect(@Parameter(description = "通话记录ID") @PathVariable("callId") @NotNull Long callId) {
         return R.data(callQualityService.autoInspect(callId));
+    }
+
+    @Operation(summary = "质检申诉分页", description = "支持按状态、时间区间筛选；一条质检同一时刻最多一条在办申诉")
+    @GetMapping("/appeal/page")
+    public R<Pg<QualityAppealDO>> appealPage(QualityAppealQueryVO query) {
+        return R.data(qualityAppealService.page(query));
+    }
+
+    @Operation(summary = "提交质检申诉", description = "坐席对质检结果不认可时发起；同一记录已有在办申诉时会被拒")
+    @PostMapping("/appeal")
+    public R<Boolean> submitAppeal(
+            @Parameter(description = "质检记录ID") @RequestParam("inspectId") @NotNull Long inspectId,
+            @Parameter(description = "申诉理由") @RequestParam("reason") @NotEmpty String reason) {
+        return R.status(qualityAppealService.submit(inspectId, reason));
+    }
+
+    @Operation(summary = "复核质检申诉", description = "仅待处理可复核；通过时可带 revisedScore 改判总分并重算等级；驳回必须给回复")
+    @PostMapping("/appeal/review/{id}")
+    public R<Boolean> reviewAppeal(
+            @Parameter(description = "申诉ID") @PathVariable("id") @NotNull Long id,
+            @Parameter(description = "是否通过") @RequestParam("pass") boolean pass,
+            @Parameter(description = "复核回复") @RequestParam(value = "reply", required = false) String reply,
+            @Parameter(description = "修正总分 0-100，通过且填写时生效") @RequestParam(value = "revisedScore", required = false) Integer revisedScore,
+            @Parameter(description = "复核人") @RequestParam(value = "reviewer", required = false) String reviewer) {
+        return R.status(qualityAppealService.review(id, pass, reply, revisedScore, reviewer));
     }
 }

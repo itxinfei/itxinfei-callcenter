@@ -286,6 +286,31 @@ let qualitySetting: DemoQualitySetting = {
   autoSampleRatio: 10
 }
 
+/* ---------- 质检申诉：坐席对评分不认可发起，质检主管复核；通过可改判总分 ---------- */
+interface DemoAppeal {
+  id: string
+  inspectId: string
+  phone?: string
+  extension?: string
+  originalScore?: number
+  /** 1 待处理 2 已通过 3 已驳回 */
+  status?: number
+  reason?: string
+  reply?: string | null
+  revisedScore?: number | null
+  reviewTime?: string
+  reviewer?: string
+  createTime?: string
+}
+
+const SEED_APPEALS: DemoAppeal[] = [
+  { id: '1001', inspectId: 'q1004', phone: '186-3333-4444', extension: '8005', originalScore: 67, status: 1, reason: '客户情绪激动是催缴场景导致的，不能算坐席情绪控制扣分，第 4 项 12 分给低了', reply: null, revisedScore: null, reviewer: '', createTime: '2026-12-02 17:10:00' },
+  { id: '1002', inspectId: 'q1002', phone: '139-1111-2222', extension: '8003', originalScore: 88, status: 2, reason: '转接前已向客户说明「我帮您转接专席」，规范分不该扣', reply: '复核录音确认有说明，规范分修正为 19，总分改判 89', revisedScore: 89, reviewTime: '2026-12-02 18:20:00', reviewer: '王演示', createTime: '2026-12-02 17:40:00' },
+  { id: '1003', inspectId: 'q1005', phone: '159-7777-8888', extension: '', originalScore: 86, status: 3, reason: '结束语只是语速快，不算仓促', reply: '录音里结束语未等客户回应即挂断，维持原判', revisedScore: null, reviewTime: '2026-12-02 19:05:00', reviewer: '李体验', createTime: '2026-12-02 18:50:00' }
+]
+
+let appeals: DemoAppeal[] = SEED_APPEALS.map((row) => ({ ...row }))
+
 /** 由提交载荷造一条质检记录；号码/分机/录音地址从话单带出，缺项留空不挡演示 */
 function inspectFromPayload(payload: Record<string, unknown>, source: number, id?: string): DemoInspect {
   const callId = String(payload.callId ?? '')
@@ -652,6 +677,66 @@ export function resolveDemo(
       { id: 'm1', name: '通义千问-Max（演示）', code: 'qwen-max' },
       { id: 'm2', name: 'DeepSeek-V3（演示）', code: 'deepseek-v3' }
     ])
+  }
+
+  // ---------- 质检申诉 ----------
+  if (path === '/quality/appeal/page' && m === 'get') {
+    let list = appeals.slice()
+    if (query.status !== undefined) list = list.filter((row) => Number(row.status) === Number(query.status))
+    list.sort((a, b) => String(b.createTime ?? '').localeCompare(String(a.createTime ?? '')))
+    return ok(pageOf(list, query))
+  }
+  if (path === '/quality/appeal' && m === 'post') {
+    const inspectId = String(query.inspectId ?? '')
+    const inspect = inspects.find((item) => item.id === inspectId)
+    if (!inspect) return miss()
+    const reason = String(query.reason ?? '').trim()
+    if (!reason) return miss()
+    // 演示口径：同一质检已有任意未删除申诉时只更新理由，不新增第二条（与后端"拒绝重复申诉"的语义保持一致）
+    const existing = appeals.find((row) => row.inspectId === inspectId)
+    if (existing) {
+      existing.reason = reason
+      existing.createTime = now()
+      return ok(true)
+    }
+    appeals.unshift({
+      id: String(1000 + appeals.length + 1),
+      inspectId,
+      phone: inspect.phone,
+      extension: inspect.extension,
+      originalScore: inspect.totalScore,
+      status: 1,
+      reason,
+      reply: null,
+      revisedScore: null,
+      reviewer: '',
+      createTime: now()
+    })
+    return ok(true)
+  }
+  const appealReviewMatch = /^\/quality\/appeal\/review\/([^/]+)$/.exec(path)
+  if (appealReviewMatch && m === 'post') {
+    const row = appeals.find((item) => item.id === appealReviewMatch[1])
+    if (!row || Number(row.status) !== 1) return miss()
+    const pass = query.pass === true || String(query.pass) === 'true'
+    row.status = pass ? 2 : 3
+    row.reply = String(query.reply ?? '') || (pass ? '' : '维持原判')
+    row.reviewer = String(query.reviewer ?? '') || '演示主管'
+    row.reviewTime = now()
+    row.revisedScore = null
+    if (pass) {
+      const raw = query.revisedScore
+      const revised = raw === undefined || raw === null || raw === '' ? null : Number(raw)
+      row.revisedScore = revised
+      if (revised != null) {
+        const inspect = inspects.find((item) => item.id === row.inspectId)
+        if (inspect) {
+          inspect.totalScore = revised
+          inspect.level = levelOfScore(revised)
+        }
+      }
+    }
+    return ok(true)
   }
 
   // ---------- 质检抽检 ----------

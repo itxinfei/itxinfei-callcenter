@@ -418,6 +418,13 @@ const appealPagination = computed(() => ({
   showTotal: (value: number) => `共 ${value} 条`
 }))
 
+/** 手机上只留关键列，避免抽屉内表格被迫横向滑动才看得到状态与复核入口 */
+const appealTableColumns = computed(() => {
+  if (!isMobile.value) return appealColumns
+  const keep = new Set(['phone', 'originalScore', 'status', 'action'])
+  return appealColumns.filter((col) => keep.has(String(col.key ?? col.dataIndex)))
+})
+
 const appealFormVisible = ref(false)
 const appealSubmitting = ref(false)
 const appealTarget = ref<QualityInspect | null>(null)
@@ -493,6 +500,10 @@ async function submitAppeal() {
     await submitQualityAppeal(targetId, appealReason.value.trim())
     message.success('申诉已提交，等复核结果')
     appealFormVisible.value = false
+    // 抽屉开着就同步刷新，坐席能立刻看到自己那条待处理记录
+    if (appealVisible.value) {
+      await loadAppeals()
+    }
     await fetchList()
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -528,7 +539,7 @@ async function submitReview() {
     const reviewer = getUser()?.userName || getUser()?.loginId || ''
     await reviewQualityAppeal(reviewCurrent.value.id, {
       pass,
-      reply: pass ? reviewReply.value.trim() : reviewReply.value.trim(),
+      reply: reviewReply.value.trim(),
       revisedScore: pass ? (reviewScore.value == null ? undefined : Number(reviewScore.value)) : undefined,
       reviewer
     })
@@ -971,7 +982,7 @@ onMounted(() => {
     </a-modal>
 
     <!-- 申诉记录：坐席发起、质检主管复核的闭环列表 -->
-    <a-drawer v-model:open="appealVisible" title="质检申诉记录" width="860" placement="right">
+    <a-drawer v-model:open="appealVisible" title="质检申诉记录" :width="isMobile ? '100%' : 860" placement="right">
       <div class="toolbar toolbar--drawer">
         <a-select
           v-model:value="appealStatus"
@@ -991,7 +1002,7 @@ onMounted(() => {
       </div>
 
       <a-table
-        :columns="appealColumns"
+        :columns="appealTableColumns"
         :data-source="appealList"
         :loading="appealLoading"
         :pagination="appealPagination"
@@ -1252,6 +1263,22 @@ onMounted(() => {
   margin-top: var(--xf-gap-xs);
   font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
+}
+
+/* 申诉记录抽屉顶部工具行 */
+.toolbar--drawer {
+  display: flex;
+  gap: var(--xf-gap);
+  align-items: center;
+  margin-bottom: var(--xf-gap);
+}
+
+.appeal-reason {
+  margin-top: var(--xf-gap-xs);
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+  line-height: 1.6;
+  white-space: pre-wrap;
 }
 
 .score-grid {
