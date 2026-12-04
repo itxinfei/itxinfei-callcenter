@@ -541,6 +541,11 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         return percent >= rules.excellent ? 1 : (percent >= rules.pass ? 2 : 3);
     }
 
+    @Override
+    public int levelOfScore(int total) {
+        return levelOf(total, readRules(getSetting().getRules()));
+    }
+
     private int clamp(int value, QualityRules rules, int index) {
         return Math.max(0, Math.min(rules.dimensions.get(index).max, value));
     }

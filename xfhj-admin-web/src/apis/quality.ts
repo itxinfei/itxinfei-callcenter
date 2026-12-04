@@ -347,3 +347,65 @@ export interface QualityReviewPayload {
 export function reviewQualitySampleItem(itemId: Id, data: QualityReviewPayload) {
   return request.post<void>(`/quality/sample/item/${itemId}/review`, data)
 }
+
+/* ============ 质检申诉 ============ */
+
+export interface QualityAppeal {
+  id: Id
+  inspectId: Id
+  phone?: string
+  extension?: string
+  /** 申诉前总分 */
+  originalScore?: number
+  /** 1 待处理 2 已通过 3 已驳回 */
+  status?: number
+  reason?: string
+  reply?: string | null
+  /** 复核修正总分，通过且填写时改判原质检 */
+  revisedScore?: number | null
+  reviewTime?: string
+  reviewer?: string
+  createTime?: string
+}
+
+export const QUALITY_APPEAL_STATUS_LABELS: Record<number, string> = {
+  1: '待处理',
+  2: '已通过',
+  3: '已驳回'
+}
+
+export const QUALITY_APPEAL_STATUS_COLORS: Record<number, string> = {
+  1: 'orange',
+  2: 'green',
+  3: 'red'
+}
+
+export function pageQualityAppeal(params: {
+  status?: number
+  beginTime?: string
+  endTime?: string
+  pageNum?: number
+  pageSize?: number
+}) {
+  return request.get<Pg<QualityAppeal>>('/quality/appeal/page', params as Record<string, unknown>)
+}
+
+/** 提交申诉：同一质检记录已有在办申诉时后端会拒绝 */
+export function submitQualityAppeal(inspectId: Id, reason: string) {
+  return request.post<boolean>('/quality/appeal', null, { params: { inspectId, reason } })
+}
+
+/** 复核：通过时可带 revisedScore 改判；驳回必须给 reply */
+export function reviewQualityAppeal(
+  id: Id,
+  data: { pass: boolean; reply?: string; revisedScore?: number; reviewer?: string }
+) {
+  return request.post<boolean>(`/quality/appeal/review/${id}`, null, {
+    params: {
+      pass: data.pass,
+      reply: data.reply,
+      revisedScore: data.revisedScore,
+      reviewer: data.reviewer
+    }
+  })
+}

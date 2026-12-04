@@ -58,4 +58,12 @@ public interface ICallQualityService extends BaseService<QualityInspectDO> {
      * @param call 通话记录
      **/
     void triggerAutoInspect(CallInfoDO call);
+
+    /**
+     * 按当前评分规则把总分换算为等级（1优秀/2合格/3待改进），供申诉改判等场景复用同一口径
+     *
+     * @param total 总分
+     * @return 等级
+     **/
+    int levelOfScore(int total);
 }
