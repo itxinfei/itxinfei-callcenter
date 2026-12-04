@@ -179,6 +179,51 @@ function fillDemoLoginForm(): void {
   form.insertBefore(hint, form.firstChild)
 }
 
+/**
+ * 演示站没有真实事件源：把 EventSource 换成空实现，
+ * 只报一次「已连接」、不推消息、断线不重试。
+ * 业务代码照常按真实链路写，不需要任何演示分支。
+ */
+function installMockEventSource(): void {
+  const Native = window.EventSource
+  if (!Native) return
+
+  class MockEventSource extends EventTarget {
+    static readonly CONNECTING = 0
+    static readonly OPEN = 1
+    static readonly CLOSED = 2
+
+    readonly CONNECTING = 0
+    readonly OPEN = 1
+    readonly CLOSED = 2
+    readonly url: string
+    readonly withCredentials = false
+    readyState = 1
+    onopen: ((event: Event) => void) | null = null
+    onmessage: ((event: MessageEvent) => void) | null = null
+    onerror: ((event: Event) => void) | null = null
+    private openTimer: number
+
+    constructor(url: string | URL) {
+      super()
+      this.url = String(url)
+      this.openTimer = window.setTimeout(() => {
+        if (this.readyState === 2) return
+        const event = new Event('open')
+        this.onopen?.(event)
+        this.dispatchEvent(event)
+      }, 60)
+    }
+
+    close(): void {
+      this.readyState = 2
+      window.clearTimeout(this.openTimer)
+    }
+  }
+
+  window.EventSource = MockEventSource as unknown as typeof EventSource
+}
+
 /** 装配演示模式：只在 VITE_DEMO=true 时生效，真实环境调用后立即返回 */
 export function setupDemo(): void {
   if (!isDemo) return
@@ -208,6 +253,7 @@ export function setupDemo(): void {
     return originalFetch(input as never, init)
   }) as typeof fetch
 
+  installMockEventSource()
   injectDemoWatermark()
   injectDemoResetButton()
   stripOldToken()

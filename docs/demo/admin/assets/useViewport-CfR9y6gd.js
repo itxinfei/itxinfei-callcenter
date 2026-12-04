@@ -1,1 +1,0 @@
-import{Et as e,gt as t,ht as n}from"./main-CpRDBz54.js";function r(r=900){let i=e(window.innerWidth<=r);function a(){i.value=window.innerWidth<=r}return t(()=>{a(),window.addEventListener(`resize`,a)}),n(()=>window.removeEventListener(`resize`,a)),{isMobile:i}}export{r as t};
