@@ -18,7 +18,9 @@ param(
     [int]$Calls = 2,
     [int]$HoldSeconds = 30,
     # 是否要求「此刻排队」实时采集可用（xfhj.monitor.queue-status.enabled=true）
-    [switch]$ExpectLive = $true
+    [switch]$ExpectLive = $true,
+    # 跨租户拒绝场景：路由目标属于其他租户时，应明确拒绝且不进队列（原因码 CROSS_TENANT）
+    [switch]$ExpectReject = $false
 )
 
 # 排队保持不放回归：sipp UAC 经 sim-carrier 发 INVITE → inbound-dialer → AGI 命中技能组路由
@@ -211,7 +213,7 @@ pgrep -x sipp | tail -1
     $sippPid = Invoke-Ssh "echo $b64 | base64 -d > /tmp/uac_start.sh; sh /tmp/uac_start.sh"
     Record "模拟呼入已发起" ($sippPid.Trim() -match '^\d+$') "sipp pid=$sippPid, calls=$Calls, hold=${HoldSeconds}s"
 
-    # 6. 通话中：Asterisk 队列应看到排队（最多等 40s）
+    # 6. 结果断言：普通模式要求进队列；-ExpectReject 要求明确拒绝且不入队
     $seen = $false; $callsInQueue = ""
     for ($i = 0; $i -lt 8; $i++) {
         Start-Sleep -Seconds 5
@@ -219,21 +221,42 @@ pgrep -x sipp | tail -1
         if ($show -match 'has\s+(\d+)\s+call') { $callsInQueue = $Matches[1] }
         if ($callsInQueue -match '^[1-9]\d*$') { $seen = $true; break }
     }
-    Record "Asterisk 队列有排队" $seen "calls=$callsInQueue"
+    if ($ExpectReject) {
+        Record "跨租户目标未入队" (-not $seen) "calls=$callsInQueue（应保持 0）"
+    } else {
+        Record "Asterisk 队列有排队" $seen "calls=$callsInQueue"
+    }
 
-    # 7. 「此刻排队」实时断言：开关关时明确报 FAIL 并给启用方法，不静默跳过
-    $row = Get-QueueRow $script:token $script:PhysicalQueue
-    if ($null -eq $row) {
-        Record "大屏队列行" $false "wallboard 未返回队列 $script:PhysicalQueue"
+    # 6b. 从 Asterisk 控制台抓 AGI 稳定原因码：拒绝模式必须明确报 CROSS_TENANT，不能静默挂断
+    $agiResult = ""
+    $agiLog = Invoke-Ssh "docker logs --tail 400 asterisk"
+    $agiHits = @($agiLog -split "`n" | Where-Object { $_ -match 'XFHJ_ROUTE_RESULT' })
+    if ($agiHits.Count -gt 0 -and $agiHits[-1] -match 'XFHJ_ROUTE_RESULT"\s+"([^"]+)"') {
+        $agiResult = $Matches[1]
     }
-    elseif (-not $ExpectLive) {
-        Skip "大屏实时排队（waiting）" "未指定 -ExpectLive，仅核对今日累计口径"
+    if ($ExpectReject) {
+        Record "跨租户拒绝原因码" ($agiResult -match 'CROSS_TENANT') "XFHJ_ROUTE_RESULT=$agiResult"
+    } else {
+        Skip "AGI 路由原因码（参考）" "XFHJ_ROUTE_RESULT=$agiResult"
     }
-    elseif ($null -eq $row.waiting) {
-        Record "大屏实时排队（waiting）" $false ("collected=$($row.collected)；实时采集未开启。启用：xfhj.monitor.queue-status.enabled=true 或环境变量 XFHJ_QUEUE_STATUS_ENABLED=true 后重启 xfhj-boot")
-    }
-    else {
-        Record "大屏实时排队（waiting）" ([int]$row.waiting -ge $Calls) "waiting=$($row.waiting) >= $Calls"
+
+    # 7. 「此刻排队」实时断言：仅普通模式有意义，拒绝模式根本不该进队列
+    if ($ExpectReject) {
+        Skip "大屏实时排队（waiting）" "跨租户拒绝场景不进队列"
+    } else {
+        $row = Get-QueueRow $script:token $script:PhysicalQueue
+        if ($null -eq $row) {
+            Record "大屏队列行" $false "wallboard 未返回队列 $script:PhysicalQueue"
+        }
+        elseif (-not $ExpectLive) {
+            Skip "大屏实时排队（waiting）" "未指定 -ExpectLive，仅核对今日累计口径"
+        }
+        elseif ($null -eq $row.waiting) {
+            Record "大屏实时排队（waiting）" $false ("collected=$($row.collected)；实时采集未开启。启用：xfhj.monitor.queue-status.enabled=true 或环境变量 XFHJ_QUEUE_STATUS_ENABLED=true 后重启 xfhj-boot")
+        }
+        else {
+            Record "大屏实时排队（waiting）" ([int]$row.waiting -ge $Calls) "waiting=$($row.waiting) >= $Calls"
+        }
     }
 
     # 8. call_queue_event 必须有 join 增量（SLA/放弃率的原始数据）
@@ -241,7 +264,11 @@ pgrep -x sipp | tail -1
     $eventAfter = (($eventAfter -split "`n" | Where-Object { $_ -match '^\d' } | Select-Object -Last 1)).Trim()
     $joins = 0
     if ($eventAfter -match '^\d+$' -and $eventBefore -match '^\d+$') { $joins = [int]$eventAfter - [int]$eventBefore }
-    Record "队列进入事件落库" ($joins -ge $Calls) "$eventBefore → $eventAfter（+$joins）"
+    if ($ExpectReject) {
+        Record "队列进入事件未落库" ($joins -eq 0) "$eventBefore → $eventAfter（+$joins）"
+    } else {
+        Record "队列进入事件落库" ($joins -ge $Calls) "$eventBefore → $eventAfter（+$joins）"
+    }
 
     # 9. 等 sipp 自然结束（保持时间到点自动 BYE）
     for ($i = 0; $i -lt [Math]::Ceiling($HoldSeconds / 5) + 6; $i++) {
