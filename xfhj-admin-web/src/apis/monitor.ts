@@ -31,3 +31,47 @@ export function fetchRealtimeMonitor() {
 export function hangupRealtimeSession(channel: string) {
   return request.post<boolean>(`/monitor/session/hangup?channel=${encodeURIComponent(channel)}`)
 }
+
+/** 技能组队列大屏行：实时监控的成员/可接听数 + 今日排队指标（call_queue_event 口径） */
+export interface WallboardQueue {
+  skillId?: Id
+  queueName: string
+  showName: string
+  members: number
+  paused: number
+  available: number
+  total: number
+  answered: number
+  abandoned: number
+  answerRate: number
+  abandonRate: number
+  avgWaitSeconds: number
+  serviceLevel: number
+}
+
+/** 今日话务指标，来自 SLA 报表聚合；没有事件时全 0 */
+export interface WallboardToday {
+  queueJoins: number
+  answered: number
+  abandoned: number
+  answerRate: number
+  abandonRate: number
+  avgWaitSeconds: number
+  avgAbandonSeconds: number
+  serviceLevel: number
+}
+
+export interface Wallboard {
+  generatedAt: string
+  summary: WorkbenchSummary
+  seats: WorkbenchSeat[]
+  queues: WallboardQueue[]
+  sessions: RealtimeSession[]
+  sessionCount: number
+  today: WallboardToday
+}
+
+/** 实时大屏快照：只读，15 秒轮询 */
+export function fetchWallboard() {
+  return request.get<Wallboard>('/monitor/wallboard')
+}
