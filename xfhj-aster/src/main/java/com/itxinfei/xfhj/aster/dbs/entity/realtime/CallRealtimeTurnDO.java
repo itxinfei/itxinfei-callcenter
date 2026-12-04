@@ -16,7 +16,8 @@ import com.itxinfei.xfhj.platform.dbs.entity.TenantEntity;
  * <p>AI 通话的逐条消息已落 {@code call_info_detail}，但那一层是"碎消息"：看不出第几轮、
  * 模型整段应答是什么、这轮有没有被客户打断。本表按轮次补上这三层信息，供事后追溯与质检回放使用。</p>
  *
- * <p>音频（模型应答 PCM）暂不落库：体量大且需要对象存储，先只保留文本与打断状态。</p>
+ * <p>音频按轮次合成一条 8kHz WAV（用户语音 + 200ms 间隔 + 模型应答）上传对象存储，
+ * file_id 回写本表，供质检回放直接取用；上传失败时仅缺音频，不影响文本留档。</p>
  *
  * @author 心飞
  */
@@ -50,4 +51,7 @@ public class CallRealtimeTurnDO extends TenantEntity {
 
     @Schema(description = "本轮是否被打断：true 打断（文本不完整）")
     private Boolean interrupted;
+
+    @Schema(description = "本轮双向音频文件ID（对象存储），用户语音+模型应答合成的 8k WAV")
+    private Long fileId;
 }
