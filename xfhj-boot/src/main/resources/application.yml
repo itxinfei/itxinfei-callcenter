@@ -321,6 +321,15 @@ asterisk:
     username: ${ASTERISK_AMI_USERNAME:admin}
     password: ${ASTERISK_AMI_PASSWORD:123456}
     event: true
+  # ARI（REST）：通道级保持/静音，不拆桥、无断音；关闭或调用失败自动回退 AMI Redirect
+  ari:
+    enabled: ${ASTERISK_ARI_ENABLED:true}
+    # 留空则与 AMI 同机；端口与 Asterisk http.conf 的 bindport 一致
+    host: ${ASTERISK_ARI_HOST:}
+    port: ${ASTERISK_ARI_PORT:8092}
+    username: ${ASTERISK_ARI_USERNAME:xfhj}
+    password: ${ASTERISK_ARI_PASSWORD:xfhj}
+    timeout-ms: ${ASTERISK_ARI_TIMEOUT_MS:2000}
   agi:
     port: ${ASTERISK_AGI_PORT:4573}
   voice-root-dir: /data/

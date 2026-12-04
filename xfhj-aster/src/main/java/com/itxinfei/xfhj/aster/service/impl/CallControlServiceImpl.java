@@ -22,6 +22,8 @@ import com.itxinfei.xfhj.aster.pojo.vo.call.MonitorTicketVO;
 import com.itxinfei.xfhj.aster.service.ICallControlService;
 import com.itxinfei.xfhj.aster.service.ICallDncService;
 import com.itxinfei.xfhj.aster.service.support.ExtensionProvisioner;
+import com.itxinfei.xfhj.aster.internal.ari.AriClient;
+import com.itxinfei.xfhj.aster.internal.properties.AsteriskAriProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.manager.EventTimeoutException;
@@ -141,6 +143,8 @@ public class CallControlServiceImpl implements ICallControlService {
     private final CallMonitorTicketDao monitorTicketDao;
     private final CallSeatSkillDao callSeatSkillDao;
     private final ObjectMapper objectMapper;
+    private final AsteriskAriProperties ariProperties;
+    private final AriClient ariClient;
 
     /**
      * callId -> 会话。会话字段在 AMI 线程与 HTTP 线程之间更新，统一用对象锁保护。
@@ -571,27 +575,15 @@ public class CallControlServiceImpl implements ICallControlService {
             if (Boolean.TRUE.equals(call.getHeld())) {
                 return copy(call);
             }
-            String customerChannel = call.getTargetChannel();
-            String agentChannel = call.getAgentChannel();
-
-            // 两条腿必须一次重定向：只动一条时 Asterisk 会拆桥，另一条腿回到拨号计划下一条 Hangup。
-            RedirectAction action = new RedirectAction();
-            action.setChannel(customerChannel);
-            action.setContext(HOLD_CUSTOMER_CONTEXT);
-            action.setExten(callId);
-            action.setPriority(1);
-            action.setExtraChannel(agentChannel);
-            action.setExtraContext(HOLD_AGENT_CONTEXT);
-            action.setExtraExten(callId);
-            action.setExtraPriority(1);
-            requireSuccess(action, "保持");
-
-            call.setHeld(Boolean.TRUE);
-            call.setHeldAt(now());
-            call.setStatus(STATUS_HOLD);
-            call.setDetail("已保持，客户听等待音乐");
-            emit(call, "HOLD", "客户腿=" + customerChannel + "，坐席腿=" + agentChannel);
-            log.info("[CallControl] 保持成功, call={}, customer={}, agent={}", callId, customerChannel, agentChannel);
+            // ARI 通道级保持：不拆桥，客户侧无断音；ARI 不可用时回退 AMI Redirect
+            if (Boolean.TRUE.equals(ariProperties.getEnabled()) && tryAriHold(call)) {
+                markHeld(call);
+                emit(call, "HOLD", "ARI 通道级保持，客户腿=" + call.getTargetChannel() + "，坐席腿=" + call.getAgentChannel());
+                log.info("[CallControl] ARI 保持成功, call={}, customer={}, agent={}",
+                        callId, call.getTargetChannel(), call.getAgentChannel());
+                return copy(call);
+            }
+            holdByAmi(call);
             return copy(call);
         }
     }
@@ -603,28 +595,116 @@ public class CallControlServiceImpl implements ICallControlService {
             if (!Boolean.TRUE.equals(call.getHeld())) {
                 return copy(call);
             }
-            RedirectAction action = new RedirectAction();
-            action.setChannel(call.getTargetChannel());
-            action.setContext(RESUME_CONTEXT);
-            action.setExten(callId);
-            action.setPriority(1);
-            action.setExtraChannel(call.getAgentChannel());
-            action.setExtraContext(RESUME_CONTEXT);
-            action.setExtraExten(callId);
-            action.setExtraPriority(1);
-            requireSuccess(action, "恢复");
-
-            // 两条腿进入 Wait 之后要一点时间完成重定向，立刻 Bridge 会撞上通道还在切换。
-            sleepQuietly(250L);
-            requireSuccess(new BridgeAction(call.getAgentChannel(), call.getTargetChannel()), "恢复桥接");
-
-            call.setHeld(Boolean.FALSE);
-            call.setHeldAt(null);
-            call.setStatus(STATUS_ANSWERED);
-            call.setDetail("已恢复通话");
-            emit(call, "UNHOLD", "重新桥接坐席腿与被叫腿");
+            if (Boolean.TRUE.equals(ariProperties.getEnabled()) && tryAriUnhold(call)) {
+                markUnheld(call);
+                emit(call, "UNHOLD", "ARI 停止保持音并恢复坐席静音");
+                return copy(call);
+            }
+            unholdByAmi(call);
             return copy(call);
         }
+    }
+
+    /**
+     * ARI 保持：先静音坐席腿，再给客户腿放等待音乐。任一步失败都撤销已做的步骤，返回 false 由调用方回退 AMI。
+     */
+    private boolean tryAriHold(CallControlCallVO call) {
+        boolean agentMuted = false;
+        try {
+            ariClient.mute(call.getAgentChannel());
+            agentMuted = true;
+            ariClient.startMoh(call.getTargetChannel());
+            return true;
+        } catch (Exception e) {
+            if (agentMuted) {
+                try {
+                    ariClient.unmute(call.getAgentChannel());
+                } catch (Exception ignore) {
+                    // 撤销失败不影响回退，AMI Redirect 会把通道重新带走
+                }
+            }
+            log.warn("[CallControl] ARI 保持失败，回退 AMI Redirect, call={}, err={}", call.getCallId(), e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * ARI 恢复：停客户腿的等待音乐、解除坐席腿静音。任何失败都确保坐席不再哑，再回退 AMI。
+     */
+    private boolean tryAriUnhold(CallControlCallVO call) {
+        try {
+            ariClient.stopMoh(call.getTargetChannel());
+            ariClient.unmute(call.getAgentChannel());
+            return true;
+        } catch (Exception e) {
+            try {
+                ariClient.unmute(call.getAgentChannel());
+            } catch (Exception ignore) {
+                // 已经是兜底路径，再失败只能靠 AMI 恢复
+            }
+            log.warn("[CallControl] ARI 恢复失败，回退 AMI Redirect, call={}, err={}", call.getCallId(), e.getMessage());
+            return false;
+        }
+    }
+
+    private void markHeld(CallControlCallVO call) {
+        call.setHeld(Boolean.TRUE);
+        call.setHeldAt(now());
+        call.setStatus(STATUS_HOLD);
+        call.setDetail("已保持，客户听等待音乐");
+    }
+
+    private void markUnheld(CallControlCallVO call) {
+        call.setHeld(Boolean.FALSE);
+        call.setHeldAt(null);
+        call.setStatus(STATUS_ANSWERED);
+        call.setDetail("已恢复通话");
+    }
+
+    /**
+     * 旧版保持：两条腿一次 Redirect 到等待上下文，会拆桥并有 100–300ms 断音，仅作 ARI 不可用时的兜底。
+     */
+    private void holdByAmi(CallControlCallVO call) {
+        String customerChannel = call.getTargetChannel();
+        String agentChannel = call.getAgentChannel();
+        // 两条腿必须一次重定向：只动一条时 Asterisk 会拆桥，另一条腿回到拨号计划下一条 Hangup。
+        RedirectAction action = new RedirectAction();
+        action.setChannel(customerChannel);
+        action.setContext(HOLD_CUSTOMER_CONTEXT);
+        action.setExten(call.getCallId());
+        action.setPriority(1);
+        action.setExtraChannel(agentChannel);
+        action.setExtraContext(HOLD_AGENT_CONTEXT);
+        action.setExtraExten(call.getCallId());
+        action.setExtraPriority(1);
+        requireSuccess(action, "保持");
+
+        markHeld(call);
+        emit(call, "HOLD", "客户腿=" + customerChannel + "，坐席腿=" + agentChannel);
+        log.info("[CallControl] 保持成功(AMI), call={}, customer={}, agent={}", call.getCallId(), customerChannel, agentChannel);
+    }
+
+    /**
+     * 旧版恢复：两条腿进等待后由 AMI Bridge 重新桥接，仅作 ARI 不可用时的兜底。
+     */
+    private void unholdByAmi(CallControlCallVO call) {
+        RedirectAction action = new RedirectAction();
+        action.setChannel(call.getTargetChannel());
+        action.setContext(RESUME_CONTEXT);
+        action.setExten(call.getCallId());
+        action.setPriority(1);
+        action.setExtraChannel(call.getAgentChannel());
+        action.setExtraContext(RESUME_CONTEXT);
+        action.setExtraExten(call.getCallId());
+        action.setExtraPriority(1);
+        requireSuccess(action, "恢复");
+
+        // 两条腿进入 Wait 之后要一点时间完成重定向，立刻 Bridge 会撞上通道还在切换。
+        sleepQuietly(250L);
+        requireSuccess(new BridgeAction(call.getAgentChannel(), call.getTargetChannel()), "恢复桥接");
+
+        markUnheld(call);
+        emit(call, "UNHOLD", "重新桥接坐席腿与被叫腿");
     }
 
     @Override
