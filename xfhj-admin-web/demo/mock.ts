@@ -46,6 +46,16 @@ const S = () => getState()
 
 /* ---------- 客户档案 / 工单 / 站内通知：模块内存态，刷新即复位 ----------
    后端三件（通知、SLA 催办、客户ID）已落地，演示站补齐消费链 */
+
+/** 演示登录态只写 loginId（见 login 页 setUser），缺省操作人/通知对象统一归到 admin（2001） */
+const DEMO_OPERATOR_ID = 2001
+function operatorOf(query: Record<string, unknown>): number {
+  return Number(query.operator) || DEMO_OPERATOR_ID
+}
+function notifyUidOf(query: Record<string, unknown>): string {
+  const raw = query.userId
+  return raw === undefined || raw === '' ? String(DEMO_OPERATOR_ID) : String(raw)
+}
 interface DemoCustomer {
   id: string
   phone: string
@@ -1202,7 +1212,7 @@ export function resolveDemo(
   }
   if (path === '/ticket/create' && m === 'post') {
     const phone = normalizePhone(query.phone)
-    const operator = Number(query.operator)
+    const operator = operatorOf(query)
     const id = 'TK' + Date.now()
     const day = now().slice(0, 10).replace(/-/g, '')
     const row: DemoTicket = {
@@ -1224,7 +1234,7 @@ export function resolveDemo(
   }
   if (path === '/ticket/assign' && m === 'post') {
     const t = tickets.find((x) => x.id === String(query.id))
-    const operator = Number(query.operator)
+    const operator = operatorOf(query)
     if (t) {
       t.assignee = Number(query.assignee)
       t.assigneeGroup = undefined
@@ -1236,7 +1246,7 @@ export function resolveDemo(
   }
   if (path === '/ticket/assign-group' && m === 'post') {
     const t = tickets.find((x) => x.id === String(query.id))
-    const operator = Number(query.operator)
+    const operator = operatorOf(query)
     if (t) {
       t.assigneeGroup = Number(query.groupId)
       t.assignee = undefined
@@ -1247,7 +1257,7 @@ export function resolveDemo(
   }
   if (path === '/ticket/handle' && m === 'post') {
     const t = tickets.find((x) => x.id === String(query.id))
-    const operator = Number(query.operator)
+    const operator = operatorOf(query)
     if (t) {
       const from = Number(t.status)
       t.status = 2
@@ -1261,7 +1271,7 @@ export function resolveDemo(
   }
   if (path === '/ticket/close' && m === 'post') {
     const t = tickets.find((x) => x.id === String(query.id))
-    const operator = Number(query.operator)
+    const operator = operatorOf(query)
     if (t) {
       const from = Number(t.status)
       t.status = 3
@@ -1284,7 +1294,7 @@ export function resolveDemo(
     })
   }
   if (path === '/ticket/create-from-seat' && m === 'post') {
-    const operator = Number(query.operator)
+    const operator = operatorOf(query)
     const seat = S().seats.find((s) => s.id === String(query.seatId))
     const call = S().cdr.find((c) => c.talkSeconds > 0)
     const id = 'TK' + Date.now()
@@ -1307,18 +1317,18 @@ export function resolveDemo(
     return ok(saveDemoTicket(row))
   }
   if (path === '/notify/unread-count' && m === 'get') {
-    const uid = String(query.userId)
+    const uid = notifyUidOf(query)
     return ok(notifies.filter((n) => String(n.userId) === uid && Number(n.readStatus) === 0).length)
   }
   if (path === '/notify/page' && m === 'get') {
-    const uid = String(query.userId)
+    const uid = notifyUidOf(query)
     let list = notifies.filter((n) => String(n.userId) === uid)
     if (query.readStatus !== undefined) list = list.filter((n) => Number(n.readStatus) === Number(query.readStatus))
     return ok(pageOf(list, query))
   }
   const notifyReadMatch = /^\/notify\/read\/([^/]+)$/.exec(path)
   if (notifyReadMatch && m === 'post') {
-    const uid = String(query.userId)
+    const uid = notifyUidOf(query)
     const row = notifies.find((n) => n.id === decodeURIComponent(notifyReadMatch[1]) && String(n.userId) === uid)
     if (row) {
       row.readStatus = 1
@@ -1327,7 +1337,7 @@ export function resolveDemo(
     return ok(Boolean(row))
   }
   if (path === '/notify/read-all' && m === 'post') {
-    const uid = String(query.userId)
+    const uid = notifyUidOf(query)
     let affected = 0
     for (const n of notifies) {
       if (String(n.userId) === uid && Number(n.readStatus) === 0) {

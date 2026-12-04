@@ -120,13 +120,9 @@ const notifyUnread = ref(0)
 let notifyTimer: number | undefined
 
 async function loadNotifyUnread() {
-  const userId = user.value?.userId
-  if (!userId) {
-    notifyUnread.value = 0
-    return
-  }
+  /* userId 允许为空：后端按令牌识别当前用户，演示侧由 mock 兜底到演示账号 */
   try {
-    const count = await getNotifyUnreadCount(userId)
+    const count = await getNotifyUnreadCount(user.value?.userId)
     notifyUnread.value = Number(count) || 0
   } catch {
     // 红点取不到就当没有，不打扰用户
@@ -137,11 +133,22 @@ function goNotify() {
   router.push('/calling/notify')
 }
 
+/* 通知页标已读/全部已读后，顶栏红点同步重取 */
+function onNotifyRead() {
+  loadNotifyUnread()
+}
+
 onMounted(() => {
   syncViewport()
   window.addEventListener('resize', syncViewport)
+  loadNotifyUnread()
+  notifyTimer = window.setInterval(loadNotifyUnread, 60000)
+  window.addEventListener('xfhj:notify-read', onNotifyRead)
 })
-onBeforeUnmount(() => window.removeEventListener('resize', syncViewport))
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', syncViewport)
+  window.removeEventListener('xfhj:notify-read', onNotifyRead)
+})
 onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
 onMounted(loadTenant)

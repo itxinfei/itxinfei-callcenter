@@ -84,7 +84,7 @@ export function pageTicket(params: {
   pageNum?: number
   pageSize?: number
 }) {
-  return request.get<Pg<Ticket>>('/ticket/page', { params })
+  return request.get<Pg<Ticket>>('/ticket/page', params)
 }
 
 export function createTicket(data: Partial<Ticket>, operator?: number) {
@@ -109,7 +109,7 @@ export function closeTicket(id: Id, remark: string, operator?: number) {
 }
 
 export function getTicketDetail(id: Id) {
-  return request.get<TicketDetail>('/ticket/detail', { params: { id } })
+  return request.get<TicketDetail>('/ticket/detail', { id })
 }
 
 /** 从坐席在途通话建单：号码与 LinkedID 由后端补齐，前端不传脱敏号码 */

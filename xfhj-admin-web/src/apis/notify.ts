@@ -37,7 +37,7 @@ export const NOTIFY_TYPE_COLORS: Record<number, string> = {
 
 /** 未读数，给顶栏红点用 */
 export function getNotifyUnreadCount(userId?: Id) {
-  return request.get<number>('/notify/unread-count', { params: { userId } })
+  return request.get<number>('/notify/unread-count', { userId })
 }
 
 export function pageNotify(params: {
@@ -47,7 +47,7 @@ export function pageNotify(params: {
   pageNum?: number
   pageSize?: number
 }) {
-  return request.get<Pg<NotifyItem>>('/notify/page', { params })
+  return request.get<Pg<NotifyItem>>('/notify/page', params)
 }
 
 export function readNotify(id: Id, userId?: Id) {
