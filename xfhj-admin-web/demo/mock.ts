@@ -78,7 +78,7 @@ const customers: DemoCustomer[] = [
 ]
 
 interface DemoTicket {
-  id: string
+  id: number
   ticketNo: string
   title: string
   content?: string
@@ -100,7 +100,7 @@ interface DemoTicket {
 
 interface DemoTicketLog {
   id: string
-  ticketId: string
+  ticketId: number
   action: string
   fromStatus?: number
   toStatus?: number
@@ -117,37 +117,37 @@ interface DemoNotify {
   title?: string
   content?: string
   bizType?: string
-  bizId?: string
+  bizId?: string | number
   readStatus?: number
   readTime?: string
   createTime?: string
 }
 
 let tickets: DemoTicket[] = [
-  { id: 'TK1001', ticketNo: 'TK-20261202-001', title: '客户反映套餐扣费疑问', content: '客户称 11 月套餐多扣一笔，要求核对账单并回复。', phone: '13911112222', callId: '90004', category: '账单', priority: 3, status: 2, assignee: 2001, creator: 2001, customerId: 'C1001', deadline: '2026-12-02 12:31:00', createTime: '2026-12-02 10:31:00' },
-  { id: 'TK1002', ticketNo: 'TK-20261202-002', title: '外呼回访未接通，预约回拨', content: '客户方便的回电时间：次日上午。', phone: '02258561234', category: '回访', priority: 2, status: 1, assigneeGroup: 2001, creator: 2001, customerId: 'C1002', deadline: '2026-12-04 22:00:00', createTime: '2026-12-02 14:10:00' },
-  { id: 'TK1003', ticketNo: 'TK-20261202-003', title: 'IVR 流程建议增加人工入口', content: '客户按 2 后听不到转人工提示，建议优化语音。', phone: '', callId: '90006', category: '产品建议', priority: 1, status: 1, creator: 2001, deadline: '2026-12-03 10:45:00', createTime: '2026-12-02 09:45:00' },
-  { id: 'TK1004', ticketNo: 'TK-20261202-004', title: '内线通话态度投诉', content: '客户反映接听生硬，要求复盘录音。', phone: '18633334444', callId: '90005', category: '服务投诉', priority: 2, status: 3, assignee: 2002, creator: 2001, customerId: 'C1003', deadline: '2026-12-03 10:40:00', closeTime: '2026-12-02 17:00:00', closeRemark: '已辅导并复训', createTime: '2026-12-02 09:40:00' },
-  { id: 'TK1005', ticketNo: 'TK-20261202-005', title: '新员工工牌申领', content: '本周五前需发到工位。', phone: '', category: '行政', priority: 1, status: 2, assignee: 2002, creator: 2001, deadline: '2026-12-05 18:00:00', createTime: '2026-12-02 16:20:00' }
+  { id: 1001, ticketNo: 'TK-20261202-001', title: '客户反映套餐扣费疑问', content: '客户称 11 月套餐多扣一笔，要求核对账单并回复。', phone: '13911112222', callId: '90004', category: '账单', priority: 3, status: 2, assignee: 2001, creator: 2001, customerId: 'C1001', deadline: '2026-12-02 12:31:00', createTime: '2026-12-02 10:31:00' },
+  { id: 1002, ticketNo: 'TK-20261202-002', title: '外呼回访未接通，预约回拨', content: '客户方便的回电时间：次日上午。', phone: '02258561234', category: '回访', priority: 2, status: 1, assigneeGroup: 2001, creator: 2001, customerId: 'C1002', deadline: '2026-12-04 22:00:00', createTime: '2026-12-02 14:10:00' },
+  { id: 1003, ticketNo: 'TK-20261202-003', title: 'IVR 流程建议增加人工入口', content: '客户按 2 后听不到转人工提示，建议优化语音。', phone: '', callId: '90006', category: '产品建议', priority: 1, status: 1, creator: 2001, deadline: '2026-12-03 10:45:00', createTime: '2026-12-02 09:45:00' },
+  { id: 1004, ticketNo: 'TK-20261202-004', title: '内线通话态度投诉', content: '客户反映接听生硬，要求复盘录音。', phone: '18633334444', callId: '90005', category: '服务投诉', priority: 2, status: 3, assignee: 2002, creator: 2001, customerId: 'C1003', deadline: '2026-12-03 10:40:00', closeTime: '2026-12-02 17:00:00', closeRemark: '已辅导并复训', createTime: '2026-12-02 09:40:00' },
+  { id: 1005, ticketNo: 'TK-20261202-005', title: '新员工工牌申领', content: '本周五前需发到工位。', phone: '', category: '行政', priority: 1, status: 2, assignee: 2002, creator: 2001, deadline: '2026-12-05 18:00:00', createTime: '2026-12-02 16:20:00' }
 ]
 
 let ticketLogs: DemoTicketLog[] = [
-  { id: 'L1', ticketId: 'TK1001', action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 10:31:00' },
-  { id: 'L2', ticketId: 'TK1001', action: 'assign', fromStatus: 1, toStatus: 2, operator: 2001, remark: '派单', createTime: '2026-12-02 10:35:00' },
-  { id: 'L3', ticketId: 'TK1002', action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 14:10:00' },
-  { id: 'L4', ticketId: 'TK1003', action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 09:45:00' },
-  { id: 'L5', ticketId: 'TK1004', action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 09:40:00' },
-  { id: 'L6', ticketId: 'TK1004', action: 'handle', fromStatus: 1, toStatus: 2, operator: 2002, remark: '先听录音再回复', createTime: '2026-12-02 15:10:00' },
-  { id: 'L7', ticketId: 'TK1004', action: 'close', fromStatus: 2, toStatus: 3, operator: 2002, remark: '已辅导并复训', createTime: '2026-12-02 17:00:00' },
-  { id: 'L8', ticketId: 'TK1005', action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 16:20:00' },
-  { id: 'L9', ticketId: 'TK1005', action: 'handle', fromStatus: 1, toStatus: 2, operator: 2002, remark: '认领', createTime: '2026-12-02 16:30:00' }
+  { id: 'L1', ticketId: 1001, action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 10:31:00' },
+  { id: 'L2', ticketId: 1001, action: 'assign', fromStatus: 1, toStatus: 2, operator: 2001, remark: '派单', createTime: '2026-12-02 10:35:00' },
+  { id: 'L3', ticketId: 1002, action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 14:10:00' },
+  { id: 'L4', ticketId: 1003, action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 09:45:00' },
+  { id: 'L5', ticketId: 1004, action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 09:40:00' },
+  { id: 'L6', ticketId: 1004, action: 'handle', fromStatus: 1, toStatus: 2, operator: 2002, remark: '先听录音再回复', createTime: '2026-12-02 15:10:00' },
+  { id: 'L7', ticketId: 1004, action: 'close', fromStatus: 2, toStatus: 3, operator: 2002, remark: '已辅导并复训', createTime: '2026-12-02 17:00:00' },
+  { id: 'L8', ticketId: 1005, action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 16:20:00' },
+  { id: 'L9', ticketId: 1005, action: 'handle', fromStatus: 1, toStatus: 2, operator: 2002, remark: '认领', createTime: '2026-12-02 16:30:00' }
 ]
 
 let notifies: DemoNotify[] = [
-  { id: 'N1', userId: 2001, type: 1, title: '工单 TK-20261202-001 派给你处理', content: '客户反映套餐扣费疑问', bizType: 'ticket', bizId: 'TK1001', readStatus: 0, createTime: '2026-12-02 10:35:00' },
-  { id: 'N2', userId: 2001, type: 5, title: '工单 TK-20261202-003 SLA 即将超时', content: '低优先级工单 24 小时内需闭环', bizType: 'ticket', bizId: 'TK1003', readStatus: 0, createTime: '2026-12-03 09:00:00' },
-  { id: 'N3', userId: 2001, type: 3, title: '工单 TK-20261202-005 已被认领', content: '坐席8001 已认领处理', bizType: 'ticket', bizId: 'TK1005', readStatus: 1, readTime: '2026-12-02 16:35:00', createTime: '2026-12-02 16:31:00' },
-  { id: 'N4', userId: 2001, type: 4, title: '工单 TK-20261202-004 已关闭', content: '处理结果：已辅导并复训', bizType: 'ticket', bizId: 'TK1004', readStatus: 1, readTime: '2026-12-02 17:05:00', createTime: '2026-12-02 17:01:00' }
+  { id: 'N1', userId: 2001, type: 1, title: '工单 TK-20261202-001 派给你处理', content: '客户反映套餐扣费疑问', bizType: 'ticket', bizId: 1001, readStatus: 0, createTime: '2026-12-02 10:35:00' },
+  { id: 'N2', userId: 2001, type: 5, title: '工单 TK-20261202-003 SLA 即将超时', content: '低优先级工单 24 小时内需闭环', bizType: 'ticket', bizId: 1003, readStatus: 0, createTime: '2026-12-03 09:00:00' },
+  { id: 'N3', userId: 2001, type: 3, title: '工单 TK-20261202-005 已被认领', content: '坐席8001 已认领处理', bizType: 'ticket', bizId: 1005, readStatus: 1, readTime: '2026-12-02 16:35:00', createTime: '2026-12-02 16:31:00' },
+  { id: 'N4', userId: 2001, type: 4, title: '工单 TK-20261202-004 已关闭', content: '处理结果：已辅导并复训', bizType: 'ticket', bizId: 1004, readStatus: 1, readTime: '2026-12-02 17:05:00', createTime: '2026-12-02 17:01:00' }
 ]
 
 function futureTime(hours: number): string {
@@ -166,7 +166,7 @@ function customerByPhone(phone: string) {
   return customers.find((c) => normalizePhone(String(c.phone)) === target) ?? null
 }
 
-function pushTicketLog(ticketId: string, action: string, fromStatus: number | undefined, toStatus: number | undefined, operator: number | undefined, remark?: string) {
+function pushTicketLog(ticketId: number, action: string, fromStatus: number | undefined, toStatus: number | undefined, operator: number | undefined, remark?: string) {
   ticketLogs.push({
     id: 'L' + Date.now() + Math.random().toString(36).slice(2, 5),
     ticketId,
@@ -180,7 +180,7 @@ function pushTicketLog(ticketId: string, action: string, fromStatus: number | un
 }
 
 /** 幂等：同一工单同一类事件对同一人只留一条，和后端 uk_xfhj_notify_biz 同口径 */
-function pushNotify(userId: number | string, type: number, title: string, content: string, bizId: string) {
+function pushNotify(userId: number | string, type: number, title: string, content: string, bizId: string | number) {
   const exists = notifies.some(
     (n) => String(n.userId) === String(userId) && Number(n.type) === type && String(n.bizId) === bizId
   )
@@ -1213,7 +1213,7 @@ export function resolveDemo(
   if (path === '/ticket/create' && m === 'post') {
     const phone = normalizePhone(query.phone)
     const operator = operatorOf(query)
-    const id = 'TK' + Date.now()
+    const id = Date.now()
     const day = now().slice(0, 10).replace(/-/g, '')
     const row: DemoTicket = {
       id,
@@ -1233,7 +1233,7 @@ export function resolveDemo(
     return ok(saveDemoTicket(row))
   }
   if (path === '/ticket/assign' && m === 'post') {
-    const t = tickets.find((x) => x.id === String(query.id))
+    const t = tickets.find((x) => x.id === Number(query.id))
     const operator = operatorOf(query)
     if (t) {
       t.assignee = Number(query.assignee)
@@ -1245,7 +1245,7 @@ export function resolveDemo(
     return ok(Boolean(t))
   }
   if (path === '/ticket/assign-group' && m === 'post') {
-    const t = tickets.find((x) => x.id === String(query.id))
+    const t = tickets.find((x) => x.id === Number(query.id))
     const operator = operatorOf(query)
     if (t) {
       t.assigneeGroup = Number(query.groupId)
@@ -1256,7 +1256,7 @@ export function resolveDemo(
     return ok(Boolean(t))
   }
   if (path === '/ticket/handle' && m === 'post') {
-    const t = tickets.find((x) => x.id === String(query.id))
+    const t = tickets.find((x) => x.id === Number(query.id))
     const operator = operatorOf(query)
     if (t) {
       const from = Number(t.status)
@@ -1270,7 +1270,7 @@ export function resolveDemo(
     return ok(Boolean(t))
   }
   if (path === '/ticket/close' && m === 'post') {
-    const t = tickets.find((x) => x.id === String(query.id))
+    const t = tickets.find((x) => x.id === Number(query.id))
     const operator = operatorOf(query)
     if (t) {
       const from = Number(t.status)
@@ -1285,7 +1285,7 @@ export function resolveDemo(
     return ok(Boolean(t))
   }
   if (path === '/ticket/detail' && m === 'get') {
-    const t = tickets.find((x) => x.id === String(query.id))
+    const t = tickets.find((x) => x.id === Number(query.id))
     if (!t) return miss()
     return ok({
       ticket: t,
@@ -1297,7 +1297,7 @@ export function resolveDemo(
     const operator = operatorOf(query)
     const seat = S().seats.find((s) => s.id === String(query.seatId))
     const call = S().cdr.find((c) => c.talkSeconds > 0)
-    const id = 'TK' + Date.now()
+    const id = Date.now()
     const day = now().slice(0, 10).replace(/-/g, '')
     const row: DemoTicket = {
       id,
