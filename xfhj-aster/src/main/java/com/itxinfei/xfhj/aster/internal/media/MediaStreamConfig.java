@@ -4,6 +4,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import com.itxinfei.xfhj.aster.internal.properties.AsteriskInstanceProperties;
 import com.itxinfei.xfhj.aster.internal.properties.AsteriskMediaProperties;
 
 /**
@@ -14,7 +15,7 @@ import com.itxinfei.xfhj.aster.internal.properties.AsteriskMediaProperties;
  * @author mr.g
  */
 @AutoConfiguration
-@EnableConfigurationProperties(AsteriskMediaProperties.class)
+@EnableConfigurationProperties({AsteriskMediaProperties.class, AsteriskInstanceProperties.class})
 public class MediaStreamConfig {
 
     @Bean

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import jakarta.servlet.http.HttpServletRequest;
 import com.itxinfei.xfhj.platform.controller.BaseController;
 import com.itxinfei.xfhj.platform.rsp.R;
 
@@ -40,7 +41,9 @@ public class CallMonitorController extends BaseController {
 
     @Operation(summary = "实时快照", description = "坐席/队列状态 + 进程内 AI 实时会话；只读快照，前端 10-20 秒轮询")
     @GetMapping("/realtime")
-    public R<RealtimeMonitorVO> realtime() {
-        return R.data(callMonitorService.realtime());
+    public R<RealtimeMonitorVO> realtime(HttpServletRequest request) {
+        // 带内部标记的请求只回本机快照，供其他实例聚合时避免递归
+        boolean internal = "1".equals(request.getHeader("X-Internal-Request"));
+        return R.data(callMonitorService.realtime(internal));
     }
 }

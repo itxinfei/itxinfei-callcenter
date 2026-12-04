@@ -42,6 +42,9 @@ public class RealtimeSessionRunner {
     /** 实时会话注册表：按通道名索引在途会话，供外部接口（如 REST 挂断）定位并走会话内挂机序列 */
     private final RealtimeSessionRegistry sessionRegistry;
 
+    /** 多实例会话目录：登记/注销通道归属，供跨实例监控聚合与挂断转发 */
+    private final RealtimeSessionDirectory sessionDirectory;
+
     /**
      * 启动会话并阻塞驱动至通话结束（启动播放链路 → 单入口信号主循环 → 释放资源）
      *
@@ -58,6 +61,7 @@ public class RealtimeSessionRunner {
         try {
             // ── 0. 注册会话：外部接口据此定位本会话，走会话内挂机序列而非直接挂断通道 ──
             sessionRegistry.register(session);
+            sessionDirectory.register(session.getChannelName());
             // ── 1. 启动下行播放链路（播放器 + 匀速投喂器），挂接用户音频上送并启动会话 ──
             pipeline.startPlayback(session.getChannelName());
             pipeline.attachUserAudio(userAudioListener);
@@ -100,6 +104,7 @@ public class RealtimeSessionRunner {
         } finally {
             // ── 3. 释放资源：注销会话 -> 停止音频上送 -> 停止投喂/播放 -> 关闭模型连接（媒体流会话由框架随通话统一关闭） ──
             sessionRegistry.unregister(session);
+            sessionDirectory.unregister(session.getChannelName());
             pipeline.detachUserAudio();
             session.shutdown();
         }
