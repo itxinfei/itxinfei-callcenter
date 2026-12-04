@@ -31,6 +31,7 @@ import com.itxinfei.xfhj.aster.realtime.function.FunctionCallRequest;
 import com.itxinfei.xfhj.aster.realtime.intercept.RealtimeCallControl;
 import com.itxinfei.xfhj.aster.realtime.intercept.RealtimeSpeaker;
 import com.itxinfei.xfhj.aster.realtime.intercept.RealtimeTurnInterceptor;
+import com.itxinfei.xfhj.aster.realtime.archive.RealtimeTurnRecorder;
 import com.itxinfei.xfhj.aster.realtime.intercept.TurnContext;
 import com.itxinfei.xfhj.aster.realtime.media.RealtimeMediaPipeline;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeModelAdapter;
@@ -757,8 +758,9 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         turnContext.setUserText(transcript);
         idleCount = 0;
         lastActivityAt = System.currentTimeMillis();
-        // 取出与本句转写对应的用户音频留档（内存 PCM）
+        // 取出与本句转写对应的用户音频留档（内存 PCM），同步挂到轮次上下文供留档器合成双向音频
         byte[] userPcm = pipeline.drainUserAudio();
+        turnContext.setUserAudio(userPcm.length == 0 ? null : userPcm);
         support.realtimeData(false, userPcm.length == 0 ? null : userPcm, transcript);
         // 关键字拦截：拦截器认领本句话后取消模型本轮自动应答
         for (RealtimeTurnInterceptor interceptor : interceptors) {
@@ -843,6 +845,8 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
             return;
         }
         turnContext.setBotAudio(data);
+        // 留档器需要按真实采样率把模型音频重采样到 8k 再与用户语音拼接
+        turnContext.attr(RealtimeTurnRecorder.ATTR_BOT_SAMPLE_RATE, adapter.getOutputSampleRate(config));
         botAudio = WavUtil.wrapPcm(data, adapter.getOutputSampleRate(config));
     }
 

@@ -39,6 +39,9 @@ public class TurnContext {
     /** 用户最后一句话 */
     private volatile String userText;
 
+    /** 当前轮次用户语音留档数据（内存 PCM，与 userText 对应；8kHz） */
+    private volatile byte[] userAudio;
+
     /** 当前轮次模型应答文本 */
     private volatile String botText;
 
@@ -64,6 +67,8 @@ public class TurnContext {
         turnSeq.incrementAndGet();
         this.botText = null;
         this.botAudio = null;
+        // 用户文本/音频不在此复位：转写先到、模型响应在后，reset 会把本轮刚落的用户内容抹掉；
+        // 用户音频由会话在收到新转写时自行覆盖（见 RealtimeCallSession#handleUserTranscript）
         this.interrupted = false;
     }
 
