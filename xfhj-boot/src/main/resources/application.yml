@@ -491,3 +491,11 @@ xfhj:
       app-secret: ${XFJ_LINE_API_APP_SECRET:}
       callback-secret: ${XFJ_LINE_API_CALLBACK_SECRET:}
       timeout-ms: ${XFJ_LINE_API_TIMEOUT_MS:5000}
+
+  # 语音留言（外呼 AMD 判机器应答）转写完成后自动建单；默认关，有真实 AMD/转写数据再开
+  voicemail:
+    auto-ticket-enabled: ${XFHJ_VOICEMAIL_AUTO_TICKET:false}
+    scan-interval-ms: ${XFHJ_VOICEMAIL_SCAN_INTERVAL_MS:300000}
+    scan-initial-ms: ${XFHJ_VOICEMAIL_SCAN_INITIAL_MS:120000}
+    scan-hours: ${XFHJ_VOICEMAIL_SCAN_HOURS:24}
+    scan-limit: ${XFHJ_VOICEMAIL_SCAN_LIMIT:50}

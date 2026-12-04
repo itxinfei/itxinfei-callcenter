@@ -1,6 +1,7 @@
 package com.itxinfei.xfhj.aster.service.support;
 
 import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.StrUtil;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.tenant.TenantManager;
 import com.itxinfei.xfhj.aster.dbs.dao.customer.CallCustomerDao;
@@ -88,6 +89,49 @@ public class CallTicketService {
         form.setCallId(callId);
         form.setSource(1);
         form.setCategory("满意度回访");
+        form.setPriority(PRIORITY_HIGH);
+        return create(form, null);
+    }
+
+    /** 语音留言工单分类，与满意度回访分开，同一通电话两类单子可以并存 */
+    public static final String CATEGORY_VOICEMAIL = "语音留言";
+
+    /** 留言转写全文进工单内容的长度上限，超出截断——ASR 全文可能很长，工单是给人看摘要的 */
+    private static final int VOICEMAIL_CONTENT_MAX = 800;
+
+    /**
+     * 语音留言自动建单：AMD 判机器应答（答录机/信箱）且转写出文本时，把留言内容建成跟进单。
+     *
+     * <p>幂等按「通话 UniqueID + 分类」：同一通留言重复触发只建一张；
+     * 与低分建单（仅按 callId 幂等）不互相吞掉。电话是机器接的，客户留了言在等回电，优先级给高。</p>
+     *
+     * @param linkedId 通话 UniqueID
+     * @param phone    客户号码（全号，可空）
+     * @param text     ASR 转写全文（可空，空则不建单）
+     * @return 建成功返回工单，已存在或没有留言文本返回 null
+     */
+    public CallTicketDO createFromVoicemail(String linkedId, String phone, String text) {
+        if (Fc.isBlank(linkedId) || Fc.isBlank(text)) {
+            return null;
+        }
+        List<CallTicketDO> exist = ticketDao.list(Wrappers.getQueryWrapper()
+                .eq(CallTicketDO::getCallId, linkedId)
+                .eq(CallTicketDO::getCategory, CATEGORY_VOICEMAIL)
+                .limit(1));
+        if (!exist.isEmpty()) {
+            return null;
+        }
+        String content = "客户在答录机/信箱留下语音留言，ASR 转写如下"
+                + (text.length() > VOICEMAIL_CONTENT_MAX ? "（已截断）" : "") + "：\n"
+                + StrUtil.maxLength(text, VOICEMAIL_CONTENT_MAX)
+                + "\n请尽快回拨确认客户需求。";
+        CallTicketDO form = new CallTicketDO();
+        form.setTitle("语音留言跟进 " + PhoneMasker.mask(phone));
+        form.setContent(content);
+        form.setPhone(phone);
+        form.setCallId(linkedId);
+        form.setSource(1);
+        form.setCategory(CATEGORY_VOICEMAIL);
         form.setPriority(PRIORITY_HIGH);
         return create(form, null);
     }
