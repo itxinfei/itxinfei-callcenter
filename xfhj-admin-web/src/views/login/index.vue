@@ -56,44 +56,46 @@ async function onSubmit() {
     <section class="login__hero">
       <img class="login__visual" :src="loginVisual" alt="" aria-hidden="true" />
 
-      <header class="login__brandbar">
-        <BrandMark size="lg" class="login__mark" />
-        <div class="login__brandtext">
-          <p class="login__brandname">心飞呼叫</p>
-          <p class="login__branden">XINFEI CALL CENTER</p>
+      <div class="login__inner">
+        <header class="login__brandbar">
+          <BrandMark size="lg" class="login__mark" />
+          <div class="login__brandtext">
+            <p class="login__brandname">心飞呼叫</p>
+            <p class="login__branden">XINFEI CALL CENTER</p>
+          </div>
+        </header>
+
+        <div class="login__copy">
+          <p class="login__eyebrow">智能呼叫中心 · 管理端</p>
+          <h1 class="login__headline">
+            让每一通电话都有回应，<br />
+            也让每一次回应更聪明。
+          </h1>
+
+          <ul class="login__points">
+            <li>
+              <span class="login__index">01</span>
+              <div class="login__point">
+                <strong>AI 语音应答</strong>
+                <span>IVR 可视化编排，流程改完即生效</span>
+              </div>
+            </li>
+            <li>
+              <span class="login__index">02</span>
+              <div class="login__point">
+                <strong>资源统一管理</strong>
+                <span>坐席、技能组、线路与号码集中维护</span>
+              </div>
+            </li>
+            <li>
+              <span class="login__index">03</span>
+              <div class="login__point">
+                <strong>全链路留痕</strong>
+                <span>通话记录、录音与外呼任务随查随用</span>
+              </div>
+            </li>
+          </ul>
         </div>
-      </header>
-
-      <div class="login__copy">
-        <p class="login__eyebrow">智能呼叫中心 · 管理端</p>
-        <h1 class="login__headline">
-          让每一通电话都有回应，<br />
-          也让每一次回应更聪明。
-        </h1>
-
-        <ul class="login__points">
-          <li>
-            <span class="login__index">01</span>
-            <div class="login__point">
-              <strong>AI 语音应答</strong>
-              <span>IVR 可视化编排，流程改完即生效</span>
-            </div>
-          </li>
-          <li>
-            <span class="login__index">02</span>
-            <div class="login__point">
-              <strong>资源统一管理</strong>
-              <span>坐席、技能组、线路与号码集中维护</span>
-            </div>
-          </li>
-          <li>
-            <span class="login__index">03</span>
-            <div class="login__point">
-              <strong>全链路留痕</strong>
-              <span>通话记录、录音与外呼任务随查随用</span>
-            </div>
-          </li>
-        </ul>
       </div>
     </section>
 
@@ -173,6 +175,18 @@ async function onSubmit() {
   color: var(--xf-text-inverse);
 }
 
+/* 品牌 + 文案作为一个整体在左栏里垂直居中；内容超出高度时 auto 外边距归零，从顶部继续排，不裁切 */
+.login__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--xf-gap-2xl);
+  width: 100%;
+  margin-block: auto;
+}
+
 .login__visual {
   position: absolute;
   right: 0;
@@ -222,7 +236,6 @@ async function onSubmit() {
   z-index: 1;
   width: 100%;
   max-width: 560px;
-  margin-top: var(--xf-gap-3xl);
 }
 
 .login__eyebrow {
@@ -405,8 +418,8 @@ async function onSubmit() {
     padding: var(--xf-gap-2xl);
   }
 
-  .login__copy {
-    margin-top: var(--xf-gap-xl);
+  .login__inner {
+    gap: var(--xf-gap-xl);
   }
 
   .login__points {
