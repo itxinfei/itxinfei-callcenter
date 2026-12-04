@@ -20,7 +20,7 @@ import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
 import com.itxinfei.xfhj.aster.ai.client.ChatClients;
-import com.itxinfei.xfhj.aster.ai.client.JpowerChatOptions;
+import com.itxinfei.xfhj.aster.ai.client.XfhjChatOptions;
 import com.itxinfei.xfhj.aster.ai.enums.ChatModelType;
 import com.itxinfei.xfhj.platform.util.support.JpowerSpelExpressionParser;
 import com.itxinfei.xfhj.platform.util.Fc;
@@ -111,7 +111,7 @@ public class SentimentGranter implements NodeGranter<UserIntent.Node.SentimentNo
         // 请求大模型
         Sentiment sentiment = chatClients.client(ChatModelType.of(node.getModel()))
                 .prompt()
-                .options(JpowerChatOptions.builder()
+                .options(XfhjChatOptions.builder()
                         .temperature(0.1)
                         .maxTokens(600)
                         .jsonMode()

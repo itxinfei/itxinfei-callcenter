@@ -18,7 +18,7 @@ import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import com.itxinfei.xfhj.aster.ai.client.ChatClients;
-import com.itxinfei.xfhj.aster.ai.client.JpowerChatOptions;
+import com.itxinfei.xfhj.aster.ai.client.XfhjChatOptions;
 import com.itxinfei.xfhj.platform.util.support.JpowerSpelExpressionParser;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -123,7 +123,7 @@ public class IntentionGranter implements NodeGranter<UserIntent.Node.IntentionNo
             // 请求大模型
             Intention intent = chatClients.client()
                     .prompt()
-                    .options(JpowerChatOptions.builder()
+                    .options(XfhjChatOptions.builder()
                             .temperature(0.1)
                             .maxTokens(600)
                             .jsonMode()

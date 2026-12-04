@@ -146,7 +146,7 @@ public class ChatClients {
     /**
      * 获取可移植的 ChatOptions 构建器
      * <p>
-     * 返回的 Builder 构建出的 {@link JpowerChatOptions} 会在请求管道中
+     * 返回的 Builder 构建出的 {@link XfhjChatOptions} 会在请求管道中
      * 自动转换为与当前 ChatModel 匹配的特定 ChatOptions 类型。
      * <p>
      * 使用示例:
@@ -162,10 +162,10 @@ public class ChatClients {
      *     .call().content();
      * </pre>
      *
-     * @return JpowerChatOptions.Builder
+     * @return XfhjChatOptions.Builder
      */
-    public JpowerChatOptions.Builder optionsBuilder() {
-        return JpowerChatOptions.builder();
+    public XfhjChatOptions.Builder optionsBuilder() {
+        return XfhjChatOptions.builder();
     }
 
     /**
@@ -187,10 +187,10 @@ public class ChatClients {
     }
 
     /**
-     * 创建使用 JpowerChatClientRequestSpec 的自定义 ChatClient
+     * 创建使用 XfhjChatClientRequestSpec 的自定义 ChatClient
      * <p>
      * 先通过标准 Builder 构建出带有默认配置的 DefaultChatClientRequestSpec，
-     * 再包装为 JpowerChatClient 以使用自定义的请求处理逻辑。
+     * 再包装为 XfhjChatClient 以使用自定义的请求处理逻辑。
      */
     private ChatClient createClient(ChatModel model) {
         // 通过标准 builder 构建，获取配置好的 DefaultChatClient
@@ -199,8 +199,8 @@ public class ChatClients {
         // 获取 builder 配置好的默认 RequestSpec（包含 defaultSystem、defaultAdvisors 等）
         DefaultChatClient.DefaultChatClientRequestSpec defaultSpec =
                 (DefaultChatClient.DefaultChatClientRequestSpec) defaultClient.prompt();
-        // 使用 JpowerChatClient 包装，prompt() 将返回 JpowerChatClientRequestSpec
-        return new JpowerChatClient(defaultSpec,
+        // 使用 XfhjChatClient 包装，prompt() 将返回 XfhjChatClientRequestSpec
+        return new XfhjChatClient(defaultSpec,
                 model,
                 chatClientRequestBuilder,
                 observationRegistry,

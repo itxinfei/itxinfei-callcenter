@@ -15,7 +15,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 import com.itxinfei.xfhj.aster.ai.client.ChatClients;
-import com.itxinfei.xfhj.aster.ai.client.JpowerChatOptions;
+import com.itxinfei.xfhj.aster.ai.client.XfhjChatOptions;
 import com.itxinfei.xfhj.platform.util.Fc;
 
 import java.time.LocalTime;
@@ -137,7 +137,7 @@ public class SkillConditionMatcher {
         try {
             JudgeResult result = chatClients.client()
                     .prompt()
-                    .options(JpowerChatOptions.builder()
+                    .options(XfhjChatOptions.builder()
                             .temperature(0.1)
                             .maxTokens(200)
                             .jsonMode()
