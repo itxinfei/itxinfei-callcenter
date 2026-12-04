@@ -1,0 +1,5 @@
+# Playwright E2E 运行产物
+test-results/
+playwright-report/
+.playwright/
+.last-run.json
