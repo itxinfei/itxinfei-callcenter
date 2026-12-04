@@ -39,6 +39,18 @@ public class AsteriskMediaProperties {
          * 执行 AudioSocket 应用后，等待 Asterisk 反向连接建立会话的超时时间（毫秒）
          */
         private long connectTimeout = 5000;
+
+        /**
+         * 回声消除开关：对消“本机下行播放被话机回采”的回声。
+         * 默认关闭——软件 AEC 需真机试音后再开，避免未标定链路下影响通话
+         */
+        private boolean aecEnabled = false;
+        /** AEC 基准回波时延（ms），运行期单讲时会自动校准 */
+        private int aecDelayMs = 40;
+        /** AEC 自适应滤波器抽头数（8kHz 下 256 = 32ms 时域窗） */
+        private int aecTaps = 256;
+        /** AEC 归一化步长，越小越稳、收敛越慢 */
+        private float aecStep = 0.05f;
     }
 
     /**
