@@ -145,9 +145,10 @@ class OutboundCallbackServiceTest {
         request.setPhones("13800138000\n13900139000");
         request.setNextCallTime(LocalDateTime.now().plusDays(1).format(HH_MM));
 
-        int count = service.importPhones(TASK_ID, request);
+        com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundImportResultVO result =
+                service.importPhones(TASK_ID, request);
 
-        assertEquals(2, count);
+        assertEquals(2, result.getImported());
         ArgumentCaptor<List<OutTaskCallDO>> captor = ArgumentCaptor.forClass(List.class);
         verify(outTaskCallDao).saveBatch(captor.capture());
         for (OutTaskCallDO call : captor.getValue()) {
