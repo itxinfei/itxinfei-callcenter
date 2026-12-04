@@ -100,6 +100,12 @@ async function openNotify(item: NotifyItem) {
   if (bizType === 'TICKET' && item.bizId) {
     router.push({ path: '/calling/ticket', query: { open: String(item.bizId) } })
   }
+  emitNotifyRead()
+}
+
+/** 广播：通知已读变化，让顶栏红点立即重取 */
+function emitNotifyRead() {
+  window.dispatchEvent(new CustomEvent('xfhj:notify-read'))
 }
 
 async function readAll() {
@@ -107,6 +113,7 @@ async function readAll() {
     await readAllNotify(userId)
     message.success('已全部标为已读')
     await load()
+    emitNotifyRead()
   } catch (e) {
     message.error(getErrorMessage(e))
   }

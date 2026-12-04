@@ -40,7 +40,7 @@ export function pageCustomer(params: {
   pageNum?: number
   pageSize?: number
 }) {
-  return request.get<Pg<Customer>>('/customer/page', { params })
+  return request.get<Pg<Customer>>('/customer/page', params)
 }
 
 /** 建档：同一号码重复提交，后端按更新处理 */
