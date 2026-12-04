@@ -32,11 +32,17 @@ function Login([string]$loginId, [string]$password, [string]$tenantCode) {
     return $response.data.accessToken
 }
 
-function Call($method, $path, $token, $body = $null) {
+# client 头（jpower-auth）必须带：@Function 切面靠它取 client 与 Menu-Code 比对，
+# 缺失会被判「非法访问」而 500（实测：只带 Authorization 时 /core/role/tree 报 GeneralSecurityException）。
+$script:ClientBasic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+
+function Call($method, $path, $token, $body = $null, $menuCode = $null) {
+    $headers = @{ Authorization = "jpower $token"; "Content-Type" = "application/json"; "jpower-auth" = "Basic $script:ClientBasic" }
+    if ($menuCode) { $headers["Menu-Code"] = $menuCode }
     $params = @{
         Uri = "$BaseUrl$path"
         Method = $method
-        Headers = @{ Authorization = "jpower $token"; "Content-Type" = "application/json" }
+        Headers = $headers
         UseBasicParsing = $true
     }
     if ($null -ne $body) {
@@ -84,7 +90,7 @@ Record "租户一当前租户" ($tenantCurrent.Status -eq 200 -and $tenantCurren
 $tenantBoard = Call GET "/xfhj-aster/cdr/stats?date=$([DateTime]::Now.ToString('yyyy-MM-dd'))" $tenantToken
 Record "租户账号工作台取数" ($tenantBoard.Status -eq 200 -and $tenantBoard.Json.code -eq 200) "status=$($tenantBoard.Status)"
 
-$tenantRoleTree = Call GET "/xfhj-system/core/role/tree" $tenantToken
+$tenantRoleTree = Call GET "/xfhj-system/core/role/tree" $tenantToken $null "SYSTEM_ROLE"
 $tenantRoleAliases = @($tenantRoleTree.Json.data | ForEach-Object { $_.alias })
 Record "租户账号角色树" ($tenantRoleTree.Status -eq 200 -and $tenantRoleAliases -contains "tenant_admin") "roles=$($tenantRoleAliases -join ',')"
 
@@ -115,7 +121,7 @@ Record "平台进入租户签发作用域令牌" ($enter.Status -eq 200 -and $en
 $scopeCurrent = Call GET "/xfhj-aster/tenant/current" $scopeToken
 Record "作用域令牌租户" ($scopeCurrent.Status -eq 200 -and $scopeCurrent.Json.data.tenantCode -eq "000001" -and $scopeCurrent.Json.data.platform -eq $false) "tenant=$($scopeCurrent.Json.data.tenantCode)"
 
-$scopeRoleTree = Call GET "/xfhj-system/core/role/tree" $scopeToken
+$scopeRoleTree = Call GET "/xfhj-system/core/role/tree" $scopeToken $null "SYSTEM_ROLE"
 Record "作用域令牌角色树" ($scopeRoleTree.Status -eq 200 -and $scopeRoleTree.Json.code -eq 200) "status=$($scopeRoleTree.Status)"
 
 $scopeSeat = Call GET "/xfhj-aster/seat/page?pageNum=1&pageSize=50" $scopeToken
@@ -150,7 +156,7 @@ $tenantToken2 = Login $TenantLogin $TenantPassword "000001"
 $enabledBusiness = Call GET "/xfhj-aster/seat/page?pageNum=1&pageSize=10" $tenantToken2
 Record "恢复后重新登录业务 200" ($enabledBusiness.Status -eq 200) "status=$($enabledBusiness.Status)"
 
-$enabledRoleTree = Call GET "/xfhj-system/core/role/tree" $tenantToken2
+$enabledRoleTree = Call GET "/xfhj-system/core/role/tree" $tenantToken2 $null "SYSTEM_ROLE"
 Record "恢复后重新登录角色树 200" ($enabledRoleTree.Status -eq 200 -and $enabledRoleTree.Json.code -eq 200) "status=$($enabledRoleTree.Status)"
 
 $defaultDisable = Call POST "/xfhj-aster/platform/tenant/000000/status?enabled=false&reason=B7" $rootToken
