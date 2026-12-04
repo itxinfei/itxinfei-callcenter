@@ -68,6 +68,15 @@ public class OutboundTaskCallListener extends EventAbstractListener {
             return;
         }
         CallHangStateEnum result = CallHangStateEnum.getBySourceAsteriskCause(event.getCause());
+        // AMD 已判机器应答时以 call_info 口径为准：电话接通了但没跟真人说上话，
+        // 不能被 Asterisk 的“正常挂机”掩盖成 1000，否则重呼策略和接通率会拿到假触达
+        Integer hangupState = outTaskCallMapper.selectHangupStateByLinkedId(event.getLinkedId());
+        if (hangupState != null
+                && hangupState.equals(CallHangStateEnum.MACHINE.getValue())
+                && result != CallHangStateEnum.MACHINE) {
+            result = CallHangStateEnum.MACHINE;
+            log.warn("[OutboundScheduler] 外呼按机器应答回写, call={}, linkedId={}", callId, event.getLinkedId());
+        }
         if (outTaskCallMapper.finishCall(callId, result.getValue()) > 0) {
             log.info("[OutboundScheduler] 外呼结束, call={}, linkedId={}, uniqueId={}, cause={}, result={}",
                     callId, event.getLinkedId(), event.getUniqueId(), event.getCause(), result.getName());
