@@ -68,8 +68,31 @@ public class JpowerExceptionHandler {
         return RootPackageHolder.PACKAGE;
     }
 
+    /** 主类推断失败时的兜底根包：包名统一后的项目基础包 */
+    private static final String DEFAULT_ROOT_PACKAGE = "com.itxinfei.xfhj";
+
     private static final class RootPackageHolder {
-        private static final String PACKAGE = ClassUtil.getPackage(SpringUtil.getMainClass());
+        private static final String PACKAGE = resolveRootPackage();
+
+        /**
+         * SpringUtil 可能尚未拿到 SpringApplication（容器 refresh 早期），或 fat jar 下
+         * getMainApplicationClass() 推断为 null；任一情况都不能让 Holder 初始化失败，
+         * 否则异常处理器整体 NoClassDefFoundError，业务报错全部被吞成 500。
+         */
+        private static String resolveRootPackage() {
+            try {
+                Class<?> mainClass = SpringUtil.getMainClass();
+                if (mainClass != null) {
+                    String pkg = ClassUtil.getPackage(mainClass);
+                    if (StrUtil.isNotBlank(pkg)) {
+                        return pkg;
+                    }
+                }
+            } catch (Throwable ignore) {
+                // 落到兜底包名
+            }
+            return DEFAULT_ROOT_PACKAGE;
+        }
     }
 
     /**
