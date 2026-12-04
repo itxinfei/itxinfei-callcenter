@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import dayjs from 'dayjs'
 import {
@@ -19,6 +20,7 @@ import {
   type TicketLog
 } from '@/apis/ticket'
 import { getUser } from '@/utils/auth'
+import { CUSTOMER_LEVEL_COLORS, CUSTOMER_LEVEL_LABELS, type Customer } from '@/apis/customer'
 import { listSkillGroups } from '@/apis/skill'
 import { pageUsers } from '@/apis/systemUser'
 import { getErrorMessage } from '@/utils/error'
@@ -31,6 +33,8 @@ const { isMobile } = useViewport()
 /** ≤1280 塞不下八列（固定宽 910 + 标题），换卡片列表，避免表格内部横向滚动 */
 const { isMobile: isCompactTable } = useViewport(1280)
 
+const route = useRoute()
+const router = useRouter()
 const operator = getUser()?.userId
 const loading = ref(false)
 /** 接口失败不当作"还没有工单" */
@@ -284,7 +288,7 @@ async function submitAction() {
 /* ── 详情 ── */
 const detailVisible = ref(false)
 const detailLoading = ref(false)
-const detail = ref<{ ticket: Ticket; logs: TicketLog[] } | null>(null)
+const detail = ref<{ ticket: Ticket; logs: TicketLog[]; customer?: Customer | null } | null>(null)
 
 async function openDetail(row: Ticket) {
   detailVisible.value = true
@@ -321,9 +325,18 @@ function assigneeLabel(id?: number | null) {
   return userNameMap.value[Number(id)] || `#${id}`
 }
 
+/** 通知中心带 open=<工单ID> 进来，直接开详情并把参数清掉，避免刷新重复弹 */
+async function openFromQuery() {
+  const openId = route.query.open
+  if (!openId) return
+  await openDetail({ id: Number(openId) } as Ticket)
+  router.replace({ path: '/calling/ticket' })
+}
+
 onMounted(() => {
   load()
   loadUserNames()
+  openFromQuery()
 })
 </script>
 
@@ -549,6 +562,21 @@ onMounted(() => {
           <div class="detail-meta">{{ detail.ticket.ticketNo }} · {{ TICKET_STATUS_LABELS[detail.ticket.status ?? 1] }}</div>
           <div class="detail-meta">客户 {{ detail.ticket.phone || '—' }}</div>
           <div class="detail-meta">SLA {{ formatTime(detail.ticket.deadline) }}</div>
+          <div v-if="detail.customer" class="customer-card">
+            <div class="customer-head">
+              <span class="customer-name">{{ detail.customer.name || '未命名客户' }}</span>
+              <a-tag :color="CUSTOMER_LEVEL_COLORS[detail.customer.level ?? 1]">
+                {{ CUSTOMER_LEVEL_LABELS[detail.customer.level ?? 1] }}
+              </a-tag>
+            </div>
+            <div v-if="detail.customer.company" class="customer-line">{{ detail.customer.company }}</div>
+            <div v-if="detail.customer.tags" class="customer-tags">{{ detail.customer.tags }}</div>
+            <div v-if="detail.customer.remark" class="customer-remark">{{ detail.customer.remark }}</div>
+            <div class="customer-line">
+              累计通话 {{ detail.customer.totalCalls ?? 0 }} 次 · 接通 {{ detail.customer.connectedCalls ?? 0 }} 次
+            </div>
+          </div>
+          <div v-else class="customer-empty">这单还没挂客户档案，可在「客户档案」按号码补建</div>
           <div v-if="detail.ticket.content" class="detail-block">{{ detail.ticket.content }}</div>
           <div class="detail-section">流转记录</div>
           <div v-for="log in detail.logs" :key="log.id" class="log-row">
@@ -614,6 +642,54 @@ onMounted(() => {
   margin: var(--xf-gap-lg) 0 var(--xf-gap-xs);
   font-size: var(--xf-font-sm);
   color: var(--xf-text-2);
+}
+
+.customer-card {
+  margin-top: var(--xf-gap-md);
+  padding: var(--xf-gap);
+  background: var(--xf-bg);
+  border-radius: var(--xf-radius-sm);
+}
+
+.customer-head {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  min-width: 0;
+}
+
+.customer-name {
+  font-size: var(--xf-font-sm);
+  font-weight: 600;
+  color: var(--xf-text-1);
+}
+
+.customer-line {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.customer-tags {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-primary);
+}
+
+.customer-remark {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+  word-break: break-all;
+}
+
+.customer-empty {
+  margin-top: var(--xf-gap-md);
+  padding: var(--xf-gap);
+  background: var(--xf-bg);
+  border-radius: var(--xf-radius-sm);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
 }
 
 .log-row {

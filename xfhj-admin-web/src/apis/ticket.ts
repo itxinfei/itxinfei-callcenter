@@ -1,5 +1,6 @@
 import request from '@/utils/request'
 import type { Id, Pg } from './types'
+import type { Customer } from './customer'
 
 export interface Ticket {
   id: Id
@@ -36,6 +37,8 @@ export interface TicketLog {
 export interface TicketDetail {
   ticket: Ticket
   logs: TicketLog[]
+  /** 关联客户档案，未挂档案时为空 */
+  customer?: Customer | null
 }
 
 export const TICKET_STATUS_LABELS: Record<number, string> = {
