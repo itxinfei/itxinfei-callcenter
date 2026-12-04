@@ -45,7 +45,8 @@ export const menuTree: MenuGroup[] = [
       { key: 'seat', title: '坐席管理', path: '/calling/seat' },
       { key: 'workbench', title: '坐席工作台', path: '/calling/workbench' },
       { key: 'skill', title: '技能组', path: '/calling/skill' },
-      { key: 'monitor', title: '实时监控', path: '/calling/monitor' }
+      { key: 'monitor', title: '实时监控', path: '/calling/monitor' },
+      { key: 'wallboard', title: '实时大屏', path: '/calling/monitor-wallboard' }
     ]
   },
   {

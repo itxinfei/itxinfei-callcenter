@@ -92,6 +92,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '实时监控' }
       },
       {
+        path: 'calling/monitor-wallboard',
+        name: 'calling-monitor-wallboard',
+        component: () => import('@/views/calling/monitor/wallboard.vue'),
+        meta: { title: '实时大屏' }
+      },
+      {
         path: 'calling/outbound',
         name: 'calling-outbound',
         component: () => import('@/views/calling/outbound/index.vue'),

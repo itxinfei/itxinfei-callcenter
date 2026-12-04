@@ -1,7 +1,9 @@
 package com.itxinfei.xfhj.aster.controller;
 
 import com.itxinfei.xfhj.aster.pojo.vo.monitor.RealtimeMonitorVO;
+import com.itxinfei.xfhj.aster.pojo.vo.monitor.WallboardVO;
 import com.itxinfei.xfhj.aster.service.ICallMonitorService;
+import com.itxinfei.xfhj.aster.service.support.CallWallboardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,6 +33,7 @@ import com.itxinfei.xfhj.platform.rsp.R;
 public class CallMonitorController extends BaseController {
 
     private final ICallMonitorService callMonitorService;
+    private final CallWallboardService callWallboardService;
 
     @Operation(summary = "强制挂断 AI 会话", description = "按通道名找到进程内在途实时会话并立即挂断；会话不存在时返回 false")
     @PostMapping("/session/hangup")
@@ -45,5 +48,11 @@ public class CallMonitorController extends BaseController {
         // 带内部标记的请求只回本机快照，供其他实例聚合时避免递归
         boolean internal = "1".equals(request.getHeader("X-Internal-Request"));
         return R.data(callMonitorService.realtime(internal));
+    }
+
+    @Operation(summary = "实时大屏快照", description = "坐席状态墙 + 技能组队列 + 今日排队/接通指标；只读，前端 15 秒轮询")
+    @GetMapping("/wallboard")
+    public R<WallboardVO> wallboard() {
+        return R.data(callWallboardService.board());
     }
 }
