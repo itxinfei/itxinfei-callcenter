@@ -1,6 +1,8 @@
 package com.itxinfei.xfhj.aster.service;
 
 import com.itxinfei.xfhj.aster.dbs.entity.dnc.CallDncDO;
+import com.itxinfei.xfhj.aster.pojo.vo.dnc.DncImportResultVO;
+import com.itxinfei.xfhj.aster.pojo.vo.dnc.DncImportVO;
 import com.itxinfei.xfhj.aster.pojo.vo.dnc.DncQueryVO;
 import com.itxinfei.xfhj.platform.dbs.service.BaseService;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -30,4 +32,10 @@ public interface ICallDncService extends BaseService<CallDncDO> {
      * @return true=命中，应拦截
      */
     boolean isBlocked(String phone);
+
+    /**
+     * 批量导入禁呼号码：解析并规范化（纯数字、剥 86 前缀），批内与库内去重后入库。
+     * <p>来源固定记为「名单导入」，已存在的号码（含停用）直接跳过。</p>
+     */
+    DncImportResultVO importPhones(DncImportVO request);
 }
