@@ -83,6 +83,14 @@ public final class XfhjApplication {
             properties.setProperty("xfhj.env", effectiveProfile);
             properties.setProperty("xfhj.version", VERSION);
             properties.setProperty("xfhj.mainPackages", source.getPackageName());
+            // 聚合启动（boot / 各 *StartApplication）下多个模块都带 @EnableFeignClients，
+            // 同一服务名的多个 FeignClient 会重复注册同名 FeignClientSpecification；
+            // Boot 4 默认禁止 BeanDefinition 覆盖，不注入该默认值会直接启动失败。
+            // 平台部署配置 xfhj-deploy.yml 本来就是"允许覆盖"，这里对齐成统一默认，
+            // 外部显式设置（-Dspring.main.allow-bean-definition-overriding=false）仍可覆盖。
+            if (properties.getProperty("spring.main.allow-bean-definition-overriding") == null) {
+                properties.setProperty("spring.main.allow-bean-definition-overriding", "true");
+            }
             // 接口文档：原 jpower SwaggerDeployServiceImpl 通过 DeployService SPI 注入，现由启动器直接注入
             properties.setProperty("knife4j.enable", "true");
             if ("prod".equals(effectiveProfile)) {
