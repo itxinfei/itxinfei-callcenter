@@ -73,6 +73,7 @@ export const menuTree: MenuGroup[] = [
       { key: 'cdr', title: '通话记录', path: '/calling/cdr' },
       { key: 'report', title: '通话报表', path: '/calling/report' },
       { key: 'sla', title: '服务水平报表', path: '/calling/sla' },
+      { key: 'worktime', title: '坐席工时', path: '/calling/worktime' },
       { key: 'quality', title: '录音质检', path: '/calling/quality' },
       { key: 'quality-sample', title: '质检抽检', path: '/calling/quality-sample' },
       { key: 'eval', title: '服务评价', path: '/calling/eval' },
