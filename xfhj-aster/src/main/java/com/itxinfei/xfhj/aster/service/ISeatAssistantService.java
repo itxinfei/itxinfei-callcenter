@@ -1,0 +1,29 @@
+package com.itxinfei.xfhj.aster.service;
+
+import com.itxinfei.xfhj.aster.realtime.seat.SeatAssistantEvent;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
+
+/**
+ * 坐席实时助手：资格校验 + SSE 事件流。
+ *
+ * @author 心飞
+ */
+public interface ISeatAssistantService {
+
+    /**
+     * 校验当前登录用户能否订阅该通话的实时助手事件。
+     * <p>口径：通话转人工后的在途坐席分机必须是当前用户绑定的分机，防止越权旁听他人通话。
+     *
+     * @param linkedId 通话 UniqueID（call_info.linked_id）
+     */
+    void checkAccess(String linkedId);
+
+    /** 建立 SSE 连接（调用前必须先通过 {@link #checkAccess}） */
+    void openStream(String linkedId, HttpServletRequest request, HttpServletResponse response) throws IOException;
+
+    /** 供会话侧发布事件 */
+    void publish(SeatAssistantEvent event);
+}

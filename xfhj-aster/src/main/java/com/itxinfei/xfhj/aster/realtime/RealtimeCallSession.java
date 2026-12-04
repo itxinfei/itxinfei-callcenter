@@ -38,10 +38,12 @@ import com.itxinfei.xfhj.aster.realtime.model.RealtimeModelAdapter;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeModelSession;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeSessionConfig;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeSessionListener;
+import com.itxinfei.xfhj.aster.realtime.seat.SeatAssistantEvent;
 import com.itxinfei.xfhj.aster.realtime.skill.utils.SkillConstants;
 import com.itxinfei.xfhj.aster.realtime.transfer.TransferOutcome;
 import com.itxinfei.xfhj.aster.realtime.transfer.TransferRequest;
 import com.itxinfei.xfhj.aster.service.IProcessService;
+import com.itxinfei.xfhj.aster.service.ISeatAssistantService;
 import jodd.util.StringPool;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -128,6 +130,8 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
     private final RealtimeSessionConfig config;
     private final AgiSupport support;
     private final RealtimeMediaPipeline pipeline;
+    /** 坐席实时助手事件管道（可空：容器缺失或未装配时降级为不推送） */
+    private final ISeatAssistantService seatAssistant;
     private final List<RealtimeTurnInterceptor> interceptors;
     private final List<FunctionCallHandler> functionHandlers;
     private final ManagerConnection managerConnection;
@@ -254,6 +258,14 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         this.pipeline = pipeline;
         this.managerConnection = SpringUtil.getBean(ManagerConnection.class);
         this.quotaManager = SpringUtil.getBean(RealtimeQuotaManager.class);
+        // 坐席实时助手事件管道：转写/打断/静默推给坐席单屏；容器缺失时降级为不推送
+        ISeatAssistantService assistant = null;
+        try {
+            assistant = SpringUtil.getBean(ISeatAssistantService.class);
+        } catch (Exception ignored) {
+            // 单元环境或未装配时不影响通话主流程
+        }
+        this.seatAssistant = assistant;
         this.channelName = support.channel().getName();
         this.interceptors = interceptors.stream()
                 .sorted(Comparator.comparingInt(RealtimeTurnInterceptor::order)).toList();
@@ -305,6 +317,7 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
             botText = t.text();
             turnContext.setBotText(t.text());
             saveTranscript(t.text(), CallMessageTypeEnum.KF);
+            publishSeatEvent(SeatAssistantEvent.Type.BOT_TEXT, t.text(), null, null);
         } else if (e instanceof ResponseDone d) {
             handleResponseDone(d.truncated());
         } else if (e instanceof UserSpeechStarted) {
@@ -750,6 +763,8 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
             markInterrupted();
             pipeline.interrupt();
             cancelModelResponse();
+            publishSeatEvent(SeatAssistantEvent.Type.ALERT, null,
+                    SeatAssistantEvent.AlertType.BARGE_IN, "客户抢话，打断了 AI 播报");
         }
     }
 
@@ -762,6 +777,7 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         byte[] userPcm = pipeline.drainUserAudio();
         turnContext.setUserAudio(userPcm.length == 0 ? null : userPcm);
         support.realtimeData(false, userPcm.length == 0 ? null : userPcm, transcript);
+        publishSeatEvent(SeatAssistantEvent.Type.USER_TEXT, transcript, null, null);
         // 关键字拦截：拦截器认领本句话后取消模型本轮自动应答
         for (RealtimeTurnInterceptor interceptor : interceptors) {
             try {
@@ -773,6 +789,27 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
                 log.warn("[Realtime] 轮次拦截器[{}]用户转写前置校验异常==>>{}",
                         interceptor.getClass().getSimpleName(), e.getMessage());
             }
+        }
+    }
+
+    /** 发布坐席实时助手事件（异常/降级不影响通话主流程） */
+    private void publishSeatEvent(SeatAssistantEvent.Type type, String text,
+                                  SeatAssistantEvent.AlertType alertType, String message) {
+        if (seatAssistant == null) {
+            return;
+        }
+        try {
+            seatAssistant.publish(new SeatAssistantEvent()
+                    .setType(type)
+                    .setLinkedId(support.getUniqueId())
+                    .setChannel(channelName)
+                    .setSeq(turnContext.getTurnSeq().get())
+                    .setText(text)
+                    .setInterrupted(interrupted)
+                    .setAlertType(alertType)
+                    .setMessage(message));
+        } catch (Exception e) {
+            log.warn("[Realtime] 坐席助手事件发布失败, type={}, channel={}, err={}", type, channelName, e.getMessage());
         }
     }
 
@@ -879,6 +916,8 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         } else {
             forEachInterceptor(i -> i.afterTurn(turnContext));
         }
+        // 坐席助手：本轮结束事件（含打断状态），供单屏折叠/高亮轮次
+        publishSeatEvent(SeatAssistantEvent.Type.TURN_DONE, botText, null, null);
         // 字节对账：played<received 属正常（done 后仍有队列余量按节拍播放），丢字只看 dropped（缓冲溢出）
         long played = pipeline.getPlayedBytes() - playedSnapshot;
         long dropped = pipeline.getDroppedBytes() - droppedSnapshot;
@@ -1224,11 +1263,18 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         // 静默超时：复位计时防连续触发，按连续次数决定引导或挂机
         lastActivityAt = now;
         idleCount++;
+        long silentSeconds = config.getIdleTimeoutMs() / 1000;
         if (config.isIdleHangupEnabled() && idleCount >= config.getIdleHangupCount()) {
             log.info("[Realtime] 连续静默{}次达到挂机阈值, 播报结束语, channel={}", idleCount, channelName);
+            publishSeatEvent(SeatAssistantEvent.Type.ALERT, null,
+                    SeatAssistantEvent.AlertType.SILENCE_HANGUP,
+                    "客户已静默约 " + silentSeconds * idleCount + " 秒，即将结束通话");
             enterClosing();
         } else {
             log.info("[Realtime] 用户静默超时(第{}次), 播报引导语, channel={}", idleCount, channelName);
+            publishSeatEvent(SeatAssistantEvent.Type.ALERT, null,
+                    SeatAssistantEvent.AlertType.SILENCE,
+                    "客户静默超过 " + silentSeconds + " 秒未响应");
             speakInstruction(IDLE_PROMPT_INSTRUCTION, IDLE_PROMPT_FALLBACK);
         }
     }

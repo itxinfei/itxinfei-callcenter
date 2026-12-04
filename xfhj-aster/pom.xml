@@ -31,6 +31,12 @@
             <artifactId>xfhj-common</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- 平台认证语义层：坐席助手取当前登录用户（LoginUserContext）做订阅鉴权 -->
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>xfhj-platform-auth</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <!-- 原 jpower-core-redis 已内化删除；Redis/Redisson 能力改为显式声明 -->
         <dependency>
