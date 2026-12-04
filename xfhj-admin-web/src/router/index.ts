@@ -116,6 +116,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '服务水平报表' }
       },
       {
+        path: 'calling/worktime',
+        name: 'calling-worktime',
+        component: () => import('@/views/calling/worktime/index.vue'),
+        meta: { title: '坐席工时' }
+      },
+      {
         path: 'calling/quality',
         name: 'calling-quality',
         component: () => import('@/views/calling/quality/index.vue'),
