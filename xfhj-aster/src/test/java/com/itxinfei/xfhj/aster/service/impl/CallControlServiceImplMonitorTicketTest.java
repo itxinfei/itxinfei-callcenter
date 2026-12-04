@@ -4,8 +4,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itxinfei.xfhj.aster.dbs.dao.asterisk.AorsDao;
 import com.itxinfei.xfhj.aster.dbs.dao.asterisk.ContactsDao;
 import com.itxinfei.xfhj.aster.dbs.dao.seat.CallSeatDao;
+import com.itxinfei.xfhj.aster.dbs.dao.skill.CallSeatSkillDao;
 import com.itxinfei.xfhj.aster.dbs.dao.ticket.CallMonitorTicketDao;
 import com.itxinfei.xfhj.aster.dbs.entity.seat.CallSeatDO;
+import com.itxinfei.xfhj.aster.dbs.entity.skill.CallSeatSkillDO;
 import com.itxinfei.xfhj.aster.dbs.entity.ticket.CallMonitorTicketDO;
 import com.itxinfei.xfhj.aster.pojo.dto.MonitorTicketApplyDTO;
 import com.itxinfei.xfhj.aster.pojo.vo.call.MonitorTicketVO;
@@ -20,8 +22,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.asteriskjava.manager.ManagerConnection;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.test.util.ReflectionTestUtils;
+import com.itxinfei.xfhj.aster.pojo.vo.call.CallControlCallVO;
 
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -56,13 +62,16 @@ class CallControlServiceImplMonitorTicketTest {
     @Mock
     private CallMonitorTicketDao monitorTicketDao;
     @Mock
+    private CallSeatSkillDao callSeatSkillDao;
+    @Mock
     private ObjectMapper objectMapper;
     @InjectMocks
     private CallControlServiceImpl service;
 
     @Test
     void applyPersistsTicket() {
-        when(callSeatDao.getById(9L)).thenReturn(new CallSeatDO().setId(9L));
+        when(callSeatDao.getById(9L)).thenReturn(seat(9L, 7L));
+        seedCall("call-1", 9L);
         MonitorTicketApplyDTO dto = new MonitorTicketApplyDTO();
         dto.setCallId("call-1");
         dto.setMode("barge");
@@ -86,11 +95,90 @@ class CallControlServiceImplMonitorTicketTest {
     }
 
     @Test
+    void applyRejectsMissingOperator() {
+        MonitorTicketApplyDTO dto = new MonitorTicketApplyDTO();
+        dto.setCallId("c");
+        dto.setSupervisorSeat(9L);
+        JpowerException ex = assertThrows(JpowerException.class,
+                () -> service.createMonitorTicket(dto));
+        assertTrue(ex.getMessage().contains("缺少申请人"));
+        verify(monitorTicketDao, never()).save(any());
+    }
+
+    @Test
+    void applyRejectsForeignSeat() {
+        // 坐席绑定用户 7，申请人却报 8：不能拿别人的坐席发起监听
+        when(callSeatDao.getById(9L)).thenReturn(seat(9L, 7L));
+        seedCall("call-1", 9L);
+        MonitorTicketApplyDTO dto = new MonitorTicketApplyDTO();
+        dto.setCallId("call-1");
+        dto.setSupervisorSeat(9L);
+        dto.setOperator(8L);
+        JpowerException ex = assertThrows(JpowerException.class,
+                () -> service.createMonitorTicket(dto));
+        assertTrue(ex.getMessage().contains("自己绑定的坐席"));
+        verify(monitorTicketDao, never()).save(any());
+    }
+
+    @Test
+    void applyRejectsCrossGroup() {
+        // 主管坐席 9 与目标坐席 20 技能组不相交，拒绝监听
+        when(callSeatDao.getById(9L)).thenReturn(seat(9L, 7L));
+        seedCall("call-1", 20L);
+        when(callSeatSkillDao.listBySeat(9L)).thenReturn(List.of(skill(31L)));
+        when(callSeatSkillDao.listBySeat(20L)).thenReturn(List.of(skill(32L)));
+        MonitorTicketApplyDTO dto = new MonitorTicketApplyDTO();
+        dto.setCallId("call-1");
+        dto.setSupervisorSeat(9L);
+        dto.setOperator(7L);
+        JpowerException ex = assertThrows(JpowerException.class,
+                () -> service.createMonitorTicket(dto));
+        assertTrue(ex.getMessage().contains("同一技能组"));
+        verify(monitorTicketDao, never()).save(any());
+    }
+
+    @Test
+    void applyAllowsSameGroup() {
+        when(callSeatDao.getById(9L)).thenReturn(seat(9L, 7L));
+        seedCall("call-1", 20L);
+        when(callSeatSkillDao.listBySeat(9L)).thenReturn(List.of(skill(31L)));
+        when(callSeatSkillDao.listBySeat(20L)).thenReturn(List.of(skill(31L), skill(32L)));
+        MonitorTicketApplyDTO dto = new MonitorTicketApplyDTO();
+        dto.setCallId("call-1");
+        dto.setSupervisorSeat(9L);
+        dto.setOperator(7L);
+        service.createMonitorTicket(dto);
+        verify(monitorTicketDao).save(any());
+    }
+
+    private CallSeatDO seat(Long id, Long userId) {
+        return new CallSeatDO().setId(id).setUserId(userId).setEnabled(Boolean.TRUE);
+    }
+
+    private CallSeatSkillDO skill(Long skillId) {
+        return new CallSeatSkillDO().setSeatId(1L).setSkillId(skillId);
+    }
+
+    /** 把已接通通话塞进服务的内存会话表，走真实的 requireBridged 校验 */
+    private void seedCall(String callId, Long seatId) {
+        CallControlCallVO call = new CallControlCallVO();
+        call.setCallId(callId);
+        call.setStatus("ANSWERED");
+        call.setAgentChannel("PJSIP/agent-" + seatId);
+        call.setTargetChannel("PJSIP/target");
+        call.setSeatId(seatId);
+        Map<String, CallControlCallVO> calls = new java.util.concurrent.ConcurrentHashMap<>();
+        calls.put(callId, call);
+        ReflectionTestUtils.setField(service, "calls", calls);
+    }
+
+    @Test
     void applyRejectsUnknownSeat() {
         when(callSeatDao.getById(9L)).thenReturn(null);
         MonitorTicketApplyDTO noSeat = new MonitorTicketApplyDTO();
         noSeat.setCallId("c");
         noSeat.setSupervisorSeat(9L);
+        noSeat.setOperator(7L);
         JpowerException ex1 = assertThrows(JpowerException.class,
                 () -> service.createMonitorTicket(noSeat));
         assertTrue(ex1.getMessage().contains("主管坐席不存在"));

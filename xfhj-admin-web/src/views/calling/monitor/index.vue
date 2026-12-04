@@ -240,8 +240,14 @@ function monitorLiveCall(call: CallControlCall, mode: 'listen' | 'whisper' | 'ba
     async onOk() {
       monitorActing.value = `${call.callId}:${mode}`
       try {
-        // 先申请一次性监听票据，再携票下发；票据 5 分钟有效、用一次即废
-        const ticketRes = await applyMonitorTicket(call.callId, mode, supervisorSeat)
+        // 先申请一次性监听票据，再携票下发；票据 5 分钟有效、用一次即废。
+        // operator 必传：后端要校验「票据只能为本人坐席申请」并把它落进 holder 审计字段
+        const ticketRes = await applyMonitorTicket(
+          call.callId,
+          mode,
+          supervisorSeat,
+          getUser()?.userId
+        )
         await monitorCall(call.callId, mode, supervisorSeat, ticketRes.data.code)
         message.success(`已呼叫主管分机，接听后进入${label}`)
         await fetchSnapshot(false, true)
