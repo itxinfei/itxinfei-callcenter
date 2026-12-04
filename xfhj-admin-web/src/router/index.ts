@@ -122,6 +122,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '坐席工时' }
       },
       {
+        path: 'calling/summary',
+        name: 'calling-summary',
+        component: () => import('@/views/calling/summary/index.vue'),
+        meta: { title: '通话摘要' }
+      },
+      {
         path: 'calling/quality',
         name: 'calling-quality',
         component: () => import('@/views/calling/quality/index.vue'),
