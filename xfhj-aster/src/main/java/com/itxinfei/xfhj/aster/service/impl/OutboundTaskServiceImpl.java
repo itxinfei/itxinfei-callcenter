@@ -333,6 +333,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
      */
     private void fillPacing(OutboundTaskStatsVO stats, OutTaskDO task) {
         stats.setPacingEnabled(pacingEnabled);
+        stats.setTaskPacingEnabled(task.getPacingEnabled());
         stats.setRobotNum(task.getRobotNum());
         OutboundPacingSampleVO sample = outboundStatsMapper.pacingSample(task.getId(), pacingSampleLimit);
         int sampleSize = sample == null || sample.getSampleSize() == null ? 0 : sample.getSampleSize();
@@ -514,6 +515,9 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         task.setRobotNum(request.getRobotNum() == null ? 1 : request.getRobotNum());
         JpowerAssert.isTrue(task.getRobotNum() >= 1 && task.getRobotNum() <= 50, JpowerError.Business,
                 "并发机器人数需在 1-50 之间");
+
+        // 预测拨号任务级开关：不传=跟随全局配置，显式传值=按任务覆盖
+        task.setPacingEnabled(request.getPacingEnabled());
 
         JpowerAssert.notNull(request.getAgentRouteId(), JpowerError.Business, "请选择呼出模板");
         task.setAgentRouteId(request.getAgentRouteId());

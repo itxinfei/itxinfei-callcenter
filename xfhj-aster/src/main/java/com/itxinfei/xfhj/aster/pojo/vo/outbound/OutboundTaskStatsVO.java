@@ -27,6 +27,9 @@ public class OutboundTaskStatsVO {
     @Schema(description = "预测拨号全局开关是否开启（未开启时其余 pacing 字段仅供说明，不参与调度）")
     private Boolean pacingEnabled;
 
+    @Schema(description = "任务级开关：null=跟随全局，true/false=按任务覆盖；实际是否生效由两者共同决定")
+    private Boolean taskPacingEnabled;
+
     @Schema(description = "预测样本量：有挂断结果且能关联通话记录的最近外呼数")
     private Integer sampleSize;
 

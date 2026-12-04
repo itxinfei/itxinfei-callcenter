@@ -429,7 +429,7 @@ public class OutboundTaskScheduler {
      */
     private int resolveRobotNum(OutTaskDO task) {
         int configured = Math.max(1, Fc.toInt(task.getRobotNum(), 1));
-        if (!pacingEnabled) {
+        if (!pacingEnabled(task)) {
             return configured;
         }
         try {
@@ -445,6 +445,18 @@ public class OutboundTaskScheduler {
             log.warn("[OutboundScheduler] 预测并发计算失败，回落固定并发, task={}", task.getId(), exception);
             return configured;
         }
+    }
+
+    /**
+     * 预测拨号是否对本任务生效：任务上显式配了开关就按任务来，没配（null）才回落全局配置。
+     * <p>抽成静态纯函数是为了能直接单测，不必起 Spring 上下文。</p>
+     */
+    static boolean pacingEnabled(OutTaskDO task, boolean globalEnabled) {
+        return task.getPacingEnabled() != null ? Boolean.TRUE.equals(task.getPacingEnabled()) : globalEnabled;
+    }
+
+    private boolean pacingEnabled(OutTaskDO task) {
+        return pacingEnabled(task, pacingEnabled);
     }
 
     /**
