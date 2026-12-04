@@ -8,6 +8,7 @@ import com.itxinfei.xfhj.aster.dbs.dao.quality.QualitySampleItemDao;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.xfhj.aster.dbs.entity.quality.QualityInspectDO;
 import com.itxinfei.xfhj.aster.dbs.entity.quality.QualitySampleDO;
+import com.itxinfei.xfhj.aster.dbs.entity.quality.QualitySettingDO;
 import com.itxinfei.xfhj.aster.dbs.entity.quality.QualitySampleItemDO;
 import com.itxinfei.xfhj.aster.pojo.vo.quality.SampleItemVO;
 import com.itxinfei.xfhj.aster.pojo.vo.quality.SampleQueryVO;
@@ -27,6 +28,8 @@ import com.itxinfei.xfhj.platform.exception.JpowerAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
@@ -48,6 +51,8 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
 
     /** 单次抽检候选池上限，防时间范围过大拖垮内存 */
     private static final int CANDIDATE_LIMIT = 5000;
+    /** 与质检设置里的默认值保持一致：每日自动抽检比例 10% */
+    private static final int DEFAULT_AUTO_SAMPLE_RATIO = 10;
 
     private final QualitySampleDao qualitySampleDao;
     private final QualitySampleItemDao qualitySampleItemDao;
@@ -71,6 +76,46 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
                 .setSuccessCount(0)
                 .setRemark(vo.getRemark());
         return qualitySampleDao.save(sample);
+    }
+
+    @Override
+    public QualitySampleDO autoSampleDaily() {
+        QualitySettingDO setting = callQualityService.getSetting();
+        if (!Fc.equalsValue(setting.getAutoSampleEnabled(), 1)) {
+            return null;
+        }
+        int ratio = Fc.isNull(setting.getAutoSampleRatio()) ? DEFAULT_AUTO_SAMPLE_RATIO : setting.getAutoSampleRatio();
+        JpowerAssert.isTrue(ratio >= 1 && ratio <= 100, JpowerError.Business,
+                "自动抽检比例必须在 1-100 之间");
+
+        LocalDate yesterday = LocalDate.now().minusDays(1);
+        ZoneId zone = ZoneId.systemDefault();
+        Date begin = Date.from(yesterday.atStartOfDay(zone).toInstant());
+        Date end = Date.from(yesterday.atTime(23, 59, 59).atZone(zone).toInstant());
+        String name = "自动抽检 " + yesterday;
+
+        // 同一天重复触发只保留第一条，避免整批质检重跑
+        Long exists = qualitySampleDao.count(Wrappers.getQueryWrapper()
+                .eq(QualitySampleDO::getName, name)
+                .eq(QualitySampleDO::getBeginTime, begin)
+                .eq(QualitySampleDO::getEndTime, end));
+        if (exists != null && exists > 0) {
+            log.info("[抽检] 昨日自动抽检任务已存在，跳过 name={}", name);
+            return null;
+        }
+
+        QualitySampleDO sample = new QualitySampleDO()
+                .setName(name)
+                .setRatio(ratio)
+                .setBeginTime(begin)
+                .setEndTime(end)
+                .setStatus(0)
+                .setTotalCount(0)
+                .setSuccessCount(0)
+                .setRemark("系统按质检设置自动生成");
+        qualitySampleDao.save(sample);
+        log.info("[抽检] 自动生成昨日抽检任务 id={}, ratio={}%", sample.getId(), ratio);
+        return sample;
     }
 
     @Override

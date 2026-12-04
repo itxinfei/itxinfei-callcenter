@@ -240,6 +240,10 @@ export interface QualitySetting {
   /** 评分规则 JSON（五维名称/含义/满分 + 优秀线/合格线），留空用内置默认 */
   rules?: string | null
   minSeconds?: number
+  /** 每日自动抽检：1 开启，0 关闭；凌晨按昨日通话自动生成并执行一次 */
+  autoSampleEnabled?: number
+  /** 自动抽检比例（百分比 1-100） */
+  autoSampleRatio?: number
 }
 
 /** 读当前租户的质检设置，未配置时后端返回内置默认值 */

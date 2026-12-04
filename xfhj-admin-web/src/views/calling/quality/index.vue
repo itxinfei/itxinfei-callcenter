@@ -305,7 +305,9 @@ const settingForm = reactive<QualitySetting>({
   source: 'TEXT',
   inspector: 'AI质检',
   prompt: '',
-  minSeconds: 10
+  minSeconds: 10,
+  autoSampleEnabled: 0,
+  autoSampleRatio: 10
 })
 /** 设置弹窗里正在编辑的规则副本，点保存才生效，避免改到一半页面上已经变了 */
 const settingRules = ref<QualityRules>(cloneQualityRules(DEFAULT_QUALITY_RULES))
@@ -327,6 +329,8 @@ async function openSetting() {
       settingForm.inspector = setting.inspector || 'AI质检'
       settingForm.prompt = setting.prompt || ''
       settingForm.minSeconds = Number(setting.minSeconds ?? 10)
+      settingForm.autoSampleEnabled = Number(setting.autoSampleEnabled ?? 0)
+      settingForm.autoSampleRatio = Number(setting.autoSampleRatio ?? 10)
       settingRules.value = parseQualityRules(setting.rules)
     }
   } catch (e) {
@@ -340,10 +344,21 @@ function toggleEnabled(checked: boolean) {
   settingForm.enabled = checked ? 1 : 0
 }
 
+function toggleAutoSample(checked: boolean) {
+  settingForm.autoSampleEnabled = checked ? 1 : 0
+}
+
 async function submitSetting() {
   if (Number(settingForm.enabled) === 1 && !settingForm.modelId) {
     message.warning('开启自动质检前先选一个质检模型')
     return
+  }
+  if (Number(settingForm.autoSampleEnabled) === 1) {
+    const ratio = Number(settingForm.autoSampleRatio)
+    if (!Number.isInteger(ratio) || ratio < 1 || ratio > 100) {
+      message.warning('自动抽检比例需为 1-100 的整数')
+      return
+    }
   }
   for (const dim of settingRules.value.dimensions) {
     if (!String(dim.name || '').trim()) {
@@ -727,6 +742,19 @@ onMounted(() => {
           <a-form-item label="最短通话时长（秒）">
             <a-input-number v-model:value="settingForm.minSeconds" :min="0" :max="3600" class="xf-w-130" />
             <div class="setting-hint">低于这个秒数不自动质检，避免接通即挂断的无效通话刷分。</div>
+          </a-form-item>
+          <a-form-item label="每日自动抽检">
+            <a-switch
+              :checked="Number(settingForm.autoSampleEnabled) === 1"
+              checked-children="开启"
+              un-checked-children="关闭"
+              @change="toggleAutoSample"
+            />
+            <div class="setting-hint">开启后每天凌晨按下面的比例抽昨天的通话自动质检；同一天不会重复抽，不开不影响手动抽检。</div>
+          </a-form-item>
+          <a-form-item v-if="Number(settingForm.autoSampleEnabled) === 1" label="自动抽检比例（%）">
+            <a-input-number v-model:value="settingForm.autoSampleRatio" :min="1" :max="100" :precision="0" class="xf-w-130" />
+            <div class="setting-hint">从昨天已接通且未质检的通话里随机抽取的比例。</div>
           </a-form-item>
           <a-form-item label="评分规则">
             <div class="setting-hint">五个维度顺序固定，名字、含义、满分都可以改；AI 提示词按这里自动拼，不用改代码。</div>

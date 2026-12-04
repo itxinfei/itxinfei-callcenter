@@ -45,4 +45,10 @@ public class QualitySettingDO extends TenantEntity {
 
     @Schema(description = "通话时长低于该秒数不自动质检")
     private Integer minSeconds;
+
+    @Schema(description = "每日自动抽检：1 是，0 否；开启后凌晨按昨日通话以设定比例自动生成并执行抽检任务")
+    private Integer autoSampleEnabled;
+
+    @Schema(description = "自动抽检比例（百分比 1-100），仅在自动抽检开启时生效")
+    private Integer autoSampleRatio;
 }

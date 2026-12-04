@@ -270,6 +270,8 @@ interface DemoQualitySetting {
   prompt: string
   rules: string
   minSeconds: number
+  autoSampleEnabled: number
+  autoSampleRatio: number
 }
 
 let qualitySetting: DemoQualitySetting = {
@@ -279,7 +281,9 @@ let qualitySetting: DemoQualitySetting = {
   inspector: 'AI质检',
   prompt: '',
   rules: DEFAULT_RULES_JSON,
-  minSeconds: 10
+  minSeconds: 10,
+  autoSampleEnabled: 0,
+  autoSampleRatio: 10
 }
 
 /** 由提交载荷造一条质检记录；号码/分机/录音地址从话单带出，缺项留空不挡演示 */
@@ -589,7 +593,9 @@ export function resolveDemo(
       inspector: String(query.inspector ?? qualitySetting.inspector),
       prompt: String(query.prompt ?? ''),
       rules: String(query.rules ?? qualitySetting.rules),
-      minSeconds: Number(query.minSeconds ?? qualitySetting.minSeconds)
+      minSeconds: Number(query.minSeconds ?? qualitySetting.minSeconds),
+      autoSampleEnabled: Number(query.autoSampleEnabled ?? qualitySetting.autoSampleEnabled),
+      autoSampleRatio: Number(query.autoSampleRatio ?? qualitySetting.autoSampleRatio)
     }
     return ok(true)
   }
