@@ -15,6 +15,14 @@ function demoBoot(isDemo: boolean): Plugin {
       const file = id.split('?')[0]
       if (!/[/\\]src[/\\]main\.ts$/.test(file)) return null
       return `import { setupDemo } from '@demo/install-demo'\nsetupDemo()\n${code}`
+    },
+    // 标题只在 demo 构建里改成「演示」，真实产物保持正式站名
+    transformIndexHtml(html) {
+      if (!isDemo) return html
+      return html.replace(
+        '<title>心飞呼叫 · 云呼叫中心管理后台</title>',
+        '<title>心飞呼叫 · 管理端演示</title>'
+      )
     }
   }
 }
