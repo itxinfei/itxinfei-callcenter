@@ -20,6 +20,14 @@ public interface IQualitySampleService {
     boolean create(SampleSaveVO vo);
 
     /**
+     * 每日自动抽检：读质检设置，开启时按昨日通话以设定比例自动生成一次抽检任务。
+     * 由定时任务在凌晨触发；同一天重复触发靠任务名去重，不会重复抽。
+     *
+     * @return 新建的抽检任务；设置未开启时返回 null
+     */
+    QualitySampleDO autoSampleDaily();
+
+    /**
      * 执行抽检：随机抽取已接通且未质检的通话，逐条自动质检并生成复核明细
      */
     void run(Long id);

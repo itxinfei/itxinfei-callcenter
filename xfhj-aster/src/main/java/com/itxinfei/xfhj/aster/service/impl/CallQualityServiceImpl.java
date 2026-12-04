@@ -76,6 +76,8 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
     /** 文本来源：录音转写（人工/纯 IVR 通话没有对话明细，用 ASR 转写文本） */
     private static final String SOURCE_ASR = "ASR";
     private static final int DEFAULT_MIN_SECONDS = 10;
+    /** 每日自动抽检默认比例：10%，仅作存量兜底，开关默认关 */
+    private static final int DEFAULT_AUTO_SAMPLE_RATIO = 10;
     /** 质检来源：人工 */
     private static final int SOURCE_MANUAL = 1;
     /** 质检来源：自动 */
@@ -300,6 +302,10 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         setting.setSource(Fc.isBlank(setting.getSource()) ? SOURCE_TEXT : setting.getSource());
         setting.setInspector(Fc.isBlank(setting.getInspector()) ? DEFAULT_INSPECTOR : setting.getInspector());
         setting.setMinSeconds(Fc.isNull(setting.getMinSeconds()) ? DEFAULT_MIN_SECONDS : setting.getMinSeconds());
+        // 存量行字段可能为空，读取时补齐：自动抽检默认关、比例默认 10%
+        setting.setAutoSampleEnabled(Fc.isNull(setting.getAutoSampleEnabled()) ? 0 : setting.getAutoSampleEnabled());
+        setting.setAutoSampleRatio(Fc.isNull(setting.getAutoSampleRatio())
+                ? DEFAULT_AUTO_SAMPLE_RATIO : setting.getAutoSampleRatio());
         setting.setRules(Fc.isBlank(setting.getRules()) ? DEFAULT_RULES : setting.getRules());
         return setting;
     }
@@ -317,6 +323,17 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         setting.setInspector(Fc.isBlank(setting.getInspector()) ? DEFAULT_INSPECTOR : setting.getInspector().trim());
         setting.setMinSeconds(Fc.isNull(setting.getMinSeconds()) || setting.getMinSeconds() < 0
                 ? DEFAULT_MIN_SECONDS : setting.getMinSeconds());
+        setting.setAutoSampleEnabled(Fc.notNull(setting.getAutoSampleEnabled()) && setting.getAutoSampleEnabled() == 1 ? 1 : 0);
+        // 比例只在开启时校验：关闭状态下照常落库，下次开启时再拦
+        if (setting.getAutoSampleEnabled() == 1) {
+            JpowerAssert.notNull(setting.getAutoSampleRatio(), JpowerError.Business,
+                    "开启自动抽检前请先设置抽检比例");
+            JpowerAssert.isTrue(setting.getAutoSampleRatio() >= 1 && setting.getAutoSampleRatio() <= 100,
+                    JpowerError.Business, "自动抽检比例必须在 1-100 之间");
+        } else {
+            setting.setAutoSampleRatio(Fc.isNull(setting.getAutoSampleRatio())
+                    ? DEFAULT_AUTO_SAMPLE_RATIO : setting.getAutoSampleRatio());
+        }
         // 评分规则留空表示用内置默认；填了就必须是合法的五维 JSON，格式错直接打回
         if (Fc.isNotBlank(setting.getRules())) {
             setting.setRules(writeRules(parseRules(setting.getRules())));
