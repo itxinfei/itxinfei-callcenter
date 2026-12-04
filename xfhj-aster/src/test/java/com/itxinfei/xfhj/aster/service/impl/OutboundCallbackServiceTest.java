@@ -3,6 +3,7 @@ package com.itxinfei.xfhj.aster.service.impl;
 import com.itxinfei.xfhj.aster.constants.OutCallStatusEnum;
 import com.itxinfei.xfhj.aster.constants.TaskStatusEnum;
 import com.itxinfei.xfhj.aster.dbs.dao.ivr.CallRouteDao;
+import com.itxinfei.xfhj.aster.dbs.dao.dnc.CallDncDao;
 import com.itxinfei.xfhj.aster.dbs.dao.ivr.OutTaskCallDao;
 import com.itxinfei.xfhj.aster.dbs.dao.ivr.OutTaskDao;
 import com.itxinfei.xfhj.aster.dbs.dao.ivr.OutTaskLineDao;
@@ -64,6 +65,8 @@ class OutboundCallbackServiceTest {
     private OutboundTaskAdminMapper outboundTaskAdminMapper;
     @Mock
     private OutTaskLineDao outTaskLineDao;
+    @Mock
+    private CallDncDao callDncDao;
 
     @Spy
     @InjectMocks
@@ -140,6 +143,8 @@ class OutboundCallbackServiceTest {
     void importAppliesSharedCallbackTimeToEveryPhone() {
         disabledTask();
         when(outTaskCallDao.saveBatch(any())).thenReturn(true);
+        // DNC 禁呼预检：导入测试无禁呼数据，放行全部号码
+        when(callDncDao.listEnabledPhones(any())).thenReturn(java.util.Set.of());
 
         OutboundPhoneImportVO request = new OutboundPhoneImportVO();
         request.setPhones("13800138000\n13900139000");
