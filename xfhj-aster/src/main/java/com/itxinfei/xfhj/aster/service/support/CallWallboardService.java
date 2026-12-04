@@ -5,6 +5,7 @@ import com.itxinfei.xfhj.aster.pojo.vo.monitor.WallboardVO;
 import com.itxinfei.xfhj.aster.pojo.vo.seat.SeatWorkbenchVO;
 import com.itxinfei.xfhj.aster.pojo.vo.sla.SlaQueueVO;
 import com.itxinfei.xfhj.aster.pojo.vo.sla.SlaReportVO;
+import com.itxinfei.xfhj.aster.realtime.QueueStatusRegistry;
 import com.itxinfei.xfhj.aster.service.ICallMonitorService;
 import com.itxinfei.xfhj.aster.service.ICallSlaService;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,7 @@ public class CallWallboardService {
 
     private final ICallMonitorService callMonitorService;
     private final ICallSlaService callSlaService;
+    private final QueueStatusRegistry queueStatusRegistry;
 
     public WallboardVO board() {
         RealtimeMonitorVO realtime = callMonitorService.realtime(false);
@@ -50,8 +52,9 @@ public class CallWallboardService {
         vo.setSessionCount(realtime.getSessionCount());
 
         SlaReportVO sla = todaySla();
-        vo.setToday(toToday(sla));
-        vo.setQueues(mergeQueues(realtime.getQueues(), sla));
+        QueueStatusRegistry.Snapshot live = queueStatusRegistry.snapshot();
+        vo.setToday(toToday(sla, live));
+        vo.setQueues(mergeQueues(realtime.getQueues(), sla, live));
         return vo;
     }
 
@@ -66,8 +69,13 @@ public class CallWallboardService {
         }
     }
 
-    private WallboardVO.Today toToday(SlaReportVO sla) {
+    private WallboardVO.Today toToday(SlaReportVO sla, QueueStatusRegistry.Snapshot live) {
         WallboardVO.Today today = new WallboardVO.Today();
+        today.setCollected(live.collected());
+        if (live.collected()) {
+            today.setTotalWaiting(Math.max(live.totalWaiting(), 0));
+            today.setLongestWaitSeconds(Math.max(live.longestWaitSeconds(), 0));
+        }
         if (sla == null) {
             return today;
         }
@@ -86,7 +94,8 @@ public class CallWallboardService {
      * 合并队列：以实时监控的技能组队列表为主（有成员/可接听数），按物理队列名补今日指标。
      * <p>SLA 里有、工作台没有的队列（技能组已删但事件还在）也补一行，避免漏掉真实进线。</p>
      */
-    private List<WallboardVO.QueueBoard> mergeQueues(List<SeatWorkbenchVO.QueueRow> rows, SlaReportVO sla) {
+    private List<WallboardVO.QueueBoard> mergeQueues(List<SeatWorkbenchVO.QueueRow> rows, SlaReportVO sla,
+                                                      QueueStatusRegistry.Snapshot live) {
         Map<String, SlaQueueVO> slaByName = new LinkedHashMap<>();
         if (sla != null && sla.getQueues() != null) {
             for (SlaQueueVO item : sla.getQueues()) {
@@ -102,6 +111,7 @@ public class CallWallboardService {
             board.setMembers(row.getMembers());
             board.setPaused(row.getPaused());
             board.setAvailable(row.getAvailable());
+            fillLive(board, live, row.getQueueName());
             fillSla(board, slaByName.remove(row.getQueueName()));
             boards.add(board);
         }
@@ -110,10 +120,24 @@ public class CallWallboardService {
             WallboardVO.QueueBoard board = new WallboardVO.QueueBoard();
             board.setQueueName(item.getQueueName());
             board.setShowName(item.getQueueName());
+            fillLive(board, live, item.getQueueName());
             fillSla(board, item);
             boards.add(board);
         }
         return boards;
+    }
+
+    /** 补此刻排队数/最长等待；未采集（开关关闭或 Asterisk 未连）时保持 null，前端显示「—」 */
+    private void fillLive(WallboardVO.QueueBoard board, QueueStatusRegistry.Snapshot live, String queueName) {
+        if (!live.collected()) {
+            return;
+        }
+        QueueStatusRegistry.QueueStat stat = live.rows().get(queueName);
+        if (stat == null) {
+            return;
+        }
+        board.setWaiting(Math.max(stat.getWaiting(), 0));
+        board.setLongestWaitSeconds(Math.max(stat.getLongestWaitSeconds(), 0));
     }
 
     private void fillSla(WallboardVO.QueueBoard board, SlaQueueVO item) {

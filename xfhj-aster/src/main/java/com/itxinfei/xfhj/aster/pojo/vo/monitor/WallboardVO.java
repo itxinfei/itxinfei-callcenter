@@ -15,8 +15,9 @@ import java.util.List;
  * 本对象给只读大屏——把「排队量、接通率」这类今日累计指标一并带上，用投影/电视
  * 远距离也看得清。坐席与 AI 会话数据直接复用实时监控快照，不另起口径。</p>
  *
- * <p>排队/接通指标来自 {@code call_queue_event}（AMI 队列进出事件），口径与 SLA 报表一致；
- * 「此刻队里还有几人」需要 AMI QueueStatus 实时采集，当前没有，页面明确标注为今日累计，不冒充实时。</p>
+ * <p>今日累计的排队/接通指标来自 {@code call_queue_event}（AMI 队列进出事件），口径与 SLA 报表一致；
+ * 「此刻队里还有几人、最长等多久」另由 AMI QueueStatus 定时采集（{@code QueueStatusRegistry}），
+ * 采集开关关闭或 Asterisk 未连时该字段留空、页面显示「—」，不拿今日累计冒充实时。</p>
  *
  * @author 心飞
  */
@@ -67,6 +68,12 @@ public class WallboardVO implements Serializable {
         @Schema(description = "可接听成员数")
         private int available;
 
+        @Schema(description = "此刻排队人数（AMI QueueStatus 实时；未采集为 null）")
+        private Integer waiting;
+
+        @Schema(description = "此刻最长等待秒数（AMI QueueStatus 实时；未采集为 null）")
+        private Integer longestWaitSeconds;
+
         @Schema(description = "今日进线量")
         private long total;
 
@@ -116,5 +123,14 @@ public class WallboardVO implements Serializable {
 
         @Schema(description = "服务水平（20 秒内接通占比）0-100")
         private double serviceLevel;
+
+        @Schema(description = "全队列此刻排队总人数（实时采集关闭时为 null）")
+        private Integer totalWaiting;
+
+        @Schema(description = "全队列此刻最长等待秒数（实时采集关闭时为 null）")
+        private Integer longestWaitSeconds;
+
+        @Schema(description = "实时排队数据是否已采集到（false 时排队相关字段一律「—」）")
+        private boolean collected;
     }
 }

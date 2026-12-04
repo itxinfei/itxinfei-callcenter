@@ -51,6 +51,17 @@ const kpis = computed(() => {
     { label: '小休', value: s.rest ?? 0, unit: '人' },
     { label: '话后处理', value: s.afterCall ?? 0, unit: '人' },
     { label: 'AI 会话', value: b.sessionCount ?? 0, unit: '通' },
+    // 实时排队来自 AMI QueueStatus；未采集（开关关/未连 Asterisk）时显示「—」，不拿今日累计冒充
+    {
+      label: '当前排队',
+      value: t.collected ? (t.totalWaiting ?? 0) : '—',
+      unit: t.collected ? '人' : ''
+    },
+    {
+      label: '最长等待',
+      value: t.collected ? waitSeconds(t.longestWaitSeconds) : '—',
+      unit: ''
+    },
     { label: '今日进线', value: t.queueJoins ?? 0, unit: '通' },
     { label: '接通率', value: percent(t.answerRate), unit: '' },
     { label: '放弃率', value: percent(t.abandonRate), unit: '' },
@@ -66,11 +77,11 @@ const seatRows = computed(() => {
   return rows.sort((a, b) => weight(a.status) - weight(b.status))
 })
 
-function percent(value?: number) {
+function percent(value?: number | null) {
   return value === undefined || value === null ? '—' : `${Number(value).toFixed(1)}%`
 }
 
-function waitSeconds(value?: number) {
+function waitSeconds(value?: number | null) {
   return value === undefined || value === null ? '—' : `${Math.round(value)} s`
 }
 
@@ -98,6 +109,8 @@ const queueColumns = [
   { title: '队列', dataIndex: 'showName', ellipsis: true },
   { title: '成员', dataIndex: 'members', width: 70 },
   { title: '可接听', dataIndex: 'available', width: 80 },
+  { title: '当前排队', dataIndex: 'waiting', width: 90 },
+  { title: '最长等待', dataIndex: 'longestWaitSeconds', width: 100 },
   { title: '今日进线', dataIndex: 'total', width: 90 },
   { title: '接通', dataIndex: 'answered', width: 80 },
   { title: '放弃', dataIndex: 'abandoned', width: 80 },
@@ -186,18 +199,27 @@ const sessionColumns = [
       <section class="xf-card wallboard__card">
         <div class="wallboard__card-head">
           <h3 class="wallboard__card-title">技能组队列</h3>
-          <span class="wallboard__hint">今日进线 {{ board.today?.queueJoins ?? 0 }} 通 · 服务水平 {{ percent(board.today?.serviceLevel) }}</span>
+          <span class="wallboard__hint">
+            今日进线 {{ board.today?.queueJoins ?? 0 }} 通 · 服务水平 {{ percent(board.today?.serviceLevel) }}
+            <template v-if="!board.today?.collected"> · 实时排队未采集（需在 Asterisk 侧开启）</template>
+          </span>
         </div>
         <a-table
           :columns="queueColumns"
           :data-source="board.queues"
           :pagination="false"
-          :scroll="{ x: 760 }"
+          :scroll="{ x: 940 }"
           size="middle"
           row-key="queueName"
         >
           <template #bodyCell="{ column, record }">
             <template v-if="column.dataIndex === 'showName'">{{ record.showName || record.queueName }}</template>
+            <template v-else-if="column.dataIndex === 'waiting'">
+              {{ record.waiting === null || record.waiting === undefined ? '—' : record.waiting }}
+            </template>
+            <template v-else-if="column.dataIndex === 'longestWaitSeconds'">
+              {{ record.longestWaitSeconds === null || record.longestWaitSeconds === undefined ? '—' : waitSeconds(record.longestWaitSeconds) }}
+            </template>
             <template v-else-if="column.dataIndex === 'answerRate'">{{ percent(record.answerRate) }}</template>
             <template v-else-if="column.dataIndex === 'avgWaitSeconds'">{{ waitSeconds(record.avgWaitSeconds) }}</template>
             <template v-else-if="column.dataIndex === 'serviceLevel'">{{ percent(record.serviceLevel) }}</template>
