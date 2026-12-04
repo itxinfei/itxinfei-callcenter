@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  backend:
+    name: 后端编译与单测（xfhj-aster）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: 编译全模块（跳过测试）
+        run: mvn -B -q -DskipTests install
+      - name: xfhj-aster 单测
+        run: mvn -B -pl xfhj-aster -am -Dsurefire.failIfNoSpecifiedTests=false test
+
+  frontend:
+    name: 前端类型检查与 E2E
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: xfhj-admin-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: xfhj-admin-web/package-lock.json
+      - run: npm ci
+      - run: npm run type-check
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
