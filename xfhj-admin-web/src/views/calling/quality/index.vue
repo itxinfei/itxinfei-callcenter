@@ -26,6 +26,12 @@ import {
   scoreLevelByRules,
   stringifyQualityRules,
   updateQuality,
+  pageQualityAppeal,
+  submitQualityAppeal,
+  reviewQualityAppeal,
+  QUALITY_APPEAL_STATUS_LABELS,
+  QUALITY_APPEAL_STATUS_COLORS,
+  type QualityAppeal,
   type QualityInspect,
   type QualityRules,
   type QualitySetting,
@@ -384,6 +390,159 @@ async function submitSetting() {
 }
 
 // ── AI 质检：对某一通电话手动打分，走设置里选定的模型 ──
+/* ── 质检申诉：坐席不认可评分可发起，质检主管复核；通过时可改判总分 ── */
+const appealVisible = ref(false)
+const appealLoading = ref(false)
+const appealList = ref<QualityAppeal[]>([])
+const appealTotal = ref(0)
+const appealPageNum = ref(1)
+const appealStatus = ref<number | undefined>(undefined)
+
+const appealColumns = [
+  { title: '客户号码', dataIndex: 'phone', width: 120 },
+  { title: '分机', dataIndex: 'extension', width: 80 },
+  { title: '原总分', key: 'originalScore', width: 76 },
+  { title: '修正分', key: 'revisedScore', width: 76 },
+  { title: '状态', key: 'status', width: 90 },
+  { title: '申诉理由', dataIndex: 'reason', ellipsis: true },
+  { title: '复核回复', dataIndex: 'reply', ellipsis: true },
+  { title: '复核人', dataIndex: 'reviewer', width: 100 },
+  { title: '操作', key: 'action', width: 100 }
+]
+
+const appealPagination = computed(() => ({
+  current: appealPageNum.value,
+  pageSize: 20,
+  total: appealTotal.value,
+  showSizeChanger: false,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+const appealFormVisible = ref(false)
+const appealSubmitting = ref(false)
+const appealTarget = ref<QualityInspect | null>(null)
+const appealReason = ref('')
+
+const reviewVisible = ref(false)
+const reviewSubmitting = ref(false)
+const reviewCurrent = ref<QualityAppeal | null>(null)
+const reviewPass = ref(true)
+const reviewReply = ref('')
+const reviewScore = ref<number | undefined>(undefined)
+
+function appealStatusLabel(value?: number) {
+  return QUALITY_APPEAL_STATUS_LABELS[Number(value)] ?? '—'
+}
+
+function appealStatusColor(value?: number) {
+  return QUALITY_APPEAL_STATUS_COLORS[Number(value)] ?? 'default'
+}
+
+async function openAppealPanel() {
+  appealVisible.value = true
+  await loadAppeals()
+}
+
+async function loadAppeals() {
+  appealLoading.value = true
+  try {
+    const res = await pageQualityAppeal({
+      status: appealStatus.value,
+      pageNum: appealPageNum.value,
+      pageSize: 20
+    })
+    appealList.value = res.data?.list ?? []
+    appealTotal.value = res.data?.total ?? 0
+  } catch (e) {
+    appealList.value = []
+    appealTotal.value = 0
+    message.error(getErrorMessage(e))
+  } finally {
+    appealLoading.value = false
+  }
+}
+
+function onAppealTableChange(page: { current?: number }) {
+  appealPageNum.value = page.current ?? 1
+  loadAppeals()
+}
+
+function onAppealStatusChange() {
+  appealPageNum.value = 1
+  loadAppeals()
+}
+
+function openAppealForm(record: QualityInspect) {
+  appealTarget.value = record
+  appealReason.value = ''
+  appealFormVisible.value = true
+}
+
+async function submitAppeal() {
+  if (!appealReason.value.trim()) {
+    message.warning('请填写申诉理由')
+    return
+  }
+  const targetId = appealTarget.value?.id
+  if (!targetId) {
+    message.warning('申诉目标记录不存在，请重新选择')
+    return
+  }
+  appealSubmitting.value = true
+  try {
+    await submitQualityAppeal(targetId, appealReason.value.trim())
+    message.success('申诉已提交，等复核结果')
+    appealFormVisible.value = false
+    await fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    appealSubmitting.value = false
+  }
+}
+
+function openReview(row: QualityAppeal) {
+  reviewCurrent.value = row
+  reviewPass.value = true
+  reviewReply.value = ''
+  reviewScore.value = row.originalScore
+  reviewVisible.value = true
+}
+
+async function submitReview() {
+  if (!reviewCurrent.value) return
+  const pass = reviewPass.value
+  if (!pass && !reviewReply.value.trim()) {
+    message.warning('驳回时必须给坐席一个说法')
+    return
+  }
+  if (pass && reviewScore.value != null) {
+    const score = Number(reviewScore.value)
+    if (!Number.isInteger(score) || score < 0 || score > 100) {
+      message.warning('修正总分需为 0-100 的整数')
+      return
+    }
+  }
+  reviewSubmitting.value = true
+  try {
+    const reviewer = getUser()?.userName || getUser()?.loginId || ''
+    await reviewQualityAppeal(reviewCurrent.value.id, {
+      pass,
+      reply: pass ? reviewReply.value.trim() : reviewReply.value.trim(),
+      revisedScore: pass ? (reviewScore.value == null ? undefined : Number(reviewScore.value)) : undefined,
+      reviewer
+    })
+    message.success(pass ? '已通过，按修正分完成改判' : '已驳回并回复坐席')
+    reviewVisible.value = false
+    await loadAppeals()
+    await fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    reviewSubmitting.value = false
+  }
+}
+
 const autoVisible = ref(false)
 const autoLoading = ref(false)
 const autoCallId = ref('')
@@ -582,6 +741,10 @@ onMounted(() => {
           重置
         </a-button>
         <div class="toolbar__right">
+          <a-button :aria-label="isMobile ? '申诉记录' : undefined" @click="openAppealPanel">
+            <span v-if="!isMobile">申诉记录</span>
+            <span v-else>申诉</span>
+          </a-button>
           <a-button :aria-label="isMobile ? 'AI 质检' : undefined" @click="openAuto">
             <ThunderboltOutlined />
             <span v-if="!isMobile">AI 质检</span>
@@ -656,6 +819,7 @@ onMounted(() => {
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
+              <a @click="openAppealForm(record)">申诉</a>
               <a class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>
@@ -689,6 +853,7 @@ onMounted(() => {
             </div>
             <div class="xf-mcard__actions">
               <a-button size="small" @click="openEdit(item)">编辑</a-button>
+              <a-button size="small" @click="openAppealForm(item)">申诉</a-button>
               <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
             </div>
           </template>
@@ -802,6 +967,121 @@ onMounted(() => {
           <a-input v-model:value="autoCallId" placeholder="如 2125927000000000001" />
         </a-form-item>
         <div class="setting-hint">按「质检设置」里选定的模型给这通电话打分，只读已有对话文本，不覆盖人工质检结果。</div>
+      </a-form>
+    </a-modal>
+
+    <!-- 申诉记录：坐席发起、质检主管复核的闭环列表 -->
+    <a-drawer v-model:open="appealVisible" title="质检申诉记录" width="860" placement="right">
+      <div class="toolbar toolbar--drawer">
+        <a-select
+          v-model:value="appealStatus"
+          class="xf-w-150"
+          allow-clear
+          placeholder="全部状态"
+          @change="onAppealStatusChange"
+        >
+          <a-select-option :value="1">待处理</a-select-option>
+          <a-select-option :value="2">已通过</a-select-option>
+          <a-select-option :value="3">已驳回</a-select-option>
+        </a-select>
+        <a-button @click="loadAppeals">
+          <ReloadOutlined />
+          刷新
+        </a-button>
+      </div>
+
+      <a-table
+        :columns="appealColumns"
+        :data-source="appealList"
+        :loading="appealLoading"
+        :pagination="appealPagination"
+        row-key="id"
+        size="small"
+        @change="(p: { current?: number }) => onAppealTableChange(p as { current?: number })"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'originalScore'">{{ (record as QualityAppeal).originalScore ?? '—' }}</template>
+          <template v-else-if="column.key === 'revisedScore'">{{ (record as QualityAppeal).revisedScore ?? '—' }}</template>
+          <template v-else-if="column.key === 'status'">
+            <a-tag :color="appealStatusColor((record as QualityAppeal).status)">
+              {{ appealStatusLabel((record as QualityAppeal).status) }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a v-if="(record as QualityAppeal).status === 1" @click="openReview(record as QualityAppeal)">复核</a>
+            <span v-else>—</span>
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="还没有申诉记录" />
+        </template>
+      </a-table>
+      <div class="setting-hint">一条质检同一时刻最多一条在办申诉；通过后填了修正分会按当前评分规则重算等级。</div>
+    </a-drawer>
+
+    <a-modal
+      v-model:open="appealFormVisible"
+      title="提交质检申诉"
+      :confirm-loading="appealSubmitting"
+      width="520px"
+      ok-text="提交申诉"
+      @ok="submitAppeal"
+    >
+      <div v-if="appealTarget" class="call-summary">
+        <div class="call-summary__row">
+          <span>客户号码</span><b>{{ appealTarget.phone || '—' }}</b>
+          <span>分机</span><b>{{ appealTarget.extension || '—' }}</b>
+          <span>原总分</span><b>{{ appealTarget.totalScore ?? '—' }}</b>
+        </div>
+      </div>
+      <a-form layout="vertical">
+        <a-form-item label="申诉理由" required>
+          <a-textarea
+            v-model:value="appealReason"
+            :rows="4"
+            :maxlength="500"
+            show-count
+            placeholder="说明哪一项评分与实际不符、依据是什么"
+          />
+        </a-form-item>
+      </a-form>
+    </a-modal>
+
+    <a-modal
+      v-model:open="reviewVisible"
+      title="复核质检申诉"
+      :confirm-loading="reviewSubmitting"
+      width="560px"
+      :ok-text="reviewPass ? '通过并按修正分改判' : '驳回'"
+      @ok="submitReview"
+    >
+      <div v-if="reviewCurrent" class="call-summary">
+        <div class="call-summary__row">
+          <span>客户号码</span><b>{{ reviewCurrent.phone || '—' }}</b>
+          <span>原总分</span><b>{{ reviewCurrent.originalScore ?? '—' }}</b>
+        </div>
+        <div class="appeal-reason">{{ reviewCurrent.reason }}</div>
+      </div>
+      <a-form layout="vertical">
+        <a-form-item label="复核结论">
+          <a-radio-group v-model:value="reviewPass">
+            <a-radio :value="true">通过</a-radio>
+            <a-radio :value="false">驳回</a-radio>
+          </a-radio-group>
+        </a-form-item>
+        <a-form-item v-if="reviewPass" label="修正总分">
+          <a-input-number v-model:value="reviewScore" :min="0" :max="100" :precision="0" class="xf-w-130" />
+          <div class="setting-hint">留空表示只确认采纳、不改原评分；填写则按当前评分规则重算等级。</div>
+        </a-form-item>
+        <a-form-item :label="reviewPass ? '复核回复（选填）' : '驳回原因'" required>
+          <a-textarea
+            v-model:value="reviewReply"
+            :rows="3"
+            :maxlength="500"
+            show-count
+            :placeholder="reviewPass ? '给坐席一个说明' : '必须说清不采纳的原因'"
+          />
+        </a-form-item>
       </a-form>
     </a-modal>
 
