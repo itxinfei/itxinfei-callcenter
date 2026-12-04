@@ -68,8 +68,20 @@ public class CascadedAdapter implements RealtimeModelAdapter {
 
     @Override
     public RealtimeModelSession createSession(RealtimeSessionConfig config, RealtimeSessionListener listener) {
+        return createSession(config, listener, dashScope, objectMapper, quotaGuard);
+    }
+
+    /**
+     * 构建级联会话（cascaded / openai-chat 两个协议共用，避免复制选型逻辑）。
+     *
+     * @param dashScope     全局语音配置（ASR/TTS）
+     * @param objectMapper  JSON 序列化器
+     * @param quotaGuard    免费额度守卫
+     */
+    public static RealtimeModelSession createSession(RealtimeSessionConfig config, RealtimeSessionListener listener,
+            DashScopeProperty dashScope, ObjectMapper objectMapper, ModelQuotaGuard quotaGuard) {
         // 建会话前按额度守卫挑型号：默认型号被标记耗尽时自动切备用，避免整通电话建不起来
-        DashScopeProperty effective = copyForSession();
+        DashScopeProperty effective = copyForSession(dashScope);
         String asrModel = quotaGuard.pickCandidate(ModelQuotaGuard.Modal.ASR,
                 effective.getAsrOption().getModel());
         if (asrModel != null) {
@@ -84,7 +96,7 @@ public class CascadedAdapter implements RealtimeModelAdapter {
     }
 
     /** 复制全局配置，避免选型结果污染其他会话 */
-    private DashScopeProperty copyForSession() {
+    private static DashScopeProperty copyForSession(DashScopeProperty dashScope) {
         DashScopeProperty copy = BeanUtil.copyProperties(dashScope, DashScopeProperty.class);
         copy.setAsrOption(BeanUtil.copyProperties(
                 dashScope.getAsrOption(), DashScopeProperty.AsrOption.class));

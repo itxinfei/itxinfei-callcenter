@@ -18,6 +18,7 @@ import com.itxinfei.xfhj.aster.pojo.vo.model.ModelVerifyVO;
 import com.itxinfei.xfhj.aster.pojo.vo.model.ModelVerifyVO.CheckStep;
 import com.itxinfei.xfhj.aster.pojo.vo.model.ModelVoiceQueryVO;
 import com.itxinfei.xfhj.aster.realtime.cascaded.OpenAiChatClient;
+import com.itxinfei.xfhj.aster.realtime.openaichat.OpenAiChatAdapter;
 import com.itxinfei.xfhj.aster.service.ICallModelService;
 import com.itxinfei.xfhj.aster.support.crypto.SecretCipher;
 import lombok.RequiredArgsConstructor;
@@ -203,7 +204,7 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
         vo.getSteps().add(new CheckStep(STEP_AUTH, "Key 鉴权", auth.ok(), auth.millis(), auth.detail()));
         // 级联没有"模型列表"可拉，模型名是随对话探测一起验掉的；其余协议仍走列表比对。
         // Key 没过就拿不到模型列表，这时候说"没有列表接口"会误导，要明确指出是被 Key 挡住的
-        if ("cascaded".equals(normalizeProtocol(model.getProtocol()))) {
+        if (isChatProtocol(model.getProtocol())) {
             vo.getSteps().add(Boolean.TRUE.equals(auth.ok())
                     ? new CheckStep(STEP_MODEL, "模型名", true, -1L,
                             "对话探测已返回内容，模型标识「" + model.getModel() + "」被服务端接受")
@@ -227,9 +228,9 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
         }
     }
 
-    /** 按协议分流鉴权：HTTP 走模型列表，WS 走握手，级联真发一轮对话 */
+    /** 按协议分流鉴权：HTTP 走模型列表，WS 走握手，级联/Chat 兼容真发一轮对话 */
     private AuthResult probeAuth(ModelDO model) {
-        if ("cascaded".equals(normalizeProtocol(model.getProtocol()))) {
+        if (isChatProtocol(model.getProtocol())) {
             return probeAuthByChat(model);
         }
         String key = model.getApiKey();
@@ -452,6 +453,15 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
     /** 协议为空按 openai-realtime 处理，与适配器工厂的兜底保持一致 */
     private String normalizeProtocol(String protocol) {
         return Fc.isBlank(protocol) ? "openai-realtime" : protocol.trim();
+    }
+
+    /**
+     * 对话段为 HTTP Chat Completions 的协议（级联 / OpenAI Chat 兼容），
+     * 两者都没有模型列表语义，检测方式都是真发一轮对话。
+     */
+    private boolean isChatProtocol(String protocol) {
+        String value = normalizeProtocol(protocol);
+        return "cascaded".equals(value) || OpenAiChatAdapter.PROTOCOL.equals(value);
     }
 
     /** 截断异常消息，避免把网关原始报文整段铺到页面上 */

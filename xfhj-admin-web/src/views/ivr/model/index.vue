@@ -108,6 +108,9 @@ const protocolHint = computed(() => {
   if (value === 'cascaded') {
     return '文本大模型走上方「模型地址」，ASR/TTS 用系统语音配置；DeepSeek、智谱、Kimi、百川、MiniMax 等 OpenAI 兼容大模型都选这个'
   }
+  if (value === 'openai-chat') {
+    return '纯文本对话端点：只要求 HTTP Chat Completions 接口，ASR/TTS 仍用系统语音配置；填 ws 实时地址请改选专用协议'
+  }
   if (value === 'openai-realtime') {
     return '端对端实时协议，需要对应网关的专用适配器；非该网关的厂商请改用「级联」'
   }

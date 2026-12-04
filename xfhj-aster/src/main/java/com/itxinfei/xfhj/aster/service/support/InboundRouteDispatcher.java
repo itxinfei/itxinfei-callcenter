@@ -14,8 +14,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import com.itxinfei.xfhj.aster.internal.agi.fastagi.support.AgiSupport;
+import com.itxinfei.xfhj.platform.dbs.entity.TenantEntity;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
+import com.itxinfei.xfhj.platform.dbs.tenant.TenantBroker;
+import com.itxinfei.xfhj.platform.dbs.tenant.TenantContextHolder;
 import com.itxinfei.xfhj.platform.util.Fc;
+
+import java.util.function.Supplier;
 
 /**
  * 呼入号码路由分派。
@@ -42,6 +47,13 @@ public class InboundRouteDispatcher {
      */
     private static final java.util.Set<String> MISSED_QUEUE_STATUS = java.util.Set.of(
             "TIMEOUT", "FULL", "JOINEMPTY", "LEAVEEMPTY", "JOINUNAVAIL", "LEAVEUNAVAIL");
+
+    /**
+     * 路由目标查找结果：{@code value} 是当前租户可见的目标；{@code crossTenant} 为目标确实存在但属于其他租户。
+     * 两者都为空/假才是「目标不存在」。
+     */
+    private record TargetLookup<T>(T value, boolean crossTenant) {
+    }
 
     private final CallSeatDao callSeatDao;
     private final CallSkillGroupDao callSkillGroupDao;
@@ -99,14 +111,18 @@ public class InboundRouteDispatcher {
         if (Fc.isBlank(value)) {
             return DispatchResult.fail("ivr", null, "IVR_TARGET_INVALID");
         }
-        com.itxinfei.xfhj.aster.dbs.entity.ivr.CallRouteDO ivrRoute = null;
         Long ivrId = parseId(value);
-        if (ivrId != null) {
-            ivrRoute = ivrRouteDao.getById(ivrId);
-        } else {
-            ivrRoute = ivrRouteDao.getOne(Wrappers.getQueryWrapper()
-                    .eq(com.itxinfei.xfhj.aster.dbs.entity.ivr.CallRouteDO::getRouteCode, value.trim()));
+        Supplier<com.itxinfei.xfhj.aster.dbs.entity.ivr.CallRouteDO> query = ivrId != null
+                ? () -> ivrRouteDao.getById(ivrId)
+                : () -> ivrRouteDao.getOne(Wrappers.getQueryWrapper()
+                        .eq(com.itxinfei.xfhj.aster.dbs.entity.ivr.CallRouteDO::getRouteCode, value.trim()));
+        TargetLookup<com.itxinfei.xfhj.aster.dbs.entity.ivr.CallRouteDO> lookup = lookupRouteTarget(
+                "IVR路由", ivrId != null ? ivrId : value, query,
+                () -> TenantBroker.noneAs(query::get));
+        if (lookup.crossTenant()) {
+            return DispatchResult.fail("ivr", value, "IVR_ROUTE_CROSS_TENANT");
         }
+        com.itxinfei.xfhj.aster.dbs.entity.ivr.CallRouteDO ivrRoute = lookup.value();
         if (ivrRoute == null) {
             return DispatchResult.fail("ivr", value, "IVR_ROUTE_NOT_FOUND");
         }
@@ -119,12 +135,40 @@ public class InboundRouteDispatcher {
         return DispatchResult.ok("ivr", String.valueOf(ivrRoute.getId()), "IVR_READY");
     }
 
+    /**
+     * 按当前租户读取路由目标（坐席/技能组/IVR 路由）。目标查不到时再跳过租户过滤确认一次：
+     * 确实存在说明是跨租户引用，明确拒绝并告警，不再静默挂断让配置错误无从排查。
+     *
+     * @param anyTenant 跳过租户过滤的同一查询，仅在校验阶段执行
+     */
+    private <T extends TenantEntity> TargetLookup<T> lookupRouteTarget(String label, Object id,
+                                                                       Supplier<T> scoped,
+                                                                       Supplier<T> anyTenant) {
+        T own = scoped.get();
+        if (own != null) {
+            return new TargetLookup<>(own, false);
+        }
+        T other = anyTenant.get();
+        if (other != null) {
+            log.warn("呼入路由目标跨租户，已拒绝：{} id={}, 目标租户={}, 当前租户={}",
+                    label, id, other.getTenantCode(), TenantContextHolder.getTenantCode());
+            return new TargetLookup<>(null, true);
+        }
+        return new TargetLookup<>(null, false);
+    }
+
     private DispatchResult dialSeat(AgiSupport support, CallRouteDO route) {
         Long seatId = parseId(route.getRouteValue());
         if (seatId == null) {
             return DispatchResult.fail("dial", route.getRouteValue(), "SEAT_TARGET_INVALID");
         }
-        CallSeatDO seat = callSeatDao.getById(seatId);
+        TargetLookup<CallSeatDO> lookup = lookupRouteTarget("坐席", seatId,
+                () -> callSeatDao.getById(seatId),
+                () -> TenantBroker.noneAs(() -> callSeatDao.getById(seatId)));
+        if (lookup.crossTenant()) {
+            return DispatchResult.fail("dial", route.getRouteValue(), "SEAT_CROSS_TENANT");
+        }
+        CallSeatDO seat = lookup.value();
         if (seat == null) {
             return DispatchResult.fail("dial", route.getRouteValue(), "SEAT_NOT_FOUND");
         }
@@ -162,7 +206,13 @@ public class InboundRouteDispatcher {
         if (groupId == null) {
             return DispatchResult.fail("queue", route.getRouteValue(), "QUEUE_TARGET_INVALID");
         }
-        CallSkillGroupDO group = callSkillGroupDao.getById(groupId);
+        TargetLookup<CallSkillGroupDO> lookup = lookupRouteTarget("技能组", groupId,
+                () -> callSkillGroupDao.getById(groupId),
+                () -> TenantBroker.noneAs(() -> callSkillGroupDao.getById(groupId)));
+        if (lookup.crossTenant()) {
+            return DispatchResult.fail("queue", route.getRouteValue(), "QUEUE_GROUP_CROSS_TENANT");
+        }
+        CallSkillGroupDO group = lookup.value();
         if (group == null) {
             return DispatchResult.fail("queue", route.getRouteValue(), "QUEUE_GROUP_NOT_FOUND");
         }
@@ -276,7 +326,13 @@ public class InboundRouteDispatcher {
         if (targetId.equals(current.getId())) {
             return DispatchResult.fail("queue", String.valueOf(targetId), "OVERFLOW_QUEUE_SELF");
         }
-        CallSkillGroupDO target = callSkillGroupDao.getById(targetId);
+        TargetLookup<CallSkillGroupDO> lookup = lookupRouteTarget("溢出技能组", targetId,
+                () -> callSkillGroupDao.getById(targetId),
+                () -> TenantBroker.noneAs(() -> callSkillGroupDao.getById(targetId)));
+        if (lookup.crossTenant()) {
+            return DispatchResult.fail("queue", String.valueOf(targetId), "OVERFLOW_QUEUE_GROUP_CROSS_TENANT");
+        }
+        CallSkillGroupDO target = lookup.value();
         if (target == null) {
             return DispatchResult.fail("queue", String.valueOf(targetId), "OVERFLOW_QUEUE_GROUP_NOT_FOUND");
         }
