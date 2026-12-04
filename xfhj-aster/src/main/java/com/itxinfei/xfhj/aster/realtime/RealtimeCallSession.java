@@ -38,6 +38,7 @@ import com.itxinfei.xfhj.aster.realtime.model.RealtimeModelAdapter;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeModelSession;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeSessionConfig;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeSessionListener;
+import com.itxinfei.xfhj.aster.realtime.seat.EmotionDetector;
 import com.itxinfei.xfhj.aster.realtime.seat.SeatAssistantEvent;
 import com.itxinfei.xfhj.aster.realtime.skill.utils.SkillConstants;
 import com.itxinfei.xfhj.aster.realtime.transfer.TransferOutcome;
@@ -778,6 +779,8 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         turnContext.setUserAudio(userPcm.length == 0 ? null : userPcm);
         support.realtimeData(false, userPcm.length == 0 ? null : userPcm, transcript);
         publishSeatEvent(SeatAssistantEvent.Type.USER_TEXT, transcript, null, null);
+        // 客户这句带明显火气就提醒坐席；判定失败/异常都不影响通话
+        alertNegativeEmotion(transcript);
         // 关键字拦截：拦截器认领本句话后取消模型本轮自动应答
         for (RealtimeTurnInterceptor interceptor : interceptors) {
             try {
@@ -790,6 +793,39 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
                         interceptor.getClass().getSimpleName(), e.getMessage());
             }
         }
+    }
+
+    /** 同一通内两条负面情绪告警的最小间隔，避免连珠炮刷屏 */
+    private static final long EMOTION_ALERT_INTERVAL_MS = 15_000L;
+
+    /** 上一次发出负面情绪告警的时间戳 */
+    private long lastEmotionAlertAt = 0L;
+
+    /**
+     * 客户本句命中负面信号时给坐席推一条预警。
+     * <p>用词规则粗判（{@link EmotionDetector}），只抓明确攻击性表达与累计不耐烦；
+     * 15 秒内不重复发，防止一句话拆成多个转写碎片时刷屏。</p>
+     */
+    private void alertNegativeEmotion(String transcript) {
+        EmotionDetector.Hit hit;
+        try {
+            hit = EmotionDetector.detect(transcript);
+        } catch (Exception e) {
+            log.warn("[Realtime] 情绪判定异常, channel={}, err={}", channelName, e.getMessage());
+            return;
+        }
+        if (!hit.negative()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastEmotionAlertAt < EMOTION_ALERT_INTERVAL_MS) {
+            return;
+        }
+        lastEmotionAlertAt = now;
+        String word = Fc.isNotBlank(hit.hit()) ? "（命中「" + hit.hit() + "」）" : "";
+        log.info("[Realtime] 客户负面情绪告警, channel={}, hit={}, score={}", channelName, hit.hit(), hit.score());
+        publishSeatEvent(SeatAssistantEvent.Type.ALERT, null,
+                SeatAssistantEvent.AlertType.EMOTION_NEGATIVE, "客户情绪偏负面" + word);
     }
 
     /** 发布坐席实时助手事件（异常/降级不影响通话主流程） */

@@ -34,7 +34,9 @@ public class SeatAssistantEvent {
         /** 客户持续静默 */
         SILENCE,
         /** 客户长时间静默，即将结束通话 */
-        SILENCE_HANGUP
+        SILENCE_HANGUP,
+        /** 客户这句带明显负面情绪（规则粗判，命中词见消息） */
+        EMOTION_NEGATIVE
     }
 
     private Type type;
