@@ -4,9 +4,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itxinfei.xfhj.aster.dbs.dao.asterisk.AorsDao;
 import com.itxinfei.xfhj.aster.dbs.dao.asterisk.ContactsDao;
 import com.itxinfei.xfhj.aster.dbs.dao.seat.CallSeatDao;
+import com.itxinfei.xfhj.aster.dbs.dao.skill.CallSeatSkillDao;
 import com.itxinfei.xfhj.aster.dbs.entity.asterisk.AorsDO;
 import com.itxinfei.xfhj.aster.dbs.entity.asterisk.ContactsDO;
 import com.itxinfei.xfhj.aster.dbs.entity.seat.CallSeatDO;
+import com.itxinfei.xfhj.aster.dbs.entity.skill.CallSeatSkillDO;
 import com.itxinfei.xfhj.aster.dbs.dao.ticket.CallMonitorTicketDao;
 import com.itxinfei.xfhj.aster.dbs.entity.ticket.CallMonitorTicketDO;
 import com.itxinfei.xfhj.aster.pojo.dto.CallControlOriginateDTO;
@@ -137,6 +139,7 @@ public class CallControlServiceImpl implements ICallControlService {
     private final ExtensionProvisioner extensionProvisioner;
     private final ICallDncService callDncService;
     private final CallMonitorTicketDao monitorTicketDao;
+    private final CallSeatSkillDao callSeatSkillDao;
     private final ObjectMapper objectMapper;
 
     /**
@@ -627,8 +630,18 @@ public class CallControlServiceImpl implements ICallControlService {
     @Override
     public MonitorTicketVO createMonitorTicket(MonitorTicketApplyDTO request) {
         String mode = normalizeMonitorMode(request.getMode());
+        // 申请人必填：holder 落库才有审计对象，也能杜维用别人的坐席号申请监听
+        JpowerAssert.notNull(request.getOperator(), JpowerError.Business, "缺少申请人，无法下发监听票据");
         CallSeatDO supervisor = callSeatDao.getById(request.getSupervisorSeat());
         JpowerAssert.notNull(supervisor, JpowerError.Business, "主管坐席不存在");
+        JpowerAssert.isTrue(Boolean.TRUE.equals(supervisor.getEnabled()),
+                JpowerError.Business, "主管坐席已停用，不能监听");
+        // 票据只能为本人坐席申请：坐席绑定的系统用户必须就是申请人
+        JpowerAssert.isTrue(Objects.equals(supervisor.getUserId(), request.getOperator()),
+                JpowerError.Business, "只能为自己绑定的坐席申请监听票据");
+        // 目标通话要真实存在且已接通，才能拿目标坐席做同组校验
+        CallControlCallVO call = requireBridged(request.getCallId(), "申请监听票据");
+        requireSameSkillGroup(supervisor, call.getSeatId());
         CallMonitorTicketDO ticket = new CallMonitorTicketDO()
                 .setCode(UUID.randomUUID().toString().replace("-", ""))
                 .setCallId(request.getCallId())
@@ -1005,6 +1018,33 @@ public class CallControlServiceImpl implements ICallControlService {
     }
 
     private record ThirdLeg(String channel, String uniqueId) {
+    }
+
+    /**
+     * 监听资格：主管坐席必须与目标坐席在同一个技能组，避免跨组滥听。
+     * <p>任一方没有配置技能组时无法判定，放行但记一条告警，宁可少拦也不能把正常主管挡在门外——
+     * 真正的硬约束是上面的「票据只能为本人坐席申请」，这里只是缩小可监听范围。</p>
+     */
+    private void requireSameSkillGroup(CallSeatDO supervisor, Long targetSeatId) {
+        if (Fc.notNull(targetSeatId) && !Objects.equals(targetSeatId, supervisor.getId())) {
+            Set<Long> supervisorSkills = skillIdsOf(supervisor.getId());
+            Set<Long> targetSkills = skillIdsOf(targetSeatId);
+            if (!supervisorSkills.isEmpty() && !targetSkills.isEmpty()) {
+                supervisorSkills.retainAll(targetSkills);
+                JpowerAssert.isTrue(!supervisorSkills.isEmpty(), JpowerError.Business,
+                        "主管与目标坐席不在同一技能组，不能监听");
+                return;
+            }
+            log.warn("[CallControl] 监听同组校验缺少技能组数据，放行并留痕: supervisor={}, target={}",
+                    supervisor.getId(), targetSeatId);
+        }
+    }
+
+    private Set<Long> skillIdsOf(Long seatId) {
+        return callSeatSkillDao.listBySeat(seatId).stream()
+                .map(CallSeatSkillDO::getSkillId)
+                .filter(Fc::notNull)
+                .collect(java.util.stream.Collectors.toSet());
     }
 
     private String resolveSpyMode(String mode) {
