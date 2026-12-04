@@ -26,8 +26,6 @@ interface TurnLine {
   interrupted?: boolean
 }
 
-const demoMode = import.meta.env.VITE_DEMO === 'true'
-
 const connected = ref(false)
 const errorText = ref('')
 const lines = ref<TurnLine[]>([])
@@ -41,7 +39,7 @@ let retryTimer: number | undefined
 let suggestTimer: number | undefined
 let suggestSeq = 0
 
-const empty = computed(() => !demoMode && lines.value.length === 0 && alerts.value.length === 0)
+const empty = computed(() => lines.value.length === 0 && alerts.value.length === 0)
 
 function reset() {
   lines.value = []
@@ -106,7 +104,6 @@ function applyEvent(event: SeatAssistantEvent) {
 
 /** 客户一句话结束后 600ms 再召回，避免每个转写碎片都打一次知识库 */
 function scheduleSuggest(text: string) {
-  if (demoMode) return
   const content = text.trim()
   if (!content) {
     suggestions.value = []
@@ -145,15 +142,11 @@ function pushLine(line: TurnLine) {
 watch(
   () => [props.open, props.linkedId],
   ([open, linkedId]) => {
-    if (open && linkedId && !demoMode) {
+    if (open && linkedId) {
       reset()
       connect()
     } else {
       teardown()
-      if (open && demoMode) {
-        reset()
-        errorText.value = '当前未连接实时推送服务，启动后端后即可查看实时事件。'
-      }
     }
   },
   { immediate: true }
@@ -170,48 +163,44 @@ watch(
 <template>
   <a-drawer :open="open" :title="`AI 助手 · ${title}`" placement="right" :width="isMobile ? '100%' : 480" @close="close">
     <template #extra>
-      <a-button v-if="!demoMode && linkedId" size="small" :icon="h(ReloadOutlined)" :disabled="connected" @click="connect">
+      <a-button v-if="linkedId" size="small" :icon="h(ReloadOutlined)" :disabled="connected" @click="connect">
         重连
       </a-button>
     </template>
 
     <div class="assistant">
-      <div v-if="demoMode" class="assistant__note">当前未连接实时推送服务，启动后端后即可查看实时事件。</div>
+      <div v-if="errorText" class="assistant__alert">
+        <span>{{ errorText }}</span>
+        <a-button type="link" size="small" @click="connect">重新加载</a-button>
+      </div>
+      <div v-else-if="connected" class="assistant__status">已连接 · 转写与预警实时推送中</div>
+      <div v-else class="assistant__status">连接中…</div>
 
-      <template v-else>
-        <div v-if="errorText" class="assistant__alert">
-          <span>{{ errorText }}</span>
-          <a-button type="link" size="small" @click="connect">重新加载</a-button>
+      <div v-if="empty && connected" class="assistant__empty">还没有转写内容，通话开始后这里会实时显示客户说的话。</div>
+
+      <div v-for="alert in alerts" :key="alert" class="assistant__warn">{{ alert }}</div>
+
+      <div v-if="suggesting || suggestions.length" class="assistant__sug">
+        <div class="assistant__sug-head">推荐话术 · 按客户上一句召回</div>
+        <div v-if="suggesting" class="assistant__sug-loading">正在召回…</div>
+        <div v-for="(item, index) in suggestions" :key="index" class="assistant__sug-item">
+          <div class="assistant__sug-title">
+            {{ item.title || '建议' }}
+            <span v-if="item.kbName" class="assistant__sug-kb">{{ item.kbName }}</span>
+          </div>
+          <div class="assistant__sug-content">{{ item.content }}</div>
         </div>
-        <div v-else-if="connected" class="assistant__status">已连接 · 转写与预警实时推送中</div>
-        <div v-else class="assistant__status">连接中…</div>
+      </div>
 
-        <div v-if="empty && connected" class="assistant__empty">还没有转写内容，通话开始后这里会实时显示客户说的话。</div>
-
-        <div v-for="alert in alerts" :key="alert" class="assistant__warn">{{ alert }}</div>
-
-        <div v-if="suggesting || suggestions.length" class="assistant__sug">
-          <div class="assistant__sug-head">推荐话术 · 按客户上一句召回</div>
-          <div v-if="suggesting" class="assistant__sug-loading">正在召回…</div>
-          <div v-for="(item, index) in suggestions" :key="index" class="assistant__sug-item">
-            <div class="assistant__sug-title">
-              {{ item.title || '建议' }}
-              <span v-if="item.kbName" class="assistant__sug-kb">{{ item.kbName }}</span>
-            </div>
-            <div class="assistant__sug-content">{{ item.content }}</div>
+      <div class="assistant__thread">
+        <div v-for="line in lines" :key="line.key" class="assistant__line" :class="`assistant__line--${line.role}`">
+          <div class="assistant__role">{{ line.role === 'user' ? '客户' : 'AI' }}</div>
+          <div class="assistant__bubble">
+            {{ line.text || '—' }}
+            <span v-if="line.interrupted" class="assistant__flag">被打断</span>
           </div>
         </div>
-
-        <div class="assistant__thread">
-          <div v-for="line in lines" :key="line.key" class="assistant__line" :class="`assistant__line--${line.role}`">
-            <div class="assistant__role">{{ line.role === 'user' ? '客户' : 'AI' }}</div>
-            <div class="assistant__bubble">
-              {{ line.text || '—' }}
-              <span v-if="line.interrupted" class="assistant__flag">被打断</span>
-            </div>
-          </div>
-        </div>
-      </template>
+      </div>
     </div>
   </a-drawer>
 </template>

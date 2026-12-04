@@ -258,12 +258,12 @@ const routes: RouteRecordRaw[] = [
 ]
 
 const router = createRouter({
-  // demo 构建走 hash 路由：静态托管（GitHub Pages）没有 SPA fallback，
-  // history 模式深链刷新会 404；hash 路由刷新永远落在 index.html
-  history:
-    import.meta.env.VITE_DEMO === 'true'
-      ? createWebHashHistory(import.meta.env.BASE_URL)
-      : createWebHistory(import.meta.env.BASE_URL),
+  // 静态托管（GitHub Pages 一类没有 SPA fallback 的站点）走 hash 路由：
+  // history 模式深链刷新会 404；hash 路由刷新永远落在 index.html。
+  // 开关由构建期环境变量 VITE_HASH_ROUTER 决定，与业务无关
+  history: import.meta.env.VITE_HASH_ROUTER === 'true'
+    ? createWebHashHistory(import.meta.env.BASE_URL)
+    : createWebHistory(import.meta.env.BASE_URL),
   routes
 })
 
