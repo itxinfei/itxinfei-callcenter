@@ -111,6 +111,8 @@ class WebhookDispatcherTest {
         assertTrue(finished.getCostMs() >= 0);
         assertEquals("sha256=" + hmac(receivedBody.get(), SECRET), receivedSignature.get(),
                 "事件报文同样要带签名");
+        assertTrue(!receivedBody.get().contains("\n") && !receivedBody.get().contains("\r"),
+                "webhook 报文应是紧凑单行 JSON，不能被全局 INDENT_OUTPUT 撑成多行");
     }
 
     private void handle(HttpExchange exchange) throws java.io.IOException {
