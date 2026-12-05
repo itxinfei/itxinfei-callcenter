@@ -75,11 +75,17 @@ const seatColumns = [
 
 const loading = ref(false)
 const list = ref<SkillGroup[]>([])
-/* 排队提示音候选：语音库里用途为「排队音」的启用文件 */
+/* 语音库启用文件候选：一次拉全量，按用途分组给「排队提示音」「转坐席提示音」两个下拉 */
 const voiceFiles = ref<VoiceFile[]>([])
-const queueVoiceOptions = computed(() =>
-  voiceFiles.value.map((item) => ({ label: item.name || `语音 ${item.id}`, value: item.id }))
-)
+function voiceOptionsOf(purpose: number) {
+  return computed(() =>
+    voiceFiles.value
+      .filter((item) => item.purpose === purpose)
+      .map((item) => ({ label: item.name || `语音 ${item.id}`, value: item.id }))
+  )
+}
+const queueVoiceOptions = voiceOptionsOf(1)
+const agentVoiceOptions = voiceOptionsOf(2)
 const total = ref(0)
 const { isMobile } = useViewport()
 /* 手机端筛选默认收起，首屏优先露出技能组列表 */
@@ -178,6 +184,7 @@ const form = reactive<SkillGroup>({
   timeOut: 60,
   queueLength: 50,
   musiconhold: '',
+  agentVoice: undefined,
   description: '',
   enabled: true
 })
@@ -376,19 +383,19 @@ function deleteSeat(item: SeatSkill) {
   })
 }
 
-async function fetchQueueVoices() {
+async function fetchVoiceFiles() {
   try {
-    const res = await listVoiceFiles(1)
+    const res = await listVoiceFiles()
     voiceFiles.value = res.data ?? []
   } catch {
-    // 语音库不可用时不阻塞技能组页面，排队提示音下拉为空
+    // 语音库不可用时不阻塞技能组页面，提示音下拉为空
     voiceFiles.value = []
   }
 }
 
 onMounted(() => {
   fetchList()
-  fetchQueueVoices()
+  fetchVoiceFiles()
 })
 </script>
 
@@ -637,6 +644,21 @@ onMounted(() => {
                 show-search
                 option-filter-prop="label"
                 placeholder="不放提示音"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item
+              label="转坐席提示音"
+              extra="客户被分到本技能组时、进队列前播的提示语音，取自语音管理中用途为转坐席音的启用文件；不选则直接进队列"
+            >
+              <a-select
+                v-model:value="form.agentVoice"
+                :options="agentVoiceOptions"
+                allow-clear
+                show-search
+                option-filter-prop="label"
+                placeholder="不播放"
               />
             </a-form-item>
           </a-col>
