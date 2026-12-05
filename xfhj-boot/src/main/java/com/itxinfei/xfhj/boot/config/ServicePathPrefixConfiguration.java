@@ -10,7 +10,7 @@ import com.itxinfei.xfhj.common.constants.AppConstant;
  * 单体应用服务路径前缀配置
  * <p>
  * 为不同子服务的 Controller 自动添加服务名称作为接口路径前缀，
- * 使来自不同服务的接口在 jpower-boot 中具有明确的、可区分的访问路径。
+ * 使来自不同服务的接口在 xfhj-boot 中具有明确的、可区分的访问路径。
  * <p>
  *
  * @author mr.g
