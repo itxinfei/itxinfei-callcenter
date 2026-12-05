@@ -77,7 +77,11 @@ public class WebhookDispatcher {
      * @param tenantCode 事件所属租户，异步线程里用它还原上下文
      */
     public void submit(String eventType, String tenantCode, Object data) {
-        List<WebhookDO> subscribers = webhookDao.listEnabled(eventType);
+        // AMI 队列事件跑在 AMI 线程上，没有租户上下文；不包 runAs 会让 listEnabled 命中「租户为空不过滤」，
+        // 把事件广播给所有租户的订阅。这里显式按事件租户过滤，与后面 createPendingLog/deliver 的口径一致。
+        List<WebhookDO> subscribers = TenantBroker.applyAs(
+                StrUtil.blankToDefault(tenantCode, "000000"),
+                tenant -> webhookDao.listEnabled(eventType));
         if (subscribers.isEmpty()) {
             return;
         }
