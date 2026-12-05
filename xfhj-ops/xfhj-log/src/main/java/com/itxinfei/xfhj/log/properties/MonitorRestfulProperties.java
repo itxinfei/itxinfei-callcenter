@@ -72,7 +72,7 @@ public class MonitorRestfulProperties {
         List<String> routeNames = routes.stream().map(Route::getName).distinct().collect(Collectors.toList());
         log.info("监控项目列表：{}",JSON.toJSONString(routeNames));
         if (routeNames.size() != routes.size()){
-            throw new IllegalStateException("监控项目名称重复，请检查jpower.monitor-restful.routes.name配置");
+            throw new IllegalStateException("监控项目名称重复，请检查xfhj.monitor-restful.routes.name配置");
         }
     }
 }

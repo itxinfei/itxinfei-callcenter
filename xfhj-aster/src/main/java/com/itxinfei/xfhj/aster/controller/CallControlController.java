@@ -101,7 +101,7 @@ public class CallControlController extends BaseController {
         return R.data(callControlService.endConference(callId));
     }
 
-    @Operation(summary = "通话事件 SSE", description = "长连接推送 AMI 通话事件；浏览器用 Authorization: jpower <token> 订阅")
+    @Operation(summary = "通话事件 SSE", description = "长连接推送 AMI 通话事件；浏览器用 Authorization: xfhj <token> 订阅")
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public void stream(HttpServletRequest request, HttpServletResponse response) throws IOException {
         callControlService.stream(request, response);

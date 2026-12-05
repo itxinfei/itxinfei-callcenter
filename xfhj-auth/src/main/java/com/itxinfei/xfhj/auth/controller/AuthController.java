@@ -188,7 +188,7 @@ public class AuthController extends BaseController {
         XfhjAssert.isTrue(Validator.isEmail(email), XfhjError.Business, "邮箱 不合法");
 
         String code = RandomUtil.random6Num();
-        String msgId = mailHelper.sendText(email, "Jpower邮件", "您得验证码："+code+",五分钟内有效");
+        String msgId = mailHelper.sendText(email, "心飞邮件", "您得验证码："+code+",五分钟内有效");
         redisService.valueOps().set("email:"+email+":"+msgId, code ,5L, TimeUnit.MINUTES);
         return R.data(msgId);
     }
@@ -205,7 +205,7 @@ public class AuthController extends BaseController {
 
 		R<CoreUserDTO> r = userClient.queryUserByEmail(email, tenantCode);
 		if (r.isStatus() && r.getData() != null) {
-			String msgId = mailHelper.sendHtml(email, "Jpower邮件", "点击<a href='"+domain+"/auth/reset-password'>这里</a>重置密码，五分钟内有效");
+			String msgId = mailHelper.sendHtml(email, "心飞邮件", "点击<a href='"+domain+"/auth/reset-password'>这里</a>重置密码，五分钟内有效");
 			redisService.valueOps().set("email:"+r.getData().getId(), msgId ,5L, TimeUnit.MINUTES);
 			return R.data(new ResetUserVO().setUserId(r.getData().getId()).setNickName(r.getData().getNickName()).setMsgId(msgId));
 		}
