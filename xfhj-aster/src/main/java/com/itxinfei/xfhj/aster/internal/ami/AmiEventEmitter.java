@@ -56,9 +56,9 @@ public class AmiEventEmitter {
                 .filter(eventType::isInstance)
                 .cast(eventType)
                 .filter(filter);
-        // TODO 说是这样会导致连接不释放，需要进一步测试是否影响功能
-//                .publish()
-//                .autoConnect();
+        // 不要改成 .publish().autoConnect()：事件源是内存里的 Sinks.Many，没有物理连接可释放，
+        // autoConnect 只会让上游订阅永不断开。当前 share() 在最后一个订阅者取消时断开上游，
+        // 新订阅会重新连上并继续收到之后的事件——这正是 AmiPJSipService 用完即 dispose 的用法需要的语义。
     }
 
     /**
