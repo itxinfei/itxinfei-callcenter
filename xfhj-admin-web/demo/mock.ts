@@ -618,7 +618,7 @@ export function resolveDemo(
 
   // ---------- 认证 ----------
   if (path === '/auth/login' && m === 'post') {
-    return ok({ accessToken: 'demo-access-token', tokenType: 'jpower', refreshToken: 'demo-refresh-token', expiresIn: 7200 })
+    return ok({ accessToken: 'demo-access-token', tokenType: 'xfhj', refreshToken: 'demo-refresh-token', expiresIn: 7200 })
   }
   if (path === '/auth/logout' && m === 'get') return ok(true)
   if (path === '/auth/captcha' && m === 'get') {
