@@ -2,7 +2,6 @@ package com.itxinfei.xfhj.common.enums;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-// TODO 待 jpower @Function/@Menu 整组内化后，改回 com.itxinfei.xfhj.platform.auth.annotation.Menu
 import com.itxinfei.xfhj.platform.auth.annotation.Menu;
 
 /**

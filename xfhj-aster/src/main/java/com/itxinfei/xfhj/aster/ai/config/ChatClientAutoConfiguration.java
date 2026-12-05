@@ -35,7 +35,7 @@ import java.util.Map;
  * 确保用户自定义的观察、监控和顾问配置能够正确生效。
  * <p>
  * 当只有一个 ChatModel 时，自动将其作为默认模型；
- * 当存在多个 ChatModel 时，可通过 jpower.ai.primary 指定默认模型。
+ * 当存在多个 ChatModel 时，可通过 xfhj.ai.primary 指定默认模型。
  *
  * @author mr.g
  */

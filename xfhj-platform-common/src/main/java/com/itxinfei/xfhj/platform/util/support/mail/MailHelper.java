@@ -14,7 +14,7 @@ import java.util.Collections;
  * 邮件发送助手，桥接 application.yml 配置与 Hutool MailUtil。
  * <p>
  * 使用方式与 {@link MailUtil} 一致，但无需手动传入 {@link MailAccount}，
- * 配置统一从 application.yml 中的 jpower.mail 前缀读取。
+ * 配置统一从 application.yml 中的 xfhj.mail 前缀读取。
  *
  * @author mr.g
  */

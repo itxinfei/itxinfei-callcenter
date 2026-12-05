@@ -24,7 +24,7 @@ import com.itxinfei.xfhj.aster.ai.properties.AiProperties;
  * <ul>
  *   <li>自定义实现优先：用户已提供 PromptProcessed Bean 时不会创建</li>
  *   <li>依赖选择性注入：根据类路径自动选择 Nacos 或 MybatisFlex 实现</li>
- *   <li>多依赖冲突处理：通过 jpower.ai.prompt.location 配置项决定</li>
+ *   <li>多依赖冲突处理：通过 xfhj.ai.prompt.location 配置项决定</li>
  * </ul>
  *
  * @author mr.g

@@ -6,8 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * 部署属性：描述应用名、环境、本机信息与端口，启动时注入为 xfhj.* 属性。
  * <p>
- * 配置前缀沿用 {@code jpower}（application.yml 现有 jpower.server / jpower.env），
- * 只是承载类从底座换成了平台自有实现。
+ * 配置前缀为 {@code xfhj}（application.yml 中 xfhj.server / xfhj.env），承载类已由平台自有实现承接。
  *
  * @author mr.g
  */
