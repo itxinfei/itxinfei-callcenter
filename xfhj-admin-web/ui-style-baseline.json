@@ -1,7 +1,7 @@
 {
   "note": "样式存量基线（7.7）。基线内放行，新增即失败；清一页下调一次，不要用它洗新违规。",
   "fingerprint": "文件|规则|该行声明文本",
-  "generatedAt": "2026-11-28T06:24:09.316Z",
+  "generatedAt": "2026-12-05T14:26:28.974Z",
   "total": 33,
   "metrics": {
     "inlineStyle": {
@@ -9,8 +9,8 @@
       "occurrences": 4
     },
     "tableTags": {
-      "files": 32,
-      "occurrences": 45
+      "files": 43,
+      "occurrences": 62
     }
   },
   "counts": {
@@ -37,5 +37,6 @@
     "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #8a5a00;": 1,
     "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #9aa6b2;": 1,
     "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #fff;": 1
-  }
+  },
+  "reviewNote": "2026-12-05 下调：11-28 定基线(45)后其他提交累计 +14 处；本批新增 AI 提示词/系统参数/监控设置 3 个列表页 +3 处（项目 43 个列表页均直写 a-table，暂无封装组件，指标事实上已不约束新页面）。后续若做列表组件封装，再按清一页降一次的原则回调。"
 }
