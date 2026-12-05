@@ -17,7 +17,9 @@ param(
     # SIPp 最大同时呼叫数上限；0 表示等于 Calls
     [int]$MaxConcurrent = 0,
     [int]$PollSeconds = 180,
-    [string]$LogFile = "/tmp/sipp_stress.log"
+    [string]$LogFile = "/tmp/sipp_stress.log",
+    # 取证模式：事后残留通道只记录不自动挂断，便于抓 core show channel / DIALSTATUS 现场
+    [switch]$NoAutoCleanup = $false
 )
 
 # L6 容量压测：N 路并发呼入风暴 → 量 SIPp 成功率/建立时延、Asterisk 容器 CPU/内存峰值、
@@ -183,13 +185,18 @@ echo $! > /tmp/stress.pid
         Start-Sleep -Seconds 3; $waited += 3; $channels = Get-ConciseCount
     }
     $autoHung = $false
-    if ($channels -notmatch '^\s*0\s*$') {
+    if (($channels -notmatch '^\s*0\s*$') -and (-not $NoAutoCleanup)) {
         Invoke-ContainerScript "asterisk -rx `"channel request hangup all`"" | Out-Null
         Start-Sleep -Seconds 5
         $channels = Get-ConciseCount
         $autoHung = $true
     }
-    Record "事后无残留通道" ($channels -match '^\s*0\s*$') "conciseLines=$channels, waited=${waited}s, autoHungup=$autoHung"
+    if ($NoAutoCleanup -and ($channels -notmatch '^\s*0\s*$')) {
+        # 取证：列出残留通道明细，供 core show channel 深挖
+        $detail = Invoke-ContainerScript "asterisk -rx `"core show channels concise`""
+        Write-Host "残留通道明细（取证保留，未自动挂断）：`n$detail" -ForegroundColor Yellow
+    }
+    Record "事后无残留通道" ($channels -match '^\s*0\s*$') "conciseLines=$channels, waited=${waited}s, autoHungup=$autoHung, noAutoCleanup=$NoAutoCleanup"
     $restartAfter = Invoke-Ssh "docker inspect -f '{{.RestartCount}}' $Container"
     Record "Asterisk 未重启" ($restartBefore -eq $restartAfter) "RestartCount $restartBefore → $restartAfter"
     Add-Sample (Get-DockerStatLine)
