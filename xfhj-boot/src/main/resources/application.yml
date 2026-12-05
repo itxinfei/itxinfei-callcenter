@@ -155,6 +155,48 @@ knife4j:
     footerCustomContent: Copyright © 2026 心飞呼叫中心 All Rights Reserved
 
 xfhj:
+  line:
+    provider: ${XFJ_LINE_PROVIDER:mock}
+    mock-enabled: ${XFJ_LINE_MOCK_ENABLED:true}
+    mock:
+      latency-ms: ${XFJ_LINE_MOCK_LATENCY_MS:30}
+      did-prefix: ${XFJ_LINE_MOCK_DID_PREFIX:400}
+      test-number: ${XFJ_LINE_MOCK_TEST_NUMBER:13800138000}
+    api:
+      base-url: ${XFJ_LINE_API_BASE_URL:}
+      app-id: ${XFJ_LINE_API_APP_ID:}
+      app-secret: ${XFJ_LINE_API_APP_SECRET:}
+      callback-secret: ${XFJ_LINE_API_CALLBACK_SECRET:}
+      timeout-ms: ${XFJ_LINE_API_TIMEOUT_MS:5000}
+
+  # 免费额度护栏：型号命中额度耗尽/欠费错误码后，进程内标记并自动切备用型号（TTL 到期自愈）
+  realtime:
+    model-failover:
+      enabled: ${XFJ_MODEL_FAILOVER_ENABLED:true}
+      ttl-hours: ${XFJ_MODEL_FAILOVER_TTL_HOURS:24}
+      # ASR 当前 OmniRealtime 通道仅支持 qwen3-asr-*；qwen-audio-3.1-asr-* 需另接新协议后再加入
+      asr: [qwen3-asr-flash-realtime]
+      # TTS qwen-audio-3.1-* 走 CosyVoice(SpeechSynthesizer) 通道，音色需用 v3.1 预置（见 ivr.dashscope.tts-option.voice）
+      tts: [qwen-audio-3.1-tts-flash, qwen-audio-3.1-tts-next]
+      chat: [qwen3.8-flash]
+      realtime: [qwen-audio-3.1-realtime-flash, qwen-audio-3.1-realtime-plus]
+
+  # 语音留言（外呼 AMD 判机器应答）转写完成后自动建单；默认关，有真实 AMD/转写数据再开
+  voicemail:
+    auto-ticket-enabled: ${XFHJ_VOICEMAIL_AUTO_TICKET:false}
+    scan-interval-ms: ${XFHJ_VOICEMAIL_SCAN_INTERVAL_MS:300000}
+    scan-initial-ms: ${XFHJ_VOICEMAIL_SCAN_INITIAL_MS:120000}
+    scan-hours: ${XFHJ_VOICEMAIL_SCAN_HOURS:24}
+    scan-limit: ${XFHJ_VOICEMAIL_SCAN_LIMIT:50}
+
+  # 实时大屏「此刻排队人数/最长等待」采集：定时向 Asterisk 发 AMI QueueStatus
+  # 默认关——本机没有真实 Asterisk 时不该空转；接了真实中继再开
+  monitor:
+    queue-status:
+      enabled: ${XFHJ_QUEUE_STATUS_ENABLED:false}
+      interval-ms: ${XFHJ_QUEUE_STATUS_INTERVAL_MS:10000}
+      initial-ms: ${XFHJ_QUEUE_STATUS_INITIAL_MS:15000}
+
   server: BOOT
   # 实际 env 由 active profile 推导；是否跳过鉴权由 xfhj.auth.dev-bypass 决定
   env: ${XFHJ_ENV:test}
@@ -479,45 +521,3 @@ maxkb:
 
 # 线路供应商接入：没有真实外线时保持 mock；真实 SIP 中继用 sip-trunk；运营商 HTTP API 用 api
 # 真实密钥只走环境变量或 Nacos，不写进本文件
-xfhj:
-  line:
-    provider: ${XFJ_LINE_PROVIDER:mock}
-    mock-enabled: ${XFJ_LINE_MOCK_ENABLED:true}
-    mock:
-      latency-ms: ${XFJ_LINE_MOCK_LATENCY_MS:30}
-      did-prefix: ${XFJ_LINE_MOCK_DID_PREFIX:400}
-      test-number: ${XFJ_LINE_MOCK_TEST_NUMBER:13800138000}
-    api:
-      base-url: ${XFJ_LINE_API_BASE_URL:}
-      app-id: ${XFJ_LINE_API_APP_ID:}
-      app-secret: ${XFJ_LINE_API_APP_SECRET:}
-      callback-secret: ${XFJ_LINE_API_CALLBACK_SECRET:}
-      timeout-ms: ${XFJ_LINE_API_TIMEOUT_MS:5000}
-
-  # 免费额度护栏：型号命中额度耗尽/欠费错误码后，进程内标记并自动切备用型号（TTL 到期自愈）
-  realtime:
-    model-failover:
-      enabled: ${XFJ_MODEL_FAILOVER_ENABLED:true}
-      ttl-hours: ${XFJ_MODEL_FAILOVER_TTL_HOURS:24}
-      # ASR 当前 OmniRealtime 通道仅支持 qwen3-asr-*；qwen-audio-3.1-asr-* 需另接新协议后再加入
-      asr: [qwen3-asr-flash-realtime]
-      # TTS qwen-audio-3.1-* 走 CosyVoice(SpeechSynthesizer) 通道，音色需用 v3.1 预置（见 ivr.dashscope.tts-option.voice）
-      tts: [qwen-audio-3.1-tts-flash, qwen-audio-3.1-tts-next]
-      chat: [qwen3.8-flash]
-      realtime: [qwen-audio-3.1-realtime-flash, qwen-audio-3.1-realtime-plus]
-
-  # 语音留言（外呼 AMD 判机器应答）转写完成后自动建单；默认关，有真实 AMD/转写数据再开
-  voicemail:
-    auto-ticket-enabled: ${XFHJ_VOICEMAIL_AUTO_TICKET:false}
-    scan-interval-ms: ${XFHJ_VOICEMAIL_SCAN_INTERVAL_MS:300000}
-    scan-initial-ms: ${XFHJ_VOICEMAIL_SCAN_INITIAL_MS:120000}
-    scan-hours: ${XFHJ_VOICEMAIL_SCAN_HOURS:24}
-    scan-limit: ${XFHJ_VOICEMAIL_SCAN_LIMIT:50}
-
-  # 实时大屏「此刻排队人数/最长等待」采集：定时向 Asterisk 发 AMI QueueStatus
-  # 默认关——本机没有真实 Asterisk 时不该空转；接了真实中继再开
-  monitor:
-    queue-status:
-      enabled: ${XFHJ_QUEUE_STATUS_ENABLED:false}
-      interval-ms: ${XFHJ_QUEUE_STATUS_INTERVAL_MS:10000}
-      initial-ms: ${XFHJ_QUEUE_STATUS_INITIAL_MS:15000}
