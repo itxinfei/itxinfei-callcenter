@@ -1,0 +1,1 @@
+import{T as e}from"./main-D4DmeeKv.js";function t(){return e.get(`/seat/workbench/board`)}function n(t){return e.post(`/seat/workbench/${t}/check-in`)}function r(t){return e.post(`/seat/workbench/${t}/check-out`)}function i(t){return e.post(`/seat/workbench/${t}/resume`)}export{i,r as n,t as r,n as t};

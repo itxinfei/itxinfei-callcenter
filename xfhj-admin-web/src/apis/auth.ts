@@ -20,8 +20,8 @@ export interface AuthInfo {
  * 值是 Basic + base64(clientCode:clientSecret)。
  * 生产环境必须用环境变量覆盖，默认值只用于本地联调。
  */
-const CLIENT_CODE = import.meta.env.VITE_JPOWER_CLIENT_CODE || 'admin'
-const CLIENT_SECRET = import.meta.env.VITE_JPOWER_CLIENT_SECRET || 'SCewmm'
+const CLIENT_CODE = import.meta.env.VITE_XFHJ_CLIENT_CODE || 'admin'
+const CLIENT_SECRET = import.meta.env.VITE_XFHJ_CLIENT_SECRET || 'SCewmm'
 const CLIENT_AUTH = `Basic ${btoa(`${CLIENT_CODE}:${CLIENT_SECRET}`)}`
 
 export function login(data: LoginParams) {
