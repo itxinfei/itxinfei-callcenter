@@ -39,6 +39,12 @@ public class MonitorSettingServiceImpl extends BaseServiceImpl<LogMonitorSetting
         setting.setPath(Fc.isNotBlank(setting.getPath())?setting.getPath():null);
         setting.setMethod(Fc.isNotBlank(setting.getMethod())?setting.getMethod():null);
         setting.setIsMonitor(Fc.isNull(setting.getIsMonitor())? YN01Enum.Y.getValue():setting.getIsMonitor());
+
+        // 同一个接口的同一个请求方式只能有一条设置，存在则带上主键走更新，否则每次保存都会多插一行
+        LogMonitorSetting exists = getOneSetting(setting);
+        if (Fc.notNull(exists)) {
+            setting.setId(exists.getId());
+        }
         return monitorSettingDao.saveOrUpdate(setting);
     }
 

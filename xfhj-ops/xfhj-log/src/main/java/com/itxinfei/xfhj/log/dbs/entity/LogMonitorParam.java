@@ -1,6 +1,9 @@
 package com.itxinfei.xfhj.log.dbs.entity;
 
+import com.mybatisflex.annotation.Id;
+import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
+import com.mybatisflex.core.keygen.KeyGenerators;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -18,6 +21,10 @@ import com.itxinfei.xfhj.platform.dbs.dictbind.annotation.Dict;
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
 public class LogMonitorParam extends BaseEntity {
+
+    /** 主键，flexId 生成（历史表 id 列无默认值） */
+    @Id(keyType = KeyType.Generator, value = KeyGenerators.flexId)
+    private Long id;
 
     @Schema(description = "服务名称",hidden = true)
     private String server;
