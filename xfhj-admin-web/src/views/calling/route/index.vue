@@ -18,7 +18,7 @@ import {
 import { listSchedules, type CallSchedule } from '@/apis/schedule'
 import { pageSeats, type Seat } from '@/apis/seat'
 import { listSkillGroups, type SkillGroup } from '@/apis/skill'
-import { listVoiceFiles, type VoiceFile } from '@/apis/voice'
+import { listVoiceFiles, voiceList, type VoiceFile } from '@/apis/voice'
 import { listTrunks, type CallTrunk } from '@/apis/trunk'
 import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
@@ -131,7 +131,7 @@ async function fetchOptions() {
     ])
     schedules.value = scheduleRes.data ?? []
     skills.value = skillRes.data ?? []
-    voices.value = voiceRes.data ?? []
+    voices.value = voiceList(voiceRes.data)
     seats.value = seatRes.data?.list ?? []
     trunks.value = (trunkRes.data ?? []).filter(
       (item) => item.trunkType === 2 || item.trunkType === 3 || item.trunkType === undefined

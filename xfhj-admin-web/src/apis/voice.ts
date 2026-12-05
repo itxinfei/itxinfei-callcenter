@@ -45,6 +45,14 @@ export function listVoiceFiles(purpose?: number) {
   return request.get<VoiceFile[]>('/voice/list', purpose === undefined ? undefined : { purpose })
 }
 
+/**
+ * 语音清单兜底：接口字段缺失、类型变化或演示模式未命中时 data 可能不是数组，
+ * 直接交给页面 .map/.filter 会整个页面崩掉，统一在这里收敛成空数组。
+ */
+export function voiceList(data: unknown): VoiceFile[] {
+  return Array.isArray(data) ? (data as VoiceFile[]) : []
+}
+
 export function createVoiceFile(data: VoiceFile) {
   return request.post<boolean>('/voice', data)
 }

@@ -1612,6 +1612,30 @@ export function resolveDemo(
   }
   if (path.startsWith('/outbound/') && path.split('/').pop() !== 'phones' && m === 'delete') return ok(true)
 
+  // ---------- 语音文件（技能组的排队提示音/转坐席提示音、IVR 放音都从这里选） ----------
+  const DEMO_VOICE_FILES = [
+    { id: '3001', name: '排队提示-欢迎来电', fileId: 'v3001', duration: 3200, format: 'wav', purpose: 1, enabled: true },
+    { id: '3002', name: '排队提示-请稍候', fileId: 'v3002', duration: 2100, format: 'wav', purpose: 1, enabled: true },
+    { id: '3003', name: '转坐席-正在为您转接', fileId: 'v3003', duration: 1800, format: 'wav', purpose: 2, enabled: true },
+    { id: '3004', name: 'IVR-欢迎词', fileId: 'v3004', duration: 5200, format: 'wav', purpose: 3, enabled: true },
+    { id: '3005', name: '停用示例-不再参与选择', fileId: 'v3005', duration: 900, format: 'mp3', purpose: 1, enabled: false }
+  ]
+  if (path === '/voice/list' && m === 'get') {
+    const purpose = Number(query.purpose)
+    return ok(Number.isNaN(purpose)
+      ? DEMO_VOICE_FILES.filter((v) => v.enabled)
+      : DEMO_VOICE_FILES.filter((v) => v.enabled && v.purpose === purpose))
+  }
+  if (path === '/voice/page' && m === 'get') {
+    const purpose = Number(query.purpose)
+    return ok(pageOf(
+      Number.isNaN(purpose)
+        ? DEMO_VOICE_FILES.filter((v) => v.enabled)
+        : DEMO_VOICE_FILES.filter((v) => v.enabled && v.purpose === purpose),
+      query
+    ))
+  }
+
   // ---------- 技能组 / 线路 / 号码 / DID / 路由 / IVR（只读统计） ----------
   if (path === '/skill/page' && m === 'get') {
     return ok(pageOf([

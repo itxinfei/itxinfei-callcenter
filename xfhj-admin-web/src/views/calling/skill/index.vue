@@ -17,7 +17,7 @@ import {
   type SkillGroup
 } from '@/apis/skill'
 import { pageSeats, type Seat } from '@/apis/seat'
-import { listVoiceFiles, type VoiceFile } from '@/apis/voice'
+import { listVoiceFiles, voiceList, type VoiceFile } from '@/apis/voice'
 import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
@@ -386,7 +386,7 @@ function deleteSeat(item: SeatSkill) {
 async function fetchVoiceFiles() {
   try {
     const res = await listVoiceFiles()
-    voiceFiles.value = res.data ?? []
+    voiceFiles.value = voiceList(res.data)
   } catch {
     // 语音库不可用时不阻塞技能组页面，提示音下拉为空
     voiceFiles.value = []
@@ -578,7 +578,7 @@ onMounted(() => {
           type="info"
           show-icon
           class="xf-mb-sm"
-          message="分配策略、成员振铃超时、最大排队人数会实时写入 Asterisk 队列；全忙处理、溢出策略、溢出值、排队音和坐席音属于 IVR 流程配置，当前版本先保存配置。"
+          message="分配策略、成员振铃超时、最大排队人数、等待音乐、排队提示音随保存写入 Asterisk 队列；转坐席提示音由呼入分派在进队列前播放；全忙处理与溢出配置由平台执行，不写入队列。"
         />
         <a-row :gutter="16">
           <a-col :span="12">
