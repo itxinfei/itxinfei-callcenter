@@ -194,7 +194,7 @@ public final class AuthInterceptor implements Interceptor {
             }
 
             if (Fc.isBlank(authInfo.getTokenField())){
-                throw new IllegalArgumentException("auth request yml param error: jpower.monitor-restful.token-field配置为空");
+                throw new IllegalArgumentException("auth request yml param error: xfhj.monitor-restful.token-field配置为空");
             }
             token = DeepJson.findString(jsonObject,authInfo.getTokenField());
             if (Fc.isBlank(token)){

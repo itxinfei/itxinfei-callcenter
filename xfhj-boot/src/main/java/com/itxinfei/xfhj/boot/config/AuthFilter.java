@@ -69,11 +69,11 @@ public class AuthFilter implements Filter {
     private final AntPathMatcher antPathMatcher = new AntPathMatcher();
 
     /** 测试环境是否需要进行权限验证 **/
-    @Value("${jpower.test.is-login:false}")
+    @Value("${xfhj.test.is-login:false}")
     private boolean isLogin;
 
     /** 是否允许开发/测试环境跳过鉴权，默认关闭，避免环境标识决定安全策略 **/
-    @Value("${jpower.auth.dev-bypass:false}")
+    @Value("${xfhj.auth.dev-bypass:false}")
     private boolean devBypass;
 
     @Override

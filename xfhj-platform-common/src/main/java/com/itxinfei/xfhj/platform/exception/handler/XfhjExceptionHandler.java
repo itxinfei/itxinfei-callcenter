@@ -183,7 +183,7 @@ public class XfhjExceptionHandler {
     }
 
 	@ExceptionHandler(XfhjException.class)
-	public ErrorReturnJson jpowerException(HttpServletResponse response, XfhjException e) {
+	public ErrorReturnJson xfhjException(HttpServletResponse response, XfhjException e) {
 		ErrorReturnJson r = new ErrorReturnJson();
 		r.setMessage(ExceptionUtil.unwrap(e).getMessage());
 		r.setCode(e.getCode());

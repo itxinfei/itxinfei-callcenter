@@ -135,7 +135,8 @@ public class WebhookDispatcher {
         builder.append('{');
         field(builder, "event", eventType, true);
         field(builder, "tenantCode", StrUtil.nullToEmpty(tenantCode), false);
-        builder.append("\"time\":\"").append(LocalDateTime.now().format(TIME_FORMAT)).append("\",");
+        // field() 结尾不带逗号，time 前必须显式补逗号，否则拼出 "000000""time" 这种非法 JSON
+        builder.append(",\"time\":\"").append(LocalDateTime.now().format(TIME_FORMAT)).append("\",");
         builder.append("\"data\":").append(objectMapper.writeValueAsString(data));
         builder.append('}');
         return builder.toString();
