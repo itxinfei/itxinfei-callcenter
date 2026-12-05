@@ -96,7 +96,8 @@ export const menuTree: MenuGroup[] = [
       { key: 'ivrModel', title: '模型配置', path: '/ivr/model' },
       { key: 'ivrKnowledge', title: '知识库', path: '/ivr/knowledge' },
       { key: 'ivrVariable', title: '智能体变量', path: '/ivr/variable' },
-      { key: 'ivrProfile', title: '用户画像', path: '/ivr/profile' }
+      { key: 'ivrProfile', title: '用户画像', path: '/ivr/profile' },
+      { key: 'ivrPrompt', title: 'AI 提示词', path: '/ivr/prompt' }
     ]
   },
   {
@@ -109,6 +110,8 @@ export const menuTree: MenuGroup[] = [
       { key: 'sysMenu', title: '菜单权限', path: '/system/menu', perm: 'SYSTEM_FUNCTION' },
       { key: 'sysOrg', title: '组织机构', path: '/system/org', perm: 'SYSTEM_ORG' },
       { key: 'sysDict', title: '字典管理', path: '/system/dict', perm: 'SYSTEM_DICT' },
+      { key: 'sysParam', title: '系统参数', path: '/system/param', perm: 'SYSTEM_PARAMS' },
+      { key: 'sysMonitorSetting', title: '监控设置', path: '/system/monitor-setting', perm: 'MONITOR_SETTING' },
       { key: 'sysLog', title: '操作日志', path: '/system/log', perm: 'OPERATE_LOG' },
       { key: 'sysWebhook', title: '事件订阅', path: '/system/webhook' }
     ]

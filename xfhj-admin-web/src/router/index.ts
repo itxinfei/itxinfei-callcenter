@@ -212,6 +212,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '用户画像' }
       },
       {
+        path: 'ivr/prompt',
+        name: 'ivr-prompt',
+        component: () => import('@/views/ivr/prompt/index.vue'),
+        meta: { title: 'AI 提示词' }
+      },
+      {
         path: 'system/user',
         name: 'system-user',
         component: () => import('@/views/system/user/index.vue'),
@@ -242,6 +248,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '字典管理' }
       },
       {
+        path: 'system/param',
+        name: 'system-param',
+        component: () => import('@/views/system/param/index.vue'),
+        meta: { title: '系统参数' }
+      },
+      {
         path: 'system/log',
         name: 'system-log',
         component: () => import('@/views/system/log/index.vue'),
@@ -252,6 +264,12 @@ const routes: RouteRecordRaw[] = [
         name: 'system-webhook',
         component: () => import('@/views/system/webhook/index.vue'),
         meta: { title: '事件订阅' }
+      },
+      {
+        path: 'system/monitor-setting',
+        name: 'system-monitor-setting',
+        component: () => import('@/views/system/monitor-setting/index.vue'),
+        meta: { title: '监控设置' }
       }
     ]
   },
