@@ -14,6 +14,6 @@ import com.itxinfei.xfhj.platform.deploy.XfhjApplication;
 @EnableFeignClients(basePackages = {"com.itxinfei.xfhj.*.api"})
 public class AuthStartApplication {
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.JPOWER_AUTH,AuthStartApplication.class,args);
+        XfhjApplication.run(AppConstant.XFHJ_AUTH,AuthStartApplication.class,args);
     }
 }

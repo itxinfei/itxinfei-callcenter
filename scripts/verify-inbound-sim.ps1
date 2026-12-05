@@ -44,7 +44,7 @@ function Invoke-ContainerScript([string]$scriptBody) {
 
 function Login {
     $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
-    $headers = @{ "Content-Type" = "application/json"; "jpower-auth" = "Basic $basic" }
+    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
     $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
     $response = Invoke-WebRequest -Uri "$BootBase/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
     $json = $response.Content | ConvertFrom-Json
@@ -55,7 +55,7 @@ function Login {
 }
 
 function Api([string]$method, [string]$path, $body = $null) {
-    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "jpower $script:token" }
+    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "xfhj $script:token" }
     $params = @{ Uri = "$BootBase$path"; Method = $method; Headers = $headers; SkipHttpErrorCheck = $true; TimeoutSec = 30 }
     if ($body) { $params.Body = ($body | ConvertTo-Json -Depth 5) }
     $response = Invoke-WebRequest @params

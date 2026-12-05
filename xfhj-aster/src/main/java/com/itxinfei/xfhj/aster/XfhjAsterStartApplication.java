@@ -33,7 +33,7 @@ import com.itxinfei.xfhj.platform.deploy.XfhjApplication;
 public class XfhjAsterStartApplication {
 
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.JPOWER_SMART_ASTER, XfhjAsterStartApplication.class,args);
+        XfhjApplication.run(AppConstant.XFHJ_SMART_ASTER, XfhjAsterStartApplication.class,args);
     }
 
 }

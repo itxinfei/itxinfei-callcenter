@@ -15,7 +15,7 @@ import com.itxinfei.xfhj.platform.deploy.XfhjApplication;
 public class LogStartApplication {
 
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.JPOWER_LOG, LogStartApplication.class,args);
+        XfhjApplication.run(AppConstant.XFHJ_LOG, LogStartApplication.class,args);
     }
 
 }

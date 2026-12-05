@@ -10,7 +10,7 @@ import com.itxinfei.xfhj.aster.ai.enums.PromptLocationType;
  * <p>
  * 配置示例:
  * <pre>
- * jpower:
+ * xfhj:
  *   ai:
  *     primary: deepseek  # 默认使用的模型类型
  * </pre>
@@ -18,7 +18,7 @@ import com.itxinfei.xfhj.aster.ai.enums.PromptLocationType;
  * @author mr.g
  */
 @Data
-@ConfigurationProperties(prefix = "jpower.ai")
+@ConfigurationProperties(prefix = "xfhj.ai")
 public class AiProperties {
 
     /**

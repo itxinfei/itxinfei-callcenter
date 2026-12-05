@@ -32,7 +32,7 @@ function Record([string]$name, [bool]$ok, [string]$detail) {
 
 function Login {
     $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
-    $headers = @{ "Content-Type" = "application/json"; "jpower-auth" = "Basic $basic" }
+    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
     $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
     $response = Invoke-WebRequest -Uri "$BaseUrl/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
     $json = $response.Content | ConvertFrom-Json
@@ -43,7 +43,7 @@ function Login {
 }
 
 function Api([string]$method, [string]$path, $body = $null) {
-    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "jpower $script:token" }
+    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "xfhj $script:token" }
     $params = @{
         Uri = "$BaseUrl$path"
         Method = $method
@@ -134,7 +134,7 @@ try {
 
     $maxSeconds = $SseWaitSeconds + 60
     # Start-Process 的 -ArgumentList 数组不会自动给含空格的参数补引号，这里拼成一条命令行。
-    $curlArgs = "-N -sS --max-time $maxSeconds -H `"Accept: text/event-stream`" -H `"Authorization: jpower $($script:token)`" `"$BaseUrl/xfhj-aster/call-control/stream`""
+    $curlArgs = "-N -sS --max-time $maxSeconds -H `"Accept: text/event-stream`" -H `"Authorization: xfhj $($script:token)`" `"$BaseUrl/xfhj-aster/call-control/stream`""
     $script:sseProcess = Start-Process -FilePath $curl -ArgumentList $curlArgs `
         -RedirectStandardOutput $script:sseLog -RedirectStandardError $script:sseErr -PassThru -NoNewWindow
     Wait-SseReady

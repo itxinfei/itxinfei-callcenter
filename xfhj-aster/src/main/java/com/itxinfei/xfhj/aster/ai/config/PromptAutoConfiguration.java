@@ -42,7 +42,7 @@ public class PromptAutoConfiguration {
 
 
     @Configuration(proxyBeanMethods = false)
-    @ConditionalOnProperty(prefix = "jpower.ai.prompt", name = "location", havingValue = "nacos")
+    @ConditionalOnProperty(prefix = "xfhj.ai.prompt", name = "location", havingValue = "nacos")
     @ConditionalOnClass(NacosConfigAutoConfiguration.class)
     @ConditionalOnProperty(prefix = "spring.cloud.nacos.config", name = "enabled", havingValue = "true", matchIfMissing = true)
     public static class NacosPromptConfiguration {
@@ -57,7 +57,7 @@ public class PromptAutoConfiguration {
     }
 
     @Configuration(proxyBeanMethods = false)
-    @ConditionalOnProperty(prefix = "jpower.ai.prompt", name = "location", havingValue = "mybatis_flex", matchIfMissing = true)
+    @ConditionalOnProperty(prefix = "xfhj.ai.prompt", name = "location", havingValue = "mybatis_flex", matchIfMissing = true)
     @ConditionalOnClass(MybatisFlexAutoConfiguration.class)
     public static class MybatisFlexPromptConfiguration {
 

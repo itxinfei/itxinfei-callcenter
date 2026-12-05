@@ -33,7 +33,7 @@ public class XfhjConstants {
     public static final String COUNTRY_CODE = "CHN";
 
     /** 框架版本 **/
-    public static final String JPOWER_VESION = "3.0.7";
+    public static final String XFHJ_VESION = "3.0.7";
 
     /**
      * 测试环境验证码
@@ -45,7 +45,7 @@ public class XfhjConstants {
      **/
     public static final String VALIDATE_SMS_CODE = "validate";
 
-    public static final String JPOWER = "jpower";
+    public static final String XFHJ = "xfhj";
     /** 国际化语言HEADER **/
     public static final String I18N_KEY = "Accept-Language";
     /** token请求头 **/

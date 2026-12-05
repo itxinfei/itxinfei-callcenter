@@ -11,7 +11,7 @@ import com.itxinfei.xfhj.platform.rsp.R;
  *
  * @author mr.g
  */
-@FeignClient(name = AppConstant.JPOWER_SYSTEM, fallback = ParamsClientFallback.class, path = "/feign/core/param")
+@FeignClient(name = AppConstant.XFHJ_SYSTEM, fallback = ParamsClientFallback.class, path = "/feign/core/param")
 public interface ParamsClient {
 
     /**

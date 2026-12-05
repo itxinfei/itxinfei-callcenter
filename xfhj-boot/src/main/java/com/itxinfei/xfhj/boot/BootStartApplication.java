@@ -15,6 +15,6 @@ import com.itxinfei.xfhj.platform.deploy.XfhjApplication;
 @EnableFeignClients(basePackages = "com.itxinfei.xfhj.*.api")
 public class BootStartApplication {
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.JPOWER_BOOT, BootStartApplication.class, args);
+        XfhjApplication.run(AppConstant.XFHJ_BOOT, BootStartApplication.class, args);
     }
 }

@@ -23,7 +23,7 @@ function Record([string]$name, [bool]$ok, [string]$detail) {
 
 function Login([string]$base, [string]$loginId, [string]$password, [string]$tenantCode) {
     $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
-    $headers = @{ "Content-Type" = "application/json"; "jpower-auth" = "Basic $basic" }
+    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
     $body = @{ loginId = $loginId; passWord = $password; grantType = "password"; tenantCode = $tenantCode } | ConvertTo-Json
     $response = Invoke-WebRequest -Uri "$base/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck
     $json = $null
@@ -33,7 +33,7 @@ function Login([string]$base, [string]$loginId, [string]$password, [string]$tena
 
 function Call([string]$base, [string]$method, [string]$path, [string]$token, $body = $null) {
     $headers = @{ "Content-Type" = "application/json" }
-    if ($token) { $headers["Authorization"] = "jpower $token" }
+    if ($token) { $headers["Authorization"] = "xfhj $token" }
     $params = @{ Uri = "$base$path"; Method = $method; Headers = $headers; SkipHttpErrorCheck = $true }
     if ($null -ne $body) { $params.Body = ($body | ConvertTo-Json -Depth 6) }
     $response = Invoke-WebRequest @params
@@ -89,7 +89,7 @@ Record "错误密码被拒绝" (-not ($wrong.Status -eq 200 -and $wrong.Json.cod
 
 $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
 $noPrefixBody = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
-$noPrefix = Invoke-WebRequest -Uri "$BaseUrl/auth/login" -Method Post -Headers @{ "Content-Type" = "application/json"; "jpower-auth" = "Basic $basic" } -Body $noPrefixBody -SkipHttpErrorCheck
+$noPrefix = Invoke-WebRequest -Uri "$BaseUrl/auth/login" -Method Post -Headers @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" } -Body $noPrefixBody -SkipHttpErrorCheck
 Record "无前缀 /auth/login 预期 404" ($noPrefix.StatusCode -eq 404) "status=$($noPrefix.StatusCode)"
 
 $gwLogin = Login $GatewayUrl $LoginId $Password $TenantCode

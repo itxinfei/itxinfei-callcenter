@@ -27,7 +27,7 @@ import java.lang.reflect.Proxy;
  * @author mr.g
  */
 @AutoConfiguration
-@ConditionalOnProperty(name = "jpower.server", havingValue = "BOOT")
+@ConditionalOnProperty(name = "xfhj.server", havingValue = "BOOT")
 @Slf4j
 public class BootFeignConfig implements BeanPostProcessor, ApplicationContextAware {
 

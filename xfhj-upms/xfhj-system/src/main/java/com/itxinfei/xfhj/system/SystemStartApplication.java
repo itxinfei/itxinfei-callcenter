@@ -15,7 +15,7 @@ import com.itxinfei.xfhj.platform.deploy.XfhjApplication;
 public class SystemStartApplication {
 
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.JPOWER_SYSTEM,SystemStartApplication.class,args);
+        XfhjApplication.run(AppConstant.XFHJ_SYSTEM,SystemStartApplication.class,args);
     }
 
 }

@@ -27,7 +27,7 @@ import static org.springframework.http.HttpMethod.PUT;
  * @author mr.g
  */
 @Component
-@ConditionalOnProperty(value = "jpower.gateway.log", havingValue = "true", matchIfMissing = false)
+@ConditionalOnProperty(value = "xfhj.gateway.log", havingValue = "true", matchIfMissing = false)
 public class CachePostBodyFilter implements GlobalFilter, Ordered {
 
     public static final String CACHED_REQUEST_BODY = "CACHED_REQUEST_BODY";

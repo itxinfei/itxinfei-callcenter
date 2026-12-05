@@ -11,7 +11,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @author mr.g
  */
 @Data
-@ConfigurationProperties(prefix = "jpower.mybatis")
+@ConfigurationProperties(prefix = "xfhj.mybatis")
 public class MybatisProperties {
 
     /**

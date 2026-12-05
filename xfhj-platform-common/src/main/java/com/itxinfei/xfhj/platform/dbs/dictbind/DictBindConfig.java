@@ -16,7 +16,7 @@ import com.itxinfei.xfhj.platform.dbs.dictbind.interceptor.DictBindInterceptor;
  */
 @AutoConfiguration
 @AutoConfigureBefore({XfhjMybatisInterceptor.class})
-@ConditionalOnProperty(value = {"jpower.dictbind.enable"}, matchIfMissing = true)
+@ConditionalOnProperty(value = {"xfhj.dictbind.enable"}, matchIfMissing = true)
 @ConditionalOnBean(IDictBindHandler.class)
 public class DictBindConfig {
 

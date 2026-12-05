@@ -22,7 +22,7 @@ public class TenantConfiguration {
 
     @Bean
     @ConditionalOnMissingBean({TenantFactory.class})
-	@ConditionalOnProperty(value = {"jpower.tenant.enable"}, matchIfMissing = true)
+	@ConditionalOnProperty(value = {"xfhj.tenant.enable"}, matchIfMissing = true)
     public TenantFactory tenantHandler(XfhjTenantProperties properties) {
         return new XfhjTenantHandler(properties);
     }

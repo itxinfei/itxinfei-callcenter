@@ -16,7 +16,7 @@ import com.itxinfei.xfhj.platform.deploy.XfhjApplication;
 public class DocStartApplication {
 
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.JPOWER_DOC, DocStartApplication.class,args);
+        XfhjApplication.run(AppConstant.XFHJ_DOC, DocStartApplication.class,args);
     }
 
 }

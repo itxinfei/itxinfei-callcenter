@@ -14,7 +14,7 @@ import java.util.List;
  *
  * @author mr.g
  */
-@FeignClient(value = AppConstant.JPOWER_SYSTEM, fallback = SystemClientFallback.class, path = "/feign/core/")
+@FeignClient(value = AppConstant.XFHJ_SYSTEM, fallback = SystemClientFallback.class, path = "/feign/core/")
 public interface SystemClient {
 
     /**

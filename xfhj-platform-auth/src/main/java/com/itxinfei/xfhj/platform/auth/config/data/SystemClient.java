@@ -34,7 +34,7 @@ public class SystemClient {
                     map = null;
                 }
             }else {
-                R<Map<String,Object>> r = SpringUtil.getBean(RestTemplate.class).getForObject("http://"+ ClientNameConstant.getInstance().getJpowerSystem()+"/core/client/getClientByClientCode?clientCode="+code, R.class);
+                R<Map<String,Object>> r = SpringUtil.getBean(RestTemplate.class).getForObject("http://"+ ClientNameConstant.getInstance().getXfhjSystem()+"/core/client/getClientByClientCode?clientCode="+code, R.class);
                 map = r.getData();
             }
             CLIENT_CACHE.put(code,map);

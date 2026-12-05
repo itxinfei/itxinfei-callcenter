@@ -17,7 +17,7 @@ import java.util.Set;
  */
 public interface LogConstant {
 
-    String JPOWER_LOG = "jpower-log";
+    String XFHJ_LOG = "xfhj-log";
 
     static LogConstant getInstance(){
         Set<Class<?>> set = ClassUtil.scanPackageBySuper(StringPool.EMPTY, LogConstant.class);
@@ -34,7 +34,7 @@ public interface LogConstant {
         }).filter(Fc::notNull).findFirst().get();
     }
 
-    default String getJpowerLog() {
-        return JPOWER_LOG;
+    default String getXfhjLog() {
+        return XFHJ_LOG;
     }
 }

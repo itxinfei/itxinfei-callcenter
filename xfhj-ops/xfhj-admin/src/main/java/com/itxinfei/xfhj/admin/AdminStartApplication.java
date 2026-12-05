@@ -22,7 +22,7 @@ import com.itxinfei.xfhj.platform.log.config.SkywalkingConfig;
 public class AdminStartApplication {
 
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.JPOWER_ADMIN, AdminStartApplication.class, args);
+        XfhjApplication.run(AppConstant.XFHJ_ADMIN, AdminStartApplication.class, args);
     }
 
 }

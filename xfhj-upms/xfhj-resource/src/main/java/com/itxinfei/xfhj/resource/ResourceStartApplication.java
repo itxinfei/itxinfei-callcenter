@@ -18,7 +18,7 @@ import com.itxinfei.xfhj.platform.deploy.XfhjApplication;
 public class ResourceStartApplication {
 
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.JPOWER_RESOURCE, ResourceStartApplication.class,args);
+        XfhjApplication.run(AppConstant.XFHJ_RESOURCE, ResourceStartApplication.class,args);
     }
 
 }

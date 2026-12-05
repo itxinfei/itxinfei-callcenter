@@ -85,8 +85,8 @@ public class AuthController extends BaseController {
 
     @Operation(summary = "用户登录",description = "Authorization（客户端识别码）：由clientCode+\":\"+clientSecret组成字符串后用base64编码后获得值，再由Basic +base64编码后的值组成客户端识别码； <br/>" +
             "&nbsp;&nbsp;&nbsp;clientCode和clientSecret的值由后端统一提供，不同的登录客户端值也不一样。<br/>" +
-            "token如何使用：tokenType+\" \"+token组成的值要放到header；header头是jpower-auth；具体写法如下；<br/>" +
-            "&nbsp;&nbsp;&nbsp;jpower-auth=tokenType+\" \"+token")
+            "token如何使用：tokenType+\" \"+token组成的值要放到header；header头是xfhj-auth；具体写法如下；<br/>" +
+            "&nbsp;&nbsp;&nbsp;xfhj-auth=tokenType+\" \"+token")
     @PostMapping(value = "/login",produces="application/json")
     public R<AuthInfo> login(@Valid @RequestBody TokenParameter parameter) {
 

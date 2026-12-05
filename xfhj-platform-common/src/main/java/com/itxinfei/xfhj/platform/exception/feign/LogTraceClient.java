@@ -13,7 +13,7 @@ import com.itxinfei.xfhj.platform.rsp.R;
 import static com.itxinfei.xfhj.platform.feign.config.DynamicFeignConfig.SERVICE_PARAM_NAME;
 
 @FeignClient(
-        name = LogConstant.JPOWER_LOG,
+        name = LogConstant.XFHJ_LOG,
         contextId = "logTraceClient",
         configuration = DynamicFeignConfig.class,
         path = "/log"

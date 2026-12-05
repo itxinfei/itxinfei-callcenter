@@ -17,7 +17,7 @@ async function resolveToken() {
   try {
     const res = await fetch('http://127.0.0.1:9999/xfhj-auth/auth/login', {
       method: 'POST',
-      headers: { 'jpower-auth': 'Basic YWRtaW46U0Nld21t', 'content-type': 'application/json' },
+      headers: { 'xfhj-auth': 'Basic YWRtaW46U0Nld21t', 'content-type': 'application/json' },
       body: JSON.stringify({ loginId: 'root', passWord: '123456', grantType: 'password', tenantCode: '000000' })
     })
     const body = await res.json()

@@ -103,7 +103,7 @@ try {
     $appUp = $false
     try {
         $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
-        $headers = @{ "Content-Type" = "application/json"; "jpower-auth" = "Basic $basic" }
+        $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
         $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
         $resp = Invoke-WebRequest -Uri "$BootBase/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 10
         $json = $resp.Content | ConvertFrom-Json

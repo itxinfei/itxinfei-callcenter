@@ -29,7 +29,7 @@ public class HeaderRequestInterceptor implements RequestInterceptor {
             if (headerNames != null) {
                 while (headerNames.hasMoreElements()) {
                     String name = headerNames.nextElement();
-                    if (name.equalsIgnoreCase("jpower-auth")
+                    if (name.equalsIgnoreCase("xfhj-auth")
                             || name.equalsIgnoreCase(XfhjConstants.HEADER_MENU)
                             || name.equalsIgnoreCase(XfhjConstants.AUTH_HEADER)
                             || name.equalsIgnoreCase(XfhjConstants.HEADER_TENANT)

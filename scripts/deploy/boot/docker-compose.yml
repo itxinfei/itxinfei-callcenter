@@ -33,7 +33,7 @@ services:
       - JAVA_TOOL_OPTIONS=-Xmx2g -Xss512k -XX:+UseG1GC
       - MAXKB_BASE_URL=http://host.docker.internal:5001/
       - MAXKB_EXTERNAL_BASE_URL=https://maxkb.xxxx.com/
-      - JPOWER_FILE_SERVER_PATH=/data/file/
+      - XFHJ_FILE_SERVER_PATH=/data/file/
     ports:
       - "9999:9999"
       - "4573:4573"

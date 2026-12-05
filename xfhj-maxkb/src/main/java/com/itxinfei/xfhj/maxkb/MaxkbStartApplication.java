@@ -15,7 +15,7 @@ import com.itxinfei.xfhj.platform.deploy.XfhjApplication;
 public class MaxkbStartApplication {
 
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.JPOWER_SMART_MAXKB, MaxkbStartApplication.class,args);
+        XfhjApplication.run(AppConstant.XFHJ_SMART_MAXKB, MaxkbStartApplication.class,args);
     }
 
 }
