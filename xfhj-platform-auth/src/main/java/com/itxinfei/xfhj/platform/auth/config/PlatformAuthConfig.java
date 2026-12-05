@@ -16,8 +16,7 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Sa-Token 接入配置，只在 xfhj.auth.engine=sa-token 时生效。
- * 默认 legacy：仍由 jpower 的 ShieldUtil / @Function 把守，避免切换未完成时权限静默失效。
+ * Sa-Token 接入配置，只在 xfhj.auth.engine=sa-token 时生效；未配置该属性时不改变现有权限链路。
  */
 @Configuration
 @ConditionalOnProperty(prefix = "xfhj.auth", name = "engine", havingValue = "sa-token")

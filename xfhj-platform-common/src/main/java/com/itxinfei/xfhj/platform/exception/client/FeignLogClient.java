@@ -11,7 +11,7 @@ import com.itxinfei.xfhj.platform.util.ExceptionUtil;
 import com.itxinfei.xfhj.platform.util.Fc;
 
 /**
- * 日志处理器，去调用jpower的接口
+ * 日志处理器：调用 xfhj-log 的日志跟踪接口落库
  *
  * @author mr.g
  */

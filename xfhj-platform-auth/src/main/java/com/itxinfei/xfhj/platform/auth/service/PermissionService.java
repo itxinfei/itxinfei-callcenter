@@ -4,7 +4,7 @@ import java.util.Collection;
 
 /**
  * 权限来源 SPI：Sa-Token 的 StpInterface 实现通过它取权限，换框架只换实现。
- * 迁移期由 upms 模块用 jpower 的 tb_core_function 实现，正式期用 sys_menu 实现。
+ * 当前仓库未提供实现，仅在 Sa-Token 引擎启用、且业务模块给出实现后接管权限来源。
  */
 public interface PermissionService {
 
