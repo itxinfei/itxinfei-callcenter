@@ -57,6 +57,9 @@ public class CallSkillGroupDO extends TenantEntity {
     @Schema(description = "排队音，call_voice_file.id")
     private Long queueVoice;
 
+    @Schema(description = "等待音乐类（Asterisk musiconhold.conf 中的类名），留空由系统回落 httpMusic")
+    private String musiconhold;
+
     @Schema(description = "转坐席提示音，call_voice_file.id")
     private Long agentVoice;
 

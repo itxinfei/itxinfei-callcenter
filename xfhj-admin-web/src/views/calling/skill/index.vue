@@ -17,6 +17,7 @@ import {
   type SkillGroup
 } from '@/apis/skill'
 import { pageSeats, type Seat } from '@/apis/seat'
+import { listVoiceFiles, type VoiceFile } from '@/apis/voice'
 import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
@@ -45,6 +46,16 @@ const OVERFLOW_OPTIONS = [
   { label: '转外线', value: 3 }
 ]
 
+/**
+ * 等待音乐候选：与 PBX 的 musiconhold.conf 已启用类保持一致（default、httpMusic）。
+ * 该清单是部署期配置，不是后台可 CRUD 的数据，因此随前端常量维护；
+ * 留空表示未配置，后端回落 httpMusic。
+ */
+const MOH_OPTIONS = [
+  { label: 'httpMusic（随机播放，推荐）', value: 'httpMusic' },
+  { label: 'default（顺序播放）', value: 'default' }
+]
+
 const SEAT_STATUS: Record<number, string> = {
   0: '离线',
   1: '空闲',
@@ -64,6 +75,11 @@ const seatColumns = [
 
 const loading = ref(false)
 const list = ref<SkillGroup[]>([])
+/* 排队提示音候选：语音库里用途为「排队音」的启用文件 */
+const voiceFiles = ref<VoiceFile[]>([])
+const queueVoiceOptions = computed(() =>
+  voiceFiles.value.map((item) => ({ label: item.name || `语音 ${item.id}`, value: item.id }))
+)
 const total = ref(0)
 const { isMobile } = useViewport()
 /* 手机端筛选默认收起，首屏优先露出技能组列表 */
@@ -161,6 +177,7 @@ const form = reactive<SkillGroup>({
   overflowValue: '',
   timeOut: 60,
   queueLength: 50,
+  musiconhold: '',
   description: '',
   enabled: true
 })
@@ -176,6 +193,8 @@ function openCreate() {
     overflowValue: '',
     timeOut: 60,
     queueLength: 50,
+    queueVoice: undefined,
+    musiconhold: '',
     description: '',
     enabled: true
   })
@@ -357,7 +376,20 @@ function deleteSeat(item: SeatSkill) {
   })
 }
 
-onMounted(fetchList)
+async function fetchQueueVoices() {
+  try {
+    const res = await listVoiceFiles(1)
+    voiceFiles.value = res.data ?? []
+  } catch {
+    // 语音库不可用时不阻塞技能组页面，排队提示音下拉为空
+    voiceFiles.value = []
+  }
+}
+
+onMounted(() => {
+  fetchList()
+  fetchQueueVoices()
+})
 </script>
 
 <template>
@@ -583,6 +615,29 @@ onMounted(fetchList)
           <a-col :span="12">
             <a-form-item label="最大排队人数">
               <a-input-number class="xf-w-full" v-model:value="form.queueLength" :min="1" :max="1000" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item
+              label="等待音乐"
+              extra="排队时的背景音，对应 PBX musiconhold.conf 里的类；留空用系统默认 httpMusic"
+            >
+              <a-select v-model:value="form.musiconhold" :options="MOH_OPTIONS" allow-clear placeholder="默认 httpMusic" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item
+              label="排队提示音"
+              extra="周期性播放的提示语音，取自语音管理中用途为排队音的启用文件；不选则只放背景音"
+            >
+              <a-select
+                v-model:value="form.queueVoice"
+                :options="queueVoiceOptions"
+                allow-clear
+                show-search
+                option-filter-prop="label"
+                placeholder="不放提示音"
+              />
             </a-form-item>
           </a-col>
           <a-col :span="24">

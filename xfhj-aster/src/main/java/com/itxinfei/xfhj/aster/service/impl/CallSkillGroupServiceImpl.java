@@ -1,5 +1,6 @@
 package com.itxinfei.xfhj.aster.service.impl;
 
+import com.mybatisflex.core.update.UpdateWrapper;
 import com.itxinfei.xfhj.aster.constants.CallRouteTargetEnum;
 import com.itxinfei.xfhj.aster.constants.FullBusyTypeEnum;
 import com.itxinfei.xfhj.aster.constants.OverflowTypeEnum;
@@ -68,6 +69,12 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
      * 队列名要与 Asterisk queues.name 对齐，只允许字母、数字、下划线、中划线，最长 64 位
      */
     private static final Pattern QUEUE_NAME = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
+
+    /**
+     * 允许的等待音乐类，与 PBX {@code musiconhold.conf} 里已启用的段一一对应。
+     * 前端只给两档选择，这里再拦一次：接口可绕过页面直传，脏值落库后 Asterisk 只会静默回落默认音乐。
+     */
+    private static final Set<String> ALLOWED_MOH_CLASSES = Set.of("default", "httpMusic");
 
     private final CallSkillGroupDao callSkillGroupDao;
     private final CallSeatSkillDao callSeatSkillDao;
@@ -151,6 +158,16 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         validateQueueOptions(group);
         boolean updated = updateById(group);
         if (updated) {
+            // updateById 默认忽略 null：声音类与备注属于"允许清空"的配置项，
+            // 这里显式写入（含 NULL），否则前端取消选择后旧值会一直生效
+            update(UpdateWrapper.of(CallSkillGroupDO.class)
+                            .set(CallSkillGroupDO::getMusiconhold, group.getMusiconhold())
+                            .set(CallSkillGroupDO::getQueueVoice, group.getQueueVoice())
+                            .set(CallSkillGroupDO::getAgentVoice, group.getAgentVoice())
+                            .set(CallSkillGroupDO::getOverflowValue, group.getOverflowValue())
+                            .set(CallSkillGroupDO::getDescription, group.getDescription())
+                            .toEntity(),
+                    Wrappers.getQueryWrapper().eq(CallSkillGroupDO::getId, group.getId()));
             if (!group.getQueueName().equals(oldQueueName) && Fc.isNotBlank(oldQueueName)) {
                 queueProvisioner.removeQueue(oldQueueName, tenantCode);
             }
@@ -302,6 +319,18 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         if (!Fc.isNull(group.getQueueLength())) {
             JpowerAssert.isTrue(group.getQueueLength() >= MIN_QUEUE_LENGTH && group.getQueueLength() <= MAX_QUEUE_LENGTH,
                     JpowerError.Business, "最大排队数需在 " + MIN_QUEUE_LENGTH + "-" + MAX_QUEUE_LENGTH + " 之间");
+        }
+        validateMusiconhold(group.getMusiconhold());
+    }
+
+    /**
+     * 等待音乐类白名单校验：只允许 {@code default} 与 {@code httpMusic}（对应 musiconhold.conf 已启用的段）。
+     * 空值表示未配置，下发时回落 {@code httpMusic}。包内可见便于单测直接覆盖。
+     */
+    static void validateMusiconhold(String musiconhold) {
+        if (Fc.isNotBlank(musiconhold)) {
+            JpowerAssert.isTrue(ALLOWED_MOH_CLASSES.contains(musiconhold.trim()), JpowerError.Business,
+                    "等待音乐只能是 default 或 httpMusic");
         }
     }
 

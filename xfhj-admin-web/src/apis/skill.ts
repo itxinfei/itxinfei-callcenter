@@ -14,6 +14,8 @@ export interface SkillGroup {
   timeOut?: number
   queueLength?: number
   queueVoice?: number
+  /** 等待音乐类（Asterisk musiconhold.conf 类名），留空回落 httpMusic */
+  musiconhold?: string
   agentVoice?: number
   description?: string
   enabled?: boolean
