@@ -9,7 +9,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import com.itxinfei.xfhj.common.enums.YN01Enum;
@@ -131,7 +131,7 @@ public class SettingController {
     @ApiOperationSupport(order = 6)
     @Operation(description = "删除接口设置")
     @DeleteMapping(value = "/delete-setup",produces="application/json")
-    public R<Boolean> deleteSetup(@Parameter(description = "设置ID") @NotBlank(message = "ID不可为空") @RequestParam Long id){
+    public R<Boolean> deleteSetup(@Parameter(description = "设置ID") @NotNull(message = "ID不可为空") @RequestParam Long id){
         return R.status(monitorSettingService.removeRealById(id));
     }
 
