@@ -8,6 +8,7 @@ import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.itxinfei.xfhj.aster.dbs.entity.realtime.CallRecordTranscriptDO;
 import com.itxinfei.xfhj.aster.service.IRecordTranscriptService;
 import com.itxinfei.xfhj.aster.service.ICallQualityService;
+import com.itxinfei.xfhj.aster.service.support.CallEventPublisher;
 import com.itxinfei.xfhj.aster.service.support.VoicemailTicketService;
 import com.itxinfei.xfhj.aster.tripartite.dashscope.DashScopeQwenAsrClient;
 import com.itxinfei.xfhj.aster.tripartite.property.DashScopeProperty;
@@ -16,6 +17,7 @@ import cn.hutool.core.util.StrUtil;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.tenant.TenantBroker;
+import com.itxinfei.xfhj.platform.dbs.tenant.TenantContextHolder;
 import com.itxinfei.xfhj.platform.rsp.R;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.resource.api.dto.FileDTO;
@@ -30,7 +32,9 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 录音转写文本服务实现。
@@ -65,6 +69,8 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.xf
     private final DashScopeProperty dashScopeProperty;
     private final ICallQualityService callQualityService;
     private final VoicemailTicketService voicemailTicketService;
+    /** 转写完成后发布 webhook 事件，业务系统据此拉取文本 */
+    private final CallEventPublisher callEventPublisher;
 
     /** 补偿扫描总开关 */
     @Value("${xfhj.transcript.compensate.enabled:true}")
@@ -216,6 +222,17 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.xf
             persist(row);
             log.info("[Transcript] 转写完成==>>callId={}, fileId={}, 句数={}, 字数={}, 时长={}s, 耗时={}ms",
                     callId, fileId, result.sentenceCount(), result.text().length(), duration, cost);
+            // 文本已落库，通知订阅方；异步线程当前处于本通话租户上下文，取不到时兜底主租户
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("callId", callId);
+            data.put("fileId", fileId);
+            data.put("engine", ENGINE);
+            data.put("durationSeconds", duration);
+            data.put("sentenceCount", result.sentenceCount());
+            data.put("textLength", result.text().length());
+            data.put("costMs", cost);
+            String tenantCode = StrUtil.blankToDefault(TenantContextHolder.getTenantCode(), "000000");
+            callEventPublisher.publish("call.transcript.ready", tenantCode, data);
             // 人工通话没有 realtime 收尾入口，转写完成后在这里补一次自动质检触发（内部按设置判断 source）
             triggerQuality(callId);
             // 机器应答（答录机/信箱）的留言转出来后自动建跟进单；开关关闭时内部直接返回，异常不影响转写主流程

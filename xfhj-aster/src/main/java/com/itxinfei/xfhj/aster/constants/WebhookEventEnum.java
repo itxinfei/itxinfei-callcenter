@@ -17,6 +17,12 @@ public enum WebhookEventEnum {
     /** 通话挂断，携带挂断状态与挂断方 */
     CALL_HANGUP("call.hangup", "通话结束"),
 
+    /** AI 摘要生成完成（挂机后异步生成，失败不发布） */
+    CALL_SUMMARY_READY("call.summary.ready", "摘要生成"),
+
+    /** 录音转写完成（ASR 成功落库后发布） */
+    CALL_TRANSCRIPT_READY("call.transcript.ready", "转写完成"),
+
     /** 来电进入技能组队列 */
     QUEUE_JOIN("queue.join", "进入队列"),
 

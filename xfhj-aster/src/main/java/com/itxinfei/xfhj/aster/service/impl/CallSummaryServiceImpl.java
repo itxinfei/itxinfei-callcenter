@@ -5,6 +5,7 @@ import com.itxinfei.xfhj.aster.ai.client.ChatClients;
 import com.itxinfei.xfhj.aster.ai.client.XfhjChatOptions;
 import com.itxinfei.xfhj.aster.ai.enums.ChatModelType;
 import com.itxinfei.xfhj.aster.constants.CallMessageTypeEnum;
+import com.itxinfei.xfhj.aster.service.support.CallEventPublisher;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.CallInfoDao;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.CallInfoDetailDao;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.CallSummaryDao;
@@ -26,7 +27,9 @@ import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.tenant.TenantBroker;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * AI 通话摘要服务实现
@@ -58,6 +61,8 @@ public class CallSummaryServiceImpl extends BaseServiceImpl<CallSummaryMapper, C
     private final CallSummaryDao callSummaryDao;
     private final CallInfoDao callInfoDao;
     private final CallInfoDetailDao callInfoDetailDao;
+    /** 摘要生成完成后发布 webhook 事件，业务系统据此拉取摘要 */
+    private final CallEventPublisher callEventPublisher;
     /** 轮次留档优先作为摘要数据源，碎消息表作兼容回退 */
     private final CallRealtimeTurnDao callRealtimeTurnDao;
     /** 大模型客户端惰性获取：未配置 API Key 时 Bean 不存在，摘要整体跳过 */
@@ -158,6 +163,15 @@ public class CallSummaryServiceImpl extends BaseServiceImpl<CallSummaryMapper, C
             });
             log.info("[摘要] 生成完成 callId={}, intentLevel={}, model={}",
                     callId, summary.getIntentLevel(), summary.getModelName());
+            // 摘要已落库，通知订阅方（失败不影响主流程）
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("callId", callId);
+            data.put("linkedId", call.getLinkedId());
+            data.put("intentLevel", summary.getIntentLevel());
+            data.put("intentLabel", summary.getIntentLabel());
+            data.put("reason", summary.getReason());
+            data.put("summary", summary.getSummary());
+            callEventPublisher.publish("call.summary.ready", tenantCode, data);
         } catch (Exception exception) {
             log.error("[摘要] 大模型调用失败 callId={}, error={}", callId, exception.getMessage(), exception);
         }

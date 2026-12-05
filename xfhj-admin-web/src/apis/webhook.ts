@@ -2,7 +2,8 @@ import request from '@/utils/request'
 import type { Id, Pg } from './types'
 
 /**
- * Webhook 事件订阅：把呼叫事件（通话开始/结束、进出队列、队列放弃）推给业务系统。
+ * Webhook 事件订阅：把呼叫事件（通话开始/结束、进出队列、队列放弃）与
+ * 挂机后异步产物（摘要生成、录音转写）推给业务系统。
  * 后端口径见 WebhookEventEnum；events 留空表示订阅全部事件。
  */
 
@@ -10,6 +11,8 @@ import type { Id, Pg } from './types'
 export const WEBHOOK_EVENT_OPTIONS = [
   { label: '通话开始', value: 'call.begin' },
   { label: '通话结束', value: 'call.hangup' },
+  { label: '摘要生成', value: 'call.summary.ready' },
+  { label: '转写完成', value: 'call.transcript.ready' },
   { label: '进入队列', value: 'queue.join' },
   { label: '离开队列', value: 'queue.leave' },
   { label: '队列放弃', value: 'queue.abandon' }

@@ -9,6 +9,7 @@ import com.itxinfei.xfhj.aster.dbs.entity.realtime.CallRealtimeTurnDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallSummaryDO;
+import com.itxinfei.xfhj.aster.service.support.CallEventPublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -17,11 +18,13 @@ import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -39,6 +42,7 @@ class CallSummaryServiceImplTest {
     private CallInfoDao callInfoDao;
     private CallInfoDetailDao callInfoDetailDao;
     private CallRealtimeTurnDao callRealtimeTurnDao;
+    private CallEventPublisher callEventPublisher;
     @SuppressWarnings("unchecked")
     private final ObjectProvider<ChatClients> chatClientsProvider = mock(ObjectProvider.class);
     private CallSummaryServiceImpl service;
@@ -49,8 +53,9 @@ class CallSummaryServiceImplTest {
         callInfoDao = mock(CallInfoDao.class);
         callInfoDetailDao = mock(CallInfoDetailDao.class);
         callRealtimeTurnDao = mock(CallRealtimeTurnDao.class);
+        callEventPublisher = mock(CallEventPublisher.class);
         service = new CallSummaryServiceImpl(callSummaryDao, callInfoDao, callInfoDetailDao,
-                callRealtimeTurnDao, chatClientsProvider);
+                callEventPublisher, callRealtimeTurnDao, chatClientsProvider);
     }
 
     @Test
@@ -62,6 +67,7 @@ class CallSummaryServiceImplTest {
         verify(callInfoDetailDao, never()).listByCallInfoId(any());
         verify(callSummaryDao, never()).save(any());
         verify(callSummaryDao, never()).updateById(any());
+        verify(callEventPublisher, never()).publish(anyString(), anyString(), any());
     }
 
     @Test
@@ -92,6 +98,7 @@ class CallSummaryServiceImplTest {
         verify(callSummaryDao).save(captor.capture());
         verify(callInfoDetailDao, never()).listByCallInfoId(any());
         assertEquals("客户咨询价格", captor.getValue().getSummary());
+        verifySummaryPublished(4L, "linked-4");
     }
 
     /** 打桩大模型客户端，返回固定摘要结构 */
@@ -156,6 +163,16 @@ class CallSummaryServiceImplTest {
         // 模型给小写 a，必须归一化成大写 A
         assertEquals("A", saved.getIntentLevel());
         assertTrue(saved.getModelName() == null || !saved.getModelName().isBlank());
+        verifySummaryPublished(3L, null);
+    }
+
+    /** 摘要落库后必须发布 call.summary.ready，data 带 callId/linkedId */
+    @SuppressWarnings("unchecked")
+    private void verifySummaryPublished(Long callId, String linkedId) {
+        ArgumentCaptor<Map<String, Object>> dataCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(callEventPublisher).publish(eq("call.summary.ready"), eq("000000"), dataCaptor.capture());
+        assertEquals(callId, dataCaptor.getValue().get("callId"));
+        assertEquals(linkedId, dataCaptor.getValue().get("linkedId"));
     }
 
     private CallInfoDO call(Long id, Date answerTime) {
