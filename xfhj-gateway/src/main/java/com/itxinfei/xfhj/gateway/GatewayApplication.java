@@ -13,7 +13,7 @@ import com.itxinfei.xfhj.platform.deploy.XfhjApplication;
 public class GatewayApplication {
 
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.JPOWER_GATEWAY, GatewayApplication.class, args);
+        XfhjApplication.run(AppConstant.XFHJ_GATEWAY, GatewayApplication.class, args);
     }
 
 }

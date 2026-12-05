@@ -30,7 +30,7 @@ public class FeignLogClient implements LogClient {
     @Override
     public void saveOperateLog(OperateLogDTO operateLog) {
         try {
-            R<Long> r = logTraceClient.saveOperateLog(LogConstant.getInstance().getJpowerLog(), operateLog);
+            R<Long> r = logTraceClient.saveOperateLog(LogConstant.getInstance().getXfhjLog(), operateLog);
             if (Fc.isNull(r) || !r.isStatus()){
                 log.error("操作日志保存失败={}",r);
             }
@@ -53,7 +53,7 @@ public class FeignLogClient implements LogClient {
         }
 
         try {
-            R<Long> r = logTraceClient.saveErrorLog(LogConstant.getInstance().getJpowerLog(), errorLog);
+            R<Long> r = logTraceClient.saveErrorLog(LogConstant.getInstance().getXfhjLog(), errorLog);
             if (Fc.isNull(r) || !r.isStatus()){
                 log.error("错误日志保存失败={}", r);
             }
@@ -63,7 +63,7 @@ public class FeignLogClient implements LogClient {
     }
 
     public boolean isSaveError(ErrorLogDTO errorLog){
-        if (Fc.equalsValue(errorLog.getServerName(), LogConstant.getInstance().getJpowerLog()) &&
+        if (Fc.equalsValue(errorLog.getServerName(), LogConstant.getInstance().getXfhjLog()) &&
                 Fc.equalsValue(errorLog.getUrl(),"/log/saveErrorLog")){
             return false;
         }

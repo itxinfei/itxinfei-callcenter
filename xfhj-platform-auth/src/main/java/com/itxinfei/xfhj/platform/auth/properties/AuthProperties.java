@@ -12,7 +12,7 @@ import java.util.List;
  * @author mr.g
  **/
 @Data
-@ConfigurationProperties("jpower.auth")
+@ConfigurationProperties("xfhj.auth")
 public class AuthProperties {
 
     /**

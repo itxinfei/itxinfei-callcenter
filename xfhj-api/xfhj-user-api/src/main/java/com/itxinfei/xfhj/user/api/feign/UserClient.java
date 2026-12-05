@@ -13,7 +13,7 @@ import java.util.List;
  * 用户 Feign 客户端
  */
 @FeignClient(
-        value = AppConstant.JPOWER_USER,
+        value = AppConstant.XFHJ_USER,
         fallbackFactory = UserClientFallback.class,
         path = "feign/core/user"
 )

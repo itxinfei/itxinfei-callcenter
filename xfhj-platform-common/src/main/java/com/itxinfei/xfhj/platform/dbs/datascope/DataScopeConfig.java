@@ -23,7 +23,7 @@ import java.util.Arrays;
 @AutoConfiguration
 // UserConfiguration 用 HIGHEST_PRECEDENCE 注册 UserConfig，这里紧随其后，保证 @ConditionalOnBean 评估时已存在
 @AutoConfigureOrder(Ordered.HIGHEST_PRECEDENCE + 10)
-@ConditionalOnProperty(value = {"jpower.datascope.enable"}, matchIfMissing = true)
+@ConditionalOnProperty(value = {"xfhj.datascope.enable"}, matchIfMissing = true)
 public class DataScopeConfig {
 
 

@@ -104,7 +104,7 @@ export async function streamCallEvents(
   const token = getToken()
   const response = await fetch('/api/xfhj-aster/call-control/stream', {
     method: 'GET',
-    headers: { Authorization: `jpower ${token}`, Accept: 'text/event-stream' },
+    headers: { Authorization: `xfhj ${token}`, Accept: 'text/event-stream' },
     cache: 'no-store',
     signal
   })

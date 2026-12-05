@@ -19,7 +19,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
  * 
  * @author mr.g
  **/
-@FeignClient(value = AppConstant.JPOWER_RESOURCE, fallbackFactory = FileClientFallback.class, path = "/feign/resource/file")
+@FeignClient(value = AppConstant.XFHJ_RESOURCE, fallbackFactory = FileClientFallback.class, path = "/feign/resource/file")
 public interface FileClient {
 
     /**

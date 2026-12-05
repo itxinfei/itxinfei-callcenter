@@ -10,7 +10,7 @@ import java.util.Base64;
  **/
 public interface TokenConstant {
     /** token前缀类型 **/
-    String TOKEN_PREFIX = "jpower";
+    String TOKEN_PREFIX = "xfhj";
 
     /** JWT TOKEN 类型 **/
     String TOKEN_TYPE = "token_type";
@@ -26,13 +26,13 @@ public interface TokenConstant {
     /** 租户参数名称 **/
     String TENANT_CODE = "tenantCode";
     /** 匿名用户和白名单的HEADER **/
-    String PASS_HEADER_NAME = "jpower-auth-pass";
+    String PASS_HEADER_NAME = "xfhj-auth-pass";
     /** 数据权限的HEADER **/
     String DATA_SCOPE_NAME = "data-scope";
 
     /**
      * JWT密钥
      **/
-    String SIGN_KEY = "Jpowersakdjqiwfqiownfioqwnqiwonasjjqwfwqffwqcmkwlmsklnsalalnalsalwcnlankalscnqnsnvsn";
+    String SIGN_KEY = "V2xXq9j7Xf1km6b+7ZhkO5z7+4b3kCDFoTna8ayapkdd/HbqlqvLIGiUCpKtKOLU";
     byte[] JWT_BASE64_SECURITY = Base64.getDecoder().decode(Base64.getEncoder().encodeToString(SIGN_KEY.getBytes(CharsetKit.CHARSET_UTF_8)));
 }

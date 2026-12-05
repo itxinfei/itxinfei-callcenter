@@ -12,7 +12,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @author mr.g
  */
 @Data
-@ConfigurationProperties(prefix = "jpower")
+@ConfigurationProperties(prefix = "xfhj")
 public class XfhjProperties {
 
     private String env;

@@ -40,7 +40,7 @@ export function openAssistantStream(
   onError: (message: string) => void
 ): EventSource {
   const token = getToken()
-  const params = new URLSearchParams({ linkedId, Authorization: `jpower ${token}` })
+  const params = new URLSearchParams({ linkedId, Authorization: `xfhj ${token}` })
   const source = new EventSource(`/api/xfhj-aster/seat-assistant/stream?${params.toString()}`)
   source.addEventListener('assistant', (raw) => {
     try {

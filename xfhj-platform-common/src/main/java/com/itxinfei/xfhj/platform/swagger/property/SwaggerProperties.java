@@ -11,7 +11,7 @@ import org.springframework.http.HttpHeaders;
 import java.util.List;
 import java.util.Map;
 
-import static com.itxinfei.xfhj.platform.constants.XfhjConstants.JPOWER;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.XFHJ;
 
 /**
  * swagger配置参数
@@ -19,11 +19,11 @@ import static com.itxinfei.xfhj.platform.constants.XfhjConstants.JPOWER;
  * @author 郭丁志
  */
 @Data
-@ConfigurationProperties(prefix = "jpower.swagger")
+@ConfigurationProperties(prefix = "xfhj.swagger")
 public class SwaggerProperties {
 
     public static final String CLIENT = HttpHeaders.AUTHORIZATION;
-    public static final String JPOWER_AUTH = XfhjConstants.AUTH_HEADER;
+    public static final String XFHJ_AUTH = XfhjConstants.AUTH_HEADER;
     public static final String MENU_CODE = XfhjConstants.HEADER_MENU;
 
     /**
@@ -49,7 +49,7 @@ public class SwaggerProperties {
     /**
      * 服务版本
      **/
-    private String version = XfhjConstants.JPOWER_VESION;
+    private String version = XfhjConstants.XFHJ_VESION;
     /**
      * 摘要
      **/
@@ -63,9 +63,9 @@ public class SwaggerProperties {
      **/
     private List<SecurityScheme> authorization = ListUtil.of
             (new SecurityScheme()
-                            .name(JPOWER_AUTH)
+                            .name(XFHJ_AUTH)
                             .type(SecurityScheme.Type.HTTP)
-                            .scheme(JPOWER)
+                            .scheme(XFHJ)
                             .bearerFormat("JWT")
                             .description("请输入TOKEN"),
                     new SecurityScheme()

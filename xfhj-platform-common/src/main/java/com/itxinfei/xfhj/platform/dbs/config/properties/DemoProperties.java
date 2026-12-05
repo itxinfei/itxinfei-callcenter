@@ -13,7 +13,7 @@ import java.util.List;
  * @author mr.g
  */
 @Data
-@ConfigurationProperties(prefix = "jpower.demo")
+@ConfigurationProperties(prefix = "xfhj.demo")
 public class DemoProperties {
 
     /** 是否开启 **/

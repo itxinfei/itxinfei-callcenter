@@ -46,7 +46,7 @@ public class RoleService {
     public Mono<List<String>> queryUrlByRole(Long roleId, String clientCode){
         return webClient.get()
                 .uri(uriBuilder -> uriBuilder
-                        .host(ClientNameConstant.getInstance().getJpowerSystem())
+                        .host(ClientNameConstant.getInstance().getXfhjSystem())
                         .path("/core/function/getUrlsByRoleIds")
                         .queryParam("roleIds", roleId)
                         .queryParam("clientCode", clientCode)
@@ -72,7 +72,7 @@ public class RoleService {
     public Mono<Optional<Long>> queryMenuIdByCode(String code){
         return webClient.get()
                 .uri(uriBuilder -> uriBuilder
-                        .host(ClientNameConstant.getInstance().getJpowerSystem())
+                        .host(ClientNameConstant.getInstance().getXfhjSystem())
                         .path("/core/menu/getIdByCode")
                         .queryParam("code", code)
                         .build())
@@ -99,7 +99,7 @@ public class RoleService {
 
         return webClient.get()
                 .uri(uriBuilder -> uriBuilder
-                        .host(ClientNameConstant.getInstance().getJpowerSystem())
+                        .host(ClientNameConstant.getInstance().getXfhjSystem())
                         .path("/core/dataScope/getDataScopeByRole")
                         .queryParam("roleIds", StringUtil.join(roleIds))
                         .queryParam("clientCode", clientCode)

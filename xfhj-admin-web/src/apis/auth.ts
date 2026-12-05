@@ -16,7 +16,7 @@ export interface AuthInfo {
 
 /**
  * 登录：POST /auth/login，对应 SmartCall AuthController。
- * 客户端识别码来自 tb_core_client，协议要求放在 jpower-auth 头，
+ * 客户端识别码来自 tb_core_client，协议要求放在 xfhj-auth 头，
  * 值是 Basic + base64(clientCode:clientSecret)。
  * 生产环境必须用环境变量覆盖，默认值只用于本地联调。
  */
@@ -31,7 +31,7 @@ export function login(data: LoginParams) {
       grantType: 'password',
       ...data
     },
-    { headers: { 'jpower-auth': CLIENT_AUTH } }
+    { headers: { 'xfhj-auth': CLIENT_AUTH } }
   )
 }
 

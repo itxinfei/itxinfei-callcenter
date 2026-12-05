@@ -13,7 +13,7 @@ import static org.springframework.cloud.openfeign.support.FeignHttpClientPropert
  * @date 2021-05-21 15:30
  */
 @Data
-@ConfigurationProperties(prefix = "jpower.feign.http")
+@ConfigurationProperties(prefix = "xfhj.feign.http")
 public class FeignHttpProperties {
 
     /** 日志级别 **/

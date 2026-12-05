@@ -42,7 +42,7 @@ public class RecordUtil {
     public String getServerRecord() {
         String prefix = "";
         if (Fc.equalsValue(xfhjProperties.getServer(), XfhjProperties.Server.BOOT)) {
-            prefix = "/" + AppConstant.JPOWER_SMART_ASTER;
+            prefix = "/" + AppConstant.XFHJ_SMART_ASTER;
         }
         return getServerAddress() + prefix + "/record/upload";
     }

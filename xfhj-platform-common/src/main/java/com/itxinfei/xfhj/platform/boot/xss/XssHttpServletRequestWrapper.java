@@ -65,7 +65,7 @@ public class XssHttpServletRequestWrapper extends HttpServletRequestWrapper {
 
     @Override
     public String getHeader(String name) {
-        if (Fc.equalsValue("jpower-auth-pass", name)
+        if (Fc.equalsValue("xfhj-auth-pass", name)
                 || Fc.equalsValue("data-scope", name)
                 || Fc.equalsValue("Authorization", name)) {
             return super.getHeader(name);

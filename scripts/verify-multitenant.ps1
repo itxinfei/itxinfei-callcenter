@@ -22,7 +22,7 @@ function Record([string]$name, [bool]$ok, [string]$detail) {
 
 function Login([string]$loginId, [string]$password, [string]$tenantCode) {
     $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
-    $headers = @{ "Content-Type" = "application/json"; "jpower-auth" = "Basic $basic" }
+    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
     $body = @{ loginId = $loginId; passWord = $password; tenantCode = $tenantCode; grantType = "password" } |
         ConvertTo-Json
     $response = Invoke-RestMethod -Uri "$BaseUrl/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body
@@ -32,12 +32,12 @@ function Login([string]$loginId, [string]$password, [string]$tenantCode) {
     return $response.data.accessToken
 }
 
-# client 头（jpower-auth）必须带：@Function 切面靠它取 client 与 Menu-Code 比对，
+# client 头（xfhj-auth）必须带：@Function 切面靠它取 client 与 Menu-Code 比对，
 # 缺失会被判「非法访问」而 500（实测：只带 Authorization 时 /core/role/tree 报 GeneralSecurityException）。
 $script:ClientBasic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
 
 function Call($method, $path, $token, $body = $null, $menuCode = $null) {
-    $headers = @{ Authorization = "jpower $token"; "Content-Type" = "application/json"; "jpower-auth" = "Basic $script:ClientBasic" }
+    $headers = @{ Authorization = "xfhj $token"; "Content-Type" = "application/json"; "xfhj-auth" = "Basic $script:ClientBasic" }
     if ($menuCode) { $headers["Menu-Code"] = $menuCode }
     $params = @{
         Uri = "$BaseUrl$path"

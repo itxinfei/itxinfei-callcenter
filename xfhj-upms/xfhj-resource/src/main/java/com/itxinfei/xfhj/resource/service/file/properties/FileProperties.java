@@ -14,7 +14,7 @@ import java.io.Serializable;
  * @author mr.g
  */
 @Data
-@ConfigurationProperties("jpower.file")
+@ConfigurationProperties("xfhj.file")
 public class FileProperties implements Serializable {
 
     private static final long serialVersionUID = -6380298514488155175L;

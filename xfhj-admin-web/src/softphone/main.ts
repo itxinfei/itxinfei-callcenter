@@ -144,7 +144,7 @@ async function loadProfile() {
     const res = await fetch(`${base}/xfhj-aster/seat/${id}/client-profile`, {
       method: 'POST',
       headers: {
-        Authorization: `jpower ${token.value.trim()}`,
+        Authorization: `xfhj ${token.value.trim()}`,
         'Content-Type': 'application/json'
       }
     })

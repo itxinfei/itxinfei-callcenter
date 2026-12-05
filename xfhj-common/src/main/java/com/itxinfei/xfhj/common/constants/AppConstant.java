@@ -17,41 +17,41 @@ import java.util.Map;
 public class AppConstant implements LogConstant, ClientNameConstant {
 
     /** 项目名称 **/
-    public static final String JPOWER = "xfhj";
+    public static final String XFHJ = "xfhj";
 
     /** spring boot admin **/
-    public static final String JPOWER_ADMIN = JPOWER + "-admin";
+    public static final String XFHJ_ADMIN = XFHJ + "-admin";
 
     /** swagger聚合文档 **/
-    public static final String JPOWER_DOC = JPOWER + "-doc";
+    public static final String XFHJ_DOC = XFHJ + "-doc";
 
     /** 日志服务 **/
-    public static final String JPOWER_LOG = JPOWER + "-log";
+    public static final String XFHJ_LOG = XFHJ + "-log";
 
     /** 网关模块名称 **/
-    public static final String JPOWER_GATEWAY = JPOWER + "-gateway";
+    public static final String XFHJ_GATEWAY = XFHJ + "-gateway";
 
     /** 系统模块名称 **/
-    public static final String JPOWER_SYSTEM = JPOWER + "-system";
+    public static final String XFHJ_SYSTEM = XFHJ + "-system";
 
     /** 鉴权模块 **/
-    public static final String JPOWER_AUTH = JPOWER + "-auth";
+    public static final String XFHJ_AUTH = XFHJ + "-auth";
 
     /** 用户模块 **/
-    public static final String JPOWER_USER = JPOWER + "-user";
+    public static final String XFHJ_USER = XFHJ + "-user";
 
     /** 文件模块名称 **/
-    public static final String JPOWER_RESOURCE = JPOWER + "-resource";
+    public static final String XFHJ_RESOURCE = XFHJ + "-resource";
 
     /** 呼叫中心模块名称 **/
-    public static final String JPOWER_SMART_ASTER = JPOWER+"-aster";
+    public static final String XFHJ_SMART_ASTER = XFHJ+"-aster";
     /** MAXKB模块名称 **/
-    public static final String JPOWER_SMART_MAXKB = JPOWER+"-maxkb";
+    public static final String XFHJ_SMART_MAXKB = XFHJ+"-maxkb";
 
     /**
      * 单体模块
      **/
-    public static final String JPOWER_BOOT = JPOWER + "-boot";
+    public static final String XFHJ_BOOT = XFHJ + "-boot";
 
     /**
      * BOOT模式下服务前缀与包名的映射关系。
@@ -62,19 +62,19 @@ public class AppConstant implements LogConstant, ClientNameConstant {
 
     static {
         Map<String, String> map = new LinkedHashMap<>();
-        map.put("com.itxinfei.xfhj.system", JPOWER_SYSTEM);
-        map.put("com.itxinfei.xfhj.user", JPOWER_USER);
-        map.put("com.itxinfei.xfhj.resource", JPOWER_RESOURCE);
-        map.put("com.itxinfei.xfhj.log", JPOWER_LOG);
-        map.put("com.itxinfei.xfhj.auth", JPOWER_AUTH);
-        map.put("com.itxinfei.xfhj.aster", JPOWER_SMART_ASTER);
-        map.put("com.itxinfei.xfhj.maxkb", JPOWER_SMART_MAXKB);
+        map.put("com.itxinfei.xfhj.system", XFHJ_SYSTEM);
+        map.put("com.itxinfei.xfhj.user", XFHJ_USER);
+        map.put("com.itxinfei.xfhj.resource", XFHJ_RESOURCE);
+        map.put("com.itxinfei.xfhj.log", XFHJ_LOG);
+        map.put("com.itxinfei.xfhj.auth", XFHJ_AUTH);
+        map.put("com.itxinfei.xfhj.aster", XFHJ_SMART_ASTER);
+        map.put("com.itxinfei.xfhj.maxkb", XFHJ_SMART_MAXKB);
         SERVICE_PREFIX_MAP = Collections.unmodifiableMap(map);
     }
 
     /**
      * 从请求路径中去除BOOT模式下的服务前缀。
-     * 用于BOOT模式下将实际请求路径（如 /jpower-system/core/xxx）
+     * 用于BOOT模式下将实际请求路径（如 /xfhj-system/core/xxx）
      * 转换为权限匹配路径（如 /core/xxx），以便与数据库中存储的权限URL匹配。
      *
      * @param path 原始请求路径
@@ -94,12 +94,12 @@ public class AppConstant implements LogConstant, ClientNameConstant {
     }
 
     @Override
-    public String getJpowerLog() {
-        return JPOWER_LOG;
+    public String getXfhjLog() {
+        return XFHJ_LOG;
     }
 
     @Override
-    public String getJpowerSystem() {
-        return JPOWER_SYSTEM;
+    public String getXfhjSystem() {
+        return XFHJ_SYSTEM;
     }
 }

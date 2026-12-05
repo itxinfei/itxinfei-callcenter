@@ -13,8 +13,8 @@ function handleUnauthorized() {
 }
 
 /**
- * 后端统一响应结构（jpower R）。
- * jpower 的成功码在 0/200 两种实现里都出现过，这里两者都视为成功，
+ * 后端统一响应结构（xfhj R）。
+ * xfhj 的成功码在 0/200 两种实现里都出现过，这里两者都视为成功，
  * 接入实际服务后按真实返回收敛即可。
  */
 export interface ApiResult<T = unknown> {
@@ -65,8 +65,8 @@ export class Request {
     this.instance.interceptors.request.use((config) => {
       const token = getToken()
       if (token && !config.headers.Authorization) {
-        // jpower 的 JwtUtil 只认 Authorization 里 "jpower " 前缀
-        config.headers.Authorization = `jpower ${token}`
+        // xfhj 的 JwtUtil 只认 Authorization 里 "xfhj " 前缀
+        config.headers.Authorization = `xfhj ${token}`
       }
       return config
     })

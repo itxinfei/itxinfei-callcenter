@@ -13,7 +13,7 @@ import java.util.List;
  * @author mr.g
  */
 @Data
-@ConfigurationProperties(prefix = "jpower.tenant")
+@ConfigurationProperties(prefix = "xfhj.tenant")
 public class XfhjTenantProperties {
 
     /**

@@ -18,7 +18,7 @@ import java.util.Set;
  */
 public interface ClientNameConstant {
 
-    String JPOWER_SYSTEM = "jpower-system";
+    String XFHJ_SYSTEM = "xfhj-system";
 
     static ClientNameConstant getInstance(){
         Set<Class<?>> set = ClassUtil.scanPackageBySuper(StringPool.EMPTY, ClientNameConstant.class);
@@ -35,8 +35,8 @@ public interface ClientNameConstant {
         }).filter(Fc::notNull).findFirst().get();
     }
 
-    default String getJpowerSystem() {
-        return JPOWER_SYSTEM;
+    default String getXfhjSystem() {
+        return XFHJ_SYSTEM;
     }
 
 }

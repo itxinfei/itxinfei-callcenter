@@ -173,7 +173,7 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
                 "scopeMinutes=" + ttlMinutes + ", targetEnabled=" + tenant.getEnabled(),
                 DigestUtil.sha256Hex(token).substring(0, 16), expireAt);
         log.info("平台进入租户：target={}, operator={}, minutes={}", tenantCode, user.getLoginId(), ttlMinutes);
-        return new EnterResult(token, "jpower", ttlSeconds, tenantCode,
+        return new EnterResult(token, "xfhj", ttlSeconds, tenantCode,
                 user.getLoginId(), reason, expireAt);
     }
 

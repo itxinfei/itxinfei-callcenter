@@ -119,7 +119,7 @@ public class R<T> implements Serializable {
         if(is){
             return ok("操作成功", data);
         }else {
-            if (SpringUtil.getProperty("jpower.demo.enable", Boolean.class, Boolean.FALSE)){
+            if (SpringUtil.getProperty("xfhj.demo.enable", Boolean.class, Boolean.FALSE)){
                 return fail("演示环境不支持操作！");
             }
             return fail("操作失败", data);

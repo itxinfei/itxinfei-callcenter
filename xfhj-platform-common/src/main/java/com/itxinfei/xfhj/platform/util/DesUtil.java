@@ -14,7 +14,7 @@ public class DesUtil {
     /**
      * 默认的密钥
      **/
-    private static final String KEY = "JPOWER_DES_DEFAULT_KEY";
+    private static final String KEY = "XFHJ_DES_DEFAULT_KEY";
 
     /**
      * 对数据进行DES加密
