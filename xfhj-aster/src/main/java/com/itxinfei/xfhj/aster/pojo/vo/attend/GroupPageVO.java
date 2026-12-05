@@ -28,7 +28,9 @@ public class GroupPageVO implements Serializable {
     private String showName;
     /**
      * 等待音乐，当呼叫在队列中等待时播放的音乐
-     * TODO 这个回头设置成可以选择的，关联到提示音管理
+     * <p>取值是 Asterisk {@code musiconhold.conf} 里的类名（如 {@code httpMusic}、{@code default}），
+     * 由技能组 {@code musiconhold} 下发；与"提示音管理"里的语音文件不是同一套东西——
+     * 提示音文件落在 PBX 的 {@code /data/voice}，MOH 类读的是 {@code musiconhold.conf} 指定的目录。</p>
      */
     @Schema(description = "等待音乐")
     private String musiconhold;
