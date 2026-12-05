@@ -58,7 +58,7 @@ public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
      * 获取一个接口的配置
      * @Author mr.g
      * @param setting
-     * @return top.jpower.jpower.dbs.entity.TbLogMonitorSetting
+     * @return 监控配置
      **/
     LogMonitorSetting getOneSetting(LogMonitorSetting setting);
 
@@ -67,7 +67,7 @@ public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
      * @Author mr.g
      * @param server
      * @param url
-     * @return java.util.List<top.jpower.jpower.dbs.entity.TbLogMonitorSettingParam>
+     * @return 该地址下的监控参数列表
      **/
     List<LogMonitorParam> queryParamByPath(String server, String url);
 }

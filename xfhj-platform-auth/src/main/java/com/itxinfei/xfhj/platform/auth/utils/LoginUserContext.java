@@ -79,7 +79,7 @@ public class LoginUserContext {
      * 返回用户信息
      *
      * @author mr.g
-     * @return top.jpower.jpower.module.common.auth.UserInfo
+     * @return 当前登录用户信息
      **/
     public static UserInfo get() {
         UserInfo user = ShieldUtil.getUser();

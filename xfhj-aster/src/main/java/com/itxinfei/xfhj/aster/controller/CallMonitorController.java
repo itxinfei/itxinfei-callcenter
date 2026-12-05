@@ -20,8 +20,7 @@ import com.itxinfei.xfhj.platform.rsp.R;
 
 /**
  * 主管实时监控。
- * <p>类名带 Call 前缀，避免与底座 {@code top.jpower.core...log.controller.monitor.MonitorController}
- * 的默认 Bean 名（monitorController）冲突。</p>
+ * <p>类名带 Call 前缀，避免与其他监控控制器同名导致的默认 Bean 名冲突。</p>
  *
  * @author 心飞
  */

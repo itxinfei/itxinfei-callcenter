@@ -214,7 +214,7 @@ GET  /xfhj-aster/call-control/events?afterId=0&limit=50
 | 层 | 技术 |
 | --- | --- |
 | 管理端 | Vue 3.5.46、Vite 8.4.1、TypeScript 6.0.3、Ant Design Vue 4.2.6、Pinia 4.1.0 |
-| 服务端 | JDK 25、Spring Boot 4.0.10、MyBatis-Flex 1.11.8、jpower 3.0.7 |
+| 服务端 | JDK 25、Spring Boot 4.0.10、MyBatis-Flex 1.11.8 |
 | 话务 | Asterisk 22 LTS、PJSIP、AGI、AMI、AudioSocket |
 | 数据 | MySQL 8.4.13、Redis 8.10.3 |
 
@@ -359,7 +359,7 @@ npm run dev
 
 ## 致谢
 
-- [SmartCall](https://gitee.com/gdzWork/SmartCall)：Asterisk AI 语音内核与 jpower 底座。
+- [SmartCall](https://gitee.com/gdzWork/SmartCall)：Asterisk AI 语音内核。
 - [openCallHub](https://gitee.com/itxinfei/openCallHub-master)：坐席、技能组、号码池、路由等运营模型。
 - [MicroSIP](https://www.microsip.org/)：开源 Windows SIP 软电话，仓库内置便携版。
 - [Asterisk](https://www.asterisk.org/)：开源 PBX 与媒体能力。

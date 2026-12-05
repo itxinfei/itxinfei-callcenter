@@ -4,7 +4,7 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * 邮件配置属性，从 application.yml 中读取 jpower.mail 前缀的配置
+ * 邮件配置属性，从 application.yml 中读取 xfhj.mail 前缀的配置
  *
  * @author mr.g
  */

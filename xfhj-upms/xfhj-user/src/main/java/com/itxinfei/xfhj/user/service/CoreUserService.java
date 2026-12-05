@@ -55,7 +55,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
      * @Description //TODO 该用户名已存在
      * @Date 17:20 2020-05-19
      * @Param [loginId]
-     * @return top.jpower.jpower.module.dbs.entity.core.user.TbCoreUser
+     * @return 用户信息
      **/
     CoreUser selectUserLoginId(String loginId,String tenantCode);
 
@@ -64,7 +64,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
      * @Description //TODO 通过id查询用户信息
      * @date 1:27 2020/5/24 0024
      * @param id 用户id
-     * @return top.jpower.jpower.module.dbs.entity.core.user.TbCoreUser
+     * @return 用户信息
      */
     UserVO selectUserById(Long id);
 
@@ -101,7 +101,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
      * @Description //TODO 通过手机号查找用户
      * @Date 10:38 2020-07-03
      * @Param [phone]
-     * @return top.jpower.jpower.module.dbs.entity.core.user.TbCoreUser
+     * @return 用户信息
      **/
     CoreUser selectByPhone(String phone,String tenantCode);
 
@@ -109,7 +109,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
 	 * 通过邮箱查找用户
 	 *
 	 * @author mr.g
-	 * @return top.jpower.jpower.module.dbs.entity.core.user.TbCoreUser
+	 * @return 用户信息
 	 **/
 	CoreUser selectByEmail(String email, String tenantCode);
 

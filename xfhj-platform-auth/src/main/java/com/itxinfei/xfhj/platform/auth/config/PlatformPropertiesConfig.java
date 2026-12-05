@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 平台侧配置属性注册：把 platform XfhjProperties 绑定到 jpower.* 配置。
+ * 平台侧配置属性注册：把 platform XfhjProperties 绑定到 xfhj.* 配置。
  *
  * @author mr.g
  */
