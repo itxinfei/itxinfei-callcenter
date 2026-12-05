@@ -28,7 +28,7 @@ public class WebhookSaveVO {
     @Schema(description = "签名密钥，留空则不签名")
     private String secret;
 
-    @Schema(description = "订阅事件编码列表，留空为全部事件；非法值会被忽略")
+    @Schema(description = "订阅事件编码列表，留空为全部事件；含非法编码时保存直接报错")
     private List<String> events;
 
     @Schema(description = "是否启用：1 是，0 否")

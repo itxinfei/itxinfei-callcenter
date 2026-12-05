@@ -2,12 +2,12 @@ package com.itxinfei.xfhj.aster.service.support;
 
 import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.itxinfei.xfhj.aster.dbs.dao.webhook.WebhookDao;
 import com.itxinfei.xfhj.aster.dbs.dao.webhook.WebhookLogDao;
 import com.itxinfei.xfhj.aster.dbs.entity.webhook.WebhookDO;
 import com.itxinfei.xfhj.aster.dbs.entity.webhook.WebhookLogDO;
 import com.itxinfei.xfhj.platform.dbs.tenant.TenantBroker;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -43,7 +43,6 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class WebhookDispatcher {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
@@ -54,7 +53,14 @@ public class WebhookDispatcher {
 
     private final WebhookDao webhookDao;
     private final WebhookLogDao webhookLogDao;
-    private final ObjectMapper objectMapper;
+    /** 全局 ObjectMapper 开了 INDENT_OUTPUT（HTTP 响应要美化），webhook 报文单独用紧凑副本，避免多行报文影响按行解析与业务方日志 */
+    private final ObjectMapper webhookMapper;
+
+    public WebhookDispatcher(WebhookDao webhookDao, WebhookLogDao webhookLogDao, ObjectMapper objectMapper) {
+        this.webhookDao = webhookDao;
+        this.webhookLogDao = webhookLogDao;
+        this.webhookMapper = objectMapper.copy().disable(SerializationFeature.INDENT_OUTPUT);
+    }
 
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(CONNECT_TIMEOUT)
@@ -141,7 +147,7 @@ public class WebhookDispatcher {
         field(builder, "tenantCode", StrUtil.nullToEmpty(tenantCode), false);
         // field() 结尾不带逗号，time 前必须显式补逗号，否则拼出 "000000""time" 这种非法 JSON
         builder.append(",\"time\":\"").append(LocalDateTime.now().format(TIME_FORMAT)).append("\",");
-        builder.append("\"data\":").append(objectMapper.writeValueAsString(data));
+        builder.append("\"data\":").append(webhookMapper.writeValueAsString(data));
         builder.append('}');
         return builder.toString();
     }
