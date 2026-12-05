@@ -5,7 +5,7 @@ import cn.hutool.json.JSONUtil;
 import com.mybatisflex.core.query.QueryMethods;
 import com.mybatisflex.core.util.UpdateEntity;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.system.dbs.dao.tenant.mapper.CoreTenantMapper;
@@ -24,7 +24,7 @@ import static com.itxinfei.xfhj.system.dbs.entity.tenant.table.CoreTenantTableDe
  * @author mr.g
  */
 @Repository
-public class CoreTenantDao extends JpowerServiceImpl<CoreTenantMapper, CoreTenant> {
+public class CoreTenantDao extends XfhjCrudService<CoreTenantMapper, CoreTenant> {
 
 	/**
 	 * 查询租户得设置

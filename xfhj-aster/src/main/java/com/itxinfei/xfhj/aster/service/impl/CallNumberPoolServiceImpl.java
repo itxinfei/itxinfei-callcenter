@@ -23,8 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -71,7 +71,7 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean create(CallNumberPoolDO pool) {
-        JpowerAssert.notTrue(callNumberPoolDao.existsName(pool.getName(), null), JpowerError.Business, "号码池名称已存在");
+        XfhjAssert.notTrue(callNumberPoolDao.existsName(pool.getName(), null), XfhjError.Business, "号码池名称已存在");
         if (Fc.isNull(pool.getType())) {
             pool.setType(NumberPoolTypeEnum.RANDOM);
         }
@@ -84,16 +84,16 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updatePool(CallNumberPoolDO pool) {
-        JpowerAssert.notNull(pool.getId(), JpowerError.Business, "号码池ID不能为空");
-        JpowerAssert.notNull(getById(pool.getId()), JpowerError.Business, "号码池不存在");
-        JpowerAssert.notTrue(callNumberPoolDao.existsName(pool.getName(), pool.getId()), JpowerError.Business, "号码池名称已存在");
+        XfhjAssert.notNull(pool.getId(), XfhjError.Business, "号码池ID不能为空");
+        XfhjAssert.notNull(getById(pool.getId()), XfhjError.Business, "号码池不存在");
+        XfhjAssert.notTrue(callNumberPoolDao.existsName(pool.getName(), pool.getId()), XfhjError.Business, "号码池名称已存在");
         return updateById(pool);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        JpowerAssert.notNull(getById(id), JpowerError.Business, "号码池不存在");
+        XfhjAssert.notNull(getById(id), XfhjError.Business, "号码池不存在");
         callNumberPoolRelDao.removeByPool(id);
         callNumberPoolCursorDao.removeByPool(id);
         return removeById(id);
@@ -102,9 +102,9 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        JpowerAssert.notNull(enabled, JpowerError.Business, "启用状态不能为空");
+        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
         CallNumberPoolDO pool = getById(id);
-        JpowerAssert.notNull(pool, JpowerError.Business, "号码池不存在");
+        XfhjAssert.notNull(pool, XfhjError.Business, "号码池不存在");
         pool.setEnabled(enabled);
         return updateById(pool);
     }
@@ -145,21 +145,21 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean assignNumbers(Long poolId, List<NumberPoolRelAssignVO> numbers) {
-        JpowerAssert.notNull(getById(poolId), JpowerError.Business, "号码池不存在");
+        XfhjAssert.notNull(getById(poolId), XfhjError.Business, "号码池不存在");
         callNumberPoolRelDao.removeByPool(poolId);
         if (Fc.isNull(numbers) || numbers.isEmpty()) {
             return Boolean.TRUE;
         }
         Set<Long> assigned = new HashSet<>();
         for (NumberPoolRelAssignVO item : numbers) {
-            JpowerAssert.notNull(item, JpowerError.Business, "号码分配参数不能为空");
-            JpowerAssert.notNull(item.getNumberId(), JpowerError.Business, "号码ID不能为空");
-            JpowerAssert.isTrue(assigned.add(item.getNumberId()), JpowerError.Business,
+            XfhjAssert.notNull(item, XfhjError.Business, "号码分配参数不能为空");
+            XfhjAssert.notNull(item.getNumberId(), XfhjError.Business, "号码ID不能为空");
+            XfhjAssert.isTrue(assigned.add(item.getNumberId()), XfhjError.Business,
                     "同一个号码不能重复分配：" + item.getNumberId());
             int weight = Fc.isNull(item.getWeight()) ? 1 : item.getWeight();
-            JpowerAssert.isTrue(weight >= MIN_WEIGHT && weight <= MAX_WEIGHT, JpowerError.Business,
+            XfhjAssert.isTrue(weight >= MIN_WEIGHT && weight <= MAX_WEIGHT, XfhjError.Business,
                     "权重需在 " + MIN_WEIGHT + "-" + MAX_WEIGHT + " 之间：" + item.getNumberId());
-            JpowerAssert.notNull(callNumberDao.getById(item.getNumberId()), JpowerError.Business, "号码不存在：" + item.getNumberId());
+            XfhjAssert.notNull(callNumberDao.getById(item.getNumberId()), XfhjError.Business, "号码不存在：" + item.getNumberId());
             CallNumberPoolRelDO relation = new CallNumberPoolRelDO()
                     .setPoolId(poolId)
                     .setNumberId(item.getNumberId())
@@ -180,16 +180,16 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
     @Override
     public NumberPoolNextVO next(Long poolId, Integer type) {
         CallNumberPoolDO pool = getById(poolId);
-        JpowerAssert.notNull(pool, JpowerError.Business, "号码池不存在");
-        JpowerAssert.isTrue(Boolean.TRUE.equals(pool.getEnabled()), JpowerError.Business, "号码池已停用");
+        XfhjAssert.notNull(pool, XfhjError.Business, "号码池不存在");
+        XfhjAssert.isTrue(Boolean.TRUE.equals(pool.getEnabled()), XfhjError.Business, "号码池已停用");
 
-        JpowerAssert.isTrue(Fc.isNull(type)
+        XfhjAssert.isTrue(Fc.isNull(type)
                         || type == NumberTypeEnum.CALLER.getValue()
                         || type == NumberTypeEnum.CALLEE.getValue(),
-                JpowerError.Business, "号码类型只能是 1（主叫显号）或 2（被叫显号）");
+                XfhjError.Business, "号码类型只能是 1（主叫显号）或 2（被叫显号）");
         Integer numberType = Fc.isNull(type) ? NumberTypeEnum.CALLER.getValue() : type;
         List<CallNumberPoolRelDO> relations = callNumberPoolRelDao.listByPool(poolId);
-        JpowerAssert.notTrue(relations.isEmpty(), JpowerError.Business, "号码池内没有号码");
+        XfhjAssert.notTrue(relations.isEmpty(), XfhjError.Business, "号码池内没有号码");
 
         List<Long> numberIds = relations.stream().map(CallNumberPoolRelDO::getNumberId).collect(Collectors.toList());
         List<CallNumberDO> numbers = callNumberDao.list(Wrappers.getQueryWrapper()
@@ -197,7 +197,7 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
                 .eq(CallNumberDO::getEnabled, Boolean.TRUE)
                 .eq(CallNumberDO::getType, numberType)
                 .orderBy(CallNumberDO::getId, true));
-        JpowerAssert.notTrue(numbers.isEmpty(), JpowerError.Business, "号码池内没有可用号码");
+        XfhjAssert.notTrue(numbers.isEmpty(), XfhjError.Business, "号码池内没有可用号码");
 
         CallNumberDO picked;
         if (NumberPoolTypeEnum.ROUND_ROBIN.equals(pool.getType())) {
@@ -251,7 +251,7 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
                 log.debug("号码池游标已被其他请求推进，重试：poolId={}, attempt={}", poolId, attempt);
             }
         }
-        JpowerAssert.isTrue(Boolean.FALSE, JpowerError.Business, "号码池取号繁忙，请稍后重试");
+        XfhjAssert.isTrue(Boolean.FALSE, XfhjError.Business, "号码池取号繁忙，请稍后重试");
         return null;
     }
 

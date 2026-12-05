@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.system.dbs.dao.role.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 import com.itxinfei.xfhj.system.dbs.entity.function.CoreTopMenu;
 
 /**
@@ -10,5 +10,5 @@ import com.itxinfei.xfhj.system.dbs.entity.function.CoreTopMenu;
  * @author mr.g
  */
 @Mapper
-public interface CoreTopMenuMapper extends JpowerBaseMapper<CoreTopMenu> {
+public interface CoreTopMenuMapper extends XfhjBaseMapper<CoreTopMenu> {
 }

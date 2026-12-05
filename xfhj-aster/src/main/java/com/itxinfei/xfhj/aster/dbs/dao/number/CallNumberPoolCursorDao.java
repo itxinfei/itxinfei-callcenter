@@ -4,7 +4,7 @@ import com.mybatisflex.core.update.UpdateWrapper;
 import com.itxinfei.xfhj.aster.dbs.dao.number.mapper.CallNumberPoolCursorMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.number.CallNumberPoolCursorDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 
 /**
@@ -13,7 +13,7 @@ import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
  * @author 心飞
  */
 @Repository
-public class CallNumberPoolCursorDao extends JpowerServiceImpl<CallNumberPoolCursorMapper, CallNumberPoolCursorDO> {
+public class CallNumberPoolCursorDao extends XfhjCrudService<CallNumberPoolCursorMapper, CallNumberPoolCursorDO> {
 
     public CallNumberPoolCursorDO getByPool(Long poolId) {
         return super.getOne(Wrappers.getQueryWrapper().eq(CallNumberPoolCursorDO::getPoolId, poolId));

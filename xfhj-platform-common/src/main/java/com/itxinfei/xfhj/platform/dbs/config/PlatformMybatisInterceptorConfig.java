@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureBefore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
-import com.itxinfei.xfhj.platform.dbs.config.interceptor.JpowerMybatisInterceptor;
+import com.itxinfei.xfhj.platform.dbs.config.interceptor.XfhjMybatisInterceptor;
 import com.itxinfei.xfhj.platform.dbs.config.interceptor.chain.MybatisInterceptor;
 
 import java.util.stream.Collectors;
@@ -25,7 +25,7 @@ public class PlatformMybatisInterceptorConfig {
      */
     @Bean("xfhjMybatisInterceptor")
     @ConditionalOnMissingBean(name = "xfhjMybatisInterceptor")
-    public JpowerMybatisInterceptor xfhjMybatisInterceptor(ObjectProvider<MybatisInterceptor> mybatisInterceptors) {
-        return new JpowerMybatisInterceptor(mybatisInterceptors.orderedStream().collect(Collectors.toList()));
+    public XfhjMybatisInterceptor xfhjMybatisInterceptor(ObjectProvider<MybatisInterceptor> mybatisInterceptors) {
+        return new XfhjMybatisInterceptor(mybatisInterceptors.orderedStream().collect(Collectors.toList()));
     }
 }

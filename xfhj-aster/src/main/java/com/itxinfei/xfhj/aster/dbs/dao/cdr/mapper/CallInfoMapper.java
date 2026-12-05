@@ -10,7 +10,7 @@ import com.mybatisflex.core.util.CollectionUtil;
 import com.mybatisflex.core.util.MapperUtil;
 import org.apache.ibatis.annotations.Mapper;
 import com.itxinfei.xfhj.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 
 import java.util.Collections;
@@ -19,7 +19,7 @@ import java.util.List;
 import static com.mybatisflex.core.query.QueryMethods.count;
 
 @Mapper
-public interface CallInfoMapper extends JpowerBaseMapper<CallInfoDO> {
+public interface CallInfoMapper extends XfhjBaseMapper<CallInfoDO> {
 
     /**
      * 查询数据量。
@@ -29,7 +29,7 @@ public interface CallInfoMapper extends JpowerBaseMapper<CallInfoDO> {
      */
     @NoSqlLog
     default long selectCountByQuery(QueryWrapper queryWrapper) {
-        return JpowerBaseMapper.super.selectCountByQuery(queryWrapper);
+        return XfhjBaseMapper.super.selectCountByQuery(queryWrapper);
     }
 
 }

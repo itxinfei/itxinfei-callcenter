@@ -1,33 +1,33 @@
 package com.itxinfei.xfhj.platform.exception;
 
 
-import com.itxinfei.xfhj.platform.exception.JpowerError;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
 
 /**
  * @author mr.gmac
  */
-public class JpowerException extends RuntimeException {
+public class XfhjException extends RuntimeException {
     private int code;
 
-    public JpowerException(String message) {
+    public XfhjException(String message) {
         super(message);
     }
 
-    public JpowerException(int code, String message) {
+    public XfhjException(int code, String message) {
         super(message);
         this.code = code;
     }
 
-    public JpowerException(JpowerError err) {
+    public XfhjException(XfhjError err) {
         super(err.getMessage());
         this.code = err.getCode();
     }
 
-    public JpowerException(Throwable cause) {
+    public XfhjException(Throwable cause) {
         super(cause);
     }
 
-    public JpowerException(JpowerError err, Throwable cause) {
+    public XfhjException(XfhjError err, Throwable cause) {
         super(err.getMessage(), cause);
         this.code = err.getCode();
     }

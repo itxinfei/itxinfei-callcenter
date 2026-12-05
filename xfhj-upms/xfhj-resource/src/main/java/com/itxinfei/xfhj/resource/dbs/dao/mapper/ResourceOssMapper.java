@@ -2,7 +2,7 @@ package com.itxinfei.xfhj.resource.dbs.dao.mapper;
 
 import com.itxinfei.xfhj.resource.dbs.entity.ResourceOss;
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 
 /**
  * OSS对象存储
@@ -10,5 +10,5 @@ import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
  * @author mr.g
  */
 @Mapper
-public interface ResourceOssMapper extends JpowerBaseMapper<ResourceOss> {
+public interface ResourceOssMapper extends XfhjBaseMapper<ResourceOss> {
 }

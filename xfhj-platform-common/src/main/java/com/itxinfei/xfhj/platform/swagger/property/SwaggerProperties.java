@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.platform.swagger.property;
 
 import cn.hutool.core.collection.ListUtil;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.Data;
@@ -11,7 +11,7 @@ import org.springframework.http.HttpHeaders;
 import java.util.List;
 import java.util.Map;
 
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.JPOWER;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.JPOWER;
 
 /**
  * swagger配置参数
@@ -23,8 +23,8 @@ import static com.itxinfei.xfhj.platform.constants.JpowerConstants.JPOWER;
 public class SwaggerProperties {
 
     public static final String CLIENT = HttpHeaders.AUTHORIZATION;
-    public static final String JPOWER_AUTH = JpowerConstants.AUTH_HEADER;
-    public static final String MENU_CODE = JpowerConstants.HEADER_MENU;
+    public static final String JPOWER_AUTH = XfhjConstants.AUTH_HEADER;
+    public static final String MENU_CODE = XfhjConstants.HEADER_MENU;
 
     /**
      * 接口文档名称
@@ -49,7 +49,7 @@ public class SwaggerProperties {
     /**
      * 服务版本
      **/
-    private String version = JpowerConstants.JPOWER_VESION;
+    private String version = XfhjConstants.JPOWER_VESION;
     /**
      * 摘要
      **/

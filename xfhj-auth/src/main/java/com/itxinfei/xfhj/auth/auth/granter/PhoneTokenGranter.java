@@ -2,9 +2,9 @@ package com.itxinfei.xfhj.auth.auth.granter;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
 import com.itxinfei.xfhj.platform.exception.throwable.BusinessException;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.auth.auth.AuthUserInfo;
 import com.itxinfei.xfhj.auth.auth.TokenGranter;
@@ -15,7 +15,7 @@ import com.itxinfei.xfhj.resource.api.feign.SmsClient;
 import com.itxinfei.xfhj.user.api.cache.UserCache;
 import com.itxinfei.xfhj.user.api.dto.CoreUserDTO;
 
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.VALIDATE_SMS_CODE;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.VALIDATE_SMS_CODE;
 import static com.itxinfei.xfhj.auth.auth.granter.PhoneTokenGranter.GRANT_TYPE;
 
 
@@ -49,7 +49,7 @@ public class PhoneTokenGranter implements TokenGranter {
                 return authUserInfo.getPhoneUserInfo(tokenParameter);
             }else {
 				CoreUserDTO result = UserCache.getUserByPhone(phone,tenantCode);
-                JpowerAssert.notNull(result, JpowerError.Business, "用户不存在");
+                XfhjAssert.notNull(result, XfhjError.Business, "用户不存在");
                 return result;
             }
         }

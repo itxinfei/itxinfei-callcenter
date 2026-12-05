@@ -21,7 +21,7 @@ import com.itxinfei.xfhj.platform.redis.cache.RedisService;
 import com.itxinfei.xfhj.platform.redis.handler.*;
 import com.itxinfei.xfhj.platform.redis.properties.RedisProperties;
 import com.itxinfei.xfhj.platform.redis.serializer.CodecRedisSerializer;
-import com.itxinfei.xfhj.platform.redis.serializer.JpowerStringSerializer;
+import com.itxinfei.xfhj.platform.redis.serializer.XfhjStringSerializer;
 
 /**
  * Redis 配置类
@@ -45,7 +45,7 @@ public class RedisConfig {
     public RedissonAutoConfigurationCustomizer redissonAutoConfigurationCustomizer(CodecRedisSerializer redisSerializer,
                                                                                    RedisProperties redisProperties,
                                                                                    @Autowired(required = false) RedisPrefixHandler redisPrefixHandler){
-        JpowerCustomizerRedissonHandler customizerRedissonConfig = new JpowerCustomizerRedissonHandler();
+        XfhjCustomizerRedissonHandler customizerRedissonConfig = new XfhjCustomizerRedissonHandler();
         customizerRedissonConfig.setNameMapper(new PrefixRedissonHandler(redisProperties.getPrefix(), redisPrefixHandler));
         customizerRedissonConfig.setCodec(redisSerializer);
         return customizerRedissonConfig;
@@ -57,7 +57,7 @@ public class RedisConfig {
                                                        CodecRedisSerializer redisSerializer,
                                                        RedisProperties redisProperties,
                                                        @Autowired(required = false) RedisPrefixHandler redisPrefixHandler) {
-        RedisTemplate<String, Object> template = new JpowerRedisTemplate(redisConnectionFactory, redisProperties, redisPrefixHandler);
+        RedisTemplate<String, Object> template = new XfhjRedisTemplate(redisConnectionFactory, redisProperties, redisPrefixHandler);
 
         // value 序列化
         template.setValueSerializer(redisSerializer.getValueRedisSerializer());
@@ -72,9 +72,9 @@ public class RedisConfig {
     @Bean
     @ConditionalOnMissingBean(StringRedisTemplate.class)
     public StringRedisTemplate stringRedisTemplate(RedisConnectionFactory redisConnectionFactory, RedisProperties redisProperties, @Autowired(required = false) RedisPrefixHandler redisPrefixHandler) {
-        StringRedisTemplate template = new JpowerStringRedisTemplate(redisConnectionFactory, redisProperties, redisPrefixHandler);
+        StringRedisTemplate template = new XfhjStringRedisTemplate(redisConnectionFactory, redisProperties, redisPrefixHandler);
         // key 序列化
-        JpowerStringSerializer redisKeySerializer = new JpowerStringSerializer();
+        XfhjStringSerializer redisKeySerializer = new XfhjStringSerializer();
         template.setKeySerializer(redisKeySerializer);
         template.setHashKeySerializer(redisKeySerializer);
 

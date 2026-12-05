@@ -5,7 +5,7 @@ import com.itxinfei.xfhj.aster.dbs.dao.number.mapper.CallDidMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.number.CallDidDO;
 import com.itxinfei.xfhj.aster.pojo.vo.number.DidQueryVO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -17,7 +17,7 @@ import com.itxinfei.xfhj.platform.util.Fc;
  * @author 心飞
  */
 @Repository
-public class CallDidDao extends JpowerServiceImpl<CallDidMapper, CallDidDO> {
+public class CallDidDao extends XfhjCrudService<CallDidMapper, CallDidDO> {
 
     public Pg<CallDidDO> page(DidQueryVO query) {
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()

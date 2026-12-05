@@ -23,8 +23,8 @@ import com.itxinfei.xfhj.platform.auth.annotation.Function;
 import com.itxinfei.xfhj.platform.auth.annotation.Menu;
 import com.itxinfei.xfhj.platform.controller.BaseController;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.rsp.R;
 import com.itxinfei.xfhj.platform.util.Fc;
@@ -75,7 +75,7 @@ public class SmsController extends BaseController {
         if (Fc.isNotBlank(resourceSms.getCode())){
             ResourceSms sms = resourceSmsService.getByCode(resourceSms.getCode());
             if (Fc.notNull(sms)){
-                JpowerAssert.isTrue(Fc.equalsValue(sms.getId(), resourceSms.getId()), JpowerError.Business, CODE_EXIST);
+                XfhjAssert.isTrue(Fc.equalsValue(sms.getId(), resourceSms.getId()), XfhjError.Business, CODE_EXIST);
             }
         }
 
@@ -98,7 +98,7 @@ public class SmsController extends BaseController {
     @PostMapping(value = "/add", produces = APPLICATION_JSON_VALUE)
     public R<Long> add(@Validated(Validation.Create.class) @RequestBody ResourceSms resourceSms){
         ResourceSms sms = resourceSmsService.getByCode(resourceSms.getCode());
-        JpowerAssert.notTrue(Fc.notNull(sms), JpowerError.Business, CODE_EXIST);
+        XfhjAssert.notTrue(Fc.notNull(sms), XfhjError.Business, CODE_EXIST);
 		resourceSmsService.save(resourceSms);
         return R.data(resourceSms.getId());
     }

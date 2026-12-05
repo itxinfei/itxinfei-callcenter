@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.system.dbs.dao.role;
 
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.system.dbs.dao.role.mapper.CoreRoleMenuMapper;
 import com.itxinfei.xfhj.system.dbs.entity.role.CoreRoleMenu;
@@ -14,7 +14,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class CoreRoleMenuDao extends JpowerServiceImpl<CoreRoleMenuMapper,CoreRoleMenu> {
+public class CoreRoleMenuDao extends XfhjCrudService<CoreRoleMenuMapper,CoreRoleMenu> {
 
 	/**
 	 * 根据角色ID删除

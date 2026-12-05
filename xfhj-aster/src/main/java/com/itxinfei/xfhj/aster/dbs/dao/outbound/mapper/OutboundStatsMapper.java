@@ -8,7 +8,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import com.itxinfei.xfhj.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 
 import java.util.List;
 
@@ -18,11 +18,11 @@ import java.util.List;
  * @author 心飞
  */
 @Mapper
-public interface OutboundStatsMapper extends JpowerBaseMapper<OutTaskCallDO> {
+public interface OutboundStatsMapper extends XfhjBaseMapper<OutTaskCallDO> {
 
     @NoSqlLog
     default long selectCountByQuery(QueryWrapper queryWrapper) {
-        return JpowerBaseMapper.super.selectCountByQuery(queryWrapper);
+        return XfhjBaseMapper.super.selectCountByQuery(queryWrapper);
     }
 
     @Select("""

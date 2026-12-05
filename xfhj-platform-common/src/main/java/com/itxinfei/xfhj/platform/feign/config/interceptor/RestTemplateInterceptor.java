@@ -3,7 +3,7 @@ package com.itxinfei.xfhj.platform.feign.config.interceptor;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.client.RestTemplate;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.constants.TokenConstant;
 import com.itxinfei.xfhj.platform.util.WebUtil;
 
@@ -33,9 +33,9 @@ public class RestTemplateInterceptor implements InitializingBean {
                         while (headerNames.hasMoreElements()) {
                             String name = headerNames.nextElement();
                             if (name.equalsIgnoreCase("jpower-auth")
-                                    || name.equalsIgnoreCase(JpowerConstants.HEADER_MENU)
-                                    || name.equalsIgnoreCase(JpowerConstants.AUTH_HEADER)
-                                    || name.equalsIgnoreCase(JpowerConstants.HEADER_TENANT)
+                                    || name.equalsIgnoreCase(XfhjConstants.HEADER_MENU)
+                                    || name.equalsIgnoreCase(XfhjConstants.AUTH_HEADER)
+                                    || name.equalsIgnoreCase(XfhjConstants.HEADER_TENANT)
                                     || name.equalsIgnoreCase(TokenConstant.DATA_SCOPE_NAME)
                                     || name.equalsIgnoreCase(TokenConstant.PASS_HEADER_NAME)){
 

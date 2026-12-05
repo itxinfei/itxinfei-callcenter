@@ -7,7 +7,7 @@ import com.itxinfei.xfhj.aster.dbs.dao.trunk.mapper.CallTrunkMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.xfhj.aster.pojo.vo.trunk.TrunkQueryVO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -21,7 +21,7 @@ import java.util.List;
  * @author 心飞
  */
 @Repository
-public class CallTrunkDao extends JpowerServiceImpl<CallTrunkMapper, CallTrunkDO> {
+public class CallTrunkDao extends XfhjCrudService<CallTrunkMapper, CallTrunkDO> {
 
     public Pg<CallTrunkDO> page(TrunkQueryVO query) {
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()

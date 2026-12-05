@@ -46,7 +46,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 import static com.itxinfei.xfhj.platform.auth.utils.constant.RoleConstant.*;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.HEADER_MENU;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.HEADER_MENU;
 
 /**
  * 鉴权

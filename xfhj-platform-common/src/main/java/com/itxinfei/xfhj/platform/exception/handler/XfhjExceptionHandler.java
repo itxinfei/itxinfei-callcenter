@@ -14,11 +14,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.NoHandlerFoundException;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
 import com.itxinfei.xfhj.platform.exception.listener.ErrorLogEvent;
 import com.itxinfei.xfhj.platform.exception.model.ErrorLogDTO;
 import com.itxinfei.xfhj.platform.exception.throwable.BusinessException;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.platform.exception.utils.FieldCompletionUtil;
 import com.itxinfei.xfhj.platform.exception.vo.ErrorReturnJson;
 import com.itxinfei.xfhj.platform.constants.StringPool;
@@ -38,7 +38,7 @@ import java.io.IOException;
  **/
 @Slf4j
 @RestControllerAdvice
-public class JpowerExceptionHandler {
+public class XfhjExceptionHandler {
 
     @Autowired(required = false)
     private UserConfig userConfig;
@@ -168,7 +168,7 @@ public class JpowerExceptionHandler {
     private ErrorReturnJson buildArgError(String message) {
         ErrorReturnJson r = new ErrorReturnJson();
         r.setMessage(message);
-        r.setCode(JpowerError.Arg.getCode());
+        r.setCode(XfhjError.Arg.getCode());
         r.setStatus(false);
         return r;
     }
@@ -182,8 +182,8 @@ public class JpowerExceptionHandler {
         r.setMessage(e.getLocalizedMessage());
     }
 
-	@ExceptionHandler(JpowerException.class)
-	public ErrorReturnJson jpowerException(HttpServletResponse response, JpowerException e) {
+	@ExceptionHandler(XfhjException.class)
+	public ErrorReturnJson jpowerException(HttpServletResponse response, XfhjException e) {
 		ErrorReturnJson r = new ErrorReturnJson();
 		r.setMessage(ExceptionUtil.unwrap(e).getMessage());
 		r.setCode(e.getCode());

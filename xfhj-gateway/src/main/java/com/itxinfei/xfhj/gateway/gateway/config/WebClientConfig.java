@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.reactive.function.client.ClientRequest;
 import org.springframework.web.reactive.function.client.WebClient;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.gateway.gateway.utils.HttpRequestContextHolder;
 
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
@@ -39,9 +39,9 @@ public class WebClientConfig {
                         req.getHeaders().forEach((name,value)->{
                             if (name.equalsIgnoreCase(AUTHORIZATION)
                                     || name.equalsIgnoreCase("User-Type")
-                                    || name.equalsIgnoreCase(JpowerConstants.HEADER_MENU)
-                                    || name.equalsIgnoreCase(JpowerConstants.AUTH_HEADER)
-                                    || name.equalsIgnoreCase(JpowerConstants.HEADER_TENANT)){
+                                    || name.equalsIgnoreCase(XfhjConstants.HEADER_MENU)
+                                    || name.equalsIgnoreCase(XfhjConstants.AUTH_HEADER)
+                                    || name.equalsIgnoreCase(XfhjConstants.HEADER_TENANT)){
 
                                 headers.put(name, value);
                             }

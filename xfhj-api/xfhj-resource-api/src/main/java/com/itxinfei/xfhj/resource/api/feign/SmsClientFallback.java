@@ -4,8 +4,8 @@ import com.itxinfei.xfhj.resource.api.dto.SmsRequestSingleDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.openfeign.FallbackFactory;
 import org.springframework.stereotype.Component;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.R;
 import com.itxinfei.xfhj.resource.api.dto.SmsValidateDTO;
 import com.itxinfei.xfhj.resource.api.dto.ValidateDTO;
@@ -24,13 +24,13 @@ public class SmsClientFallback implements FallbackFactory<SmsClient> {
 
             @Override
             public R<Boolean> sendValidate(SmsValidateDTO smsValidateDTO) {
-				JpowerAssert.createException(JpowerError.Rpc, RECODE_SYSTEM, cause.getMessage());
+				XfhjAssert.createException(XfhjError.Rpc, RECODE_SYSTEM, cause.getMessage());
                 return R.fail("短信发送失败");
             }
 
             @Override
             public R<Boolean> validate(ValidateDTO validateDTO) {
-				JpowerAssert.createException(JpowerError.Rpc, RECODE_SYSTEM, cause.getMessage());
+				XfhjAssert.createException(XfhjError.Rpc, RECODE_SYSTEM, cause.getMessage());
 				return R.fail("短信验证失败");
             }
 

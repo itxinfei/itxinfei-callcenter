@@ -6,7 +6,7 @@ import com.itxinfei.xfhj.aster.dbs.dao.seat.mapper.CallSeatMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.itxinfei.xfhj.aster.pojo.vo.seat.SeatQueryVO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -18,7 +18,7 @@ import com.itxinfei.xfhj.platform.util.Fc;
  * @author 心飞
  */
 @Repository
-public class CallSeatDao extends JpowerServiceImpl<CallSeatMapper, CallSeatDO> {
+public class CallSeatDao extends XfhjCrudService<CallSeatMapper, CallSeatDO> {
 
     public Pg<CallSeatDO> page(SeatQueryVO query) {
         // 前端和接口返回都用数字码，这里转成枚举，避免 Spring 按枚举名绑定导致 406

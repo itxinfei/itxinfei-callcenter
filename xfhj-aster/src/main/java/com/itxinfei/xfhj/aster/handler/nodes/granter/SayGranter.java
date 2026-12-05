@@ -9,7 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
-import com.itxinfei.xfhj.platform.util.support.JpowerSpelExpressionParser;
+import com.itxinfei.xfhj.platform.util.support.XfhjSpelExpressionParser;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.aster.handler.nodes.NodeContext;
 import com.itxinfei.xfhj.aster.handler.nodes.NodeGranter;
@@ -26,7 +26,7 @@ import static com.itxinfei.xfhj.aster.constants.ConstantUtil.IVR_LAST_MSG;
 @RequiredArgsConstructor
 public class SayGranter implements NodeGranter<UserIntent.Node.SayNode> {
     public static final String GRANT_TYPE = "say";
-    private final SpelExpressionParser parser = new JpowerSpelExpressionParser();
+    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
     private final VoicePathResolver voicePathResolver;
 
     @Override

@@ -9,7 +9,7 @@ import com.itxinfei.xfhj.auth.auth.TokenGranter;
 import com.itxinfei.xfhj.auth.dto.TokenParameter;
 import com.itxinfei.xfhj.auth.utils.TokenUtil;
 import com.itxinfei.xfhj.platform.auth.utils.JwtUtil;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.platform.constants.TokenConstant;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.user.api.cache.UserCache;
@@ -39,7 +39,7 @@ public class RefreshTokenGranter implements TokenGranter {
 		if (Fc.isNoneBlank(grantType, refreshToken) && grantType.equals(TokenConstant.REFRESH_TOKEN)) {
 			Claims claims = JwtUtil.parseJwt(refreshToken);
 			if (Fc.isNull(claims)){
-				throw new JpowerException(HttpStatus.PROXY_AUTHENTICATION_REQUIRED.value(), TokenUtil.TOKEN_EXPIRED);
+				throw new XfhjException(HttpStatus.PROXY_AUTHENTICATION_REQUIRED.value(), TokenUtil.TOKEN_EXPIRED);
 			}
 			String tokenType = Fc.toStr(claims.get(TokenConstant.TOKEN_TYPE));
 			if (tokenType.equals(TokenConstant.REFRESH_TOKEN)) {

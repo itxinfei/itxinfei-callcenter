@@ -5,7 +5,7 @@ import com.itxinfei.xfhj.aster.dbs.dao.media.mapper.CallVoiceFileMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.media.CallVoiceFileDO;
 import com.itxinfei.xfhj.aster.pojo.vo.media.VoiceFileQueryVO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -19,7 +19,7 @@ import java.util.List;
  * @author 心飞
  */
 @Repository
-public class CallVoiceFileDao extends JpowerServiceImpl<CallVoiceFileMapper, CallVoiceFileDO> {
+public class CallVoiceFileDao extends XfhjCrudService<CallVoiceFileMapper, CallVoiceFileDO> {
 
     public Pg<CallVoiceFileDO> page(VoiceFileQueryVO query) {
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()

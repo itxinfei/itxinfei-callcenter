@@ -19,7 +19,7 @@ import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import com.itxinfei.xfhj.aster.ai.client.ChatClients;
 import com.itxinfei.xfhj.aster.ai.client.XfhjChatOptions;
-import com.itxinfei.xfhj.platform.util.support.JpowerSpelExpressionParser;
+import com.itxinfei.xfhj.platform.util.support.XfhjSpelExpressionParser;
 import com.itxinfei.xfhj.platform.util.Fc;
 
 import java.util.ArrayList;
@@ -58,7 +58,7 @@ public class IntentionGranter implements NodeGranter<UserIntent.Node.IntentionNo
     private static final String OTHER_CODE = "other";
     private static final String OTHER_DESCRIPTION = "其他意图都不适配的时候输出这个。";
 
-    private final SpelExpressionParser parser = new JpowerSpelExpressionParser();
+    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
     /** 大模型客户端惰性获取：未配置 API Key 时 Bean 不存在，意图识别走兜底「其他」 */
     private final ObjectProvider<ChatClients> chatClientsProvider;
 

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 import com.itxinfei.xfhj.common.enums.YN01Enum;
 import com.itxinfei.xfhj.platform.auth.utils.ShieldUtil;
 import com.itxinfei.xfhj.platform.dbs.config.datasource.DefaultDataSourceProcessor;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.system.api.dto.SelectDTO;
@@ -36,7 +36,7 @@ import static com.itxinfei.xfhj.system.dbs.entity.dict.table.CoreDictTableDef.CO
  */
 @Repository
 @RequiredArgsConstructor
-public class CoreDictDao extends JpowerServiceImpl<CoreDictMapper, CoreDict> {
+public class CoreDictDao extends XfhjCrudService<CoreDictMapper, CoreDict> {
 
 	private final IDialect dialect;
 

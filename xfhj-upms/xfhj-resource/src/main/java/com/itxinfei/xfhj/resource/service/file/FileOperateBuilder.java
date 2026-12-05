@@ -7,8 +7,8 @@ import com.itxinfei.xfhj.resource.dbs.entity.ResourceOss;
 import com.itxinfei.xfhj.resource.service.file.storage.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.util.Fc;
 
 import java.util.Map;
@@ -73,7 +73,7 @@ public class FileOperateBuilder {
             }
         }
 
-        JpowerAssert.notNull(fileUpload, JpowerError.Arg,INVALID_STORAGE_TYPE);
+        XfhjAssert.notNull(fileUpload, XfhjError.Arg,INVALID_STORAGE_TYPE);
         return fileUpload;
     }
 

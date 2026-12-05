@@ -13,7 +13,7 @@ import com.itxinfei.xfhj.aster.pojo.dto.MonitorTicketApplyDTO;
 import com.itxinfei.xfhj.aster.pojo.vo.call.MonitorTicketVO;
 import com.itxinfei.xfhj.aster.service.ICallDncService;
 import com.itxinfei.xfhj.aster.service.support.ExtensionProvisioner;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -99,7 +99,7 @@ class CallControlServiceImplMonitorTicketTest {
         MonitorTicketApplyDTO dto = new MonitorTicketApplyDTO();
         dto.setCallId("c");
         dto.setSupervisorSeat(9L);
-        JpowerException ex = assertThrows(JpowerException.class,
+        XfhjException ex = assertThrows(XfhjException.class,
                 () -> service.createMonitorTicket(dto));
         assertTrue(ex.getMessage().contains("缺少申请人"));
         verify(monitorTicketDao, never()).save(any());
@@ -114,7 +114,7 @@ class CallControlServiceImplMonitorTicketTest {
         dto.setCallId("call-1");
         dto.setSupervisorSeat(9L);
         dto.setOperator(8L);
-        JpowerException ex = assertThrows(JpowerException.class,
+        XfhjException ex = assertThrows(XfhjException.class,
                 () -> service.createMonitorTicket(dto));
         assertTrue(ex.getMessage().contains("自己绑定的坐席"));
         verify(monitorTicketDao, never()).save(any());
@@ -131,7 +131,7 @@ class CallControlServiceImplMonitorTicketTest {
         dto.setCallId("call-1");
         dto.setSupervisorSeat(9L);
         dto.setOperator(7L);
-        JpowerException ex = assertThrows(JpowerException.class,
+        XfhjException ex = assertThrows(XfhjException.class,
                 () -> service.createMonitorTicket(dto));
         assertTrue(ex.getMessage().contains("同一技能组"));
         verify(monitorTicketDao, never()).save(any());
@@ -179,7 +179,7 @@ class CallControlServiceImplMonitorTicketTest {
         noSeat.setCallId("c");
         noSeat.setSupervisorSeat(9L);
         noSeat.setOperator(7L);
-        JpowerException ex1 = assertThrows(JpowerException.class,
+        XfhjException ex1 = assertThrows(XfhjException.class,
                 () -> service.createMonitorTicket(noSeat));
         assertTrue(ex1.getMessage().contains("主管坐席不存在"));
         verify(monitorTicketDao, never()).save(any());
@@ -192,16 +192,16 @@ class CallControlServiceImplMonitorTicketTest {
         badMode.setMode("spy");
         badMode.setSupervisorSeat(9L);
         // 模式是纯参数校验，先于坐席查询，不会走到查库
-        assertThrows(JpowerException.class, () -> service.createMonitorTicket(badMode));
+        assertThrows(XfhjException.class, () -> service.createMonitorTicket(badMode));
         verify(monitorTicketDao, never()).save(any());
     }
 
     @Test
     void rejectBlankTicket() {
-        JpowerException ex = assertThrows(JpowerException.class,
+        XfhjException ex = assertThrows(XfhjException.class,
                 () -> service.requireUsableTicket("c", "listen", 9L, " "));
         assertTrue(ex.getMessage().contains("缺少监听票据"));
-        JpowerException ex2 = assertThrows(JpowerException.class,
+        XfhjException ex2 = assertThrows(XfhjException.class,
                 () -> service.requireUsableTicket("c", "listen", 9L, ""));
         assertTrue(ex2.getMessage().contains("缺少监听票据"));
     }
@@ -209,7 +209,7 @@ class CallControlServiceImplMonitorTicketTest {
     @Test
     void rejectUnknownTicket() {
         when(monitorTicketDao.getByCode("code-x")).thenReturn(null);
-        JpowerException ex = assertThrows(JpowerException.class,
+        XfhjException ex = assertThrows(XfhjException.class,
                 () -> service.requireUsableTicket("c", "listen", 9L, "code-x"));
         assertTrue(ex.getMessage().contains("不存在"));
     }
@@ -218,7 +218,7 @@ class CallControlServiceImplMonitorTicketTest {
     void rejectUsedTicket() {
         when(monitorTicketDao.getByCode("code-x"))
                 .thenReturn(ticket(1L, "c", "listen", 9L, 1, null));
-        JpowerException ex = assertThrows(JpowerException.class,
+        XfhjException ex = assertThrows(XfhjException.class,
                 () -> service.requireUsableTicket("c", "listen", 9L, "code-x"));
         assertTrue(ex.getMessage().contains("已使用"));
         verify(monitorTicketDao, never()).consume(org.mockito.ArgumentMatchers.anyLong());
@@ -228,7 +228,7 @@ class CallControlServiceImplMonitorTicketTest {
     void rejectExpiredTicketAndArchiveIt() {
         when(monitorTicketDao.getByCode("code-x"))
                 .thenReturn(ticket(1L, "c", "listen", 9L, 0, new Date(System.currentTimeMillis() - 1000)));
-        JpowerException ex = assertThrows(JpowerException.class,
+        XfhjException ex = assertThrows(XfhjException.class,
                 () -> service.requireUsableTicket("c", "listen", 9L, "code-x"));
         assertTrue(ex.getMessage().contains("已过期"));
         verify(monitorTicketDao).markExpired(1L);
@@ -238,7 +238,7 @@ class CallControlServiceImplMonitorTicketTest {
     void rejectMismatchedRequest() {
         when(monitorTicketDao.getByCode("code-x"))
                 .thenReturn(ticket(1L, "other-call", "listen", 9L, 0, null));
-        JpowerException ex = assertThrows(JpowerException.class,
+        XfhjException ex = assertThrows(XfhjException.class,
                 () -> service.requireUsableTicket("c", "listen", 9L, "code-x"));
         assertTrue(ex.getMessage().contains("不匹配"));
         verify(monitorTicketDao, never()).consume(org.mockito.ArgumentMatchers.anyLong());
@@ -253,7 +253,7 @@ class CallControlServiceImplMonitorTicketTest {
         service.requireUsableTicket("c", "whisper", 9L, "code-x");
         verify(monitorTicketDao).consume(1L);
         // 并发第二次：CAS 失败，拒绝
-        JpowerException ex = assertThrows(JpowerException.class,
+        XfhjException ex = assertThrows(XfhjException.class,
                 () -> service.requireUsableTicket("c", "whisper", 9L, "code-x"));
         assertTrue(ex.getMessage().contains("已被使用"));
     }

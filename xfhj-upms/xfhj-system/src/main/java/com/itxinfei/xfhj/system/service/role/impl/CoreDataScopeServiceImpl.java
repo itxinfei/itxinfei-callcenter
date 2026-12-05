@@ -6,9 +6,9 @@ import com.itxinfei.xfhj.common.constants.CacheNames;
 import com.itxinfei.xfhj.common.enums.DataScopeTypeEnum;
 import com.itxinfei.xfhj.common.enums.YN01Enum;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
 import com.itxinfei.xfhj.platform.constants.StringPool;
 import com.itxinfei.xfhj.platform.util.Fc;
@@ -58,7 +58,7 @@ public class CoreDataScopeServiceImpl extends BaseServiceImpl<CoreDataScopeMappe
 			dataScope.setScopeType(YN01Enum.N.getValue());
 		}
 		if (Fc.equals(dataScope.getScopeType(), DataScopeTypeEnum.CUSTOM.getValue())){
-			JpowerAssert.notEmpty(dataScope.getScopeValue(), JpowerError.Arg,DATA_SCOPE_NOT_NULL);
+			XfhjAssert.notEmpty(dataScope.getScopeValue(), XfhjError.Arg,DATA_SCOPE_NOT_NULL);
 		}
 
 		CacheUtil.clear(CacheNames.DATASCOPE_KEY);
@@ -69,7 +69,7 @@ public class CoreDataScopeServiceImpl extends BaseServiceImpl<CoreDataScopeMappe
 
     @Override
     public boolean roleDataScope(Long roleId, List<Long> dataIds) {
-		JpowerAssert.isTrue(coreRoleDao.existsByField(CoreRole::getId, roleId), JpowerError.NotFind,NOT_FOUND_DATA);
+		XfhjAssert.isTrue(coreRoleDao.existsByField(CoreRole::getId, roleId), XfhjError.NotFind,NOT_FOUND_DATA);
 
 		CacheUtil.clear(CacheNames.DATASCOPE_KEY);
 		CacheUtil.clear(CacheNames.ROLE_KEY);
@@ -91,7 +91,7 @@ public class CoreDataScopeServiceImpl extends BaseServiceImpl<CoreDataScopeMappe
 
     @Override
     public List<DataScopeDTO> getDataScopeByRole(List<Long> roleIds, String clientCode) {
-		Long clientId = clientDao.queryIdByCode(clientCode).orElseThrow(()->new JpowerException(JpowerError.NotFind.getCode(), NOT_FOUND_CLIENT));
+		Long clientId = clientDao.queryIdByCode(clientCode).orElseThrow(()->new XfhjException(XfhjError.NotFind.getCode(), NOT_FOUND_CLIENT));
         return dataScopeDao.getDataScopeByRole(roleIds, clientId, null);
     }
 

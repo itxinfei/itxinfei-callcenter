@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
-import com.itxinfei.xfhj.platform.dbs.config.interceptor.JpowerMybatisInterceptor;
+import com.itxinfei.xfhj.platform.dbs.config.interceptor.XfhjMybatisInterceptor;
 import com.itxinfei.xfhj.platform.dbs.dictbind.handler.IDictBindHandler;
 import com.itxinfei.xfhj.platform.dbs.dictbind.interceptor.DictBindInterceptor;
 
@@ -15,7 +15,7 @@ import com.itxinfei.xfhj.platform.dbs.dictbind.interceptor.DictBindInterceptor;
  * @Date 2021/11/16 0016 21:33
  */
 @AutoConfiguration
-@AutoConfigureBefore({JpowerMybatisInterceptor.class})
+@AutoConfigureBefore({XfhjMybatisInterceptor.class})
 @ConditionalOnProperty(value = {"jpower.dictbind.enable"}, matchIfMissing = true)
 @ConditionalOnBean(IDictBindHandler.class)
 public class DictBindConfig {

@@ -2,7 +2,7 @@ package com.itxinfei.xfhj.aster.dbs.dao.quality;
 
 import com.itxinfei.xfhj.aster.dbs.dao.quality.mapper.QualitySampleMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.quality.QualitySampleDO;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -11,5 +11,5 @@ import org.springframework.stereotype.Repository;
  * @author 心飞
  */
 @Repository
-public class QualitySampleDao extends JpowerServiceImpl<QualitySampleMapper, QualitySampleDO> {
+public class QualitySampleDao extends XfhjCrudService<QualitySampleMapper, QualitySampleDO> {
 }

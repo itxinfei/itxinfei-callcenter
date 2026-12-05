@@ -4,7 +4,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import com.itxinfei.xfhj.aster.dbs.entity.realtime.CallRealtimeTurnDO;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 
 /**
  * 实时对话轮次留档 Mapper。
@@ -14,7 +14,7 @@ import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
  * @author 心飞
  */
 @Mapper
-public interface CallRealtimeTurnMapper extends JpowerBaseMapper<CallRealtimeTurnDO> {
+public interface CallRealtimeTurnMapper extends XfhjBaseMapper<CallRealtimeTurnDO> {
 
     /**
      * 某通电话的轮次留档，按轮次序号升序（通话记录页还原对话用）。

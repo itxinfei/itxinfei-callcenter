@@ -19,7 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 
 import java.math.BigDecimal;
@@ -73,7 +73,7 @@ class CallCdrServiceImplTest {
 
     @Test
     void detailRejectsNullId() {
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.detail(null));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.detail(null));
         assertEquals("通话记录ID不能为空", ex.getMessage());
     }
 
@@ -81,7 +81,7 @@ class CallCdrServiceImplTest {
     void detailRejectsMissingCall() {
         when(cdrDao.getCall(1L)).thenReturn(null);
 
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.detail(1L));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.detail(1L));
         assertEquals("通话记录不存在", ex.getMessage());
         verifyNoInteractions(callAgentDao, callModelDao, realtimeUsageMapper);
     }
@@ -90,7 +90,7 @@ class CallCdrServiceImplTest {
     void messagesRejectsMissingCall() {
         when(cdrDao.getCall(2L)).thenReturn(null);
 
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.messages(2L));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.messages(2L));
         assertEquals("通话记录不存在", ex.getMessage());
         verify(cdrDao).getCall(2L);
     }
@@ -99,7 +99,7 @@ class CallCdrServiceImplTest {
     void transfersRejectsMissingCall() {
         when(cdrDao.getCall(3L)).thenReturn(null);
 
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.transfers(3L));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.transfers(3L));
         assertEquals("通话记录不存在", ex.getMessage());
     }
 
@@ -107,7 +107,7 @@ class CallCdrServiceImplTest {
 
     @Test
     void pageRejectsNullQuery() {
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.page(null));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.page(null));
         assertEquals("查询条件不能为空", ex.getMessage());
     }
 
@@ -116,7 +116,7 @@ class CallCdrServiceImplTest {
         CdrQueryVO query = new CdrQueryVO();
         query.setType(9);
 
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.page(query));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.page(query));
         assertEquals("呼叫类型只能是 1、2、3", ex.getMessage());
     }
 
@@ -125,7 +125,7 @@ class CallCdrServiceImplTest {
         CdrQueryVO query = new CdrQueryVO();
         query.setOutType(99);
 
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.page(query));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.page(query));
         assertEquals("呼出类型只能是 10、21、22", ex.getMessage());
     }
 
@@ -134,7 +134,7 @@ class CallCdrServiceImplTest {
         CdrQueryVO query = new CdrQueryVO();
         query.setState(7);
 
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.page(query));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.page(query));
         assertEquals("通话状态取值不合法", ex.getMessage());
     }
 
@@ -143,7 +143,7 @@ class CallCdrServiceImplTest {
         CdrQueryVO query = new CdrQueryVO();
         query.setHangupState(5);
 
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.page(query));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.page(query));
         assertEquals("挂断状态取值不合法", ex.getMessage());
     }
 
@@ -173,7 +173,7 @@ class CallCdrServiceImplTest {
         query.setBeginTime("2026-11-29 10:00:00");
         query.setEndTime("2026-11-29 09:00:00");
 
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.page(query));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.page(query));
         assertEquals("结束时间必须晚于开始时间", ex.getMessage());
     }
 
@@ -182,7 +182,7 @@ class CallCdrServiceImplTest {
         CdrQueryVO query = new CdrQueryVO();
         query.setBeginTime("2026/11/29");
 
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.page(query));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.page(query));
         assertEquals("时间格式应为 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss", ex.getMessage());
     }
 
@@ -322,13 +322,13 @@ class CallCdrServiceImplTest {
 
     @Test
     void statsRejectsBadDateFormat() {
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.stats("2026/11/29"));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.stats("2026/11/29"));
         assertEquals("统计日期格式应为 yyyy-MM-dd", ex.getMessage());
     }
 
     @Test
     void statsRejectsOutOfRangeDate() {
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.stats("2100-01-01"));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.stats("2100-01-01"));
         assertEquals("统计日期超出范围", ex.getMessage());
     }
 
@@ -382,7 +382,7 @@ class CallCdrServiceImplTest {
 
     @Test
     void reportRejectsUnknownDimension() {
-        JpowerException ex = assertThrows(JpowerException.class, () -> report("foo"));
+        XfhjException ex = assertThrows(XfhjException.class, () -> report("foo"));
         assertEquals("报表维度只支持 seat（坐席）、line（线路）或 queue（队列）", ex.getMessage());
     }
 
@@ -439,7 +439,7 @@ class CallCdrServiceImplTest {
         query.setBeginTime("2026-11-29 10:00:00");
         query.setEndTime("2026-11-29 09:00:00");
 
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.report("seat", query));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.report("seat", query));
         assertEquals("结束时间必须晚于开始时间", ex.getMessage());
     }
 
@@ -449,7 +449,7 @@ class CallCdrServiceImplTest {
     void exportCsvRejectsOverLimit() {
         when(cdrDao.countForExport(any(), any(), any())).thenReturn(20001L);
 
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.exportCsv(new CdrQueryVO()));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.exportCsv(new CdrQueryVO()));
 
         assertTrue(ex.getMessage().contains("20001"));
         assertTrue(ex.getMessage().contains("20000"));

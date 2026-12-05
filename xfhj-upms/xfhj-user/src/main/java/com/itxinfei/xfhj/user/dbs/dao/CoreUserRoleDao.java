@@ -2,7 +2,7 @@ package com.itxinfei.xfhj.user.dbs.dao;
 
 
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.user.dbs.dao.mapper.CoreUserRoleMapper;
 import com.itxinfei.xfhj.user.dbs.entity.CoreUserRole;
@@ -13,7 +13,7 @@ import java.util.List;
  * @author mr.gmac
  */
 @Repository
-public class CoreUserRoleDao extends JpowerServiceImpl<CoreUserRoleMapper, CoreUserRole> {
+public class CoreUserRoleDao extends XfhjCrudService<CoreUserRoleMapper, CoreUserRole> {
 
     /**
      * 批量删除用户的角色关系

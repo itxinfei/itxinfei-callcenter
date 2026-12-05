@@ -11,7 +11,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -77,7 +77,7 @@ class CallScheduleServiceImplTest {
 
     @Test
     void createRejectsBlankName() {
-        JpowerException exception = assertThrows(JpowerException.class,
+        XfhjException exception = assertThrows(XfhjException.class,
                 () -> service.create(scheduleForm().setName("  ")));
 
         assertEquals("日程名称不能为空", exception.getMessage());
@@ -88,7 +88,7 @@ class CallScheduleServiceImplTest {
     void createRejectsDuplicateName() {
         when(callScheduleDao.existsName("工作时间", null)).thenReturn(true);
 
-        JpowerException exception = assertThrows(JpowerException.class,
+        XfhjException exception = assertThrows(XfhjException.class,
                 () -> service.create(scheduleForm()));
 
         assertEquals("日程名称已存在", exception.getMessage());
@@ -97,7 +97,7 @@ class CallScheduleServiceImplTest {
 
     @Test
     void createRejectsLevelOutOfRange() {
-        JpowerException exception = assertThrows(JpowerException.class,
+        XfhjException exception = assertThrows(XfhjException.class,
                 () -> service.create(scheduleForm().setLevel(11)));
 
         assertEquals("优先级需在 0-10 之间", exception.getMessage());
@@ -118,7 +118,7 @@ class CallScheduleServiceImplTest {
     /** 同一周几写两次直接拒绝：静默去重会让排班表和坐席理解不一致 */
     @Test
     void createRejectsDuplicateWorkCycleDay() {
-        JpowerException exception = assertThrows(JpowerException.class,
+        XfhjException exception = assertThrows(XfhjException.class,
                 () -> service.create(scheduleForm().setWorkCycle("1,1")));
 
         assertEquals("生效周期存在重复日期：1", exception.getMessage());
@@ -126,7 +126,7 @@ class CallScheduleServiceImplTest {
 
     @Test
     void createRejectsWorkCycleOutOfRangeToken() {
-        JpowerException exception = assertThrows(JpowerException.class,
+        XfhjException exception = assertThrows(XfhjException.class,
                 () -> service.create(scheduleForm().setWorkCycle("1,8")));
 
         assertEquals("生效周期只能是 1-7（周一至周日）：8", exception.getMessage());
@@ -134,7 +134,7 @@ class CallScheduleServiceImplTest {
 
     @Test
     void fixedTypeRequiresDateRange() {
-        JpowerException exception = assertThrows(JpowerException.class,
+        XfhjException exception = assertThrows(XfhjException.class,
                 () -> service.create(scheduleForm().setType(ScheduleTypeEnum.FIXED)));
 
         assertEquals("开始日期不能为空", exception.getMessage());
@@ -142,7 +142,7 @@ class CallScheduleServiceImplTest {
 
     @Test
     void fixedTypeRejectsEndBeforeStart() {
-        JpowerException exception = assertThrows(JpowerException.class, () -> service.create(scheduleForm()
+        XfhjException exception = assertThrows(XfhjException.class, () -> service.create(scheduleForm()
                 .setType(ScheduleTypeEnum.FIXED)
                 .setStartDay("2026-11-10")
                 .setEndDay("2026-11-01")));
@@ -152,7 +152,7 @@ class CallScheduleServiceImplTest {
 
     @Test
     void relativeTypeStillValidatesDateOrderWhenBothGiven() {
-        JpowerException exception = assertThrows(JpowerException.class, () -> service.create(scheduleForm()
+        XfhjException exception = assertThrows(XfhjException.class, () -> service.create(scheduleForm()
                 .setType(ScheduleTypeEnum.RELATIVE)
                 .setStartDay("2026-11-10")
                 .setEndDay("2026-11-01")));
@@ -162,7 +162,7 @@ class CallScheduleServiceImplTest {
 
     @Test
     void createRejectsInvalidDateFormat() {
-        JpowerException exception = assertThrows(JpowerException.class,
+        XfhjException exception = assertThrows(XfhjException.class,
                 () -> service.create(scheduleForm().setStartDay("2026/11/01")));
 
         assertTrue(exception.getMessage().contains("格式应为 yyyy-MM-dd"), exception.getMessage());
@@ -170,7 +170,7 @@ class CallScheduleServiceImplTest {
 
     @Test
     void createRejectsInvalidTimeFormat() {
-        JpowerException exception = assertThrows(JpowerException.class,
+        XfhjException exception = assertThrows(XfhjException.class,
                 () -> service.create(scheduleForm().setStartTime("9:00")));
 
         assertTrue(exception.getMessage().contains("格式应为 HH:mm 或 HH:mm:ss"), exception.getMessage());
@@ -178,7 +178,7 @@ class CallScheduleServiceImplTest {
 
     @Test
     void createRejectsEndNotAfterStart() {
-        JpowerException exception = assertThrows(JpowerException.class,
+        XfhjException exception = assertThrows(XfhjException.class,
                 () -> service.create(scheduleForm().setStartTime("09:00").setEndTime("08:00")));
 
         assertEquals("结束时间必须晚于开始时间（不支持跨天，跨天请拆成两段）", exception.getMessage());
@@ -188,7 +188,7 @@ class CallScheduleServiceImplTest {
 
     @Test
     void updateScheduleRequiresId() {
-        JpowerException exception = assertThrows(JpowerException.class,
+        XfhjException exception = assertThrows(XfhjException.class,
                 () -> service.updateSchedule(scheduleForm()));
 
         assertEquals("日程ID不能为空", exception.getMessage());
@@ -198,7 +198,7 @@ class CallScheduleServiceImplTest {
     void updateScheduleRejectsMissingRecord() {
         doReturn(null).when(service).getById(1L);
 
-        JpowerException exception = assertThrows(JpowerException.class,
+        XfhjException exception = assertThrows(XfhjException.class,
                 () -> service.updateSchedule(scheduleForm().setId(1L)));
 
         assertEquals("日程不存在", exception.getMessage());
@@ -211,7 +211,7 @@ class CallScheduleServiceImplTest {
         doReturn(scheduleForm().setId(1L)).when(service).getById(1L);
         when(callRouteDao.existsSchedule(1L)).thenReturn(true);
 
-        JpowerException exception = assertThrows(JpowerException.class, () -> service.delete(1L));
+        XfhjException exception = assertThrows(XfhjException.class, () -> service.delete(1L));
 
         assertEquals("日程仍被路由引用，请先解除路由上的日程或删除该路由", exception.getMessage());
         verify(service, never()).removeById(any());
@@ -232,7 +232,7 @@ class CallScheduleServiceImplTest {
 
     @Test
     void changeEnabledRejectsNull() {
-        JpowerException exception = assertThrows(JpowerException.class, () -> service.changeEnabled(1L, null));
+        XfhjException exception = assertThrows(XfhjException.class, () -> service.changeEnabled(1L, null));
 
         assertEquals("启用状态不能为空", exception.getMessage());
         verify(service, never()).getById(any());

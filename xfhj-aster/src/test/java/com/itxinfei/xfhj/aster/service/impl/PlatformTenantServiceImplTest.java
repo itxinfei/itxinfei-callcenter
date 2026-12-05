@@ -19,7 +19,7 @@ import com.itxinfei.xfhj.platform.auth.dto.UserInfo;
 import com.itxinfei.xfhj.platform.auth.utils.JwtUtil;
 import com.itxinfei.xfhj.platform.auth.utils.ShieldUtil;
 import com.itxinfei.xfhj.platform.dbs.tenant.TenantConstant;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.platform.redis.cache.RedisService;
 
 import java.util.Collections;
@@ -67,7 +67,7 @@ class PlatformTenantServiceImplTest {
         try (MockedStatic<ShieldUtil> shield = Mockito.mockStatic(ShieldUtil.class)) {
             shield.when(ShieldUtil::isRoot).thenReturn(false);
 
-            JpowerException exception = assertThrows(JpowerException.class,
+            XfhjException exception = assertThrows(XfhjException.class,
                     () -> service.page(new PlatformTenantQueryVO()));
 
             assertEquals("权限异常:仅平台管理员可操作租户后台", exception.getMessage());
@@ -79,7 +79,7 @@ class PlatformTenantServiceImplTest {
         try (MockedStatic<ShieldUtil> shield = Mockito.mockStatic(ShieldUtil.class)) {
             shield.when(ShieldUtil::isRoot).thenReturn(true);
 
-            JpowerException exception = assertThrows(JpowerException.class, () -> service.detail("12345"));
+            XfhjException exception = assertThrows(XfhjException.class, () -> service.detail("12345"));
 
             assertEquals("参数错误:租户编码必须是 6 位数字", exception.getMessage());
             verify(platformTenantDao, never()).getByCode(any());
@@ -92,7 +92,7 @@ class PlatformTenantServiceImplTest {
             shield.when(ShieldUtil::isRoot).thenReturn(true);
             when(platformTenantDao.getByCode("000001")).thenReturn(null);
 
-            JpowerException exception = assertThrows(JpowerException.class, () -> service.detail("000001"));
+            XfhjException exception = assertThrows(XfhjException.class, () -> service.detail("000001"));
 
             assertEquals("未找到:租户不存在", exception.getMessage());
         }
@@ -105,7 +105,7 @@ class PlatformTenantServiceImplTest {
             shield.when(ShieldUtil::isRoot).thenReturn(true);
             when(platformTenantDao.getByCode(DEFAULT_TENANT)).thenReturn(tenant(DEFAULT_TENANT, 1));
 
-            JpowerException exception = assertThrows(JpowerException.class,
+            XfhjException exception = assertThrows(XfhjException.class,
                     () -> service.changeStatus(DEFAULT_TENANT, false, "测试"));
 
             assertEquals("平台默认租户不能停用", exception.getMessage());
@@ -125,7 +125,7 @@ class PlatformTenantServiceImplTest {
             shield.when(ShieldUtil::isRoot).thenReturn(true);
             when(platformTenantDao.getByCode("000001")).thenReturn(tenant("000001", 1));
 
-            JpowerException exception = assertThrows(JpowerException.class,
+            XfhjException exception = assertThrows(XfhjException.class,
                     () -> service.updateQuota("000001", -2, null, "调整"));
 
             assertEquals("参数错误:账号额度不能小于 -1", exception.getMessage());
@@ -139,7 +139,7 @@ class PlatformTenantServiceImplTest {
             shield.when(ShieldUtil::isRoot).thenReturn(true);
 
             // 空白串在 hasLength 口径下算有长度，只有空串才会被拦下；拦截发生在查库之前
-            JpowerException exception = assertThrows(JpowerException.class,
+            XfhjException exception = assertThrows(XfhjException.class,
                     () -> service.enter("000001", "", 30));
 
             assertEquals("参数错误:进入租户必须填写原因", exception.getMessage());
@@ -152,7 +152,7 @@ class PlatformTenantServiceImplTest {
             shield.when(ShieldUtil::isRoot).thenReturn(true);
             when(platformTenantDao.getByCode("000001")).thenReturn(tenant("000001", 0));
 
-            JpowerException exception = assertThrows(JpowerException.class,
+            XfhjException exception = assertThrows(XfhjException.class,
                     () -> service.enter("000001", "排查", 30));
 
             assertEquals("租户已停用，不能进入", exception.getMessage());
@@ -166,7 +166,7 @@ class PlatformTenantServiceImplTest {
             shield.when(ShieldUtil::getUser).thenReturn(user());
             when(platformTenantDao.getByCode("000001")).thenReturn(tenant("000001", 1));
 
-            JpowerException exception = assertThrows(JpowerException.class,
+            XfhjException exception = assertThrows(XfhjException.class,
                     () -> service.enter("000001", "排查", 1));
 
             assertEquals("参数错误:作用域令牌有效期只能在 5 到 120 分钟之间", exception.getMessage());

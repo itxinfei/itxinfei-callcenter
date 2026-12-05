@@ -11,8 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -57,7 +57,7 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
     @Transactional(rollbackFor = Exception.class)
     public boolean create(CallScheduleDO schedule) {
         normalize(schedule);
-        JpowerAssert.notTrue(callScheduleDao.existsName(schedule.getName(), null), JpowerError.Business,
+        XfhjAssert.notTrue(callScheduleDao.existsName(schedule.getName(), null), XfhjError.Business,
                 "日程名称已存在");
         if (Fc.isNull(schedule.getLevel())) {
             schedule.setLevel(0);
@@ -74,10 +74,10 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateSchedule(CallScheduleDO schedule) {
-        JpowerAssert.notNull(schedule.getId(), JpowerError.Business, "日程ID不能为空");
-        JpowerAssert.notNull(getById(schedule.getId()), JpowerError.Business, "日程不存在");
+        XfhjAssert.notNull(schedule.getId(), XfhjError.Business, "日程ID不能为空");
+        XfhjAssert.notNull(getById(schedule.getId()), XfhjError.Business, "日程不存在");
         normalize(schedule);
-        JpowerAssert.notTrue(callScheduleDao.existsName(schedule.getName(), schedule.getId()), JpowerError.Business,
+        XfhjAssert.notTrue(callScheduleDao.existsName(schedule.getName(), schedule.getId()), XfhjError.Business,
                 "日程名称已存在");
         return updateById(schedule);
     }
@@ -85,8 +85,8 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        JpowerAssert.notNull(getById(id), JpowerError.Business, "日程不存在");
-        JpowerAssert.notTrue(callRouteDao.existsSchedule(id), JpowerError.Business,
+        XfhjAssert.notNull(getById(id), XfhjError.Business, "日程不存在");
+        XfhjAssert.notTrue(callRouteDao.existsSchedule(id), XfhjError.Business,
                 "日程仍被路由引用，请先解除路由上的日程或删除该路由");
         return removeById(id);
     }
@@ -94,9 +94,9 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        JpowerAssert.notNull(enabled, JpowerError.Business, "启用状态不能为空");
+        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
         CallScheduleDO schedule = getById(id);
-        JpowerAssert.notNull(schedule, JpowerError.Business, "日程不存在");
+        XfhjAssert.notNull(schedule, XfhjError.Business, "日程不存在");
         schedule.setEnabled(enabled);
         return updateById(schedule);
     }
@@ -107,10 +107,10 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
      */
     private void normalize(CallScheduleDO schedule) {
         schedule.setName(Fc.isBlank(schedule.getName()) ? null : schedule.getName().trim());
-        JpowerAssert.notNull(schedule.getName(), JpowerError.Business, "日程名称不能为空");
+        XfhjAssert.notNull(schedule.getName(), XfhjError.Business, "日程名称不能为空");
 
         if (!Fc.isNull(schedule.getLevel())) {
-            JpowerAssert.isTrue(schedule.getLevel() >= 0 && schedule.getLevel() <= 10, JpowerError.Business,
+            XfhjAssert.isTrue(schedule.getLevel() >= 0 && schedule.getLevel() <= 10, XfhjError.Business,
                     "优先级需在 0-10 之间");
         }
 
@@ -120,9 +120,9 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
         if (ScheduleTypeEnum.FIXED.equals(type)) {
             LocalDate startDay = parseDate(schedule.getStartDay(), "开始日期");
             LocalDate endDay = parseDate(schedule.getEndDay(), "结束日期");
-            JpowerAssert.notNull(startDay, JpowerError.Business, "开始日期不能为空");
-            JpowerAssert.notNull(endDay, JpowerError.Business, "结束日期不能为空");
-            JpowerAssert.notTrue(endDay.isBefore(startDay), JpowerError.Business, "结束日期不能早于开始日期");
+            XfhjAssert.notNull(startDay, XfhjError.Business, "开始日期不能为空");
+            XfhjAssert.notNull(endDay, XfhjError.Business, "结束日期不能为空");
+            XfhjAssert.notTrue(endDay.isBefore(startDay), XfhjError.Business, "结束日期不能早于开始日期");
         } else {
             // 相对时间也允许限定日期，但一旦同时给出起止日期，顺序必须合法
             LocalDate startDay = null;
@@ -134,15 +134,15 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
                 endDay = parseDate(schedule.getEndDay(), "结束日期");
             }
             if (startDay != null && endDay != null) {
-                JpowerAssert.notTrue(endDay.isBefore(startDay), JpowerError.Business, "结束日期不能早于开始日期");
+                XfhjAssert.notTrue(endDay.isBefore(startDay), XfhjError.Business, "结束日期不能早于开始日期");
             }
         }
 
         LocalTime start = parseTime(schedule.getStartTime(), "开始时间");
         LocalTime end = parseTime(schedule.getEndTime(), "结束时间");
-        JpowerAssert.notNull(start, JpowerError.Business, "开始时间不能为空");
-        JpowerAssert.notNull(end, JpowerError.Business, "结束时间不能为空");
-        JpowerAssert.isTrue(end.isAfter(start), JpowerError.Business, "结束时间必须晚于开始时间（不支持跨天，跨天请拆成两段）");
+        XfhjAssert.notNull(start, XfhjError.Business, "开始时间不能为空");
+        XfhjAssert.notNull(end, XfhjError.Business, "结束时间不能为空");
+        XfhjAssert.isTrue(end.isAfter(start), XfhjError.Business, "结束时间必须晚于开始时间（不支持跨天，跨天请拆成两段）");
 
         schedule.setStartTime(normalizeTimeText(start));
         schedule.setEndTime(normalizeTimeText(end));
@@ -159,13 +159,13 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
             if (token.isEmpty()) {
                 continue;
             }
-            JpowerAssert.isTrue(token.matches("^[1-7]$"), JpowerError.Business,
+            XfhjAssert.isTrue(token.matches("^[1-7]$"), XfhjError.Business,
                     "生效周期只能是 1-7（周一至周日）：" + token);
             int day = Integer.parseInt(token);
-            JpowerAssert.isTrue(days.add(day), JpowerError.Business, "生效周期存在重复日期：" + day);
+            XfhjAssert.isTrue(days.add(day), XfhjError.Business, "生效周期存在重复日期：" + day);
             parsed.add(day);
         }
-        JpowerAssert.notTrue(parsed.isEmpty(), JpowerError.Business, "生效周期不能为空");
+        XfhjAssert.notTrue(parsed.isEmpty(), XfhjError.Business, "生效周期不能为空");
         return String.join(",", days.stream().map(String::valueOf).toList());
     }
 
@@ -176,7 +176,7 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
         try {
             return LocalDate.parse(value.trim());
         } catch (Exception exception) {
-            JpowerAssert.isTrue(Boolean.FALSE, JpowerError.Business, label + "格式应为 yyyy-MM-dd：" + value);
+            XfhjAssert.isTrue(Boolean.FALSE, XfhjError.Business, label + "格式应为 yyyy-MM-dd：" + value);
             return null;
         }
     }
@@ -186,7 +186,7 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
             return null;
         }
         String text = value.trim();
-        JpowerAssert.isTrue(TIME_PATTERN.matcher(text).matches(), JpowerError.Business,
+        XfhjAssert.isTrue(TIME_PATTERN.matcher(text).matches(), XfhjError.Business,
                 label + "格式应为 HH:mm 或 HH:mm:ss：" + value);
         return LocalTime.parse(text.length() == 5 ? text + ":00" : text);
     }

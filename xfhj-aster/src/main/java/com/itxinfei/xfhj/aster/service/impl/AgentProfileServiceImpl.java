@@ -13,8 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -55,9 +55,9 @@ public class AgentProfileServiceImpl extends BaseServiceImpl<AgentProfileMapper,
 
     @Override
     public AgentProfileDO detail(Long id) {
-        JpowerAssert.notNull(id, JpowerError.Business, "画像模版ID不能为空");
+        XfhjAssert.notNull(id, XfhjError.Business, "画像模版ID不能为空");
         AgentProfileDO profile = getById(id);
-        JpowerAssert.notNull(profile, JpowerError.Business, "画像模版不存在");
+        XfhjAssert.notNull(profile, XfhjError.Business, "画像模版不存在");
         return profile;
     }
 
@@ -72,8 +72,8 @@ public class AgentProfileServiceImpl extends BaseServiceImpl<AgentProfileMapper,
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean update(AgentProfileDO profile) {
-        JpowerAssert.notNull(profile.getId(), JpowerError.Business, "画像模版ID不能为空");
-        JpowerAssert.notNull(getById(profile.getId()), JpowerError.Business, "画像模版不存在");
+        XfhjAssert.notNull(profile.getId(), XfhjError.Business, "画像模版ID不能为空");
+        XfhjAssert.notNull(getById(profile.getId()), XfhjError.Business, "画像模版不存在");
         normalize(profile);
         return profileAdminMapper.updateAllFields(profile) > 0;
     }
@@ -81,15 +81,15 @@ public class AgentProfileServiceImpl extends BaseServiceImpl<AgentProfileMapper,
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        JpowerAssert.notNull(getById(id), JpowerError.Business, "画像模版不存在");
+        XfhjAssert.notNull(getById(id), XfhjError.Business, "画像模版不存在");
         return removeById(id);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        JpowerAssert.notNull(enabled, JpowerError.Business, "启用状态不能为空");
-        JpowerAssert.notNull(getById(id), JpowerError.Business, "画像模版不存在");
+        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
+        XfhjAssert.notNull(getById(id), XfhjError.Business, "画像模版不存在");
         return agentProfileDao.enable(id, enabled);
     }
 
@@ -143,20 +143,20 @@ public class AgentProfileServiceImpl extends BaseServiceImpl<AgentProfileMapper,
      */
     private void normalize(AgentProfileDO profile) {
         profile.setTitle(StrUtil.trim(profile.getTitle()));
-        JpowerAssert.notEmpty(profile.getTitle(), JpowerError.Business, "画像标题不能为空");
-        JpowerAssert.isTrue(profile.getTitle().length() <= MAX_TITLE, JpowerError.Business,
+        XfhjAssert.notEmpty(profile.getTitle(), XfhjError.Business, "画像标题不能为空");
+        XfhjAssert.isTrue(profile.getTitle().length() <= MAX_TITLE, XfhjError.Business,
                 "画像标题不能超过 " + MAX_TITLE + " 个字符");
 
         String template = StrUtil.trim(profile.getTemplate());
-        JpowerAssert.notEmpty(template, JpowerError.Business,
+        XfhjAssert.notEmpty(template, XfhjError.Business,
                 "画像模版正文不能为空，否则提示词里的画像占位符会被替换成空串");
-        JpowerAssert.isTrue(template.length() <= MAX_TEMPLATE, JpowerError.Business,
+        XfhjAssert.isTrue(template.length() <= MAX_TEMPLATE, XfhjError.Business,
                 "画像模版正文不能超过 " + MAX_TEMPLATE + " 个字符");
         profile.setTemplate(template);
 
         String name = StrUtil.trim(profile.getName());
         if (Fc.isNotBlank(name)) {
-            JpowerAssert.isTrue(PLACEHOLDER_PATTERN.matcher(name).matches(), JpowerError.Business,
+            XfhjAssert.isTrue(PLACEHOLDER_PATTERN.matcher(name).matches(), XfhjError.Business,
                     "姓名占位符必须写成 ${...}，例如 ${变量ID.姓名} 或 ${phone}");
         }
         profile.setName(name);

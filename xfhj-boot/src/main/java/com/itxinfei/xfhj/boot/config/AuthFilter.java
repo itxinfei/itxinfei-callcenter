@@ -24,7 +24,7 @@ import com.itxinfei.xfhj.platform.auth.utils.constant.RoleConstant;
 import com.itxinfei.xfhj.platform.dbs.datascope.DataScope;
 import com.itxinfei.xfhj.platform.deploy.property.XfhjProperties;
 import com.itxinfei.xfhj.platform.redis.cache.RedisService;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.constants.StringPool;
 import com.itxinfei.xfhj.platform.constants.TokenConstant;
 import com.itxinfei.xfhj.platform.rsp.R;
@@ -44,7 +44,7 @@ import java.util.Map;
 
 import static com.itxinfei.xfhj.platform.auth.utils.constant.RoleConstant.ANONYMOUS_ID;
 import static com.itxinfei.xfhj.platform.auth.utils.constant.RoleConstant.ROOT_ID;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.HEADER_MENU;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.HEADER_MENU;
 
 
 /**
@@ -80,7 +80,7 @@ public class AuthFilter implements Filter {
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
         HttpServletRequest httpRequest = (HttpServletRequest)request;
 //        仅在显式开启 dev-bypass 时，开发/测试环境才跳过鉴权；默认强制走令牌校验
-        if (devBypass && (Fc.equals(xfhjProperties.getEnv(), JpowerConstants.DEV_CODE) || (Fc.equals(xfhjProperties.getEnv(), JpowerConstants.TEST_CODE) && Fc.equals(isLogin,false)))){
+        if (devBypass && (Fc.equals(xfhjProperties.getEnv(), XfhjConstants.DEV_CODE) || (Fc.equals(xfhjProperties.getEnv(), XfhjConstants.TEST_CODE) && Fc.equals(isLogin,false)))){
             chain.doFilter(request, response);
             return;
         }

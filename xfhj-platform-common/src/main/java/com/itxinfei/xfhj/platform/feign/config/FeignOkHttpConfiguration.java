@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Bean;
 import com.itxinfei.xfhj.platform.deploy.property.XfhjProperties;
 import com.itxinfei.xfhj.platform.feign.config.interceptor.HttpLogInterceptor;
 import com.itxinfei.xfhj.platform.feign.config.properties.FeignHttpProperties;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.util.Fc;
 
 import javax.net.ssl.SSLSocketFactory;
@@ -45,7 +45,7 @@ public class FeignOkHttpConfiguration {
     @Bean
     public HttpLogInterceptor httpLogInterceptor(XfhjProperties XfhjProperties, FeignHttpProperties httpProperties) {
 		if (Fc.isNull(httpProperties.getLogLevel())) {
-			if (Fc.equalsValue(XfhjProperties.getEnv(), JpowerConstants.PROD_CODE)){
+			if (Fc.equalsValue(XfhjProperties.getEnv(), XfhjConstants.PROD_CODE)){
 				httpProperties.setLogLevel(Logger.Level.BASIC);
 			} else {
 				httpProperties.setLogLevel(Logger.Level.FULL);

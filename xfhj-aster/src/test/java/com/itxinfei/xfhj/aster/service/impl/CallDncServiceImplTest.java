@@ -5,7 +5,7 @@ import com.itxinfei.xfhj.aster.dbs.dao.dnc.CallDncDao;
 import com.itxinfei.xfhj.aster.dbs.entity.dnc.CallDncDO;
 import com.itxinfei.xfhj.aster.pojo.vo.dnc.DncImportResultVO;
 import com.itxinfei.xfhj.aster.pojo.vo.dnc.DncImportVO;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -77,13 +77,13 @@ class CallDncServiceImplTest {
 
     @Test
     void importRejectsInvalidPhoneAndWritesNothing() {
-        assertThrows(JpowerException.class, () -> service.importPhones(request("13800001234,abc")));
+        assertThrows(XfhjException.class, () -> service.importPhones(request("13800001234,abc")));
         verify(dao, never()).saveBatch(any());
     }
 
     @Test
     void importWithNoValidPhoneFails() {
-        assertThrows(JpowerException.class, () -> service.importPhones(request("   ")));
+        assertThrows(XfhjException.class, () -> service.importPhones(request("   ")));
         verify(dao, never()).saveBatch(any());
     }
 

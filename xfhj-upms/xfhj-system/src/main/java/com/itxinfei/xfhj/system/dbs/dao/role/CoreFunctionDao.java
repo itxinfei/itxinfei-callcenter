@@ -14,9 +14,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.xfhj.common.enums.FunctionTypeEnum;
 import com.itxinfei.xfhj.platform.auth.utils.ShieldUtil;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.constants.StringPool;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.platform.util.MapUtil;
@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 import static com.mybatisflex.core.constant.SqlConsts.EQUALS;
 import static com.mybatisflex.core.constant.SqlConsts.NOT_EQUALS;
 import static com.mybatisflex.core.constant.SqlConsts.NOT_LIKE;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.TOP_CODE;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.TOP_CODE;
 import static com.itxinfei.xfhj.system.dbs.entity.function.table.CoreFunctionTableDef.CORE_FUNCTION;
 
 /**
@@ -46,7 +46,7 @@ import static com.itxinfei.xfhj.system.dbs.entity.function.table.CoreFunctionTab
  */
 @Repository
 @RequiredArgsConstructor
-public class CoreFunctionDao extends JpowerServiceImpl<CoreFunctionMapper, CoreFunction> {
+public class CoreFunctionDao extends XfhjCrudService<CoreFunctionMapper, CoreFunction> {
 
 	private final IDialect dialect;
 
@@ -184,7 +184,7 @@ public class CoreFunctionDao extends JpowerServiceImpl<CoreFunctionMapper, CoreF
     public List<Long> queryNoMenuIdByTop() {
         List<Long> functionIds = super.objListAs(Wrappers.getQueryWrapper()
 				.select(CoreFunction::getId)
-                .eq(CoreFunction::getParentId, Fc.toLong(JpowerConstants.TOP_CODE))
+                .eq(CoreFunction::getParentId, Fc.toLong(XfhjConstants.TOP_CODE))
                 .ne(CoreFunction::getFunctionType, FunctionTypeEnum.MENU.getValue()), Long.class);
 
 

@@ -2,7 +2,7 @@ package com.itxinfei.xfhj.system.dbs.dao.org.mapper;
 
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 import com.itxinfei.xfhj.system.dbs.entity.org.CoreOrg;
 
 /**
@@ -11,5 +11,5 @@ import com.itxinfei.xfhj.system.dbs.entity.org.CoreOrg;
  * @author mr.g
  */
 @Mapper
-public interface CoreOrgMapper extends JpowerBaseMapper<CoreOrg> {
+public interface CoreOrgMapper extends XfhjBaseMapper<CoreOrg> {
 }

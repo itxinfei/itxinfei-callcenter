@@ -18,8 +18,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -113,7 +113,7 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
         route.setStatus(saveVO.getStatus() == null || saveVO.getStatus());
         route.setProcess(saveVO.getProcess());
         route.setType(saveVO.getType() == null ? CallRouteTypeEnum.MAIN.getValue() : saveVO.getType());
-        JpowerAssert.isTrue(callRouteDao.save(route), JpowerError.Business, "流程路由创建失败");
+        XfhjAssert.isTrue(callRouteDao.save(route), XfhjError.Business, "流程路由创建失败");
         callRouteDao.getMapper().updateFlowText(route.getId(), flowText);
         return route.getId();
     }
@@ -121,7 +121,7 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean update(IvrFlowSaveVO saveVO) {
-        JpowerAssert.notNull(saveVO.getId(), JpowerError.Business, "路由ID不能为空");
+        XfhjAssert.notNull(saveVO.getId(), XfhjError.Business, "路由ID不能为空");
         requireRoute(saveVO.getId());
         validateRoute(saveVO, saveVO.getId());
         String flowText = validateFlow(saveVO.getFlow());
@@ -132,14 +132,14 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
         route.setProcess(saveVO.getProcess());
         route.setType(saveVO.getType() == null ? CallRouteTypeEnum.MAIN.getValue() : saveVO.getType());
         int updated = callRouteDao.getMapper().updateMeta(route);
-        JpowerAssert.isTrue(updated > 0, JpowerError.Business, "流程路由已不存在");
+        XfhjAssert.isTrue(updated > 0, XfhjError.Business, "流程路由已不存在");
         callRouteDao.getMapper().updateFlowText(saveVO.getId(), flowText);
         return true;
     }
 
     @Override
     public boolean changeStatus(Long id, Boolean status) {
-        JpowerAssert.notNull(status, JpowerError.Business, "启停状态不能为空");
+        XfhjAssert.notNull(status, XfhjError.Business, "启停状态不能为空");
         CallRouteDO route = requireRoute(id);
         route.setStatus(status);
         return callRouteDao.updateById(route);
@@ -160,24 +160,24 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
     private void validateRoute(IvrFlowSaveVO saveVO, Long editId) {
         String routeCode = StrUtil.trim(saveVO.getRouteCode());
         String routeName = StrUtil.trim(saveVO.getRouteName());
-        JpowerAssert.isTrue(StrUtil.isNotBlank(routeCode), JpowerError.Business, "路由编码不能为空");
-        JpowerAssert.isTrue(StrUtil.isNotBlank(routeName), JpowerError.Business, "路由名称不能为空");
-        JpowerAssert.isTrue(ROUTE_CODE_PATTERN.matcher(routeCode).matches(), JpowerError.Business,
+        XfhjAssert.isTrue(StrUtil.isNotBlank(routeCode), XfhjError.Business, "路由编码不能为空");
+        XfhjAssert.isTrue(StrUtil.isNotBlank(routeName), XfhjError.Business, "路由名称不能为空");
+        XfhjAssert.isTrue(ROUTE_CODE_PATTERN.matcher(routeCode).matches(), XfhjError.Business,
                 "路由编码只能包含字母、数字、下划线或短横线，长度 2-30");
-        JpowerAssert.isTrue(routeName.length() <= 30, JpowerError.Business, "路由名称不能超过 30 个字符");
-        JpowerAssert.notNull(saveVO.getProcess(), JpowerError.Business, "流程类型不能为空");
-        JpowerAssert.isTrue(CallRouteProcessEnum.valueOf(saveVO.getProcess()) != null, JpowerError.Business,
+        XfhjAssert.isTrue(routeName.length() <= 30, XfhjError.Business, "路由名称不能超过 30 个字符");
+        XfhjAssert.notNull(saveVO.getProcess(), XfhjError.Business, "流程类型不能为空");
+        XfhjAssert.isTrue(CallRouteProcessEnum.valueOf(saveVO.getProcess()) != null, XfhjError.Business,
                 "流程类型只能是 1 呼入或 2 呼出");
         if (saveVO.getType() != null) {
-            JpowerAssert.isTrue(CallRouteTypeEnum.valueOf(saveVO.getType()) != null, JpowerError.Business,
+            XfhjAssert.isTrue(CallRouteTypeEnum.valueOf(saveVO.getType()) != null, XfhjError.Business,
                     "配置类型只能是 1 主流程或 2 子流程");
         }
         int priority = saveVO.getPriority() == null ? 0 : saveVO.getPriority();
-        JpowerAssert.isTrue(priority >= 0 && priority <= 10, JpowerError.Business, "优先级范围 0-10");
+        XfhjAssert.isTrue(priority >= 0 && priority <= 10, XfhjError.Business, "优先级范围 0-10");
         validateReg(saveVO.getCallingReg(), "主叫正则");
         validateReg(saveVO.getCalledReg(), "被叫正则");
         CallRouteDO exists = callRouteDao.getOneByField(CallRouteDO::getRouteCode, routeCode);
-        JpowerAssert.isTrue(exists == null || exists.getId().equals(editId), JpowerError.Business,
+        XfhjAssert.isTrue(exists == null || exists.getId().equals(editId), XfhjError.Business,
                 "路由编码已存在");
         saveVO.setRouteCode(routeCode);
         saveVO.setRouteName(routeName);
@@ -192,9 +192,9 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
      * @return 可入库的 JSON 文本
      */
     private String validateFlow(JsonNode flow) {
-        JpowerAssert.isTrue(flow != null && flow.isArray(), JpowerError.Business, "流程节点必须是数组");
-        JpowerAssert.isTrue(flow.size() >= 2, JpowerError.Business, "流程至少需要开始节点和一个业务节点");
-        JpowerAssert.isTrue(flow.size() <= MAX_NODE_COUNT, JpowerError.Business,
+        XfhjAssert.isTrue(flow != null && flow.isArray(), XfhjError.Business, "流程节点必须是数组");
+        XfhjAssert.isTrue(flow.size() >= 2, XfhjError.Business, "流程至少需要开始节点和一个业务节点");
+        XfhjAssert.isTrue(flow.size() <= MAX_NODE_COUNT, XfhjError.Business,
                 "流程节点不能超过 " + MAX_NODE_COUNT + " 个");
         Set<String> codes = new HashSet<>();
         List<String> refs = new ArrayList<>();
@@ -203,23 +203,23 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
             String code = text(node, "code");
             String name = text(node, "name");
             String type = text(node, "type");
-            JpowerAssert.isTrue(StrUtil.isNotBlank(code), JpowerError.Business, "节点编码不能为空");
-            JpowerAssert.isTrue(StrUtil.isNotBlank(name), JpowerError.Business, "节点名称不能为空");
-            JpowerAssert.isTrue(code.length() <= MAX_NODE_CODE_LENGTH, JpowerError.Business,
+            XfhjAssert.isTrue(StrUtil.isNotBlank(code), XfhjError.Business, "节点编码不能为空");
+            XfhjAssert.isTrue(StrUtil.isNotBlank(name), XfhjError.Business, "节点名称不能为空");
+            XfhjAssert.isTrue(code.length() <= MAX_NODE_CODE_LENGTH, XfhjError.Business,
                     "节点编码不能超过 " + MAX_NODE_CODE_LENGTH + " 个字符：" + code);
-            JpowerAssert.isTrue(NODE_TYPES.contains(type), JpowerError.Business,
+            XfhjAssert.isTrue(NODE_TYPES.contains(type), XfhjError.Business,
                     "节点 " + name + " 的类型不支持：" + type);
-            JpowerAssert.isTrue(codes.add(code), JpowerError.Business, "节点编码重复：" + code);
+            XfhjAssert.isTrue(codes.add(code), XfhjError.Business, "节点编码重复：" + code);
             if ("start".equals(type)) {
                 startCount++;
-                JpowerAssert.isTrue(StrUtil.isNotBlank(text(node, "nextNode")), JpowerError.Business,
+                XfhjAssert.isTrue(StrUtil.isNotBlank(text(node, "nextNode")), XfhjError.Business,
                         "开始节点必须指定下一节点");
             }
             collectRefs(node, refs);
         }
-        JpowerAssert.isTrue(startCount == 1, JpowerError.Business, "流程必须且只能有一个开始节点");
+        XfhjAssert.isTrue(startCount == 1, XfhjError.Business, "流程必须且只能有一个开始节点");
         for (String ref : refs) {
-            JpowerAssert.isTrue(END_NODE.equals(ref) || codes.contains(ref), JpowerError.Business,
+            XfhjAssert.isTrue(END_NODE.equals(ref) || codes.contains(ref), XfhjError.Business,
                     "节点指向了不存在的下一节点：" + ref);
         }
         return flow.toString();
@@ -242,7 +242,7 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
         collectObjectRef(node, "neuter", refs);
         String type = text(node, "type");
         if (!BRANCH_TYPES.contains(type) && !"start".equals(type)) {
-            JpowerAssert.isTrue(StrUtil.isNotBlank(text(node, "nextNode")), JpowerError.Business,
+            XfhjAssert.isTrue(StrUtil.isNotBlank(text(node, "nextNode")), XfhjError.Business,
                     "节点 " + text(node, "name") + " 必须指定下一节点");
         }
     }
@@ -281,12 +281,12 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
         if (value == null) {
             return;
         }
-        JpowerAssert.isTrue(value.length() <= MAX_REG_LENGTH, JpowerError.Business,
+        XfhjAssert.isTrue(value.length() <= MAX_REG_LENGTH, XfhjError.Business,
                 label + "不能超过 " + MAX_REG_LENGTH + " 个字符");
         try {
             Pattern.compile(value);
         } catch (PatternSyntaxException exception) {
-            JpowerAssert.isTrue(Boolean.FALSE, JpowerError.Business, label + "不是合法的正则表达式");
+            XfhjAssert.isTrue(Boolean.FALSE, XfhjError.Business, label + "不是合法的正则表达式");
         }
     }
 
@@ -298,15 +298,15 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
             return objectMapper.readTree(flowText);
         } catch (Exception exception) {
             log.warn("IVR 流程 JSON 解析失败：{}", exception.getMessage());
-            JpowerAssert.isTrue(Boolean.FALSE, JpowerError.Business, "流程配置损坏，无法读取");
+            XfhjAssert.isTrue(Boolean.FALSE, XfhjError.Business, "流程配置损坏，无法读取");
             return objectMapper.createArrayNode();
         }
     }
 
     private CallRouteDO requireRoute(Long id) {
-        JpowerAssert.notNull(id, JpowerError.Business, "路由ID不能为空");
+        XfhjAssert.notNull(id, XfhjError.Business, "路由ID不能为空");
         CallRouteDO route = callRouteDao.getById(id);
-        JpowerAssert.notNull(route, JpowerError.Business, "流程路由不存在或已删除");
+        XfhjAssert.notNull(route, XfhjError.Business, "流程路由不存在或已删除");
         return route;
     }
 

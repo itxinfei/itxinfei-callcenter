@@ -3,7 +3,7 @@ package com.itxinfei.xfhj.aster.dbs.dao.queue;
 import com.itxinfei.xfhj.aster.dbs.dao.queue.mapper.CallQueueEventMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.queue.CallQueueEventDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 
 /**
  * 队列事件流水 DAO
@@ -11,5 +11,5 @@ import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
  * @author 心飞
  */
 @Repository
-public class CallQueueEventDao extends JpowerServiceImpl<CallQueueEventMapper, CallQueueEventDO> {
+public class CallQueueEventDao extends XfhjCrudService<CallQueueEventMapper, CallQueueEventDO> {
 }

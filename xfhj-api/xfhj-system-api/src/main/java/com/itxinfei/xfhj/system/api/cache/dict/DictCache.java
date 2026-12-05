@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.I18N_KEY;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.I18N_KEY;
 
 /**
  * 字典缓存

@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.aster.dbs.dao.asterisk.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.asterisk.AuthsDO;
 
 /**
@@ -10,5 +10,5 @@ import com.itxinfei.xfhj.aster.dbs.entity.asterisk.AuthsDO;
  * @author 芋道源码
  */
 @Mapper
-public interface AuthsMapper extends JpowerBaseMapper<AuthsDO> {
+public interface AuthsMapper extends XfhjBaseMapper<AuthsDO> {
 }

@@ -7,8 +7,8 @@ import org.springframework.stereotype.Service;
 import com.itxinfei.xfhj.common.constants.CacheNames;
 import com.itxinfei.xfhj.common.enums.YYZLEnum;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
@@ -31,8 +31,8 @@ import static com.itxinfei.xfhj.common.constants.ServiceCodeConstants.DELETE_CHI
 import static com.itxinfei.xfhj.common.constants.ServiceCodeConstants.DICT_EXIST_CHILD;
 import static com.itxinfei.xfhj.common.constants.ServiceCodeConstants.NOT_FOUND_DICT_RYPE;
 import static com.itxinfei.xfhj.common.enums.YYZLEnum.CHINA;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.I18N_KEY;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.TOP_CODE;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.I18N_KEY;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.TOP_CODE;
 
 /**
  * 字典服务实现
@@ -48,16 +48,16 @@ public class CoreDictServiceImpl extends BaseServiceImpl<CoreDictMapper, CoreDic
 
     @Override
     public Long saveDict(CoreDict dict) {
-		JpowerAssert.isTrue(dictTypeDao.existsByField(CoreDictType::getDictTypeCode, dict.getDictTypeCode()), JpowerError.NotFind, NOT_FOUND_DICT_RYPE);
+		XfhjAssert.isTrue(dictTypeDao.existsByField(CoreDictType::getDictTypeCode, dict.getDictTypeCode()), XfhjError.NotFind, NOT_FOUND_DICT_RYPE);
 
         CoreDict coreDict = dictDao.getByDictTypeCode(dict.getDictTypeCode(),dict.getCode());
         if(Fc.isNull(dict.getId())){
             dict.setLocale(Fc.isBlank(dict.getLocale()) ? CHINA.getValue() :dict.getLocale());
             dict.setIsStop(Fc.isNull(dict.getIsStop()) ? Boolean.FALSE : dict.getIsStop());
             dict.setParentId(Fc.notNull(dict.getParentId()) ? dict.getParentId() : Fc.toLong(TOP_CODE));
-            JpowerAssert.notTrue(coreDict != null, JpowerError.Business,CODE_EXIST);
+            XfhjAssert.notTrue(coreDict != null, XfhjError.Business,CODE_EXIST);
         }else {
-            JpowerAssert.notTrue(coreDict != null && !NumberUtil.equals(dict.getId(),coreDict.getId()), JpowerError.Business,CODE_EXIST);
+            XfhjAssert.notTrue(coreDict != null && !NumberUtil.equals(dict.getId(),coreDict.getId()), XfhjError.Business,CODE_EXIST);
         }
 
 		CacheUtil.clear(CacheNames.DICT_KEY);
@@ -87,14 +87,14 @@ public class CoreDictServiceImpl extends BaseServiceImpl<CoreDictMapper, CoreDic
 
 	@Override
 	public boolean stopDict(Long id, Boolean status) {
-		JpowerAssert.notTrue(dictDao.existsByParentIdNoStop(id), JpowerError.Business, DICT_EXIST_CHILD);
+		XfhjAssert.notTrue(dictDao.existsByParentIdNoStop(id), XfhjError.Business, DICT_EXIST_CHILD);
 		CacheUtil.clear(CacheNames.DICT_KEY);
 		return dictDao.stop(id, status);
 	}
 
 	@Override
 	public boolean removeByIds(List<Long> ids) {
-		JpowerAssert.notTrue(dictDao.existsByParentIds(ids), JpowerError.Business, DELETE_CHILD);
+		XfhjAssert.notTrue(dictDao.existsByParentIds(ids), XfhjError.Business, DELETE_CHILD);
 		CacheUtil.clear(CacheNames.DICT_KEY);
 		return dictDao.removeRealByIds(ids);
 	}

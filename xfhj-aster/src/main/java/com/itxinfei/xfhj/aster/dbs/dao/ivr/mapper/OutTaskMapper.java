@@ -10,7 +10,7 @@ import org.apache.ibatis.annotations.ResultMap;
 import org.apache.ibatis.annotations.SelectProvider;
 import org.apache.ibatis.annotations.Update;
 import com.itxinfei.xfhj.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 
 import java.util.List;
 
@@ -18,7 +18,7 @@ import java.util.List;
  * @author mr.g
  */
 @Mapper
-public interface OutTaskMapper extends JpowerBaseMapper<OutTaskDO> {
+public interface OutTaskMapper extends XfhjBaseMapper<OutTaskDO> {
 
     /**
      * 查询

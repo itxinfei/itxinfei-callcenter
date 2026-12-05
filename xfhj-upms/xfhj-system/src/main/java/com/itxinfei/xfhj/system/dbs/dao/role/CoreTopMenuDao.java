@@ -3,7 +3,7 @@ package com.itxinfei.xfhj.system.dbs.dao.role;
 import com.mybatisflex.core.util.UpdateEntity;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.xfhj.common.enums.YN01Enum;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.system.dbs.dao.role.mapper.CoreTopMenuMapper;
@@ -20,7 +20,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class CoreTopMenuDao extends JpowerServiceImpl<CoreTopMenuMapper, CoreTopMenu> {
+public class CoreTopMenuDao extends XfhjCrudService<CoreTopMenuMapper, CoreTopMenu> {
 
 	/**
 	 * 根据编号和去除的ID判断是否存在

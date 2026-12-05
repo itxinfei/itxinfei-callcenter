@@ -28,7 +28,7 @@ public interface KnowledgeApiClient {
     /**
      * 知识库命中测试：只检索不生成，返回命中段落（按 similarity 降序）。
      * <br/>
-     * @Return 自动解包 {code,message,data} 取 data；code≠200 抛 JpowerException(509)。
+     * @Return 自动解包 {code,message,data} 取 data；code≠200 抛 XfhjException(509)。
      *
      * @param workspaceId 工作空间ID（path workspace_id）
      * @param knowledgeId 知识库ID（path knowledge_id）
@@ -44,7 +44,7 @@ public interface KnowledgeApiClient {
     /**
      * 知识库下拉列表：GET workspace/default/knowledge?folder_id=xxx（仅元数据查询，无向量检索，耗时远低于 hitTest）。
      * <br/>
-     * @Return 自动解包 {code,message,data} 取 data（数组）→ List<SelectVO>(id,name)；code≠200 抛 JpowerException(509)。
+     * @Return 自动解包 {code,message,data} 取 data（数组）→ List<SelectVO>(id,name)；code≠200 抛 XfhjException(509)。
      *
      * @param folderId 文件夹ID（根目录传 default）
      * @return 知识库下拉项（id=knowledgeId，name=知识库名）

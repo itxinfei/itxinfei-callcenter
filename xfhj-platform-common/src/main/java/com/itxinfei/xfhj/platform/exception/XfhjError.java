@@ -11,7 +11,7 @@ import com.itxinfei.xfhj.platform.constants.ReturnConstants;
  */
 @RequiredArgsConstructor
 @Getter
-public enum JpowerError {
+public enum XfhjError {
 
     // 异常信息
     Redis(ReturnConstants.RECODE_REDIS, "redis异常:%s"),

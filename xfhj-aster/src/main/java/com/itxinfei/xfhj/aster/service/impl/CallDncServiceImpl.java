@@ -14,8 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -54,9 +54,9 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean create(CallDncDO dnc) {
-        JpowerAssert.notEmpty(dnc.getPhone(), JpowerError.Business, "号码不能为空");
+        XfhjAssert.notEmpty(dnc.getPhone(), XfhjError.Business, "号码不能为空");
         String phone = normalize(dnc.getPhone());
-        JpowerAssert.notTrue(callDncDao.existsPhone(phone, null), JpowerError.Business, "该号码已在禁呼名单中");
+        XfhjAssert.notTrue(callDncDao.existsPhone(phone, null), XfhjError.Business, "该号码已在禁呼名单中");
         dnc.setPhone(phone);
         if (Fc.isNull(dnc.getSource())) {
             dnc.setSource(DncSourceEnum.MANUAL);
@@ -70,11 +70,11 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateDnc(CallDncDO dnc) {
-        JpowerAssert.notNull(dnc.getId(), JpowerError.Business, "名单ID不能为空");
-        JpowerAssert.notNull(getById(dnc.getId()), JpowerError.Business, "名单不存在");
+        XfhjAssert.notNull(dnc.getId(), XfhjError.Business, "名单ID不能为空");
+        XfhjAssert.notNull(getById(dnc.getId()), XfhjError.Business, "名单不存在");
         if (Fc.isNotBlank(dnc.getPhone())) {
             String phone = normalize(dnc.getPhone());
-            JpowerAssert.notTrue(callDncDao.existsPhone(phone, dnc.getId()), JpowerError.Business, "该号码已在禁呼名单中");
+            XfhjAssert.notTrue(callDncDao.existsPhone(phone, dnc.getId()), XfhjError.Business, "该号码已在禁呼名单中");
             dnc.setPhone(phone);
         }
         return updateById(dnc);
@@ -83,16 +83,16 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        JpowerAssert.notNull(getById(id), JpowerError.Business, "名单不存在");
+        XfhjAssert.notNull(getById(id), XfhjError.Business, "名单不存在");
         return removeById(id);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        JpowerAssert.notNull(enabled, JpowerError.Business, "启用状态不能为空");
+        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
         CallDncDO dnc = getById(id);
-        JpowerAssert.notNull(dnc, JpowerError.Business, "名单不存在");
+        XfhjAssert.notNull(dnc, XfhjError.Business, "名单不存在");
         dnc.setEnabled(enabled);
         return updateById(dnc);
     }
@@ -100,10 +100,10 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
     @Override
     @Transactional(rollbackFor = Exception.class)
     public DncImportResultVO importPhones(DncImportVO request) {
-        JpowerAssert.notNull(request, JpowerError.Business, "导入参数不能为空");
+        XfhjAssert.notNull(request, XfhjError.Business, "导入参数不能为空");
         List<String> parsed = parseImportPhones(request.getPhones());
-        JpowerAssert.isTrue(!parsed.isEmpty(), JpowerError.Business, "没有解析到有效号码");
-        JpowerAssert.isTrue(parsed.size() <= MAX_IMPORT_PHONES, JpowerError.Business,
+        XfhjAssert.isTrue(!parsed.isEmpty(), XfhjError.Business, "没有解析到有效号码");
+        XfhjAssert.isTrue(parsed.size() <= MAX_IMPORT_PHONES, XfhjError.Business,
                 "单次最多导入 " + MAX_IMPORT_PHONES + " 个号码");
 
         // 先批内去重再查库：同批重复不重复占 in 查询，也不影响跳过计数口径
@@ -121,7 +121,7 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
                             .setEnabled(Boolean.TRUE)
                             .setRemark(remark))
                     .toList();
-            JpowerAssert.isTrue(callDncDao.saveBatch(rows), JpowerError.Business,
+            XfhjAssert.isTrue(callDncDao.saveBatch(rows), XfhjError.Business,
                     "禁呼名单写入失败，请稍后重试");
             imported = rows.size();
         }
@@ -136,7 +136,7 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
      * 若按空白切分会把 "+86" 单独切成非法号码。统一 normalize 后再校验 5-11 位。
      */
     private List<String> parseImportPhones(String text) {
-        JpowerAssert.notNull(text, JpowerError.Business, "号码不能为空");
+        XfhjAssert.notNull(text, XfhjError.Business, "号码不能为空");
         List<String> invalid = new ArrayList<>();
         List<String> phones = new ArrayList<>();
         for (String record : text.split("[\n,，;；]+")) {
@@ -150,7 +150,7 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
             }
             phones.add(phone);
         }
-        JpowerAssert.isTrue(invalid.isEmpty(), JpowerError.Business,
+        XfhjAssert.isTrue(invalid.isEmpty(), XfhjError.Business,
                 "有 " + invalid.size() + " 个号码格式不正确（支持 5-11 位数字，可带 +86）："
                         + String.join("、", invalid.stream().limit(5).toList()));
         return phones;

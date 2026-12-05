@@ -7,7 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
-import com.itxinfei.xfhj.platform.util.support.JpowerSpelExpressionParser;
+import com.itxinfei.xfhj.platform.util.support.XfhjSpelExpressionParser;
 import com.itxinfei.xfhj.aster.handler.nodes.NodeContext;
 import com.itxinfei.xfhj.aster.handler.nodes.NodeGranter;
 import com.itxinfei.xfhj.aster.handler.nodes.NodeResult;
@@ -20,7 +20,7 @@ import com.itxinfei.xfhj.aster.pojo.UserIntent;
 @Component(ReceivedGranter.GRANT_TYPE)
 public class ReceivedGranter implements NodeGranter<UserIntent.Node.ReceivedNode> {
     public static final String GRANT_TYPE = "received";
-    private final SpelExpressionParser parser = new JpowerSpelExpressionParser();
+    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
 
     @Override
     public @NotNull NodeResult grant(NodeContext nodeContext, Object lastResult, UserIntent.Node.ReceivedNode node) {

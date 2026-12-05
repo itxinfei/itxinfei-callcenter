@@ -14,9 +14,9 @@ import com.itxinfei.xfhj.platform.util.Fc;
 @Data
 @Slf4j
 @AllArgsConstructor
-public class JpowerTenantHandler implements TenantFactory {
+public class XfhjTenantHandler implements TenantFactory {
 
-    private final JpowerTenantProperties properties;
+    private final XfhjTenantProperties properties;
 
     @Override
     @Deprecated

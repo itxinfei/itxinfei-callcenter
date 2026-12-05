@@ -2,7 +2,7 @@ package com.itxinfei.xfhj.aster.dbs.dao.ticket.mapper;
 
 import com.itxinfei.xfhj.aster.dbs.entity.ticket.CallTicketLogDO;
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 
 /**
  * 工单流转日志 Mapper
@@ -10,5 +10,5 @@ import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
  * @author 心飞
  */
 @Mapper
-public interface CallTicketLogMapper extends JpowerBaseMapper<CallTicketLogDO> {
+public interface CallTicketLogMapper extends XfhjBaseMapper<CallTicketLogDO> {
 }

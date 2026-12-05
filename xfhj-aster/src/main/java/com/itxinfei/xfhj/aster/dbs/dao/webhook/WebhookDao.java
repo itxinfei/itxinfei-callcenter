@@ -6,7 +6,7 @@ import com.itxinfei.xfhj.aster.constants.WebhookEventEnum;
 import com.itxinfei.xfhj.aster.dbs.dao.webhook.mapper.WebhookMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.webhook.WebhookDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 
 import java.util.List;
 
@@ -19,7 +19,7 @@ import java.util.List;
  * @author 心飞
  */
 @Repository
-public class WebhookDao extends JpowerServiceImpl<WebhookMapper, WebhookDO> {
+public class WebhookDao extends XfhjCrudService<WebhookMapper, WebhookDO> {
 
     /**
      * 把事件编码列表归一化成 {@code ,a,b,c,}；空表示订阅全部事件

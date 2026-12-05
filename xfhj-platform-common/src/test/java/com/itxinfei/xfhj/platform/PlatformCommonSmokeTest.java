@@ -1,8 +1,8 @@
 package com.itxinfei.xfhj.platform;
 
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.platform.rsp.R;
 import com.itxinfei.xfhj.platform.util.Fc;
 import org.junit.jupiter.api.Test;
@@ -38,16 +38,16 @@ class PlatformCommonSmokeTest {
 
     @Test
     void assertExceptionCarriesFormattedMessageAndCode() {
-        JpowerException ex = assertThrows(JpowerException.class,
-                () -> JpowerAssert.isTrue(false, JpowerError.Business, "订单不存在"));
+        XfhjException ex = assertThrows(XfhjException.class,
+                () -> XfhjAssert.isTrue(false, XfhjError.Business, "订单不存在"));
         assertEquals(300, ex.getCode());
         assertEquals("订单不存在", ex.getMessage());
-        assertInstanceOf(JpowerException.class, ex);
+        assertInstanceOf(XfhjException.class, ex);
     }
 
     @Test
     void assertPassesWhenExpressionTrue() {
-        JpowerAssert.isTrue(true, JpowerError.Business, "不会触发");
+        XfhjAssert.isTrue(true, XfhjError.Business, "不会触发");
     }
 
     @Test

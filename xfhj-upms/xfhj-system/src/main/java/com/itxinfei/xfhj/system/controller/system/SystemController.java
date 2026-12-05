@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.itxinfei.xfhj.common.constants.ParamsConstants;
 import com.itxinfei.xfhj.platform.controller.BaseController;
 import com.itxinfei.xfhj.platform.dbs.config.properties.DemoProperties;
-import com.itxinfei.xfhj.platform.dbs.tenant.JpowerTenantProperties;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.dbs.tenant.XfhjTenantProperties;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.rsp.R;
 import com.itxinfei.xfhj.platform.util.ChainMap;
 import com.itxinfei.xfhj.system.api.cache.param.ParamCache;
@@ -32,7 +32,7 @@ import static com.itxinfei.xfhj.platform.auth.utils.constant.RoleConstant.ROOT_I
 @RequiredArgsConstructor
 public class SystemController extends BaseController {
 
-    private final JpowerTenantProperties tenantProperties;
+    private final XfhjTenantProperties tenantProperties;
     private final DemoProperties demoProperties;
 
     @Operation(summary = "前端配置")
@@ -41,9 +41,9 @@ public class SystemController extends BaseController {
         return R.data(ChainMap.<String,Object>create()
 				.put("anonymousRoleId", ANONYMOUS_ID)
 				.put("rootRoleId", ROOT_ID)
-				.put("menuCodeHeader", JpowerConstants.HEADER_MENU)
-				.put("tenantCodeHeader", JpowerConstants.HEADER_TENANT)
-                .put("languageCodeHeader", JpowerConstants.I18N_KEY)
+				.put("menuCodeHeader", XfhjConstants.HEADER_MENU)
+				.put("tenantCodeHeader", XfhjConstants.HEADER_TENANT)
+                .put("languageCodeHeader", XfhjConstants.I18N_KEY)
                 .put("enableDemo", demoProperties.isEnable())
                 .put("enableTenant", tenantProperties.getEnable())
                 .put("enableRegister", ParamCache.getBoolean(ParamsConstants.IS_REGISTER,Boolean.FALSE))

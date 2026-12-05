@@ -5,10 +5,10 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import com.itxinfei.xfhj.common.constants.CacheNames;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.system.dbs.dao.dict.CoreDictDao;
 import com.itxinfei.xfhj.system.dbs.dao.dict.CoreDictTypeDao;
@@ -43,7 +43,7 @@ public class CoreDictTypeServiceImpl extends BaseServiceImpl<CoreDictTypeMapper,
     public Boolean deleteDictType(List<Long> ids) {
         List<String> listCode = coreDictTypeDao.listCodeByIds(ids);
         if (listCode.size() > 0){
-            JpowerAssert.notTrue(coreDictTypeDao.existsByQuery(ids), JpowerError.Business, DELETE_CHILD);
+            XfhjAssert.notTrue(coreDictTypeDao.existsByQuery(ids), XfhjError.Business, DELETE_CHILD);
         }
 
         if (coreDictTypeDao.removeByIdsDel(ids)){
@@ -57,9 +57,9 @@ public class CoreDictTypeServiceImpl extends BaseServiceImpl<CoreDictTypeMapper,
 
     @Override
     public Boolean addDictType(CoreDictType dictType) {
-        dictType.setParentId(Fc.isNull(dictType.getParentId()) ? Fc.toLong(JpowerConstants.TOP_CODE) : dictType.getParentId());
+        dictType.setParentId(Fc.isNull(dictType.getParentId()) ? Fc.toLong(XfhjConstants.TOP_CODE) : dictType.getParentId());
 
-        JpowerAssert.notTrue(coreDictTypeDao.existsByField(CoreDictType::getDictTypeCode,dictType.getDictTypeCode()), JpowerError.Business, CODE_EXIST);
+        XfhjAssert.notTrue(coreDictTypeDao.existsByField(CoreDictType::getDictTypeCode,dictType.getDictTypeCode()), XfhjError.Business, CODE_EXIST);
 		CacheUtil.clear(CacheNames.DICT_KEY);
         return coreDictTypeDao.save(dictType);
     }
@@ -67,7 +67,7 @@ public class CoreDictTypeServiceImpl extends BaseServiceImpl<CoreDictTypeMapper,
     @Override
     public Boolean updateDictType(CoreDictType dictType) {
         String code = coreDictTypeDao.getCodeById(dictType.getId());
-		JpowerAssert.notEmpty(code, JpowerError.NotFind, NOT_FOUND_DICT_RYPE);
+		XfhjAssert.notEmpty(code, XfhjError.NotFind, NOT_FOUND_DICT_RYPE);
 
         if (coreDictTypeDao.updateById(dictType)){
             if (Fc.isNotBlank(dictType.getDictTypeCode())){

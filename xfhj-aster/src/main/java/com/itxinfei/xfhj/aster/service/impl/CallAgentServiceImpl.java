@@ -27,8 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -87,9 +87,9 @@ public class CallAgentServiceImpl extends BaseServiceImpl<AgentMapper, AgentDO>
 
     @Override
     public AgentDetailVO detail(Long id) {
-        JpowerAssert.notNull(id, JpowerError.Business, "智能体ID不能为空");
+        XfhjAssert.notNull(id, XfhjError.Business, "智能体ID不能为空");
         AgentDO agent = getById(id);
-        JpowerAssert.notNull(agent, JpowerError.Business, "智能体不存在");
+        XfhjAssert.notNull(agent, XfhjError.Business, "智能体不存在");
         AgentDetailVO detail = new AgentDetailVO();
         BeanUtils.copyProperties(agent, detail);
         detail.setSkills(agentSkillDao.list(Wrappers.getQueryWrapper()
@@ -148,9 +148,9 @@ public class CallAgentServiceImpl extends BaseServiceImpl<AgentMapper, AgentDO>
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateAgent(AgentDO agent) {
-        JpowerAssert.notNull(agent.getId(), JpowerError.Business, "智能体ID不能为空");
+        XfhjAssert.notNull(agent.getId(), XfhjError.Business, "智能体ID不能为空");
         AgentDO old = getById(agent.getId());
-        JpowerAssert.notNull(old, JpowerError.Business, "智能体不存在");
+        XfhjAssert.notNull(old, XfhjError.Business, "智能体不存在");
         // 必填项缺省时沿用旧值，可选项按提交内容整体覆盖（允许清空）
         if (Fc.isBlank(agent.getName())) {
             agent.setName(old.getName());
@@ -173,7 +173,7 @@ public class CallAgentServiceImpl extends BaseServiceImpl<AgentMapper, AgentDO>
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
         AgentDO agent = getById(id);
-        JpowerAssert.notNull(agent, JpowerError.Business, "智能体不存在");
+        XfhjAssert.notNull(agent, XfhjError.Business, "智能体不存在");
         agentSkillDao.remove(Wrappers.getQueryWrapper().eq(AgentSkillDO::getAgentId, id));
         agentKnowledgeDao.remove(Wrappers.getQueryWrapper().eq(AgentKnowledgeDO::getAgentId, id));
         return removeById(id);
@@ -182,10 +182,10 @@ public class CallAgentServiceImpl extends BaseServiceImpl<AgentMapper, AgentDO>
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeStatus(Long id, Boolean status) {
-        JpowerAssert.notNull(id, JpowerError.Business, "智能体ID不能为空");
-        JpowerAssert.notNull(status, JpowerError.Business, "启用状态不能为空");
+        XfhjAssert.notNull(id, XfhjError.Business, "智能体ID不能为空");
+        XfhjAssert.notNull(status, XfhjError.Business, "启用状态不能为空");
         AgentDO agent = getById(id);
-        JpowerAssert.notNull(agent, JpowerError.Business, "智能体不存在");
+        XfhjAssert.notNull(agent, XfhjError.Business, "智能体不存在");
         return update(UpdateWrapper.of(AgentDO.class).set(AgentDO::getStatus, status).toEntity(),
                 Wrappers.getQueryWrapper().eq(AgentDO::getId, id));
     }
@@ -198,70 +198,70 @@ public class CallAgentServiceImpl extends BaseServiceImpl<AgentMapper, AgentDO>
 
     private void normalize(AgentDO agent) {
         agent.setName(StrUtil.trimToNull(agent.getName()));
-        JpowerAssert.notNull(agent.getName(), JpowerError.Business, "智能体名称不能为空");
-        JpowerAssert.isTrue(agent.getName().length() <= 30, JpowerError.Business, "智能体名称不能超过 30 个字符");
+        XfhjAssert.notNull(agent.getName(), XfhjError.Business, "智能体名称不能为空");
+        XfhjAssert.isTrue(agent.getName().length() <= 30, XfhjError.Business, "智能体名称不能超过 30 个字符");
 
         agent.setProvider(StrUtil.trimToNull(agent.getProvider()));
-        JpowerAssert.notNull(agent.getProvider(), JpowerError.Business, "智能体厂商不能为空");
-        JpowerAssert.isTrue(agent.getProvider().length() <= 30, JpowerError.Business, "智能体厂商不能超过 30 个字符");
+        XfhjAssert.notNull(agent.getProvider(), XfhjError.Business, "智能体厂商不能为空");
+        XfhjAssert.isTrue(agent.getProvider().length() <= 30, XfhjError.Business, "智能体厂商不能超过 30 个字符");
 
-        JpowerAssert.notNull(agent.getModelId(), JpowerError.Business, "请选择智能体模型");
-        JpowerAssert.isTrue(agent.getModelId() > 0, JpowerError.Business, "智能体模型不正确");
+        XfhjAssert.notNull(agent.getModelId(), XfhjError.Business, "请选择智能体模型");
+        XfhjAssert.isTrue(agent.getModelId() > 0, XfhjError.Business, "智能体模型不正确");
         ModelDO model = callModelDao.getById(agent.getModelId());
-        JpowerAssert.notNull(model, JpowerError.Business, "所选模型不存在，请刷新后重新选择");
-        JpowerAssert.isTrue(model.getProvider().equalsIgnoreCase(agent.getProvider()), JpowerError.Business,
+        XfhjAssert.notNull(model, XfhjError.Business, "所选模型不存在，请刷新后重新选择");
+        XfhjAssert.isTrue(model.getProvider().equalsIgnoreCase(agent.getProvider()), XfhjError.Business,
                 "厂商与所选模型不一致，请重新选择模型");
         agent.setProvider(model.getProvider());
 
         agent.setDescription(StrUtil.trimToNull(agent.getDescription()));
-        JpowerAssert.isTrue(agent.getDescription() == null || agent.getDescription().length() <= 999,
-                JpowerError.Business, "智能体描述不能超过 999 个字符");
+        XfhjAssert.isTrue(agent.getDescription() == null || agent.getDescription().length() <= 999,
+                XfhjError.Business, "智能体描述不能超过 999 个字符");
 
         agent.setVoice(StrUtil.trimToNull(agent.getVoice()));
-        JpowerAssert.isTrue(agent.getVoice() == null || agent.getVoice().length() <= 499,
-                JpowerError.Business, "音色值不能超过 499 个字符");
+        XfhjAssert.isTrue(agent.getVoice() == null || agent.getVoice().length() <= 499,
+                XfhjError.Business, "音色值不能超过 499 个字符");
 
         agent.setGreeting(StrUtil.trimToNull(agent.getGreeting()));
-        JpowerAssert.isTrue(agent.getGreeting() == null || agent.getGreeting().length() <= 1999,
-                JpowerError.Business, "开场语不能超过 1999 个字符");
+        XfhjAssert.isTrue(agent.getGreeting() == null || agent.getGreeting().length() <= 1999,
+                XfhjError.Business, "开场语不能超过 1999 个字符");
 
         if (Fc.isBlank(agent.getInstructions())) {
             agent.setInstructions(null);
         } else {
             agent.setInstructions(agent.getInstructions().trim());
-            JpowerAssert.isTrue(agent.getInstructions().length() <= MAX_INSTRUCTIONS_LENGTH, JpowerError.Business,
+            XfhjAssert.isTrue(agent.getInstructions().length() <= MAX_INSTRUCTIONS_LENGTH, XfhjError.Business,
                     "系统提示词不能超过 " + MAX_INSTRUCTIONS_LENGTH + " 个字符");
         }
 
         if (Fc.isNull(agent.getTurnDetectionThreshold())) {
             agent.setTurnDetectionThreshold(0.5D);
         }
-        JpowerAssert.isTrue(agent.getTurnDetectionThreshold() >= -1D
-                        && agent.getTurnDetectionThreshold() <= 1D, JpowerError.Business,
+        XfhjAssert.isTrue(agent.getTurnDetectionThreshold() >= -1D
+                        && agent.getTurnDetectionThreshold() <= 1D, XfhjError.Business,
                 "VAD 检测阈值需在 -1 到 1 之间");
 
         if (Fc.isNull(agent.getSilenceDurationMs())) {
             agent.setSilenceDurationMs(800);
         }
-        JpowerAssert.isTrue(agent.getSilenceDurationMs() >= 200 && agent.getSilenceDurationMs() <= 6000,
-                JpowerError.Business, "断句静音时长需在 200-6000 毫秒之间");
+        XfhjAssert.isTrue(agent.getSilenceDurationMs() >= 200 && agent.getSilenceDurationMs() <= 6000,
+                XfhjError.Business, "断句静音时长需在 200-6000 毫秒之间");
 
         if (!Fc.isNull(agent.getIdleTimeoutMs())) {
-            JpowerAssert.isTrue(agent.getIdleTimeoutMs() >= 5000 && agent.getIdleTimeoutMs() <= 30000,
-                    JpowerError.Business, "静默引导超时需在 5000-30000 毫秒之间");
+            XfhjAssert.isTrue(agent.getIdleTimeoutMs() >= 5000 && agent.getIdleTimeoutMs() <= 30000,
+                    XfhjError.Business, "静默引导超时需在 5000-30000 毫秒之间");
         }
         if (!Fc.isNull(agent.getIdleHangupCount())) {
             // 0 表示不启用静默挂机（isIdleHangupEnabled 判定 >0），存量数据多为 0，不能按 1-10 卡死编辑
-            JpowerAssert.isTrue(agent.getIdleHangupCount() >= 0 && agent.getIdleHangupCount() <= 10,
-                    JpowerError.Business, "静默挂机次数需在 0-10 次之间（0 表示不启用）");
+            XfhjAssert.isTrue(agent.getIdleHangupCount() >= 0 && agent.getIdleHangupCount() <= 10,
+                    XfhjError.Business, "静默挂机次数需在 0-10 次之间（0 表示不启用）");
             if (agent.getIdleHangupCount() > 0) {
-                JpowerAssert.notNull(agent.getIdleTimeoutMs(), JpowerError.Business,
+                XfhjAssert.notNull(agent.getIdleTimeoutMs(), XfhjError.Business,
                         "设置静默挂机次数前，请先设置静默引导超时");
             }
         }
         agent.setIdleHangupText(StrUtil.trimToNull(agent.getIdleHangupText()));
-        JpowerAssert.isTrue(agent.getIdleHangupText() == null || agent.getIdleHangupText().length() <= 999,
-                JpowerError.Business, "静默挂机结束语不能超过 999 个字符");
+        XfhjAssert.isTrue(agent.getIdleHangupText() == null || agent.getIdleHangupText().length() <= 999,
+                XfhjError.Business, "静默挂机结束语不能超过 999 个字符");
 
         if (Fc.isNull(agent.getStatus())) {
             agent.setStatus(Boolean.FALSE);
@@ -273,7 +273,7 @@ public class CallAgentServiceImpl extends BaseServiceImpl<AgentMapper, AgentDO>
         if (!Fc.isNull(excludeId)) {
             wrapper.ne(AgentDO::getId, excludeId);
         }
-        JpowerAssert.isTrue(getOne(wrapper) == null, JpowerError.Business, "智能体名称已存在");
+        XfhjAssert.isTrue(getOne(wrapper) == null, XfhjError.Business, "智能体名称已存在");
     }
 
 }

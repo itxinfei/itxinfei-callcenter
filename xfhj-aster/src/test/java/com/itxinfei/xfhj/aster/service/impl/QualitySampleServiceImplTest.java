@@ -11,7 +11,7 @@ import com.itxinfei.xfhj.aster.dbs.entity.quality.QualitySampleItemDO;
 import com.itxinfei.xfhj.aster.pojo.vo.quality.ReviewVO;
 import com.itxinfei.xfhj.aster.pojo.vo.quality.SampleSaveVO;
 import com.itxinfei.xfhj.aster.service.ICallQualityService;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -58,11 +58,11 @@ class QualitySampleServiceImplTest {
     @Test
     void createRejectsBadRatioAndInvertedRange() {
         SampleSaveVO badRatio = vo(0, daysAgo(2), daysAgo(1));
-        JpowerException ex1 = assertThrows(JpowerException.class, () -> service.create(badRatio));
+        XfhjException ex1 = assertThrows(XfhjException.class, () -> service.create(badRatio));
         assertEquals(true, ex1.getMessage().contains("抽检比例"));
 
         SampleSaveVO inverted = vo(50, daysAgo(1), daysAgo(2));
-        assertThrows(JpowerException.class, () -> service.create(inverted));
+        assertThrows(XfhjException.class, () -> service.create(inverted));
     }
 
     @Test
@@ -77,7 +77,7 @@ class QualitySampleServiceImplTest {
         when(callQualityService.autoInspect(org.mockito.ArgumentMatchers.anyLong()))
                 .thenAnswer(invocation -> new QualityInspectDO().setId(invocation.getArgument(0, Long.class)));
         when(callQualityService.autoInspect(2L))
-                .thenThrow(new JpowerException("该通话没有对话文本"));
+                .thenThrow(new XfhjException("该通话没有对话文本"));
 
         service.run(1L);
 
@@ -105,7 +105,7 @@ class QualitySampleServiceImplTest {
 
         ReviewVO vo = new ReviewVO();
         vo.setScoreService(25);
-        JpowerException ex = assertThrows(JpowerException.class, () -> service.review(7L, vo));
+        XfhjException ex = assertThrows(XfhjException.class, () -> service.review(7L, vo));
         assertEquals(true, ex.getMessage().contains("0-20"));
     }
 

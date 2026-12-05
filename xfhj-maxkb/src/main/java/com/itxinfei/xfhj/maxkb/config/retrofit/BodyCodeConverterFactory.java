@@ -12,7 +12,7 @@ import lombok.val;
 import okhttp3.ResponseBody;
 import retrofit2.Converter;
 import retrofit2.Retrofit;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.platform.util.Fc;
 
 import java.io.IOException;
@@ -90,7 +90,7 @@ public class BodyCodeConverterFactory extends Converter.Factory{
             log.warn("HTTP返回的数据不符合预期，原始数据=={}", JSON.toJSONString(result));
 
             String msg = getMessage(rt, result);
-            throw new JpowerException(509, msg);
+            throw new XfhjException(509, msg);
         }
 
         private int getCode(Return rt, Object result){

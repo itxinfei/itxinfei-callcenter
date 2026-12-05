@@ -6,7 +6,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 import com.itxinfei.xfhj.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 
 import java.time.LocalDateTime;
 
@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  * @author mr.g
  */
 @Mapper
-public interface OutTaskCallMapper extends JpowerBaseMapper<OutTaskCallDO> {
+public interface OutTaskCallMapper extends XfhjBaseMapper<OutTaskCallDO> {
 
     /**
      * 某任务当前处于「拨打中」的号码数量，用于控制机器人并发。

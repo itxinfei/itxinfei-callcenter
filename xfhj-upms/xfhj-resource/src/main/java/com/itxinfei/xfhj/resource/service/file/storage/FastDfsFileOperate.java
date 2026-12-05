@@ -10,8 +10,8 @@ import com.itxinfei.xfhj.resource.dbs.entity.ResourceOss;
 import com.itxinfei.xfhj.resource.service.file.FileOperate;
 import com.itxinfei.xfhj.resource.utils.FileDfsUtil;
 import lombok.RequiredArgsConstructor;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.constants.StringPool;
 import com.itxinfei.xfhj.platform.util.*;
 import java.io.IOException;
@@ -65,20 +65,20 @@ public class FastDfsFileOperate implements FileOperate {
 
 	@Override
 	public Boolean download(ResourceFile coreFile) throws IOException {
-		JpowerAssert.notEmpty(coreFile.getPath(), JpowerError.NotFind, FILE_NOT_EXIST);
+		XfhjAssert.notEmpty(coreFile.getPath(), XfhjError.NotFind, FILE_NOT_EXIST);
 		byte[] bytes = FileDfsUtil.downloadFile(coreFile.getPath());
 		return FileUtil.download(bytes, WebUtil.getResponse(), coreFile.getName());
 	}
 
 	@Override
 	public byte[] getByte(ResourceFile coreFile) {
-		JpowerAssert.notEmpty(coreFile.getPath(), JpowerError.NotFind, FILE_NOT_EXIST);
+		XfhjAssert.notEmpty(coreFile.getPath(), XfhjError.NotFind, FILE_NOT_EXIST);
 		return FileDfsUtil.downloadFile(coreFile.getPath());
 	}
 
 	@Override
 	public Boolean deleteFile(ResourceFile coreFile) {
-		JpowerAssert.notEmpty(coreFile.getPath(), JpowerError.NotFind, FILE_NOT_EXIST);
+		XfhjAssert.notEmpty(coreFile.getPath(), XfhjError.NotFind, FILE_NOT_EXIST);
 		return FileDfsUtil.deleteFile(coreFile.getPath());
 	}
 

@@ -5,7 +5,7 @@ import cn.hutool.core.lang.tree.Tree;
 import com.mybatisflex.core.query.QueryMethods;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.platform.util.MapUtil;
@@ -26,7 +26,7 @@ import static com.itxinfei.xfhj.system.dbs.entity.org.table.CoreOrgTableDef.CORE
  */
 @Repository
 @RequiredArgsConstructor
-public class CoreOrgDao extends JpowerServiceImpl<CoreOrgMapper, CoreOrg> {
+public class CoreOrgDao extends XfhjCrudService<CoreOrgMapper, CoreOrg> {
 
 	/**
 	 * 获取列表

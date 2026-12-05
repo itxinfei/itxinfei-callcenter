@@ -4,7 +4,7 @@ import com.itxinfei.xfhj.aster.dbs.dao.number.mapper.CallNumberMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.number.CallNumberDO;
 import com.itxinfei.xfhj.aster.pojo.vo.number.NumberQueryVO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -16,7 +16,7 @@ import com.itxinfei.xfhj.platform.util.Fc;
  * @author 心飞
  */
 @Repository
-public class CallNumberDao extends JpowerServiceImpl<CallNumberMapper, CallNumberDO> {
+public class CallNumberDao extends XfhjCrudService<CallNumberMapper, CallNumberDO> {
 
     public Pg<CallNumberDO> page(NumberQueryVO query) {
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()

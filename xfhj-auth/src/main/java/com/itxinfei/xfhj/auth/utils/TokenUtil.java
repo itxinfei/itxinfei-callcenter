@@ -8,7 +8,7 @@ import com.itxinfei.xfhj.platform.auth.utils.ShieldUtil;
 import com.itxinfei.xfhj.platform.dbs.datascope.DataScope;
 import com.itxinfei.xfhj.platform.exception.throwable.BusinessException;
 import com.itxinfei.xfhj.platform.redis.cache.RedisService;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.constants.StringPool;
 import com.itxinfei.xfhj.platform.constants.TokenConstant;
 import com.itxinfei.xfhj.platform.util.*;
@@ -198,7 +198,7 @@ public class TokenUtil {
 
         // cookie
         if (AUTH_PROPERTIES.getCookie()){
-            WebUtil.addCookie(WebUtil.getResponse(), JpowerConstants.AUTH_HEADER, authInfo.getAccessToken(), Fc.toInt(authInfo.getExpiresIn(), 0));
+            WebUtil.addCookie(WebUtil.getResponse(), XfhjConstants.AUTH_HEADER, authInfo.getAccessToken(), Fc.toInt(authInfo.getExpiresIn(), 0));
         }
     }
 }

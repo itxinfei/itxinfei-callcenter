@@ -1,16 +1,16 @@
 package com.itxinfei.xfhj.aster.dbs.dao.asterisk.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.aster.dbs.entity.asterisk.TransportsDO;
 
 /**
  * @author mr.g
  */
 @Mapper
-public interface TransportsMapper extends JpowerBaseMapper<TransportsDO> {
+public interface TransportsMapper extends XfhjBaseMapper<TransportsDO> {
 
     /**
      * 获取默认的transport
@@ -19,7 +19,7 @@ public interface TransportsMapper extends JpowerBaseMapper<TransportsDO> {
     default String get() {
         TransportsDO transport = selectOneByQuery(Wrappers.getQueryWrapper().limit(1));
         if (transport == null) {
-            throw new JpowerException(500, "请先配置Transport");
+            throw new XfhjException(500, "请先配置Transport");
         }
         return transport.getId();
     }

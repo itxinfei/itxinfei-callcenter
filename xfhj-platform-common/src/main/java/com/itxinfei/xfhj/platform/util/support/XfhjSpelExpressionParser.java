@@ -12,12 +12,12 @@ import org.springframework.expression.spel.standard.SpelExpressionParser;
 /**
  * 安全 SpEL 解析器：纯字符串表达式自动加单引号，避免被当成对象引用。
  * <p>
- * 由 jpower {@code top.jpower.core.util.support.JpowerSpelExpressionParser} 内化而来。
+ * 由 jpower {@code top.jpower.core.util.support.XfhjSpelExpressionParser} 内化而来。
  * 注意：本类只在参数校验场景使用，勿用于执行外部可控的表达式。
  *
  * @author mr.g
  */
-public class JpowerSpelExpressionParser extends SpelExpressionParser {
+public class XfhjSpelExpressionParser extends SpelExpressionParser {
 
     // 配置安全解析器（禁用危险操作）
     private final static SpelParserConfiguration config = new SpelParserConfiguration(
@@ -25,7 +25,7 @@ public class JpowerSpelExpressionParser extends SpelExpressionParser {
             null                 // 自定义 ClassLoader（可限制类加载）
     );
 
-    public JpowerSpelExpressionParser() {
+    public XfhjSpelExpressionParser() {
         super(config);
     }
 

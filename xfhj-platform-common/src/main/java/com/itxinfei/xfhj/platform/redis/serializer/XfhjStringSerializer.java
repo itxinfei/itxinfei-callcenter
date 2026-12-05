@@ -13,14 +13,14 @@ import java.nio.charset.StandardCharsets;
  * @date 2024-10-27 19:58
  * @description
  */
-public class JpowerStringSerializer implements RedisSerializer<String> {
+public class XfhjStringSerializer implements RedisSerializer<String> {
 
     private final Charset charset;
 
     /**
      * Creates a new {@link StringRedisSerializer} using {@link StandardCharsets#UTF_8 UTF-8}.
      */
-    public JpowerStringSerializer() {
+    public XfhjStringSerializer() {
         this(StandardCharsets.UTF_8);
     }
 
@@ -29,7 +29,7 @@ public class JpowerStringSerializer implements RedisSerializer<String> {
      *
      * @param charset must not be {@literal null}.
      */
-    public JpowerStringSerializer(Charset charset) {
+    public XfhjStringSerializer(Charset charset) {
 
         Assert.notNull(charset, "Charset must not be null!");
         this.charset = charset;

@@ -5,7 +5,7 @@ import cn.hutool.core.lang.tree.Tree;
 import com.mybatisflex.core.util.LambdaUtil;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.xfhj.platform.auth.utils.ShieldUtil;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.constants.StringPool;
 import com.itxinfei.xfhj.platform.util.Fc;
@@ -24,7 +24,7 @@ import java.util.Optional;
  * @author mr.g
  */
 @Repository
-public class CoreRoleDao extends JpowerServiceImpl<CoreRoleMapper, CoreRole> {
+public class CoreRoleDao extends XfhjCrudService<CoreRoleMapper, CoreRole> {
 
 	/**
 	 * 获取角色树

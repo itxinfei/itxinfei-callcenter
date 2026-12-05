@@ -28,8 +28,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -93,10 +93,10 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     @Transactional(rollbackFor = Exception.class)
     public boolean create(CallSkillGroupDO group) {
         group.setName(Fc.isBlank(group.getName()) ? null : group.getName().trim());
-        JpowerAssert.notNull(group.getName(), JpowerError.Business, "技能组名称不能为空");
+        XfhjAssert.notNull(group.getName(), XfhjError.Business, "技能组名称不能为空");
         String tenantCode = TenantScope.current(group.getTenantCode());
         group.setTenantCode(tenantCode);
-        JpowerAssert.notTrue(callSkillGroupDao.existsName(group.getName(), null, tenantCode), JpowerError.Business, "技能组名称已存在");
+        XfhjAssert.notTrue(callSkillGroupDao.existsName(group.getName(), null, tenantCode), XfhjError.Business, "技能组名称已存在");
         if (Fc.isNull(group.getStrategyType())) {
             group.setStrategyType(SkillStrategyEnum.RANDOM);
         }
@@ -123,7 +123,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
             group.setQueueName(group.getQueueName().trim());
         }
         validateQueueName(group.getQueueName());
-        JpowerAssert.notTrue(callSkillGroupDao.existsQueueName(group.getQueueName(), null, tenantCode), JpowerError.Business,
+        XfhjAssert.notTrue(callSkillGroupDao.existsQueueName(group.getQueueName(), null, tenantCode), XfhjError.Business,
                 "队列名已被本租户其他技能组占用");
         boolean saved = save(group);
         if (saved) {
@@ -135,16 +135,16 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateGroup(CallSkillGroupDO group) {
-        JpowerAssert.notNull(group.getId(), JpowerError.Business, "技能组ID不能为空");
+        XfhjAssert.notNull(group.getId(), XfhjError.Business, "技能组ID不能为空");
         CallSkillGroupDO existing = getById(group.getId());
-        JpowerAssert.notNull(existing, JpowerError.Business, "技能组不存在");
+        XfhjAssert.notNull(existing, XfhjError.Business, "技能组不存在");
         String tenantCode = TenantScope.current(existing.getTenantCode());
         if (Fc.isNotBlank(group.getTenantCode()) && !Objects.equals(group.getTenantCode().trim(), tenantCode)) {
-            JpowerAssert.isTrue(Boolean.FALSE, JpowerError.Business, "技能组所属租户不可修改");
+            XfhjAssert.isTrue(Boolean.FALSE, XfhjError.Business, "技能组所属租户不可修改");
         }
         group.setTenantCode(tenantCode);
         group.setName(Fc.isBlank(group.getName()) ? existing.getName() : group.getName().trim());
-        JpowerAssert.notTrue(callSkillGroupDao.existsName(group.getName(), group.getId(), tenantCode), JpowerError.Business, "技能组名称已存在");
+        XfhjAssert.notTrue(callSkillGroupDao.existsName(group.getName(), group.getId(), tenantCode), XfhjError.Business, "技能组名称已存在");
         String oldQueueName = existing.getQueueName();
         if (Fc.isBlank(group.getQueueName())) {
             // 编辑时留空不修改队列名；历史空队列名补一个，避免拼接空值后 NPE
@@ -153,7 +153,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
             group.setQueueName(group.getQueueName().trim());
         }
         validateQueueName(group.getQueueName());
-        JpowerAssert.notTrue(callSkillGroupDao.existsQueueName(group.getQueueName(), group.getId(), tenantCode), JpowerError.Business,
+        XfhjAssert.notTrue(callSkillGroupDao.existsQueueName(group.getQueueName(), group.getId(), tenantCode), XfhjError.Business,
                 "队列名已被本租户其他技能组占用");
         validateQueueOptions(group);
         boolean updated = updateById(group);
@@ -180,8 +180,8 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
         CallSkillGroupDO group = getById(id);
-        JpowerAssert.notNull(group, JpowerError.Business, "技能组不存在");
-        JpowerAssert.notTrue(callRouteDao.existsTarget(CallRouteTargetEnum.SKILL_GROUP, id), JpowerError.Business,
+        XfhjAssert.notNull(group, XfhjError.Business, "技能组不存在");
+        XfhjAssert.notTrue(callRouteDao.existsTarget(CallRouteTargetEnum.SKILL_GROUP, id), XfhjError.Business,
                 "技能组仍被路由引用，请先调整路由目标");
         callSeatSkillDao.removeBySkill(id);
         boolean removed = removeById(id);
@@ -194,9 +194,9 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        JpowerAssert.notNull(enabled, JpowerError.Business, "启用状态不能为空");
+        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
         CallSkillGroupDO group = getById(id);
-        JpowerAssert.notNull(group, JpowerError.Business, "技能组不存在");
+        XfhjAssert.notNull(group, XfhjError.Business, "技能组不存在");
         group.setEnabled(enabled);
         boolean updated = updateById(group);
         if (updated) {
@@ -249,7 +249,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     @Transactional(rollbackFor = Exception.class)
     public boolean assignSeats(Long groupId, List<SeatSkillAssignVO> seats) {
         CallSkillGroupDO group = getById(groupId);
-        JpowerAssert.notNull(group, JpowerError.Business, "技能组不存在");
+        XfhjAssert.notNull(group, XfhjError.Business, "技能组不存在");
         String tenantCode = TenantScope.current(group.getTenantCode());
         callSeatSkillDao.removeBySkill(groupId);
         if (Fc.isNull(seats) || seats.isEmpty()) {
@@ -259,16 +259,16 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
         }
         Set<Long> assigned = new HashSet<>();
         for (SeatSkillAssignVO item : seats) {
-            JpowerAssert.notNull(item, JpowerError.Business, "坐席分配参数不能为空");
-            JpowerAssert.notNull(item.getSeatId(), JpowerError.Business, "坐席ID不能为空");
-            JpowerAssert.isTrue(assigned.add(item.getSeatId()), JpowerError.Business,
+            XfhjAssert.notNull(item, XfhjError.Business, "坐席分配参数不能为空");
+            XfhjAssert.notNull(item.getSeatId(), XfhjError.Business, "坐席ID不能为空");
+            XfhjAssert.isTrue(assigned.add(item.getSeatId()), XfhjError.Business,
                     "同一个坐席不能重复分配：" + item.getSeatId());
             int level = Fc.isNull(item.getLevel()) ? DEFAULT_LEVEL : item.getLevel();
-            JpowerAssert.isTrue(level >= MIN_LEVEL && level <= MAX_LEVEL, JpowerError.Business,
+            XfhjAssert.isTrue(level >= MIN_LEVEL && level <= MAX_LEVEL, XfhjError.Business,
                     "坐席等级需在 " + MIN_LEVEL + "-" + MAX_LEVEL + " 之间：" + item.getSeatId());
             CallSeatDO seat = callSeatDao.getById(item.getSeatId());
-            JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在：" + item.getSeatId());
-            JpowerAssert.isTrue(Objects.equals(seat.getTenantCode(), tenantCode), JpowerError.Business,
+            XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在：" + item.getSeatId());
+            XfhjAssert.isTrue(Objects.equals(seat.getTenantCode(), tenantCode), XfhjError.Business,
                     "不能把其他租户的坐席分配到本技能组：" + item.getSeatId());
             CallSeatSkillDO relation = new CallSeatSkillDO()
                     .setSeatId(item.getSeatId())
@@ -297,7 +297,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     @Transactional(rollbackFor = Exception.class)
     public boolean syncToAsterisk(Long id) {
         CallSkillGroupDO group = getById(id);
-        JpowerAssert.notNull(group, JpowerError.Business, "技能组不存在");
+        XfhjAssert.notNull(group, XfhjError.Business, "技能组不存在");
         resync(id);
         return Boolean.TRUE;
     }
@@ -307,18 +307,18 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     }
 
     private void validateQueueName(String queueName) {
-        JpowerAssert.isTrue(queueName != null && QUEUE_NAME.matcher(queueName).matches(), JpowerError.Business,
+        XfhjAssert.isTrue(queueName != null && QUEUE_NAME.matcher(queueName).matches(), XfhjError.Business,
                 "队列名只能包含字母、数字、下划线和中划线，最长 64 位");
     }
 
     private void validateQueueOptions(CallSkillGroupDO group) {
         if (!Fc.isNull(group.getTimeOut())) {
-            JpowerAssert.isTrue(group.getTimeOut() >= MIN_TIME_OUT && group.getTimeOut() <= MAX_TIME_OUT,
-                    JpowerError.Business, "成员振铃超时需在 " + MIN_TIME_OUT + "-" + MAX_TIME_OUT + " 秒之间");
+            XfhjAssert.isTrue(group.getTimeOut() >= MIN_TIME_OUT && group.getTimeOut() <= MAX_TIME_OUT,
+                    XfhjError.Business, "成员振铃超时需在 " + MIN_TIME_OUT + "-" + MAX_TIME_OUT + " 秒之间");
         }
         if (!Fc.isNull(group.getQueueLength())) {
-            JpowerAssert.isTrue(group.getQueueLength() >= MIN_QUEUE_LENGTH && group.getQueueLength() <= MAX_QUEUE_LENGTH,
-                    JpowerError.Business, "最大排队数需在 " + MIN_QUEUE_LENGTH + "-" + MAX_QUEUE_LENGTH + " 之间");
+            XfhjAssert.isTrue(group.getQueueLength() >= MIN_QUEUE_LENGTH && group.getQueueLength() <= MAX_QUEUE_LENGTH,
+                    XfhjError.Business, "最大排队数需在 " + MIN_QUEUE_LENGTH + "-" + MAX_QUEUE_LENGTH + " 之间");
         }
         validateMusiconhold(group.getMusiconhold());
     }
@@ -329,7 +329,7 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
      */
     static void validateMusiconhold(String musiconhold) {
         if (Fc.isNotBlank(musiconhold)) {
-            JpowerAssert.isTrue(ALLOWED_MOH_CLASSES.contains(musiconhold.trim()), JpowerError.Business,
+            XfhjAssert.isTrue(ALLOWED_MOH_CLASSES.contains(musiconhold.trim()), XfhjError.Business,
                     "等待音乐只能是 default 或 httpMusic");
         }
     }

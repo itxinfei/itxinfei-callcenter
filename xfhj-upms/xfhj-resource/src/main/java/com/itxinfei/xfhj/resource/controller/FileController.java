@@ -28,8 +28,8 @@ import org.springframework.web.multipart.MultipartFile;
 import com.itxinfei.xfhj.platform.auth.annotation.Function;
 import com.itxinfei.xfhj.platform.auth.annotation.Menu;
 import com.itxinfei.xfhj.platform.controller.BaseController;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.rsp.R;
@@ -93,10 +93,10 @@ public class FileController extends BaseController {
 		} catch (Exception e) {
 			id = base;
 		}
-        JpowerAssert.notEmpty(id,JpowerError.Arg,FILE_ID_NOT_LEGAL);
+        XfhjAssert.notEmpty(id,XfhjError.Arg,FILE_ID_NOT_LEGAL);
 
         ResourceFile coreFile = coreFileService.detailFile(id);
-        JpowerAssert.notNull(coreFile,JpowerError.NotFind,NOT_FOUND_FILE_INFO);
+        XfhjAssert.notNull(coreFile,XfhjError.NotFind,NOT_FOUND_FILE_INFO);
 
 		operateBuilder.getBuilder(coreFile.getStorageType()).download(coreFile);
     }
@@ -110,10 +110,10 @@ public class FileController extends BaseController {
 		} catch (Exception e) {
 			id = base;
 		}
-        JpowerAssert.notEmpty(id,JpowerError.Arg,FILE_ID_NOT_LEGAL);
+        XfhjAssert.notEmpty(id,XfhjError.Arg,FILE_ID_NOT_LEGAL);
 
 		ResourceFile coreFile = coreFileService.detailFile(id);
-        JpowerAssert.notNull(coreFile,JpowerError.NotFind, NOT_FOUND_FILE_INFO);
+        XfhjAssert.notNull(coreFile,XfhjError.NotFind, NOT_FOUND_FILE_INFO);
 
         return R.data(operateBuilder.getBuilder(coreFile.getStorageType()).getUrl(coreFile));
     }

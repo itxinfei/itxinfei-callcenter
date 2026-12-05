@@ -17,8 +17,8 @@ import com.itxinfei.xfhj.platform.auth.utils.JwtUtil;
 import com.itxinfei.xfhj.platform.auth.utils.ShieldUtil;
 import com.itxinfei.xfhj.platform.dbs.tenant.TenantConstant;
 import com.itxinfei.xfhj.platform.dbs.tenant.TenantContextHolder;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
 import com.itxinfei.xfhj.platform.redis.cache.RedisService;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -65,7 +65,7 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
         requirePlatform();
         validateCode(tenantCode);
         PlatformTenantVO tenant = platformTenantDao.getByCode(tenantCode);
-        JpowerAssert.notNull(tenant, JpowerError.NotFind, "租户不存在");
+        XfhjAssert.notNull(tenant, XfhjError.NotFind, "租户不存在");
         return tenant;
     }
 
@@ -73,7 +73,7 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
     public PlatformTenantVO current() {
         String tenantCode = TenantScope.current();
         PlatformTenantVO tenant = platformTenantDao.getByCode(tenantCode);
-        JpowerAssert.notNull(tenant, JpowerError.NotFind, "当前租户不存在");
+        XfhjAssert.notNull(tenant, XfhjError.NotFind, "当前租户不存在");
         tenant.setPlatform(ShieldUtil.isRoot());
         tenant.setSource("TOKEN");
         return tenant;
@@ -84,13 +84,13 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
         requirePlatform();
         validateCode(tenantCode);
         PlatformTenantVO tenant = platformTenantDao.getByCode(tenantCode);
-        JpowerAssert.notNull(tenant, JpowerError.NotFind, "租户不存在");
+        XfhjAssert.notNull(tenant, XfhjError.NotFind, "租户不存在");
         if (!enabled) {
-            JpowerAssert.notTrue(Objects.equals(TenantConstant.DEFAULT_TENANT_CODE, tenantCode),
-                    JpowerError.Business, "平台默认租户不能停用");
+            XfhjAssert.notTrue(Objects.equals(TenantConstant.DEFAULT_TENANT_CODE, tenantCode),
+                    XfhjError.Business, "平台默认租户不能停用");
         }
-        JpowerAssert.isTrue(platformTenantDao.updateStatus(tenantCode, enabled,
-                ShieldUtil.getUserIdThrow()) > 0, JpowerError.Business, "租户状态未变化");
+        XfhjAssert.isTrue(platformTenantDao.updateStatus(tenantCode, enabled,
+                ShieldUtil.getUserIdThrow()) > 0, XfhjError.Business, "租户状态未变化");
         CacheUtil.clear(CacheNames.TENANT_KEY);
         // 停用期间登录会缓存空权限，重新启用时必须清掉，否则新登录仍是 403
         CacheUtil.clear(CacheNames.FUNCTION_KEY);
@@ -106,14 +106,14 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
         requirePlatform();
         validateCode(tenantCode);
         PlatformTenantVO tenant = platformTenantDao.getByCode(tenantCode);
-        JpowerAssert.notNull(tenant, JpowerError.NotFind, "租户不存在");
+        XfhjAssert.notNull(tenant, XfhjError.NotFind, "租户不存在");
         if (accountNumber != null) {
-            JpowerAssert.isTrue(accountNumber >= -1, JpowerError.Arg, "账号额度不能小于 -1");
+            XfhjAssert.isTrue(accountNumber >= -1, XfhjError.Arg, "账号额度不能小于 -1");
         }
         Integer targetAccounts = accountNumber == null ? tenant.getAccountNumber() : accountNumber;
         Date targetExpire = expireTime == null ? tenant.getExpireTime() : expireTime;
-        JpowerAssert.isTrue(platformTenantDao.updateQuota(tenantCode, accountNumber, expireTime,
-                ShieldUtil.getUserIdThrow()) > 0, JpowerError.Business, "租户配额未变化");
+        XfhjAssert.isTrue(platformTenantDao.updateQuota(tenantCode, accountNumber, expireTime,
+                ShieldUtil.getUserIdThrow()) > 0, XfhjError.Business, "租户配额未变化");
         CacheUtil.clear(CacheNames.TENANT_KEY);
         audit("UPDATE_QUOTA", tenantCode, reason,
                 "accountNumber=" + targetAccounts + ", expireTime=" + targetExpire, null, null);
@@ -126,19 +126,19 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
     public EnterResult enter(String tenantCode, String reason, Integer minutes) {
         requirePlatform();
         validateCode(tenantCode);
-        JpowerAssert.notEmpty(reason, JpowerError.Arg, "进入租户必须填写原因");
+        XfhjAssert.notEmpty(reason, XfhjError.Arg, "进入租户必须填写原因");
         PlatformTenantVO tenant = platformTenantDao.getByCode(tenantCode);
-        JpowerAssert.notNull(tenant, JpowerError.NotFind, "租户不存在");
-        JpowerAssert.isTrue(tenant.getEnabled() != null && tenant.getEnabled() == 1,
-                JpowerError.Business, "租户已停用，不能进入");
+        XfhjAssert.notNull(tenant, XfhjError.NotFind, "租户不存在");
+        XfhjAssert.isTrue(tenant.getEnabled() != null && tenant.getEnabled() == 1,
+                XfhjError.Business, "租户已停用，不能进入");
 
         UserInfo user = ShieldUtil.getUser();
-        JpowerAssert.notNull(user, JpowerError.Auth, "当前登录用户不存在");
-        JpowerAssert.notNull(user.getUserId(), JpowerError.Auth, "当前登录用户缺少用户ID");
+        XfhjAssert.notNull(user, XfhjError.Auth, "当前登录用户不存在");
+        XfhjAssert.notNull(user.getUserId(), XfhjError.Auth, "当前登录用户缺少用户ID");
 
         int ttlMinutes = minutes == null ? DEFAULT_ENTER_MINUTES : minutes;
-        JpowerAssert.isTrue(ttlMinutes >= MIN_ENTER_MINUTES && ttlMinutes <= MAX_ENTER_MINUTES,
-                JpowerError.Arg, "作用域令牌有效期只能在 5 到 120 分钟之间");
+        XfhjAssert.isTrue(ttlMinutes >= MIN_ENTER_MINUTES && ttlMinutes <= MAX_ENTER_MINUTES,
+                XfhjError.Arg, "作用域令牌有效期只能在 5 到 120 分钟之间");
         long ttlSeconds = ttlMinutes * 60L;
 
         Map<String, Object> claims = new LinkedHashMap<>();
@@ -184,12 +184,12 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
     }
 
     private void requirePlatform() {
-        JpowerAssert.isTrue(ShieldUtil.isRoot(), JpowerError.Auth, "仅平台管理员可操作租户后台");
+        XfhjAssert.isTrue(ShieldUtil.isRoot(), XfhjError.Auth, "仅平台管理员可操作租户后台");
     }
 
     private void validateCode(String tenantCode) {
-        JpowerAssert.isTrue(Fc.isNotBlank(tenantCode) && TENANT_CODE.matcher(tenantCode.trim()).matches(),
-                JpowerError.Arg, "租户编码必须是 6 位数字");
+        XfhjAssert.isTrue(Fc.isNotBlank(tenantCode) && TENANT_CODE.matcher(tenantCode.trim()).matches(),
+                XfhjError.Arg, "租户编码必须是 6 位数字");
     }
 
     private void audit(String action, String targetTenant, String reason, String detail,

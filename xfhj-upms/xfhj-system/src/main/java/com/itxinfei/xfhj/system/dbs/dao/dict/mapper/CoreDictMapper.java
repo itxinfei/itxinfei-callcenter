@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.system.dbs.dao.dict.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 import com.itxinfei.xfhj.system.dbs.entity.dict.CoreDict;
 import com.itxinfei.xfhj.system.vo.DictVO;
 
@@ -13,7 +13,7 @@ import java.util.List;
  * @author mr.g
  */
 @Mapper
-public interface CoreDictMapper extends JpowerBaseMapper<CoreDict> {
+public interface CoreDictMapper extends XfhjBaseMapper<CoreDict> {
 
     /**
      * 查询字典列表包含是否存在下级列表

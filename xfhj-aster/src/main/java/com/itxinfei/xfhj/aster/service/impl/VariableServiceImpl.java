@@ -26,8 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.xfhj.aster.internal.agi.fastagi.support.AgiSupport;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.constants.StringPool;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.ChainMap;
@@ -79,9 +79,9 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
 
     @Override
     public VariableDO detail(Long id) {
-        JpowerAssert.notNull(id, JpowerError.Business, "变量ID不能为空");
+        XfhjAssert.notNull(id, XfhjError.Business, "变量ID不能为空");
         VariableDO variable = getById(id);
-        JpowerAssert.notNull(variable, JpowerError.Business, "变量不存在");
+        XfhjAssert.notNull(variable, XfhjError.Business, "变量不存在");
         return variable;
     }
 
@@ -96,8 +96,8 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean update(VariableDO variable) {
-        JpowerAssert.notNull(variable.getId(), JpowerError.Business, "变量ID不能为空");
-        JpowerAssert.notNull(getById(variable.getId()), JpowerError.Business, "变量不存在");
+        XfhjAssert.notNull(variable.getId(), XfhjError.Business, "变量ID不能为空");
+        XfhjAssert.notNull(getById(variable.getId()), XfhjError.Business, "变量不存在");
         normalize(variable);
         return variableAdminMapper.updateAllFields(variable,
                 JSONUtil.toJsonStr(variable.getHeaders()),
@@ -108,7 +108,7 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        JpowerAssert.notNull(getById(id), JpowerError.Business, "变量不存在");
+        XfhjAssert.notNull(getById(id), XfhjError.Business, "变量不存在");
         return removeById(id);
     }
 
@@ -122,30 +122,30 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
      */
     private void normalize(VariableDO variable) {
         variable.setName(StrUtil.trim(variable.getName()));
-        JpowerAssert.notEmpty(variable.getName(), JpowerError.Business, "变量名称不能为空");
-        JpowerAssert.isTrue(variable.getName().length() <= MAX_NAME, JpowerError.Business,
+        XfhjAssert.notEmpty(variable.getName(), XfhjError.Business, "变量名称不能为空");
+        XfhjAssert.isTrue(variable.getName().length() <= MAX_NAME, XfhjError.Business,
                 "变量名称不能超过 " + MAX_NAME + " 个字符");
 
         variable.setUrl(StrUtil.trim(variable.getUrl()));
-        JpowerAssert.notEmpty(variable.getUrl(), JpowerError.Business, "接口地址不能为空");
-        JpowerAssert.isTrue(variable.getUrl().length() <= MAX_URL, JpowerError.Business,
+        XfhjAssert.notEmpty(variable.getUrl(), XfhjError.Business, "接口地址不能为空");
+        XfhjAssert.isTrue(variable.getUrl().length() <= MAX_URL, XfhjError.Business,
                 "接口地址不能超过 " + MAX_URL + " 个字符");
-        JpowerAssert.isTrue(HTTP_URL_PATTERN.matcher(variable.getUrl()).matches(), JpowerError.Business,
+        XfhjAssert.isTrue(HTTP_URL_PATTERN.matcher(variable.getUrl()).matches(), XfhjError.Business,
                 "接口地址必须是 http(s) 地址，例如 https://api.example.com/user");
 
         String method = StrUtil.blankToDefault(StrUtil.trim(variable.getMethod()), MethodEnum.GET.name()).toUpperCase();
-        JpowerAssert.isTrue(StrUtil.equalsAny(method, MethodEnum.GET.name(), MethodEnum.POST.name(),
+        XfhjAssert.isTrue(StrUtil.equalsAny(method, MethodEnum.GET.name(), MethodEnum.POST.name(),
                         MethodEnum.PUT.name(), MethodEnum.DELETE.name(), MethodEnum.PATCH.name(),
                         MethodEnum.HEAD.name(), MethodEnum.OPTIONS.name()),
-                JpowerError.Business, "请求方式只支持 GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS");
+                XfhjError.Business, "请求方式只支持 GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS");
         variable.setMethod(method);
 
         if (Fc.isNull(variable.getHeaders())) {
             variable.setHeaders(new HashMap<>());
         }
         variable.getHeaders().forEach((key, value) -> {
-            JpowerAssert.isTrue(Fc.isNotBlank(key), JpowerError.Business, "请求头名称不能为空");
-            JpowerAssert.isTrue(key.length() <= 100, JpowerError.Business,
+            XfhjAssert.isTrue(Fc.isNotBlank(key), XfhjError.Business, "请求头名称不能为空");
+            XfhjAssert.isTrue(key.length() <= 100, XfhjError.Business,
                     "请求头名称不能超过 100 个字符：" + key);
         });
 
@@ -153,17 +153,17 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
             variable.setForms(new HashMap<>());
         }
 
-        JpowerAssert.notEmpty(variable.getVariableInfo(), JpowerError.Business,
+        XfhjAssert.notEmpty(variable.getVariableInfo(), XfhjError.Business,
                 "至少要定义一个变量字段，否则运行期取不到值");
         variable.getVariableInfo().forEach(info -> {
             info.setLabel(StrUtil.trim(info.getLabel()));
             info.setValue(StrUtil.trim(info.getValue()));
-            JpowerAssert.notEmpty(info.getLabel(), JpowerError.Business, "变量字段的标签不能为空");
-            JpowerAssert.isTrue(info.getLabel().length() <= 50, JpowerError.Business,
+            XfhjAssert.notEmpty(info.getLabel(), XfhjError.Business, "变量字段的标签不能为空");
+            XfhjAssert.isTrue(info.getLabel().length() <= 50, XfhjError.Business,
                     "变量字段标签不能超过 50 个字符：" + info.getLabel());
-            JpowerAssert.notEmpty(info.getValue(), JpowerError.Business,
+            XfhjAssert.notEmpty(info.getValue(), XfhjError.Business,
                     "变量字段「" + info.getLabel() + "」的 JSON 路径不能为空，例如 data.name");
-            JpowerAssert.notNull(VariableTypeEnum.of(info.getType()), JpowerError.Business,
+            XfhjAssert.notNull(VariableTypeEnum.of(info.getType()), XfhjError.Business,
                     "变量字段「" + info.getLabel() + "」的类型只支持 string/number/date/datetime");
             info.setType(VariableTypeEnum.of(info.getType()).getValue());
         });
@@ -177,7 +177,7 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
     @Transactional(rollbackFor = Exception.class)
     public boolean toggleStatus(Long id, Boolean enabled) {
         VariableDO variable = getById(id);
-        JpowerAssert.notNull(variable, JpowerError.NotFind, "变量");
+        XfhjAssert.notNull(variable, XfhjError.NotFind, "变量");
         return callVariableDao.update(UpdateWrapper.of(VariableDO.class)
                         .set(VariableDO::getStatus, enabled).toEntity(),
                 Wrappers.getQueryWrapper()
@@ -198,7 +198,7 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
     @Transactional(rollbackFor = Exception.class)
     public boolean setVariableInfo(Long id, List<VariableInfoDTO> variableInfo) {
         VariableDO variable = getById(id);
-        JpowerAssert.notNull(variable, JpowerError.NotFind, "变量");
+        XfhjAssert.notNull(variable, XfhjError.NotFind, "变量");
         return callVariableDao.update(UpdateWrapper.of(VariableDO.class)
                         .set(VariableDO::getVariableInfo, variableInfo).toEntity(),
                 Wrappers.getQueryWrapper()

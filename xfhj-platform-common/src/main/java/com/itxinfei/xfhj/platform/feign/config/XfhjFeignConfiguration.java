@@ -14,7 +14,7 @@ import com.itxinfei.xfhj.platform.feign.sentinel.handler.UrlCleanerHandler;
  * @date 2021-03-10 11:39
  */
 @AutoConfiguration
-public class JpowerFeignConfiguration {
+public class XfhjFeignConfiguration {
 
     @Bean
     @ConditionalOnMissingBean

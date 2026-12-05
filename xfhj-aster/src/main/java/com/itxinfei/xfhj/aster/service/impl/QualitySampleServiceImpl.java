@@ -23,8 +23,8 @@ import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.dbs.tenant.TenantBroker;
 import com.itxinfei.xfhj.platform.dbs.tenant.TenantContextHolder;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -62,9 +62,9 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
 
     @Override
     public boolean create(SampleSaveVO vo) {
-        JpowerAssert.isTrue(vo.getRatio() >= 1 && vo.getRatio() <= 100, JpowerError.Business,
+        XfhjAssert.isTrue(vo.getRatio() >= 1 && vo.getRatio() <= 100, XfhjError.Business,
                 "抽检比例必须在 1-100 之间");
-        JpowerAssert.notTrue(vo.getBeginTime().after(vo.getEndTime()), JpowerError.Business,
+        XfhjAssert.notTrue(vo.getBeginTime().after(vo.getEndTime()), XfhjError.Business,
                 "起始时间不能晚于结束时间");
         QualitySampleDO sample = new QualitySampleDO()
                 .setName(StrUtil.trim(vo.getName()))
@@ -85,7 +85,7 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
             return null;
         }
         int ratio = Fc.isNull(setting.getAutoSampleRatio()) ? DEFAULT_AUTO_SAMPLE_RATIO : setting.getAutoSampleRatio();
-        JpowerAssert.isTrue(ratio >= 1 && ratio <= 100, JpowerError.Business,
+        XfhjAssert.isTrue(ratio >= 1 && ratio <= 100, XfhjError.Business,
                 "自动抽检比例必须在 1-100 之间");
 
         LocalDate yesterday = LocalDate.now().minusDays(1);
@@ -121,8 +121,8 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
     @Override
     public void run(Long id) {
         QualitySampleDO sample = qualitySampleDao.getById(id);
-        JpowerAssert.notNull(sample, JpowerError.Business, "抽检任务不存在：" + id);
-        JpowerAssert.notTrue(Fc.equalsValue(sample.getStatus(), 1), JpowerError.Business,
+        XfhjAssert.notNull(sample, XfhjError.Business, "抽检任务不存在：" + id);
+        XfhjAssert.notTrue(Fc.equalsValue(sample.getStatus(), 1), XfhjError.Business,
                 "任务已执行过，不能重复抽检");
 
         String tenantCode = StrUtil.blankToDefault(TenantContextHolder.getTenantCode(), "000000");
@@ -197,11 +197,11 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
     @Override
     public void review(Long itemId, ReviewVO vo) {
         QualitySampleItemDO item = qualitySampleItemDao.getById(itemId);
-        JpowerAssert.notNull(item, JpowerError.Business, "抽检明细不存在：" + itemId);
-        JpowerAssert.notNull(item.getInspectId(), JpowerError.Business,
+        XfhjAssert.notNull(item, XfhjError.Business, "抽检明细不存在：" + itemId);
+        XfhjAssert.notNull(item.getInspectId(), XfhjError.Business,
                 "该明细尚未生成质检记录，不能复核");
         QualityInspectDO inspect = qualityInspectDao.getById(item.getInspectId());
-        JpowerAssert.notNull(inspect, JpowerError.Business, "质检记录不存在：" + item.getInspectId());
+        XfhjAssert.notNull(inspect, XfhjError.Business, "质检记录不存在：" + item.getInspectId());
 
         inspect.setScoreService(scoreOrNull(vo.getScoreService(), inspect.getScoreService()));
         inspect.setScoreBusiness(scoreOrNull(vo.getScoreBusiness(), inspect.getScoreBusiness()));
@@ -223,7 +223,7 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
 
     @Override
     public boolean delete(Long id) {
-        JpowerAssert.notNull(qualitySampleDao.getById(id), JpowerError.Business, "抽检任务不存在：" + id);
+        XfhjAssert.notNull(qualitySampleDao.getById(id), XfhjError.Business, "抽检任务不存在：" + id);
         qualitySampleItemDao.remove(Wrappers.getQueryWrapper()
                 .eq(QualitySampleItemDO::getSampleId, id));
         return qualitySampleDao.removeById(id);
@@ -236,7 +236,7 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
         if (input == null) {
             return original;
         }
-        JpowerAssert.isTrue(input >= 0 && input <= 20, JpowerError.Business, "分数需在 0-20 之间");
+        XfhjAssert.isTrue(input >= 0 && input <= 20, XfhjError.Business, "分数需在 0-20 之间");
         return input;
     }
 

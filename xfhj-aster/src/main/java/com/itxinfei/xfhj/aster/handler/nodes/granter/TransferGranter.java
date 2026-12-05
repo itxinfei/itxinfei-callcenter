@@ -17,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
 import com.itxinfei.xfhj.aster.internal.utils.AgiContext;
-import com.itxinfei.xfhj.platform.util.support.JpowerSpelExpressionParser;
+import com.itxinfei.xfhj.platform.util.support.XfhjSpelExpressionParser;
 import com.itxinfei.xfhj.platform.util.Fc;
 
 /**
@@ -30,7 +30,7 @@ public class TransferGranter implements NodeGranter<UserIntent.Node.TransferNode
 
     public static final String GRANT_TYPE = "transfer";
 
-    private final SpelExpressionParser parser = new JpowerSpelExpressionParser();
+    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
 
     private final IProcessService processService;
     private final ServiceEvalService serviceEvalService;

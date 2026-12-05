@@ -18,11 +18,11 @@ com.itxinfei.xfhj.platform.redis.config.RedisConfig
 com.itxinfei.xfhj.platform.redis.config.CacheManagerConfig
 com.itxinfei.xfhj.platform.feign.config.BootFeignConfig
 com.itxinfei.xfhj.platform.feign.config.FeignOkHttpConfiguration
-com.itxinfei.xfhj.platform.feign.config.JpowerFeignConfiguration
+com.itxinfei.xfhj.platform.feign.config.XfhjFeignConfiguration
 com.itxinfei.xfhj.platform.feign.config.RestTemplateConfig
 com.itxinfei.xfhj.platform.feign.config.interceptor.HeaderRequestInterceptor
 com.itxinfei.xfhj.platform.feign.sentinel.datascource.SentinelNacosDataSource
-com.itxinfei.xfhj.platform.exception.config.JpowerLogConfig
-com.itxinfei.xfhj.platform.exception.handler.JpowerExceptionHandler
+com.itxinfei.xfhj.platform.exception.config.XfhjLogConfig
+com.itxinfei.xfhj.platform.exception.handler.XfhjExceptionHandler
 # 邮件：MailHelper 标注 @AutoConfiguration 但原先未登记，AuthController 构造注入会失败
 com.itxinfei.xfhj.platform.util.support.mail.MailHelper

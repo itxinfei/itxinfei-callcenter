@@ -26,7 +26,7 @@ import com.itxinfei.xfhj.platform.util.user.UserConfig;
  */
 @AutoConfiguration
 @ConditionalOnWebApplication
-public class JpowerLogConfig {
+public class XfhjLogConfig {
 
     @Bean
     public OperateLogAspect apiLogAspect(@Autowired(required = false) UserConfig userConfig) {

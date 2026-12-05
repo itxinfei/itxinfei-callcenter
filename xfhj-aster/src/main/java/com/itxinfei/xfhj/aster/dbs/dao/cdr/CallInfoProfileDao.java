@@ -3,7 +3,7 @@ package com.itxinfei.xfhj.aster.dbs.dao.cdr;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.mapper.CallInfoProfileMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoProfileDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 
 /**
  * 用户画像 Dao
@@ -11,5 +11,5 @@ import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
  * @author mr.g
  */
 @Repository
-public class CallInfoProfileDao extends JpowerServiceImpl<CallInfoProfileMapper, CallInfoProfileDO> {
+public class CallInfoProfileDao extends XfhjCrudService<CallInfoProfileMapper, CallInfoProfileDO> {
 }

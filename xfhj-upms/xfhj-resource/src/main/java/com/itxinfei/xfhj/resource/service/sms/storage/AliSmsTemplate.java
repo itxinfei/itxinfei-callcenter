@@ -12,7 +12,7 @@ import com.itxinfei.xfhj.resource.service.sms.properties.SmsResponse;
 import lombok.Getter;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.platform.constants.ReturnConstants;
 import com.itxinfei.xfhj.platform.constants.StringPool;
 import com.itxinfei.xfhj.platform.util.Fc;
@@ -83,14 +83,14 @@ public class AliSmsTemplate implements SmsTemplate {
             } else {
                 log.error("短信发送失败==>>{}", JSON.toJSONString(sendSmsResponse));
                 if (isThrow){
-                    throw new JpowerException(sendSmsResponse.body.message);
+                    throw new XfhjException(sendSmsResponse.body.message);
                 }
                 return new SmsResponse(Boolean.FALSE, sendSmsResponse.statusCode, sendSmsResponse.body.message);
             }
         } catch (Exception error){
             log.error("短信发送失败==>>{}", error.getMessage());
             if (isThrow){
-                throw new JpowerException("运营商错误[" + error.getMessage()+"]");
+                throw new XfhjException("运营商错误[" + error.getMessage()+"]");
             }
             return new SmsResponse(Boolean.FALSE, ReturnConstants.RECODE_SYSTEM, error.getMessage());
         }

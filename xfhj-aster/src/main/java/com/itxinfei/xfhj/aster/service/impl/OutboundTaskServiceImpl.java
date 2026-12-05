@@ -46,8 +46,8 @@ import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.dbs.tenant.TenantContextHolder;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -129,12 +129,12 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         TaskStartWayEnum startWay = null;
         if (!Fc.isNull(query.getStartWay())) {
             startWay = startWayOf(query.getStartWay());
-            JpowerAssert.notNull(startWay, JpowerError.Business, "启动方式不正确");
+            XfhjAssert.notNull(startWay, XfhjError.Business, "启动方式不正确");
         }
         TaskStatusEnum status = null;
         if (!Fc.isNull(query.getStatus())) {
             status = statusOf(query.getStatus());
-            JpowerAssert.notNull(status, JpowerError.Business, "任务状态不正确");
+            XfhjAssert.notNull(status, XfhjError.Business, "任务状态不正确");
         }
 
         Pg<OutTaskDO> pg = getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()
@@ -166,9 +166,9 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
 
     @Override
     public OutTaskDO detail(Long id) {
-        JpowerAssert.notNull(id, JpowerError.Business, "任务ID不能为空");
+        XfhjAssert.notNull(id, XfhjError.Business, "任务ID不能为空");
         OutTaskDO task = getById(id);
-        JpowerAssert.notNull(task, JpowerError.Business, "外呼任务不存在");
+        XfhjAssert.notNull(task, XfhjError.Business, "外呼任务不存在");
         task.setLineIds(linesOf(task.getId(), task));
         task.setLineConcurrency(outTaskLineDao.mapMaxConcurrent(List.of(id)).getOrDefault(id, Map.of()));
         return task;
@@ -213,10 +213,10 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateTask(OutboundTaskSaveVO request) {
-        JpowerAssert.notNull(request.getId(), JpowerError.Business, "任务ID不能为空");
+        XfhjAssert.notNull(request.getId(), XfhjError.Business, "任务ID不能为空");
         OutTaskDO old = getById(request.getId());
-        JpowerAssert.notNull(old, JpowerError.Business, "外呼任务不存在");
-        JpowerAssert.notTrue(old.getStatus() == TaskStatusEnum.ENABLE, JpowerError.Business,
+        XfhjAssert.notNull(old, XfhjError.Business, "外呼任务不存在");
+        XfhjAssert.notTrue(old.getStatus() == TaskStatusEnum.ENABLE, XfhjError.Business,
                 "任务进行中不能编辑，请先暂停");
         OutTaskDO task = new OutTaskDO();
         List<String> lines = fill(task, request, old);
@@ -242,13 +242,13 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
         OutTaskDO task = getById(id);
-        JpowerAssert.notNull(task, JpowerError.Business, "外呼任务不存在");
-        JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.ENABLE, JpowerError.Business,
+        XfhjAssert.notNull(task, XfhjError.Business, "外呼任务不存在");
+        XfhjAssert.notTrue(task.getStatus() == TaskStatusEnum.ENABLE, XfhjError.Business,
                 "任务进行中不能删除，请先暂停");
-        JpowerAssert.notTrue(outTaskCallDao.exists(Wrappers.getQueryWrapper()
+        XfhjAssert.notTrue(outTaskCallDao.exists(Wrappers.getQueryWrapper()
                         .eq(OutTaskCallDO::getTaskId, id)
                         .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYING.getValue())),
-                JpowerError.Business, "还有号码正在拨打，请稍后再删除");
+                XfhjError.Business, "还有号码正在拨打，请稍后再删除");
         outTaskCallDao.remove(Wrappers.getQueryWrapper().eq(OutTaskCallDO::getTaskId, id));
         outTaskLineDao.removeByTask(id);
         return removeById(id);
@@ -258,11 +258,11 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     @Transactional(rollbackFor = Exception.class)
     public boolean start(Long id) {
         OutTaskDO task = getById(id);
-        JpowerAssert.notNull(task, JpowerError.Business, "外呼任务不存在");
+        XfhjAssert.notNull(task, XfhjError.Business, "外呼任务不存在");
         if (task.getStatus() == TaskStatusEnum.ENABLE) {
             return true;
         }
-        JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.FINISH, JpowerError.Business,
+        XfhjAssert.notTrue(task.getStatus() == TaskStatusEnum.FINISH, XfhjError.Business,
                 "任务已结束，请先导入新号码再启动");
         checkRoute(task.getAgentRouteId());
         // 历史任务没有线路池，启动时用首选线路补建；此后调度统一读池，不再区分新老任务
@@ -275,7 +275,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
                 checkTrunk(line);
             }
         }
-        JpowerAssert.isTrue(hasCallable(task), JpowerError.Business,
+        XfhjAssert.isTrue(hasCallable(task), XfhjError.Business,
                 "没有待拨打号码，也没有满足重呼条件的号码");
         boolean started = changeStatus(id, TaskStatusEnum.ENABLE);
         if (started) {
@@ -288,8 +288,8 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     @Transactional(rollbackFor = Exception.class)
     public boolean pause(Long id) {
         OutTaskDO task = getById(id);
-        JpowerAssert.notNull(task, JpowerError.Business, "外呼任务不存在");
-        JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.FINISH, JpowerError.Business,
+        XfhjAssert.notNull(task, XfhjError.Business, "外呼任务不存在");
+        XfhjAssert.notTrue(task.getStatus() == TaskStatusEnum.FINISH, XfhjError.Business,
                 "任务已结束，不能暂停");
         if (task.getStatus() == TaskStatusEnum.DISABLE) {
             return true;
@@ -301,11 +301,11 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     @Transactional(rollbackFor = Exception.class)
     public boolean finish(Long id) {
         OutTaskDO task = getById(id);
-        JpowerAssert.notNull(task, JpowerError.Business, "外呼任务不存在");
+        XfhjAssert.notNull(task, XfhjError.Business, "外呼任务不存在");
         if (task.getStatus() == TaskStatusEnum.FINISH) {
             return true;
         }
-        JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.DISABLE, JpowerError.Business,
+        XfhjAssert.notTrue(task.getStatus() == TaskStatusEnum.DISABLE, XfhjError.Business,
                 "任务未开始，无需结束");
         return changeStatus(id, TaskStatusEnum.FINISH);
     }
@@ -355,7 +355,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         CallHangStateEnum callResult = null;
         if (!Fc.isNull(query.getCallResult())) {
             callResult = CallHangStateEnum.valueOf(query.getCallResult());
-            JpowerAssert.notNull(callResult, JpowerError.Business, "拨打结果不正确");
+            XfhjAssert.notNull(callResult, XfhjError.Business, "拨打结果不正确");
         }
         return outTaskCallDao.getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()
                         .eq(OutTaskCallDO::getTaskId, taskId)
@@ -370,12 +370,12 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     @Transactional(rollbackFor = Exception.class)
     public OutboundImportResultVO importPhones(Long taskId, OutboundPhoneImportVO request) {
         OutTaskDO task = detail(taskId);
-        JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.ENABLE, JpowerError.Business,
+        XfhjAssert.notTrue(task.getStatus() == TaskStatusEnum.ENABLE, XfhjError.Business,
                 "任务进行中不能导入号码，请先暂停");
 
         List<String> phones = parsePhones(request.getPhones());
-        JpowerAssert.isTrue(!phones.isEmpty(), JpowerError.Business, "没有解析到有效号码");
-        JpowerAssert.isTrue(phones.size() <= MAX_IMPORT_PHONES, JpowerError.Business,
+        XfhjAssert.isTrue(!phones.isEmpty(), XfhjError.Business, "没有解析到有效号码");
+        XfhjAssert.isTrue(phones.size() <= MAX_IMPORT_PHONES, XfhjError.Business,
                 "单次最多导入 " + MAX_IMPORT_PHONES + " 个号码");
         int duplicateSkipped = 0;
         if (Boolean.TRUE.equals(task.getIsDuplicates())) {
@@ -421,7 +421,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
             return call;
         }).toList();
         if (!calls.isEmpty()) {
-            JpowerAssert.isTrue(outTaskCallDao.saveBatch(calls), JpowerError.Business,
+            XfhjAssert.isTrue(outTaskCallDao.saveBatch(calls), XfhjError.Business,
                     "号码写入失败，请稍后重试");
         }
         if (task.getStatus() == TaskStatusEnum.FINISH && !calls.isEmpty()) {
@@ -435,12 +435,12 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean addCallbackPhone(Long taskId, OutboundCallbackPhoneVO request) {
-        JpowerAssert.notNull(request, JpowerError.Business, "预约回拨参数不能为空");
+        XfhjAssert.notNull(request, XfhjError.Business, "预约回拨参数不能为空");
         OutTaskDO task = detail(taskId);
-        JpowerAssert.notTrue(task.getStatus() == TaskStatusEnum.ENABLE, JpowerError.Business,
+        XfhjAssert.notTrue(task.getStatus() == TaskStatusEnum.ENABLE, XfhjError.Business,
                 "任务进行中不能添加预约回拨，请先暂停");
         List<String> phones = parsePhones(request.getPhone());
-        JpowerAssert.isTrue(phones.size() == 1, JpowerError.Business, "预约回拨一次只能提交一个号码");
+        XfhjAssert.isTrue(phones.size() == 1, XfhjError.Business, "预约回拨一次只能提交一个号码");
         String phone = phones.get(0);
         LocalDateTime when = parseNextCallTime(request.getNextCallTime());
 
@@ -471,36 +471,36 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     public boolean removePhone(Long taskId, Long phoneId) {
         detail(taskId);
         OutTaskCallDO call = outTaskCallDao.getById(phoneId);
-        JpowerAssert.notNull(call, JpowerError.Business, "号码记录不存在");
-        JpowerAssert.isTrue(call.getTaskId().equals(taskId), JpowerError.Business, "号码不属于该任务");
-        JpowerAssert.isTrue(call.getStatus() != null
-                        && call.getStatus().equals(OutCallStatusEnum.UN_PLAYING.getValue()), JpowerError.Business,
+        XfhjAssert.notNull(call, XfhjError.Business, "号码记录不存在");
+        XfhjAssert.isTrue(call.getTaskId().equals(taskId), XfhjError.Business, "号码不属于该任务");
+        XfhjAssert.isTrue(call.getStatus() != null
+                        && call.getStatus().equals(OutCallStatusEnum.UN_PLAYING.getValue()), XfhjError.Business,
                 "已拨打或拨打中的号码不能删除");
         return outTaskCallDao.removeById(phoneId);
     }
 
     private List<String> fill(OutTaskDO task, OutboundTaskSaveVO request, OutTaskDO old) {
-        JpowerAssert.notNull(request, JpowerError.Business, "任务参数不能为空");
+        XfhjAssert.notNull(request, XfhjError.Business, "任务参数不能为空");
         task.setId(old == null ? request.getId() : old.getId());
 
         task.setName(StrUtil.trimToNull(request.getName()));
-        JpowerAssert.notNull(task.getName(), JpowerError.Business, "任务名称不能为空");
-        JpowerAssert.isTrue(task.getName().length() <= 100, JpowerError.Business, "任务名称不能超过 100 个字符");
+        XfhjAssert.notNull(task.getName(), XfhjError.Business, "任务名称不能为空");
+        XfhjAssert.isTrue(task.getName().length() <= 100, XfhjError.Business, "任务名称不能超过 100 个字符");
         checkNameUnique(task.getName(), task.getId());
 
         task.setPriorities(request.getPriorities() == null ? 1 : request.getPriorities());
-        JpowerAssert.isTrue(task.getPriorities() >= 1 && task.getPriorities() <= 100, JpowerError.Business,
+        XfhjAssert.isTrue(task.getPriorities() >= 1 && task.getPriorities() <= 100, XfhjError.Business,
                 "优先级需在 1-100 之间");
         task.setRestSeconds(request.getRestSeconds() == null ? 0 : request.getRestSeconds());
-        JpowerAssert.isTrue(task.getRestSeconds() >= 0 && task.getRestSeconds() <= 3600, JpowerError.Business,
+        XfhjAssert.isTrue(task.getRestSeconds() >= 0 && task.getRestSeconds() <= 3600, XfhjError.Business,
                 "休息间隔需在 0-3600 秒之间");
 
         TaskStartWayEnum startWay = startWayOf(request.getStartWay());
-        JpowerAssert.notNull(startWay, JpowerError.Business, "启动方式只支持手动或定时");
+        XfhjAssert.notNull(startWay, XfhjError.Business, "启动方式只支持手动或定时");
         task.setStartWay(startWay);
         task.setStartDate(parseStartDate(request.getStartDate()));
         if (startWay == TaskStartWayEnum.TIMING) {
-            JpowerAssert.notNull(task.getStartDate(), JpowerError.Business, "定时启动必须填写开始日期");
+            XfhjAssert.notNull(task.getStartDate(), XfhjError.Business, "定时启动必须填写开始日期");
         }
 
         task.setTimes(normalizeTimes(request.getTimes(), "拨打时间段"));
@@ -513,13 +513,13 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         }
 
         task.setRobotNum(request.getRobotNum() == null ? 1 : request.getRobotNum());
-        JpowerAssert.isTrue(task.getRobotNum() >= 1 && task.getRobotNum() <= 50, JpowerError.Business,
+        XfhjAssert.isTrue(task.getRobotNum() >= 1 && task.getRobotNum() <= 50, XfhjError.Business,
                 "并发机器人数需在 1-50 之间");
 
         // 预测拨号任务级开关：不传=跟随全局配置，显式传值=按任务覆盖
         task.setPacingEnabled(request.getPacingEnabled());
 
-        JpowerAssert.notNull(request.getAgentRouteId(), JpowerError.Business, "请选择呼出模板");
+        XfhjAssert.notNull(request.getAgentRouteId(), XfhjError.Business, "请选择呼出模板");
         task.setAgentRouteId(request.getAgentRouteId());
         checkRoute(task.getAgentRouteId());
 
@@ -540,11 +540,11 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
                 task.setReCallPolicy(null);
                 task.setReCallStatus(normalizeCallResults(request.getReCallStatus()));
                 task.setReCallNum(request.getReCallNum() == null ? 1 : request.getReCallNum());
-                JpowerAssert.isTrue(task.getReCallNum() >= 1 && task.getReCallNum() <= 10, JpowerError.Business,
+                XfhjAssert.isTrue(task.getReCallNum() >= 1 && task.getReCallNum() <= 10, XfhjError.Business,
                         "重呼次数需在 1-10 之间");
                 task.setReCallMinutes(request.getReCallMinutes() == null ? 5 : request.getReCallMinutes());
-                JpowerAssert.isTrue(task.getReCallMinutes() >= 1 && task.getReCallMinutes() <= 1440,
-                        JpowerError.Business, "重呼间隔需在 1-1440 分钟之间");
+                XfhjAssert.isTrue(task.getReCallMinutes() >= 1 && task.getReCallMinutes() <= 1440,
+                        XfhjError.Business, "重呼间隔需在 1-1440 分钟之间");
             }
         } else {
             task.setReCallPolicy(null);
@@ -563,7 +563,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
      */
     private List<String> resolveLines(OutboundTaskSaveVO request) {
         String primary = StrUtil.trimToNull(request.getLineId());
-        JpowerAssert.notNull(primary, JpowerError.Business, "请选择外呼线路");
+        XfhjAssert.notNull(primary, XfhjError.Business, "请选择外呼线路");
         Set<String> merged = new LinkedHashSet<>();
         merged.add(primary);
         if (!Fc.isNull(request.getExtraLineIds())) {
@@ -574,7 +574,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
                 }
             }
         }
-        JpowerAssert.isTrue(merged.size() <= MAX_LINE_POOL_SIZE, JpowerError.Business,
+        XfhjAssert.isTrue(merged.size() <= MAX_LINE_POOL_SIZE, XfhjError.Business,
                 "外呼线路最多配置 " + MAX_LINE_POOL_SIZE + " 条");
         List<String> lines = new ArrayList<>(merged);
         for (String line : lines) {
@@ -599,9 +599,9 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
                 continue;
             }
             Integer limit = entry.getValue();
-            JpowerAssert.isTrue(!Fc.isNull(limit), JpowerError.Business,
+            XfhjAssert.isTrue(!Fc.isNull(limit), XfhjError.Business,
                     "线路 " + lineId + " 的并发上限不能为空");
-            JpowerAssert.isTrue(limit >= 1 && limit <= MAX_LINE_CONCURRENT, JpowerError.Business,
+            XfhjAssert.isTrue(limit >= 1 && limit <= MAX_LINE_CONCURRENT, XfhjError.Business,
                     "线路 " + lineId + " 的并发上限需在 1-" + MAX_LINE_CONCURRENT + " 之间");
             limits.put(lineId, limit);
         }
@@ -621,29 +621,29 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         if (!Fc.isNull(excludeId)) {
             wrapper.ne(OutTaskDO::getId, excludeId);
         }
-        JpowerAssert.isTrue(getOne(wrapper) == null, JpowerError.Business, "任务名称已存在");
+        XfhjAssert.isTrue(getOne(wrapper) == null, XfhjError.Business, "任务名称已存在");
     }
 
     private void checkRoute(Long agentRouteId) {
         CallRouteDO route = callRouteDao.getById(agentRouteId);
-        JpowerAssert.notNull(route, JpowerError.Business, "呼出模板不存在");
-        JpowerAssert.isTrue(route.getProcess() != null
-                        && route.getProcess().equals(CallRouteProcessEnum.OUTEND.getValue()), JpowerError.Business,
+        XfhjAssert.notNull(route, XfhjError.Business, "呼出模板不存在");
+        XfhjAssert.isTrue(route.getProcess() != null
+                        && route.getProcess().equals(CallRouteProcessEnum.OUTEND.getValue()), XfhjError.Business,
                 "所选模板不是呼出流程");
-        JpowerAssert.isTrue(route.getStatus() == Boolean.TRUE, JpowerError.Business, "呼出模板未启用");
+        XfhjAssert.isTrue(route.getStatus() == Boolean.TRUE, XfhjError.Business, "呼出模板未启用");
     }
 
     private void checkTrunk(String lineId) {
-        JpowerAssert.notNull(lineId, JpowerError.Business, "请选择外呼线路");
-        JpowerAssert.isTrue(TrunkEndpoint.isValid(lineId), JpowerError.Business,
+        XfhjAssert.notNull(lineId, XfhjError.Business, "请选择外呼线路");
+        XfhjAssert.isTrue(TrunkEndpoint.isValid(lineId), XfhjError.Business,
                 "外呼线路必须是本系统中继的端点标识（trunk_*）");
         Long trunkId = TrunkEndpoint.parse(lineId);
-        JpowerAssert.notNull(trunkId, JpowerError.Business, "外呼线路端点标识不正确：" + lineId);
+        XfhjAssert.notNull(trunkId, XfhjError.Business, "外呼线路端点标识不正确：" + lineId);
         CallTrunkDO trunk = callTrunkDao.getById(trunkId);
-        JpowerAssert.notNull(trunk, JpowerError.Business, "外呼线路不存在");
-        JpowerAssert.isTrue(Boolean.TRUE.equals(trunk.getEnabled()), JpowerError.Business, "外呼线路未启用");
-        JpowerAssert.isTrue(trunk.getTrunkType() != null && trunk.getTrunkType().canOutbound(),
-                JpowerError.Business, "所选线路不支持呼出");
+        XfhjAssert.notNull(trunk, XfhjError.Business, "外呼线路不存在");
+        XfhjAssert.isTrue(Boolean.TRUE.equals(trunk.getEnabled()), XfhjError.Business, "外呼线路未启用");
+        XfhjAssert.isTrue(trunk.getTrunkType() != null && trunk.getTrunkType().canOutbound(),
+                XfhjError.Business, "所选线路不支持呼出");
     }
 
     private boolean hasCallable(OutTaskDO task) {
@@ -728,7 +728,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     }
 
     private List<String> parsePhones(String text) {
-        JpowerAssert.notNull(text, JpowerError.Business, "号码不能为空");
+        XfhjAssert.notNull(text, XfhjError.Business, "号码不能为空");
         List<String> invalid = new ArrayList<>();
         List<String> phones = new ArrayList<>();
         for (String token : text.split("[\\s,，;；]+")) {
@@ -747,27 +747,27 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
             }
             phones.add(phone);
         }
-        JpowerAssert.isTrue(invalid.isEmpty(), JpowerError.Business,
+        XfhjAssert.isTrue(invalid.isEmpty(), XfhjError.Business,
                 "有 " + invalid.size() + " 个号码格式不正确（支持 5-11 位数字，可带 +86）："
                         + String.join("、", invalid.stream().limit(5).toList()));
         return phones;
     }
 
     private List<String> normalizeTimes(List<String> values, String label) {
-        JpowerAssert.notNull(values, JpowerError.Business, label + "不能为空");
+        XfhjAssert.notNull(values, XfhjError.Business, label + "不能为空");
         List<String> source = values.stream()
                 .filter(Fc::isNotBlank)
                 .flatMap(value -> Arrays.stream(value.split("[,，;；\\n]+")))
                 .toList();
-        JpowerAssert.isTrue(!source.isEmpty() && source.size() <= 6, JpowerError.Business,
+        XfhjAssert.isTrue(!source.isEmpty() && source.size() <= 6, XfhjError.Business,
                 label + "需配置 1-6 段");
         List<String> result = new ArrayList<>();
         for (String value : source) {
             String[] parts = value.trim().split("[~-]", -1);
-            JpowerAssert.isTrue(parts.length == 2, JpowerError.Business, label + "格式应为 HH:mm-HH:mm");
+            XfhjAssert.isTrue(parts.length == 2, XfhjError.Business, label + "格式应为 HH:mm-HH:mm");
             int start = minutes(parts[0], label);
             int end = minutes(parts[1], label);
-            JpowerAssert.isTrue(end > start, JpowerError.Business,
+            XfhjAssert.isTrue(end > start, XfhjError.Business,
                     label + "结束时间必须晚于开始时间，不支持跨天：" + value);
             result.add(String.format("%02d:%02d~%02d:%02d", start / 60, start % 60, end / 60, end % 60));
         }
@@ -776,30 +776,30 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
 
     private int minutes(String text, String label) {
         String[] parts = text.trim().split(":", -1);
-        JpowerAssert.isTrue(parts.length == 2, JpowerError.Business, label + "格式应为 HH:mm");
+        XfhjAssert.isTrue(parts.length == 2, XfhjError.Business, label + "格式应为 HH:mm");
         int hour = 0;
         int minute = 0;
         try {
             hour = Integer.parseInt(parts[0]);
             minute = Integer.parseInt(parts[1]);
         } catch (NumberFormatException exception) {
-            JpowerAssert.isTrue(false, JpowerError.Business, label + "时间格式不正确：" + text);
+            XfhjAssert.isTrue(false, XfhjError.Business, label + "时间格式不正确：" + text);
         }
-        JpowerAssert.isTrue(hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59, JpowerError.Business,
+        XfhjAssert.isTrue(hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59, XfhjError.Business,
                 label + "时间超出范围：" + text);
         return hour * 60 + minute;
     }
 
     private List<Integer> normalizeWeeks(List<Integer> values) {
-        JpowerAssert.notNull(values, JpowerError.Business, "拨打星期不能为空");
-        JpowerAssert.isTrue(values.stream().noneMatch(Fc::isNull), JpowerError.Business, "星期不能为空值");
+        XfhjAssert.notNull(values, XfhjError.Business, "拨打星期不能为空");
+        XfhjAssert.isTrue(values.stream().noneMatch(Fc::isNull), XfhjError.Business, "星期不能为空值");
         List<Integer> weeks = values.stream()
                 .distinct()
                 .sorted()
                 .toList();
-        JpowerAssert.isTrue(!weeks.isEmpty() && weeks.size() <= 7, JpowerError.Business, "请选择 1-7 个星期");
+        XfhjAssert.isTrue(!weeks.isEmpty() && weeks.size() <= 7, XfhjError.Business, "请选择 1-7 个星期");
         for (Integer week : weeks) {
-            JpowerAssert.isTrue(week >= 1 && week <= 7, JpowerError.Business, "星期取值需在 1-7 之间");
+            XfhjAssert.isTrue(week >= 1 && week <= 7, XfhjError.Business, "星期取值需在 1-7 之间");
         }
         return weeks;
     }
@@ -822,8 +822,8 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
                     rules.add(rule);
                 }
             }
-            JpowerAssert.isTrue(!rules.isEmpty(), JpowerError.Business, "重呼策略不能为空，请至少配置一条");
-            JpowerAssert.isTrue(rules.size() <= RecallRules.MAX_RULES, JpowerError.Business,
+            XfhjAssert.isTrue(!rules.isEmpty(), XfhjError.Business, "重呼策略不能为空，请至少配置一条");
+            XfhjAssert.isTrue(rules.size() <= RecallRules.MAX_RULES, XfhjError.Business,
                     "重呼策略最多配置 " + RecallRules.MAX_RULES + " 条");
             return rules;
         }
@@ -840,29 +840,29 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
 
     /** 预约时间解析：yyyy-MM-dd HH:mm，必须晚于当前至少 1 分钟且不超过 90 天 */
     private LocalDateTime parseNextCallTime(String value) {
-        JpowerAssert.isTrue(Fc.isNotBlank(value), JpowerError.Business, "预约拨打时间不能为空");
+        XfhjAssert.isTrue(Fc.isNotBlank(value), XfhjError.Business, "预约拨打时间不能为空");
         LocalDateTime when;
         try {
             when = LocalDateTime.parse(value.trim(), CALLBACK_TIME_FORMATTER);
         } catch (DateTimeParseException exception) {
-            JpowerAssert.isTrue(false, JpowerError.Business,
+            XfhjAssert.isTrue(false, XfhjError.Business,
                     "预约时间格式应为 yyyy-MM-dd HH:mm：" + value);
             return null;
         }
         LocalDateTime now = LocalDateTime.now(ZONE);
-        JpowerAssert.isTrue(when.isAfter(now.plusMinutes(1)), JpowerError.Business,
+        XfhjAssert.isTrue(when.isAfter(now.plusMinutes(1)), XfhjError.Business,
                 "预约时间必须晚于当前时间至少 1 分钟");
-        JpowerAssert.isTrue(!when.isAfter(now.plusDays(MAX_CALLBACK_DAYS)), JpowerError.Business,
+        XfhjAssert.isTrue(!when.isAfter(now.plusDays(MAX_CALLBACK_DAYS)), XfhjError.Business,
                 "预约时间最长不能超过 " + MAX_CALLBACK_DAYS + " 天");
         return when;
     }
 
     private List<Integer> normalizeCallResults(List<Integer> values) {
-        JpowerAssert.notNull(values, JpowerError.Business, "开启重呼后必须选择触发重呼的结果");
+        XfhjAssert.notNull(values, XfhjError.Business, "开启重呼后必须选择触发重呼的结果");
         List<Integer> results = values.stream().distinct().toList();
-        JpowerAssert.isTrue(!results.isEmpty(), JpowerError.Business, "开启重呼后必须选择触发重呼的结果");
+        XfhjAssert.isTrue(!results.isEmpty(), XfhjError.Business, "开启重呼后必须选择触发重呼的结果");
         for (Integer value : results) {
-            JpowerAssert.notNull(CallHangStateEnum.valueOf(value), JpowerError.Business,
+            XfhjAssert.notNull(CallHangStateEnum.valueOf(value), XfhjError.Business,
                     "重呼结果不在支持范围：" + value);
         }
         return results;
@@ -893,7 +893,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         try {
             date = LocalDate.parse(value.trim());
         } catch (DateTimeParseException exception) {
-            JpowerAssert.isTrue(false, JpowerError.Business, "开始日期格式应为 yyyy-MM-dd：" + value);
+            XfhjAssert.isTrue(false, XfhjError.Business, "开始日期格式应为 yyyy-MM-dd：" + value);
         }
         return date;
     }

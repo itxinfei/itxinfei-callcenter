@@ -4,11 +4,11 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.ivr.CallRouteDO;
 
 @Mapper
-public interface CallRouteMapper extends JpowerBaseMapper<CallRouteDO> {
+public interface CallRouteMapper extends XfhjBaseMapper<CallRouteDO> {
 
     /**
      * 读取原始流程 JSON，保留前端画布属性

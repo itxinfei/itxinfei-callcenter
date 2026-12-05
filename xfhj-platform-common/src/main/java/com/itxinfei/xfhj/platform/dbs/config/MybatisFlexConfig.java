@@ -37,7 +37,7 @@ import com.itxinfei.xfhj.platform.dbs.config.interceptor.MybatisSqlPrintIntercep
 import com.itxinfei.xfhj.platform.dbs.config.properties.DemoProperties;
 import com.itxinfei.xfhj.platform.dbs.config.properties.MybatisProperties;
 import com.itxinfei.xfhj.platform.dbs.entity.BaseEntity;
-import com.itxinfei.xfhj.platform.dbs.tenant.JpowerTenantProperties;
+import com.itxinfei.xfhj.platform.dbs.tenant.XfhjTenantProperties;
 import com.itxinfei.xfhj.platform.util.user.UserConfig;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -133,7 +133,7 @@ public class MybatisFlexConfig {
                                                        @Autowired(required = false) UpdateListener updateListener,
                                                        FlexGlobalConfig.KeyConfig keyConfig,
                                                        MybatisProperties mybatisProperties,
-                                                       JpowerTenantProperties tenantProperties,
+                                                       XfhjTenantProperties tenantProperties,
                                                        ObjectProvider<DataSourceProcessor> dataSourceProcessor) {
         if (mybatisProperties.getWhereStrategy() != null){
             //noinspection AlibabaSwitchStatement

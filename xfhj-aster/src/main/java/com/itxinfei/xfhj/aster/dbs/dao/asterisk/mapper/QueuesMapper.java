@@ -4,10 +4,10 @@ import com.itxinfei.xfhj.aster.dbs.entity.asterisk.QueuesDO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 
 @Mapper
-public interface QueuesMapper extends JpowerBaseMapper<QueuesDO> {
+public interface QueuesMapper extends XfhjBaseMapper<QueuesDO> {
 
     /**
      * 租户归属显式落库。

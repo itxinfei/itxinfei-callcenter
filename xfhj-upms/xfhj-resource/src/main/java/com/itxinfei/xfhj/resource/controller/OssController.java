@@ -20,8 +20,8 @@ import com.itxinfei.xfhj.platform.auth.annotation.Function;
 import com.itxinfei.xfhj.platform.auth.annotation.Menu;
 import com.itxinfei.xfhj.platform.controller.BaseController;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.rsp.R;
 import com.itxinfei.xfhj.platform.util.Fc;
@@ -87,7 +87,7 @@ public class OssController extends BaseController {
     @PutMapping(value = "update", produces = APPLICATION_JSON_VALUE)
     public R<Boolean> update(@Validated({Validation.Update.class}) @RequestBody ResourceOss resourceOss){
         ResourceOss oss = ossService.getById(resourceOss.getId());
-        JpowerAssert.notNull(oss, JpowerError.NotFind, NOT_FOUND_OSS);
+        XfhjAssert.notNull(oss, XfhjError.NotFind, NOT_FOUND_OSS);
 		
 		// code 无法修改
         resourceOss.setCode(oss.getCode());

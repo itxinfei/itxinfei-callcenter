@@ -8,7 +8,7 @@ import com.itxinfei.xfhj.platform.util.Fc;
  *
  * @author mr.g
  **/
-public class JpowerConstants {
+public class XfhjConstants {
 
     /**
      * 开发环境

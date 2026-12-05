@@ -2,7 +2,7 @@ package com.itxinfei.xfhj.log.dbs.dao.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
 import com.itxinfei.xfhj.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 import com.itxinfei.xfhj.log.dbs.entity.LogError;
 
 /**
@@ -11,7 +11,7 @@ import com.itxinfei.xfhj.log.dbs.entity.LogError;
  * @author mr.g
  */
 @Mapper
-public interface LogErrorMapper extends JpowerBaseMapper<LogError> {
+public interface LogErrorMapper extends XfhjBaseMapper<LogError> {
 
 	/**
 	 * 插入一条记录

@@ -27,9 +27,9 @@ import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.support.ForestNodeMerger;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.deploy.property.XfhjProperties;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.platform.nacos.utils.NacosUtil;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
 import com.itxinfei.xfhj.platform.constants.StringPool;
@@ -42,8 +42,8 @@ import java.util.stream.Collectors;
 
 import static com.itxinfei.xfhj.common.constants.ServiceCodeConstants.*;
 import static com.itxinfei.xfhj.platform.auth.endpoint.BuiltEndpoint.PATH;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.TOP_CODE;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.TOP_CODE_LONG;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.TOP_CODE;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.TOP_CODE_LONG;
 
 /**
  * 功能服务实现
@@ -80,7 +80,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 		coreFunction.setParentId(Fc.toLong(coreFunction.getParentId(), TOP_CODE_LONG));
 		coreFunction.setIsHide(Fc.toBoolean(coreFunction.getIsHide(), Boolean.FALSE));
 
-		JpowerAssert.notTrue(coreFunctionDao.existsByField(CoreFunction::getCode, coreFunction.getCode()), JpowerError.Business, CODE_EXIST);
+		XfhjAssert.notTrue(coreFunctionDao.existsByField(CoreFunction::getCode, coreFunction.getCode()), XfhjError.Business, CODE_EXIST);
 
         if (Fc.equalsValue(coreFunction.getParentId(), TOP_CODE_LONG)){
             coreFunction.setAncestorId(TOP_CODE);
@@ -96,7 +96,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 
     @Override
     public Boolean delete(List<Long> ids) {
-		JpowerAssert.notTrue(coreFunctionDao.existsInField(CoreFunction::getParentId, ids), JpowerError.Business, DELETE_EXIST_CHILD);
+		XfhjAssert.notTrue(coreFunctionDao.existsInField(CoreFunction::getParentId, ids), XfhjError.Business, DELETE_EXIST_CHILD);
 
 		CacheUtil.clear(CacheNames.FUNCTION_KEY);
         coreRoleFunctionDao.removeRealByFunctionId(ids);
@@ -109,7 +109,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 		if (org.apache.commons.lang3.StringUtils.isNotBlank(coreFunction.getCode())){
 			CoreFunction function = coreFunctionDao.getOneByField(CoreFunction::getCode, coreFunction.getCode());
 			if (function != null && !NumberUtil.equals(function.getId(), coreFunction.getId())){
-				JpowerAssert.createException(JpowerError.Business, CODE_EXIST);
+				XfhjAssert.createException(XfhjError.Business, CODE_EXIST);
 			}
 		}
 
@@ -212,7 +212,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 
     @Override
     public List<String> getUrlsByRoleIds(List<Long> roleIds, String clientCode) {
-		Long clientId = clientDao.queryIdByCode(clientCode).orElseThrow(()->new JpowerException(JpowerError.NotFind.getCode(), NOT_FOUND_CLIENT));
+		Long clientId = clientDao.queryIdByCode(clientCode).orElseThrow(()->new XfhjException(XfhjError.NotFind.getCode(), NOT_FOUND_CLIENT));
         return coreFunctionDao.listUrlByRole(roleIds, clientId);
     }
 
@@ -222,7 +222,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
             return ListUtil.empty();
         }
 
-        List<Tree<Long>> list = coreFunctionDao.treeInfo(roleIds, null, clientDao.queryIdByCode(clientCode).orElseThrow(()->new JpowerException(JpowerError.NotFind.getCode(), NOT_FOUND_CLIENT)), null, FunctionTypeEnum.MENU);
+        List<Tree<Long>> list = coreFunctionDao.treeInfo(roleIds, null, clientDao.queryIdByCode(clientCode).orElseThrow(()->new XfhjException(XfhjError.NotFind.getCode(), NOT_FOUND_CLIENT)), null, FunctionTypeEnum.MENU);
 
         //获取顶部菜单关联的左侧菜单
         if (Fc.notNull(topMenuId) && Fc.isNotEmpty(list)){
@@ -271,7 +271,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 
     @Override
     public List<String> listBtnByRoleId(List<Long> roleIds) {
-        Long clientId = clientDao.queryIdByCode(ShieldUtil.getClientCode()).orElseThrow(() -> new JpowerException(JpowerError.NotFind.getCode(), NOT_FOUND_CLIENT));
+        Long clientId = clientDao.queryIdByCode(ShieldUtil.getClientCode()).orElseThrow(() -> new XfhjException(XfhjError.NotFind.getCode(), NOT_FOUND_CLIENT));
         return coreFunctionDao.listCodeByRoleIdClientBtn(roleIds, clientId);
     }
 
@@ -286,7 +286,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 
     @Override
     public List<Tree<Long>> listTreeByRoleId(List<Long> roleIds) {
-		Long clientId = clientDao.queryIdByCode(ShieldUtil.getClientCode()).orElseThrow(() -> new JpowerException(JpowerError.NotFind.getCode(), NOT_FOUND_CLIENT));
+		Long clientId = clientDao.queryIdByCode(ShieldUtil.getClientCode()).orElseThrow(() -> new XfhjException(XfhjError.NotFind.getCode(), NOT_FOUND_CLIENT));
         return coreFunctionDao.treeFunction(roleIds, clientId);
     }
 

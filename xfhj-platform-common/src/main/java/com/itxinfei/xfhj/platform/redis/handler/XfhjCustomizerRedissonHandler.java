@@ -19,7 +19,7 @@ import com.itxinfei.xfhj.platform.util.ReflectUtil;
 @AllArgsConstructor
 @NoArgsConstructor
 @Setter
-public class JpowerCustomizerRedissonHandler implements RedissonAutoConfigurationCustomizer {
+public class XfhjCustomizerRedissonHandler implements RedissonAutoConfigurationCustomizer {
 
     private Codec codec;
     private NameMapper nameMapper;
