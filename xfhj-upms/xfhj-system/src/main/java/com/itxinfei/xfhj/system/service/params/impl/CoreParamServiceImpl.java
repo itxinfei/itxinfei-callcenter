@@ -4,8 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.system.dbs.dao.params.CoreParamsDao;
@@ -60,7 +60,7 @@ public class CoreParamServiceImpl extends BaseServiceImpl<CoreParamsMapper, Core
 	 */
 	@Override
 	public Long create(CoreParam coreParam) {
-		JpowerAssert.notTrue(coreParamsDao.existsByField(CoreParam::getCode, coreParam.getCode()), JpowerError.Business, CODE_EXIST);
+		XfhjAssert.notTrue(coreParamsDao.existsByField(CoreParam::getCode, coreParam.getCode()), XfhjError.Business, CODE_EXIST);
 		CacheUtil.clear(PARAM_KEY);
 		coreParamsDao.save(coreParam);
 		return coreParam.getId();

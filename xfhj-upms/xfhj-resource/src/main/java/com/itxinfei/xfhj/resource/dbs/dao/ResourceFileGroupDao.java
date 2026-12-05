@@ -4,7 +4,7 @@ import com.itxinfei.xfhj.resource.dbs.dao.mapper.ResourceFileGroupMapper;
 import com.itxinfei.xfhj.resource.dbs.entity.ResourceFileGroupDO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 
 import java.util.List;
@@ -17,7 +17,7 @@ import java.util.Map;
  */
 @Repository
 @RequiredArgsConstructor
-public class ResourceFileGroupDao extends JpowerServiceImpl<ResourceFileGroupMapper, ResourceFileGroupDO> {
+public class ResourceFileGroupDao extends XfhjCrudService<ResourceFileGroupMapper, ResourceFileGroupDO> {
 
     /**
      * 查询文件分组

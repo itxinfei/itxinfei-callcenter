@@ -3,20 +3,20 @@ package com.itxinfei.xfhj.platform.exception;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
 import org.springframework.util.StringUtils;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerFeignException;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjFeignException;
 
 import java.util.Collection;
 import java.util.Map;
 
-public class JpowerAssert {
+public class XfhjAssert {
 
-    public static void createException(JpowerError err, Object... args) {
+    public static void createException(XfhjError err, Object... args) {
         String message = String.format(err.getMessage(), args);
-		if (JpowerError.Rpc.equals(err)) {
-			throw new JpowerFeignException(err.getCode(), message);
+		if (XfhjError.Rpc.equals(err)) {
+			throw new XfhjFeignException(err.getCode(), message);
 		}
-        throw new JpowerException(err.getCode(), message);
+        throw new XfhjException(err.getCode(), message);
     }
 
     /**
@@ -25,7 +25,7 @@ public class JpowerAssert {
      * @param expression 传入的表达式
      * @param err        错误信息枚举对象
      */
-    public static void isTrue(boolean expression, JpowerError err) {
+    public static void isTrue(boolean expression, XfhjError err) {
         if (!expression) {
             createException(err);
         }
@@ -38,7 +38,7 @@ public class JpowerAssert {
      * @param err        错误信息枚举对象
      * @param args       消息参数
      */
-    public static void isTrue(boolean expression, JpowerError err, Object... args) {
+    public static void isTrue(boolean expression, XfhjError err, Object... args) {
         if (!expression) {
             createException(err, args);
         }
@@ -50,7 +50,7 @@ public class JpowerAssert {
      * @param expression 传入的表达式
      * @param err        错误信息枚举对象
      */
-    public static void notTrue(boolean expression, JpowerError err) {
+    public static void notTrue(boolean expression, XfhjError err) {
         if (expression) {
             createException(err);
         }
@@ -63,7 +63,7 @@ public class JpowerAssert {
      * @param err        错误信息枚举对象
      * @param args       消息参数
      */
-    public static void notTrue(boolean expression, JpowerError err, Object... args) {
+    public static void notTrue(boolean expression, XfhjError err, Object... args) {
         if (expression) {
             createException(err, args);
         }
@@ -76,7 +76,7 @@ public class JpowerAssert {
      * @param err    错误信息枚举对象
      * @param args   消息参数
      */
-    public static void isNull(Object object, JpowerError err, Object... args) {
+    public static void isNull(Object object, XfhjError err, Object... args) {
         if (object != null) {
             createException(err, args);
         }
@@ -88,7 +88,7 @@ public class JpowerAssert {
      * @param object 要检查的对象
      * @param err    错误信息枚举对象
      */
-    public static void isNull(Object object, JpowerError err) {
+    public static void isNull(Object object, XfhjError err) {
         if (object != null) {
             createException(err);
         }
@@ -101,7 +101,7 @@ public class JpowerAssert {
      * @param err    错误信息枚举对象
      * @param args   消息参数
      */
-    public static void notNull(Object object, JpowerError err, Object... args) {
+    public static void notNull(Object object, XfhjError err, Object... args) {
         if (object == null) {
             createException(err, args);
         }
@@ -113,7 +113,7 @@ public class JpowerAssert {
      * @param object 要检查的对象
      * @param err    错误信息枚举对象
      */
-    public static void notNull(Object object, JpowerError err) {
+    public static void notNull(Object object, XfhjError err) {
         if (object == null) {
             createException(err);
         }
@@ -125,7 +125,7 @@ public class JpowerAssert {
      * @param text 要判断的字符串
      * @param err  错误信息枚举对象
      */
-    public static void notEmpty(String text, JpowerError err) {
+    public static void notEmpty(String text, XfhjError err) {
         if (!StringUtils.hasLength(text)) {
             createException(err);
         }
@@ -138,7 +138,7 @@ public class JpowerAssert {
      * @param err  错误信息枚举对象
      * @param args 消息参数
      */
-    public static void notEmpty(String text, JpowerError err, Object... args) {
+    public static void notEmpty(String text, XfhjError err, Object... args) {
         if (!StringUtils.hasLength(text)) {
             createException(err, args);
         }
@@ -150,7 +150,7 @@ public class JpowerAssert {
      * @param text 要判断的字符串
      * @param err  错误信息枚举对象
      */
-    public static void isEmpty(String text, JpowerError err) {
+    public static void isEmpty(String text, XfhjError err) {
         if (StringUtils.hasLength(text)) {
             createException(err);
         }
@@ -163,7 +163,7 @@ public class JpowerAssert {
      * @param err  错误信息枚举对象
      * @param args 消息参数
      */
-    public static void isEmpty(String text, JpowerError err, Object... args) {
+    public static void isEmpty(String text, XfhjError err, Object... args) {
         if (StringUtils.hasLength(text)) {
             createException(err, args);
         }
@@ -176,7 +176,7 @@ public class JpowerAssert {
      * @param substring
      * @param err
      */
-    public static void doesNotContain(String textToSearch, String substring, JpowerError err) {
+    public static void doesNotContain(String textToSearch, String substring, XfhjError err) {
         if (StringUtils.hasLength(textToSearch) && StringUtils.hasLength(substring)
                 && textToSearch.indexOf(substring) != -1) {
             createException(err);
@@ -191,7 +191,7 @@ public class JpowerAssert {
      * @param err
      * @param args
      */
-    public static void doesNotContain(String textToSearch, String substring, JpowerError err, Object... args) {
+    public static void doesNotContain(String textToSearch, String substring, XfhjError err, Object... args) {
         if (StringUtils.hasLength(textToSearch) && StringUtils.hasLength(substring)
                 && textToSearch.indexOf(substring) != -1) {
             createException(err, args);
@@ -204,7 +204,7 @@ public class JpowerAssert {
      * @param array
      * @param err
      */
-    public static void notEmpty(Object[] array, JpowerError err) {
+    public static void notEmpty(Object[] array, XfhjError err) {
         if (ObjectUtils.isEmpty(array)) {
             createException(err);
         }
@@ -217,7 +217,7 @@ public class JpowerAssert {
      * @param err
      * @param args
      */
-    public static void notEmpty(Object[] array, JpowerError err, Object... args) {
+    public static void notEmpty(Object[] array, XfhjError err, Object... args) {
         if (ObjectUtils.isEmpty(array)) {
             createException(err, args);
         }
@@ -229,7 +229,7 @@ public class JpowerAssert {
      * @param array
      * @param err
      */
-    public static void noNullElements(Object[] array, JpowerError err) {
+    public static void noNullElements(Object[] array, XfhjError err) {
         if (array != null) {
             for (int i = 0; i < array.length; i++) {
                 if (array[i] == null) {
@@ -246,7 +246,7 @@ public class JpowerAssert {
      * @param err
      * @param args
      */
-    public static void noNullElements(Object[] array, JpowerError err, Object... args) {
+    public static void noNullElements(Object[] array, XfhjError err, Object... args) {
         if (array != null) {
             for (int i = 0; i < array.length; i++) {
                 if (array[i] == null) {
@@ -262,7 +262,7 @@ public class JpowerAssert {
      * @param collection
      * @param err
      */
-    public static void notEmpty(Collection<?> collection, JpowerError err) {
+    public static void notEmpty(Collection<?> collection, XfhjError err) {
         if (CollectionUtils.isEmpty(collection)) {
             createException(err);
         }
@@ -275,7 +275,7 @@ public class JpowerAssert {
      * @param err
      * @param args
      */
-    public static void notEmpty(Collection<?> collection, JpowerError err, Object... args) {
+    public static void notEmpty(Collection<?> collection, XfhjError err, Object... args) {
         if (CollectionUtils.isEmpty(collection)) {
             createException(err, args);
         }
@@ -287,7 +287,7 @@ public class JpowerAssert {
      * @param collection
      * @param err
      */
-    public static void isEmpty(Collection<?> collection, JpowerError err) {
+    public static void isEmpty(Collection<?> collection, XfhjError err) {
         if (!CollectionUtils.isEmpty(collection)) {
             createException(err);
         }
@@ -300,7 +300,7 @@ public class JpowerAssert {
      * @param err
      * @param args
      */
-    public static void isEmpty(Collection<?> collection, JpowerError err, Object... args) {
+    public static void isEmpty(Collection<?> collection, XfhjError err, Object... args) {
         if (!CollectionUtils.isEmpty(collection)) {
             createException(err, args);
         }
@@ -312,7 +312,7 @@ public class JpowerAssert {
      * @param map
      * @param err
      */
-    public static void notEmpty(Map<?, ?> map, JpowerError err) {
+    public static void notEmpty(Map<?, ?> map, XfhjError err) {
         if (CollectionUtils.isEmpty(map)) {
             createException(err);
         }
@@ -325,7 +325,7 @@ public class JpowerAssert {
      * @param err
      * @param args
      */
-    public static void notEmpty(Map<?, ?> map, JpowerError err, Object... args) {
+    public static void notEmpty(Map<?, ?> map, XfhjError err, Object... args) {
         if (CollectionUtils.isEmpty(map)) {
             createException(err, args);
         }
@@ -338,7 +338,7 @@ public class JpowerAssert {
      * @param obj
      * @param err
      */
-    public static void isInstanceOf(Class<?> clazz, Object obj, JpowerError err) {
+    public static void isInstanceOf(Class<?> clazz, Object obj, XfhjError err) {
         notNull(clazz, err);
         if (!clazz.isInstance(obj)) {
             createException(err);
@@ -353,7 +353,7 @@ public class JpowerAssert {
      * @param err
      * @param args
      */
-    public static void isInstanceOf(Class<?> clazz, Object obj, JpowerError err, Object... args) {
+    public static void isInstanceOf(Class<?> clazz, Object obj, XfhjError err, Object... args) {
         notNull(clazz, err, args);
         if (!clazz.isInstance(obj)) {
             createException(err, args);
@@ -366,7 +366,7 @@ public class JpowerAssert {
      * @param text
      * @param err
      */
-    public static void isDigit(String text, JpowerError err) {
+    public static void isDigit(String text, XfhjError err) {
         notEmpty(text, err);
         String reg_digit = "[0-9]*";
         if (!text.matches(reg_digit)) {
@@ -380,7 +380,7 @@ public class JpowerAssert {
      * @param i
      * @param err
      */
-    public static void geZero(long i, JpowerError err, Object... args) {
+    public static void geZero(long i, XfhjError err, Object... args) {
         if (i > 0) {
             createException(err,args);
         }
@@ -392,7 +392,7 @@ public class JpowerAssert {
      * @param i
      * @param err
      */
-    public static void notGeZero(long i, JpowerError err, Object... args) {
+    public static void notGeZero(long i, XfhjError err, Object... args) {
         if (i <= 0) {
             createException(err,args);
         }

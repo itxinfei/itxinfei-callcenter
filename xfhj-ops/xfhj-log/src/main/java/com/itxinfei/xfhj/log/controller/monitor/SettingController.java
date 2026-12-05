@@ -15,8 +15,8 @@ import org.springframework.web.bind.annotation.*;
 import com.itxinfei.xfhj.common.enums.YN01Enum;
 import com.itxinfei.xfhj.platform.auth.annotation.Function;
 import com.itxinfei.xfhj.platform.auth.annotation.Menu;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.R;
 import com.itxinfei.xfhj.platform.util.ChainMap;
 import com.itxinfei.xfhj.platform.util.Fc;
@@ -62,7 +62,7 @@ public class SettingController {
     @Operation(description = "分组列表")
     @GetMapping(value = "/tags",produces="application/json")
     public R<JSONArray> tags(@Parameter(description = "服务名称",required = true) @RequestParam String name){
-        JpowerAssert.notEmpty(name, JpowerError.Arg, "服务名称不可为空");
+        XfhjAssert.notEmpty(name, XfhjError.Arg, "服务名称不可为空");
 
         MonitorRestfulProperties.Route routes = properties.getRoutes().stream().filter(route -> Fc.equals(route.getName(),name)).findFirst().get();
         JSONArray list = taskService.tagList(routes);
@@ -97,7 +97,7 @@ public class SettingController {
     @Operation(description = "获取接口设置")
     @GetMapping(value = "/setup",produces="application/json")
     public R<LogMonitorSetting> setup(@Ignore LogMonitorSetting setting){
-        JpowerAssert.notEmpty(setting.getServer(),JpowerError.Arg,"监控服务不可为空");
+        XfhjAssert.notEmpty(setting.getServer(),XfhjError.Arg,"监控服务不可为空");
         return R.data(monitorSettingService.getOneSetting(setting));
     }
 
@@ -117,7 +117,7 @@ public class SettingController {
     })
     @PostMapping(value = "/save-setup",produces="application/json")
     public R<LogMonitorSetting> saveSetup(@Ignore LogMonitorSetting setting){
-        JpowerAssert.notEmpty(setting.getServer(),JpowerError.Arg,"服务名称不可为空");
+        XfhjAssert.notEmpty(setting.getServer(),XfhjError.Arg,"服务名称不可为空");
         setting.setIsMonitor(Fc.isNull(setting.getIsMonitor())? YN01Enum.Y.getValue() :setting.getIsMonitor());
         if (monitorSettingService.save(setting)){
             return R.data(setting);
@@ -147,9 +147,9 @@ public class SettingController {
     })
     @GetMapping(value = "/param",produces="application/json")
     public R<List<Map<String,Object>>> param(@Ignore LogMonitorParam param){
-        JpowerAssert.notEmpty(param.getServer(),JpowerError.Arg,"服务名称不为空");
-        JpowerAssert.notEmpty(param.getPath(),JpowerError.Arg,"监控地址不为空");
-        JpowerAssert.notEmpty(param.getMethod(),JpowerError.Arg,"请求方式不为空");
+        XfhjAssert.notEmpty(param.getServer(),XfhjError.Arg,"服务名称不为空");
+        XfhjAssert.notEmpty(param.getPath(),XfhjError.Arg,"监控地址不为空");
+        XfhjAssert.notEmpty(param.getMethod(),XfhjError.Arg,"请求方式不为空");
 
         MonitorRestfulProperties.Route route = properties.getRoutes().stream().filter(rt -> Fc.equals(rt.getName(),param.getServer())).findFirst().get();
         return R.data(taskService.getParams(route,param.getPath(),param.getMethod()));
@@ -165,9 +165,9 @@ public class SettingController {
 							    @Parameter(description = "监控地址") @RequestHeader(required = false) String path,
 							    @Parameter(description = "请求方式") @RequestHeader(required = false) String method,
 							    @RequestBody List<LogMonitorParam> settingParams){
-        JpowerAssert.notEmpty(server,JpowerError.Arg,"服务名称不为空");
-        JpowerAssert.notEmpty(path,JpowerError.Arg,"监控地址不为空");
-        JpowerAssert.notEmpty(method,JpowerError.Arg,"请求方式不为空");
+        XfhjAssert.notEmpty(server,XfhjError.Arg,"服务名称不为空");
+        XfhjAssert.notEmpty(path,XfhjError.Arg,"监控地址不为空");
+        XfhjAssert.notEmpty(method,XfhjError.Arg,"请求方式不为空");
 
         return R.status(monitorSettingService.saveParams(server,path,method,settingParams));
     }

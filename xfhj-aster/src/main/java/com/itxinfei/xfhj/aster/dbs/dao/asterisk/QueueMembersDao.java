@@ -3,7 +3,7 @@ package com.itxinfei.xfhj.aster.dbs.dao.asterisk;
 import com.mybatisflex.core.update.UpdateWrapper;
 import com.itxinfei.xfhj.aster.pojo.vo.attend.GroupAttendStatusVO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.aster.dbs.dao.asterisk.mapper.QueueMembersMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.asterisk.QueueMembersDO;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
@@ -13,7 +13,7 @@ import java.util.Collection;
 import java.util.List;
 
 @Repository
-public class QueueMembersDao extends JpowerServiceImpl<QueueMembersMapper, QueueMembersDO> {
+public class QueueMembersDao extends XfhjCrudService<QueueMembersMapper, QueueMembersDO> {
 
     /**
      * 更新队列成员暂停状态

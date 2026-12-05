@@ -10,10 +10,10 @@ import org.springframework.stereotype.Service;
 import com.itxinfei.xfhj.common.constants.CacheNames;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.platform.util.StringUtil;
 import com.itxinfei.xfhj.system.dbs.dao.city.CoreCityDao;
@@ -51,10 +51,10 @@ public class CoreCityServiceImpl extends BaseServiceImpl<CoreCityMapper, CoreCit
 	@CacheEvict(value= {CacheNames.CITY_PARENT_LIST_REDIS_KEY,CacheNames.CITY_PARENT_CODE_REDIS_KEY}, allEntries = true)})
     public boolean add(CoreCity coreCity) {
         coreCity.setFullname(Fc.toStr(coreCity.getFullname(), coreCity.getName()));
-        coreCity.setCountryCode(Fc.toStr(coreCity.getCountryCode(), JpowerConstants.COUNTRY_CODE));
-        coreCity.setPcode(Fc.toStr(coreCity.getPcode(), JpowerConstants.TOP_CODE));
+        coreCity.setCountryCode(Fc.toStr(coreCity.getCountryCode(), XfhjConstants.COUNTRY_CODE));
+        coreCity.setPcode(Fc.toStr(coreCity.getPcode(), XfhjConstants.TOP_CODE));
 
-        JpowerAssert.notTrue(queryByCode(coreCity.getCode()) != null, JpowerError.Business,CODE_EXIST);
+        XfhjAssert.notTrue(queryByCode(coreCity.getCode()) != null, XfhjError.Business,CODE_EXIST);
 
         // 新增的下级如果是第一个，则需要删除上级的缓存
         try {
@@ -88,7 +88,7 @@ public class CoreCityServiceImpl extends BaseServiceImpl<CoreCityMapper, CoreCit
 			List<String> listCode = coreCityDao.listCodeByIds(ids);
 			if(listCode.size()>0){
 				long count = coreCityDao.countInField(CoreCity::getPcode, listCode);
-				JpowerAssert.geZero(count,JpowerError.Business,DELETE_CHILD);
+				XfhjAssert.geZero(count,XfhjError.Business,DELETE_CHILD);
 			}
 
 			CacheUtil.clear(CacheNames.CITY_KEY);
@@ -108,7 +108,7 @@ public class CoreCityServiceImpl extends BaseServiceImpl<CoreCityMapper, CoreCit
     public Boolean update(CoreCity coreCity) {
         CoreCity city = coreCityDao.getById(coreCity.getId());
         if (!StringUtil.equals(city.getCode(), coreCity.getCode())){
-            JpowerAssert.isNull(queryByCode(coreCity.getCode()), JpowerError.Business,CODE_EXIST);
+            XfhjAssert.isNull(queryByCode(coreCity.getCode()), XfhjError.Business,CODE_EXIST);
         }
 
         boolean is = coreCityDao.updateById(coreCity);

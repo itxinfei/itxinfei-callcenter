@@ -2,7 +2,7 @@ package com.itxinfei.xfhj.aster.dbs.dao.asterisk;
 
 import com.mybatisflex.core.tenant.TenantManager;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.aster.constants.EndpointsTypeEnum;
 import com.itxinfei.xfhj.aster.dbs.dao.asterisk.mapper.EndpointsMapper;
@@ -19,7 +19,7 @@ import static com.itxinfei.xfhj.aster.dbs.entity.asterisk.table.EndpointsDOTable
  * @author mr.g
  */
 @Repository
-public class EndpointsDao extends JpowerServiceImpl<EndpointsMapper, EndpointsDO> {
+public class EndpointsDao extends XfhjCrudService<EndpointsMapper, EndpointsDO> {
     public List<NameSelectVO> listName() {
         return super.listAs(Wrappers.getQueryWrapper()
                 .select(ENDPOINTS_DO.ID.as(NameSelectVO::getName), ENDPOINTS_DO.CALLERID.as(NameSelectVO::getShowName))

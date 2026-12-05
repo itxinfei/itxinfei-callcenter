@@ -3,7 +3,7 @@ package com.itxinfei.xfhj.resource.dbs.dao;
 import com.itxinfei.xfhj.resource.dbs.dao.mapper.ResourceSmsMapper;
 import com.itxinfei.xfhj.resource.dbs.entity.ResourceSms;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 
 /**
@@ -14,7 +14,7 @@ import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 * @author mr.g
 */
 @Repository
-public class ResourceSmsDao extends JpowerServiceImpl<ResourceSmsMapper, ResourceSms> {
+public class ResourceSmsDao extends XfhjCrudService<ResourceSmsMapper, ResourceSms> {
 
     /**
      * 通过编号获取

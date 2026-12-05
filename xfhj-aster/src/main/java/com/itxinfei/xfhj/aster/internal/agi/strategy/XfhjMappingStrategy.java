@@ -8,10 +8,10 @@ import org.asteriskjava.fastagi.MappingStrategy;
 
 import java.util.Map;
 
-public class JpowerMappingStrategy implements MappingStrategy {
+public class XfhjMappingStrategy implements MappingStrategy {
     private final Map<String, AgiScript> mappings;
 
-    public JpowerMappingStrategy(Map<String, AgiScript> mappings) {
+    public XfhjMappingStrategy(Map<String, AgiScript> mappings) {
         this.mappings = mappings;
     }
 

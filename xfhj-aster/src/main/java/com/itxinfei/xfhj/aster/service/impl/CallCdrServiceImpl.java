@@ -30,8 +30,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -86,7 +86,7 @@ public class CallCdrServiceImpl implements ICallCdrService {
         prepare(query);
         Date start = parseDateTime(query.getBeginTime(), false);
         Date end = parseDateTime(query.getEndTime(), true);
-        JpowerAssert.isTrue(start == null || end == null || start.before(end), JpowerError.Business,
+        XfhjAssert.isTrue(start == null || end == null || start.before(end), XfhjError.Business,
                 "结束时间必须晚于开始时间");
         return cdrDao.page(query, start, end);
     }
@@ -218,7 +218,7 @@ public class CallCdrServiceImpl implements ICallCdrService {
     public AiShareVO aiShare(String begin, String end) {
         LocalDate day = parseDate(begin);
         LocalDate last = Fc.isBlank(end) ? day : parseDate(end);
-        JpowerAssert.isTrue(!last.isBefore(day), JpowerError.Business, "结束日期不能早于开始日期");
+        XfhjAssert.isTrue(!last.isBefore(day), XfhjError.Business, "结束日期不能早于开始日期");
         Date start = toDate(day.atStartOfDay());
         Date finish = toDate(last.plusDays(1).atStartOfDay());
 
@@ -249,7 +249,7 @@ public class CallCdrServiceImpl implements ICallCdrService {
     public List<SeatWorktimeVO> seatWorktime(String begin, String end) {
         LocalDate day = parseDate(begin);
         LocalDate last = Fc.isBlank(end) ? day : parseDate(end);
-        JpowerAssert.isTrue(!last.isBefore(day), JpowerError.Business, "结束日期不能早于开始日期");
+        XfhjAssert.isTrue(!last.isBefore(day), XfhjError.Business, "结束日期不能早于开始日期");
         LocalDateTime start = day.atStartOfDay();
         LocalDateTime finish = last.plusDays(1).atStartOfDay();
         List<Map<String, Object>> rows = cdrDao.seatWorktime(start, finish);
@@ -338,12 +338,12 @@ public class CallCdrServiceImpl implements ICallCdrService {
     public List<CdrDimensionStatVO> report(String dimension, CdrQueryVO query) {
         prepare(query);
         String dim = Fc.isBlank(dimension) ? "seat" : dimension.trim().toLowerCase();
-        JpowerAssert.isTrue("seat".equals(dim) || "line".equals(dim) || "queue".equals(dim), JpowerError.Business,
+        XfhjAssert.isTrue("seat".equals(dim) || "line".equals(dim) || "queue".equals(dim), XfhjError.Business,
                 "报表维度只支持 seat（坐席）、line（线路）或 queue（队列）");
 
         Date start = parseDateTime(query.getBeginTime(), false);
         Date end = parseDateTime(query.getEndTime(), true);
-        JpowerAssert.isTrue(start == null || end == null || start.before(end), JpowerError.Business,
+        XfhjAssert.isTrue(start == null || end == null || start.before(end), XfhjError.Business,
                 "结束时间必须晚于开始时间");
 
         List<Map<String, Object>> rows;
@@ -397,11 +397,11 @@ public class CallCdrServiceImpl implements ICallCdrService {
         prepare(query);
         Date start = parseDateTime(query.getBeginTime(), false);
         Date end = parseDateTime(query.getEndTime(), true);
-        JpowerAssert.isTrue(start == null || end == null || start.before(end), JpowerError.Business,
+        XfhjAssert.isTrue(start == null || end == null || start.before(end), XfhjError.Business,
                 "结束时间必须晚于开始时间");
 
         long total = cdrDao.countForExport(query, start, end);
-        JpowerAssert.isTrue(total <= maxExportRows, JpowerError.Business,
+        XfhjAssert.isTrue(total <= maxExportRows, XfhjError.Business,
                 "当前筛选共 " + total + " 条，超过单次导出上限 " + maxExportRows + " 条，请缩小时间范围或补充筛选条件");
 
         List<CallInfoDO> rows = cdrDao.listForExport(query, start, end, maxExportRows);
@@ -435,7 +435,7 @@ public class CallCdrServiceImpl implements ICallCdrService {
     }
 
     private void prepare(CdrQueryVO query) {
-        JpowerAssert.notNull(query, JpowerError.Business, "查询条件不能为空");
+        XfhjAssert.notNull(query, XfhjError.Business, "查询条件不能为空");
         checkType(query.getType());
         checkOutType(query.getOutType());
         checkState(query.getState());
@@ -483,9 +483,9 @@ public class CallCdrServiceImpl implements ICallCdrService {
     }
 
     private CallInfoDO requireCall(Long id) {
-        JpowerAssert.notNull(id, JpowerError.Business, "通话记录ID不能为空");
+        XfhjAssert.notNull(id, XfhjError.Business, "通话记录ID不能为空");
         CallInfoDO call = cdrDao.getCall(id);
-        JpowerAssert.notNull(call, JpowerError.Business, "通话记录不存在");
+        XfhjAssert.notNull(call, XfhjError.Business, "通话记录不存在");
         return call;
     }
 
@@ -495,11 +495,11 @@ public class CallCdrServiceImpl implements ICallCdrService {
         }
         try {
             LocalDate day = LocalDate.parse(date.trim());
-            JpowerAssert.isTrue(!day.isBefore(MIN_DATE) && !day.isAfter(MAX_DATE), JpowerError.Business,
+            XfhjAssert.isTrue(!day.isBefore(MIN_DATE) && !day.isAfter(MAX_DATE), XfhjError.Business,
                     "统计日期超出范围");
             return day;
         } catch (DateTimeParseException e) {
-            JpowerAssert.isTrue(false, JpowerError.Business, "统计日期格式应为 yyyy-MM-dd");
+            XfhjAssert.isTrue(false, XfhjError.Business, "统计日期格式应为 yyyy-MM-dd");
             return null;
         }
     }
@@ -524,7 +524,7 @@ public class CallCdrServiceImpl implements ICallCdrService {
             }
             return toDate(dateTime);
         } catch (DateTimeParseException e) {
-            JpowerAssert.isTrue(false, JpowerError.Business,
+            XfhjAssert.isTrue(false, XfhjError.Business,
                     "时间格式应为 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss");
             return null;
         }
@@ -535,27 +535,27 @@ public class CallCdrServiceImpl implements ICallCdrService {
     }
 
     private void checkType(Integer type) {
-        JpowerAssert.isTrue(Fc.isNull(type) || type >= 1 && type <= 3, JpowerError.Business,
+        XfhjAssert.isTrue(Fc.isNull(type) || type >= 1 && type <= 3, XfhjError.Business,
                 "呼叫类型只能是 1、2、3");
     }
 
     private void checkOutType(Integer outType) {
-        JpowerAssert.isTrue(Fc.isNull(outType) || outType == 10 || outType == 21 || outType == 22,
-                JpowerError.Business, "呼出类型只能是 10、21、22");
+        XfhjAssert.isTrue(Fc.isNull(outType) || outType == 10 || outType == 21 || outType == 22,
+                XfhjError.Business, "呼出类型只能是 10、21、22");
     }
 
     private void checkState(Integer state) {
-        JpowerAssert.isTrue(Fc.isNull(state) || switch (state) {
+        XfhjAssert.isTrue(Fc.isNull(state) || switch (state) {
             case 0, 1, 2, 3, 10, 101, 102 -> true;
             default -> false;
-        }, JpowerError.Business, "通话状态取值不合法");
+        }, XfhjError.Business, "通话状态取值不合法");
     }
 
     private void checkHangupState(Integer hangupState) {
-        JpowerAssert.isTrue(Fc.isNull(hangupState) || switch (hangupState) {
+        XfhjAssert.isTrue(Fc.isNull(hangupState) || switch (hangupState) {
             case 1000, 1001, 1002, 1017, 1018, 1021, 9998, 9999, 9990 -> true;
             default -> false;
-        }, JpowerError.Business, "挂断状态取值不合法");
+        }, XfhjError.Business, "挂断状态取值不合法");
     }
 
 

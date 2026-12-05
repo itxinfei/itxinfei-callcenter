@@ -6,8 +6,8 @@ import org.springframework.stereotype.Service;
 import com.itxinfei.xfhj.common.constants.CacheNames;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
@@ -57,7 +57,7 @@ public class CorePostServiceImpl extends BaseServiceImpl<CorePostMapper, CorePos
 
     @Override
     public Long createPost(CorePost corePost) {
-        JpowerAssert.geZero(postDao.count(Wrappers.getQueryWrapper().eq(CorePost::getCode, corePost.getCode())), JpowerError.Arg, CODE_EXIST);
+        XfhjAssert.geZero(postDao.count(Wrappers.getQueryWrapper().eq(CorePost::getCode, corePost.getCode())), XfhjError.Arg, CODE_EXIST);
         postDao.save(corePost);
         return corePost.getId();
     }
@@ -65,7 +65,7 @@ public class CorePostServiceImpl extends BaseServiceImpl<CorePostMapper, CorePos
     @Override
     public Long editById(CorePost corePost) {
         CorePost post = postDao.getOneByField(CorePost::getCode, corePost.getCode());
-        JpowerAssert.notTrue(Fc.notNull(post) && Fc.notEqualsValue(post.getId(),corePost.getId()),JpowerError.Arg,CODE_EXIST);
+        XfhjAssert.notTrue(Fc.notNull(post) && Fc.notEqualsValue(post.getId(),corePost.getId()),XfhjError.Arg,CODE_EXIST);
 
         if (postDao.updateById(UpdateEntity.ofNotNull(corePost)
                 .setDescribe(corePost.getDescribe())

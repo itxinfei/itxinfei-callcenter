@@ -4,8 +4,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.openfeign.FallbackFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RequestParam;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.constants.ReturnConstants;
 import com.itxinfei.xfhj.platform.rsp.R;
 import com.itxinfei.xfhj.user.api.dto.CoreUserDTO;
@@ -82,7 +82,7 @@ public class UserClientFallback implements FallbackFactory<UserClient> {
 
 			@Override
 			public R<Boolean> removeTenantAll(List<String> tenantCodes) {
-				JpowerAssert.createException(JpowerError.Rpc, 500, cause.getMessage());
+				XfhjAssert.createException(XfhjError.Rpc, 500, cause.getMessage());
 				return R.fail("请求失败", false);
 			}
 

@@ -3,7 +3,7 @@ package com.itxinfei.xfhj.aster.dbs.dao.customer;
 import com.itxinfei.xfhj.aster.dbs.dao.customer.mapper.CallCustomerMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.customer.CallCustomerDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 
 /**
@@ -12,7 +12,7 @@ import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
  * @author 心飞
  */
 @Repository
-public class CallCustomerDao extends JpowerServiceImpl<CallCustomerMapper, CallCustomerDO> {
+public class CallCustomerDao extends XfhjCrudService<CallCustomerMapper, CallCustomerDO> {
 
     /**
      * 按全号查档案。号码是唯一键，理论上只有一条，limit 兜底。

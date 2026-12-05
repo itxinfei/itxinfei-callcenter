@@ -7,8 +7,8 @@ import org.springframework.stereotype.Service;
 import com.itxinfei.xfhj.common.constants.CacheNames;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
@@ -48,18 +48,18 @@ public class CoreClientServiceImpl extends BaseServiceImpl<CoreClientMapper, Cor
 	@Override
 	public Long createOrUpdate(CoreClient coreClient) {
 		if (Fc.isNull(coreClient.getId())){
-			JpowerAssert.notTrue(coreClient.getRefreshTokenValidity() <= coreClient.getAccessTokenValidity(), JpowerError.Arg,REFRESH_TOKEN_LESS_ACCESS_TOKEN);
-			JpowerAssert.notTrue(coreClientDao.existsByField(CoreClient::getClientCode,coreClient.getClientCode()), JpowerError.Business, CODE_EXIST);
+			XfhjAssert.notTrue(coreClient.getRefreshTokenValidity() <= coreClient.getAccessTokenValidity(), XfhjError.Arg,REFRESH_TOKEN_LESS_ACCESS_TOKEN);
+			XfhjAssert.notTrue(coreClientDao.existsByField(CoreClient::getClientCode,coreClient.getClientCode()), XfhjError.Business, CODE_EXIST);
 		}else {
 			CoreClient client =coreClientDao.getById(coreClient.getId());
-			JpowerAssert.notNull(client, JpowerError.NotFind, NOT_FOUND_DATA);
+			XfhjAssert.notNull(client, XfhjError.NotFind, NOT_FOUND_DATA);
 
 			long refreshTokenValidity = Fc.isNull(coreClient.getRefreshTokenValidity())?client.getRefreshTokenValidity():coreClient.getRefreshTokenValidity();
 			long accessTokenValidity = Fc.isNull(coreClient.getAccessTokenValidity())?client.getAccessTokenValidity():coreClient.getAccessTokenValidity();
-			JpowerAssert.notTrue(refreshTokenValidity <= accessTokenValidity,JpowerError.Arg,REFRESH_TOKEN_LESS_ACCESS_TOKEN);
+			XfhjAssert.notTrue(refreshTokenValidity <= accessTokenValidity,XfhjError.Arg,REFRESH_TOKEN_LESS_ACCESS_TOKEN);
 
 			Optional<Long> idOpt  = queryIdByCode(coreClient.getClientCode());
-			idOpt.ifPresent(id -> JpowerAssert.isTrue(NumberUtil.equals(id,client.getId()), JpowerError.Business, CODE_EXIST));
+			idOpt.ifPresent(id -> XfhjAssert.isTrue(NumberUtil.equals(id,client.getId()), XfhjError.Business, CODE_EXIST));
 		}
 
 		CacheUtil.clear(CacheNames.CLIENT_KEY);

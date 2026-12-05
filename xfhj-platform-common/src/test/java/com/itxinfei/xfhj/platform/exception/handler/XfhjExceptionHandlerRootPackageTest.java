@@ -14,11 +14,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 旧实现会让 RootPackageHolder 静态初始化抛错，异常处理器整体失效，
  * 所有业务报错被吞成 500。这里锁死兜底行为。
  */
-class JpowerExceptionHandlerRootPackageTest {
+class XfhjExceptionHandlerRootPackageTest {
 
     @Test
     void rootPackageFallsBackWhenMainClassUnavailable() throws Exception {
-        Method rootPackage = JpowerExceptionHandler.class.getDeclaredMethod("rootPackage");
+        Method rootPackage = XfhjExceptionHandler.class.getDeclaredMethod("rootPackage");
         rootPackage.setAccessible(true);
 
         Object value = rootPackage.invoke(null);

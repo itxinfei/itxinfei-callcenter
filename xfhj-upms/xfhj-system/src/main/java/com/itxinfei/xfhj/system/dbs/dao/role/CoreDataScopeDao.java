@@ -4,7 +4,7 @@ package com.itxinfei.xfhj.system.dbs.dao.role;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.xfhj.common.enums.FunctionTypeEnum;
 import com.itxinfei.xfhj.common.enums.YN01Enum;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.system.api.dto.DataScopeDTO;
 import com.itxinfei.xfhj.system.dbs.dao.role.mapper.CoreDataScopeMapper;
@@ -20,7 +20,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class CoreDataScopeDao extends JpowerServiceImpl<CoreDataScopeMapper, CoreDataScope> {
+public class CoreDataScopeDao extends XfhjCrudService<CoreDataScopeMapper, CoreDataScope> {
 
 	/**
 	 * 根据角色获取数据权限

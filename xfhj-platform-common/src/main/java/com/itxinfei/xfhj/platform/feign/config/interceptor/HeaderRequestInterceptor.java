@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.constants.TokenConstant;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,9 +30,9 @@ public class HeaderRequestInterceptor implements RequestInterceptor {
                 while (headerNames.hasMoreElements()) {
                     String name = headerNames.nextElement();
                     if (name.equalsIgnoreCase("jpower-auth")
-                            || name.equalsIgnoreCase(JpowerConstants.HEADER_MENU)
-                            || name.equalsIgnoreCase(JpowerConstants.AUTH_HEADER)
-                            || name.equalsIgnoreCase(JpowerConstants.HEADER_TENANT)
+                            || name.equalsIgnoreCase(XfhjConstants.HEADER_MENU)
+                            || name.equalsIgnoreCase(XfhjConstants.AUTH_HEADER)
+                            || name.equalsIgnoreCase(XfhjConstants.HEADER_TENANT)
                             || name.equalsIgnoreCase(TokenConstant.DATA_SCOPE_NAME)
                             || name.equalsIgnoreCase(TokenConstant.PASS_HEADER_NAME)){
                         String values = request.getHeader(name);

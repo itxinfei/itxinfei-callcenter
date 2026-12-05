@@ -4,11 +4,11 @@ import cn.hutool.core.util.PhoneUtil;
 import com.itxinfei.xfhj.common.constants.CacheNames;
 import com.itxinfei.xfhj.resource.service.sms.properties.SmsResponse;
 import com.itxinfei.xfhj.platform.deploy.property.XfhjProperties;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.platform.redis.cache.RedisService;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.util.*;
 
 import java.util.Collections;
@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 
 import static com.itxinfei.xfhj.common.constants.ServiceCodeConstants.MOBILE_NOT_LEGAL;
 import static com.itxinfei.xfhj.common.constants.ServiceCodeConstants.SMS_CODE_SENT;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.CODE_TEST;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.CODE_TEST;
 
 /**
  * 短信发送模板接口
@@ -60,9 +60,9 @@ public interface SmsTemplate {
      * @author mr.g
      * @param param  参数映射
      * @param phones 手机号码列表
-     * @throws JpowerException 发送失败异常
+     * @throws XfhjException 发送失败异常
      */
-    default void sendThrow(Map<String, String> param, List<String> phones) throws JpowerException {
+    default void sendThrow(Map<String, String> param, List<String> phones) throws XfhjException {
         sendMessage(param, phones, Boolean.TRUE);
     }
 
@@ -72,9 +72,9 @@ public interface SmsTemplate {
      * @author mr.g
      * @param param 参数映射
      * @param phone 手机号码
-     * @throws JpowerException 发送失败异常
+     * @throws XfhjException 发送失败异常
      */
-    default void sendSingleThrow(Map<String, String> param, String phone) throws JpowerException {
+    default void sendSingleThrow(Map<String, String> param, String phone) throws XfhjException {
         sendThrow(param, Collections.singletonList(phone));
     }
 
@@ -121,9 +121,9 @@ public interface SmsTemplate {
 	 * @author mr.g
 	 */
     default void sendValidate(String phone){
-        JpowerAssert.isTrue(PhoneUtil.isMobile(phone), JpowerError.Unknown, MOBILE_NOT_LEGAL);
+        XfhjAssert.isTrue(PhoneUtil.isMobile(phone), XfhjError.Unknown, MOBILE_NOT_LEGAL);
         if (RedisService.getInstance().getExpire(CacheNames.PHONE_KEY+phone, TimeUnit.MINUTES) >= 4){
-            JpowerAssert.createException(JpowerError.Business, SMS_CODE_SENT);
+            XfhjAssert.createException(XfhjError.Business, SMS_CODE_SENT);
         }
 
         String code = RandomUtil.random6Num();
@@ -147,8 +147,8 @@ public interface SmsTemplate {
         if (Fc.isBlank(code)){
             return Boolean.FALSE;
         }
-        if (Fc.notEqualsValue(xfhjProperties.getEnv(), JpowerConstants.DEV_CODE)){
-            if (Fc.equalsValue(xfhjProperties.getEnv(), JpowerConstants.TEST_CODE)){
+        if (Fc.notEqualsValue(xfhjProperties.getEnv(), XfhjConstants.DEV_CODE)){
+            if (Fc.equalsValue(xfhjProperties.getEnv(), XfhjConstants.TEST_CODE)){
                 // 测试环境固定0000
                 if (!StringUtil.equalsIgnoreCase(CODE_TEST, code) && !StringUtil.equalsIgnoreCase(redisCode, code)) {
                     return Boolean.FALSE;

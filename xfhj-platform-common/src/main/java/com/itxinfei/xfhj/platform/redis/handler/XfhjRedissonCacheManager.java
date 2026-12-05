@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * @date 2024-10-23 22:40
  * @description
  */
-public class JpowerRedissonCacheManager extends RedissonSpringCacheManager {
+public class XfhjRedissonCacheManager extends RedissonSpringCacheManager {
 
     @Setter
     NameMapper nameMapper;
@@ -30,7 +30,7 @@ public class JpowerRedissonCacheManager extends RedissonSpringCacheManager {
      *
      * @param redisson object
      */
-    public JpowerRedissonCacheManager(RedissonClient redisson, RedisProperties.Prefix prefix, RedisPrefixHandler redisPrefixHandler) {
+    public XfhjRedissonCacheManager(RedissonClient redisson, RedisProperties.Prefix prefix, RedisPrefixHandler redisPrefixHandler) {
         super(redisson);
         if (redisson instanceof Redisson) {
             nameMapper = ((Redisson) redisson).getCommandExecutor().getServiceManager().getConfig().getNameMapper();
@@ -44,7 +44,7 @@ public class JpowerRedissonCacheManager extends RedissonSpringCacheManager {
      *
      * @param redisson object
      */
-    public JpowerRedissonCacheManager(Redisson redisson) {
+    public XfhjRedissonCacheManager(Redisson redisson) {
         super(redisson);
         nameMapper = redisson.getCommandExecutor().getServiceManager().getConfig().getNameMapper();
     }

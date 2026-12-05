@@ -19,8 +19,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -62,7 +62,7 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
         String phone = normalizePhone(did.getPhone());
         String tenantCode = TenantScope.current(did.getTenantCode());
         did.setPhone(phone).setTenantCode(tenantCode);
-        JpowerAssert.notTrue(callDidDao.existsPhoneGlobal(phone, null), JpowerError.Business,
+        XfhjAssert.notTrue(callDidDao.existsPhoneGlobal(phone, null), XfhjError.Business,
                 "DID 已归属其他租户或本租户，一个号码只能配置一次");
         validateRelation(did, tenantCode);
         if (Fc.isNull(did.getEnabled())) {
@@ -73,7 +73,7 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
             return save(did);
         } catch (DataIntegrityViolationException exception) {
             log.warn("DID 唯一键冲突：phone={}, tenant={}", phone, tenantCode);
-            JpowerAssert.isTrue(Boolean.FALSE, JpowerError.Business, "DID 已存在，不能重复配置");
+            XfhjAssert.isTrue(Boolean.FALSE, XfhjError.Business, "DID 已存在，不能重复配置");
             return false;
         }
     }
@@ -81,16 +81,16 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateDid(CallDidDO did) {
-        JpowerAssert.notNull(did.getId(), JpowerError.Business, "DID ID 不能为空");
+        XfhjAssert.notNull(did.getId(), XfhjError.Business, "DID ID 不能为空");
         CallDidDO existing = getById(did.getId());
-        JpowerAssert.notNull(existing, JpowerError.Business, "DID 不存在");
+        XfhjAssert.notNull(existing, XfhjError.Business, "DID 不存在");
         String tenantCode = TenantScope.current();
         if (Fc.isNotBlank(did.getTenantCode()) && !Objects.equals(did.getTenantCode().trim(), tenantCode)) {
-            JpowerAssert.isTrue(Boolean.FALSE, JpowerError.Business, "DID 所属租户不可修改");
+            XfhjAssert.isTrue(Boolean.FALSE, XfhjError.Business, "DID 所属租户不可修改");
         }
         String phone = normalizePhone(did.getPhone());
         did.setPhone(phone).setTenantCode(tenantCode);
-        JpowerAssert.notTrue(callDidDao.existsPhoneGlobal(phone, did.getId()), JpowerError.Business,
+        XfhjAssert.notTrue(callDidDao.existsPhoneGlobal(phone, did.getId()), XfhjError.Business,
                 "DID 已归属其他租户或本租户，一个号码只能配置一次");
         validateRelation(did, tenantCode);
         did.setDescription(StrUtil.trimToNull(did.getDescription()));
@@ -103,16 +103,16 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        JpowerAssert.notNull(getById(id), JpowerError.Business, "DID 不存在");
+        XfhjAssert.notNull(getById(id), XfhjError.Business, "DID 不存在");
         return removeById(id);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        JpowerAssert.notNull(enabled, JpowerError.Business, "启用状态不能为空");
+        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
         CallDidDO did = getById(id);
-        JpowerAssert.notNull(did, JpowerError.Business, "DID 不存在");
+        XfhjAssert.notNull(did, XfhjError.Business, "DID 不存在");
         did.setEnabled(enabled);
         return updateById(did);
     }
@@ -121,32 +121,32 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
      * DID 必须绑定本租户的入站中继；路由可选，绑定后必须是本租户启用的呼入路由。
      */
     private void validateRelation(CallDidDO did, String tenantCode) {
-        JpowerAssert.notNull(did.getTrunkId(), JpowerError.Business, "DID 必须绑定入站中继");
+        XfhjAssert.notNull(did.getTrunkId(), XfhjError.Business, "DID 必须绑定入站中继");
         CallTrunkDO trunk = callTrunkDao.getById(did.getTrunkId());
-        JpowerAssert.notNull(trunk, JpowerError.Business, "DID 绑定的中继不存在或不属于本租户");
-        JpowerAssert.isTrue(Objects.equals(trunk.getTenantCode(), tenantCode), JpowerError.Business,
+        XfhjAssert.notNull(trunk, XfhjError.Business, "DID 绑定的中继不存在或不属于本租户");
+        XfhjAssert.isTrue(Objects.equals(trunk.getTenantCode(), tenantCode), XfhjError.Business,
                 "不能把 DID 绑定到其他租户的中继");
-        JpowerAssert.isTrue(!Boolean.FALSE.equals(trunk.getEnabled()), JpowerError.Business, "DID 绑定的中继已停用");
-        JpowerAssert.notNull(trunk.getTrunkType(), JpowerError.Business, "DID 绑定的中继缺少用途配置");
-        JpowerAssert.isTrue(trunk.getTrunkType().canInbound(), JpowerError.Business, "DID 绑定的中继不支持呼入");
+        XfhjAssert.isTrue(!Boolean.FALSE.equals(trunk.getEnabled()), XfhjError.Business, "DID 绑定的中继已停用");
+        XfhjAssert.notNull(trunk.getTrunkType(), XfhjError.Business, "DID 绑定的中继缺少用途配置");
+        XfhjAssert.isTrue(trunk.getTrunkType().canInbound(), XfhjError.Business, "DID 绑定的中继不支持呼入");
 
         if (Fc.isNull(did.getRouteId())) {
             return;
         }
         CallRouteDO route = callRouteDao.getById(did.getRouteId());
-        JpowerAssert.notNull(route, JpowerError.Business, "DID 绑定的路由不存在或不属于本租户");
-        JpowerAssert.isTrue(Objects.equals(route.getTenantCode(), tenantCode), JpowerError.Business,
+        XfhjAssert.notNull(route, XfhjError.Business, "DID 绑定的路由不存在或不属于本租户");
+        XfhjAssert.isTrue(Objects.equals(route.getTenantCode(), tenantCode), XfhjError.Business,
                 "不能把 DID 绑定到其他租户的路由");
-        JpowerAssert.isTrue(Objects.equals(route.getType(), CallRouteDirectionEnum.INBOUND), JpowerError.Business,
+        XfhjAssert.isTrue(Objects.equals(route.getType(), CallRouteDirectionEnum.INBOUND), XfhjError.Business,
                 "DID 只能绑定呼入路由");
-        JpowerAssert.isTrue(!Boolean.FALSE.equals(route.getEnabled()), JpowerError.Business, "DID 绑定的路由已停用");
+        XfhjAssert.isTrue(!Boolean.FALSE.equals(route.getEnabled()), XfhjError.Business, "DID 绑定的路由已停用");
     }
 
     private String normalizePhone(String phone) {
-        JpowerAssert.notEmpty(phone, JpowerError.Business, "DID 号码不能为空");
+        XfhjAssert.notEmpty(phone, XfhjError.Business, "DID 号码不能为空");
         String normalized = phone.replaceAll("[\\s\\-()]", "");
-        JpowerAssert.notEmpty(normalized, JpowerError.Business, "DID 号码不能为空");
-        JpowerAssert.isTrue(NumberRules.isDialable(normalized), JpowerError.Business,
+        XfhjAssert.notEmpty(normalized, XfhjError.Business, "DID 号码不能为空");
+        XfhjAssert.isTrue(NumberRules.isDialable(normalized), XfhjError.Business,
                 "DID 号码只能包含数字、+、*、#，长度 2-32 位");
         return normalized;
     }

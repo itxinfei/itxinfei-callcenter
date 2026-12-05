@@ -9,8 +9,8 @@ import com.itxinfei.xfhj.common.constants.CacheNames;
 import com.itxinfei.xfhj.common.enums.YN01Enum;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
 import com.itxinfei.xfhj.platform.constants.StringPool;
 import com.itxinfei.xfhj.platform.util.Fc;
@@ -30,8 +30,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import static com.itxinfei.xfhj.common.constants.ServiceCodeConstants.DELETE_EXIST_CHILD;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.TOP_CODE;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.TOP_CODE_LONG;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.TOP_CODE;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.TOP_CODE_LONG;
 
 /**
  * 角色服务实现
@@ -79,7 +79,7 @@ public class CoreRoleServiceImpl extends BaseServiceImpl<CoreRoleMapper, CoreRol
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public boolean removeByIds(List<Long> ids) {
-		JpowerAssert.notTrue(coreRoleDao.existsInField(CoreRole::getParentId, ids), JpowerError.Business, DELETE_EXIST_CHILD);
+		XfhjAssert.notTrue(coreRoleDao.existsInField(CoreRole::getParentId, ids), XfhjError.Business, DELETE_EXIST_CHILD);
 
 		List<Long> removableIds = coreRoleDao.listRemovableIds(ids);
 		if (Fc.isEmpty(removableIds)) {

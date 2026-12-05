@@ -2,13 +2,13 @@ package com.itxinfei.xfhj.aster.dbs.dao.cdr;
 
 
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.mapper.CallInfoMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 
 @Repository
-public class CallInfoDao extends JpowerServiceImpl<CallInfoMapper, CallInfoDO> {
+public class CallInfoDao extends XfhjCrudService<CallInfoMapper, CallInfoDO> {
 
     /**
      * 根据linkedId查询通话记录

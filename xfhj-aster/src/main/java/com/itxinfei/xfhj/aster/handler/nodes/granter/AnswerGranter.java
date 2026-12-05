@@ -9,7 +9,7 @@ import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
 import com.itxinfei.xfhj.aster.internal.dto.AsrIdle;
 import com.itxinfei.xfhj.aster.internal.dto.AsrNoInterrupt;
-import com.itxinfei.xfhj.platform.util.support.JpowerSpelExpressionParser;
+import com.itxinfei.xfhj.platform.util.support.XfhjSpelExpressionParser;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.aster.handler.nodes.NodeContext;
 import com.itxinfei.xfhj.aster.handler.nodes.NodeGranter;
@@ -29,7 +29,7 @@ import static com.itxinfei.xfhj.aster.constants.ConstantUtil.IVR_LAST_MSG;
 @Component(AnswerGranter.GRANT_TYPE)
 public class AnswerGranter implements NodeGranter<UserIntent.Node.AnswerNode> {
     public static final String GRANT_TYPE = "answer";
-    private final SpelExpressionParser parser = new JpowerSpelExpressionParser();
+    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
 
     @Override
     public @NotNull NodeResult grant(NodeContext nodeContext, Object lastResult, UserIntent.Node.AnswerNode node) {

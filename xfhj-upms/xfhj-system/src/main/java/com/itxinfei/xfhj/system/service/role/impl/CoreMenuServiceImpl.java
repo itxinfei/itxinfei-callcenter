@@ -5,9 +5,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import com.itxinfei.xfhj.platform.auth.utils.ShieldUtil;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.system.dbs.dao.client.CoreClientDao;
 import com.itxinfei.xfhj.system.dbs.dao.role.CoreFunctionMenuDao;
@@ -69,22 +69,22 @@ public class CoreMenuServiceImpl extends BaseServiceImpl<CoreTopMenuMapper, Core
 
     @Override
     public List<MenuVO> roleMenu() {
-        JpowerAssert.notNull(ShieldUtil.getUserId(), JpowerError.Auth, NOT_LOGIN);
+        XfhjAssert.notNull(ShieldUtil.getUserId(), XfhjError.Auth, NOT_LOGIN);
 
 		Optional<Long> clientId = clientDao.queryIdByCode(ShieldUtil.getClientCode());
-		return menuDao.listMenuByClientIdRoleId(clientId.orElseThrow(()->new JpowerException(JpowerError.NotFind.getCode(), NOT_FOUND_CLIENT)), ShieldUtil.isRoot() ? null : ShieldUtil.getUserRole());
+		return menuDao.listMenuByClientIdRoleId(clientId.orElseThrow(()->new XfhjException(XfhjError.NotFind.getCode(), NOT_FOUND_CLIENT)), ShieldUtil.isRoot() ? null : ShieldUtil.getUserRole());
     }
 
     @Override
     public List<MenuClientVO> selectList(Long clientId) {
-        JpowerAssert.notNull(ShieldUtil.getUserId(), JpowerError.Auth, NOT_LOGIN);
+        XfhjAssert.notNull(ShieldUtil.getUserId(), XfhjError.Auth, NOT_LOGIN);
         return menuDao.selectList(clientId, ShieldUtil.isRoot() ? null : ShieldUtil.getUserRole());
     }
 
 	@Override
 	public Long create(CoreTopMenu topMenu) {
 		topMenu.setId(null);
-		JpowerAssert.notTrue(menuDao.existsByField(CoreTopMenu::getCode,topMenu.getCode()),JpowerError.Business, CODE_EXIST);
+		XfhjAssert.notTrue(menuDao.existsByField(CoreTopMenu::getCode,topMenu.getCode()),XfhjError.Business, CODE_EXIST);
 
 		topMenu.setStatus(Fc.toBoolean(topMenu.getStatus(), Boolean.TRUE));
 		topMenu.setSortNum(Fc.toInt(topMenu.getSortNum(), 1));
@@ -94,7 +94,7 @@ public class CoreMenuServiceImpl extends BaseServiceImpl<CoreTopMenuMapper, Core
 
 	@Override
 	public boolean editById(CoreTopMenu topMenu) {
-		JpowerAssert.notTrue(menuDao.existsByCodeNeId(topMenu.getCode(), topMenu.getId()), JpowerError.Business, CODE_EXIST);
+		XfhjAssert.notTrue(menuDao.existsByCodeNeId(topMenu.getCode(), topMenu.getId()), XfhjError.Business, CODE_EXIST);
 		return menuDao.updateAllById(topMenu);
 	}
 

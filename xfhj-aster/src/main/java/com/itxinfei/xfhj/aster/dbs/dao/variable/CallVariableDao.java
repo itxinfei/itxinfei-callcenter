@@ -11,7 +11,7 @@ import com.itxinfei.xfhj.user.api.cache.UserCache;
 import com.itxinfei.xfhj.user.api.dto.CoreUserDTO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.xfhj.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -28,7 +28,7 @@ import static com.itxinfei.xfhj.aster.dbs.entity.variable.table.VariableDOTableD
  * @author mr.g
  */
 @Repository
-public class CallVariableDao extends JpowerServiceImpl<VariableMapper, VariableDO> implements BaseDaoWrapper<VariableDO> {
+public class CallVariableDao extends XfhjCrudService<VariableMapper, VariableDO> implements BaseDaoWrapper<VariableDO> {
 
     /**
      * 填充创建人姓名

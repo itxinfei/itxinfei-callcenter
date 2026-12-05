@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.system.dbs.dao.client.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 import com.itxinfei.xfhj.system.dbs.entity.client.CoreClient;
 
 /**
@@ -10,5 +10,5 @@ import com.itxinfei.xfhj.system.dbs.entity.client.CoreClient;
  * @author mr.g
  */
 @Mapper
-public interface CoreClientMapper extends JpowerBaseMapper<CoreClient> {
+public interface CoreClientMapper extends XfhjBaseMapper<CoreClient> {
 }

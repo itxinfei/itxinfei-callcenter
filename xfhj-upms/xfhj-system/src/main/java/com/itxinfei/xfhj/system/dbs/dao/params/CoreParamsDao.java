@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.system.dbs.dao.params;
 
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.system.dbs.dao.params.mapper.CoreParamsMapper;
 import com.itxinfei.xfhj.system.dbs.entity.params.CoreParam;
@@ -12,7 +12,7 @@ import com.itxinfei.xfhj.system.dbs.entity.params.CoreParam;
  * @author mr.g
  */
 @Repository
-public class CoreParamsDao extends JpowerServiceImpl<CoreParamsMapper, CoreParam> {
+public class CoreParamsDao extends XfhjCrudService<CoreParamsMapper, CoreParam> {
 
 	/**
 	 * 通过Code获取参数值

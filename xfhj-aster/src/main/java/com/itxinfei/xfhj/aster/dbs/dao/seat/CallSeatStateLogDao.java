@@ -6,7 +6,7 @@ import com.itxinfei.xfhj.aster.dbs.entity.seat.CallSeatDO;
 import com.itxinfei.xfhj.aster.dbs.entity.seat.CallSeatStateLogDO;
 import org.springframework.stereotype.Repository;
 import com.mybatisflex.core.tenant.TenantManager;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -25,7 +25,7 @@ import java.util.Objects;
  * @author 心飞
  */
 @Repository
-public class CallSeatStateLogDao extends JpowerServiceImpl<CallSeatStateLogMapper, CallSeatStateLogDO> {
+public class CallSeatStateLogDao extends XfhjCrudService<CallSeatStateLogMapper, CallSeatStateLogDO> {
 
     /**
      * 状态变更开新段：先把该坐席未结束的段收尾，再写入新段。

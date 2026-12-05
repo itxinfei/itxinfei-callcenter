@@ -2,7 +2,7 @@ package com.itxinfei.xfhj.aster.dbs.dao.asterisk;
 
 import com.mybatisflex.core.query.QueryMethods;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -18,7 +18,7 @@ import static com.itxinfei.xfhj.aster.dbs.entity.asterisk.table.QueueMembersDOTa
 import static com.itxinfei.xfhj.aster.dbs.entity.asterisk.table.QueuesDOTableDef.QUEUES_DO;
 
 @Repository
-public class QueuesDao extends JpowerServiceImpl<QueuesMapper, QueuesDO> {
+public class QueuesDao extends XfhjCrudService<QueuesMapper, QueuesDO> {
 
     public Pg<GroupPageVO> page(GroupQueryVO groupQueryVO) {
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()

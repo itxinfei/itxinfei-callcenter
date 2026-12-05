@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.user.dbs.dao.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 import com.itxinfei.xfhj.user.dbs.entity.CorePost;
 
 /**
@@ -9,5 +9,5 @@ import com.itxinfei.xfhj.user.dbs.entity.CorePost;
  * @date 2022-09-16 17:57
  */
 @Mapper
-public interface CorePostMapper extends JpowerBaseMapper<CorePost> {
+public interface CorePostMapper extends XfhjBaseMapper<CorePost> {
 }

@@ -5,7 +5,7 @@ import com.itxinfei.xfhj.aster.dbs.entity.agent.AgentProfileDO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Update;
 import com.itxinfei.xfhj.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 
 /**
  * 用户画像模版全字段更新 Mapper
@@ -16,11 +16,11 @@ import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
  * @author 心飞
  */
 @Mapper
-public interface ProfileAdminMapper extends JpowerBaseMapper<AgentProfileDO> {
+public interface ProfileAdminMapper extends XfhjBaseMapper<AgentProfileDO> {
 
     @NoSqlLog
     default long selectCountByQuery(QueryWrapper queryWrapper) {
-        return JpowerBaseMapper.super.selectCountByQuery(queryWrapper);
+        return XfhjBaseMapper.super.selectCountByQuery(queryWrapper);
     }
 
     @Update("""

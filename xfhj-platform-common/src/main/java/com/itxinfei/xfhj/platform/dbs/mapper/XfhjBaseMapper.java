@@ -36,7 +36,7 @@ import java.util.Map;
  * @author hubin
  * @since 2016-01-23
  */
-public interface JpowerBaseMapper<T> extends BaseMapper<T> {
+public interface XfhjBaseMapper<T> extends BaseMapper<T> {
 
     /**
      * 根据 ID 真实删除

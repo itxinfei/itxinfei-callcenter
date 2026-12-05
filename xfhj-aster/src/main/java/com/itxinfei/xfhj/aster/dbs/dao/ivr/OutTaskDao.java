@@ -7,7 +7,7 @@ import com.itxinfei.xfhj.aster.constants.TaskStartWayEnum;
 import com.itxinfei.xfhj.aster.constants.TaskStatusEnum;
 import com.itxinfei.xfhj.aster.dbs.entity.ivr.OutTaskCallDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.aster.dbs.dao.ivr.mapper.OutTaskMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.ivr.OutTaskDO;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
@@ -20,7 +20,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class OutTaskDao extends JpowerServiceImpl<OutTaskMapper, OutTaskDO> {
+public class OutTaskDao extends XfhjCrudService<OutTaskMapper, OutTaskDO> {
 
     public List<OutTaskDO> listIdTime() {
         return getMapper().selectListIdTimes(Wrappers.getQueryWrapper()

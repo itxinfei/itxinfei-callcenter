@@ -16,7 +16,7 @@ import com.itxinfei.xfhj.platform.auth.annotation.Function;
 import com.itxinfei.xfhj.platform.auth.properties.AuthProperties;
 import com.itxinfei.xfhj.platform.auth.utils.ShieldUtil;
 import com.itxinfei.xfhj.platform.deploy.property.XfhjProperties;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.platform.util.WebUtil;
 
@@ -55,7 +55,7 @@ public class FunctionAuthAspect {
     public void doBefore(JoinPoint joinPoint){
 
         // 开发环境不检测
-        if (Fc.equalsValue(xfhjProperties.getEnv(), JpowerConstants.DEV_CODE)){
+        if (Fc.equalsValue(xfhjProperties.getEnv(), XfhjConstants.DEV_CODE)){
             return;
         }
 
@@ -74,15 +74,15 @@ public class FunctionAuthAspect {
             return;
         }
 
-        String menuCode = request.getHeader(JpowerConstants.HEADER_MENU);
+        String menuCode = request.getHeader(XfhjConstants.HEADER_MENU);
         if (Fc.isBlank(menuCode)){
-            log.warn("请求中没有带{}头，判定为非法访问！！！", JpowerConstants.HEADER_MENU);
+            log.warn("请求中没有带{}头，判定为非法访问！！！", XfhjConstants.HEADER_MENU);
             throw new GeneralSecurityException("非法访问！！！");
         }
 
         boolean is = Arrays.stream(function.menus()).filter(menu -> Fc.equalsValue(menu.client(), ShieldUtil.getClientCodeFromHeader())).anyMatch(menu -> Fc.equalsValue(menuCode,menu.menuCode()));
         if (!is){
-            log.warn("请求头{}值不匹配，判定为非法访问！！！", JpowerConstants.HEADER_MENU);
+            log.warn("请求头{}值不匹配，判定为非法访问！！！", XfhjConstants.HEADER_MENU);
             throw new GeneralSecurityException("非法访问！！！");
         }
 

@@ -18,8 +18,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.util.Fc;
 
 /**
@@ -50,7 +50,7 @@ public class TrunkProvisioner {
     private final EndpointIdIpDao endpointIdIpDao;
 
     public String endpointId(Long trunkId) {
-        JpowerAssert.notNull(trunkId, JpowerError.Business, "中继ID不能为空");
+        XfhjAssert.notNull(trunkId, XfhjError.Business, "中继ID不能为空");
         return TrunkEndpoint.of(trunkId);
     }
 
@@ -58,8 +58,8 @@ public class TrunkProvisioner {
      * 同步一条中继；停用则只回收端点
      */
     public void sync(CallTrunkDO trunk) {
-        JpowerAssert.notNull(trunk, JpowerError.Business, "中继不存在");
-        JpowerAssert.notNull(trunk.getId(), JpowerError.Business, "中继ID不能为空");
+        XfhjAssert.notNull(trunk, XfhjError.Business, "中继不存在");
+        XfhjAssert.notNull(trunk.getId(), XfhjError.Business, "中继ID不能为空");
         String endpointId = endpointId(trunk.getId());
         removeEndpoint(endpointId);
         if (Boolean.FALSE.equals(trunk.getEnabled())) {
@@ -113,8 +113,8 @@ public class TrunkProvisioner {
 
     private void createAuth(CallTrunkDO trunk, String endpointId) {
         String username = trunk.getAuthUsername() == null ? null : trunk.getAuthUsername().trim();
-        JpowerAssert.notNull(username, JpowerError.Business, "账号认证方式必须填写认证账号");
-        JpowerAssert.notNull(trunk.getAuthPassword(), JpowerError.Business, "账号认证方式必须填写认证密码");
+        XfhjAssert.notNull(username, XfhjError.Business, "账号认证方式必须填写认证账号");
+        XfhjAssert.notNull(trunk.getAuthPassword(), XfhjError.Business, "账号认证方式必须填写认证密码");
         AuthsDO auth = AuthsDO.builder()
                 .id(endpointId)
                 .authType(EndpointsAuthTypeEnum.USERPASS)

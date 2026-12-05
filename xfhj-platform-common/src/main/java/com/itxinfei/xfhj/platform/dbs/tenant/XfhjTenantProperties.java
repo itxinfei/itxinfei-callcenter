@@ -14,7 +14,7 @@ import java.util.List;
  */
 @Data
 @ConfigurationProperties(prefix = "jpower.tenant")
-public class JpowerTenantProperties {
+public class XfhjTenantProperties {
 
     /**
      * 多租户开关

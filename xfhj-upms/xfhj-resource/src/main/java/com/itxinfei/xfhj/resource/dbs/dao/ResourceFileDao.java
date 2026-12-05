@@ -7,7 +7,7 @@ import com.itxinfei.xfhj.resource.dbs.entity.ResourceOss;
 import com.itxinfei.xfhj.resource.pojo.MoveBO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
  */
 @Repository
 @RequiredArgsConstructor
-public class ResourceFileDao extends JpowerServiceImpl<ResourceFileMapper, ResourceFile> {
+public class ResourceFileDao extends XfhjCrudService<ResourceFileMapper, ResourceFile> {
 
     private final ResourceOssDao resourceOssDao;
     private final GuavaCache<ResourceOss> cache = GuavaCache.getInstance(5L, TimeUnit.MINUTES);

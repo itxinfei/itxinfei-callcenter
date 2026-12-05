@@ -47,7 +47,7 @@ import java.util.stream.Collectors;
  * @author mr.g
  */
 @Slf4j
-public class JpowerRedisConnection implements RedisConnection {
+public class XfhjRedisConnection implements RedisConnection {
 
     private final RedisConnection delegate;
 
@@ -67,11 +67,11 @@ public class JpowerRedisConnection implements RedisConnection {
     @Setter
     private boolean deserializePipelineAndTxResults = false;
 
-    public JpowerRedisConnection(RedisConnection connection, RedisProperties.Prefix redisProperties, RedisPrefixHandler redisPrefixHandler, NameMapper nameMapper) {
+    public XfhjRedisConnection(RedisConnection connection, RedisProperties.Prefix redisProperties, RedisPrefixHandler redisPrefixHandler, NameMapper nameMapper) {
         this(connection, redisProperties, redisPrefixHandler, nameMapper, RedisSerializer.string());
     }
 
-    public JpowerRedisConnection(RedisConnection connection, RedisProperties.Prefix prefixProperties, RedisPrefixHandler redisPrefixHandler, NameMapper nameMapper, RedisSerializer redisSerializer) {
+    public XfhjRedisConnection(RedisConnection connection, RedisProperties.Prefix prefixProperties, RedisPrefixHandler redisPrefixHandler, NameMapper nameMapper, RedisSerializer redisSerializer) {
         this.delegate = connection;
         this.prefixProperties = prefixProperties;
         this.redisPrefixHandler = redisPrefixHandler;

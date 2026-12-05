@@ -8,7 +8,7 @@ import com.mybatisflex.core.util.UpdateEntity;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.xfhj.platform.auth.utils.ShieldUtil;
 import com.itxinfei.xfhj.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -37,7 +37,7 @@ import static com.itxinfei.xfhj.user.dbs.entity.table.CoreUserTableDef.CORE_USER
  * @author mr.g
  */
 @Repository
-public class CoreUserDao extends JpowerServiceImpl<CoreUserMapper, CoreUser> implements BaseDaoWrapper<CoreUser> {
+public class CoreUserDao extends XfhjCrudService<CoreUserMapper, CoreUser> implements BaseDaoWrapper<CoreUser> {
 
     public void build(UserVO userVo) {
 		if (Fc.notNull(userVo.getOrgId())) {

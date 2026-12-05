@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.aster.constants;
 
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 
 /**
  * 坐席接听模式。
@@ -33,7 +33,7 @@ public enum AnswerModeEnum {
                 }
             }
         }
-        JpowerAssert.notNull(result, JpowerError.Business, "接听模式不合法");
+        XfhjAssert.notNull(result, XfhjError.Business, "接听模式不合法");
         return result;
     }
 }

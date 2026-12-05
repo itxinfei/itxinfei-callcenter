@@ -5,7 +5,7 @@ import com.itxinfei.xfhj.aster.dbs.dao.quality.mapper.QualitySettingMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.quality.QualitySettingDO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.xfhj.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 
 /**
@@ -14,7 +14,7 @@ import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
  * @author 心飞
  */
 @Repository
-public class QualitySettingDao extends JpowerServiceImpl<QualitySettingMapper, QualitySettingDO>
+public class QualitySettingDao extends XfhjCrudService<QualitySettingMapper, QualitySettingDO>
         implements BaseDaoWrapper<QualitySettingDO> {
 
     /**

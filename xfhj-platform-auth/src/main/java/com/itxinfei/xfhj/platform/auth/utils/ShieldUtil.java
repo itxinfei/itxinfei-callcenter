@@ -181,7 +181,7 @@ public class ShieldUtil {
             String tenantCode = StringPool.EMPTY;
             if (Fc.notNull(request)) {
                 String code = request.getParameter(TokenConstant.TENANT_CODE);
-                tenantCode = Fc.isBlank(code) ? request.getHeader(JpowerConstants.HEADER_TENANT) : code;
+                tenantCode = Fc.isBlank(code) ? request.getHeader(XfhjConstants.HEADER_TENANT) : code;
             }
             return tenantCode;
         }else {

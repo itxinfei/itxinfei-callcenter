@@ -4,7 +4,7 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.itxinfei.xfhj.aster.dbs.entity.number.CallNumberPoolCursorDO;
 import org.apache.ibatis.annotations.Mapper;
 import com.itxinfei.xfhj.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 
 /**
  * 号码池取号游标 Mapper
@@ -12,10 +12,10 @@ import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
  * @author 心飞
  */
 @Mapper
-public interface CallNumberPoolCursorMapper extends JpowerBaseMapper<CallNumberPoolCursorDO> {
+public interface CallNumberPoolCursorMapper extends XfhjBaseMapper<CallNumberPoolCursorDO> {
 
     @NoSqlLog
     default long selectCountByQuery(QueryWrapper queryWrapper) {
-        return JpowerBaseMapper.super.selectCountByQuery(queryWrapper);
+        return XfhjBaseMapper.super.selectCountByQuery(queryWrapper);
     }
 }

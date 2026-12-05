@@ -16,7 +16,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 import com.itxinfei.xfhj.aster.ai.client.ChatClients;
 import com.itxinfei.xfhj.aster.ai.client.XfhjChatOptions;
-import com.itxinfei.xfhj.platform.util.support.JpowerSpelExpressionParser;
+import com.itxinfei.xfhj.platform.util.support.XfhjSpelExpressionParser;
 import com.itxinfei.xfhj.platform.util.Fc;
 
 import java.util.concurrent.CompletableFuture;
@@ -50,7 +50,7 @@ public class ExtractGranter implements NodeGranter<UserIntent.Node.ExtractNode> 
 
     /** 大模型客户端惰性获取：未配置 API Key 时 Bean 不存在，槽位提取返回空对象 */
     private final ObjectProvider<ChatClients> chatClientsProvider;
-    private final SpelExpressionParser parser = new JpowerSpelExpressionParser();
+    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
 
     @Override
     public NodeResult grant(NodeContext nodeContext, Object lastResult, UserIntent.Node.ExtractNode node) {

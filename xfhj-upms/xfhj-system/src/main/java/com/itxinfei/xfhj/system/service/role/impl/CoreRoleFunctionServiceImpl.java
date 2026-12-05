@@ -4,9 +4,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import com.itxinfei.xfhj.common.constants.CacheNames;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.system.dbs.dao.role.CoreFunctionDao;
@@ -46,7 +46,7 @@ public class CoreRoleFunctionServiceImpl extends BaseServiceImpl<CoreRoleFunctio
     @Override
     public boolean addRoleFunctions(RoleFunctionSaveVO roleFunctionSaveVO) {
 
-		JpowerAssert.notNull(coreRoleService.existsByField(CoreRole::getId, roleFunctionSaveVO.getRoleId()), JpowerError.NotFind, NOT_FOUND_DATA);
+		XfhjAssert.notNull(coreRoleService.existsByField(CoreRole::getId, roleFunctionSaveVO.getRoleId()), XfhjError.NotFind, NOT_FOUND_DATA);
 
 		//先删除角色原有权限
         coreRoleFunctionDao.removeRealByRoleId(roleFunctionSaveVO.getRoleId());
@@ -81,7 +81,7 @@ public class CoreRoleFunctionServiceImpl extends BaseServiceImpl<CoreRoleFunctio
 			return true;
 		}
 		// 让事务进行回滚
-		throw new JpowerException(SAVE_FAILURE);
+		throw new XfhjException(SAVE_FAILURE);
     }
 
 }

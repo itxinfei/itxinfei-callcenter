@@ -10,8 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.xfhj.platform.auth.utils.ShieldUtil;
 import com.itxinfei.xfhj.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.rsp.R;
@@ -48,7 +48,7 @@ import static com.itxinfei.xfhj.platform.dbs.tenant.TenantConstant.DEFAULT_TENAN
 import static com.itxinfei.xfhj.platform.dbs.tenant.TenantConstant.TENANT_ACCOUNT_NUMBER;
 import static com.itxinfei.xfhj.platform.dbs.tenant.TenantConstant.getLicenseKey;
 import static com.itxinfei.xfhj.platform.dbs.tenant.TenantConstant.tenantCode;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.TOP_CODE;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.TOP_CODE;
 
 /**
  * 租户业务实现
@@ -72,7 +72,7 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
     public boolean updateById(CoreTenant tenant){
 		if (Fc.isNotBlank(tenant.getDomain())) {
 			CoreTenant coreTenant = tenantDao.getOneByField(CoreTenant::getDomain,tenant.getDomain());
-			JpowerAssert.notTrue(Fc.notNull(coreTenant) && !NumberUtil.equals(coreTenant.getId(),tenant.getId()), JpowerError.Business, DOMAIN_EXIST);
+			XfhjAssert.notTrue(Fc.notNull(coreTenant) && !NumberUtil.equals(coreTenant.getId(),tenant.getId()), XfhjError.Business, DOMAIN_EXIST);
 		}
 
         tenant.setTenantCode(null);
@@ -93,11 +93,11 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
 				.map(tenantDao::getById)
 				.filter(Objects::nonNull)
 				.toList();
-        JpowerAssert.isTrue(tenants.stream().noneMatch(tenant ->
+        XfhjAssert.isTrue(tenants.stream().noneMatch(tenant ->
                         Fc.equalsValue(DEFAULT_TENANT_CODE, tenant.getTenantCode())),
-                JpowerError.Business, "平台默认租户不能删除");
-        tenants.forEach(tenant -> JpowerAssert.isTrue(Fc.equalsValue(0, tenant.getEnabled()),
-                JpowerError.Business, "租户 " + tenant.getTenantCode() + " 未停用，请先停用再删除"));
+                XfhjError.Business, "平台默认租户不能删除");
+        tenants.forEach(tenant -> XfhjAssert.isTrue(Fc.equalsValue(0, tenant.getEnabled()),
+                XfhjError.Business, "租户 " + tenant.getTenantCode() + " 未停用，请先停用再删除"));
 
 		List<String> tenantCodes = tenants.stream()
 				.map(CoreTenant::getTenantCode)
@@ -128,10 +128,10 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
     @Transactional
     public Long save(TenantCreateVO tenant) {
 		if (Fc.isNotBlank(tenant.getTenantCode())) {
-			JpowerAssert.notTrue(tenantDao.existsByField(CoreTenant::getTenantCode,tenant.getTenantCode()), JpowerError.Business,CODE_EXIST);
+			XfhjAssert.notTrue(tenantDao.existsByField(CoreTenant::getTenantCode,tenant.getTenantCode()), XfhjError.Business,CODE_EXIST);
 		}
 		if (Fc.isNotBlank(tenant.getDomain())){
-			JpowerAssert.notTrue(tenantDao.existsByField(CoreTenant::getDomain,tenant.getDomain()), JpowerError.Business,DOMAIN_EXIST);
+			XfhjAssert.notTrue(tenantDao.existsByField(CoreTenant::getDomain,tenant.getDomain()), XfhjError.Business,DOMAIN_EXIST);
 		}
 
         if (Fc.isBlank(tenant.getTenantCode())){
@@ -206,8 +206,8 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
             user.setRoleIds(Collections.singletonList(role.getId()));
 
             R<Long> r = userClient.saveUser(user);
-            JpowerAssert.isTrue(r.isStatus(), JpowerError.Rpc, r.getCode(), r.getMessage());
-			JpowerAssert.notTrue(Fc.isNull(r.getData()), JpowerError.Rpc, r.getCode(), SAVE_FAILURE);
+            XfhjAssert.isTrue(r.isStatus(), XfhjError.Rpc, r.getCode(), r.getMessage());
+			XfhjAssert.notTrue(Fc.isNull(r.getData()), XfhjError.Rpc, r.getCode(), SAVE_FAILURE);
 
 			CacheUtil.clear(CacheNames.TENANT_KEY);
             return tenant.getId();

@@ -2,7 +2,7 @@ package com.itxinfei.xfhj.aster.dbs.dao.model.mapper;
 
 import com.itxinfei.xfhj.aster.dbs.entity.model.ModelVoiceDO;
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 
 /**
  * 音色 Mapper
@@ -10,5 +10,5 @@ import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
  * @author mr.g
  */
 @Mapper
-public interface ModelVoiceMapper extends JpowerBaseMapper<ModelVoiceDO> {
+public interface ModelVoiceMapper extends XfhjBaseMapper<ModelVoiceDO> {
 }

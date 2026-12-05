@@ -47,9 +47,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.async.DeferredResult;
 import org.springframework.web.context.request.async.WebAsyncUtils;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
-import com.itxinfei.xfhj.platform.exception.JpowerException;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjException;
 import com.itxinfei.xfhj.platform.util.Fc;
 
 import jakarta.servlet.AsyncContext;
@@ -171,14 +171,14 @@ public class CallControlServiceImpl implements ICallControlService {
     public CallControlCallVO originate(CallControlOriginateDTO request) {
         cleanupSessions();
         CallSeatDO seat = callSeatDao.getById(request.getSeatId());
-        JpowerAssert.notNull(seat, JpowerError.Business, "坐席不存在");
-        JpowerAssert.notEmpty(seat.getExtension(), JpowerError.Business, "坐席还没有绑定分机");
+        XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");
+        XfhjAssert.notEmpty(seat.getExtension(), XfhjError.Business, "坐席还没有绑定分机");
 
         String device = Fc.isBlank(request.getDevice()) ? "auto" : request.getDevice().trim().toLowerCase();
         String endpoint = resolveAgentEndpoint(seat, device);
         String target = request.getTarget().trim();
         // 禁呼名单对手动点击外呼同样生效，命中直接拒绝，避免占线路和封号风险
-        JpowerAssert.notTrue(callDncService.isBlocked(target), JpowerError.Business, "被叫号码在禁呼名单中");
+        XfhjAssert.notTrue(callDncService.isBlocked(target), XfhjError.Business, "被叫号码在禁呼名单中");
         String callerId = Fc.isBlank(request.getCallerId()) ? seat.getExtension() : request.getCallerId().trim();
         int timeout = request.getTimeout() == null ? 30 : request.getTimeout();
 
@@ -216,13 +216,13 @@ public class CallControlServiceImpl implements ICallControlService {
         ManagerConnection connection = managerConnectionProvider.getIfAvailable();
         if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
             fail(call, "AMI 连接未就绪");
-            JpowerAssert.isTrue(false, JpowerError.Business, "AMI 连接未就绪");
+            XfhjAssert.isTrue(false, XfhjError.Business, "AMI 连接未就绪");
         }
         try {
             ManagerResponse response = connection.sendAction(action, 5000L);
             if (response == null || !"Success".equalsIgnoreCase(response.getResponse())) {
                 fail(call, "Originate 被 Asterisk 拒绝: " + (response == null ? "空响应" : response.getMessage()));
-                JpowerAssert.isTrue(false, JpowerError.Business,
+                XfhjAssert.isTrue(false, XfhjError.Business,
                         "Originate 被 Asterisk 拒绝: " + (response == null ? "空响应" : response.getMessage()));
             }
             // OriginateAction 是 EventGeneratingAction，响应本身带 UniqueId；不能只等 AMI 事件，
@@ -255,10 +255,10 @@ public class CallControlServiceImpl implements ICallControlService {
     public CallControlCallVO hangup(String callId, String channel) {
         CallControlCallVO call = calls.get(callId);
         if (call == null) {
-            JpowerAssert.notEmpty(channel, JpowerError.Business, "通话不存在且未提供 channel");
+            XfhjAssert.notEmpty(channel, XfhjError.Business, "通话不存在且未提供 channel");
             ManagerResponse response = sendHangup(channel);
-            JpowerAssert.isTrue(response != null && "Success".equalsIgnoreCase(response.getResponse()),
-                    JpowerError.Business, "挂断失败: " + (response == null ? "空响应" : response.getMessage()));
+            XfhjAssert.isTrue(response != null && "Success".equalsIgnoreCase(response.getResponse()),
+                    XfhjError.Business, "挂断失败: " + (response == null ? "空响应" : response.getMessage()));
             CallControlCallVO orphan = new CallControlCallVO();
             orphan.setCallId(callId);
             orphan.setAgentChannel(channel);
@@ -294,7 +294,7 @@ public class CallControlServiceImpl implements ICallControlService {
                     channels.add(call.getTargetChannel());
                 }
             }
-            JpowerAssert.isTrue(!channels.isEmpty(), JpowerError.Business, "通话还没有通道，无法挂断");
+            XfhjAssert.isTrue(!channels.isEmpty(), XfhjError.Business, "通话还没有通道，无法挂断");
 
             for (String item : channels) {
                 ManagerResponse response = sendHangup(item);
@@ -314,15 +314,15 @@ public class CallControlServiceImpl implements ICallControlService {
     @Override
     public CallControlCallVO transfer(String callId, CallControlTransferDTO request) {
         CallControlCallVO call = calls.get(callId);
-        JpowerAssert.notNull(call, JpowerError.Business, "通话不存在: " + callId);
-        JpowerAssert.isTrue(!isTerminal(call.getStatus()), JpowerError.Business, "通话已结束，无法转接");
-        JpowerAssert.isTrue("ANSWERED".equals(call.getStatus()), JpowerError.Business, "只有已接通的通话才能转接");
-        JpowerAssert.isTrue(Fc.isNotBlank(call.getTargetChannel()), JpowerError.Business, "被叫通道为空，无法转接");
+        XfhjAssert.notNull(call, XfhjError.Business, "通话不存在: " + callId);
+        XfhjAssert.isTrue(!isTerminal(call.getStatus()), XfhjError.Business, "通话已结束，无法转接");
+        XfhjAssert.isTrue("ANSWERED".equals(call.getStatus()), XfhjError.Business, "只有已接通的通话才能转接");
+        XfhjAssert.isTrue(Fc.isNotBlank(call.getTargetChannel()), XfhjError.Business, "被叫通道为空，无法转接");
 
         String target = request.getTarget();
         ManagerResponse response = sendRedirect(call.getTargetChannel(), target);
-        JpowerAssert.isTrue(response != null && "Success".equalsIgnoreCase(response.getResponse()),
-                JpowerError.Business, "转接被 Asterisk 拒绝: " + (response == null ? "空响应" : response.getMessage()));
+        XfhjAssert.isTrue(response != null && "Success".equalsIgnoreCase(response.getResponse()),
+                XfhjError.Business, "转接被 Asterisk 拒绝: " + (response == null ? "空响应" : response.getMessage()));
 
         // 被叫腿已经重定向到新目标，坐席腿留在桥里没有意义，主动挂断。
         if (Fc.isNotBlank(call.getAgentChannel())) {
@@ -347,7 +347,7 @@ public class CallControlServiceImpl implements ICallControlService {
         String target = request.getTarget().trim();
         String room = newConferenceRoom();
         synchronized (call) {
-            JpowerAssert.isTrue(!Boolean.TRUE.equals(call.getHeld()), JpowerError.Business,
+            XfhjAssert.isTrue(!Boolean.TRUE.equals(call.getHeld()), XfhjError.Business,
                     "通话保持中，先恢复再进行咨询转");
             redirectConsultingLegs(call, room);
             try {
@@ -374,10 +374,10 @@ public class CallControlServiceImpl implements ICallControlService {
     public CallControlCallVO completeConsult(String callId) {
         CallControlCallVO call = requireStatus(callId, STATUS_CONSULTING, "完成咨询转");
         synchronized (call) {
-            JpowerAssert.notEmpty(call.getThirdChannel(), JpowerError.Business, "被咨询方还没有接通，不能完成转接");
-            JpowerAssert.isTrue(Boolean.TRUE.equals(call.getThirdJoined()), JpowerError.Business,
+            XfhjAssert.notEmpty(call.getThirdChannel(), XfhjError.Business, "被咨询方还没有接通，不能完成转接");
+            XfhjAssert.isTrue(Boolean.TRUE.equals(call.getThirdJoined()), XfhjError.Business,
                     "被咨询方还没有进入会议，不能完成转接");
-            JpowerAssert.notEmpty(call.getRoom(), JpowerError.Business, "咨询会议房间为空");
+            XfhjAssert.notEmpty(call.getRoom(), XfhjError.Business, "咨询会议房间为空");
             requireSuccess(new RedirectAction(call.getTargetChannel(), CONF_ENTER_CONTEXT,
                     call.getRoom(), 1), "把客户转入咨询会议");
 
@@ -412,7 +412,7 @@ public class CallControlServiceImpl implements ICallControlService {
         String target = request.getTarget().trim();
         String room = newConferenceRoom();
         synchronized (call) {
-            JpowerAssert.isTrue(!Boolean.TRUE.equals(call.getHeld()), JpowerError.Business,
+            XfhjAssert.isTrue(!Boolean.TRUE.equals(call.getHeld()), XfhjError.Business,
                     "通话保持中，先恢复再拉三方会议");
             redirectBothToConference(call, room);
             try {
@@ -711,14 +711,14 @@ public class CallControlServiceImpl implements ICallControlService {
     public MonitorTicketVO createMonitorTicket(MonitorTicketApplyDTO request) {
         String mode = normalizeMonitorMode(request.getMode());
         // 申请人必填：holder 落库才有审计对象，也能杜维用别人的坐席号申请监听
-        JpowerAssert.notNull(request.getOperator(), JpowerError.Business, "缺少申请人，无法下发监听票据");
+        XfhjAssert.notNull(request.getOperator(), XfhjError.Business, "缺少申请人，无法下发监听票据");
         CallSeatDO supervisor = callSeatDao.getById(request.getSupervisorSeat());
-        JpowerAssert.notNull(supervisor, JpowerError.Business, "主管坐席不存在");
-        JpowerAssert.isTrue(Boolean.TRUE.equals(supervisor.getEnabled()),
-                JpowerError.Business, "主管坐席已停用，不能监听");
+        XfhjAssert.notNull(supervisor, XfhjError.Business, "主管坐席不存在");
+        XfhjAssert.isTrue(Boolean.TRUE.equals(supervisor.getEnabled()),
+                XfhjError.Business, "主管坐席已停用，不能监听");
         // 票据只能为本人坐席申请：坐席绑定的系统用户必须就是申请人
-        JpowerAssert.isTrue(Objects.equals(supervisor.getUserId(), request.getOperator()),
-                JpowerError.Business, "只能为自己绑定的坐席申请监听票据");
+        XfhjAssert.isTrue(Objects.equals(supervisor.getUserId(), request.getOperator()),
+                XfhjError.Business, "只能为自己绑定的坐席申请监听票据");
         // 目标通话要真实存在且已接通，才能拿目标坐席做同组校验
         CallControlCallVO call = requireBridged(request.getCallId(), "申请监听票据");
         requireSameSkillGroup(supervisor, call.getSeatId());
@@ -747,10 +747,10 @@ public class CallControlServiceImpl implements ICallControlService {
         CallControlCallVO call = requireBridged(callId, "监听");
         // 先确认通话还在、可监听，再核销票据：否则白扣一张票
         requireUsableTicket(callId, mode, supervisorSeat, ticketCode);
-        JpowerAssert.notNull(supervisorSeat, JpowerError.Business, "缺少主管坐席");
+        XfhjAssert.notNull(supervisorSeat, XfhjError.Business, "缺少主管坐席");
         String spyMode = resolveSpyMode(mode);
         CallSeatDO supervisor = callSeatDao.getById(supervisorSeat);
-        JpowerAssert.notNull(supervisor, JpowerError.Business, "主管坐席不存在");
+        XfhjAssert.notNull(supervisor, XfhjError.Business, "主管坐席不存在");
         String endpoint = resolveAgentEndpoint(supervisor, "auto");
 
         // 先振铃主管终端，接听后进入监听上下文；监听是主管侧的动作，坐席与客户都不需要协商。
@@ -915,21 +915,21 @@ public class CallControlServiceImpl implements ICallControlService {
 
     private CallControlCallVO requireBridged(String callId, String scene) {
         CallControlCallVO call = calls.get(callId);
-        JpowerAssert.notNull(call, JpowerError.Business, "通话不存在: " + callId);
-        JpowerAssert.isTrue(!isTerminal(call.getStatus()), JpowerError.Business, "通话已结束，无法" + scene);
+        XfhjAssert.notNull(call, XfhjError.Business, "通话不存在: " + callId);
+        XfhjAssert.isTrue(!isTerminal(call.getStatus()), XfhjError.Business, "通话已结束，无法" + scene);
         synchronized (call) {
-            JpowerAssert.isTrue(STATUS_ANSWERED.equals(call.getStatus()) || STATUS_HOLD.equals(call.getStatus()),
-                    JpowerError.Business, "只有已接通的通话才能" + scene);
-            JpowerAssert.isTrue(Fc.isNotBlank(call.getAgentChannel()) && Fc.isNotBlank(call.getTargetChannel()),
-                    JpowerError.Business, "通话缺少坐席腿或被叫腿，无法" + scene);
+            XfhjAssert.isTrue(STATUS_ANSWERED.equals(call.getStatus()) || STATUS_HOLD.equals(call.getStatus()),
+                    XfhjError.Business, "只有已接通的通话才能" + scene);
+            XfhjAssert.isTrue(Fc.isNotBlank(call.getAgentChannel()) && Fc.isNotBlank(call.getTargetChannel()),
+                    XfhjError.Business, "通话缺少坐席腿或被叫腿，无法" + scene);
         }
         return call;
     }
 
     private CallControlCallVO requireStatus(String callId, String status, String scene) {
         CallControlCallVO call = calls.get(callId);
-        JpowerAssert.notNull(call, JpowerError.Business, "通话不存在: " + callId);
-        JpowerAssert.isTrue(status.equals(call.getStatus()), JpowerError.Business,
+        XfhjAssert.notNull(call, XfhjError.Business, "通话不存在: " + callId);
+        XfhjAssert.isTrue(status.equals(call.getStatus()), XfhjError.Business,
                 "当前通话状态为 " + call.getStatus() + "，无法" + scene);
         return call;
     }
@@ -940,10 +940,10 @@ public class CallControlServiceImpl implements ICallControlService {
     private CallControlCallVO requireTwoParty(String callId, String scene) {
         CallControlCallVO call = requireStatus(callId, STATUS_ANSWERED, scene);
         synchronized (call) {
-            JpowerAssert.isTrue(!Boolean.TRUE.equals(call.getHeld()), JpowerError.Business,
+            XfhjAssert.isTrue(!Boolean.TRUE.equals(call.getHeld()), XfhjError.Business,
                     "通话保持中，先恢复再" + scene);
-            JpowerAssert.isTrue(Fc.isNotBlank(call.getAgentChannel()) && Fc.isNotBlank(call.getTargetChannel()),
-                    JpowerError.Business, "通话缺少坐席腿或被叫腿，无法" + scene);
+            XfhjAssert.isTrue(Fc.isNotBlank(call.getAgentChannel()) && Fc.isNotBlank(call.getTargetChannel()),
+                    XfhjError.Business, "通话缺少坐席腿或被叫腿，无法" + scene);
         }
         return call;
     }
@@ -1025,8 +1025,8 @@ public class CallControlServiceImpl implements ICallControlService {
      * 取消咨询、结束会议、呼叫失败都回到这里：先把两条腿同时送进 resume，再 Bridge。
      */
     private void restoreTwoParty(CallControlCallVO call, String detail) {
-        JpowerAssert.isTrue(Fc.isNotBlank(call.getAgentChannel()) && Fc.isNotBlank(call.getTargetChannel()),
-                JpowerError.Business, "缺少坐席腿或被叫腿，无法恢复双方通话");
+        XfhjAssert.isTrue(Fc.isNotBlank(call.getAgentChannel()) && Fc.isNotBlank(call.getTargetChannel()),
+                XfhjError.Business, "缺少坐席腿或被叫腿，无法恢复双方通话");
         RedirectAction action = new RedirectAction();
         action.setChannel(call.getTargetChannel());
         action.setContext(RESUME_CONTEXT);
@@ -1111,7 +1111,7 @@ public class CallControlServiceImpl implements ICallControlService {
             Set<Long> targetSkills = skillIdsOf(targetSeatId);
             if (!supervisorSkills.isEmpty() && !targetSkills.isEmpty()) {
                 supervisorSkills.retainAll(targetSkills);
-                JpowerAssert.isTrue(!supervisorSkills.isEmpty(), JpowerError.Business,
+                XfhjAssert.isTrue(!supervisorSkills.isEmpty(), XfhjError.Business,
                         "主管与目标坐席不在同一技能组，不能监听");
                 return;
             }
@@ -1141,7 +1141,7 @@ public class CallControlServiceImpl implements ICallControlService {
     private String normalizeMonitorMode(String mode) {
         String value = Fc.isBlank(mode) ? "listen" : mode.trim().toLowerCase();
         if (!List.of("listen", "whisper", "barge").contains(value)) {
-            throw new JpowerException("不支持的监听模式: " + mode);
+            throw new XfhjException("不支持的监听模式: " + mode);
         }
         return value;
     }
@@ -1152,30 +1152,30 @@ public class CallControlServiceImpl implements ICallControlService {
      * <p>包级可见，单测直接打这条路径，不必拉起 AMI。</p>
      */
     void requireUsableTicket(String callId, String mode, Long supervisorSeat, String ticketCode) {
-        JpowerAssert.isTrue(Fc.isNotBlank(ticketCode), JpowerError.Business, "缺少监听票据");
+        XfhjAssert.isTrue(Fc.isNotBlank(ticketCode), XfhjError.Business, "缺少监听票据");
         CallMonitorTicketDO ticket = monitorTicketDao.getByCode(ticketCode.trim());
-        JpowerAssert.notNull(ticket, JpowerError.Business, "监听票据不存在");
-        JpowerAssert.isTrue(Integer.valueOf(0).equals(ticket.getStatus()), JpowerError.Business,
+        XfhjAssert.notNull(ticket, XfhjError.Business, "监听票据不存在");
+        XfhjAssert.isTrue(Integer.valueOf(0).equals(ticket.getStatus()), XfhjError.Business,
                 Integer.valueOf(1).equals(ticket.getStatus()) ? "监听票据已使用" : "监听票据已过期");
         if (ticket.getExpireTime() != null && ticket.getExpireTime().before(new Date())) {
             monitorTicketDao.markExpired(ticket.getId());
-            throw new JpowerException("监听票据已过期");
+            throw new XfhjException("监听票据已过期");
         }
         boolean matched = callId.equals(ticket.getCallId())
                 && Objects.equals(supervisorSeat, ticket.getSupervisorSeat())
                 && normalizeMonitorMode(mode).equals(ticket.getMode());
-        JpowerAssert.isTrue(matched, JpowerError.Business, "票据与监听请求不匹配");
+        XfhjAssert.isTrue(matched, XfhjError.Business, "票据与监听请求不匹配");
         // CAS 核销：并发下只有一个请求能拿到这张票
-        JpowerAssert.isTrue(monitorTicketDao.consume(ticket.getId()),
-                JpowerError.Business, "监听票据已被使用");
+        XfhjAssert.isTrue(monitorTicketDao.consume(ticket.getId()),
+                XfhjError.Business, "监听票据已被使用");
     }
 
     private ManagerResponse requireSuccess(AbstractManagerAction action, String scene) {
         ManagerConnection connection = requireConnection();
         try {
             ManagerResponse response = connection.sendAction(action, 5000L);
-            JpowerAssert.isTrue(response != null && "Success".equalsIgnoreCase(response.getResponse()),
-                    JpowerError.Business, scene + "被 Asterisk 拒绝: "
+            XfhjAssert.isTrue(response != null && "Success".equalsIgnoreCase(response.getResponse()),
+                    XfhjError.Business, scene + "被 Asterisk 拒绝: "
                             + (response == null ? "空响应" : Fc.toStr(response.getMessage(), "未知原因")));
             return response;
         } catch (Exception exception) {
@@ -1189,7 +1189,7 @@ public class CallControlServiceImpl implements ICallControlService {
     private ManagerConnection requireConnection() {
         ManagerConnection connection = managerConnectionProvider.getIfAvailable();
         if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
-            JpowerAssert.isTrue(false, JpowerError.Business, "AMI 连接未就绪");
+            XfhjAssert.isTrue(false, XfhjError.Business, "AMI 连接未就绪");
         }
         return connection;
     }
@@ -1220,7 +1220,7 @@ public class CallControlServiceImpl implements ICallControlService {
     @Override
     public CallControlCallVO call(String callId) {
         CallControlCallVO call = calls.get(callId);
-        JpowerAssert.notNull(call, JpowerError.Business, "通话不存在");
+        XfhjAssert.notNull(call, XfhjError.Business, "通话不存在");
         return copy(call);
     }
 
@@ -1583,7 +1583,7 @@ public class CallControlServiceImpl implements ICallControlService {
     private ManagerResponse sendRedirect(String channel, String context, String exten) {
         ManagerConnection connection = managerConnectionProvider.getIfAvailable();
         if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
-            JpowerAssert.isTrue(false, JpowerError.Business, "AMI 连接未就绪");
+            XfhjAssert.isTrue(false, XfhjError.Business, "AMI 连接未就绪");
         }
         try {
             RedirectAction action = new RedirectAction(channel, context, exten, 1);
@@ -1598,7 +1598,7 @@ public class CallControlServiceImpl implements ICallControlService {
     private ManagerResponse sendHangup(String channel) {
         ManagerConnection connection = managerConnectionProvider.getIfAvailable();
         if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
-            JpowerAssert.isTrue(false, JpowerError.Business, "AMI 连接未就绪");
+            XfhjAssert.isTrue(false, XfhjError.Business, "AMI 连接未就绪");
         }
         try {
             return connection.sendAction(new HangupAction(channel), 3000L);
@@ -1626,11 +1626,11 @@ public class CallControlServiceImpl implements ICallControlService {
         boolean physicalRegistered = Fc.isNotBlank(physical) && registered(physical);
 
         if ("web".equals(device)) {
-            JpowerAssert.isTrue(webRegistered, JpowerError.Business, "坐席 WebRTC 端点未注册，请先打开 H5 软电话");
+            XfhjAssert.isTrue(webRegistered, XfhjError.Business, "坐席 WebRTC 端点未注册，请先打开 H5 软电话");
             return web;
         }
         if ("udp".equals(device)) {
-            JpowerAssert.isTrue(physicalRegistered, JpowerError.Business, "坐席 UDP 话机未注册，请先登录 SIP 客户端");
+            XfhjAssert.isTrue(physicalRegistered, XfhjError.Business, "坐席 UDP 话机未注册，请先登录 SIP 客户端");
             return physical;
         }
         if (webRegistered) {
@@ -1639,7 +1639,7 @@ public class CallControlServiceImpl implements ICallControlService {
         if (physicalRegistered) {
             return physical;
         }
-        JpowerAssert.isTrue(false, JpowerError.Business, "坐席终端未注册，请先登录 H5 软电话或 SIP 客户端");
+        XfhjAssert.isTrue(false, XfhjError.Business, "坐席终端未注册，请先登录 H5 软电话或 SIP 客户端");
         return web;
     }
 

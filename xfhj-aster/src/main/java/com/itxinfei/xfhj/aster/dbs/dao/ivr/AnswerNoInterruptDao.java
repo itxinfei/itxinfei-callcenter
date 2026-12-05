@@ -5,7 +5,7 @@ import com.itxinfei.xfhj.aster.dbs.entity.ivr.AnswerNoInterruptDO;
 import com.itxinfei.xfhj.aster.pojo.SelectVO;
 import com.itxinfei.xfhj.common.enums.YN01Enum;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 
 import java.util.List;
@@ -16,7 +16,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class AnswerNoInterruptDao extends JpowerServiceImpl<AnswerNoInterruptMapper, AnswerNoInterruptDO> {
+public class AnswerNoInterruptDao extends XfhjCrudService<AnswerNoInterruptMapper, AnswerNoInterruptDO> {
 
     /**
      * 下拉列表

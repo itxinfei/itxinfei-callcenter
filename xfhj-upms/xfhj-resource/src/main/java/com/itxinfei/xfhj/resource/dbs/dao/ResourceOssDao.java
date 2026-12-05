@@ -4,7 +4,7 @@ import com.itxinfei.xfhj.resource.dbs.dao.mapper.ResourceOssMapper;
 import com.itxinfei.xfhj.resource.dbs.entity.ResourceOss;
 import com.itxinfei.xfhj.system.api.dto.SelectDTO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -16,7 +16,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class ResourceOssDao extends JpowerServiceImpl<ResourceOssMapper, ResourceOss> {
+public class ResourceOssDao extends XfhjCrudService<ResourceOssMapper, ResourceOss> {
 
     /**
      * 获取资源详情

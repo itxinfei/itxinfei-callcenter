@@ -17,8 +17,8 @@ import com.itxinfei.xfhj.common.validated.group.Validation;
 import com.itxinfei.xfhj.platform.auth.annotation.Function;
 import com.itxinfei.xfhj.platform.auth.annotation.Menu;
 import com.itxinfei.xfhj.platform.argument.RequestSingleBody;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.redis.cache.CacheUtil;
 import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.rsp.R;
@@ -35,8 +35,8 @@ import java.util.Map;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static com.itxinfei.xfhj.common.constants.ServiceCodeConstants.NOT_FOUND_DATA;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.TOP_CODE;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.TOP_CODE_LONG;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.TOP_CODE;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.TOP_CODE_LONG;
 
 /**
  * 数据权限入口
@@ -137,7 +137,7 @@ public class DataScopeController {
 	@PostMapping(value = "/copy/{id}", produces = APPLICATION_JSON_VALUE)
 	public R<Long> copy(@Parameter(description = "主建", required = true) @PathVariable("id") Long id){
 		CoreDataScope dataScope = dataScopeService.getById(id);
-		JpowerAssert.notNull(dataScope, JpowerError.NotFind, NOT_FOUND_DATA);
+		XfhjAssert.notNull(dataScope, XfhjError.NotFind, NOT_FOUND_DATA);
 
 		dataScope.setId(null);
 		dataScope.setScopeCode(RandomUtil.randomStringUpper(6));

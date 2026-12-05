@@ -20,7 +20,7 @@ import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import com.itxinfei.xfhj.platform.redis.connection.RedisConnectionFactoryBroker;
-import com.itxinfei.xfhj.platform.redis.handler.JpowerRedissonCacheManager;
+import com.itxinfei.xfhj.platform.redis.handler.XfhjRedissonCacheManager;
 import com.itxinfei.xfhj.platform.redis.handler.RedisPrefixHandler;
 import com.itxinfei.xfhj.platform.redis.properties.RedisProperties;
 import com.itxinfei.xfhj.platform.redis.serializer.CodecRedisSerializer;
@@ -47,8 +47,8 @@ public class CacheManagerConfig {
 
     @Bean
     @ConditionalOnBean(RedissonClient.class)
-    public JpowerRedissonCacheManager redissonCacheManager(RedissonClient redissonClient, RedisProperties redisProperties, @Autowired(required = false) RedisPrefixHandler redisPrefixHandler) {
-        JpowerRedissonCacheManager cacheManager = new JpowerRedissonCacheManager(redissonClient, redisProperties.getPrefix(), redisPrefixHandler);
+    public XfhjRedissonCacheManager redissonCacheManager(RedissonClient redissonClient, RedisProperties redisProperties, @Autowired(required = false) RedisPrefixHandler redisPrefixHandler) {
+        XfhjRedissonCacheManager cacheManager = new XfhjRedissonCacheManager(redissonClient, redisProperties.getPrefix(), redisPrefixHandler);
         cacheManager.setAllowNullValues(redisProperties.getCacheManager().getAllowNullValues());
         cacheManager.setConfig(redisProperties.getCacheManager().getKeys());
         return cacheManager;

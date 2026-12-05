@@ -9,7 +9,7 @@ import com.itxinfei.xfhj.aster.pojo.vo.skill.SkillQueryVO;
 import com.itxinfei.xfhj.aster.realtime.skill.dto.ActionDTO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.xfhj.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -25,7 +25,7 @@ import static com.itxinfei.xfhj.aster.dbs.entity.agent.table.AgentSkillDOTableDe
  * @author mr.g
  */
 @Repository
-public class AgentSkillDao extends JpowerServiceImpl<AgentSkillMapper, AgentSkillDO> implements BaseDaoWrapper<AgentSkillDO> {
+public class AgentSkillDao extends XfhjCrudService<AgentSkillMapper, AgentSkillDO> implements BaseDaoWrapper<AgentSkillDO> {
 
     /**
      * 查询启用的智能体技能列表

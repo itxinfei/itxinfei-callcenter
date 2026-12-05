@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.system.dbs.dao.client;
 
 import org.springframework.stereotype.Repository;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.system.dbs.dao.client.mapper.CoreClientMapper;
 import com.itxinfei.xfhj.system.dbs.entity.client.CoreClient;
@@ -19,7 +19,7 @@ import static com.itxinfei.xfhj.system.dbs.entity.client.table.CoreClientTableDe
  * @author mr.g
  */
 @Repository
-public class CoreClientDao extends JpowerServiceImpl<CoreClientMapper, CoreClient> {
+public class CoreClientDao extends XfhjCrudService<CoreClientMapper, CoreClient> {
 
     /**
      * 通过CODE查询客户端ID

@@ -6,7 +6,7 @@ import cn.hutool.extra.spring.SpringUtil;
 import org.asteriskjava.fastagi.AgiScript;
 import org.asteriskjava.fastagi.DefaultAgiServer;
 import com.itxinfei.xfhj.aster.internal.agi.annotation.Agi;
-import com.itxinfei.xfhj.aster.internal.agi.strategy.JpowerMappingStrategy;
+import com.itxinfei.xfhj.aster.internal.agi.strategy.XfhjMappingStrategy;
 import com.itxinfei.xfhj.aster.internal.properties.AsteriskAgiProperties;
 
 import java.util.*;
@@ -19,7 +19,7 @@ import java.util.*;
 public class AGIServer  extends DefaultAgiServer implements Runnable {
 
     public AGIServer(List<? extends AgiScript> scriptList, AsteriskAgiProperties asteriskProperties) {
-        JpowerMappingStrategy mappingStrategy = new JpowerMappingStrategy(loadAgiScript(scriptList));
+        XfhjMappingStrategy mappingStrategy = new XfhjMappingStrategy(loadAgiScript(scriptList));
 
         if (asteriskProperties.getPort() != null){
             setPort(asteriskProperties.getPort());

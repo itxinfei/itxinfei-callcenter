@@ -8,7 +8,7 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.util.LambdaGetter;
 import com.mybatisflex.core.util.SqlUtil;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 import com.itxinfei.xfhj.platform.dbs.entity.BaseEntity;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.ForestNodeMerger;
@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
  * @param <M>
  * @param <T>
  */
-public class JpowerServiceImpl<M extends JpowerBaseMapper<T>, T extends BaseEntity> extends ServiceImpl<M, T> {
+public class XfhjCrudService<M extends XfhjBaseMapper<T>, T extends BaseEntity> extends ServiceImpl<M, T> {
 
 	/**
 	 * 根据ID查询

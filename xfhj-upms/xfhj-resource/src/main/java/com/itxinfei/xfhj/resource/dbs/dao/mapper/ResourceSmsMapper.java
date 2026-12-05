@@ -2,7 +2,7 @@ package com.itxinfei.xfhj.resource.dbs.dao.mapper;
 
 import com.itxinfei.xfhj.resource.dbs.entity.ResourceSms;
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 
 /**
  * <p>
@@ -12,6 +12,6 @@ import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
  * @author mr.g
  */
 @Mapper
-public interface ResourceSmsMapper extends JpowerBaseMapper<ResourceSms> {
+public interface ResourceSmsMapper extends XfhjBaseMapper<ResourceSms> {
 
 }

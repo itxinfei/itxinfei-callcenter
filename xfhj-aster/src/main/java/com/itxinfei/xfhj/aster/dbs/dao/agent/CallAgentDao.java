@@ -12,7 +12,7 @@ import com.itxinfei.xfhj.user.api.cache.UserCache;
 import com.itxinfei.xfhj.user.api.dto.CoreUserDTO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.xfhj.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -31,7 +31,7 @@ import static com.itxinfei.xfhj.aster.dbs.entity.model.table.ModelVoiceDOTableDe
  * @author mr.g
  */
 @Repository
-public class CallAgentDao extends JpowerServiceImpl<AgentMapper, AgentDO> implements BaseDaoWrapper<AgentDO> {
+public class CallAgentDao extends XfhjCrudService<AgentMapper, AgentDO> implements BaseDaoWrapper<AgentDO> {
 
     /**
      * 填充创建人姓名

@@ -6,8 +6,8 @@ import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import org.apache.ibatis.annotations.Mapper;
 import com.itxinfei.xfhj.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.xfhj.platform.dbs.mapper.JpowerBaseMapper;
+import com.itxinfei.xfhj.platform.dbs.mapper.XfhjBaseMapper;
 
 @Mapper
-public interface CallInfoDetailMapper extends JpowerBaseMapper<CallInfoDetailDO> {
+public interface CallInfoDetailMapper extends XfhjBaseMapper<CallInfoDetailDO> {
 }

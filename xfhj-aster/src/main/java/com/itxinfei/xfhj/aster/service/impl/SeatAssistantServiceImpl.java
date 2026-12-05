@@ -18,8 +18,8 @@ import com.itxinfei.xfhj.aster.realtime.seat.SeatAssistantBroadcaster;
 import com.itxinfei.xfhj.aster.realtime.seat.SeatAssistantEvent;
 import com.itxinfei.xfhj.aster.service.ISeatAssistantService;
 import com.itxinfei.xfhj.platform.auth.utils.LoginUserContext;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
 import com.itxinfei.xfhj.platform.util.Fc;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -56,22 +56,22 @@ public class SeatAssistantServiceImpl implements ISeatAssistantService {
 
     @Override
     public void checkAccess(String linkedId) {
-        JpowerAssert.isTrue(Fc.isNotBlank(linkedId), JpowerError.Business, "缺少通话标识");
+        XfhjAssert.isTrue(Fc.isNotBlank(linkedId), XfhjError.Business, "缺少通话标识");
         Long userId = LoginUserContext.getUserId();
-        JpowerAssert.notNull(userId, JpowerError.Business, "未登录，无法使用坐席助手");
+        XfhjAssert.notNull(userId, XfhjError.Business, "未登录，无法使用坐席助手");
         List<CallSeatDO> mySeats = callSeatDao.listByUserId(userId);
         Set<String> myExtensions = mySeats.stream()
                 .map(CallSeatDO::getExtension)
                 .filter(Fc::isNotBlank)
                 .collect(Collectors.toSet());
-        JpowerAssert.isTrue(!myExtensions.isEmpty(), JpowerError.Business,
+        XfhjAssert.isTrue(!myExtensions.isEmpty(), XfhjError.Business,
                 "当前用户没有绑定坐席分机，无法使用坐席助手");
         // 转人工后 call_info.extension 记录在途坐席分机；纯机器人阶段无坐席，不允许订阅
         CallInfoDO call = callInfoDao.getByLinkedId(linkedId.trim());
-        JpowerAssert.notNull(call, JpowerError.Business, "通话不存在");
-        JpowerAssert.isTrue(Fc.isNotBlank(call.getExtension()), JpowerError.Business,
+        XfhjAssert.notNull(call, XfhjError.Business, "通话不存在");
+        XfhjAssert.isTrue(Fc.isNotBlank(call.getExtension()), XfhjError.Business,
                 "通话尚未转人工，暂无坐席助手事件");
-        JpowerAssert.isTrue(myExtensions.contains(call.getExtension()), JpowerError.Business,
+        XfhjAssert.isTrue(myExtensions.contains(call.getExtension()), XfhjError.Business,
                 "只能查看本人坐席的通话");
     }
 

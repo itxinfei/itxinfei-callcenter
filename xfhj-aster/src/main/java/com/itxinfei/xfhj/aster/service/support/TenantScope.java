@@ -2,8 +2,8 @@ package com.itxinfei.xfhj.aster.service.support;
 
 import com.mybatisflex.core.tenant.TenantManager;
 import com.itxinfei.xfhj.platform.dbs.tenant.TenantContextHolder;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.util.Fc;
 
 import java.util.Objects;
@@ -24,7 +24,7 @@ public final class TenantScope {
 
     public static String current() {
         String tenant = TenantContextHolder.getTenantCode();
-        JpowerAssert.notEmpty(tenant, JpowerError.Auth, "当前登录用户缺少租户上下文");
+        XfhjAssert.notEmpty(tenant, XfhjError.Auth, "当前登录用户缺少租户上下文");
         return tenant.trim();
     }
 
@@ -34,7 +34,7 @@ public final class TenantScope {
     public static String current(String requestedTenant) {
         String current = current();
         if (Fc.isNotBlank(requestedTenant) && !Objects.equals(requestedTenant.trim(), current)) {
-            JpowerAssert.isTrue(false, JpowerError.Auth,
+            XfhjAssert.isTrue(false, XfhjError.Auth,
                     "业务接口不能指定其他租户，请先申请租户作用域令牌");
         }
         return current;

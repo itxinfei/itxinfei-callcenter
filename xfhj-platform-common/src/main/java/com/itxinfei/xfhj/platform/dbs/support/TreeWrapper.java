@@ -11,7 +11,7 @@ import java.util.Map;
 
 import static com.mybatisflex.core.query.QueryMethods.*;
 import static com.itxinfei.xfhj.platform.dbs.support.Wrappers.EXCLUDE;
-import static com.itxinfei.xfhj.platform.constants.JpowerConstants.TOP_CODE;
+import static com.itxinfei.xfhj.platform.constants.XfhjConstants.TOP_CODE;
 
 /**
  * 树形条件构造器

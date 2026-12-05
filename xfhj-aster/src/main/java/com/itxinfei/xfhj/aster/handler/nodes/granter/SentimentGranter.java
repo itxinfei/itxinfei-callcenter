@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 import com.itxinfei.xfhj.aster.ai.client.ChatClients;
 import com.itxinfei.xfhj.aster.ai.client.XfhjChatOptions;
 import com.itxinfei.xfhj.aster.ai.enums.ChatModelType;
-import com.itxinfei.xfhj.platform.util.support.JpowerSpelExpressionParser;
+import com.itxinfei.xfhj.platform.util.support.XfhjSpelExpressionParser;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.aster.handler.nodes.NodeContext;
 import com.itxinfei.xfhj.aster.handler.nodes.NodeGranter;
@@ -52,7 +52,7 @@ public class SentimentGranter implements NodeGranter<UserIntent.Node.SentimentNo
      */
     private static final String PROMPT_TEMPLATE = "SENTIMENT_USER_PROMPT";
 
-    private final SpelExpressionParser parser = new JpowerSpelExpressionParser();
+    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
     private final AliProperty aliProperty;
     /** 大模型客户端惰性获取：未配置 API Key 时 Bean 不存在，情绪识别降级为中性 */
     private final ObjectProvider<ChatClients> chatClientsProvider;

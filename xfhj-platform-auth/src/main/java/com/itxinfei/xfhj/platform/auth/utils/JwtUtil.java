@@ -5,7 +5,7 @@ import io.jsonwebtoken.*;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.NonNull;
 import com.itxinfei.xfhj.platform.auth.properties.AuthProperties;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.constants.StringPool;
 import com.itxinfei.xfhj.platform.constants.TokenConstant;
 import com.itxinfei.xfhj.platform.util.Fc;
@@ -81,20 +81,20 @@ public class JwtUtil {
             return null;
         }
 
-        String auth = request.getHeader(JpowerConstants.AUTH_HEADER);
+        String auth = request.getHeader(XfhjConstants.AUTH_HEADER);
         if (StringUtil.isNotBlank(auth)) {
             return parsingToken(auth);
         }
 
         AuthProperties properties = SpringUtil.getBean(AuthProperties.class);
         if (Fc.notNull(properties) && properties.getCookie()){
-            String cookieVal = WebUtil.getCookieVal(request,JpowerConstants.AUTH_HEADER);
+            String cookieVal = WebUtil.getCookieVal(request,XfhjConstants.AUTH_HEADER);
             if (Fc.isNotBlank(cookieVal)){
                 return cookieVal;
             }
         }
 
-        String parameter = request.getParameter(JpowerConstants.AUTH_HEADER);
+        String parameter = request.getParameter(XfhjConstants.AUTH_HEADER);
         if (StringUtil.isNotBlank(parameter)) {
             return URLUtil.decode(parameter);
         }

@@ -10,7 +10,7 @@ import com.itxinfei.xfhj.user.api.cache.UserCache;
 import com.itxinfei.xfhj.user.api.dto.CoreUserDTO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.xfhj.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.xfhj.platform.dbs.service.JpowerServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -27,7 +27,7 @@ import static com.itxinfei.xfhj.aster.dbs.entity.agent.table.AgentKnowledgeDOTab
  * @author mr.g
  */
 @Repository
-public class AgentKnowledgeDao extends JpowerServiceImpl<AgentKnowledgeMapper, AgentKnowledgeDO> implements BaseDaoWrapper<AgentKnowledgeDO> {
+public class AgentKnowledgeDao extends XfhjCrudService<AgentKnowledgeMapper, AgentKnowledgeDO> implements BaseDaoWrapper<AgentKnowledgeDO> {
 
     /**
      * 查询启用的智能体知识库列表（会话装配时一次性加载，运行期不再查库）

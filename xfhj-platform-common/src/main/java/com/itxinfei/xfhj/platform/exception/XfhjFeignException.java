@@ -5,15 +5,15 @@ package com.itxinfei.xfhj.platform.exception;
  * @date 2024/3/6 21:10
  * @description
  */
-public class JpowerFeignException extends RuntimeException{
+public class XfhjFeignException extends RuntimeException{
 
     private int code;
 
-    public JpowerFeignException(String message) {
+    public XfhjFeignException(String message) {
         super(message);
     }
 
-    public JpowerFeignException(int code, String message) {
+    public XfhjFeignException(int code, String message) {
         super(message);
         this.code = code;
     }

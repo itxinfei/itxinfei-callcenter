@@ -31,12 +31,12 @@ import com.itxinfei.xfhj.platform.auth.utils.JwtUtil;
 import com.itxinfei.xfhj.platform.auth.utils.ShieldUtil;
 import com.itxinfei.xfhj.platform.argument.RequestSingleBody;
 import com.itxinfei.xfhj.platform.controller.BaseController;
-import com.itxinfei.xfhj.platform.dbs.tenant.JpowerTenantProperties;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.dbs.tenant.XfhjTenantProperties;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.redis.cache.RedisService;
 import com.itxinfei.xfhj.platform.swagger.property.SwaggerProperties;
-import com.itxinfei.xfhj.platform.constants.JpowerConstants;
+import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.constants.StringPool;
 import com.itxinfei.xfhj.platform.rsp.R;
 import com.itxinfei.xfhj.platform.util.*;
@@ -75,7 +75,7 @@ import static com.itxinfei.xfhj.platform.dbs.tenant.TenantConstant.getExpireTime
 public class AuthController extends BaseController {
 
     private final RedisService redisService;
-    private final JpowerTenantProperties tenantProperties;
+    private final XfhjTenantProperties tenantProperties;
     private final TokenGranterBuilder granterBuilder;
     private final UserClient userClient;
     private final SmsClient smsClient;
@@ -91,7 +91,7 @@ public class AuthController extends BaseController {
     public R<AuthInfo> login(@Valid @RequestBody TokenParameter parameter) {
 
         if (tenantProperties.getEnable()){
-            JpowerAssert.notEmpty(parameter.getTenantCode(),JpowerError.Arg, TENANT_CODE_NOT_NULL);
+            XfhjAssert.notEmpty(parameter.getTenantCode(),XfhjError.Arg, TENANT_CODE_NOT_NULL);
             if (!Fc.equalsValue(DEFAULT_TENANT_CODE,parameter.getTenantCode())){
 				TenantDTO tenant = SystemCache.getTenantByCode(parameter.getTenantCode());
                 if (Fc.isNull(tenant)){
@@ -122,7 +122,7 @@ public class AuthController extends BaseController {
             keys.forEach(key->{
                 Map<String,Object> map = (Map<String, Object>) redisService.valueOps().get(key);
                 if (Fc.equalsValue(MapUtil.getStr(map,"client"),client.getClientCode())){
-                    JpowerAssert.createException(JpowerError.RateLimit);
+                    XfhjAssert.createException(XfhjError.RateLimit);
                 }
             });
         } else if(StringUtil.equalsIgnoreCase(client.getLoginLimit(), LoginLimitEnum.SQUEEZE.getValue())){
@@ -155,9 +155,9 @@ public class AuthController extends BaseController {
             redisService.delete(CacheNames.TOKEN_URL_KEY+ JwtUtil.getToken(getRequest()));
             redisService.delete(CacheNames.TOKEN_DATA_SCOPE_KEY+JwtUtil.getToken(getRequest()));
             redisService.delete(TOKEN_USER_KEY+userId+ StringPool.COLON +JwtUtil.getToken(getRequest()));
-            String cookieToken = WebUtil.getCookieVal(JpowerConstants.AUTH_HEADER);
+            String cookieToken = WebUtil.getCookieVal(XfhjConstants.AUTH_HEADER);
             if (Fc.isNotBlank(cookieToken)){
-                WebUtil.removeCookie(WebUtil.getResponse(), JpowerConstants.AUTH_HEADER);
+                WebUtil.removeCookie(WebUtil.getResponse(), XfhjConstants.AUTH_HEADER);
             }
 		}
 		return R.ok();
@@ -185,7 +185,7 @@ public class AuthController extends BaseController {
     @GetMapping(value = "/sendEmailCode/{email}",produces="application/json")
     public R<String> sendEmailCode(@Parameter(description = "邮箱", required = true) @PathVariable("email") String email) {
 
-        JpowerAssert.isTrue(Validator.isEmail(email), JpowerError.Business, "邮箱 不合法");
+        XfhjAssert.isTrue(Validator.isEmail(email), XfhjError.Business, "邮箱 不合法");
 
         String code = RandomUtil.random6Num();
         String msgId = mailHelper.sendText(email, "Jpower邮件", "您得验证码："+code+",五分钟内有效");
@@ -198,7 +198,7 @@ public class AuthController extends BaseController {
 	public R<ResetUserVO> sendForgetPasswordLink(@Parameter(description = "邮箱", required = true) @RequestSingleBody("email") String email,
 												 @Parameter(description = "域名", required = true) @RequestSingleBody("domain") String domain,
 												 @Parameter(description = "租户编码", required = true) @RequestSingleBody("tenantCode") String tenantCode) {
-		JpowerAssert.isTrue(Validator.isEmail(email), JpowerError.Business, "邮箱 不合法");
+		XfhjAssert.isTrue(Validator.isEmail(email), XfhjError.Business, "邮箱 不合法");
 		if (!ParamCache.getBoolean(ParamsConstants.IS_FORGET_PASSWORD,Boolean.FALSE)){
 			return R.fail(NOT_OPEN_FORGET_PASSWORD);
 		}
@@ -222,8 +222,8 @@ public class AuthController extends BaseController {
 		}
 
 		String msgId = redisService.valueOps(String.class).get("email:"+userId);
-		JpowerAssert.isTrue(Fc.isNotBlank(msgId), JpowerError.Business, LINK_EXPIRE);
-		JpowerAssert.isTrue(Fc.equalsValue(msgId, msgLocalId), JpowerError.Business, PASSWORD_RESET_DEVICE);
+		XfhjAssert.isTrue(Fc.isNotBlank(msgId), XfhjError.Business, LINK_EXPIRE);
+		XfhjAssert.isTrue(Fc.equalsValue(msgId, msgLocalId), XfhjError.Business, PASSWORD_RESET_DEVICE);
 
 		return userClient.updatePasswordById(userId, password);
 	}
@@ -237,7 +237,7 @@ public class AuthController extends BaseController {
         }
 
         if (tenantProperties.getEnable()){
-            JpowerAssert.notEmpty(coreUser.getTenantCode(),JpowerError.Arg,TENANT_CODE_NOT_NULL);
+            XfhjAssert.notEmpty(coreUser.getTenantCode(),XfhjError.Arg,TENANT_CODE_NOT_NULL);
         }
         coreUser.setUserType(UserTypeEnum.USER_TYPE_GENERAL.getValue());
 

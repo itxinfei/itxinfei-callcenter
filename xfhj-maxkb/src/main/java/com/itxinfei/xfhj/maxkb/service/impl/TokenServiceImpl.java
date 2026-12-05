@@ -20,8 +20,8 @@ import okhttp3.Response;
 import org.redisson.api.RBucket;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
-import com.itxinfei.xfhj.platform.exception.JpowerError;
-import com.itxinfei.xfhj.platform.exception.JpowerAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
 import com.itxinfei.xfhj.platform.rsp.R;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.platform.util.JsonUtil;
@@ -63,7 +63,7 @@ public class TokenServiceImpl implements ITokenService {
         if (!bucket.isExists()){
             Response rsp = getToken(bucket);
             if (rsp != null) {
-                JpowerAssert.createException(JpowerError.Rpc, rsp.code(), rsp.message());
+                XfhjAssert.createException(XfhjError.Rpc, rsp.code(), rsp.message());
             }
         }
 

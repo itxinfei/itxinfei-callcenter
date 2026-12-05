@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicReference;
     }
 )
 @AllArgsConstructor
-public class JpowerMybatisInterceptor implements Interceptor {
+public class XfhjMybatisInterceptor implements Interceptor {
 
     List<MybatisInterceptor> interceptors;
 
