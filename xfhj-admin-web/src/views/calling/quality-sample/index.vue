@@ -510,7 +510,7 @@ onMounted(() => {
       v-model:open="formVisible"
       title="新建抽检任务"
       :confirm-loading="formLoading"
-      width="560px"
+      width="640px"
       ok-text="创建"
       @ok="submit"
     >
@@ -631,7 +631,7 @@ onMounted(() => {
       v-model:open="reviewVisible"
       title="复核改分"
       :confirm-loading="reviewLoading"
-      width="560px"
+      width="640px"
       ok-text="提交复核"
       @ok="submitReview"
     >

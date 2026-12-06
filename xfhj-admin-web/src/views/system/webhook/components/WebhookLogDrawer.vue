@@ -148,7 +148,7 @@ watch(
 </script>
 
 <template>
-  <a-drawer v-model:open="visible" title="投递记录" width="860" destroy-on-close @cancel="close">
+  <a-drawer v-model:open="visible" title="投递记录" width="720" destroy-on-close @cancel="close">
     <div class="log-toolbar">
       <div class="xf-field">
         <span class="xf-field__label">订阅</span>

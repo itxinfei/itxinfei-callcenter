@@ -22,8 +22,8 @@ import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 
 const { isMobile } = useViewport()
-/** 1200 以下内容区不到 960：收掉「公司/标签/备注」，都留在编辑弹窗里 */
-const { isMobile: isNarrowTable } = useViewport(1200)
+/** 1320 以下内容区不足 1080：收掉「公司/标签/备注」，都留在编辑弹窗里；实测 1280 宽列超容器 32px */
+const { isMobile: isNarrowTable } = useViewport(1320)
 
 const operator = getUser()?.userId
 const loading = ref(false)
@@ -416,7 +416,7 @@ onMounted(load)
     <a-modal
       v-model:open="dialVisible"
       title="回拨客户"
-      width="520px"
+      width="480px"
       ok-text="呼叫"
       :confirm-loading="dialing"
       @ok="submitDial"
