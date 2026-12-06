@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionHandler;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
@@ -75,7 +76,25 @@ public class WebhookDispatcher {
                 thread.setDaemon(true);
                 return thread;
             },
-            new ThreadPoolExecutor.DiscardOldestPolicy());
+            // 与 JDK DiscardOldestPolicy 同语义（丢队首、重投新任务），但丢的同时回写那条记录失败，避免永远停在 pending
+            new RejectedExecutionHandler() {
+                @Override
+                public void rejectedExecution(Runnable runnable, ThreadPoolExecutor e) {
+                    if (e.isShutdown()) {
+                        return;
+                    }
+                    Runnable oldest = e.getQueue().poll();
+                    if (oldest instanceof DeliveryTask dropped) {
+                        log.warn("[Webhook] 队列已满丢弃最旧待投递任务 log={} event={} webhook={}",
+                                dropped.logId, dropped.eventType, dropped.subscriberId());
+                        long start = System.currentTimeMillis();
+                        TenantBroker.runAs(StrUtil.blankToDefault(dropped.tenantCode, "000000"),
+                                tenant -> finishLog(dropped.logId,
+                                        new Result(false, null, "discarded: webhook queue full"), start));
+                    }
+                    e.execute(runnable);
+                }
+            });
 
     /**
      * 提交一个事件：落 PENDING 投递记录后异步推送。
@@ -105,7 +124,7 @@ public class WebhookDispatcher {
                 continue;
             }
             try {
-                executor.execute(() -> deliver(tenantCode, subscriber, eventType, deliveryId, payload, logId));
+                executor.execute(new DeliveryTask(logId, tenantCode, subscriber, eventType, deliveryId, payload));
             } catch (Exception exception) {
                 log.warn("[Webhook] 投递任务提交失败 webhook={} event={}: {}",
                         subscriber.getId(), eventType, exception.getMessage());
@@ -248,15 +267,17 @@ public class WebhookDispatcher {
     public DeliveryOutcome testDelivery(String url, String secret, String eventType) {
         long start = System.currentTimeMillis();
         try {
+            // 报文和签名必须基于同一份 body：各生成一次时 time 跨秒会让签名对不上，接收端验签必然失败
+            String payload = buildTestPayload(eventType);
             HttpRequest.Builder request = HttpRequest.newBuilder()
                     .uri(URI.create(url))
                     .timeout(REQUEST_TIMEOUT)
                     .header("Content-Type", "application/json; charset=utf-8")
                     .header("X-XFHJ-Event", StrUtil.blankToDefault(eventType, "test"))
                     .header("X-XFHJ-Delivery", UUID.randomUUID().toString().replace("-", ""))
-                    .POST(HttpRequest.BodyPublishers.ofString(buildTestPayload(eventType), StandardCharsets.UTF_8));
+                    .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8));
             if (StrUtil.isNotBlank(secret)) {
-                request.header("X-XFHJ-Signature", "sha256=" + sign(buildTestPayload(eventType), secret));
+                request.header("X-XFHJ-Signature", "sha256=" + sign(payload, secret));
             }
             HttpResponse<String> response = httpClient.send(request.build(),
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
@@ -298,5 +319,34 @@ public class WebhookDispatcher {
     }
 
     private record Result(boolean success, Integer statusCode, String message) {
+    }
+
+    /** 待投递任务：携带上下文与投递记录 ID，队列丢弃时可精确回写失败 */
+    private final class DeliveryTask implements Runnable {
+        private final Long logId;
+        private final String tenantCode;
+        private final WebhookDO subscriber;
+        private final String eventType;
+        private final String deliveryId;
+        private final String payload;
+
+        DeliveryTask(Long logId, String tenantCode, WebhookDO subscriber, String eventType,
+                     String deliveryId, String payload) {
+            this.logId = logId;
+            this.tenantCode = tenantCode;
+            this.subscriber = subscriber;
+            this.eventType = eventType;
+            this.deliveryId = deliveryId;
+            this.payload = payload;
+        }
+
+        @Override
+        public void run() {
+            deliver(tenantCode, subscriber, eventType, deliveryId, payload, logId);
+        }
+
+        Long subscriberId() {
+            return subscriber.getId();
+        }
     }
 }
