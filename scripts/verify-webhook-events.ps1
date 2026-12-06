@@ -1,6 +1,6 @@
 param(
     [string]$BootBase = "http://127.0.0.1:9999",
-    [string]$LoginId = "root",
+    [string]$LoginId = "admin",
     [string]$Password = "123456",
     [string]$TenantCode = "000000",
     [int]$ReceiverPort = 8899,
