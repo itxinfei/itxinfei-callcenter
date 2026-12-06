@@ -460,7 +460,7 @@ onMounted(() => {
       v-model:open="importVisible"
       title="批量导入禁呼名单"
       :confirm-loading="importLoading"
-      width="560"
+      width="640"
       ok-text="导入"
       cancel-text="取消"
       destroy-on-close
@@ -519,7 +519,7 @@ onMounted(() => {
       v-model:open="checkVisible"
       title="号码校验"
       :confirm-loading="checkLoading"
-      width="420"
+      width="480"
       ok-text="校验"
       cancel-text="关闭"
       @ok="submitCheck"

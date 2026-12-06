@@ -75,7 +75,7 @@ async function submitTest() {
     v-model:open="visible"
     title="试推测试报文"
     :confirm-loading="testLoading"
-    width="520"
+    width="480"
     ok-text="发送测试"
     cancel-text="关闭"
     @ok="submitTest"

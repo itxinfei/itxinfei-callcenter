@@ -114,7 +114,7 @@ async function submit() {
     v-model:open="visible"
     :title="editingId === undefined ? '新增事件订阅' : '编辑事件订阅'"
     :confirm-loading="formLoading"
-    width="560"
+    width="640"
     ok-text="保存"
     cancel-text="取消"
     destroy-on-close

@@ -982,7 +982,7 @@ onMounted(() => {
     </a-modal>
 
     <!-- 申诉记录：坐席发起、质检主管复核的闭环列表 -->
-    <a-drawer v-model:open="appealVisible" title="质检申诉记录" :width="isMobile ? '100%' : 860" placement="right">
+    <a-drawer v-model:open="appealVisible" title="质检申诉记录" :width="isMobile ? '100%' : 720" placement="right">
       <div class="toolbar toolbar--drawer">
         <a-select
           v-model:value="appealStatus"
@@ -1034,7 +1034,7 @@ onMounted(() => {
       v-model:open="appealFormVisible"
       title="提交质检申诉"
       :confirm-loading="appealSubmitting"
-      width="520px"
+      width="480px"
       ok-text="提交申诉"
       @ok="submitAppeal"
     >
@@ -1062,7 +1062,7 @@ onMounted(() => {
       v-model:open="reviewVisible"
       title="复核质检申诉"
       :confirm-loading="reviewSubmitting"
-      width="560px"
+      width="640px"
       :ok-text="reviewPass ? '通过并按修正分改判' : '驳回'"
       @ok="submitReview"
     >

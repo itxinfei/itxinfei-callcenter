@@ -339,7 +339,7 @@ onMounted(() => {
       v-model:open="formOpen"
       :title="editingId === null ? '新增系统参数' : '编辑系统参数'"
       :confirm-loading="formLoading"
-      width="560"
+      width="640"
       ok-text="保存"
       cancel-text="取消"
       destroy-on-close
