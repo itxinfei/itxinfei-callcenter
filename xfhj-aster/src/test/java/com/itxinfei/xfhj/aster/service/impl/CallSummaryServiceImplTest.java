@@ -166,6 +166,32 @@ class CallSummaryServiceImplTest {
         verifySummaryPublished(3L, null);
     }
 
+    @Test
+    void revivedDeletedHistoryGoesToUpdateInsteadOfInsert() {
+        // 这通电话曾生成过摘要并被删除：getByCallId 过滤已删行返回 null，
+        // 若不复活历史行直接 insert 会撞 uk_xfhj_summary_call
+        when(callInfoDao.getById(5L)).thenReturn(callWithLinked(5L, "linked-5", new Date()));
+        when(callRealtimeTurnDao.listByLinkedId("linked-5"))
+                .thenReturn(List.of(turn("在吗", "您好，请讲", false)));
+        CallSummaryDO history = new CallSummaryDO();
+        history.setId(99L);
+        history.setCallId(5L);
+        when(callSummaryDao.getByCallId(5L)).thenReturn(null).thenReturn(history);
+        when(callSummaryDao.reviveDeleted(5L)).thenReturn(1);
+        ChatClients clients = stubClients();
+        when(chatClientsProvider.getIfAvailable()).thenReturn(clients);
+
+        service.generateOnHangup(5L);
+
+        verify(callSummaryDao).reviveDeleted(5L);
+        ArgumentCaptor<CallSummaryDO> captor = ArgumentCaptor.forClass(CallSummaryDO.class);
+        verify(callSummaryDao).updateById(captor.capture());
+        verify(callSummaryDao, never()).save(any());
+        assertEquals(99L, captor.getValue().getId());
+        assertEquals(5L, captor.getValue().getCallId());
+        verifySummaryPublished(5L, "linked-5");
+    }
+
     /** 摘要落库后必须发布 call.summary.ready，data 带 callId/linkedId */
     @SuppressWarnings("unchecked")
     private void verifySummaryPublished(Long callId, String linkedId) {
