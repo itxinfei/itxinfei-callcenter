@@ -92,6 +92,15 @@ public class CallSummaryDao extends XfhjCrudService<CallSummaryMapper, CallSumma
         return super.getOne(Wrappers.getQueryWrapper().eq(CallSummaryDO::getCallId, callId));
     }
 
+    /**
+     * 复活该通话已逻辑删除的摘要历史行，返回受影响行数。
+     * <p>唯一键 uk_xfhj_summary_call 不含 delete_time：删过再重新生成时，
+     * 存在性查询过滤了已删行会误判为「不存在」而 insert 撞键。</p>
+     */
+    public int reviveDeleted(Long callId) {
+        return getMapper().reviveDeleted(callId);
+    }
+
     private String currentTenant() {
         return com.itxinfei.xfhj.platform.dbs.tenant.TenantContextHolder.getTenantCode();
     }

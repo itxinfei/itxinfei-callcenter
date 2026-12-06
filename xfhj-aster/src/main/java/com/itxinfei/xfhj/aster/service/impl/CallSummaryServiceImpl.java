@@ -147,6 +147,13 @@ public class CallSummaryServiceImpl extends BaseServiceImpl<CallSummaryMapper, C
 
             CallSummaryDO summary = TenantBroker.applyAs(tenantCode, tenant -> {
                 CallSummaryDO existing = callSummaryDao.getByCallId(callId);
+                if (existing == null) {
+                    // 这通电话可能曾生成过摘要并被删除：存在性查询过滤已删行会误判不存在，
+                    // 直接 insert 必撞 uk_xfhj_summary_call（唯一键不含 delete_time）。复活历史行再更新。
+                    if (callSummaryDao.reviveDeleted(callId) > 0) {
+                        existing = callSummaryDao.getByCallId(callId);
+                    }
+                }
                 CallSummaryDO row = existing == null ? new CallSummaryDO() : existing;
                 row.setCallId(callId);
                 row.setSummary(result.summary());
