@@ -105,6 +105,8 @@ function injectDemoWatermark(): void {
 /** 左下角固定一枚「重置演示数据」按钮：演示者把数据点乱了，一键回到出厂样例 */
 function injectDemoResetButton(): void {
   if (document.getElementById('xf-demo-reset')) return
+  // 手机单列内容本就拥挤，左下悬浮钮会压住卡片字段与分页器；窄屏不挂
+  if (window.matchMedia('(max-width: 768px)').matches) return
   const btn = document.createElement('button')
   btn.id = 'xf-demo-reset'
   btn.type = 'button'
@@ -258,15 +260,18 @@ export function setupDemo(): void {
   injectDemoResetButton()
   stripOldToken()
 
-  // 登录页表单要等 Vue mount 完才有 DOM，注入放到挂载后
+  // 登录页表单要等 Vue mount 完才有 DOM，注入放到挂载后；
+  // 演示说明只在登录页弹——后台每次整页加载都弹会挡住工具条右端主操作
   setTimeout(() => {
+    if (!document.querySelector('.login')) return
     fillDemoLoginForm()
     notification.info({
       message: '在线演示环境',
       description: isPersistent()
         ? '坐席、通话记录、外呼等模块可以直接新建、修改、取消，数据保存在本机浏览器，刷新不会丢；点左下角「重置演示数据」可回到样例。'
         : '当前浏览器禁用了本地存储，改动只在本次会话内有效。',
-      duration: 5000,
+      // antd notification 的 duration 单位是秒，不是毫秒：写 5000 会变成 5000 秒永不自动关
+      duration: 5,
     })
     message.info('账号已预填，直接点「登录」即可进入演示后台')
   }, 800)

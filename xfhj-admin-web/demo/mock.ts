@@ -1250,6 +1250,142 @@ export function resolveDemo(
       ]},
     ])
   }
+  // ---------- 系统管理：菜单权限 / 组织角色 / 字典（原先缺失，未命中会被兜底成空对象触发页面红错） ----------
+  if (path === '/core/menu/listName' && m === 'get') {
+    return ok([
+      { id: 'c1', name: '心飞呼叫后台', hasChildren: true, children: [
+        { id: 'm1', clientId: 'c1', name: '运营与数据', sort: 1 },
+        { id: 'm2', clientId: 'c1', name: '系统管理', sort: 9 },
+      ]},
+    ])
+  }
+  if (path.startsWith('/core/function/listByParent/') && m === 'get') {
+    const roots = [
+      { id: 'f1', clientId: 'c1', functionName: '坐席与技能', code: 'XFHJ_CALL_SEAT_OPS', parentId: 0, functionType: 1, sort: 1, isHide: false, hasChildren: true },
+      { id: 'f2', clientId: 'c1', functionName: '运营与数据', code: 'XFHJ_DATA_BOARD', parentId: 0, functionType: 1, sort: 2, isHide: false, hasChildren: true },
+      { id: 'f3', clientId: 'c1', functionName: '系统管理', code: 'SYSTEM_USER', parentId: 0, functionType: 1, sort: 9, isHide: false, hasChildren: true },
+    ]
+    const children: Record<string, Array<Record<string, unknown>>> = {
+      f1: [
+        { id: 'f11', clientId: 'c1', parentId: 'f1', functionName: '坐席管理', code: 'XFHJ_CALL_SEAT_OPS', functionType: 1, sort: 1 },
+        { id: 'f12', clientId: 'c1', parentId: 'f1', functionName: '技能组', code: 'XFHJ_CALL_SKILL_GROUP', functionType: 1, sort: 2 },
+        { id: 'f13', clientId: 'c1', parentId: 'f1', functionName: '工时日历', code: 'XFHJ_CALL_WORKTIME', functionType: 1, sort: 3 },
+        { id: 'f14', clientId: 'c1', parentId: 'f1', functionName: '质检任务', code: 'XFHJ_CALL_QUALITY', functionType: 1, sort: 4 },
+      ],
+      f2: [
+        { id: 'f21', clientId: 'c1', parentId: 'f2', functionName: '通话记录', code: 'XFHJ_CALL_CDR', functionType: 1, sort: 1 },
+        { id: 'f22', clientId: 'c1', parentId: 'f2', functionName: '统计报表', code: 'XFHJ_REPORT_SUMMARY', functionType: 1, sort: 2 },
+        { id: 'f23', clientId: 'c1', parentId: 'f2', functionName: 'Webhook', code: 'XFHJ_DATA_WEBHOOK', functionType: 1, sort: 3 },
+        { id: 'f24', clientId: 'c1', parentId: 'f2', functionName: '监控中心', code: 'XFHJ_MONITOR_REALTIME', functionType: 1, sort: 4 },
+      ],
+      f3: [
+        { id: 'f31', clientId: 'c1', parentId: 'f3', functionName: '用户管理', code: 'SYSTEM_USER', functionType: 1, sort: 1 },
+        { id: 'f32', clientId: 'c1', parentId: 'f3', functionName: '角色管理', code: 'SYSTEM_ROLE', functionType: 1, sort: 2 },
+        { id: 'f33', clientId: 'c1', parentId: 'f3', functionName: '菜单权限', code: 'SYSTEM_FUNCTION', functionType: 1, sort: 3 },
+        { id: 'f34', clientId: 'c1', parentId: 'f3', functionName: '组织机构', code: 'SYSTEM_ORG', functionType: 1, sort: 4 },
+        { id: 'f35', clientId: 'c1', parentId: 'f3', functionName: '字典管理', code: 'SYSTEM_DICT', functionType: 1, sort: 5 },
+        { id: 'f36', clientId: 'c1', parentId: 'f3', functionName: '操作日志', code: 'OPERATE_LOG', functionType: 1, sort: 6 },
+      ],
+    }
+    const parentId = String(query.parentId_eq ?? '')
+    return ok(parentId ? children[parentId] ?? [] : roots)
+  }
+  if (path === '/core/function/queryUrlIdByRole' && m === 'get') {
+    return ok(['f1', 'f2'])
+  }
+  if (path.startsWith('/core/role/topMenuId/') && m === 'get') {
+    return ok(['m1', 'm2'])
+  }
+  if (path === '/core/role/listTree' && m === 'get') {
+    return ok([
+      { id: 'r1', name: '超级管理员', alias: 'admin', isSysRole: 1, sort: 0, remark: '内置角色，不可删改', hasChildren: false },
+      { id: 'r2', name: '坐席主管', alias: 'seat-leader', sort: 1, remark: '带班组与质检管理', hasChildren: true, children: [
+        { id: 'r21', parentId: 'r2', name: '班组长', sort: 1, hasChildren: false },
+        { id: 'r22', parentId: 'r2', name: '质检员', sort: 2, hasChildren: false },
+      ]},
+      { id: 'r3', name: '坐席', alias: 'seat', sort: 2, remark: '一线接听与外呼', hasChildren: false },
+    ])
+  }
+  if (path === '/core/role/tree' && m === 'get') {
+    return ok([
+      { id: 'r1', name: '超级管理员' },
+      { id: 'r2', name: '坐席主管', children: [
+        { id: 'r21', parentId: 'r2', name: '班组长' },
+        { id: 'r22', parentId: 'r2', name: '质检员' },
+      ]},
+      { id: 'r3', name: '坐席' },
+    ])
+  }
+  if (path === '/core/org/tree' && m === 'get') {
+    return ok([
+      { id: 'o1', name: '心飞呼叫科技有限公司', children: [
+        { id: 'o11', parentId: 'o1', name: '坐席中心' },
+        { id: 'o12', parentId: 'o1', name: '质检组' },
+      ]},
+    ])
+  }
+  if (path === '/core/org/listLazy' && m === 'get') {
+    return ok([
+      { id: 'o1', parentId: 0, code: 'XFHJ', name: '心飞呼叫科技有限公司', ancestorId: '0', type: 1, sort: 1, headName: '王演示', hasChildren: true },
+    ])
+  }
+  if (path === '/core/org/listLazyByParent' && m === 'get') {
+    const all = [
+      { id: 'o11', parentId: 'o1', code: 'XFHJ-SEAT', name: '坐席中心', ancestorId: '0,o1', type: 2, sort: 1, headName: '李体验' },
+      { id: 'o12', parentId: 'o1', code: 'XFHJ-QA', name: '质检组', ancestorId: '0,o1', type: 2, sort: 2, headName: '张接听' },
+    ]
+    return ok(all.filter((row) => row.parentId === String(query.parentId_eq ?? '')))
+  }
+  if (path === '/core/dict/dictTypeTree' && m === 'get') {
+    return ok([
+      { id: 'dt1', dictTypeName: '禁呼来源', dictTypeCode: 'dnc_source', note: '黑名单号码的来源口径', delEnabled: true, isTree: false, sortNum: 1, hasChildren: true, children: [
+        { id: 'di1', parentId: 'dt1', dictTypeName: '人工录入', dictTypeCode: 'dnc_manual', delEnabled: true, isTree: false, sortNum: 1 },
+      ]},
+      { id: 'dt2', dictTypeName: '挂断原因', dictTypeCode: 'hangup_reason', note: '通话结束原因的归类', delEnabled: true, isTree: false, sortNum: 2, hasChildren: true, children: [
+        { id: 'di2', parentId: 'dt2', dictTypeName: '客户挂断', dictTypeCode: 'hangup_customer', delEnabled: true, isTree: false, sortNum: 1 },
+      ]},
+      { id: 'dt3', dictTypeName: '语言种类', dictTypeCode: 'YYZL', note: '后端 @Dict 回填用的语言字典', delEnabled: true, isTree: false, sortNum: 3, hasChildren: false },
+    ])
+  }
+  if (path === '/core/dict/listByType' && m === 'get') {
+    const dictItems: Record<string, Array<Record<string, unknown>>> = {
+      YYZL: [
+        { id: 'yi1', dictTypeCode: 'YYZL', code: 'zh-CN', name: '中文', locale: 'zh-CN', sortNum: 1 },
+        { id: 'yi2', dictTypeCode: 'YYZL', code: 'en-US', name: '英文', locale: 'en-US', sortNum: 2 },
+      ],
+      dnc_source: [
+        { id: 'di1', dictTypeCode: 'dnc_source', code: 'manual', name: '人工录入', sortNum: 1 },
+        { id: 'di2', dictTypeCode: 'dnc_source', code: 'import', name: '批量导入', sortNum: 2 },
+        { id: 'di3', dictTypeCode: 'dnc_source', code: 'api', name: '接口同步', sortNum: 3 },
+      ],
+      hangup_reason: [
+        { id: 'hi1', dictTypeCode: 'hangup_reason', code: 'customer', name: '客户挂断', sortNum: 1 },
+        { id: 'hi2', dictTypeCode: 'hangup_reason', code: 'agent', name: '坐席挂断', sortNum: 2 },
+        { id: 'hi3', dictTypeCode: 'hangup_reason', code: 'system', name: '系统挂断', sortNum: 3 },
+      ],
+    }
+    return ok(pageOf(dictItems[String(query.dictTypeCode_eq ?? '')] ?? [], query))
+  }
+  if (path.startsWith('/core/dict/getDictType/') && m === 'get') {
+    const id = path.split('/').pop() ?? ''
+    const known: Record<string, Record<string, unknown>> = {
+      dt1: { id, dictTypeName: '禁呼来源', dictTypeCode: 'dnc_source', note: '黑名单号码的来源口径', delEnabled: true, isTree: false, sortNum: 1 },
+      dt2: { id, dictTypeName: '挂断原因', dictTypeCode: 'hangup_reason', note: '通话结束原因的归类', delEnabled: true, isTree: false, sortNum: 2 },
+      dt3: { id, dictTypeName: '语言种类', dictTypeCode: 'YYZL', note: '后端 @Dict 回填用的语言字典', delEnabled: true, isTree: false, sortNum: 3 },
+    }
+    return ok(known[id] ?? { id, dictTypeName: '未命名字典', dictTypeCode: 'demo_dict', delEnabled: true, isTree: false, sortNum: 9 })
+  }
+  if (path.startsWith('/core/dict/getDict/') && m === 'get') {
+    const id = path.split('/').pop() ?? ''
+    return ok({ id, dictTypeCode: 'dnc_source', code: 'manual', name: '人工录入', locale: 'zh-CN', sortNum: 1 })
+  }
+  if (path === '/trunk/list' && m === 'get') {
+    return ok([
+      { id: 't301', name: '移动CMCC-Trunk-01', trunkType: 1, connectType: 1, host: '192.168.20.88', port: 5060, transport: 'udp', lineNumber: '022-58560001', authUsername: 'xfhj', authPassword: '******', fromUser: 'xfhj', fromDomain: '192.168.20.88', prefix: '', addZero: false, maxContacts: 30, waitAnswerSeconds: 30, enabled: true, description: '演示线路 · 移动中继' },
+      { id: 't302', name: '联通CUCC-Trunk-02', trunkType: 1, connectType: 1, host: '192.168.20.88', port: 5060, transport: 'udp', lineNumber: '022-58560002', authUsername: 'xfhj', authPassword: '******', fromUser: 'xfhj', fromDomain: '192.168.20.88', prefix: '', addZero: false, maxContacts: 20, waitAnswerSeconds: 30, enabled: true, description: '演示线路 · 联通中继' },
+      { id: 't303', name: '电信CTCC-Trunk-03', trunkType: 1, connectType: 1, host: '192.168.20.88', port: 5060, transport: 'udp', lineNumber: '022-58560003', authUsername: 'xfhj', authPassword: '******', fromUser: 'xfhj', fromDomain: '192.168.20.88', prefix: '', addZero: false, maxContacts: 20, waitAnswerSeconds: 30, enabled: false, description: '演示线路 · 已停用' },
+    ])
+  }
   if ((path === '/core/user/list' || path === '/core/user/listByRole') && m === 'get') {
     return ok(pageOf(
       [
