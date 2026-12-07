@@ -299,7 +299,7 @@ onMounted(fetchList)
   &__row {
     display: flex;
     align-items: center;
-    gap: var(--xf-gap-sm);
+    gap: var(--xf-gap-xs);
     font-size: var(--xf-font-sm);
 
     span {
@@ -317,8 +317,8 @@ onMounted(fetchList)
 
   &__block {
     padding: var(--xf-gap);
-    background: var(--xf-fill-1);
-    border-radius: var(--radius-md);
+    background: var(--xf-bg);
+    border-radius: var(--xf-radius-sm);
   }
 
   &__label {

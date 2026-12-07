@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { confirmAction } from '@/utils/confirm'
-import { DeleteOutlined, EyeOutlined, PlayCircleOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { DeleteOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
   QUALITY_DIMENSIONS,
@@ -20,6 +20,7 @@ import {
 } from '@/apis/quality'
 import { getErrorMessage } from '@/utils/error'
 import { getUser } from '@/utils/auth'
+import { useFieldErrors } from '@/composables/useFieldErrors'
 import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
@@ -51,7 +52,7 @@ const STATUS_OPTIONS = [
    「备注」下沉为名称列的副行，「抽取 / 成功」并入状态列副行。 */
 const columns = [
   { title: '任务名称', dataIndex: 'name', width: 156 },
-  { title: '比例', key: 'ratio', width: 58 },
+  { title: '比例', key: 'ratio', width: 58, align: 'right' },
   { title: '抽检区间', key: 'range', width: 158 },
   { title: '状态', key: 'status', width: 96 },
   { title: '操作', key: 'action', width: 210 }
@@ -139,7 +140,10 @@ const form = reactive({
   remark: ''
 })
 
+const { fail, reset: resetFieldErrors, status, help } = useFieldErrors()
+
 function openCreate() {
+  resetFieldErrors()
   form.name = ''
   form.ratio = 10
   // a-range-picker 配了 value-format，v-model 收的是字符串
@@ -152,19 +156,16 @@ function openCreate() {
 }
 
 function validateForm() {
-  if (!form.name.trim()) return '请填写任务名称'
-  if (form.ratio < 1 || form.ratio > 100) return '抽检比例需在 1-100 之间'
-  if (!form.range.length || !form.range[0] || !form.range[1]) return '请选择抽检通话的时间范围'
-  if (dayjs(form.range[0]).isAfter(dayjs(form.range[1]))) return '起始时间不能晚于结束时间'
-  return ''
+  if (!form.name.trim()) return fail('name', '请填写任务名称')
+  if (form.ratio < 1 || form.ratio > 100) return fail('ratio', '抽检比例需在 1-100 之间')
+  if (!form.range.length || !form.range[0] || !form.range[1]) return fail('range', '请选择抽检通话的时间范围')
+  if (dayjs(form.range[0]).isAfter(dayjs(form.range[1]))) return fail('range', '起始时间不能晚于结束时间')
+  return false
 }
 
 async function submit() {
-  const error = validateForm()
-  if (error) {
-    message.warning(error)
-    return
-  }
+  if (validateForm()) return
+  resetFieldErrors()
   formLoading.value = true
   try {
     await createQualitySample({
@@ -236,8 +237,8 @@ const itemQuery = reactive({ pageNum: 1, pageSize: 10 })
 const itemColumns = [
   { title: '客户号码', dataIndex: 'phone', width: 120 },
   { title: '拨打时间', key: 'callTime', width: 140 },
-  { title: '总分', key: 'totalScore', width: 64 },
-  { title: '五维得分', key: 'dims', width: 108 },
+  { title: '总分', key: 'totalScore', width: 64, align: 'right' },
+  { title: '五维得分', key: 'dims', width: 108, align: 'right' },
   { title: '等级', key: 'level', width: 84 },
   { title: '复核状态', key: 'reviewStatus', width: 90 },
   { title: '复核意见', dataIndex: 'reviewComment', ellipsis: true },
@@ -331,6 +332,7 @@ const SCORE_FIELDS = ['scoreService', 'scoreBusiness', 'scoreStandard', 'scoreEm
 const reviewRows = SCORE_FIELDS.map((field, index) => ({ field, label: QUALITY_DIMENSIONS[index].label }))
 
 function openReview(item: QualitySampleItem) {
+  resetFieldErrors()
   reviewingItem.value = item
   // 默认按 AI 原分预填，复核人只改该改的项；填过意见的带回来
   reviewForm.scoreService = Number(item.scoreService ?? 16)
@@ -347,21 +349,18 @@ function validateReview() {
   for (const row of reviewRows) {
     const value = Number(reviewForm[row.field])
     if (Number.isNaN(value) || value < 0 || value > 20) {
-      return `「${row.label}」得分需在 0-20 之间`
+      return fail('score', `「${row.label}」得分需在 0-20 之间`)
     }
   }
-  if (!reviewForm.reviewer.trim()) return '请填写复核人'
-  return ''
+  if (!reviewForm.reviewer.trim()) return fail('reviewer', '请填写复核人')
+  return false
 }
 
 async function submitReview() {
   const item = reviewingItem.value
   if (!item?.id) return
-  const error = validateReview()
-  if (error) {
-    message.warning(error)
-    return
-  }
+  if (validateReview()) return
+  resetFieldErrors()
   reviewLoading.value = true
   try {
     const payload: QualityReviewPayload = {
@@ -447,14 +446,18 @@ onMounted(() => {
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
-              <a-button v-if="Number(record.status) !== 1" type="link" size="small" @click="confirmRun(record)">
-                <PlayCircleOutlined />
-                执行
-              </a-button>
               <a @click="openDetail(record)">
                 <EyeOutlined />
                 明细
               </a>
+              <a-dropdown v-if="Number(record.status) !== 1">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="run" @click="confirmRun(record)">执行</a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
               <a class="danger-link" @click="confirmRemove(record)">
                 <DeleteOutlined />
                 删除
@@ -491,8 +494,15 @@ onMounted(() => {
               <div class="xf-mcard__row"><span>备注</span><b>{{ item.remark || '—' }}</b></div>
             </div>
             <div class="xf-mcard__actions">
-              <a-button v-if="Number(item.status) !== 1" size="small" type="primary" @click="confirmRun(item)">执行</a-button>
               <a-button size="small" @click="openDetail(item)">明细</a-button>
+              <a-dropdown v-if="Number(item.status) !== 1" :trigger="['click']">
+                <a-button size="small">更多</a-button>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="run" @click="confirmRun(item)">执行</a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
               <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
             </div>
           </template>
@@ -511,18 +521,18 @@ onMounted(() => {
       title="新建抽检任务"
       :confirm-loading="formLoading"
       width="640px"
-      ok-text="创建"
+      ok-text="保存"
       @ok="submit"
     >
       <a-form layout="vertical">
-        <a-form-item label="任务名称" required>
+        <a-form-item label="任务名称" required :validate-status="status('name')" :help="help('name')">
           <a-input v-model:value="form.name" :maxlength="64" placeholder="如 12 月第一周呼入抽检" />
         </a-form-item>
-        <a-form-item label="抽检比例（%）" required>
+        <a-form-item label="抽检比例（%）" required :validate-status="status('ratio')" :help="help('ratio')">
           <a-input-number v-model:value="form.ratio" :min="1" :max="100" :precision="0" class="xf-w-130" />
           <div class="form-hint">从该时间段已接通且未质检的通话里随机抽取，比例越大抽样越多。</div>
         </a-form-item>
-        <a-form-item label="抽检通话时间范围" required>
+        <a-form-item label="抽检通话时间范围" required :validate-status="status('range')" :help="help('range')">
           <a-range-picker
             v-model:value="form.range"
             show-time
@@ -632,20 +642,21 @@ onMounted(() => {
       title="复核改分"
       :confirm-loading="reviewLoading"
       width="640px"
-      ok-text="提交复核"
+      ok-text="复核"
       @ok="submitReview"
     >
       <a-form layout="vertical">
         <div class="review-head">
           正在复核通话 {{ reviewingItem?.callId }}（原总分 {{ reviewingItem?.totalScore ?? '—' }}）
         </div>
-        <div class="review-grid">
+        <div class="review-grid" :class="{ 'has-error': !!help('score') }">
           <div v-for="row in reviewRows" :key="row.field" class="review-row">
             <span class="review-row__label">{{ row.label }}</span>
-            <a-input-number v-model:value="reviewForm[row.field]" :min="0" :max="20" :precision="0" />
+            <a-input-number v-model:value="reviewForm[row.field]" :min="0" :max="20" :precision="0" class="xf-w-90" />
           </div>
         </div>
-        <a-form-item label="复核人" required>
+        <div v-if="help('score')" class="field-help">{{ help('score') }}</div>
+        <a-form-item label="复核人" required :validate-status="status('reviewer')" :help="help('reviewer')">
           <a-input v-model:value="reviewForm.reviewer" :maxlength="64" placeholder="默认当前登录人" />
         </a-form-item>
         <a-form-item label="复核意见">
@@ -662,7 +673,7 @@ onMounted(() => {
 }
 
 .danger-link {
-  color: var(--xf-danger, #dc2626);
+  color: var(--xf-danger);
 }
 
 .form-hint {
@@ -688,16 +699,22 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--xf-gap-sm);
+  gap: var(--xf-gap-xs);
 
   &__label {
     font-size: var(--xf-font-sm);
     color: var(--xf-text-1);
   }
+}
 
-  .ant-input-number {
-    width: 88px;
-  }
+.field-help {
+  margin-bottom: var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-danger);
+}
+
+.review-grid.has-error .ant-input-number {
+  border-color: var(--xf-danger);
 }
 
 .reviewed-text {

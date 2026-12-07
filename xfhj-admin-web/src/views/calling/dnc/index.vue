@@ -23,8 +23,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
 
 const { isMobile } = useViewport()
+const { fail, reset: resetFieldErrors, status, help } = useFieldErrors()
 /* 手机端筛选默认收起，首屏优先露出名单 */
 const filtersOpen = ref(false)
 const loading = ref(false)
@@ -158,6 +160,7 @@ const normalizedPreview = computed(() => {
 })
 
 function openCreate() {
+  resetFieldErrors()
   editingId.value = undefined
   form.phone = ''
   form.source = 1
@@ -177,17 +180,13 @@ function openEdit(record: DncRecord) {
 
 function validateForm() {
   const digits = normalizeDncPhone(form.phone)
-  if (!digits) return '请填写被叫号码（至少包含数字）'
-  if (digits.length < 3) return '号码过短，请确认是否输入完整'
-  return ''
+  if (!digits) return fail('phone', '请填写被叫号码（至少包含数字）')
+  if (digits.length < 3) return fail('phone', '号码过短，请确认是否输入完整')
+  return false
 }
 
 async function submit() {
-  const error = validateForm()
-  if (error) {
-    message.warning(error)
-    return
-  }
+  if (validateForm()) return
   formLoading.value = true
   try {
     const payload = {
@@ -241,6 +240,7 @@ const importPhones = ref('')
 const importRemark = ref('')
 
 function openImport() {
+  resetFieldErrors()
   importPhones.value = ''
   importRemark.value = ''
   importVisible.value = true
@@ -253,8 +253,7 @@ const importPreviewCount = computed(() =>
 
 async function submitImport() {
   if (!importPreviewCount.value) {
-    message.warning('请先粘贴号码，换行/逗号/分号分隔都可以')
-    return
+    return fail('importPhones', '请先粘贴号码，换行/逗号/分号分隔都可以')
   }
   importLoading.value = true
   try {
@@ -284,6 +283,7 @@ const checkPhone = ref('')
 const checkResult = ref<{ blocked: boolean; phone: string } | null>(null)
 
 function openCheck() {
+  resetFieldErrors()
   checkPhone.value = ''
   checkResult.value = null
   checkVisible.value = true
@@ -291,8 +291,7 @@ function openCheck() {
 
 async function submitCheck() {
   if (!normalizeDncPhone(checkPhone.value)) {
-    message.warning('请输入要校验的号码')
-    return
+    return fail('checkPhone', '请输入要校验的号码')
   }
   checkLoading.value = true
   checkResult.value = null
@@ -467,7 +466,7 @@ onMounted(() => {
       @ok="submitImport"
     >
       <a-form layout="vertical">
-        <a-form-item label="号码文本" required>
+        <a-form-item label="号码文本" required :validate-status="status('importPhones')" :help="help('importPhones')">
           <a-textarea
             v-model:value="importPhones"
             :rows="10"
@@ -495,7 +494,7 @@ onMounted(() => {
       @ok="submit"
     >
       <a-form layout="vertical">
-        <a-form-item label="被叫号码" required>
+        <a-form-item label="被叫号码" required :validate-status="status('phone')" :help="help('phone')">
           <a-input v-model:value="form.phone" allow-clear :maxlength="32" placeholder="如 13800001234，带空格/横线/+86 都可以" />
           <div v-if="normalizedPreview" class="form-hint">
             将按 {{ normalizedPreview }} 入库比对（自动只保留数字）
@@ -521,11 +520,11 @@ onMounted(() => {
       :confirm-loading="checkLoading"
       width="480"
       ok-text="校验"
-      cancel-text="关闭"
+      cancel-text="取消"
       @ok="submitCheck"
     >
       <a-form layout="vertical">
-        <a-form-item label="待呼号码">
+        <a-form-item label="待呼号码" :validate-status="status('checkPhone')" :help="help('checkPhone')">
           <a-input
             v-model:value="checkPhone"
             allow-clear

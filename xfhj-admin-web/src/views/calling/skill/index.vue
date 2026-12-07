@@ -16,7 +16,7 @@ import {
   type SeatSkill,
   type SkillGroup
 } from '@/apis/skill'
-import { pageSeats, type Seat } from '@/apis/seat'
+import { pageSeats, SEAT_STATUS_OPTIONS, type Seat } from '@/apis/seat'
 import { listVoiceFiles, voiceList, type VoiceFile } from '@/apis/voice'
 import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
@@ -24,6 +24,8 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+import { SEAT_STATUS_COLOR } from '@/consts/status'
 
 const STRATEGY_OPTIONS = [
   { label: '随机', value: 0 },
@@ -56,14 +58,6 @@ const MOH_OPTIONS = [
   { label: 'default（顺序播放）', value: 'default' }
 ]
 
-const SEAT_STATUS: Record<number, string> = {
-  0: '离线',
-  1: '空闲',
-  2: '通话中',
-  3: '小休',
-  4: '话后处理'
-}
-
 const seatColumns = [
   { title: '工号', dataIndex: 'seatNo' },
   { title: '姓名', dataIndex: 'name' },
@@ -73,7 +67,11 @@ const seatColumns = [
   { title: '操作', key: 'action', width: 80 }
 ]
 
+const { fail, reset: resetFieldErrors, status, help } = useFieldErrors()
+
 const loading = ref(false)
+/** 接口失败不当作"没有技能组" */
+const loadError = ref(false)
 const list = ref<SkillGroup[]>([])
 /* 语音库启用文件候选：一次拉全量，按用途分组给「排队提示音」「转坐席提示音」两个下拉 */
 const voiceFiles = ref<VoiceFile[]>([])
@@ -131,8 +129,21 @@ const pagination = computed(() => ({
   showTotal: (value: number) => `共 ${value} 条`
 }))
 
+const hasFilter = computed(
+  () => Boolean(query.name || query.queueName || query.enabled != null)
+)
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '技能组暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '没有符合条件的技能组，换个条件试试'
+      : '还没有技能组'
+)
+
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageSkillGroups({ ...query })
     list.value = res.data?.list ?? []
@@ -140,6 +151,7 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -191,6 +203,7 @@ const form = reactive<SkillGroup>({
 
 function openCreate() {
   editingId.value = null
+  resetFieldErrors()
   Object.assign(form, {
     name: '',
     queueName: '',
@@ -210,15 +223,14 @@ function openCreate() {
 
 function openEdit(record: SkillGroup) {
   editingId.value = record.id ?? null
+  resetFieldErrors()
   Object.assign(form, record)
   formVisible.value = true
 }
 
 async function submitForm() {
-  if (!form.name?.trim()) {
-    message.warning('技能组名称不能为空')
-    return
-  }
+  if (!form.name?.trim()) return fail('name', '技能组名称不能为空')
+  resetFieldErrors()
   formLoading.value = true
   try {
     if (editingId.value) {
@@ -497,16 +509,26 @@ onMounted(() => {
         </template>
 
         <template #emptyText>
-          <EmptyState description="还没有技能组">
+          <EmptyState :description="emptyText">
             <template #action>
-              <a-button type="link" @click="openCreate">先建一个</a-button>
+              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+              <a-button v-else type="link" @click="openCreate">先建一个</a-button>
             </template>
           </EmptyState>
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有技能组">
+        <MobileCardList
+          :items="list"
+          :loading="loading"
+          :empty-description="emptyText"
+        >
+          <template #empty-action>
+            <a-button v-if="loadError" size="small" @click="fetchList">重新加载</a-button>
+            <a-button v-else-if="hasFilter" size="small" @click="resetQuery">清空筛选</a-button>
+          </template>
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -565,13 +587,10 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
+    <a-drawer
       v-model:open="formVisible"
       :title="editingId ? '编辑技能组' : '新建技能组'"
-      :confirm-loading="formLoading"
-      width="640px"
-      ok-text="保存"
-      @ok="submitForm"
+      :width="isMobile ? '100%' : 720"
     >
       <a-form layout="vertical">
         <a-alert
@@ -582,7 +601,7 @@ onMounted(() => {
         />
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="技能组名称" required>
+            <a-form-item label="技能组名称" required :validate-status="status('name')" :help="help('name')">
               <a-input v-model:value="form.name" placeholder="如：售后一组" />
             </a-form-item>
           </a-col>
@@ -674,7 +693,13 @@ onMounted(() => {
           </a-col>
         </a-row>
       </a-form>
-    </a-modal>
+      <template #footer>
+        <div class="xf-drawer-footer">
+          <a-button @click="formVisible = false">取消</a-button>
+          <a-button type="primary" :loading="formLoading" @click="submitForm">保存</a-button>
+        </div>
+      </template>
+    </a-drawer>
 
     <a-drawer
       v-model:open="seatsVisible"
@@ -724,7 +749,9 @@ onMounted(() => {
               />
             </template>
             <template v-else-if="column.key === 'status'">
-              {{ record.status == null ? '—' : SEAT_STATUS[record.status] || '未知' }}
+              <a-tag :color="SEAT_STATUS_COLOR[record.status ?? 0]">
+                {{ SEAT_STATUS_OPTIONS.find((item) => item.value === record.status)?.label || '离线' }}
+              </a-tag>
             </template>
             <template v-else-if="column.key === 'action'">
               <a class="danger" @click="deleteSeat(record)">移出</a>
@@ -741,11 +768,6 @@ onMounted(() => {
 
 <style scoped lang="less">
 .toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--xf-gap);
-  margin-bottom: var(--xf-gap-md);
-
   &__right {
     margin-left: auto;
   }

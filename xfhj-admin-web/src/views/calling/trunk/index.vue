@@ -427,9 +427,8 @@ onMounted(fetchList)
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'trunkType'">
-            <a-tag :color="record.trunkType === 1 ? 'blue' : record.trunkType === 2 ? 'orange' : 'purple'">
-              {{ typeLabel(record.trunkType) }}
-            </a-tag>
+            <!-- 用途是分类而非状态，不套状态语义色；统一中性灰靠文字区分 -->
+            <a-tag>{{ typeLabel(record.trunkType) }}</a-tag>
           </template>
           <template v-else-if="column.key === 'connectType'">
             <a-tag>{{ connectLabel(record.connectType) }}</a-tag>

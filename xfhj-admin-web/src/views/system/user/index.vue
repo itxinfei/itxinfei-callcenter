@@ -21,6 +21,7 @@ import {
   type TreeOption
 } from '@/apis/systemUser'
 import { getErrorMessage } from '@/utils/error'
+import { enabledTagColor } from '@/consts/status'
 import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
@@ -79,7 +80,7 @@ const columns = computed(() =>
         { title: '角色', dataIndex: 'roleName', ellipsis: true },
         { title: '手机', dataIndex: 'telephone' },
         { title: '状态', key: 'activationStatus' },
-        { title: '登录次数', key: 'loginCount', width: 100 },
+        { title: '登录次数', key: 'loginCount', width: 100, align: 'right' },
         { title: '最后登录', key: 'lastLoginTime', width: 130 },
         { title: '操作', key: 'action', width: 160 }
       ]
@@ -410,8 +411,8 @@ onMounted(() => {
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'activationStatus'">
-            <a-tag :color="record.activationStatus === false ? 'red' : 'green'">
-              {{ record.activationStatus === false ? '停用' : '正常' }}
+            <a-tag :color="enabledTagColor(record.activationStatus)">
+              {{ record.activationStatus === false ? '停用' : '启用' }}
             </a-tag>
           </template>
           <template v-else-if="column.key === 'loginCount'">

@@ -57,8 +57,9 @@ onMounted(load)
 <template>
   <!-- 首屏才整页转圈；已有数据时刷新直接替换，不压暗页面 -->
   <a-spin :spinning="loading && !summary">
-    <div class="eval-page">
-      <a-card class="eval-card" title="本月评价概览" :bordered="false">
+    <div class="xf-page eval-page">
+      <div class="xf-card">
+        <div class="eval-card__title">本月评价概览</div>
         <div class="stat-row">
           <div class="stat-item">
             <span class="stat-value">{{ summary?.joinRate ?? 0 }}%</span>
@@ -77,9 +78,10 @@ onMounted(load)
             <span class="stat-label">已评价 / 有效记录</span>
           </div>
         </div>
-      </a-card>
+      </div>
 
-      <a-card class="eval-card" title="评价方式" :bordered="false">
+      <div class="xf-card">
+        <div class="eval-card__title">评价方式</div>
         <a-form layout="vertical">
           <a-form-item label="模式">
             <a-radio-group v-model:value="form.mode" button-style="solid">
@@ -131,7 +133,7 @@ onMounted(load)
 
           <a-button type="primary" :loading="saving" @click="save">保存</a-button>
         </a-form>
-      </a-card>
+      </div>
     </div>
   </a-spin>
 </template>
@@ -143,9 +145,11 @@ onMounted(load)
   gap: var(--xf-gap-md);
 }
 
-.eval-card {
-  background: var(--xf-surface);
-  border-radius: var(--xf-radius);
+.eval-card__title {
+  margin-bottom: var(--xf-gap-md);
+  font-size: var(--xf-font-md);
+  font-weight: 600;
+  color: var(--xf-text-1);
 }
 
 .stat-row {

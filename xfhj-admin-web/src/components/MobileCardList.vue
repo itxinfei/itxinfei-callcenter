@@ -32,7 +32,11 @@ function rowKey(item: T, index: number) {
           <slot name="item" :item="item" :index="index" />
         </article>
       </div>
-      <EmptyState v-else :description="emptyDescription" />
+      <EmptyState v-else :description="emptyDescription">
+        <template v-if="$slots['empty-action']" #action>
+          <slot name="empty-action" />
+        </template>
+      </EmptyState>
     </a-spin>
   </div>
 </template>

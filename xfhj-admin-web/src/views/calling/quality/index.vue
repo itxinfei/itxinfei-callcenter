@@ -1108,7 +1108,7 @@ onMounted(() => {
       :title="editingId ? '编辑质检' : '新建质检'"
       :confirm-loading="formLoading"
       width="640px"
-      ok-text="提交"
+      ok-text="保存"
       @ok="submit"
     >
       <a-form layout="vertical">
@@ -1187,7 +1187,7 @@ onMounted(() => {
 .summary-item {
   flex: 1 1 150px;
   padding: var(--xf-gap) var(--xf-gap-md);
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);
   display: flex;
@@ -1225,7 +1225,7 @@ onMounted(() => {
 }
 
 .danger-link {
-  color: var(--xf-danger, #dc2626);
+  color: var(--xf-danger);
 }
 
 .read-call {
@@ -1235,7 +1235,7 @@ onMounted(() => {
 .call-summary {
   padding: var(--xf-gap) var(--xf-gap-md);
   margin-bottom: var(--xf-gap-md);
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);
 }

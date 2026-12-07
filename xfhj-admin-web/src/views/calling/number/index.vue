@@ -40,6 +40,8 @@ const activeTab = ref('number')
 
 /* ================================ 号码 ================================ */
 const numberLoading = ref(false)
+/** 接口失败不当作"没有号码" */
+const numberLoadError = ref(false)
 const numbers = ref<CallNumber[]>([])
 const numberTotal = ref(0)
 const numberQuery = reactive({
@@ -66,8 +68,21 @@ const numberPagination = computed(() => ({
   showTotal: (value: number) => `共 ${value} 条`
 }))
 
+const numberHasFilter = computed(
+  () => Boolean(numberQuery.phone || numberQuery.type != null || numberQuery.enabled != null)
+)
+
+const numberEmptyText = computed(() =>
+  numberLoadError.value
+    ? '号码暂时取不到，稍后重试'
+    : numberHasFilter.value
+      ? '没有符合条件的号码，换个条件试试'
+      : '还没有号码'
+)
+
 async function fetchNumbers() {
   numberLoading.value = true
+  numberLoadError.value = false
   try {
     const res = await pageNumbers({ ...numberQuery })
     numbers.value = res.data?.list ?? []
@@ -75,6 +90,7 @@ async function fetchNumbers() {
   } catch (e) {
     numbers.value = []
     numberTotal.value = 0
+    numberLoadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     numberLoading.value = false
@@ -179,6 +195,8 @@ function confirmRemoveNumber(record: CallNumber) {
 
 /* =============================== 号码池 =============================== */
 const poolLoading = ref(false)
+/** 接口失败不当作"没有号码池" */
+const poolLoadError = ref(false)
 const pools = ref<NumberPool[]>([])
 const poolTotal = ref(0)
 const poolQuery = reactive({
@@ -205,8 +223,21 @@ const poolPagination = computed(() => ({
   showTotal: (value: number) => `共 ${value} 条`
 }))
 
+const poolHasFilter = computed(
+  () => Boolean(poolQuery.name || poolQuery.type != null || poolQuery.enabled != null)
+)
+
+const poolEmptyText = computed(() =>
+  poolLoadError.value
+    ? '号码池暂时取不到，稍后重试'
+    : poolHasFilter.value
+      ? '没有符合条件的号码池，换个条件试试'
+      : '还没有号码池'
+)
+
 async function fetchPools() {
   poolLoading.value = true
+  poolLoadError.value = false
   try {
     const res = await pageNumberPools({ ...poolQuery })
     pools.value = res.data?.list ?? []
@@ -214,6 +245,7 @@ async function fetchPools() {
   } catch (e) {
     pools.value = []
     poolTotal.value = 0
+    poolLoadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     poolLoading.value = false
@@ -526,17 +558,27 @@ onMounted(fetchNumbers)
               </template>
             </template>
             <template #emptyText>
-              <EmptyState description="还没有号码">
+              <EmptyState :description="numberEmptyText">
                 <template #action>
-                  <a-button type="primary" @click="openNumberCreate">新建号码</a-button>
+                  <a-button v-if="numberLoadError" type="link" @click="fetchNumbers">重新加载</a-button>
+                  <a-button v-else-if="numberHasFilter" type="link" @click="resetNumberQuery">清空筛选</a-button>
+                  <a-button v-else type="primary" @click="openNumberCreate">新建号码</a-button>
                 </template>
               </EmptyState>
             </template>
           </a-table>
 
           <template v-else>
-            <MobileCardList :items="numbers" :loading="numberLoading" empty-description="还没有号码">
-              <template #item="{ item }">
+          <MobileCardList
+            :items="numbers"
+            :loading="numberLoading"
+            :empty-description="numberEmptyText"
+          >
+            <template #empty-action>
+              <a-button v-if="numberLoadError" size="small" @click="fetchNumbers">重新加载</a-button>
+              <a-button v-else-if="numberHasFilter" size="small" @click="resetNumberQuery">清空筛选</a-button>
+            </template>
+            <template #item="{ item }">
                 <div class="xf-mcard__head">
                   <div>
                     <div class="xf-mcard__title">{{ item.phone }}</div>
@@ -634,29 +676,46 @@ onMounted(fetchNumbers)
                   @change="(checked: boolean) => togglePool(record, checked)"
                 />
               </template>
-              <template v-else-if="column.key === 'action'">
-                <a-space>
-                  <a @click="openPoolEdit(record)">编辑</a>
-                  <a @click="openMembers(record)">
-                    <UnorderedListOutlined />
-                    号码
-                  </a>
-                  <a class="danger" @click="confirmRemovePool(record)">删除</a>
-                </a-space>
-              </template>
+            <template v-else-if="column.key === 'action'">
+              <a-space>
+                <a @click="openPoolEdit(record)">编辑</a>
+                <a-dropdown :trigger="['click']">
+                  <a @click.prevent>更多</a>
+                  <template #overlay>
+                    <a-menu>
+                      <a-menu-item key="members" @click="openMembers(record)">
+                        <UnorderedListOutlined />
+                        号码
+                      </a-menu-item>
+                    </a-menu>
+                  </template>
+                </a-dropdown>
+                <a class="danger" @click="confirmRemovePool(record)">删除</a>
+              </a-space>
+            </template>
             </template>
             <template #emptyText>
-              <EmptyState description="还没有号码池">
+              <EmptyState :description="poolEmptyText">
                 <template #action>
-                  <a-button type="primary" @click="openPoolCreate">新建号码池</a-button>
+                  <a-button v-if="poolLoadError" type="link" @click="fetchPools">重新加载</a-button>
+                  <a-button v-else-if="poolHasFilter" type="link" @click="resetPoolQuery">清空筛选</a-button>
+                  <a-button v-else type="primary" @click="openPoolCreate">新建号码池</a-button>
                 </template>
               </EmptyState>
             </template>
           </a-table>
 
           <template v-else>
-            <MobileCardList :items="pools" :loading="poolLoading" empty-description="还没有号码池">
-              <template #item="{ item }">
+          <MobileCardList
+            :items="pools"
+            :loading="poolLoading"
+            :empty-description="poolEmptyText"
+          >
+            <template #empty-action>
+              <a-button v-if="poolLoadError" size="small" @click="fetchPools">重新加载</a-button>
+              <a-button v-else-if="poolHasFilter" size="small" @click="resetPoolQuery">清空筛选</a-button>
+            </template>
+            <template #item="{ item }">
                 <div class="xf-mcard__head">
                   <div>
                     <div class="xf-mcard__title">{{ item.name }}</div>
@@ -838,11 +897,6 @@ onMounted(fetchNumbers)
 
 <style scoped lang="less">
 .toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--xf-gap);
-  margin-bottom: var(--xf-gap-md);
-
   &__right {
     margin-left: auto;
   }

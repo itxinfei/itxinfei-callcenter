@@ -24,6 +24,8 @@ const { isMobile } = useViewport()
 const filtersOpen = ref(false)
 const dimension = ref<Dimension>('seat')
 const loading = ref(false)
+/** 接口失败不当作「没有数据」 */
+const loadError = ref(false)
 const rows = ref<CdrDimensionStat[]>([])
 const share = ref<CdrAiShare | null>(null)
 const shareLoading = ref(false)
@@ -49,25 +51,25 @@ const columns = computed(() => {
   if (isNarrowTable.value) {
     return [
       { title: dimensionLabel.value, dataIndex: 'key', width: 130, ellipsis: true },
-      { title: '通话总量', dataIndex: 'total', width: 90 },
-      { title: '已接听', dataIndex: 'answered', width: 85 },
-      { title: '未接听', dataIndex: 'missed', width: 85 },
-      { title: '呼入', dataIndex: 'inbound', width: 80 },
-      { title: '呼出', dataIndex: 'outbound', width: 80 },
-      { title: '接通率', key: 'answerRate', width: 90 }
+      { title: '通话总量', dataIndex: 'total', width: 90, align: 'right' },
+      { title: '已接听', dataIndex: 'answered', width: 85, align: 'right' },
+      { title: '未接听', dataIndex: 'missed', width: 85, align: 'right' },
+      { title: '呼入', dataIndex: 'inbound', width: 80, align: 'right' },
+      { title: '呼出', dataIndex: 'outbound', width: 80, align: 'right' },
+      { title: '接通率', key: 'answerRate', width: 90, align: 'right' }
     ]
   }
   return [
     { title: dimensionLabel.value, dataIndex: 'key', width: 150, ellipsis: true },
-    { title: '通话总量', dataIndex: 'total', width: 105 },
-    { title: '已接听', dataIndex: 'answered', width: 95 },
-    { title: '未接听', dataIndex: 'missed', width: 95 },
-    { title: '呼入', dataIndex: 'inbound', width: 90 },
-    { title: '呼出', dataIndex: 'outbound', width: 90 },
-    { title: '转人工', dataIndex: 'transferred', width: 90 },
-    { title: '接通率', key: 'answerRate', width: 105 },
-    { title: '通话总时长', key: 'talkSeconds', width: 120 },
-    { title: '平均时长', key: 'avgSeconds', width: 105 }
+    { title: '通话总量', dataIndex: 'total', width: 105, align: 'right' },
+    { title: '已接听', dataIndex: 'answered', width: 95, align: 'right' },
+    { title: '未接听', dataIndex: 'missed', width: 95, align: 'right' },
+    { title: '呼入', dataIndex: 'inbound', width: 90, align: 'right' },
+    { title: '呼出', dataIndex: 'outbound', width: 90, align: 'right' },
+    { title: '转人工', dataIndex: 'transferred', width: 90, align: 'right' },
+    { title: '接通率', key: 'answerRate', width: 105, align: 'right' },
+    { title: '通话总时长', key: 'talkSeconds', width: 120, align: 'right' },
+    { title: '平均时长', key: 'avgSeconds', width: 105, align: 'right' }
   ]
 })
 
@@ -97,6 +99,7 @@ function buildParams(): CdrQuery {
 
 async function fetchReport() {
   loading.value = true
+  loadError.value = false
   // 占比与主表同区间，但不互相阻塞：占比失败不影响维度报表展示
   fetchShare()
   try {
@@ -104,6 +107,7 @@ async function fetchReport() {
     rows.value = res.data ?? []
   } catch (e) {
     rows.value = []
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -168,6 +172,16 @@ function formatSeconds(value?: number) {
 function rateText(value?: number) {
   return `${(value ?? 0).toFixed(2)}%`
 }
+
+const hasFilter = computed(() => query.type !== undefined || Boolean(query.phone.trim()))
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '报表暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '这些条件下没有报表数据，换个条件再试'
+      : '该时间段没有通话数据'
+)
 
 /** 接通率分档：颜色走语义 class，不在模板里拼 hex */
 function rateTone(value?: number) {
@@ -351,11 +365,16 @@ onMounted(fetchReport)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="该时间段没有通话数据" />
+          <EmptyState :description="emptyText">
+            <template #action>
+              <a-button v-if="loadError" type="link" @click="fetchReport">重新加载</a-button>
+              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 
-      <MobileCardList v-else :items="rows" :loading="loading" empty-description="该时间段没有通话数据">
+      <MobileCardList v-else :items="rows" :loading="loading" :empty-description="emptyText">
         <template #item="{ item }">
           <div class="xf-mcard__head">
             <div class="xf-mcard__title">{{ item.key || '(未分配)' }}</div>
