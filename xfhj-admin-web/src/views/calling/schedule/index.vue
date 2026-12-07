@@ -243,7 +243,7 @@ async function submit() {
   }
 }
 
-const switchLoading = ref<number | undefined>(undefined)
+const switchLoading = ref<Id | undefined>(undefined)
 
 async function toggle(record: CallSchedule, enabled: boolean) {
   if (!record.id) return

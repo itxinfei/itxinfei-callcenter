@@ -502,10 +502,6 @@ async function act(seat: WorkbenchSeat, action: 'in' | 'out' | 'resume') {
   }
 }
 
-function canCheckOut(seat: WorkbenchSeat) {
-  return seat.status !== 0 && seat.status !== 2
-}
-
 let streamRefreshTimer: number | undefined
 
 /** SSE 事件到达后合并刷新，AMI 一串事件只打一次接口 */
@@ -749,7 +745,7 @@ onBeforeUnmount(() => {
           <template v-else-if="column.key === 'todayAnswerRate'">{{ pct(record.todayAnswerRate) }}</template>
           <template v-else-if="column.key === 'todayTalkSeconds'">{{ formatSeconds(record.todayTalkSeconds) }}</template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a-button
                 v-if="record.status === 0"
                 type="link"
@@ -760,49 +756,47 @@ onBeforeUnmount(() => {
               >
                 签入
               </a-button>
-              <a-button
-                v-if="record.status === 1"
-                type="link"
-                size="small"
-                :loading="actingId === record.id"
-                @click="act(record, 'out')"
-              >
-                签出
-              </a-button>
-              <a-button
-                v-if="record.status === 1"
-                type="link"
-                size="small"
-                :disabled="!record.extension"
-                @click="openDial(record)"
-              >
-                拨号
-              </a-button>
-              <a-button
-                v-if="record.status === 3 || record.status === 4"
-                type="link"
-                size="small"
-                :loading="actingId === record.id"
-                @click="act(record, 'resume')"
-              >
-                恢复空闲
-              </a-button>
-              <a-button
-                v-if="record.status === 3 || record.status === 4"
-                type="link"
-                size="small"
-                danger
-                @click="act(record, 'out')"
-              >
-                签出
-              </a-button>
-              <template v-if="record.status === 2">
+              <template v-else-if="record.status === 1">
+                <a-button
+                  type="link"
+                  size="small"
+                  :loading="actingId === record.id"
+                  @click="act(record, 'out')"
+                >
+                  签出
+                </a-button>
+                <a-button
+                  type="link"
+                  size="small"
+                  :disabled="!record.extension"
+                  @click="openDial(record)"
+                >
+                  拨号
+                </a-button>
+              </template>
+              <template v-else-if="record.status === 3 || record.status === 4">
+                <a-button
+                  type="link"
+                  size="small"
+                  :loading="actingId === record.id"
+                  @click="act(record, 'resume')"
+                >
+                  恢复空闲
+                </a-button>
+                <a-button
+                  type="link"
+                  size="small"
+                  danger
+                  :loading="actingId === record.id"
+                  @click="act(record, 'out')"
+                >
+                  签出
+                </a-button>
+              </template>
+              <template v-else-if="record.status === 2">
                 <template v-if="liveStatus(record) === 'CONSULTING'">
                   <a-button type="link" size="small" :disabled="!liveCalls[String(record.id)]?.thirdJoined" :loading="actingId === record.id" @click="actSpecial(record, 'complete')">
                     完成咨询
-                  </a-button>
-                  <a-button type="link" size="small" :loading="actingId === record.id" @click="actSpecial(record, 'cancel')">
-                    取消咨询
                   </a-button>
                   <a-button type="link" size="small" danger :loading="actingId === record.id" @click="actCall(record, 'hangup')">
                     挂断
@@ -826,26 +820,26 @@ onBeforeUnmount(() => {
                   >
                     挂断
                   </a-button>
-                  <a-dropdown trigger="click" placement="bottomRight">
-                    <a-button type="link" size="small">更多</a-button>
-                    <template #overlay>
-                      <a-menu>
-                        <a-menu-item key="hold" @click="actCall(record, liveCalls[String(record.id)]?.held ? 'unhold' : 'hold')">
-                          {{ liveCalls[String(record.id)]?.held ? '恢复' : '保持' }}
-                        </a-menu-item>
-                        <a-menu-item key="transfer" @click="openTransfer(record)">转接</a-menu-item>
-                        <a-menu-item key="consult" @click="openTransfer(record, 'consult')">咨询转</a-menu-item>
-                        <a-menu-item key="conference" @click="openTransfer(record, 'conference')">三方会议</a-menu-item>
-                        <a-menu-item key="profile" @click="openPop(record.id)">资料</a-menu-item>
-                      </a-menu>
-                    </template>
-                  </a-dropdown>
                 </template>
               </template>
-              <a-button v-if="record.extension && record.status !== 2" type="link" size="small" @click="openPop(record.id)">
-                资料
-              </a-button>
-            </a-space>
+              <a-dropdown trigger="click" placement="bottomRight">
+                <a-button type="link" size="small">更多</a-button>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item v-if="record.extension" key="profile" @click="openPop(record.id)">资料</a-menu-item>
+                    <template v-if="record.status === 2">
+                      <a-menu-item v-if="liveStatus(record) !== 'CONSULTING'" key="hold" @click="actCall(record, liveCalls[String(record.id)]?.held ? 'unhold' : 'hold')">
+                        {{ liveCalls[String(record.id)]?.held ? '恢复' : '保持' }}
+                      </a-menu-item>
+                      <a-menu-item v-if="liveStatus(record) !== 'CONSULTING'" key="transfer" @click="openTransfer(record)">转接</a-menu-item>
+                      <a-menu-item v-if="liveStatus(record) !== 'CONSULTING'" key="consult" @click="openTransfer(record, 'consult')">咨询转</a-menu-item>
+                      <a-menu-item v-if="liveStatus(record) !== 'CONSULTING'" key="conference" @click="openTransfer(record, 'conference')">三方会议</a-menu-item>
+                      <a-menu-item v-if="liveStatus(record) === 'CONSULTING'" key="cancelConsult" @click="actSpecial(record, 'cancel')">取消咨询</a-menu-item>
+                    </template>
+                  </a-menu>
+                </template>
+              </a-dropdown>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -878,43 +872,43 @@ onBeforeUnmount(() => {
               >
                 签入
               </a-button>
-              <a-button
-                v-if="canCheckOut(item)"
-                size="small"
-                :loading="actingId === item.id"
-                @click="act(item, 'out')"
-              >
-                签出
-              </a-button>
-              <a-button v-if="item.status === 1" size="small" :disabled="!item.extension" @click="openDial(item)">拨号</a-button>
-              <a-button
-                v-if="item.status === 3 || item.status === 4"
-                size="small"
-                :loading="actingId === item.id"
-                @click="act(item, 'resume')"
-              >
-                恢复空闲
-              </a-button>
-              <template v-if="item.status === 2">
+              <template v-else-if="item.status === 1">
+                <a-button
+                  size="small"
+                  :loading="actingId === item.id"
+                  @click="act(item, 'out')"
+                >
+                  签出
+                </a-button>
+                <a-button size="small" :disabled="!item.extension" @click="openDial(item)">拨号</a-button>
+              </template>
+              <template v-else-if="item.status === 3 || item.status === 4">
+                <a-button
+                  size="small"
+                  :loading="actingId === item.id"
+                  @click="act(item, 'resume')"
+                >
+                  恢复空闲
+                </a-button>
+                <a-button
+                  size="small"
+                  danger
+                  :loading="actingId === item.id"
+                  @click="act(item, 'out')"
+                >
+                  签出
+                </a-button>
+              </template>
+              <template v-else-if="item.status === 2">
                 <template v-if="liveStatus(item) === 'CONSULTING'">
                   <a-button size="small" type="primary" :disabled="!liveCalls[String(item.id)]?.thirdJoined" :loading="actingId === item.id" @click="actSpecial(item, 'complete')">完成咨询</a-button>
-                  <a-button size="small" :loading="actingId === item.id" @click="actSpecial(item, 'cancel')">取消咨询</a-button>
                   <a-button size="small" danger :loading="actingId === item.id" @click="actCall(item, 'hangup')">挂断</a-button>
                 </template>
                 <template v-else-if="liveStatus(item) === 'CONFERENCE'">
                   <a-button size="small" type="primary" :loading="actingId === item.id" @click="actSpecial(item, 'end')">结束会议</a-button>
                   <a-button size="small" danger :loading="actingId === item.id" @click="actCall(item, 'hangup')">挂断</a-button>
-                  <a-button size="small" @click="openPop(item.id)">资料</a-button>
                 </template>
                 <template v-else>
-                  <a-button
-                    size="small"
-                    :loading="actingId === item.id"
-                    @click="actCall(item, liveCalls[String(item.id)]?.held ? 'unhold' : 'hold')"
-                  >
-                    {{ liveCalls[String(item.id)]?.held ? '恢复' : '保持' }}
-                  </a-button>
-                  <a-button size="small" :loading="actingId === item.id" @click="openTransfer(item)">转接</a-button>
                   <a-button
                     size="small"
                     danger
@@ -923,19 +917,25 @@ onBeforeUnmount(() => {
                   >
                     挂断
                   </a-button>
-                  <a-dropdown trigger="click" placement="bottomRight">
-                    <a-button size="small">更多</a-button>
-                    <template #overlay>
-                      <a-menu>
-                        <a-menu-item key="consult" @click="openTransfer(item, 'consult')">咨询转</a-menu-item>
-                        <a-menu-item key="conference" @click="openTransfer(item, 'conference')">三方会议</a-menu-item>
-                        <a-menu-item key="profile" @click="openPop(item.id)">资料</a-menu-item>
-                      </a-menu>
-                    </template>
-                  </a-dropdown>
                 </template>
               </template>
-              <a-button v-if="item.status !== 2 && item.extension" size="small" @click="openPop(item.id)">资料</a-button>
+              <a-dropdown trigger="click" placement="bottomRight">
+                <a-button size="small">更多</a-button>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item v-if="item.extension" key="profile" @click="openPop(item.id)">资料</a-menu-item>
+                    <template v-if="item.status === 2">
+                      <a-menu-item v-if="liveStatus(item) !== 'CONSULTING'" key="hold" @click="actCall(item, liveCalls[String(item.id)]?.held ? 'unhold' : 'hold')">
+                        {{ liveCalls[String(item.id)]?.held ? '恢复' : '保持' }}
+                      </a-menu-item>
+                      <a-menu-item v-if="liveStatus(item) !== 'CONSULTING'" key="transfer" @click="openTransfer(item)">转接</a-menu-item>
+                      <a-menu-item v-if="liveStatus(item) !== 'CONSULTING'" key="consult" @click="openTransfer(item, 'consult')">咨询转</a-menu-item>
+                      <a-menu-item v-if="liveStatus(item) !== 'CONSULTING'" key="conference" @click="openTransfer(item, 'conference')">三方会议</a-menu-item>
+                      <a-menu-item v-if="liveStatus(item) === 'CONSULTING'" key="cancelConsult" @click="actSpecial(item, 'cancel')">取消咨询</a-menu-item>
+                    </template>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </div>
           </div>
         </template>
