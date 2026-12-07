@@ -60,7 +60,7 @@ const columns = computed(() =>
         { title: '厂商', key: 'provider', width: 100 },
         { title: '接入协议', key: 'protocol', width: 100 },
         { title: '类型', key: 'type', width: 80 },
-        { title: '单价', key: 'price', width: 100 },
+        { title: '单价', key: 'price', width: 100, align: 'right' as const },
         { title: '操作', key: 'action', width: 140 }
       ]
     : [
@@ -70,7 +70,7 @@ const columns = computed(() =>
         { title: '类型', key: 'type' },
         { title: '模型标识', dataIndex: 'model', ellipsis: true },
         { title: '模型地址', dataIndex: 'url', ellipsis: true },
-        { title: '单价（元/千 token）', key: 'price', width: 170 },
+        { title: '单价（元/千 token）', key: 'price', width: 170, align: 'right' as const },
         { title: '创建人', dataIndex: 'createUserName' },
         { title: '创建时间', key: 'createTime', width: 150 },
         { title: '操作', key: 'action', width: 160 }
@@ -786,7 +786,7 @@ onMounted(() => {
 }
 
 .danger-link {
-  color: var(--xf-danger, #dc2626);
+  color: var(--xf-danger);
 }
 
 .url-text {
@@ -821,86 +821,85 @@ onMounted(() => {
 /* 检测结果：四段结论逐行展示，"跳过"用中性色，避免和"未通过"混淆 */
 .verify-summary {
   font-weight: 600;
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--xf-gap-2xs);
 }
 
 .verify-summary--ok {
-  color: var(--xf-success, #16a34a);
+  color: var(--xf-success);
 }
 
 .verify-summary--warn {
-  color: var(--xf-danger, #dc2626);
+  color: var(--xf-danger);
 }
 
 .verify-meta {
-  color: var(--xf-text-muted, #8c8c8c);
-  margin-bottom: var(--space-3);
+  color: var(--xf-text-3);
+  margin-bottom: var(--xf-gap-xs);
   word-break: break-all;
 }
 
 .price-text {
-  color: var(--xf-text-2, #595959);
+  color: var(--xf-text-2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .price-empty {
-  color: var(--xf-text-muted, #8c8c8c);
+  color: var(--xf-text-3);
 }
 
 .verify-step {
   display: flex;
-  gap: var(--space-3);
-  padding-block: var(--space-2);
-  border-bottom: 1px solid var(--xf-border, #f0f0f0);
+  gap: var(--xf-gap-xs);
+  padding-block: var(--xf-gap-2xs);
+  border-bottom: 1px solid var(--xf-border);
 }
 
 .verify-step__flag {
   flex: 0 0 auto;
-  min-width: var(--space-14, 56px);
   font-weight: 600;
 }
 
 .verify-step__flag--ok {
-  color: var(--xf-success, #16a34a);
+  color: var(--xf-success);
 }
 
 .verify-step__flag--fail {
-  color: var(--xf-danger, #dc2626);
+  color: var(--xf-danger);
 }
 
 .verify-step__flag--skip {
-  color: var(--xf-text-muted, #8c8c8c);
+  color: var(--xf-text-3);
 }
 
 .verify-step__body {
   flex: 1;
-  min-width: var(--space-0, 0);
+  min-width: 0;
 }
 
 .verify-step__title {
   display: flex;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--xf-gap-2xs);
 }
 
 .verify-step__time {
-  color: var(--xf-text-muted, #8c8c8c);
+  color: var(--xf-text-3);
   font-size: var(--xf-font-xs);
 }
 
 .verify-step__detail {
-  color: var(--xf-text-muted, #8c8c8c);
+  color: var(--xf-text-3);
   word-break: break-all;
 }
 
 .verify-advice {
-  margin-top: var(--space-3);
+  margin-top: var(--xf-gap-xs);
 }
 
 .verify-foot {
-  margin-top: var(--space-2);
-  color: var(--xf-text-muted, #8c8c8c);
+  margin-top: var(--xf-gap-2xs);
+  color: var(--xf-text-3);
   font-size: var(--xf-font-xs);
 }
 </style>

@@ -411,14 +411,14 @@ watch(
 const lineColumns = computed(() => {
   if (narrow.value) {
     return [
-      { title: '线路', dataIndex: 'name', ellipsis: true },
+      { title: '线路', dataIndex: 'name', ellipsis: { showTitle: true } },
       { title: '今日呼叫', key: 'todayTotal', width: 76 },
       { title: '接通率', key: 'todayRate', width: 72 },
       { title: '状态', key: 'enabled', width: 64 }
     ]
   }
   return [
-    { title: '线路', dataIndex: 'name', width: 190, ellipsis: true },
+    { title: '线路', dataIndex: 'name', width: 190, ellipsis: { showTitle: true } },
     { title: '类型', key: 'trunkType', width: 80 },
     { title: '今日呼叫', key: 'todayTotal', width: 90, align: 'right' as const },
     { title: '接通', key: 'todayAnswered', width: 80, align: 'right' as const },
@@ -432,14 +432,14 @@ const lineColumns = computed(() => {
 const tenantColumns = computed(() => {
   if (narrow.value) {
     return [
-      { title: '租户', dataIndex: 'tenantName', ellipsis: true },
+      { title: '租户', dataIndex: 'tenantName', ellipsis: { showTitle: true } },
       { title: '状态', key: 'enabled', width: 64 },
       { title: '坐席', key: 'seatCount', width: 64 },
       { title: '线路', key: 'trunkCount', width: 64 }
     ]
   }
   return [
-    { title: '租户', dataIndex: 'tenantName', ellipsis: true },
+    { title: '租户', dataIndex: 'tenantName', ellipsis: { showTitle: true } },
     { title: '编码', dataIndex: 'tenantCode', width: 110 },
     { title: '状态', key: 'enabled', width: 88 },
     { title: '坐席', key: 'seatCount', width: 80, align: 'right' as const },

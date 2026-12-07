@@ -237,35 +237,36 @@ function parseJsonObject(text: string, label: string): Record<string, unknown> {
   return parsed as Record<string, unknown>
 }
 
-function validateForm(): string {
-  if (!form.fields.length) return '至少要定义一个变量字段'
-  for (const field of form.fields) {
-    if (!field.label.trim()) return '变量字段的标签不能为空'
-    if (!field.value.trim()) return `变量字段「${field.label}」的 JSON 路径不能为空，例如 data.name`
-    if (!field.type) return `变量字段「${field.label}」需要选择类型`
-  }
-  try {
-    parseJsonObject(headersText.value, '请求头')
-    parseJsonObject(formsText.value, '请求参数')
-  } catch (e) {
-    return getErrorMessage(e)
-  }
-  return ''
-}
-
-async function submit() {
-  resetFieldErrors()
+function validateForm() {
   if (!form.name.trim()) return failField('name', '请填写变量名称')
   if (form.name.trim().length > 30) return failField('name', '变量名称不能超过 30 个字符')
   if (!form.url.trim()) return failField('url', '请填写接口地址')
   if (!/^https?:\/\/[^\s]+$/i.test(form.url.trim())) {
     return failField('url', '接口地址必须是 http(s) 地址，例如 https://api.example.com/user')
   }
-  const error = validateForm()
-  if (error) {
-    message.warning(error)
-    return
+  if (!form.fields.length) return failField('fields', '至少要定义一个变量字段')
+  for (const field of form.fields) {
+    if (!field.label.trim()) return failField('fields', '变量字段的标签不能为空')
+    if (!field.value.trim())
+      return failField('fields', `变量字段「${field.label}」的 JSON 路径不能为空，例如 data.name`)
+    if (!field.type) return failField('fields', `变量字段「${field.label}」需要选择类型`)
   }
+  try {
+    parseJsonObject(headersText.value, '请求头')
+  } catch (e) {
+    return failField('headersText', getErrorMessage(e))
+  }
+  try {
+    parseJsonObject(formsText.value, '请求参数')
+  } catch (e) {
+    return failField('formsText', getErrorMessage(e))
+  }
+  return true
+}
+
+async function submit() {
+  if (!validateForm()) return
+  resetFieldErrors()
   formLoading.value = true
   try {
     const payload: VariablePayload = {
@@ -459,12 +460,12 @@ onMounted(fetchList)
         </a-form-item>
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="请求头 JSON（可选）">
+            <a-form-item label="请求头 JSON（可选）" :validate-status="fieldStatus('headersText')" :help="fieldHelp('headersText')">
               <a-textarea v-model:value="headersText" :rows="3" placeholder="&#123;&quot;Authorization&quot;: &quot;Bearer xxx&quot;&#125;" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="请求参数 JSON（可选）">
+            <a-form-item label="请求参数 JSON（可选）" :validate-status="fieldStatus('formsText')" :help="fieldHelp('formsText')">
               <a-textarea v-model:value="formsText" :rows="3" :placeholder="FORMS_SAMPLE" />
             </a-form-item>
           </a-col>
@@ -477,18 +478,20 @@ onMounted(fetchList)
         <div class="section-tip">
           路径按接口返回的 JSON 写，例如 data.name；type 决定播报形态，date/datetime 会转成中文日期。
         </div>
-        <div v-for="(field, index) in form.fields" :key="index" class="field-row">
-          <a-input class="xf-w-180" v-model:value="field.label" :maxlength="50" placeholder="字段标签，如 姓名" />
-          <a-input class="xf-w-240" v-model:value="field.value" placeholder="JSON 路径，如 data.name" />
-          <a-select class="xf-w-140" v-model:value="field.type" :options="VARIABLE_TYPE_OPTIONS" />
-          <a-button type="text" danger @click="removeField(index)">
-            <DeleteOutlined />
+        <a-form-item :validate-status="fieldStatus('fields')" :help="fieldHelp('fields')">
+          <div v-for="(field, index) in form.fields" :key="index" class="field-row">
+            <a-input class="xf-w-180" v-model:value="field.label" :maxlength="50" placeholder="字段标签，如 姓名" />
+            <a-input class="xf-w-240" v-model:value="field.value" placeholder="JSON 路径，如 data.name" />
+            <a-select class="xf-w-140" v-model:value="field.type" :options="VARIABLE_TYPE_OPTIONS" />
+            <a-button type="text" danger @click="removeField(index)">
+              <DeleteOutlined />
+            </a-button>
+          </div>
+          <a-button type="dashed" block @click="addField">
+            <PlusOutlined />
+            添加字段
           </a-button>
-        </div>
-        <a-button type="dashed" block @click="addField">
-          <PlusOutlined />
-          添加字段
-        </a-button>
+        </a-form-item>
 
         <div class="section-tip placeholder-tip">
           提示词引用：{{ PLACEHOLDER_TIP }}，例如 {{ SAMPLE_PLACEHOLDER }}；类型标记：{{ form.fields.map((item) => VARIABLE_TYPE_LABELS[item.type] ?? item.type).join(' / ') || '未配置' }}
@@ -510,7 +513,7 @@ onMounted(fetchList)
 }
 
 .danger-link {
-  color: var(--xf-danger, #dc2626);
+  color: var(--xf-danger);
 }
 
 .section-title {
@@ -518,8 +521,6 @@ onMounted(fetchList)
   font-weight: 600;
   color: var(--xf-text-1);
   margin: var(--xf-gap-xs) 0 var(--xf-gap);
-  padding-left: var(--xf-gap-xs);
-  border-left: 3px solid #2563eb;
 }
 
 .section-tip {

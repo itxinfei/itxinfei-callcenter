@@ -338,7 +338,7 @@ async function submitForm() {
     } else {
       await createAgent(payload)
     }
-    message.success(editingId.value ? '已更新，下次呼叫生效' : '已新增')
+    message.success(editingId.value ? '智能体已保存，下次呼叫生效' : '智能体已创建')
     formVisible.value = false
     fetchList()
   } catch (e) {
@@ -358,7 +358,7 @@ function confirmRemove(record: AgentRow) {
       if (!record.id) return
       try {
         await removeAgent(record.id)
-        message.success('已删除')
+        message.success('智能体已删除')
         fetchList()
       } catch (e) {
         message.error(getErrorMessage(e))
@@ -389,7 +389,7 @@ async function toggleStatus(record: AgentRow, status: boolean) {
       return
     }
     record.status = status
-    message.success(status ? '已启用' : '已停用')
+    message.success(status ? '智能体已启用' : '智能体已停用')
   } catch (e) {
     message.error(getErrorMessage(e))
   }
@@ -823,17 +823,6 @@ onMounted(() => {
 </template>
 
 <style scoped lang="less">
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--xf-gap);
-  margin-bottom: var(--xf-gap-md);
-
-  &__right {
-    margin-left: auto;
-  }
-}
-
 .model-alert {
   margin-bottom: var(--xf-gap-md);
 }

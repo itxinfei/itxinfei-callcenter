@@ -362,7 +362,7 @@ onMounted(fetchList)
             <template #action>
               <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
               <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建模版</a-button>
+              <a-button v-else type="primary" @click="openCreate">新建画像</a-button>
             </template>
           </EmptyState>
         </template>
@@ -447,7 +447,7 @@ onMounted(fetchList)
       :confirm-loading="previewLoading"
       width="640px"
       ok-text="渲染"
-      cancel-text="关闭"
+      cancel-text="取消"
       @ok="submitPreview"
     >
       <div class="section-tip">
@@ -507,7 +507,7 @@ onMounted(fetchList)
   max-height: 320px;
   overflow-y: auto;
   padding: var(--xf-gap) var(--xf-gap);
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);
   font-size: var(--xf-font-xs);

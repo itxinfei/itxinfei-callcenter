@@ -5,7 +5,7 @@ import {
   DeleteOutlined,
   EditOutlined,
   PlusOutlined,
-  ReloadOutlined
+  SearchOutlined
 } from '@ant-design/icons-vue'
 import { confirmAction } from '@/utils/confirm'
 import {
@@ -23,6 +23,11 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+import { formatListTime } from '@/utils/time'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const { isMobile } = useViewport()
 const loading = ref(false)
@@ -123,6 +128,7 @@ const form = reactive({
 
 function openCreate() {
   editingId.value = null
+  resetFieldErrors()
   form.contextKey = ''
   form.content = ''
   form.note = ''
@@ -131,6 +137,7 @@ function openCreate() {
 
 async function openEdit(record: AiPromptListItem) {
   // 列表只带摘要，编辑要拿全文
+  resetFieldErrors()
   try {
     const res = await getPrompt(record.id as Id)
     const detail: AiPrompt = res.data
@@ -157,18 +164,16 @@ watch(
 )
 
 function validateForm() {
-  if (!form.contextKey.trim()) return '请填写提示词KEY'
-  if (!/^[A-Z0-9_]+$/.test(form.contextKey.trim())) return 'KEY 只能是大写字母、数字与下划线'
-  if (!form.content.trim()) return '请填写提示词内容'
-  return ''
+  if (!form.contextKey.trim()) return failField('contextKey', '请填写提示词KEY')
+  if (!/^[A-Z0-9_]+$/.test(form.contextKey.trim()))
+    return failField('contextKey', 'KEY 只能是大写字母、数字与下划线')
+  if (!form.content.trim()) return failField('content', '请填写提示词内容')
+  return true
 }
 
 async function submitForm() {
-  const error = validateForm()
-  if (error) {
-    message.warning(error)
-    return
-  }
+  if (!validateForm()) return
+  resetFieldErrors()
   formLoading.value = true
   try {
     const payload = {
@@ -236,7 +241,7 @@ onMounted(() => {
           <a-input class="xf-w-170" v-model:value="query.note" allow-clear placeholder="模糊搜索" />
         </div>
         <a-button type="primary" @click="search">
-          <ReloadOutlined />
+          <SearchOutlined />
           查询
         </a-button>
         <a-button @click="resetQuery">重置</a-button>
@@ -260,7 +265,7 @@ onMounted(() => {
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'updateTime'">
-            {{ record.updateTime || '—' }}
+            {{ formatListTime(record.updateTime) }}
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space>
@@ -306,7 +311,7 @@ onMounted(() => {
               </div>
               <div class="xf-mcard__row">
                 <span>更新时间</span>
-                <b>{{ item.updateTime || '—' }}</b>
+                <b>{{ formatListTime(item.updateTime) }}</b>
               </div>
             </div>
             <div class="xf-mcard__actions">
@@ -341,7 +346,7 @@ onMounted(() => {
       @ok="submitForm"
     >
       <a-form layout="vertical">
-        <a-form-item label="提示词KEY" required>
+        <a-form-item label="提示词KEY" required :validate-status="fieldStatus('contextKey')" :help="fieldHelp('contextKey')">
           <a-input
             v-model:value="form.contextKey"
             :disabled="editingId !== null"
@@ -352,7 +357,7 @@ onMounted(() => {
             运行期按这个 KEY 取内容；已被引用的 KEY 不建议改名，会导致原功能取不到内容。
           </div>
         </a-form-item>
-        <a-form-item label="提示词内容" required>
+        <a-form-item label="提示词内容" required :validate-status="fieldStatus('content')" :help="fieldHelp('content')">
           <a-textarea
             v-model:value="form.content"
             :auto-size="{ minRows: 8, maxRows: 20 }"
@@ -381,8 +386,8 @@ onMounted(() => {
 }
 
 .form-hint {
-  color: var(--xf-text-secondary);
-  font-size: var(--xf-font-size-sm);
+  color: var(--xf-text-2);
+  font-size: var(--xf-font-sm);
 }
 
 .prompt-summary {
