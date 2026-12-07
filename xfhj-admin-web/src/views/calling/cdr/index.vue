@@ -15,10 +15,14 @@ import {
   getCdrDetail,
   getCdrRecording,
   getCdrStats,
+  getCdrTranscripts,
   getCdrTurns,
   pageCdrRecords,
+  retryCdrTranscript,
+  TRANSCRIPT_STATUS_OPTIONS,
   type CdrDetail,
   type CdrRecord,
+  type CdrTranscript,
   type CdrTurn,
   type CdrRecording,
   type CdrStats
@@ -203,6 +207,12 @@ const detailId = ref('')
 const turns = ref<CdrTurn[]>([])
 const turnsLoading = ref(false)
 const turnsError = ref(false)
+const transcripts = ref<CdrTranscript[]>([])
+const transcriptLoading = ref(false)
+const transcriptError = ref(false)
+const transcriptRetrying = ref(false)
+/** 默认折叠的转写条目 id；点「展开」后移除，长文本不止一屏时用 */
+const transcriptExpanded = ref<Set<string>>(new Set())
 
 async function openDetail(record: CdrRecord) {
   if (!record.id) return
@@ -211,8 +221,10 @@ async function openDetail(record: CdrRecord) {
   detailLoading.value = true
   detail.value = null
   recording.value = null
-  // 轮次留档单独拉：取不到不应阻断详情主体
+  transcriptExpanded.value = new Set()
+  // 轮次与转写各自单独拉：取不到不应阻断详情主体
   loadTurns(record.id)
+  loadTranscripts(record.id)
   try {
     const [detailRes, recordingRes] = await Promise.all([
       getCdrDetail(record.id),
@@ -244,6 +256,60 @@ async function loadTurns(id: string) {
 
 function retryTurns() {
   if (detailId.value) loadTurns(detailId.value)
+}
+
+/** 录音转写：人工坐席通话的 ASR 全文，一段录音一条；失败时区块内给重试 */
+async function loadTranscripts(id: string) {
+  transcriptLoading.value = true
+  transcriptError.value = false
+  try {
+    const res = await getCdrTranscripts(id)
+    transcripts.value = res.data ?? []
+  } catch (e) {
+    transcriptError.value = true
+    transcripts.value = []
+  } finally {
+    transcriptLoading.value = false
+  }
+}
+
+/** 手动补一次转写：后端对未成功的段执行 ASR，成功与否都刷新列表看最新状态 */
+async function retryTranscripts() {
+  if (!detailId.value || transcriptRetrying.value) return
+  transcriptRetrying.value = true
+  try {
+    const res = await retryCdrTranscript(detailId.value)
+    if (res.data) {
+      message.success('转写完成')
+    } else {
+      message.warning('没有可重试的转写记录')
+    }
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    transcriptRetrying.value = false
+    if (detailId.value) loadTranscripts(detailId.value)
+  }
+}
+
+function transcriptStatusLabel(status?: number) {
+  return TRANSCRIPT_STATUS_OPTIONS.find((item) => item.value === status)?.label ?? '—'
+}
+
+function transcriptStatusColor(status?: number) {
+  if (status === 1) return 'green'
+  if (status === 2) return 'red'
+  return 'orange'
+}
+
+function toggleTranscript(id: string) {
+  const next = new Set(transcriptExpanded.value)
+  if (next.has(id)) {
+    next.delete(id)
+  } else {
+    next.add(id)
+  }
+  transcriptExpanded.value = next
 }
 
 async function playRecording() {
@@ -774,6 +840,54 @@ onMounted(() => {
             </template>
           </a-table>
           <EmptyState v-else compact description="无转接记录" />
+
+          <template v-if="detail.fileId">
+            <a-divider orientation="left">录音转写</a-divider>
+            <div class="transcript-toolbar">
+              <a-button size="small" :loading="transcriptRetrying" @click="retryTranscripts">重新转写</a-button>
+              <span class="cdr-ai-hint">人工坐席通话由录音 ASR 生成全文；一段录音一条</span>
+            </div>
+            <a-spin v-if="transcriptLoading" size="small" />
+            <EmptyState v-else-if="transcriptError" compact description="转写暂时取不到，稍后重试">
+              <template #action>
+                <a-button size="small" @click="loadTranscripts(detail.id)">重新加载</a-button>
+              </template>
+            </EmptyState>
+            <div v-else-if="transcripts.length" class="transcript-list">
+              <div v-for="item in transcripts" :key="item.id" class="transcript-item">
+                <div class="transcript-item__head">
+                  <a-tag :color="transcriptStatusColor(item.status)">{{ transcriptStatusLabel(item.status) }}</a-tag>
+                  <span class="transcript-item__meta">引擎 {{ item.engine || '—' }}</span>
+                  <span v-if="item.sentenceCount" class="transcript-item__meta">{{ item.sentenceCount }} 句</span>
+                  <span v-if="item.durationSeconds" class="transcript-item__meta">
+                    {{ formatSeconds(item.durationSeconds) }}
+                  </span>
+                  <span class="cdr-ai-hint">更新于 {{ formatTime(item.updateTime) }}</span>
+                </div>
+                <div v-if="item.errorMsg" class="transcript-item__error">{{ item.errorMsg }}</div>
+                <div
+                  class="transcript-item__text"
+                  :class="{ 'transcript-item__text--collapsed': !transcriptExpanded.has(item.id) }"
+                >
+                  {{ item.textContent || '（无文本）' }}
+                </div>
+                <a-button
+                  v-if="item.textContent"
+                  type="link"
+                  size="small"
+                  class="transcript-item__toggle"
+                  @click="toggleTranscript(item.id)"
+                >
+                  {{ transcriptExpanded.has(item.id) ? '收起' : '展开全部' }}
+                </a-button>
+              </div>
+            </div>
+            <EmptyState
+              v-else
+              compact
+              description="暂无转写记录，录音结束后会自动转写；也可以点「重新转写」手动触发"
+            />
+          </template>
         </template>
         <EmptyState v-else-if="!detailLoading" compact description="未获取到通话详情" />
       </a-spin>
@@ -909,6 +1023,66 @@ onMounted(() => {
   max-height: 420px;
   padding: var(--xf-gap-2xs);
   overflow-y: auto;
+}
+
+.transcript-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  margin-bottom: var(--xf-gap);
+}
+
+.transcript-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap);
+  max-height: 480px;
+  padding: var(--xf-gap-2xs);
+  overflow-y: auto;
+}
+
+.transcript-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-xs);
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--xf-gap-xs);
+  }
+
+  &__meta {
+    font-size: var(--xf-font-sm);
+    color: var(--xf-text-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__error {
+    font-size: var(--xf-font-sm);
+    color: var(--xf-danger);
+  }
+
+  /* 长全文默认折叠到六行，点「展开全部」放开；不止一屏时区块内部滚动 */
+  &__text {
+    font-size: var(--xf-font);
+    line-height: 1.6;
+    color: var(--xf-text-1);
+    white-space: pre-wrap;
+
+    &--collapsed {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-line-clamp: 6;
+      -webkit-box-orient: vertical;
+    }
+  }
+
+  &__toggle {
+    align-self: flex-start;
+    padding: 0;
+  }
 }
 
 .turn-item {

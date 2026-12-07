@@ -184,6 +184,8 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.xf
         // 已有记录且未成功才计数：本次是手动重试或补偿重试，累计次数给补偿任务做上限控制
         if (exist != null) {
             exist.setRetryCount(nextRetry(exist));
+            // update_time 是补偿任务的最小重试间隔依据，不刷新会让失败行每轮都被重新触发
+            exist.setUpdateTime(LocalDateTime.now());
             transcriptDao.updateById(exist);
         }
 
@@ -284,6 +286,8 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.xf
         row.setEngine(ENGINE);
         row.setStatus(STATUS_FAIL);
         row.setErrorMsg(StrUtil.maxLength(message, 500));
+        // 失败也要刷新 update_time：既是补偿间隔依据，也让前台「更新于」能反映这次重试
+        row.setUpdateTime(LocalDateTime.now());
         persist(row);
     }
 
@@ -305,6 +309,8 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.xf
             return;
         }
         row.setId(exist.getId());
+        // 成功路径同样刷新 update_time，与失败口径一致
+        row.setUpdateTime(LocalDateTime.now());
         transcriptDao.updateById(row);
     }
 
