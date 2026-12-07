@@ -66,7 +66,7 @@ const allColumns = [
   { title: '坐席类型', key: 'seatType' },
   { title: '状态', key: 'status' },
   { title: '设备注册', key: 'device', width: 110 },
-  { title: '最大并发', dataIndex: 'maxConcurrent' },
+  { title: '最大并发', dataIndex: 'maxConcurrent', width: 80, align: 'right' },
   { title: '启用', key: 'enabled' },
   { title: '操作', key: 'action', width: 160 }
 ]
@@ -661,7 +661,7 @@ onMounted(() => {
                 <a-tag :color="SEAT_STATUS_COLOR[item.status ?? 0]">
                   {{ SEAT_STATUS_OPTIONS.find((opt) => opt.value === item.status)?.label || '离线' }}
                 </a-tag>
-                <a-tag :color="item.enabled === false ? 'default' : 'blue'">
+                <a-tag :color="enabledTagColor(item.enabled)">
                   {{ item.enabled === false ? '停用' : '启用' }}
                 </a-tag>
               </a-space>

@@ -101,28 +101,28 @@ const seatColumns = [
   { title: '分机', dataIndex: 'extension', width: 80 },
   { title: '状态', dataIndex: 'statusName', width: 90 },
   { title: '技能组', dataIndex: 'queues', ellipsis: true },
-  { title: '今日通话', dataIndex: 'todayCalls', width: 100 },
-  { title: '接通率', dataIndex: 'todayAnswerRate', width: 90 }
+  { title: '今日通话', dataIndex: 'todayCalls', width: 100, align: 'right' },
+  { title: '接通率', dataIndex: 'todayAnswerRate', width: 90, align: 'right' }
 ]
 
 const queueColumns = [
   { title: '队列', dataIndex: 'showName', ellipsis: true },
-  { title: '成员', dataIndex: 'members', width: 70 },
-  { title: '可接听', dataIndex: 'available', width: 80 },
-  { title: '当前排队', dataIndex: 'waiting', width: 90 },
-  { title: '最长等待', dataIndex: 'longestWaitSeconds', width: 100 },
-  { title: '今日进线', dataIndex: 'total', width: 90 },
-  { title: '接通', dataIndex: 'answered', width: 80 },
-  { title: '放弃', dataIndex: 'abandoned', width: 80 },
-  { title: '接通率', dataIndex: 'answerRate', width: 90 },
-  { title: '平均等待', dataIndex: 'avgWaitSeconds', width: 100 },
-  { title: '服务水平', dataIndex: 'serviceLevel', width: 90 }
+  { title: '成员', dataIndex: 'members', width: 70, align: 'right' },
+  { title: '可接听', dataIndex: 'available', width: 80, align: 'right' },
+  { title: '当前排队', dataIndex: 'waiting', width: 90, align: 'right' },
+  { title: '最长等待', dataIndex: 'longestWaitSeconds', width: 100, align: 'right' },
+  { title: '今日进线', dataIndex: 'total', width: 90, align: 'right' },
+  { title: '接通', dataIndex: 'answered', width: 80, align: 'right' },
+  { title: '放弃', dataIndex: 'abandoned', width: 80, align: 'right' },
+  { title: '接通率', dataIndex: 'answerRate', width: 90, align: 'right' },
+  { title: '平均等待', dataIndex: 'avgWaitSeconds', width: 100, align: 'right' },
+  { title: '服务水平', dataIndex: 'serviceLevel', width: 90, align: 'right' }
 ]
 
 const sessionColumns = [
   { title: '通道', dataIndex: 'channel', ellipsis: true },
   { title: '阶段', dataIndex: 'phase', width: 110 },
-  { title: '已持续', dataIndex: 'durationSeconds', width: 100 },
+  { title: '已持续', dataIndex: 'durationSeconds', width: 100, align: 'right' },
   { title: '用户最后一句话', dataIndex: 'lastUserText', ellipsis: true }
 ]
 </script>
@@ -131,7 +131,6 @@ const sessionColumns = [
   <div class="xf-page wallboard">
     <div class="xf-toolbar wallboard__bar">
       <div class="wallboard__title">
-        <h1 class="xf-page__title">实时大屏</h1>
         <p class="xf-page__desc">
           坐席状态墙与今日话务，每 15 秒自动刷新 · 生成于 {{ board?.generatedAt ?? '—' }}
         </p>
@@ -174,7 +173,7 @@ const sessionColumns = [
           :data-source="seatRows"
           :pagination="false"
           :scroll="{ x: 640 }"
-          size="middle"
+          size="small"
           row-key="id"
         >
           <template #bodyCell="{ column, record }">
@@ -209,7 +208,7 @@ const sessionColumns = [
           :data-source="board.queues"
           :pagination="false"
           :scroll="{ x: 940 }"
-          size="middle"
+          size="small"
           row-key="queueName"
         >
           <template #bodyCell="{ column, record }">
@@ -240,7 +239,7 @@ const sessionColumns = [
           :data-source="board.sessions"
           :pagination="false"
           :scroll="{ x: 640 }"
-          size="middle"
+          size="small"
           row-key="channel"
         >
           <template #bodyCell="{ column, record }">

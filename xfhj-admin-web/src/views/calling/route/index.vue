@@ -72,7 +72,7 @@ const columns = computed(() =>
         { title: '方向', key: 'type' },
         { title: '目标', key: 'target', ellipsis: true },
         { title: '生效日程', key: 'schedule' },
-        { title: '优先级', dataIndex: 'level' },
+        { title: '优先级', dataIndex: 'level', width: 90, align: 'right' },
         { title: '启用', key: 'enabled' },
         { title: '操作', key: 'action', width: 150 }
       ]
@@ -324,6 +324,7 @@ const matchResult = ref<CallRoute | null>(null)
 const matchDone = ref(false)
 
 function openMatch() {
+  resetFieldErrors()
   matchForm.number = ''
   matchForm.type = 1
   matchResult.value = null
@@ -332,10 +333,7 @@ function openMatch() {
 }
 
 async function runMatch() {
-  if (!matchForm.number.trim()) {
-    message.warning('请输入号码')
-    return
-  }
+  if (!matchForm.number.trim()) return failField('number', '请输入号码')
   matchLoading.value = true
   try {
     const res = await matchRoute(matchForm.number.trim(), matchForm.type)
@@ -650,7 +648,7 @@ onMounted(() => {
       <a-form layout="vertical">
         <a-row :gutter="12">
           <a-col :span="14">
-            <a-form-item label="号码">
+            <a-form-item label="号码" :validate-status="fieldStatus('number')" :help="fieldHelp('number')">
               <a-input v-model:value="matchForm.number" placeholder="输入主叫或被叫号码" @press-enter="runMatch" />
             </a-form-item>
           </a-col>

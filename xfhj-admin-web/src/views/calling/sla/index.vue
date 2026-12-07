@@ -30,29 +30,29 @@ const query = reactive({
 const hourlyColumns = computed(() => {
   const base = [
     { title: '时段', key: 'slot', width: 130 },
-    { title: '进队', dataIndex: 'total', width: 80 },
-    { title: '接通', dataIndex: 'answered', width: 80 },
-    { title: '放弃', dataIndex: 'abandoned', width: 80 },
-    { title: '接听率', key: 'answerRate', width: 100 }
+    { title: '进队', dataIndex: 'total', width: 80, align: 'right' },
+    { title: '接通', dataIndex: 'answered', width: 80, align: 'right' },
+    { title: '放弃', dataIndex: 'abandoned', width: 80, align: 'right' },
+    { title: '接听率', key: 'answerRate', width: 100, align: 'right' }
   ]
   if (isNarrowTable.value) return base
-  return [...base, { title: '20s 内接通', dataIndex: 'slaAnswered', width: 100 }, { title: '服务水平', key: 'serviceLevel', width: 100 }]
+  return [...base, { title: '20s 内接通', dataIndex: 'slaAnswered', width: 100, align: 'right' }, { title: '服务水平', key: 'serviceLevel', width: 100, align: 'right' }]
 })
 
 const queueColumns = computed(() => {
   const base = [
     { title: '队列', dataIndex: 'queueName', key: 'queueName', width: 170, ellipsis: true },
-    { title: '进队', dataIndex: 'total', width: 80 },
-    { title: '接通', dataIndex: 'answered', width: 80 },
-    { title: '放弃', dataIndex: 'abandoned', width: 80 },
-    { title: '接听率', key: 'answerRate', width: 100 }
+    { title: '进队', dataIndex: 'total', width: 80, align: 'right' },
+    { title: '接通', dataIndex: 'answered', width: 80, align: 'right' },
+    { title: '放弃', dataIndex: 'abandoned', width: 80, align: 'right' },
+    { title: '接听率', key: 'answerRate', width: 100, align: 'right' }
   ]
-  if (isNarrowTable.value) return [...base, { title: '服务水平', key: 'serviceLevel', width: 100 }]
+  if (isNarrowTable.value) return [...base, { title: '服务水平', key: 'serviceLevel', width: 100, align: 'right' }]
   return [
     ...base,
-    { title: '放弃率', dataIndex: 'abandonRate', width: 90 },
-    { title: '平均等待', key: 'avgWaitSeconds', width: 100 },
-    { title: '服务水平', key: 'serviceLevel', width: 100 }
+    { title: '放弃率', dataIndex: 'abandonRate', width: 90, align: 'right' },
+    { title: '平均等待', key: 'avgWaitSeconds', width: 100, align: 'right' },
+    { title: '服务水平', key: 'serviceLevel', width: 100, align: 'right' }
   ]
 })
 
@@ -61,12 +61,12 @@ const worktimeColumns = computed(() => {
   const base = [
     { title: '坐席', key: 'seat', width: 150 },
     { title: '分机', dataIndex: 'extension', width: 90 },
-    { title: '在线', key: 'onlineSeconds', width: 100 },
-    { title: '通话', key: 'talkSeconds', width: 100 },
-    { title: '示忙', key: 'busySeconds', width: 100 }
+    { title: '在线', key: 'onlineSeconds', width: 100, align: 'right' },
+    { title: '通话', key: 'talkSeconds', width: 100, align: 'right' },
+    { title: '示忙', key: 'busySeconds', width: 100, align: 'right' }
   ]
-  if (isNarrowTable.value) return [...base, { title: '占用率', key: 'occupancyRate', width: 220 }]
-  return [...base, { title: '空闲', key: 'idleSeconds', width: 100 }, { title: '占用率', key: 'occupancyRate', width: 220 }]
+  if (isNarrowTable.value) return [...base, { title: '占用率', key: 'occupancyRate', width: 220, align: 'right' }]
+  return [...base, { title: '空闲', key: 'idleSeconds', width: 100, align: 'right' }, { title: '占用率', key: 'occupancyRate', width: 220, align: 'right' }]
 })
 
 /** 无排队事件时后端返回全 0，视作空数据而不是错误 */

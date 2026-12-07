@@ -45,6 +45,11 @@ const emptyText = computed(() =>
       : '还没有通知，工单派发后会第一时间告诉你'
 )
 
+function clearFilter() {
+  readFilter.value = ''
+  reload()
+}
+
 async function load() {
   loading.value = true
   loadError.value = false
@@ -132,7 +137,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="notify-page">
+  <div class="xf-page notify-page">
     <div class="toolbar">
       <a-radio-group
         v-model:value="readFilter"
@@ -147,7 +152,8 @@ onMounted(async () => {
       </a-button>
     </div>
 
-    <a-spin :spinning="loading">
+    <!-- 首屏才转圈；刷新已有数据时静默替换，不整页遮罩 -->
+    <a-spin :spinning="loading && !list.length">
       <div v-if="list.length" class="notify-list">
         <button
           v-for="item in list"
@@ -169,7 +175,13 @@ onMounted(async () => {
           <span class="notify-time">{{ formatTime(item.createTime) }}</span>
         </button>
       </div>
-      <EmptyState v-else-if="!loading" :description="emptyText" />
+      <EmptyState v-else-if="!loading" :description="emptyText">
+        <template #action>
+          <a-button v-if="loadError" type="link" @click="load">重新加载</a-button>
+          <a-button v-else-if="readFilter === 0" type="link" @click="clearFilter">清空筛选</a-button>
+          <a-button v-else type="link" @click="load">刷新</a-button>
+        </template>
+      </EmptyState>
     </a-spin>
 
     <a-pagination
@@ -193,11 +205,7 @@ onMounted(async () => {
 }
 
 .toolbar {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: var(--xf-gap-md);
-  flex-wrap: wrap;
 }
 
 .toolbar__filter {

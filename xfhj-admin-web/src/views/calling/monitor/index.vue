@@ -16,7 +16,7 @@ import { getUser, isTenantScope } from '@/utils/auth'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
-import { SEAT_STATUS_COLOR } from '@/consts/status'
+import { XF_STATUS_COLOR, SEAT_STATUS_COLOR } from '@/consts/status'
 import { phaseLabel } from '@/consts/realtime'
 
 const { isMobile } = useViewport()
@@ -118,9 +118,9 @@ const activeLiveCalls = computed(() =>
 const queueColumns = [
   { title: '技能组', dataIndex: 'showName' },
   { title: '物理队列', dataIndex: 'queueName' },
-  { title: '成员', dataIndex: 'members' },
-  { title: '可接听', dataIndex: 'available' },
-  { title: '暂停', dataIndex: 'paused' }
+  { title: '成员', dataIndex: 'members', align: 'right' },
+  { title: '可接听', dataIndex: 'available', align: 'right' },
+  { title: '暂停', dataIndex: 'paused', align: 'right' }
 ]
 
 const availableTotal = computed(() =>
@@ -368,7 +368,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="monitor-page">
+  <div class="xf-page monitor-page">
     <div class="stat-grid">
       <div v-for="card in summaryCards" :key="card.label" class="xf-card stat-card">
         <div class="stat-card__label">{{ card.label }}</div>
@@ -521,16 +521,23 @@ onBeforeUnmount(() => {
         <template #emptyText>
           <EmptyState
             compact
-            :description="liveError ? '在途通话暂时取不到，稍后自动重试' : '当前没有坐席在通话'"
-          />
+            :description="liveError ? '在途通话暂时取不到，点重新加载再试' : '当前没有坐席在通话'"
+          >
+            <template v-if="liveError" #action>
+              <a-button size="small" type="link" @click="fetchSnapshot">重新加载</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 
       <MobileCardList
         v-else
         :items="activeLiveCalls"
-        :empty-description="liveError ? '在途通话暂时取不到，稍后自动重试' : '当前没有坐席在通话'"
+        :empty-description="liveError ? '在途通话暂时取不到，点重新加载再试' : '当前没有坐席在通话'"
       >
+        <template v-if="liveError" #empty-action>
+          <a-button size="small" type="link" @click="fetchSnapshot">重新加载</a-button>
+        </template>
         <template #item="{ item }">
           <div class="mono-card">
             <div class="mono-card__head">
@@ -611,7 +618,9 @@ onBeforeUnmount(() => {
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.dataIndex === 'available'">
-            <a-tag :color="record.available > 0 ? 'green' : 'red'">{{ record.available }}</a-tag>
+            <a-tag :color="record.available > 0 ? XF_STATUS_COLOR.active : XF_STATUS_COLOR.error">
+              {{ record.available }}
+            </a-tag>
           </template>
         </template>
         <template #emptyText>
@@ -623,7 +632,9 @@ onBeforeUnmount(() => {
           <div class="mono-card">
             <div class="mono-card__head">
               <div class="mono-card__title">{{ item.showName }}</div>
-              <a-tag :color="item.available > 0 ? 'green' : 'red'">可接听 {{ item.available }}</a-tag>
+              <a-tag :color="item.available > 0 ? XF_STATUS_COLOR.active : XF_STATUS_COLOR.error">
+                可接听 {{ item.available }}
+              </a-tag>
             </div>
             <div class="mono-card__meta">{{ item.queueName }}</div>
             <div class="mono-card__meta">成员 {{ item.members }} / 暂停 {{ item.paused }}</div>
@@ -636,8 +647,6 @@ onBeforeUnmount(() => {
 
 <style scoped lang="less">
 .monitor-page {
-  display: flex;
-  flex-direction: column;
   gap: var(--xf-gap-md);
 }
 
@@ -668,12 +677,7 @@ onBeforeUnmount(() => {
 }
 
 .toolbar {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: var(--xf-gap);
-  margin-bottom: var(--xf-gap);
-  flex-wrap: wrap;
 }
 
 .toolbar__title {

@@ -1160,7 +1160,7 @@ export function resolveDemo(
   }
 
   if (path === '/model/ai-status' && m === 'get') return ok({ loaded: true, models: [{ name: 'xfhj-model-demo', status: 'ready' }] })
-  if (path === '/monitor/realtime' && m === 'get') {
+  const buildRealtime = () => {
     const summary = {
       total: S().seats.length,
       online: S().seats.filter((s) => s.status !== 0).length,
@@ -1179,7 +1179,7 @@ export function resolveDemo(
       durationSeconds: c.talkSeconds,
       lastUserText: '好的，我明白了',
     }))
-    return ok({
+    return {
       generatedAt: now(),
       summary,
       seats: S().seats.filter((s) => s.status !== 0).map(toSeat),
@@ -1189,6 +1189,37 @@ export function resolveDemo(
       ],
       sessions,
       sessionCount: sessions.length,
+    }
+  }
+  if (path === '/monitor/realtime' && m === 'get') return ok(buildRealtime())
+  // 大屏复用实时监控快照，再拼一份今日话务聚合（demo 由通话记录推算）
+  if (path === '/monitor/wallboard' && m === 'get') {
+    const calls = S().cdr.filter((c) => !c.isAi && c.callTime)
+    const joins = calls.length
+    const answered = calls.filter((c) => c.talkSeconds > 0).length
+    const abandoned = Math.max(0, joins - answered)
+    const rate = (n: number) => (joins ? Math.round((n / joins) * 1000) / 10 : 0)
+    const waits = calls.map((c) => {
+      if (!c.answerTime || !c.callTime) return 0
+      const diff = (new Date(c.answerTime.replace(/-/g, '/')).getTime() - new Date(c.callTime.replace(/-/g, '/')).getTime()) / 1000
+      return Math.max(0, Math.round(diff))
+    })
+    const avgWait = waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : 0
+    return ok({
+      ...buildRealtime(),
+      today: {
+        queueJoins: joins,
+        answered,
+        abandoned,
+        answerRate: rate(answered),
+        abandonRate: rate(abandoned),
+        avgWaitSeconds: avgWait,
+        avgAbandonSeconds: abandoned ? 6 : 0,
+        serviceLevel: 85,
+        totalWaiting: 3,
+        longestWaitSeconds: 42,
+        collected: true,
+      },
     })
   }
   if (path === '/tenant/current' && m === 'get') {

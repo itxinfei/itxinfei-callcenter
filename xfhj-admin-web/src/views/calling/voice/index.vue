@@ -50,7 +50,7 @@ const columns = computed(() =>
     ? [
         { title: '文件名称', dataIndex: 'name', width: 150, ellipsis: true },
         { title: '用途', key: 'purpose', width: 90 },
-        { title: '时长', key: 'duration', width: 70 },
+        { title: '时长', key: 'duration', width: 70, align: 'right' },
         { title: '启用', key: 'enabled', width: 70 },
         { title: '操作', key: 'action', width: 140 }
       ]
@@ -58,8 +58,8 @@ const columns = computed(() =>
         { title: '文件名称', dataIndex: 'name', ellipsis: true },
         { title: '用途', key: 'purpose' },
         { title: '格式', key: 'format' },
-        { title: '时长', key: 'duration' },
-        { title: '文件ID', dataIndex: 'fileId' },
+        { title: '时长', key: 'duration', align: 'right' },
+        { title: '文件ID', dataIndex: 'fileId', width: 160, ellipsis: true },
         { title: '启用', key: 'enabled' },
         { title: '操作', key: 'action', width: 150 }
       ]

@@ -28,6 +28,9 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail, reset: resetFieldErrors, status, help } = useFieldErrors()
 
 const { isMobile } = useViewport()
 /** ≤1280 塞不下八列（固定宽 910 + 标题），换卡片列表，避免表格内部横向滚动 */
@@ -150,6 +153,7 @@ const createForm = reactive({
 })
 
 function openCreate() {
+  resetFieldErrors()
   createForm.title = ''
   createForm.content = ''
   createForm.phone = ''
@@ -161,10 +165,8 @@ function openCreate() {
 }
 
 async function submitCreate() {
-  if (!createForm.title.trim()) {
-    message.warning('标题不能为空')
-    return
-  }
+  if (!createForm.title.trim()) return fail('title', '标题不能为空')
+  resetFieldErrors()
   creating.value = true
   try {
     await createTicket(
@@ -179,7 +181,7 @@ async function submitCreate() {
       },
       operator
     )
-    message.success('已建单')
+    message.success('工单已创建')
     createVisible.value = false
     reload()
   } catch (e) {
@@ -233,7 +235,15 @@ const actionTitleMap: Record<ActionMode, string> = {
   close: '关闭工单'
 }
 
+/** 主按钮文案跟着当前动作走，不固定写"确定" */
+const actionOkText = computed(() => {
+  if (actionMode.value === 'assign') return '派单'
+  if (actionMode.value === 'close') return '关闭'
+  return '保存'
+})
+
 function openAction(row: Ticket, mode: ActionMode) {
+  resetFieldErrors()
   actionTicket.value = row
   actionMode.value = mode
   actionRemark.value = ''
@@ -254,28 +264,27 @@ async function submitAction() {
   try {
     if (actionMode.value === 'assign') {
       if (assignMode.value === 'user') {
-        if (!actionAssignee.value) {
-          message.warning('请选择处理人')
-          return
-        }
+        if (!actionAssignee.value) return fail('assignee', '请选择处理人')
         await assignTicket(id, actionAssignee.value, operator)
       } else {
-        if (!actionGroup.value) {
-          message.warning('请选择处理组')
-          return
-        }
+        if (!actionGroup.value) return fail('group', '请选择处理组')
         await assignGroupTicket(id, actionGroup.value, operator)
       }
     } else if (actionMode.value === 'close') {
-      if (!actionRemark.value.trim()) {
-        message.warning('关闭必须写处理结果')
-        return
-      }
+      if (!actionRemark.value.trim()) return fail('remark', '关闭必须写处理结果')
       await closeTicket(id, actionRemark.value.trim(), operator)
     } else {
       await handleTicket(id, actionRemark.value.trim(), operator)
     }
-    message.success('已提交')
+    message.success(
+      actionMode.value === 'assign'
+        ? assignMode.value === 'user'
+          ? '工单已派给处理人'
+          : '工单已派给技能组'
+        : actionMode.value === 'close'
+          ? '工单已关闭'
+          : '处理进展已登记'
+    )
     actionVisible.value = false
     load()
   } catch (e) {
@@ -341,10 +350,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="ticket-page">
+  <div class="xf-page ticket-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <div class="toolbar__title">工单</div>
         <a-space wrap>
           <a-input
             v-model:value="query.keyword"
@@ -487,9 +495,16 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal v-model:open="createVisible" title="新建工单" width="640px" :confirm-loading="creating" @ok="submitCreate">
+    <a-modal
+      v-model:open="createVisible"
+      title="新建工单"
+      width="640px"
+      :confirm-loading="creating"
+      ok-text="保存"
+      @ok="submitCreate"
+    >
       <a-form layout="vertical">
-        <a-form-item label="标题" required>
+        <a-form-item label="标题" required :validate-status="status('title')" :help="help('title')">
           <a-input v-model:value="createForm.title" placeholder="例如：客户要求补发发票" />
         </a-form-item>
         <a-form-item label="问题描述">
@@ -527,6 +542,7 @@ onMounted(() => {
       v-model:open="actionVisible"
       :title="actionTitleMap[actionMode]"
       :confirm-loading="actionSaving"
+      :ok-text="actionOkText"
       @ok="submitAction"
     >
       <a-form layout="vertical">
@@ -536,7 +552,13 @@ onMounted(() => {
             <a-radio value="group">派给组（组内谁都能认领）</a-radio>
           </a-radio-group>
         </a-form-item>
-        <a-form-item v-if="actionMode === 'assign' && assignMode === 'user'" label="处理人" required>
+        <a-form-item
+          v-if="actionMode === 'assign' && assignMode === 'user'"
+          label="处理人"
+          required
+          :validate-status="status('assignee')"
+          :help="help('assignee')"
+        >
           <a-select
             v-model:value="actionAssignee"
             show-search
@@ -546,10 +568,22 @@ onMounted(() => {
             @search="searchUsers"
           />
         </a-form-item>
-        <a-form-item v-if="actionMode === 'assign' && assignMode === 'group'" label="处理组" required>
+        <a-form-item
+          v-if="actionMode === 'assign' && assignMode === 'group'"
+          label="处理组"
+          required
+          :validate-status="status('group')"
+          :help="help('group')"
+        >
           <a-select v-model:value="actionGroup" placeholder="选择技能组" :options="groupOptions" />
         </a-form-item>
-        <a-form-item v-if="actionMode !== 'assign'" :label="actionMode === 'close' ? '处理结果' : '处理进展'" :required="actionMode === 'close'">
+        <a-form-item
+          v-if="actionMode !== 'assign'"
+          :label="actionMode === 'close' ? '处理结果' : '处理进展'"
+          :required="actionMode === 'close'"
+          :validate-status="status('remark')"
+          :help="help('remark')"
+        >
           <a-textarea v-model:value="actionRemark" :rows="3" />
         </a-form-item>
       </a-form>
@@ -596,8 +630,6 @@ onMounted(() => {
 
 <style scoped lang="less">
 .ticket-page {
-  display: flex;
-  flex-direction: column;
   gap: var(--xf-gap-md);
 }
 
