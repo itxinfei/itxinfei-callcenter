@@ -1234,50 +1234,76 @@ export function resolveDemo(
     return ok(['XFHJ_CALL_SEAT_OPS', 'XFHJ_CALL_CDR_EXPORT', 'XFHJ_CALL_OUTBOUND_TASK', 'XFHJ_IVR_FLOW_EDIT', 'XFHJ_SYSTEM_USER_ADD'])
   }
   if (path === '/core/function/listMenuTree' && m === 'get') {
-    // code 必须与前端静态菜单的 perm 编码一致，否则菜单被收敛逻辑过滤掉
+    // code 必须与前端静态菜单的 perm 编码一致，否则菜单被收敛逻辑过滤掉。
+    // 页面叶子 XFHJ_PAGE_* / SYSTEM_* 与 sql/xfhj-db-menu-pages-20261207.sql 一一对应。
+    const leaf = (id: string, parentId: string, functionName: string, code: string) => ({
+      id,
+      parentId,
+      functionName,
+      code,
+      functionType: 1,
+    })
     return ok([
+      leaf('g0', '0', '工作台', 'XFHJ_PAGE_DASHBOARD'),
       { id: 'g1', parentId: 0, functionName: '坐席与技能', code: 'XFHJ_CALL_SEAT_OPS', functionType: 1, children: [
-        { id: '11', parentId: 'g1', functionName: '坐席管理', code: 'XFHJ_CALL_SEAT_OPS', functionType: 1 },
-        { id: '12', parentId: 'g1', functionName: '坐席工作台', code: 'XFHJ_CALL_SEAT_OPS', functionType: 1 },
-        { id: '13', parentId: 'g1', functionName: '技能组', code: 'XFHJ_CALL_SEAT_OPS', functionType: 1 },
-        { id: '14', parentId: 'g1', functionName: '实时监控', code: 'XFHJ_CALL_SEAT_OPS', functionType: 1 },
+        leaf('11', 'g1', '坐席管理', 'XFHJ_PAGE_SEAT'),
+        leaf('12', 'g1', '坐席工作台', 'XFHJ_PAGE_WORKBENCH'),
+        leaf('13', 'g1', '技能组', 'XFHJ_PAGE_SKILL'),
+        leaf('14', 'g1', '实时监控', 'XFHJ_PAGE_MONITOR'),
+        leaf('15', 'g1', '实时大屏', 'XFHJ_PAGE_WALLBOARD'),
       ]},
       { id: 'g2', parentId: 0, functionName: '线路与号码', code: 'XFHJ_CALL_RESOURCE', functionType: 1, children: [
-        { id: '21', parentId: 'g2', functionName: '线路管理', code: 'XFHJ_CALL_RESOURCE', functionType: 1 },
-        { id: '22', parentId: 'g2', functionName: '号码管理', code: 'XFHJ_CALL_RESOURCE', functionType: 1 },
-        { id: '23', parentId: 'g2', functionName: 'DID 归属', code: 'XFHJ_CALL_RESOURCE', functionType: 1 },
-        { id: '24', parentId: 'g2', functionName: '语音文件', code: 'XFHJ_CALL_RESOURCE', functionType: 1 },
-        { id: '25', parentId: 'g2', functionName: '路由管理', code: 'XFHJ_CALL_RESOURCE', functionType: 1 },
-        { id: '26', parentId: 'g2', functionName: '日程管理', code: 'XFHJ_CALL_RESOURCE', functionType: 1 },
+        leaf('21', 'g2', '线路管理', 'XFHJ_PAGE_TRUNK'),
+        leaf('22', 'g2', '线路供应商', 'XFHJ_PAGE_LINE_PROVIDER'),
+        leaf('23', 'g2', '号码管理', 'XFHJ_PAGE_NUMBER'),
+        leaf('24', 'g2', 'DID 归属', 'XFHJ_PAGE_DID'),
+        leaf('25', 'g2', '语音文件', 'XFHJ_PAGE_VOICE'),
+        leaf('26', 'g2', '路由管理', 'XFHJ_PAGE_ROUTE'),
       ]},
-      { id: 'g3', parentId: 0, functionName: '运营与数据', code: 'XFHJ_CALL_INSIGHT', functionType: 1, children: [
-        { id: '31', parentId: 'g3', functionName: '外呼任务', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
-        { id: '32', parentId: 'g3', functionName: '通话记录', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
-        { id: '33', parentId: 'g3', functionName: '通话报表', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
-        { id: '38', parentId: 'g3', functionName: '服务水平报表', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
-        { id: '34', parentId: 'g3', functionName: '录音质检', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
-        { id: '39', parentId: 'g3', functionName: '质检抽检', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
-        { id: '40', parentId: 'g3', functionName: '站内通知', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
-        { id: '35', parentId: 'g3', functionName: '服务评价', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
-        { id: '36', parentId: 'g3', functionName: '工单', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
-        { id: '37', parentId: 'g3', functionName: '客户档案', code: 'XFHJ_CALL_INSIGHT', functionType: 1 },
+      { id: 'g3', parentId: 0, functionName: '外呼与触达', code: 'XFHJ_CALL_OUTBOUND', functionType: 1, children: [
+        leaf('31', 'g3', '外呼任务', 'XFHJ_PAGE_OUTBOUND'),
+        leaf('32', 'g3', '禁呼名单', 'XFHJ_PAGE_DNC'),
+        leaf('33', 'g3', '日程管理', 'XFHJ_PAGE_SCHEDULE'),
+        leaf('34', 'g3', '站内通知', 'XFHJ_PAGE_NOTIFY'),
+        leaf('35', 'g3', '工单', 'XFHJ_PAGE_TICKET'),
       ]},
-      { id: 'g4', parentId: 0, functionName: 'IVR 编排', code: 'XFHJ_CALL_IVR', functionType: 1, children: [
-        { id: '41', parentId: 'g4', functionName: '智能体管理', code: 'XFHJ_CALL_IVR', functionType: 1 },
-        { id: '42', parentId: 'g4', functionName: '流程管理', code: 'XFHJ_CALL_IVR', functionType: 1 },
-        { id: '43', parentId: 'g4', functionName: '智能体技能', code: 'XFHJ_CALL_IVR', functionType: 1 },
-        { id: '44', parentId: 'g4', functionName: '模型配置', code: 'XFHJ_CALL_IVR', functionType: 1 },
-        { id: '45', parentId: 'g4', functionName: '知识库', code: 'XFHJ_CALL_IVR', functionType: 1 },
-        { id: '46', parentId: 'g4', functionName: '智能体变量', code: 'XFHJ_CALL_IVR', functionType: 1 },
-        { id: '47', parentId: 'g4', functionName: '用户画像', code: 'XFHJ_CALL_IVR', functionType: 1 },
+      { id: 'g4', parentId: 0, functionName: '记录与报表', code: 'XFHJ_CALL_RECORD', functionType: 1, children: [
+        leaf('41', 'g4', '通话记录', 'XFHJ_PAGE_CDR'),
+        leaf('42', 'g4', '通话报表', 'XFHJ_PAGE_CDR_REPORT'),
+        leaf('43', 'g4', '服务水平报表', 'XFHJ_PAGE_SLA'),
+        leaf('44', 'g4', '坐席工时', 'XFHJ_PAGE_WORKTIME'),
+        leaf('45', 'g4', '通话摘要', 'XFHJ_PAGE_SUMMARY'),
       ]},
-      { id: 'g5', parentId: 0, functionName: '系统管理', code: 'SYSTEM_USER', functionType: 1, children: [
-        { id: '51', parentId: 'g5', functionName: '用户管理', code: 'SYSTEM_USER', functionType: 1 },
-        { id: '52', parentId: 'g5', functionName: '角色管理', code: 'SYSTEM_ROLE', functionType: 1 },
-        { id: '53', parentId: 'g5', functionName: '菜单权限', code: 'SYSTEM_FUNCTION', functionType: 1 },
-        { id: '54', parentId: 'g5', functionName: '组织机构', code: 'SYSTEM_ORG', functionType: 1 },
-        { id: '55', parentId: 'g5', functionName: '字典管理', code: 'SYSTEM_DICT', functionType: 1 },
-        { id: '56', parentId: 'g5', functionName: '操作日志', code: 'OPERATE_LOG', functionType: 1 },
+      { id: 'g5', parentId: 0, functionName: '质量与服务', code: 'XFHJ_CALL_QUALITY', functionType: 1, children: [
+        leaf('51', 'g5', '录音质检', 'XFHJ_PAGE_QUALITY'),
+        leaf('52', 'g5', '质检抽检', 'XFHJ_PAGE_QUALITY_SAMPLE'),
+        leaf('53', 'g5', '服务评价', 'XFHJ_PAGE_EVAL'),
+        leaf('54', 'g5', '客户档案', 'XFHJ_PAGE_CUSTOMER'),
+      ]},
+      { id: 'g6', parentId: 0, functionName: 'IVR 编排', code: 'XFHJ_CALL_IVR', functionType: 1, children: [
+        leaf('61', 'g6', '流程管理', 'XFHJ_PAGE_IVR_FLOW'),
+        leaf('62', 'g6', '智能体技能', 'XFHJ_PAGE_AGENT_SKILL'),
+        leaf('63', 'g6', '智能体变量', 'XFHJ_PAGE_AGENT_VARIABLE'),
+        leaf('64', 'g6', '用户画像', 'XFHJ_PAGE_AGENT_PROFILE'),
+      ]},
+      { id: 'g7', parentId: 0, functionName: '智能体与 AI', code: 'XFHJ_CALL_AGENT_AI', functionType: 1, children: [
+        leaf('71', 'g7', '智能体管理', 'XFHJ_PAGE_AGENT'),
+        leaf('72', 'g7', '模型配置', 'XFHJ_PAGE_MODEL'),
+        leaf('73', 'g7', '知识库', 'XFHJ_PAGE_KNOWLEDGE'),
+        leaf('74', 'g7', 'AI 提示词', 'XFHJ_PAGE_PROMPT'),
+      ]},
+      { id: 'g8', parentId: 0, functionName: '组织与账号', code: 'SYSTEM_USER', functionType: 1, children: [
+        leaf('81', 'g8', '用户管理', 'SYSTEM_USER'),
+        leaf('82', 'g8', '角色管理', 'SYSTEM_ROLE'),
+        leaf('83', 'g8', '组织机构', 'SYSTEM_ORG'),
+        leaf('84', 'g8', '菜单权限', 'SYSTEM_FUNCTION'),
+      ]},
+      { id: 'g9', parentId: 0, functionName: '系统配置', code: 'SYSTEM_DICT', functionType: 1, children: [
+        leaf('91', 'g9', '字典管理', 'SYSTEM_DICT'),
+        leaf('92', 'g9', '系统参数', 'SYSTEM_PARAMS'),
+        leaf('93', 'g9', '监控设置', 'SYSTEM_MONITOR_CONFIG'),
+        leaf('94', 'g9', '操作日志', 'OPERATE_LOG'),
+        leaf('95', 'g9', '事件订阅', 'SYSTEM_EVENT_SUBSCRIBE'),
       ]},
     ])
   }
@@ -1285,47 +1311,111 @@ export function resolveDemo(
   if (path === '/core/menu/listName' && m === 'get') {
     return ok([
       { id: 'c1', name: '心飞呼叫后台', hasChildren: true, children: [
-        { id: 'm1', clientId: 'c1', name: '运营与数据', sort: 1 },
-        { id: 'm2', clientId: 'c1', name: '系统管理', sort: 9 },
+        { id: 'm0', clientId: 'c1', name: '工作台', sort: 0 },
+        { id: 'm1', clientId: 'c1', name: '坐席与技能', sort: 1 },
+        { id: 'm2', clientId: 'c1', name: '线路与号码', sort: 2 },
+        { id: 'm3', clientId: 'c1', name: '外呼与触达', sort: 3 },
+        { id: 'm4', clientId: 'c1', name: '记录与报表', sort: 4 },
+        { id: 'm5', clientId: 'c1', name: '质量与服务', sort: 5 },
+        { id: 'm6', clientId: 'c1', name: 'IVR 编排', sort: 6 },
+        { id: 'm7', clientId: 'c1', name: '智能体与 AI', sort: 7 },
+        { id: 'm8', clientId: 'c1', name: '组织与账号', sort: 8 },
+        { id: 'm9', clientId: 'c1', name: '系统配置', sort: 9 },
       ]},
     ])
   }
   if (path.startsWith('/core/function/listByParent/') && m === 'get') {
     const roots = [
+      { id: 'f0', clientId: 'c1', functionName: '工作台', code: 'XFHJ_PAGE_DASHBOARD', parentId: 0, functionType: 1, sort: 0, isHide: false, hasChildren: false },
       { id: 'f1', clientId: 'c1', functionName: '坐席与技能', code: 'XFHJ_CALL_SEAT_OPS', parentId: 0, functionType: 1, sort: 1, isHide: false, hasChildren: true },
-      { id: 'f2', clientId: 'c1', functionName: '运营与数据', code: 'XFHJ_DATA_BOARD', parentId: 0, functionType: 1, sort: 2, isHide: false, hasChildren: true },
-      { id: 'f3', clientId: 'c1', functionName: '系统管理', code: 'SYSTEM_USER', parentId: 0, functionType: 1, sort: 9, isHide: false, hasChildren: true },
+      { id: 'f2', clientId: 'c1', functionName: '线路与号码', code: 'XFHJ_CALL_RESOURCE', parentId: 0, functionType: 1, sort: 2, isHide: false, hasChildren: true },
+      { id: 'f3', clientId: 'c1', functionName: '外呼与触达', code: 'XFHJ_CALL_OUTBOUND', parentId: 0, functionType: 1, sort: 3, isHide: false, hasChildren: true },
+      { id: 'f4', clientId: 'c1', functionName: '记录与报表', code: 'XFHJ_CALL_RECORD', parentId: 0, functionType: 1, sort: 4, isHide: false, hasChildren: true },
+      { id: 'f5', clientId: 'c1', functionName: '质量与服务', code: 'XFHJ_CALL_QUALITY', parentId: 0, functionType: 1, sort: 5, isHide: false, hasChildren: true },
+      { id: 'f6', clientId: 'c1', functionName: 'IVR 编排', code: 'XFHJ_CALL_IVR', parentId: 0, functionType: 1, sort: 6, isHide: false, hasChildren: true },
+      { id: 'f7', clientId: 'c1', functionName: '智能体与 AI', code: 'XFHJ_CALL_AGENT_AI', parentId: 0, functionType: 1, sort: 7, isHide: false, hasChildren: true },
+      { id: 'f8', clientId: 'c1', functionName: '组织与账号', code: 'SYSTEM_USER', parentId: 0, functionType: 1, sort: 8, isHide: false, hasChildren: true },
+      { id: 'f9', clientId: 'c1', functionName: '系统配置', code: 'SYSTEM_DICT', parentId: 0, functionType: 1, sort: 9, isHide: false, hasChildren: true },
     ]
+    const fn = (id: string, parentId: string, functionName: string, code: string, sort: number) => ({
+      id,
+      clientId: 'c1',
+      parentId,
+      functionName,
+      code,
+      functionType: 1,
+      sort,
+    })
     const children: Record<string, Array<Record<string, unknown>>> = {
       f1: [
-        { id: 'f11', clientId: 'c1', parentId: 'f1', functionName: '坐席管理', code: 'XFHJ_CALL_SEAT_OPS', functionType: 1, sort: 1 },
-        { id: 'f12', clientId: 'c1', parentId: 'f1', functionName: '技能组', code: 'XFHJ_CALL_SKILL_GROUP', functionType: 1, sort: 2 },
-        { id: 'f13', clientId: 'c1', parentId: 'f1', functionName: '工时日历', code: 'XFHJ_CALL_WORKTIME', functionType: 1, sort: 3 },
-        { id: 'f14', clientId: 'c1', parentId: 'f1', functionName: '质检任务', code: 'XFHJ_CALL_QUALITY', functionType: 1, sort: 4 },
+        fn('f11', 'f1', '坐席管理', 'XFHJ_PAGE_SEAT', 1),
+        fn('f12', 'f1', '坐席工作台', 'XFHJ_PAGE_WORKBENCH', 2),
+        fn('f13', 'f1', '技能组', 'XFHJ_PAGE_SKILL', 3),
+        fn('f14', 'f1', '实时监控', 'XFHJ_PAGE_MONITOR', 4),
+        fn('f15', 'f1', '实时大屏', 'XFHJ_PAGE_WALLBOARD', 5),
       ],
       f2: [
-        { id: 'f21', clientId: 'c1', parentId: 'f2', functionName: '通话记录', code: 'XFHJ_CALL_CDR', functionType: 1, sort: 1 },
-        { id: 'f22', clientId: 'c1', parentId: 'f2', functionName: '统计报表', code: 'XFHJ_REPORT_SUMMARY', functionType: 1, sort: 2 },
-        { id: 'f23', clientId: 'c1', parentId: 'f2', functionName: 'Webhook', code: 'XFHJ_DATA_WEBHOOK', functionType: 1, sort: 3 },
-        { id: 'f24', clientId: 'c1', parentId: 'f2', functionName: '监控中心', code: 'XFHJ_MONITOR_REALTIME', functionType: 1, sort: 4 },
+        fn('f21', 'f2', '线路管理', 'XFHJ_PAGE_TRUNK', 1),
+        fn('f22', 'f2', '线路供应商', 'XFHJ_PAGE_LINE_PROVIDER', 2),
+        fn('f23', 'f2', '号码管理', 'XFHJ_PAGE_NUMBER', 3),
+        fn('f24', 'f2', 'DID 归属', 'XFHJ_PAGE_DID', 4),
+        fn('f25', 'f2', '语音文件', 'XFHJ_PAGE_VOICE', 5),
+        fn('f26', 'f2', '路由管理', 'XFHJ_PAGE_ROUTE', 6),
       ],
       f3: [
-        { id: 'f31', clientId: 'c1', parentId: 'f3', functionName: '用户管理', code: 'SYSTEM_USER', functionType: 1, sort: 1 },
-        { id: 'f32', clientId: 'c1', parentId: 'f3', functionName: '角色管理', code: 'SYSTEM_ROLE', functionType: 1, sort: 2 },
-        { id: 'f33', clientId: 'c1', parentId: 'f3', functionName: '菜单权限', code: 'SYSTEM_FUNCTION', functionType: 1, sort: 3 },
-        { id: 'f34', clientId: 'c1', parentId: 'f3', functionName: '组织机构', code: 'SYSTEM_ORG', functionType: 1, sort: 4 },
-        { id: 'f35', clientId: 'c1', parentId: 'f3', functionName: '字典管理', code: 'SYSTEM_DICT', functionType: 1, sort: 5 },
-        { id: 'f36', clientId: 'c1', parentId: 'f3', functionName: '操作日志', code: 'OPERATE_LOG', functionType: 1, sort: 6 },
+        fn('f31', 'f3', '外呼任务', 'XFHJ_PAGE_OUTBOUND', 1),
+        fn('f32', 'f3', '禁呼名单', 'XFHJ_PAGE_DNC', 2),
+        fn('f33', 'f3', '日程管理', 'XFHJ_PAGE_SCHEDULE', 3),
+        fn('f34', 'f3', '站内通知', 'XFHJ_PAGE_NOTIFY', 4),
+        fn('f35', 'f3', '工单', 'XFHJ_PAGE_TICKET', 5),
+      ],
+      f4: [
+        fn('f41', 'f4', '通话记录', 'XFHJ_PAGE_CDR', 1),
+        fn('f42', 'f4', '通话报表', 'XFHJ_PAGE_CDR_REPORT', 2),
+        fn('f43', 'f4', '服务水平报表', 'XFHJ_PAGE_SLA', 3),
+        fn('f44', 'f4', '坐席工时', 'XFHJ_PAGE_WORKTIME', 4),
+        fn('f45', 'f4', '通话摘要', 'XFHJ_PAGE_SUMMARY', 5),
+      ],
+      f5: [
+        fn('f51', 'f5', '录音质检', 'XFHJ_PAGE_QUALITY', 1),
+        fn('f52', 'f5', '质检抽检', 'XFHJ_PAGE_QUALITY_SAMPLE', 2),
+        fn('f53', 'f5', '服务评价', 'XFHJ_PAGE_EVAL', 3),
+        fn('f54', 'f5', '客户档案', 'XFHJ_PAGE_CUSTOMER', 4),
+      ],
+      f6: [
+        fn('f61', 'f6', '流程管理', 'XFHJ_PAGE_IVR_FLOW', 1),
+        fn('f62', 'f6', '智能体技能', 'XFHJ_PAGE_AGENT_SKILL', 2),
+        fn('f63', 'f6', '智能体变量', 'XFHJ_PAGE_AGENT_VARIABLE', 3),
+        fn('f64', 'f6', '用户画像', 'XFHJ_PAGE_AGENT_PROFILE', 4),
+      ],
+      f7: [
+        fn('f71', 'f7', '智能体管理', 'XFHJ_PAGE_AGENT', 1),
+        fn('f72', 'f7', '模型配置', 'XFHJ_PAGE_MODEL', 2),
+        fn('f73', 'f7', '知识库', 'XFHJ_PAGE_KNOWLEDGE', 3),
+        fn('f74', 'f7', 'AI 提示词', 'XFHJ_PAGE_PROMPT', 4),
+      ],
+      f8: [
+        fn('f81', 'f8', '用户管理', 'SYSTEM_USER', 1),
+        fn('f82', 'f8', '角色管理', 'SYSTEM_ROLE', 2),
+        fn('f83', 'f8', '组织机构', 'SYSTEM_ORG', 3),
+        fn('f84', 'f8', '菜单权限', 'SYSTEM_FUNCTION', 4),
+      ],
+      f9: [
+        fn('f91', 'f9', '字典管理', 'SYSTEM_DICT', 1),
+        fn('f92', 'f9', '系统参数', 'SYSTEM_PARAMS', 2),
+        fn('f93', 'f9', '监控设置', 'SYSTEM_MONITOR_CONFIG', 3),
+        fn('f94', 'f9', '操作日志', 'OPERATE_LOG', 4),
+        fn('f95', 'f9', '事件订阅', 'SYSTEM_EVENT_SUBSCRIBE', 5),
       ],
     }
     const parentId = String(query.parentId_eq ?? '')
     return ok(parentId ? children[parentId] ?? [] : roots)
   }
   if (path === '/core/function/queryUrlIdByRole' && m === 'get') {
-    return ok(['f1', 'f2'])
+    return ok(['f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9'])
   }
   if (path.startsWith('/core/role/topMenuId/') && m === 'get') {
-    return ok(['m1', 'm2'])
+    return ok(['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'])
   }
   if (path === '/core/role/listTree' && m === 'get') {
     return ok([

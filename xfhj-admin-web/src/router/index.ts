@@ -50,6 +50,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '线路管理' }
       },
       {
+        path: 'calling/line-provider',
+        name: 'calling-line-provider',
+        component: () => import('@/views/calling/line-provider/index.vue'),
+        meta: { title: '线路供应商' }
+      },
+      {
         path: 'calling/number',
         name: 'calling-number',
         component: () => import('@/views/calling/number/index.vue'),

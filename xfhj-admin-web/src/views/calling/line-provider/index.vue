@@ -1,0 +1,725 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { message } from 'ant-design-vue'
+import { ReloadOutlined, ExperimentOutlined, CloudDownloadOutlined, PhoneOutlined } from '@ant-design/icons-vue'
+import { confirmAction } from '@/utils/confirm'
+import {
+  getLineProviderCatalog,
+  getLineProviderStatus,
+  listLineNumbers,
+  provisionLine,
+  deprovisionLine,
+  reserveLineNumber,
+  releaseLineNumber,
+  queryLineUsage,
+  testLineProvider,
+  LINE_TEST_MODE_OPTIONS,
+  type LineProviderCatalog,
+  type LineProviderDescriptor,
+  type LineProviderStatus,
+  type LineProviderTestResult,
+  type LineProvisionResult,
+  type LineNumberInfo,
+  type LineNumberResult,
+  type LineUsageResult
+} from '@/apis/lineProvider'
+import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
+import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
+
+const { isMobile } = useViewport()
+/** 窄屏：目录列合并，避免 1280 以下挤爆 */
+const { isMobile: isNarrow } = useViewport(1200)
+
+const loading = ref(false)
+/** 接口失败不当作「供应商还没配置」 */
+const loadError = ref(false)
+const catalog = ref<LineProviderCatalog | null>(null)
+const providers = ref<LineProviderDescriptor[]>([])
+const activeProvider = ref<string>('')
+const status = ref<LineProviderStatus | null>(null)
+const numbers = ref<LineNumberInfo[]>([])
+
+const providerOptions = computed(() =>
+  providers.value.map((item) => ({ label: item.name || item.code, value: item.code }))
+)
+
+const providerColumns = computed(() => {
+  const base = [
+    { title: '供应商', dataIndex: 'name', width: 160, ellipsis: true },
+    { title: '编码', dataIndex: 'code', width: 150, ellipsis: true }
+  ]
+  if (isNarrow.value) return base
+  return [
+    ...base,
+    { title: '说明', dataIndex: 'description', ellipsis: true },
+    { title: '能力', key: 'capabilities', width: 220 },
+    { title: '接入模式', key: 'mode', width: 110 }
+  ]
+})
+
+const numberColumns = computed(() => {
+  if (isNarrow.value) {
+    return [
+      { title: '号码', dataIndex: 'number', width: 150, ellipsis: true },
+      { title: '状态', dataIndex: 'status', width: 90 },
+      { title: '操作', key: 'action', width: 120 }
+    ]
+  }
+  return [
+    { title: '号码', dataIndex: 'number', width: 170 },
+    { title: '供应商引用', dataIndex: 'providerRef', width: 180, ellipsis: true },
+    { title: '状态', dataIndex: 'status', width: 100 },
+    { title: '类型', dataIndex: 'numberType', width: 100 },
+    { title: '地区', dataIndex: 'region', width: 110 },
+    { title: '月租(分)', dataIndex: 'monthlyFeeFen', width: 100 },
+    { title: '操作', key: 'action', width: 150 }
+  ]
+})
+
+const capabilityText = (row: LineProviderDescriptor) => {
+  const caps = row.capabilities ?? {}
+  const names: string[] = []
+  if (caps.provision) names.push('开通')
+  if (caps.deprovision) names.push('回收')
+  if (caps.test) names.push('测试')
+  if (caps.listNumbers) names.push('号码')
+  if (caps.reserveNumber) names.push('预留')
+  if (caps.releaseNumber) names.push('释放')
+  if (caps.usage) names.push('话单')
+  return names.length ? names.join(' / ') : '—'
+}
+
+async function fetchAll() {
+  loading.value = true
+  loadError.value = false
+  try {
+    const [cat, st, nums] = await Promise.all([
+      getLineProviderCatalog(),
+      getLineProviderStatus(activeProvider.value || undefined),
+      listLineNumbers(activeProvider.value || undefined)
+    ])
+    catalog.value = cat.data ?? null
+    providers.value = cat.data?.providers ?? []
+    if (!activeProvider.value && cat.data?.activeProvider) {
+      activeProvider.value = cat.data.activeProvider
+    }
+    status.value = st.data ?? null
+    numbers.value = nums.data ?? []
+  } catch (e) {
+    loadError.value = true
+    message.error(getErrorMessage(e))
+  } finally {
+    loading.value = false
+  }
+}
+
+async function fetchNumbers() {
+  try {
+    const res = await listLineNumbers(activeProvider.value || undefined)
+    numbers.value = res.data ?? []
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+async function refreshStatus() {
+  try {
+    const res = await getLineProviderStatus(activeProvider.value || undefined)
+    status.value = res.data ?? null
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  }
+}
+
+function switchProvider() {
+  refreshStatus()
+  fetchNumbers()
+}
+
+/* ---- 线路测试（默认干跑） ---- */
+const testVisible = ref(false)
+const testLoading = ref(false)
+const testForm = reactive<{ mode: string; phone: string; did: string; dryRun: boolean }>({
+  mode: 'connectivity',
+  phone: '',
+  did: '',
+  dryRun: true
+})
+const testResult = ref<LineProviderTestResult | null>(null)
+
+function openTest() {
+  testResult.value = null
+  resetFieldErrors()
+  testForm.mode = 'connectivity'
+  testForm.phone = ''
+  testForm.did = ''
+  testForm.dryRun = true
+  testVisible.value = true
+}
+
+async function submitTest() {
+  testLoading.value = true
+  try {
+    const res = await testLineProvider({
+      provider: activeProvider.value || undefined,
+      mode: testForm.mode,
+      phone: testForm.phone.trim() || undefined,
+      did: testForm.did.trim() || undefined,
+      dryRun: testForm.dryRun
+    })
+    testResult.value = res.data ?? null
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    testLoading.value = false
+  }
+}
+
+/* ---- 开通 / 回收 ---- */
+const provisionVisible = ref(false)
+const provisionLoading = ref(false)
+const provisionMode = ref<'create' | 'remove'>('create')
+const provisionForm = reactive<{
+  trunkId: number | undefined
+  trunkName: string
+  lineNumber: string
+  connectType: string
+  host: string
+  port: number | undefined
+  authUsername: string
+  authPassword: string
+  providerRef: string
+  dryRun: boolean
+}>({
+  trunkId: undefined,
+  trunkName: '',
+  lineNumber: '',
+  connectType: 'sip-trunk',
+  host: '',
+  port: undefined,
+  authUsername: '',
+  authPassword: '',
+  providerRef: '',
+  dryRun: true
+})
+const provisionResult = ref<LineProvisionResult | null>(null)
+
+function openProvision(mode: 'create' | 'remove') {
+  provisionMode.value = mode
+  provisionResult.value = null
+  resetFieldErrors()
+  Object.assign(provisionForm, {
+    trunkId: undefined,
+    trunkName: '',
+    lineNumber: '',
+    connectType: 'sip-trunk',
+    host: '',
+    port: undefined,
+    authUsername: '',
+    authPassword: '',
+    providerRef: '',
+    dryRun: true
+  })
+  provisionVisible.value = true
+}
+
+async function submitProvision() {
+  if (provisionMode.value === 'create') {
+    if (!provisionForm.trunkName.trim()) return failField('trunkName', '中继名称不能为空')
+    if (!provisionForm.host.trim()) return failField('host', '对接地址不能为空')
+  } else if (!provisionForm.trunkId && !provisionForm.providerRef.trim()) {
+    return failField('providerRef', '回收需要中继ID或供应商引用')
+  }
+  resetFieldErrors()
+  provisionLoading.value = true
+  try {
+    const payload = {
+      provider: activeProvider.value || undefined,
+      trunkId: provisionForm.trunkId,
+      dryRun: provisionForm.dryRun
+    }
+    const res =
+      provisionMode.value === 'create'
+        ? await provisionLine({
+            ...payload,
+            trunkName: provisionForm.trunkName.trim(),
+            lineNumber: provisionForm.lineNumber.trim() || undefined,
+            connectType: provisionForm.connectType,
+            host: provisionForm.host.trim(),
+            port: provisionForm.port,
+            authUsername: provisionForm.authUsername.trim() || undefined,
+            authPassword: provisionForm.authPassword || undefined
+          })
+        : await deprovisionLine({
+            ...payload,
+            providerRef: provisionForm.providerRef.trim() || undefined
+          })
+    provisionResult.value = res.data ?? null
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    provisionLoading.value = false
+  }
+}
+
+/* ---- 号码预留 / 释放 ---- */
+const numberVisible = ref(false)
+const numberLoading = ref(false)
+const numberMode = ref<'reserve' | 'release'>('reserve')
+const numberForm = reactive<{ number: string; region: string; numberType: string; providerRef: string; dryRun: boolean }>({
+  number: '',
+  region: '',
+  numberType: '',
+  providerRef: '',
+  dryRun: true
+})
+const numberResult = ref<LineNumberResult | null>(null)
+
+function openNumber(mode: 'reserve' | 'release', record?: LineNumberInfo) {
+  numberMode.value = mode
+  numberResult.value = null
+  resetFieldErrors()
+  numberForm.number = record?.number ?? ''
+  numberForm.region = record?.region ?? ''
+  numberForm.numberType = record?.numberType ?? ''
+  numberForm.providerRef = record?.providerRef ?? ''
+  numberForm.dryRun = true
+  numberVisible.value = true
+}
+
+async function submitNumber() {
+  if (!numberForm.number.trim()) return failField('number', '号码不能为空')
+  if (numberMode.value === 'release' && !numberForm.providerRef.trim()) {
+    return failField('providerRef', '释放需要供应商引用')
+  }
+  resetFieldErrors()
+  numberLoading.value = true
+  try {
+    const payload = {
+      provider: activeProvider.value || undefined,
+      number: numberForm.number.trim(),
+      dryRun: numberForm.dryRun
+    }
+    const res =
+      numberMode.value === 'reserve'
+        ? await reserveLineNumber({
+            ...payload,
+            region: numberForm.region.trim() || undefined,
+            numberType: numberForm.numberType.trim() || undefined
+          })
+        : await releaseLineNumber({
+            ...payload,
+            providerRef: numberForm.providerRef.trim()
+          })
+    numberResult.value = res.data ?? null
+    if (res.data?.success !== false) fetchNumbers()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    numberLoading.value = false
+  }
+}
+
+function confirmNumberAction(record: LineNumberInfo, mode: 'reserve' | 'release') {
+  confirmAction({
+    title: mode === 'reserve' ? '预留号码' : '释放号码',
+    okText: mode === 'reserve' ? '预留' : '释放',
+    content:
+      mode === 'reserve'
+        ? `确认预留「${record.number}」？真实预留会产生运营商侧费用。`
+        : `确认释放「${record.number}」？释放前需先解除本地 DID、路由与外呼任务引用。`,
+    onOk: async () => {
+      try {
+        const res =
+          mode === 'reserve'
+            ? await reserveLineNumber({ provider: activeProvider.value || undefined, number: record.number, dryRun: true })
+            : await releaseLineNumber({
+                provider: activeProvider.value || undefined,
+                number: record.number,
+                providerRef: record.providerRef,
+                dryRun: true
+              })
+        if (res.data?.success === false) {
+          message.warning(res.data.message || '操作未生效')
+        } else {
+          message.success(mode === 'reserve' ? '号码已预留（干跑）' : '号码已释放（干跑）')
+        }
+        fetchNumbers()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
+/* ---- 用量/话单汇总（默认干跑） ---- */
+const usage = ref<LineUsageResult | null>(null)
+const usageLoading = ref(false)
+
+async function submitUsage() {
+  usageLoading.value = true
+  try {
+    const res = await queryLineUsage({
+      provider: activeProvider.value || undefined,
+      dryRun: true
+    })
+    usage.value = res.data ?? null
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    usageLoading.value = false
+  }
+}
+
+onMounted(fetchAll)
+</script>
+
+<template>
+  <div class="xf-page">
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar">
+        <div class="xf-field">
+          <span class="xf-field__label">供应商</span>
+          <a-select
+            class="xf-w-200"
+            v-model:value="activeProvider"
+            :options="providerOptions"
+            allow-clear
+            placeholder="当前激活项"
+            @change="switchProvider"
+          />
+        </div>
+        <a-button :loading="loading" @click="fetchAll">
+          <ReloadOutlined />
+          刷新
+        </a-button>
+        <a-button type="primary" @click="openTest">
+          <ExperimentOutlined />
+          线路测试
+        </a-button>
+        <a-button @click="openProvision('create')">
+          <CloudDownloadOutlined />
+          开通线路
+        </a-button>
+        <a-button @click="openProvision('remove')">回收线路</a-button>
+        <span v-if="status" class="status-text">
+          状态：{{ status.configured === false ? '未配置' : status.healthy ? '正常' : '异常' }}
+          <template v-if="status.latencyMs !== undefined"> · {{ status.latencyMs }}ms</template>
+        </span>
+      </div>
+      <div v-if="loadError" class="alert alert--error">
+        供应商信息加载失败，请检查服务后重试。
+        <a-button size="small" @click="fetchAll">重试</a-button>
+      </div>
+    </div>
+
+    <div class="xf-card xf-card--solid">
+      <h3 class="block-title">供应商目录</h3>
+      <a-table
+        :columns="providerColumns"
+        :data-source="providers"
+        :loading="loading"
+        :pagination="false"
+        :scroll="isNarrow ? { x: 340 } : undefined"
+        row-key="code"
+        size="small"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'capabilities'">
+            {{ capabilityText(record as LineProviderDescriptor) }}
+          </template>
+          <template v-else-if="column.key === 'mode'">
+            {{ (record as LineProviderDescriptor).implemented === false ? '预留' : (record as LineProviderDescriptor).testMode ? '测试' : '正式' }}
+          </template>
+          <template v-else-if="column.dataIndex === 'code'">
+            <a-tag v-if="record.code === catalog?.activeProvider" type="success">激活</a-tag>
+            {{ record.code }}
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="没有已装配的线路供应商" />
+        </template>
+      </a-table>
+      <p v-if="catalog?.testMode" class="tip">当前为测试模式，开通/回收默认干跑，不会产生真实副作用。</p>
+    </div>
+
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar toolbar--between">
+        <h3 class="block-title">号码资源</h3>
+        <a-button size="small" @click="openNumber('reserve')">
+          <PhoneOutlined />
+          预留号码
+        </a-button>
+      </div>
+      <a-table
+        :columns="numberColumns"
+        :data-source="numbers"
+        :loading="loading"
+        :pagination="false"
+        :scroll="isNarrow ? { x: 420 } : { x: 980 }"
+        row-key="number"
+        size="small"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'action'">
+            <a-button size="small" type="link" @click="confirmNumberAction(record as LineNumberInfo, 'reserve')">预留</a-button>
+            <a-button size="small" type="link" @click="confirmNumberAction(record as LineNumberInfo, 'release')">释放</a-button>
+          </template>
+        </template>
+        <template #emptyText>
+          <EmptyState description="供应商侧暂无可开号码" />
+        </template>
+      </a-table>
+    </div>
+
+    <div class="xf-card xf-card--solid">
+      <div class="toolbar toolbar--between">
+        <h3 class="block-title">用量 / 话单汇总</h3>
+        <a-button size="small" :loading="usageLoading" @click="submitUsage">查询</a-button>
+      </div>
+      <template v-if="usage">
+        <div class="stats-grid">
+          <div class="xf-card stat-card">
+            <div class="stat-card__label">总呼叫</div>
+            <div class="stat-card__value">{{ usage.totalCalls ?? 0 }}</div>
+            <div class="stat-card__foot">接通 {{ usage.connectedCalls ?? 0 }} 通</div>
+          </div>
+          <div class="xf-card stat-card">
+            <div class="stat-card__label">总时长</div>
+            <div class="stat-card__value">{{ usage.totalDurationSeconds ?? 0 }}<span>秒</span></div>
+          </div>
+          <div class="xf-card stat-card">
+            <div class="stat-card__label">费用</div>
+            <div class="stat-card__value">{{ usage.totalFeeFen ?? 0 }}<span>分</span></div>
+            <div class="stat-card__foot">{{ usage.currency || '' }}</div>
+          </div>
+          <div class="xf-card stat-card">
+            <div class="stat-card__label">数据来源</div>
+            <div class="stat-card__value">{{ usage.simulated ? '模拟' : '真实' }}</div>
+            <div class="stat-card__foot">{{ usage.message || '—' }}</div>
+          </div>
+        </div>
+      </template>
+      <EmptyState v-else description="点击「查询」获取用量汇总" />
+    </div>
+
+    <!-- 线路测试 -->
+    <a-modal v-model:open="testVisible" title="线路测试（默认干跑）" :confirm-loading="testLoading" width="480" @ok="submitTest">
+      <a-form layout="vertical">
+        <a-form-item label="测试模式">
+          <a-select v-model:value="testForm.mode" :options="LINE_TEST_MODE_OPTIONS" />
+        </a-form-item>
+        <a-form-item label="被叫号码">
+          <a-input v-model:value="testForm.phone" placeholder="可选" allow-clear />
+        </a-form-item>
+        <a-form-item label="DID">
+          <a-input v-model:value="testForm.did" placeholder="可选" allow-clear />
+        </a-form-item>
+        <a-form-item label="干跑">
+          <a-switch v-model:checked="testForm.dryRun" checked-children="是" un-checked-children="否" />
+        </a-form-item>
+      </a-form>
+      <div v-if="testResult" class="alert" :class="testResult.success ? 'alert--success' : 'alert--error'">
+        {{ testResult.success ? '通过' : '未通过' }} · {{ testResult.message }}
+        <template v-if="testResult.simulated">（模拟结果）</template>
+      </div>
+    </a-modal>
+
+    <!-- 开通 / 回收 -->
+    <a-modal
+      v-model:open="provisionVisible"
+      :title="provisionMode === 'create' ? '开通线路（默认干跑）' : '回收线路（默认干跑）'"
+      :confirm-loading="provisionLoading"
+      width="640"
+      ok-text="提交"
+      @ok="submitProvision"
+    >
+      <a-form layout="vertical">
+        <template v-if="provisionMode === 'create'">
+          <a-form-item label="中继名称" required :validate-status="fieldStatus('trunkName')" :help="fieldHelp('trunkName')">
+            <a-input v-model:value="provisionForm.trunkName" placeholder="如 移动 SIP 中继" allow-clear />
+          </a-form-item>
+          <a-form-item label="对接方式">
+            <a-select
+              v-model:value="provisionForm.connectType"
+              :options="[
+                { label: 'SIP 中继', value: 'sip-trunk' },
+                { label: 'API', value: 'api' }
+              ]"
+            />
+          </a-form-item>
+          <a-form-item label="对接地址" required :validate-status="fieldStatus('host')" :help="fieldHelp('host')">
+            <a-input v-model:value="provisionForm.host" placeholder="host 或 IP" allow-clear />
+          </a-form-item>
+          <a-form-item label="端口">
+            <a-input-number v-model:value="provisionForm.port" class="xf-w-160" :min="1" :max="65535" placeholder="可选" />
+          </a-form-item>
+          <a-form-item label="线路号码">
+            <a-input v-model:value="provisionForm.lineNumber" placeholder="可选" allow-clear />
+          </a-form-item>
+          <a-form-item label="认证账号">
+            <a-input v-model:value="provisionForm.authUsername" placeholder="可选" allow-clear />
+          </a-form-item>
+          <a-form-item label="认证密码">
+            <a-input-password v-model:value="provisionForm.authPassword" placeholder="可选" allow-clear />
+          </a-form-item>
+        </template>
+        <template v-else>
+          <a-form-item label="中继ID">
+            <a-input-number v-model:value="provisionForm.trunkId" class="xf-w-200" :min="1" placeholder="可选" />
+          </a-form-item>
+          <a-form-item
+            label="供应商引用"
+            :validate-status="fieldStatus('providerRef')"
+            :help="fieldHelp('providerRef')"
+          >
+            <a-input v-model:value="provisionForm.providerRef" placeholder="可选" allow-clear />
+          </a-form-item>
+        </template>
+        <a-form-item label="干跑">
+          <a-switch v-model:checked="provisionForm.dryRun" checked-children="是" un-checked-children="否" />
+        </a-form-item>
+      </a-form>
+      <div
+        v-if="provisionResult"
+        class="alert"
+        :class="provisionResult.success ? 'alert--success' : 'alert--error'"
+      >
+        {{ provisionResult.success ? '成功' : '失败' }} · {{ provisionResult.message }}
+        <template v-if="provisionResult.providerRef"> · 引用 {{ provisionResult.providerRef }}</template>
+        <template v-if="provisionResult.simulated">（模拟结果）</template>
+      </div>
+    </a-modal>
+
+    <!-- 号码预留 / 释放 -->
+    <a-modal
+      v-model:open="numberVisible"
+      :title="numberMode === 'reserve' ? '预留号码（默认干跑）' : '释放号码（默认干跑）'"
+      :confirm-loading="numberLoading"
+      width="480"
+      ok-text="提交"
+      @ok="submitNumber"
+    >
+      <a-form layout="vertical">
+        <a-form-item label="号码" required :validate-status="fieldStatus('number')" :help="fieldHelp('number')">
+          <a-input v-model:value="numberForm.number" placeholder="如 95xxx" allow-clear />
+        </a-form-item>
+        <template v-if="numberMode === 'reserve'">
+          <a-form-item label="地区">
+            <a-input v-model:value="numberForm.region" placeholder="可选" allow-clear />
+          </a-form-item>
+          <a-form-item label="号码类型">
+            <a-input v-model:value="numberForm.numberType" placeholder="可选" allow-clear />
+          </a-form-item>
+        </template>
+        <div v-else class="xf-field">
+          <span class="xf-field__label">供应商引用</span>
+          <a-input v-model:value="numberForm.providerRef" placeholder="释放需要供应商引用" allow-clear />
+          <span v-if="fieldStatus('providerRef')" class="xf-field__help">{{ fieldHelp('providerRef') }}</span>
+        </div>
+        <a-form-item label="干跑">
+          <a-switch v-model:checked="numberForm.dryRun" checked-children="是" un-checked-children="否" />
+        </a-form-item>
+      </a-form>
+      <div
+        v-if="numberResult"
+        class="alert"
+        :class="numberResult.success === false ? 'alert--error' : 'alert--success'"
+      >
+        {{ numberResult.message }}
+        <template v-if="numberResult.simulated">（模拟结果）</template>
+      </div>
+    </a-modal>
+  </div>
+</template>
+
+<style scoped lang="less">
+.toolbar--between {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.block-title {
+  margin: 0;
+  font-size: var(--xf-font-md);
+  font-weight: 600;
+  color: var(--xf-text-1);
+}
+
+.status-text {
+  margin-left: auto;
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+}
+
+.alert {
+  margin-top: var(--xf-gap-xs);
+  padding: var(--xf-gap-xs) var(--xf-gap-sm);
+  border-radius: var(--xf-radius-sm);
+  font-size: var(--xf-font-sm);
+  line-height: 1.7;
+
+  &--error {
+    background: var(--xf-danger-tint);
+    color: var(--xf-danger);
+  }
+
+  &--success {
+    background: var(--xf-primary-tint);
+    color: var(--xf-primary-ink);
+  }
+}
+
+.tip {
+  margin-top: var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
+  line-height: 1.8;
+  color: var(--xf-text-3);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--xf-gap-md);
+}
+
+@media (max-width: 900px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--xf-gap);
+  }
+}
+
+.stat-card {
+  padding: var(--xf-gap-md);
+}
+
+.stat-card__label {
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+}
+
+.stat-card__value {
+  margin: var(--xf-gap-xs) 0 var(--xf-gap-2xs);
+  font-size: var(--xf-font-xl);
+  font-weight: 600;
+  line-height: 1.2;
+
+  span {
+    margin-left: var(--xf-gap-2xs);
+    font-size: var(--xf-font-sm);
+    font-weight: 400;
+    color: var(--xf-text-2);
+  }
+}
+
+.stat-card__foot {
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-2);
+}
+</style>
