@@ -94,7 +94,7 @@
 
 **六、实时语音是 20ms 帧级。** AudioPacer 匀速投喂、实时打断、静默引导、挂机结束语全链路跑通，实时模型适配器可插拔，换厂商不改主流程。
 
-**七、容量有实测，不是估算。** 单机 16 vCPU 跑 200 路 AI 并发、20cps 起呼：SIPp **200/200 全通、媒体建连 0 失败、会话 0 错误**；300 路压出真实拐点。数据在 [`docs/16`](docs/16-模拟压测工具与首轮基线.md)。
+**七、容量有实测，不是估算。** 单机 16 vCPU 跑 200 路 AI 并发、20cps 起呼：SIPp **200/200 全通、媒体建连 0 失败、会话 0 错误**；300 路压出真实拐点。数据在内部文档 `docs/54-L6并发压测基线与88故障记录-2026-12-05.md`。
 
 **八、门面是设计过的。** Logo、App 图标、Banner、空状态插画、16 枚模块图标全套输出 512px 母版，一套视觉语言覆盖全站；导航是抽屉式（点汉堡滑出，不常驻占宽），二级页统一标题 + 面包屑，390px 窄屏筛选换行、表格转卡片，一屏到手机都不用改代码。设计规范与 token 写死在 `DESIGN.md`，配色、间距、圆角只用变量，stylelint 卡裸值和 `!important`。
 
@@ -195,7 +195,7 @@ POST /xfhj-aster/call-control/{callId}/transfer   {"target": "3002"}
 GET  /xfhj-aster/call-control/events?afterId=0&limit=50
 ```
 
-`device` 支持 `web`（走浏览器坐席）、`udp`（走话机）、`auto`（先找已注册的 WebRTC 再找物理端点）。点击外呼的真实时序：坐席先振铃 → 接听 → 自动呼被叫 → 桥接，AMI 事件按 `ORIGINATE_SENT → RINGING → ANSWERED → HUNGUP` 增量返回。详见 [`docs/16-呼叫控制API`](docs/16-呼叫控制API-2026-11-25.md)。
+`device` 支持 `web`（走浏览器坐席）、`udp`（走话机）、`auto`（先找已注册的 WebRTC 再找物理端点）。点击外呼的真实时序：坐席先振铃 → 接听 → 自动呼被叫 → 桥接，AMI 事件按 `ORIGINATE_SENT → RINGING → ANSWERED → HUNGUP` 增量返回。详见内部文档 `docs/39-呼叫控制API-2026-11-25.md`。
 
 **方式 7 · 坐席配置下发**——一次调用返回 UDP 与 WebRTC 两套完整凭据：`extension / username / password / sipHost / wsUrl / wssUrl / iceServers`。客户端不需要知道 PBX 在哪，照着返回的字段填即可。
 
@@ -220,7 +220,7 @@ GET  /xfhj-aster/call-control/events?afterId=0&limit=50
 
 ## 十、快速开始
 
-前置：JDK 25、Maven 3.9.x、Node 26.13.1、MySQL 8.4.13、Redis 8.10.3；联调再准备 Asterisk 22。
+前置：JDK 25、Maven 3.9.x、Node 24.16.0、MySQL 8.4.13、Redis 8.10.3；联调再准备 Asterisk 22。
 
 ```powershell
 git clone https://gitee.com/itxinfei/xfhj.git
@@ -290,7 +290,7 @@ npm run dev
 .\scripts\package.ps1   # release/xfhj-*.zip
 ```
 
-数据库、Redis、Asterisk 的端口与版本见 [`docs/04-中间件版本要求.md`](docs/04-中间件版本要求.md)。
+中间件版本：MySQL 8.4.13、Redis 8.10.3、Asterisk 22 LTS。端口：MySQL 3306、Redis 6379、Asterisk AMI 5038 / AGI 4573 / ARI 8092 / 媒体流 18091、SIP 5060 UDP；后端单体 9999、网关 9000、管理端 3008。环境变量清单见 [`.env.example`](.env.example)。
 
 ## 十一、当前进度
 
@@ -324,7 +324,7 @@ npm run dev
 | 实时语音合成 | `qwen3-tts-flash-realtime` 合成 4.2 秒播报，回灌识别一致（「心飞」听成「新飞」属同音字） |
 | 智能体实时对话 | `qwen3.8-omni-flash-realtime`、`qwen-audio-3.1-realtime-plus` 建连开会话成功 |
 
-完整方法与根因复盘见 [`docs/16-模拟压测工具与首轮基线.md`](docs/16-模拟压测工具与首轮基线.md)。
+完整方法与根因复盘见内部文档 `docs/54-L6并发压测基线与88故障记录-2026-12-05.md`（内部文档不在公网仓库）。
 
 ## 十三、路线图
 
@@ -341,19 +341,22 @@ npm run dev
 
 ## 十四、文档
 
+内部设计文档与验收记录**不在公网仓库**（`.gitignore` 排除了 `/docs/**/*.md`，其中含账号口令与内部 IP），这里只列出清单，需要时向作者索取。仓库内仍保留 `docs/images`、`docs/demo`、品牌物料等可公开内容。
+
 | 文档 | 内容 |
 | --- | --- |
-| [`docs/02`](docs/02-管理端接口清单.md) | 模块接口、字段、校验与未完成项 |
-| [`docs/04`](docs/04-中间件版本要求.md) | MySQL/Redis/Asterisk/Node 版本、端口与验收清单 |
-| [`docs/05`](docs/05-外呼调度器.md) | 外呼链路、时间窗、并发重呼与 AMI 回写 |
-| [`docs/12`](docs/12-多租户隔离验收报告.md) | 21 项接口断言、浏览器场景与迁移演练 |
-| [`docs/15-呼叫控制API`](docs/16-呼叫控制API-2026-11-25.md) | 点击外呼、挂断、盲转、AMI 事件流 |
-| [`docs/17`](docs/17-队列H5坐席与桌面SIP客户端选型-2026-11-25.md) | H5 坐席与桌面 SIP 客户端选型、MicroSIP 配置 |
-| [`docs/16`](docs/16-模拟压测工具与首轮基线.md) | 模拟线路、全链路打通与容量基线 |
-| [`docs/18`](docs/18-测试账号与人工测试手册.md) | 测试账号、人工测试清单与实测结果 |
-| [`docs/21`](docs/21-坐席状态与设备注册使用手册.md) | 坐席签入状态与话机注册的区别、自动离线规则、上岗操作流程 |
-| [`docs/22`](docs/22-竞品调研与功能补齐路线.md) | 容联七陌/智齿/天润/海外 CCaaS 调研，缺口清单与 P0-P2 迭代路线 |
-| [`docs/23`](docs/23-功能补齐实施计划.md) | 8 个批次的实施计划：改哪些文件、加哪些表、Asterisk 改哪段、验收标准 |
+| `docs/00` 文档索引与完成度总表 | 全量文档索引与各模块完成度 |
+| `docs/08` 测试与验收总纲 | 测试分层、验收口径与回归清单 |
+| `docs/18` 测试账号与人工测试手册 | 测试账号、人工测试清单与实测结果 |
+| `docs/19` 账号与密码总表 | 各环境账号与密码 |
+| `docs/31` RuoYi-Cloud-Plus 6.1 迁移方案 | 底座迁移方案 |
+| `docs/38` H5 与 SIP 客户端接入 | H5 坐席、开源 SIP 客户端接入与 MicroSIP 配置 |
+| `docs/39` 呼叫控制 API | 点击外呼、挂断、盲转、AMI 事件流 |
+| `docs/40` 坐席状态与设备注册使用手册 | 签入状态与话机注册的区别、自动离线规则、上岗流程 |
+| `docs/41` 通话记录与录音链路 | CDR 落库与录音文件链路 |
+| `docs/46` 命名规范 | 类/表/接口/前端命名约定 |
+| `docs/54` L6 并发压测基线与 88 故障记录 | 并发基线、拐点与故障复盘 |
+| `docs/55` Webhook 事件订阅验收与修复 | 事件订阅验收与两处修复 |
 
 ## 参与贡献
 
