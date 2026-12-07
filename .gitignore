@@ -206,6 +206,7 @@ dist-demo/
 # Maven flatten 生成物
 .flattened-pom.xml
 .tmp-cdp-profile*/
-sql/xfhj-db-*.sql
+# SQL 脚本统一放内网 gitea（2026-12-07 定）：公网仓库不跟踪 sql/，本机文件保留
+sql/
 .tmp-*
 __probe*.vue
