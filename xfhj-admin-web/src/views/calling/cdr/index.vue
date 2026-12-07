@@ -78,7 +78,7 @@ const columns = computed(() =>
         { title: '类型', key: 'type', width: 96 },
         { title: '号码', dataIndex: 'phone', key: 'phone', width: 176 },
         { title: '坐席/分机', dataIndex: 'extension', width: 110 },
-        { title: '线路', dataIndex: 'channelLine', width: 120 },
+        { title: '线路', dataIndex: 'channelLine', width: 150, ellipsis: true },
         { title: '状态', key: 'state', width: 92 },
         { title: '挂断原因', key: 'hangup', width: 130 },
         { title: '通话时长', key: 'duration', width: 100, align: 'right' },
