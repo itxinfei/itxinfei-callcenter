@@ -85,6 +85,20 @@ export function pregenerateVoice(data: TtsPregenInput) {
   return request.post<VoiceFile>('/tts/pregen', data)
 }
 
+/** TTS 批量预生成结果中的一条：成功带语音文件ID，失败带原因 */
+export interface TtsPregenResult {
+  text: string
+  name?: string
+  success: boolean
+  voiceId?: Id
+  errorMessage?: string
+}
+
+/** 批量预生成：逐条合成，单条失败不影响其它条目，一次最多 20 条 */
+export function pregenerateVoiceBatch(items: TtsPregenInput[]) {
+  return request.post<TtsPregenResult[]>('/tts/pregen/batch', items)
+}
+
 /** 语音上传：走底座资源服务 /file/upload，返回文件记录 ID */
 export async function uploadVoiceAudio(file: File) {
   const data = new FormData()

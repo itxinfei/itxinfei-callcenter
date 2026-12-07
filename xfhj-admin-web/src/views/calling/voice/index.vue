@@ -11,9 +11,11 @@ import {
   getVoiceFileUrl,
   pageVoiceFiles,
   pregenerateVoice,
+  pregenerateVoiceBatch,
   removeVoiceFile,
   updateVoiceFile,
   uploadVoiceAudio,
+  type TtsPregenResult,
   type VoiceFile
 } from '@/apis/voice'
 import { getErrorMessage } from '@/utils/error'
@@ -354,6 +356,76 @@ async function submitSynth() {
   }
 }
 
+/* ------------------------------- 批量合成 ------------------------------- */
+const batchVisible = ref(false)
+const batchLoading = ref(false)
+/** 与后端 MAX_BATCH_SIZE 对齐，超过会被后端直接拒绝 */
+const MAX_BATCH_LINES = 20
+const batchText = ref('')
+const batchForm = reactive({
+  purpose: 0,
+  model: '',
+  voice: '',
+  sampleRate: 8000
+})
+const batchResults = ref<TtsPregenResult[] | null>(null)
+
+const batchFailed = computed(() => batchResults.value?.filter((item) => !item.success) ?? [])
+
+function openBatch() {
+  resetFieldErrors()
+  batchText.value = ''
+  Object.assign(batchForm, { purpose: 0, model: '', voice: '', sampleRate: 8000 })
+  batchResults.value = null
+  batchVisible.value = true
+}
+
+function parseBatchLines() {
+  return batchText.value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+async function submitBatch() {
+  const lines = parseBatchLines()
+  if (!lines.length) return failField('batchText', '请至少填写一行合成文本')
+  if (lines.length > MAX_BATCH_LINES) {
+    return failField('batchText', `一次最多 ${MAX_BATCH_LINES} 条，当前 ${lines.length} 条`)
+  }
+  if (lines.some((line) => line.length > MAX_SYNTH_TEXT)) {
+    return failField('batchText', `单条最长 ${MAX_SYNTH_TEXT} 字`)
+  }
+  resetFieldErrors()
+  batchLoading.value = true
+  try {
+    const res = await pregenerateVoiceBatch(
+      lines.map((text) => ({
+        text,
+        purpose: batchForm.purpose,
+        model: batchForm.model.trim() || undefined,
+        voice: batchForm.voice.trim() || undefined,
+        sampleRate: batchForm.sampleRate
+      }))
+    )
+    // 后端逐条容错：这里拿到的是每条形如 {success, errorMessage} 的结果，不是整批成败
+    const results = res.data ?? []
+    batchResults.value = results
+    await fetchList()
+    const failed = results.filter((item) => !item.success).length
+    if (failed === 0) {
+      message.success(`已批量合成 ${results.length} 条`)
+      batchVisible.value = false
+    } else {
+      message.warning(`成功 ${results.length - failed} 条，失败 ${failed} 条，原因见下方明细`)
+    }
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    batchLoading.value = false
+  }
+}
+
 function formatDuration(value?: number) {
   if (value === undefined || value === null) return '—'
   const seconds = Math.round(value / 1000)
@@ -417,6 +489,7 @@ onMounted(fetchList)
             <SoundOutlined />
             {{ isMobile ? '合成' : 'TTS 合成' }}
           </a-button>
+          <a-button @click="openBatch">{{ isMobile ? '批量' : '批量合成' }}</a-button>
           <a-button type="primary" @click="openCreate">
             <PlusOutlined />
             {{ isMobile ? '新建' : '新建语音文件' }}
@@ -674,6 +747,74 @@ onMounted(fetchList)
         </a-row>
       </a-form>
     </a-modal>
+
+    <a-modal
+      v-model:open="batchVisible"
+      title="批量 TTS 预生成"
+      :confirm-loading="batchLoading"
+      width="640px"
+      ok-text="开始合成"
+      @ok="submitBatch"
+    >
+      <a-form layout="vertical">
+        <a-form-item
+          label="合成文本（每行一条）"
+          required
+          :validate-status="fieldStatus('batchText')"
+          :help="fieldHelp('batchText')"
+        >
+          <a-textarea
+            v-model:value="batchText"
+            :rows="8"
+            placeholder="每行一条，如：&#10;您好，欢迎致电&#10;请稍候，马上为您转接"
+          />
+          <div class="hint">最多 {{ MAX_BATCH_LINES }} 条；单条失败不影响其它条目，成功的直接进入语音库</div>
+        </a-form-item>
+        <a-alert
+          v-if="batchFailed.length"
+          type="error"
+          show-icon
+          :message="`有 ${batchFailed.length} 条合成失败`"
+          class="xf-mb-md"
+        >
+          <template #description>
+            <div v-for="(item, index) in batchFailed" :key="index" class="batch-fail">
+              <div class="batch-fail__text">{{ item.text }}</div>
+              <div class="danger-link">{{ item.errorMessage }}</div>
+            </div>
+          </template>
+        </a-alert>
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="用途">
+              <a-select v-model:value="batchForm.purpose" :options="VOICE_PURPOSE_OPTIONS" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="模型">
+              <a-input v-model:value="batchForm.model" placeholder="缺省 cosyvoice-v3-flash" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="音色">
+              <a-input v-model:value="batchForm.voice" placeholder="缺省 longanyang" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="采样率">
+              <a-select
+                v-model:value="batchForm.sampleRate"
+                :options="[
+                  { label: '8000 Hz（电话）', value: 8000 },
+                  { label: '16000 Hz', value: 16000 },
+                  { label: '24000 Hz', value: 24000 }
+                ]"
+              />
+            </a-form-item>
+          </a-col>
+        </a-row>
+      </a-form>
+    </a-modal>
   </div>
 </template>
 
@@ -692,6 +833,20 @@ onMounted(fetchList)
 .danger,
 .danger-link {
   color: var(--xf-danger);
+}
+
+.batch-fail {
+  padding: var(--xf-gap-xs) 0;
+
+  & + & {
+    border-top: 1px solid var(--xf-border);
+  }
+
+  &__text {
+    font-size: var(--xf-font-sm);
+    color: var(--xf-text-1);
+    word-break: break-all;
+  }
 }
 
 .hint {
