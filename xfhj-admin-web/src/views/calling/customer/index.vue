@@ -333,11 +333,11 @@ onMounted(load)
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a-button type="link" size="small" @click="openDial(record)">回拨</a-button>
-              <a-button type="link" size="small" @click="openEdit(record)">编辑</a-button>
               <a-dropdown :trigger="['click']">
                 <a @click.prevent>更多</a>
                 <template #overlay>
                   <a-menu>
+                    <a-menu-item key="edit" @click="openEdit(record)">编辑</a-menu-item>
                     <a-menu-item key="remove" @click="confirmRemove(record)">
                       <span class="danger-link">删除</span>
                     </a-menu-item>
@@ -390,11 +390,11 @@ onMounted(load)
             </div>
             <div class="xf-mcard__actions">
               <a @click="openDial(item)">回拨</a>
-              <a @click="openEdit(item)">编辑</a>
               <a-dropdown :trigger="['click']" placement="topRight">
                 <a @click.prevent>更多</a>
                 <template #overlay>
                   <a-menu>
+                    <a-menu-item key="edit" @click="openEdit(item)">编辑</a-menu-item>
                     <a-menu-item key="remove" @click="confirmRemove(item)">
                       <span class="danger-link">删除</span>
                     </a-menu-item>

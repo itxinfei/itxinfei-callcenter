@@ -830,7 +830,14 @@ onMounted(() => {
           <template v-else-if="column.key === 'action'">
             <a-space>
               <a @click="openEdit(record)">编辑</a>
-              <a @click="openAppealForm(record)">申诉</a>
+              <a-dropdown :trigger="['click']">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="appeal" @click="openAppealForm(record)">申诉</a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
               <a class="danger-link" @click="confirmRemove(record)">删除</a>
             </a-space>
           </template>
@@ -1035,7 +1042,7 @@ onMounted(() => {
       title="提交质检申诉"
       :confirm-loading="appealSubmitting"
       width="480px"
-      ok-text="提交申诉"
+      ok-text="申诉"
       @ok="submitAppeal"
     >
       <div v-if="appealTarget" class="call-summary">

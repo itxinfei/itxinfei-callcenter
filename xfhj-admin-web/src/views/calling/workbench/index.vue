@@ -73,7 +73,7 @@ const seatColumns = computed(() =>
         { title: '分机', dataIndex: 'extension', width: 60 },
         { title: '状态', key: 'status', width: 76 },
         { title: '技能组', key: 'queues', width: 100, ellipsis: true },
-        { title: '通话时长', key: 'todayTalkSeconds', width: 90 },
+        { title: '通话时长', key: 'todayTalkSeconds', width: 90, align: 'right' },
         { title: '操作', key: 'action', width: 168 }
       ]
     : [
@@ -83,10 +83,10 @@ const seatColumns = computed(() =>
         { title: '状态', key: 'status', width: 84 },
         { title: '设备注册', key: 'device', width: 110 },
         { title: '技能组', key: 'queues', width: 120, ellipsis: true },
-        { title: '今日通话', dataIndex: 'todayCalls' },
-        { title: '已接听', dataIndex: 'todayAnswered' },
-        { title: '接通率', key: 'todayAnswerRate' },
-        { title: '通话时长', key: 'todayTalkSeconds' },
+        { title: '今日通话', dataIndex: 'todayCalls', align: 'right' },
+        { title: '已接听', dataIndex: 'todayAnswered', align: 'right' },
+        { title: '接通率', key: 'todayAnswerRate', align: 'right' },
+        { title: '通话时长', key: 'todayTalkSeconds', align: 'right' },
         { title: '操作', key: 'action', width: 210 }
       ]
 )
@@ -809,22 +809,6 @@ onBeforeUnmount(() => {
                   <a-button
                     type="link"
                     size="small"
-                    :loading="actingId === record.id"
-                    @click="actCall(record, liveCalls[String(record.id)]?.held ? 'unhold' : 'hold')"
-                  >
-                    {{ liveCalls[String(record.id)]?.held ? '恢复' : '保持' }}
-                  </a-button>
-                  <a-button
-                    type="link"
-                    size="small"
-                    :loading="actingId === record.id"
-                    @click="openTransfer(record)"
-                  >
-                    转接
-                  </a-button>
-                  <a-button
-                    type="link"
-                    size="small"
                     danger
                     :loading="actingId === record.id"
                     @click="actCall(record, 'hangup')"
@@ -835,6 +819,10 @@ onBeforeUnmount(() => {
                     <a-button type="link" size="small">更多</a-button>
                     <template #overlay>
                       <a-menu>
+                        <a-menu-item key="hold" @click="actCall(record, liveCalls[String(record.id)]?.held ? 'unhold' : 'hold')">
+                          {{ liveCalls[String(record.id)]?.held ? '恢复' : '保持' }}
+                        </a-menu-item>
+                        <a-menu-item key="transfer" @click="openTransfer(record)">转接</a-menu-item>
                         <a-menu-item key="consult" @click="openTransfer(record, 'consult')">咨询转</a-menu-item>
                         <a-menu-item key="conference" @click="openTransfer(record, 'conference')">三方会议</a-menu-item>
                         <a-menu-item key="profile" @click="openPop(record.id)">资料</a-menu-item>

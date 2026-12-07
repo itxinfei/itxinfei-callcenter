@@ -64,7 +64,7 @@ const numberColumns = computed(() =>
         { title: '号码', dataIndex: 'phone' },
         { title: '拨打状态', key: 'status' },
         { title: '拨打结果', key: 'result' },
-        { title: '次数', dataIndex: 'count' },
+        { title: '次数', dataIndex: 'count', align: 'right' },
         { title: '拨打时间', dataIndex: 'callTime' },
         { title: '链路ID', dataIndex: 'linkedId' },
         { title: '操作', key: 'action', width: 158 }
@@ -103,7 +103,7 @@ const columns = computed(() =>
         { title: '任务名称', dataIndex: 'name', ellipsis: true, width: 130 },
         { title: '状态', key: 'status', width: 76 },
         { title: '号码进度', key: 'progress', width: 110 },
-        { title: '并发', dataIndex: 'robotNum', width: 66 },
+        { title: '并发', dataIndex: 'robotNum', width: 66, align: 'right' },
         { title: '创建时间', dataIndex: 'createTime', width: 110 },
         { title: '操作', key: 'action', width: 170 }
       ]

@@ -716,7 +716,7 @@ onMounted(() => {
       <a-form layout="vertical">
         <div class="section-title">基本信息</div>
         <a-row :gutter="16">
-          <a-col :span="12">
+          <a-col :xs="24" :md="12">
             <a-form-item
               label="所属智能体"
               required
@@ -732,7 +732,7 @@ onMounted(() => {
               />
             </a-form-item>
           </a-col>
-          <a-col :span="12">
+          <a-col :xs="24" :md="12">
             <a-form-item
               label="知识库名称"
               required
@@ -744,7 +744,7 @@ onMounted(() => {
           </a-col>
         </a-row>
         <a-row :gutter="16">
-          <a-col :span="12">
+          <a-col :xs="24" :md="12">
             <a-form-item
               label="知识库编码"
               :required="form.triggerType === 'function'"
@@ -758,7 +758,7 @@ onMounted(() => {
               />
             </a-form-item>
           </a-col>
-          <a-col :span="12">
+          <a-col :xs="24" :md="12">
             <a-form-item label="启用">
               <a-switch v-model:checked="form.enabled" checked-children="启用" un-checked-children="停用" />
             </a-form-item>
@@ -1124,11 +1124,6 @@ onMounted(() => {
 @media (max-width: 900px) {
   .section-body {
     padding: var(--xf-gap);
-  }
-
-  .section-body :deep(.ant-col) {
-    max-width: 100%;
-    flex: 0 0 100%;
   }
 }
 </style>

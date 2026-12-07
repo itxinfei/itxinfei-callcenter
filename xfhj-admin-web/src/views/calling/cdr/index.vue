@@ -70,7 +70,7 @@ const columns = computed(() =>
         { title: '号码', dataIndex: 'phone', key: 'phone', width: 150 },
         { title: '坐席/分机', dataIndex: 'extension', width: 100 },
         { title: '状态', key: 'state', width: 88 },
-        { title: '通话时长', key: 'duration', width: 90 },
+        { title: '通话时长', key: 'duration', width: 90, align: 'right' },
         { title: '操作', key: 'action', width: 80 }
       ]
     : [
@@ -81,7 +81,7 @@ const columns = computed(() =>
         { title: '线路', dataIndex: 'channelLine', width: 120 },
         { title: '状态', key: 'state', width: 92 },
         { title: '挂断原因', key: 'hangup', width: 130 },
-        { title: '通话时长', key: 'duration', width: 100 },
+        { title: '通话时长', key: 'duration', width: 100, align: 'right' },
         { title: '转人工', key: 'transfer', width: 80 },
         { title: '操作', key: 'action', width: 90 }
       ]

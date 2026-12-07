@@ -277,8 +277,8 @@ const longestSession = computed(() => liveSessions.value.reduce((max, session) =
 
 /** 队列按「可用人最少」排在前面，管理者先看到快扛不住的那个 */
 const queueRows = computed(() =>
-  [...live.value.queues]
-    .sort((left, right) => left.available - right.available || right.members - left.members)
+  live.value.queues
+    .toSorted((left, right) => left.available - right.available || right.members - left.members)
     .slice(0, 4)
 )
 const queueRest = computed(() => Math.max(0, live.value.queues.length - queueRows.value.length))
