@@ -21,9 +21,15 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const { isMobile } = useViewport()
 const loading = ref(false)
+/** 接口失败不当作"还没有音色" */
+const loadError = ref(false)
 const list = ref<CallModelVoice[]>([])
 const total = ref(0)
 const modelOptions = ref<{ label: string; value: Id }[]>([])
@@ -53,6 +59,18 @@ const pagination = computed(() => ({
   showSizeChanger: true,
   showTotal: (value: number) => `共 ${value} 条`
 }))
+
+const hasFilter = computed(
+  () => query.modelId !== undefined || Boolean(query.name.trim()) || query.createType !== undefined
+)
+
+const emptyText = computed(() =>
+  loadError.value
+    ? '音色列表暂时取不到，稍后重试'
+    : hasFilter.value
+      ? '这些条件下没有音色，换个条件再试'
+      : '还没有音色，先新建一条'
+)
 
 function modelName(value?: Id) {
   if (value === undefined || value === null) return '—'
@@ -98,6 +116,7 @@ async function fetchModels() {
 
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageModelVoices({ ...query })
     list.value = res.data?.list ?? []
@@ -105,6 +124,7 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -158,12 +178,14 @@ function resetForm() {
 
 function openCreate() {
   editingId.value = null
+  resetFieldErrors()
   resetForm()
   formVisible.value = true
 }
 
 async function openEdit(record: CallModelVoice) {
   if (!record.id) return
+  resetFieldErrors()
   resetForm()
   editingId.value = record.id
   formVisible.value = true
@@ -184,20 +206,17 @@ async function openEdit(record: CallModelVoice) {
 }
 
 function validateForm() {
-  if (!voiceForm.modelId) return '请选择所属模型'
-  if (!voiceForm.name.trim()) return '请填写音色名称'
-  if (!voiceForm.voiceId.trim()) return '请填写音色ID，这是传给模型的实际音色值'
+  if (!voiceForm.modelId) return failField('modelId', '请选择所属模型')
+  if (!voiceForm.name.trim()) return failField('name', '请填写音色名称')
+  if (!voiceForm.voiceId.trim()) return failField('voiceId', '请填写音色ID，这是传给模型的实际音色值')
   const voiceFile = voiceForm.voiceFile.trim()
-  if (voiceFile && !isUrl(voiceFile) && /\s/.test(voiceFile)) return '音色文件ID不能包含空格'
-  return ''
+  if (voiceFile && !isUrl(voiceFile) && /\s/.test(voiceFile)) return failField('voiceFile', '音色文件ID不能包含空格')
+  return true
 }
 
 async function submit() {
-  const error = validateForm()
-  if (error) {
-    message.warning(error)
-    return
-  }
+  if (!validateForm()) return
+  resetFieldErrors()
   formLoading.value = true
   try {
     const payload: CallModelVoice = {
@@ -302,7 +321,7 @@ onMounted(() => {
       :pagination="pagination"
       :scroll="{ x: 1000 }"
       row-key="id"
-      size="middle"
+      size="small"
       @change="onTableChange"
     >
       <template #bodyCell="{ column, record }">
@@ -332,16 +351,23 @@ onMounted(() => {
         </template>
       </template>
       <template #emptyText>
-        <EmptyState description="还没有音色，先新建一条">
+        <EmptyState :description="emptyText">
           <template #action>
-            <a-button type="primary" @click="openCreate">新建音色</a-button>
+            <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+            <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+            <a-button v-else type="primary" @click="openCreate">新建音色</a-button>
           </template>
         </EmptyState>
       </template>
     </a-table>
 
     <template v-else>
-      <MobileCardList :items="list" :loading="loading" empty-description="还没有音色">
+      <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
+        <template #empty-action>
+          <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+          <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+          <a-button v-else type="primary" @click="openCreate">新建音色</a-button>
+        </template>
         <template #item="{ item }">
           <div class="xf-mcard__head">
             <div class="xf-mcard__title">{{ item.name }}</div>
@@ -377,12 +403,12 @@ onMounted(() => {
       <a-form layout="vertical">
         <a-row :gutter="16">
           <a-col :span="12">
-            <a-form-item label="音色名称" required>
+            <a-form-item label="音色名称" required :validate-status="fieldStatus('name')" :help="fieldHelp('name')">
               <a-input v-model:value="voiceForm.name" placeholder="如 林川野-客服女声" :maxlength="60" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="所属模型" required>
+            <a-form-item label="所属模型" required :validate-status="fieldStatus('modelId')" :help="fieldHelp('modelId')">
               <a-select v-model:value="voiceForm.modelId" :options="modelOptions" placeholder="选择所属模型" />
             </a-form-item>
           </a-col>
@@ -392,12 +418,12 @@ onMounted(() => {
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="音色ID" required>
+            <a-form-item label="音色ID" required :validate-status="fieldStatus('voiceId')" :help="fieldHelp('voiceId')">
               <a-input v-model:value="voiceForm.voiceId" placeholder="传给模型的值，如 Raymond" />
             </a-form-item>
           </a-col>
           <a-col :span="24">
-            <a-form-item label="音色文件" extra="选填：放资源文件ID 或音频地址用于试听留档；火山这类只认音色ID 的厂商可以不填">
+            <a-form-item label="音色文件" extra="选填：放资源文件ID 或音频地址用于试听留档；火山这类只认音色ID 的厂商可以不填" :validate-status="fieldStatus('voiceFile')" :help="fieldHelp('voiceFile')">
               <a-input
                 v-model:value="voiceForm.voiceFile"
                 placeholder="选填，资源文件ID 或 http(s) 音频地址"
@@ -416,19 +442,7 @@ onMounted(() => {
 </template>
 
 <style scoped lang="less">
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--xf-gap);
-  align-items: center;
-  margin-bottom: var(--xf-gap-md);
-}
-
-.toolbar__right {
-  margin-left: auto;
-}
-
 .danger-link {
-  color: var(--xf-danger, #dc2626);
+  color: var(--xf-danger);
 }
 </style>

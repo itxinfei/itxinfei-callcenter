@@ -1058,7 +1058,7 @@ onMounted(() => {
 }
 
 .danger-link {
-  color: var(--xf-danger, #dc2626);
+  color: var(--xf-danger);
 }
 
 .ret-meta {
@@ -1073,7 +1073,7 @@ onMounted(() => {
 }
 
 .ret-chunk {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   padding: var(--xf-gap-xs) var(--xf-gap);
   margin-bottom: var(--xf-gap-xs);
@@ -1103,14 +1103,12 @@ onMounted(() => {
   font-weight: 600;
   color: var(--xf-text-1);
   margin: var(--xf-gap-xs) 0 var(--xf-gap);
-  padding-left: var(--xf-gap-xs);
-  border-left: 3px solid #2563eb;
 }
 
 .section-body {
   padding: var(--xf-gap) var(--xf-gap-md);
   margin-bottom: var(--xf-gap);
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);
 }

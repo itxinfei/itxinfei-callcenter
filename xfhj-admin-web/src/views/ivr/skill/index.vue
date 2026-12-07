@@ -362,46 +362,43 @@ async function openEdit(record: SkillRow) {
   }
 }
 
-function validateForm(): string {
-  if (!form.agentId) return '请选择所属智能体'
-  if (!form.skillName.trim()) return '请填写技能名称'
-  if (!form.description.trim()) return '请填写技能描述'
-  if (isFunction.value) {
-    if (!form.skillCode.trim()) return '工具型技能必须填写技能编码'
-    if (!/^[a-z][a-z0-9_]{0,63}$/.test(form.skillCode.trim())) return '技能编码只能用蛇形命名，如 query_order'
-  } else {
-    if (!form.hookPoint) return '链路型技能必须选择挂载点'
-    if (form.skillCode.trim() && !/^[a-z][a-z0-9_]{0,63}$/.test(form.skillCode.trim())) {
-      return '技能编码只能用蛇形命名，如 query_order'
-    }
-    for (const rule of form.condition.rules) {
-      if (rule.type === 'KEYWORD') {
-        if (!rule.role?.length) return '关键词规则需要选择识别角色'
-        if (rule.matchType === 0 && !rule.regex?.trim()) return '正则匹配方式必须填写正则表达式'
-        if (rule.matchType !== 0 && !rule.keyword?.length) return '关键词匹配方式至少填一个关键词'
-      }
-      if (rule.type === 'MODEL' && !rule.prompt?.trim()) return '模型理解规则需要填写提示词'
-      if (rule.type === 'ROUND' && !rule.turns?.length) return '交互轮次规则至少需要一个区间'
-      if (rule.type === 'TIME' && !rule.timeSlots?.length) return '当前时间规则至少需要一个时间区间'
-      if (rule.type === 'VARIABLE' && !rule.conditions?.length) return '变量规则至少需要一个条件'
-    }
-  }
-  return ''
-}
-
-async function submit() {
-  resetFieldErrors()
+function validateForm() {
   if (!form.agentId) return failField('agentId', '请选择所属智能体')
   if (!form.skillName.trim()) return failField('skillName', '请填写技能名称')
   if (!form.description.trim()) return failField('description', '请填写技能描述')
-  if (isFunction.value && !form.skillCode.trim()) {
-    return failField('skillCode', '工具型技能必须填写技能编码')
+  if (isFunction.value) {
+    if (!form.skillCode.trim()) return failField('skillCode', '工具型技能必须填写技能编码')
+    if (!/^[a-z][a-z0-9_]{0,63}$/.test(form.skillCode.trim()))
+      return failField('skillCode', '技能编码只能用蛇形命名，如 query_order')
+  } else {
+    if (!form.hookPoint) return failField('hookPoint', '链路型技能必须选择挂载点')
+    if (form.skillCode.trim() && !/^[a-z][a-z0-9_]{0,63}$/.test(form.skillCode.trim())) {
+      return failField('skillCode', '技能编码只能用蛇形命名，如 query_order')
+    }
+    for (const rule of form.condition.rules) {
+      if (rule.type === 'KEYWORD') {
+        if (!rule.role?.length) return failField('condition', '关键词规则需要选择识别角色')
+        if (rule.matchType === 0 && !rule.regex?.trim())
+          return failField('condition', '正则匹配方式必须填写正则表达式')
+        if (rule.matchType !== 0 && !rule.keyword?.length)
+          return failField('condition', '关键词匹配方式至少填一个关键词')
+      }
+      if (rule.type === 'MODEL' && !rule.prompt?.trim())
+        return failField('condition', '模型理解规则需要填写提示词')
+      if (rule.type === 'ROUND' && !rule.turns?.length)
+        return failField('condition', '交互轮次规则至少需要一个区间')
+      if (rule.type === 'TIME' && !rule.timeSlots?.length)
+        return failField('condition', '当前时间规则至少需要一个时间区间')
+      if (rule.type === 'VARIABLE' && !rule.conditions?.length)
+        return failField('condition', '变量规则至少需要一个条件')
+    }
   }
-  const error = validateForm()
-  if (error) {
-    message.warning(error)
-    return
-  }
+  return true
+}
+
+async function submit() {
+  if (!validateForm()) return
+  resetFieldErrors()
   let action: ActionConfig
   try {
     action = actionRef.value?.collect() as ActionConfig
@@ -733,7 +730,7 @@ onMounted(() => {
         <div v-else class="section-body">
           <a-row :gutter="16">
             <a-col :span="12">
-              <a-form-item label="挂载点" required>
+              <a-form-item label="挂载点" required :validate-status="fieldStatus('hookPoint')" :help="fieldHelp('hookPoint')">
                 <a-select v-model:value="form.hookPoint" :options="HOOK_POINT_OPTIONS" @change="ensureActionAllowed" />
               </a-form-item>
             </a-col>
@@ -743,7 +740,7 @@ onMounted(() => {
               </a-form-item>
             </a-col>
           </a-row>
-          <a-form-item label="规则组合">
+          <a-form-item label="规则组合" :validate-status="fieldStatus('condition')" :help="fieldHelp('condition')">
             <SkillRuleEditor :model="form.condition" />
           </a-form-item>
           <div class="section-tip">
@@ -825,7 +822,7 @@ onMounted(() => {
 }
 
 .danger-link {
-  color: var(--xf-danger, #dc2626);
+  color: var(--xf-danger);
 }
 
 .section-title {
@@ -833,8 +830,6 @@ onMounted(() => {
   font-weight: 600;
   color: var(--xf-text-1);
   margin: var(--xf-gap-xs) 0 var(--xf-gap);
-  padding-left: var(--xf-gap-xs);
-  border-left: 3px solid #2563eb;
 }
 
 .sim-desc {
@@ -850,7 +845,7 @@ onMounted(() => {
 .section-body {
   padding: var(--xf-gap) var(--xf-gap-md);
   margin-bottom: var(--xf-gap);
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);
 }

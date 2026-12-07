@@ -815,7 +815,7 @@ onMounted(fetchList)
     <a-drawer
       v-model:open="editorOpen"
       :title="editingId ? '编排流程' : '新建流程'"
-      width="min(1180px, 96vw)"
+      :width="isMobile ? '100%' : 'min(1180px, 96vw)'"
     >
       <a-spin :spinning="editorLoading">
         <a-form layout="vertical" class="meta-form">
@@ -1004,14 +1004,14 @@ onMounted(fetchList)
       </a-spin>
 
       <template #footer>
-        <div class="drawer-footer">
+        <div class="xf-drawer-footer">
           <a-button @click="editorOpen = false">取消</a-button>
           <a-button v-permission="'CALL_ROUTER_CONFIG'" type="primary" :loading="saving" @click="saveFlow">保存流程</a-button>
         </div>
       </template>
     </a-drawer>
 
-    <a-modal v-model:open="nodeModalOpen" title="添加节点" width="480px" ok-text="添加" @ok="confirmAddNode">
+    <a-modal v-model:open="nodeModalOpen" title="添加节点" width="480px" ok-text="保存" @ok="confirmAddNode">
       <a-form layout="vertical">
         <a-form-item label="节点类型">
           <a-select v-model:value="newNodeType">
@@ -1176,12 +1176,6 @@ onMounted(fetchList)
 .json-input {
   font-family: 'JetBrains Mono', Consolas, monospace;
   font-size: var(--xf-font-sm);
-}
-
-.drawer-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--xf-gap);
 }
 
 .flow-card {
