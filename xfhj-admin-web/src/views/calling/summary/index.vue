@@ -46,7 +46,7 @@ const columns = computed(() => {
     { title: '意向等级', key: 'intentLevel', width: 80 },
     { title: '意向标签', dataIndex: 'intentLabel', width: 110 },
     { title: 'AI 摘要', dataIndex: 'summary', ellipsis: true },
-    { title: '模型', dataIndex: 'modelName', width: 90 },
+    { title: '模型', dataIndex: 'modelName', width: 120, ellipsis: true },
     { title: '操作', key: 'action', width: 130 }
   ]
   if (isNarrowTable.value) {
