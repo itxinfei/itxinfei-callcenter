@@ -203,7 +203,7 @@ async function submitForm() {
     } else {
       await createDid(payload)
     }
-    message.success(editingId.value ? '已更新' : '已新增')
+    message.success('DID 已保存')
     formVisible.value = false
     fetchList()
   } catch (e) {
@@ -213,19 +213,27 @@ async function submitForm() {
   }
 }
 
+const switchLoading = ref<LongId | undefined>(undefined)
+
 async function toggleEnabled(record: CallDid, enabled: boolean) {
   if (!record.id) return
+  const id = record.id
+  switchLoading.value = id
+  const prev = record.enabled !== false
+  record.enabled = enabled
   try {
-    const res = await changeDidEnabled(record.id, enabled)
+    const res = await changeDidEnabled(id, enabled)
     if (res.data === false) {
       message.warning('切换未生效，已刷新列表')
       await fetchList()
       return
     }
-    record.enabled = enabled
-    message.success(enabled ? '已启用' : '已停用')
+    message.success(enabled ? 'DID 已启用' : 'DID 已停用')
   } catch (e) {
+    record.enabled = prev
     message.error(getErrorMessage(e))
+  } finally {
+    switchLoading.value = undefined
   }
 }
 
@@ -238,7 +246,7 @@ function confirmRemove(record: CallDid) {
     onOk: async () => {
       try {
         await removeDid(record.id as LongId)
-        message.success('已删除')
+        message.success('DID 已删除')
         fetchList()
       } catch (e) {
         message.error(getErrorMessage(e))
@@ -354,6 +362,7 @@ onMounted(() => {
             <a-switch
               :checked="record.enabled !== false"
               size="small"
+              :loading="switchLoading === record.id"
               @change="(value: boolean) => toggleEnabled(record, value)"
             />
           </template>
@@ -361,20 +370,11 @@ onMounted(() => {
             {{ record.routeName || '未绑定（按号码匹配）' }}
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a @click="openEdit(record)">编辑</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="check" @click="openCheck(record)">预检</a-menu-item>
-                    <a-menu-item key="remove" @click="confirmRemove(record)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-            </a-space>
+              <a @click="openCheck(record)">预检</a>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
         </template>
 
@@ -391,6 +391,11 @@ onMounted(() => {
 
       <template v-else>
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
+          <template #empty-action>
+            <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+            <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+            <a-button v-else type="link" @click="openCreate">先建一个</a-button>
+          </template>
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -415,17 +420,8 @@ onMounted(() => {
             </div>
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
-              <a-dropdown :trigger="['click']" placement="topRight">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="check" @click="openCheck(item)">预检</a-menu-item>
-                    <a-menu-item key="remove" @click="confirmRemove(item)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
+              <a @click="openCheck(item)">预检</a>
+              <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
         </MobileCardList>
@@ -442,7 +438,7 @@ onMounted(() => {
       v-model:open="formVisible"
       :title="editingId ? '编辑 DID' : '新建 DID'"
       :confirm-loading="formLoading"
-      width="640px"
+      width="640"
       ok-text="保存"
       @ok="submitForm"
     >
@@ -487,7 +483,7 @@ onMounted(() => {
       v-model:open="checkVisible"
       title="入站判定预检"
       :confirm-loading="checkLoading"
-      width="640px"
+      width="480"
       ok-text="执行预检"
       @ok="submitCheck"
     >
@@ -530,20 +526,21 @@ onMounted(() => {
 </template>
 
 <style scoped lang="less">
-.toolbar {
+.toolbar__right {
+  display: flex;
+  gap: var(--xf-gap);
+}
+
+.action-cell {
   display: flex;
   align-items: center;
-  gap: var(--xf-gap);
-  margin-bottom: var(--xf-gap-md);
+  gap: var(--xf-gap-xs);
 
-  &__right {
+  .danger-link {
     margin-left: auto;
-    display: flex;
-    gap: var(--xf-gap);
   }
 }
 
-.danger,
 .danger-link {
   color: var(--xf-danger);
 }

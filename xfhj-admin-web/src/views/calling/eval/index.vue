@@ -1,7 +1,27 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
-import { getEvalSetting, getEvalSummary, saveEvalSetting, type EvalSummary } from '@/apis/evaluation'
+import type { Dayjs } from 'dayjs'
+import dayjs from 'dayjs'
+import { ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import {
+  EVAL_SCORE_BAND_OPTIONS,
+  getEvalSetting,
+  getEvalSummary,
+  pageEvalRecords,
+  saveEvalSetting,
+  type EvalRecord,
+  type EvalSummary
+} from '@/apis/evaluation'
+import { getErrorMessage } from '@/utils/error'
+import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
+import MobilePager from '@/components/MobilePager.vue'
+import { useViewport } from '@/composables/useViewport'
+
+const { isMobile } = useViewport()
+/** 1200 以下先收「模式/原始键」，保证号码与分值不被挤出视口 */
+const { isMobile: isNarrowTable } = useViewport(1200)
 
 /* 评价设置：改模式、提示音、超时、重播次数，下一通电话就生效，不用重启 */
 const form = reactive({
@@ -33,7 +53,7 @@ async function load() {
     }
     summary.value = statRes.data ?? null
   } catch (e) {
-    message.error(e instanceof Error ? e.message : '读取评价设置失败')
+    message.error(getErrorMessage(e))
   } finally {
     loading.value = false
   }
@@ -45,13 +65,155 @@ async function save() {
     await saveEvalSetting({ ...form })
     message.success('已保存，下一通电话生效')
   } catch (e) {
-    message.error(e instanceof Error ? e.message : '保存失败')
+    message.error(getErrorMessage(e))
   } finally {
     saving.value = false
   }
 }
 
-onMounted(load)
+/* ---------------- 评价明细 ---------------- */
+const detailLoading = ref(false)
+/** 接口失败不当作「还没有评价记录」 */
+const detailError = ref('')
+const records = ref<EvalRecord[]>([])
+const total = ref(0)
+const dateRange = ref<[Dayjs, Dayjs] | null>(null)
+const query = reactive({
+  phone: '',
+  extension: '',
+  /** 分值段：undefined 全部 / 0 未评价 / 2 低分 / 3 中分 / 5 高分 */
+  band: undefined as number | undefined,
+  pageNum: 1,
+  pageSize: 20
+})
+
+const columns = computed(() =>
+  isNarrowTable.value
+    ? [
+        { title: '评价时间', key: 'createTime', width: 130 },
+        { title: '客户号码', dataIndex: 'phone', width: 110, ellipsis: true },
+        { title: '分机', dataIndex: 'extension', width: 70, ellipsis: true },
+        { title: '分值', key: 'score', width: 80 },
+        { title: '备注', dataIndex: 'comment', ellipsis: true }
+      ]
+    : [
+        { title: '评价时间', key: 'createTime', width: 160 },
+        { title: '客户号码', dataIndex: 'phone', width: 130, ellipsis: true },
+        { title: '分机', dataIndex: 'extension', width: 100, ellipsis: true },
+        { title: '模式', key: 'mode', width: 90 },
+        { title: '分值', key: 'score', width: 90 },
+        { title: '原始键', dataIndex: 'rawKey', width: 80 },
+        { title: '备注', dataIndex: 'comment', ellipsis: true }
+      ]
+)
+
+const pagination = computed(() => ({
+  current: query.pageNum,
+  pageSize: query.pageSize,
+  total: total.value,
+  showSizeChanger: true,
+  showTotal: (value: number) => `共 ${value} 条`
+}))
+
+const hasFilter = computed(
+  () => Boolean(query.phone.trim()) || Boolean(query.extension.trim())
+    || query.band !== undefined || Boolean(dateRange.value)
+)
+
+const emptyDescription = computed(() => {
+  if (detailError.value) return '评价明细暂时取不到，稍后重试'
+  if (hasFilter.value) return '这些条件下没有评价记录，换个条件再试'
+  return '还没有评价记录，客户按键打分后会逐条落在这里'
+})
+
+function formatTime(value?: string | number) {
+  if (!value) return '—'
+  const parsed = dayjs(value)
+  return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm:ss') : String(value)
+}
+
+function modeLabel(mode?: number) {
+  if (mode === 2) return '两键制'
+  if (mode === 1) return '五分制'
+  return '—'
+}
+
+/** 分值配色：4-5 满意、3 中性、1-2 需跟进；未评价不给颜色 */
+function scoreColor(score?: number | null) {
+  if (score === undefined || score === null) return 'default'
+  if (score >= 4) return 'green'
+  if (score === 3) return 'orange'
+  return 'red'
+}
+
+function scoreText(record: EvalRecord) {
+  if (!record.evaluated || record.score === undefined || record.score === null) return '未评价'
+  return `${record.score} 分`
+}
+
+/** 分值段 → 后端 scoreMin/scoreMax；「未评价」走 evaluated=false */
+function buildScoreParams(band?: number) {
+  if (band === 2) return { scoreMin: 1, scoreMax: 2, evaluated: undefined }
+  if (band === 3) return { scoreMin: 3, scoreMax: 3, evaluated: undefined }
+  if (band === 5) return { scoreMin: 4, scoreMax: 5, evaluated: undefined }
+  if (band === 0) return { scoreMin: undefined, scoreMax: undefined, evaluated: false }
+  return { scoreMin: undefined, scoreMax: undefined, evaluated: undefined }
+}
+
+async function fetchRecords() {
+  detailLoading.value = true
+  detailError.value = ''
+  try {
+    const score = buildScoreParams(query.band)
+    const res = await pageEvalRecords({
+      phone: query.phone.trim() || undefined,
+      extension: query.extension.trim() || undefined,
+      beginTime: dateRange.value?.[0]?.format('YYYY-MM-DD'),
+      endTime: dateRange.value?.[1]?.format('YYYY-MM-DD'),
+      pageNum: query.pageNum,
+      pageSize: query.pageSize,
+      ...score
+    })
+    records.value = res.data?.list ?? []
+    total.value = res.data?.total ?? 0
+  } catch (e) {
+    records.value = []
+    total.value = 0
+    detailError.value = getErrorMessage(e)
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+function search() {
+  query.pageNum = 1
+  fetchRecords()
+}
+
+function resetQuery() {
+  query.phone = ''
+  query.extension = ''
+  query.band = undefined
+  dateRange.value = null
+  query.pageNum = 1
+  fetchRecords()
+}
+
+function onTableChange(page: { current?: number; pageSize?: number }) {
+  query.pageNum = page.current ?? 1
+  query.pageSize = page.pageSize ?? 20
+  fetchRecords()
+}
+
+function handleMobilePage(page: number) {
+  query.pageNum = page
+  fetchRecords()
+}
+
+onMounted(() => {
+  load()
+  fetchRecords()
+})
 </script>
 
 <template>
@@ -78,6 +240,117 @@ onMounted(load)
             <span class="stat-label">已评价 / 有效记录</span>
           </div>
         </div>
+      </div>
+
+      <!-- 评价明细：汇总只看趋势，哪一通、谁打的、几分在这里逐条追 -->
+      <div class="xf-card">
+        <div class="eval-card__title">评价明细</div>
+
+        <div class="toolbar">
+          <div class="xf-field">
+            <span class="xf-field__label">客户号码</span>
+            <a-input v-model:value="query.phone" class="xf-w-150" allow-clear placeholder="模糊匹配"
+                     @press-enter="search" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">坐席/分机</span>
+            <a-input v-model:value="query.extension" class="xf-w-130" allow-clear placeholder="模糊匹配"
+                     @press-enter="search" />
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">分值段</span>
+            <a-select v-model:value="query.band" class="xf-w-150" allow-clear placeholder="全部">
+              <a-select-option v-for="opt in EVAL_SCORE_BAND_OPTIONS" :key="String(opt.value)"
+                               :value="opt.value">
+                {{ opt.label }}
+              </a-select-option>
+            </a-select>
+          </div>
+          <div class="xf-field">
+            <span class="xf-field__label">评价日期</span>
+            <a-range-picker v-model:value="dateRange" class="xf-w-260" allow-clear />
+          </div>
+          <div class="toolbar__actions">
+            <a-button type="primary" @click="search">
+              <SearchOutlined />
+              查询
+            </a-button>
+            <a-button @click="resetQuery">
+              <ReloadOutlined />
+              重置
+            </a-button>
+          </div>
+        </div>
+
+        <a-spin :spinning="detailLoading">
+          <EmptyState v-if="detailError && !detailLoading" compact :description="emptyDescription">
+            <template #action>
+              <a-button type="link" @click="fetchRecords">重新加载</a-button>
+            </template>
+          </EmptyState>
+          <EmptyState
+            v-else-if="!records.length && !detailLoading"
+            compact
+            :description="emptyDescription"
+          />
+
+          <a-table
+            v-else-if="!isMobile"
+            :columns="columns"
+            :data-source="records"
+            :pagination="pagination"
+            :loading="detailLoading"
+            row-key="id"
+            size="small"
+            @change="(p: { current?: number; pageSize?: number }) => onTableChange(p as { current?: number; pageSize?: number })"
+          >
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'createTime'">
+                {{ formatTime((record as EvalRecord).createTime) }}
+              </template>
+              <template v-else-if="column.key === 'mode'">
+                {{ modeLabel((record as EvalRecord).mode) }}
+              </template>
+              <template v-else-if="column.key === 'score'">
+                <a-tag :color="scoreColor((record as EvalRecord).score)">
+                  {{ scoreText(record as EvalRecord) }}
+                </a-tag>
+              </template>
+            </template>
+            <template #emptyText>
+              <EmptyState compact :description="emptyDescription" />
+            </template>
+          </a-table>
+
+          <template v-else>
+            <MobileCardList :items="records" :empty-description="emptyDescription">
+              <template #item="{ item }">
+                <div class="xf-mcard__head">
+                  <div class="xf-mcard__title">{{ item.phone || '未知号码' }}</div>
+                  <div class="xf-mcard__sub">{{ formatTime(item.createTime) }}</div>
+                </div>
+                <div class="xf-mcard__rows">
+                  <div class="xf-mcard__row">
+                    <span>分值</span>
+                    <b>
+                      <a-tag :color="scoreColor(item.score)">{{ scoreText(item) }}</a-tag>
+                    </b>
+                  </div>
+                  <div class="xf-mcard__row"><span>模式</span><b>{{ modeLabel(item.mode) }}</b></div>
+                  <div class="xf-mcard__row">
+                    <span>坐席/分机</span><b>{{ item.extension || '—' }}</b>
+                  </div>
+                  <div class="xf-mcard__row">
+                    <span>备注</span>
+                    <b class="sm-text">{{ item.comment || '—' }}</b>
+                  </div>
+                </div>
+              </template>
+            </MobileCardList>
+            <MobilePager :page-num="query.pageNum" :page-size="query.pageSize" :total="total"
+                         @change="handleMobilePage" />
+          </template>
+        </a-spin>
       </div>
 
       <div class="xf-card">
@@ -193,6 +466,14 @@ onMounted(load)
 .form-hint.inline {
   margin-top: 0;
   margin-left: var(--xf-gap-xs);
+}
+
+.sm-text {
+  font-weight: normal;
+  color: var(--xf-text-2);
+  white-space: pre-wrap;
+  word-break: break-all;
+  text-align: right;
 }
 
 @media (max-width: 768px) {

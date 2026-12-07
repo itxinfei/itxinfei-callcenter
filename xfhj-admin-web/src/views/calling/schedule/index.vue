@@ -54,13 +54,13 @@ const columns = computed(() =>
         { title: '操作', key: 'action', width: 140 }
       ]
     : [
-        { title: '日程名称', dataIndex: 'name', ellipsis: true },
-        { title: '优先级', dataIndex: 'level' },
-        { title: '类型', key: 'type' },
-        { title: '生效日期', key: 'day' },
-        { title: '生效时段', key: 'time' },
-        { title: '生效周期', key: 'cycle' },
-        { title: '启用', key: 'enabled' },
+        { title: '日程名称', dataIndex: 'name', width: 180, ellipsis: true },
+        { title: '优先级', dataIndex: 'level', width: 90, align: 'right' as const },
+        { title: '类型', key: 'type', width: 90 },
+        { title: '生效日期', key: 'day', width: 120 },
+        { title: '生效时段', key: 'time', width: 140 },
+        { title: '生效周期', key: 'cycle', width: 110 },
+        { title: '启用', key: 'enabled', width: 80 },
         { title: '操作', key: 'action', width: 150 }
       ]
 )
@@ -233,7 +233,7 @@ async function submit() {
     } else {
       await createSchedule({ ...form })
     }
-    message.success(editingId.value ? '已更新' : '已新增')
+    message.success('日程已保存')
     formVisible.value = false
     fetchList()
   } catch (e) {
@@ -243,19 +243,27 @@ async function submit() {
   }
 }
 
+const switchLoading = ref<number | undefined>(undefined)
+
 async function toggle(record: CallSchedule, enabled: boolean) {
   if (!record.id) return
+  const id = record.id
+  switchLoading.value = id
+  const prev = record.enabled !== false
+  record.enabled = enabled
   try {
-    const res = await changeScheduleEnabled(record.id, enabled)
+    const res = await changeScheduleEnabled(id, enabled)
     if (res.data === false) {
       message.warning('切换未生效，已刷新列表')
       await fetchList()
       return
     }
-    record.enabled = enabled
-    message.success(enabled ? '已启用' : '已停用')
+    message.success(enabled ? '日程已启用' : '日程已停用')
   } catch (e) {
+    record.enabled = prev
     message.error(getErrorMessage(e))
+  } finally {
+    switchLoading.value = undefined
   }
 }
 
@@ -268,7 +276,7 @@ function confirmRemove(record: CallSchedule) {
     onOk: async () => {
       try {
         await removeSchedule(record.id as number)
-        message.success('已删除')
+        message.success('日程已删除')
         fetchList()
       } catch (e) {
         message.error(getErrorMessage(e))
@@ -375,17 +383,16 @@ onMounted(fetchList)
           <template v-else-if="column.key === 'enabled'">
             <a-switch
               :checked="record.enabled !== false"
-              checked-children="启用"
-              un-checked-children="停用"
               size="small"
+              :loading="switchLoading === record.id"
               @change="(checked: boolean) => toggle(record, checked)"
             />
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a @click="openEdit(record)">编辑</a>
-              <a class="danger" @click="confirmRemove(record)">删除</a>
-            </a-space>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -401,6 +408,11 @@ onMounted(fetchList)
 
       <template v-else>
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
+          <template #empty-action>
+            <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+            <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+            <a-button v-else type="primary" @click="openCreate">新建日程</a-button>
+          </template>
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -409,9 +421,8 @@ onMounted(fetchList)
               </div>
               <a-switch
                 :checked="item.enabled !== false"
-                checked-children="启用"
-                un-checked-children="停用"
                 size="small"
+                :loading="switchLoading === item.id"
                 @change="(checked: boolean) => toggle(item, checked)"
               />
             </div>
@@ -427,7 +438,7 @@ onMounted(fetchList)
             </div>
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
-              <a class="danger" @click="confirmRemove(item)">删除</a>
+              <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
         </MobileCardList>
@@ -444,7 +455,7 @@ onMounted(fetchList)
       v-model:open="formVisible"
       :title="editingId ? '编辑日程' : '新建日程'"
       :confirm-loading="formLoading"
-      width="640px"
+      width="640"
       ok-text="保存"
       @ok="submit"
     >
@@ -515,18 +526,21 @@ onMounted(fetchList)
 </template>
 
 <style scoped lang="less">
-.toolbar {
+.toolbar__right {
+  margin-left: auto;
+}
+
+.action-cell {
   display: flex;
   align-items: center;
-  gap: var(--xf-gap);
-  margin-bottom: var(--xf-gap-md);
+  gap: var(--xf-gap-xs);
 
-  &__right {
+  .danger-link {
     margin-left: auto;
   }
 }
 
-.danger {
+.danger-link {
   color: var(--xf-danger);
 }
 </style>

@@ -13,12 +13,18 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.itxinfei.xfhj.aster.pojo.vo.eval.ServiceEvalQueryVO;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
+import com.itxinfei.xfhj.platform.rsp.Pg;
 import com.itxinfei.xfhj.platform.rsp.R;
 import com.itxinfei.xfhj.platform.util.Fc;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +70,8 @@ public class ServiceEvalController {
         target.setKeyTimeoutSeconds(Fc.isNull(setting.getKeyTimeoutSeconds()) ? 5 : setting.getKeyTimeoutSeconds());
         target.setRepeatTimes(Fc.isNull(setting.getRepeatTimes()) ? 1 : setting.getRepeatTimes());
         target.setAllowComment(Fc.isNull(setting.getAllowComment()) ? Boolean.FALSE : setting.getAllowComment());
+        // 低分自动建单此前漏了这个字段，前端开关存进来被丢弃，功能形同虚设
+        target.setAutoTicketOnLow(Fc.isNull(setting.getAutoTicketOnLow()) ? 0 : setting.getAutoTicketOnLow());
         target.setEnabled(Fc.isNull(setting.getEnabled()) ? Boolean.TRUE : setting.getEnabled());
         target.setTenantCode(tenantCode);
         boolean saved = Fc.isNull(exists) ? settingDao.save(target) : settingDao.updateById(target);
@@ -94,6 +102,40 @@ public class ServiceEvalController {
         result.put("satisfyRate", evaluated == 0 ? 0D : round(satisfied * 100D / evaluated));
         result.put("avgScore", round(avg));
         return R.data(result);
+    }
+
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    @Operation(summary = "评价明细分页",
+            description = "客户按键评分逐条可查：按客户号码/坐席分机/分值段/是否已评价/时间范围筛选；时间支持 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss")
+    @GetMapping("/record/page")
+    public R<Pg<ServiceEvalRecordDO>> recordPage(ServiceEvalQueryVO query) {
+        LocalDateTime begin = parseTime(query.getBeginTime(), false);
+        LocalDateTime end = parseTime(query.getEndTime(), true);
+        XfhjAssert.isTrue(begin == null || end == null || !begin.isAfter(end), XfhjError.Business,
+                "结束时间必须晚于开始时间");
+        return R.data(recordDao.page(query, begin, end));
+    }
+
+    /** 支持 yyyy-MM-dd 与 yyyy-MM-dd HH:mm:ss；只传日期时开始取当天 0 点、结束取当天 23:59:59 */
+    private LocalDateTime parseTime(String value, boolean endOfDay) {
+        if (Fc.isBlank(value)) {
+            return null;
+        }
+        String text = value.trim().replace('T', ' ');
+        try {
+            if (text.length() == 10) {
+                LocalDate day = LocalDate.parse(text);
+                return endOfDay ? day.atTime(23, 59, 59) : day.atStartOfDay();
+            }
+            if (text.length() == 16) {
+                return LocalDateTime.parse(text, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+            }
+            return LocalDateTime.parse(text, DATE_TIME);
+        } catch (DateTimeParseException e) {
+            XfhjAssert.isTrue(false, XfhjError.Business, "时间格式应为 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss");
+            return null;
+        }
     }
 
     private double round(double value) {

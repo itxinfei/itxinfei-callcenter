@@ -20,6 +20,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { useFieldErrors } from '@/composables/useFieldErrors'
+
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
 
 const { isMobile } = useViewport()
 /** 1320 以下内容区不足 1080：收掉「公司/标签/备注」，都留在编辑弹窗里；实测 1280 宽列超容器 32px */
@@ -44,8 +48,8 @@ const columns = computed(() =>
         { title: '客户号码', dataIndex: 'maskedPhone', width: 140 },
         { title: '姓名', dataIndex: 'name', width: 110, ellipsis: true },
         { title: '等级', key: 'level', width: 80 },
-        { title: '通话', key: 'calls', width: 100 },
-        { title: '操作', key: 'action', width: 150 }
+        { title: '通话', key: 'calls', width: 100, align: 'right' as const },
+        { title: '操作', key: 'action', width: 170 }
       ]
     : [
         { title: '客户号码', dataIndex: 'maskedPhone', width: 150 },
@@ -54,7 +58,7 @@ const columns = computed(() =>
         { title: '标签', key: 'tags', width: 200 },
         { title: '等级', key: 'level', width: 90 },
         { title: '备注', dataIndex: 'remark', ellipsis: true },
-        { title: '通话', key: 'calls', width: 120 },
+        { title: '通话', key: 'calls', width: 120, align: 'right' as const },
         { title: '更新时间', key: 'updateTime', width: 140 },
         { title: '操作', key: 'action', width: 170 }
       ]
@@ -151,12 +155,14 @@ function resetForm() {
 
 function openCreate() {
   editingId.value = null
+  resetFieldErrors()
   resetForm()
   formVisible.value = true
 }
 
 function openEdit(row: Customer) {
   editingId.value = row.id
+  resetFieldErrors()
   form.phone = ''
   form.name = row.name ?? ''
   form.company = row.company ?? ''
@@ -167,10 +173,8 @@ function openEdit(row: Customer) {
 }
 
 async function submitForm() {
-  if (!editingId.value && !form.phone.trim()) {
-    message.warning('号码不能为空')
-    return
-  }
+  if (!editingId.value && !form.phone.trim()) return failField('phone', '号码不能为空')
+  resetFieldErrors()
   saving.value = true
   const payload = {
     phone: form.phone.trim(),
@@ -183,10 +187,10 @@ async function submitForm() {
   try {
     if (editingId.value) {
       await updateCustomer({ id: editingId.value, ...payload }, operator)
-      message.success('已更新')
+      message.success('客户档案已保存')
     } else {
       await saveCustomer(payload, operator)
-      message.success('已建档')
+      message.success('客户档案已创建')
     }
     formVisible.value = false
     reload()
@@ -207,7 +211,7 @@ function confirmRemove(row: Customer) {
     onOk: async () => {
       try {
         await removeCustomer(row.id)
-        message.success('已删除')
+        message.success('客户档案已删除')
         load()
       } catch (e) {
         message.error(getErrorMessage(e))
@@ -254,9 +258,9 @@ async function openDial(row: Customer) {
 async function submitDial() {
   if (!dialRow.value) return
   if (dialSeatId.value === undefined || dialSeatId.value === null) {
-    message.warning('先选一个坐席')
-    return
+    return failField('seatId', '请先选择坐席')
   }
+  resetFieldErrors()
   dialing.value = true
   try {
     await dialCustomer(dialRow.value.id, dialSeatId.value)
@@ -276,16 +280,15 @@ onMounted(load)
   <div class="customer-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <div class="toolbar__title">客户档案</div>
         <a-space wrap>
           <a-input
             v-model:value="query.keyword"
-            class="toolbar-search"
+            class="xf-w-240"
             placeholder="姓名 / 公司 / 号码片段 / 标签"
             allow-clear
             @press-enter="reload"
           />
-          <a-select v-model:value="query.level" class="toolbar-level" placeholder="全部等级" allow-clear>
+          <a-select v-model:value="query.level" class="xf-w-130" placeholder="全部等级" allow-clear>
             <a-select-option :value="1">普通</a-select-option>
             <a-select-option :value="2">重点</a-select-option>
             <a-select-option :value="3">VIP</a-select-option>
@@ -316,7 +319,7 @@ onMounted(load)
             <a-space v-if="tagList(record.tags).length" wrap size="small">
               <a-tag v-for="tag in tagList(record.tags)" :key="tag">{{ tag }}</a-tag>
             </a-space>
-            <span v-else class="muted">-</span>
+            <span v-else class="muted">—</span>
           </template>
           <template v-else-if="column.key === 'level'">
             <a-tag :color="CUSTOMER_LEVEL_COLORS[record.level ?? 1]">
@@ -331,20 +334,18 @@ onMounted(load)
             <span class="muted">{{ formatTime(record.updateTime) }}</span>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a-button type="link" size="small" @click="openDial(record)">回拨</a-button>
               <a-dropdown :trigger="['click']">
                 <a @click.prevent>更多</a>
                 <template #overlay>
                   <a-menu>
                     <a-menu-item key="edit" @click="openEdit(record)">编辑</a-menu-item>
-                    <a-menu-item key="remove" @click="confirmRemove(record)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
-            </a-space>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -360,6 +361,11 @@ onMounted(load)
 
       <template v-else>
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
+          <template #empty-action>
+            <a-button v-if="loadError" type="link" @click="load">重新加载</a-button>
+            <a-button v-else-if="hasFilter" type="link" @click="resetFilter">清空筛选</a-button>
+            <a-button v-else type="primary" @click="openCreate">新建档案</a-button>
+          </template>
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -395,12 +401,10 @@ onMounted(load)
                 <template #overlay>
                   <a-menu>
                     <a-menu-item key="edit" @click="openEdit(item)">编辑</a-menu-item>
-                    <a-menu-item key="remove" @click="confirmRemove(item)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
+              <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
         </MobileCardList>
@@ -416,7 +420,7 @@ onMounted(load)
     <a-modal
       v-model:open="dialVisible"
       title="回拨客户"
-      width="480px"
+      width="480"
       ok-text="呼叫"
       :confirm-loading="dialing"
       @ok="submitDial"
@@ -427,7 +431,7 @@ onMounted(load)
             {{ dialRow?.maskedPhone || '—' }}{{ dialRow?.name ? ` · ${dialRow.name}` : '' }}
           </span>
         </a-form-item>
-        <a-form-item label="用哪个坐席的话机拨" required>
+        <a-form-item label="用哪个坐席的话机拨" required :validate-status="fieldStatus('seatId')" :help="fieldHelp('seatId')">
           <a-select
             v-model:value="dialSeatId"
             :loading="seatLoading"
@@ -452,12 +456,12 @@ onMounted(load)
     <a-modal
       v-model:open="formVisible"
       :title="editingId ? '编辑档案' : '新建档案'"
-      width="640px"
+      width="640"
       :confirm-loading="saving"
       @ok="submitForm"
     >
       <a-form layout="vertical">
-        <a-form-item :label="editingId ? '号码（留空表示不改）' : '号码'" :required="!editingId">
+        <a-form-item :label="editingId ? '号码（留空表示不改）' : '号码'" :required="!editingId" :validate-status="fieldStatus('phone')" :help="fieldHelp('phone')">
           <a-input v-model:value="form.phone" placeholder="客户完整号码，档案里存全号，页面只显示脱敏值" />
         </a-form-item>
         <a-form-item label="姓名">
@@ -491,12 +495,14 @@ onMounted(load)
   gap: var(--xf-gap-md);
 }
 
-.toolbar-search {
-  width: 240px;
-}
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
 
-.toolbar-level {
-  width: 130px;
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 .muted {
