@@ -286,6 +286,39 @@ export function getCdrTurns(id: string) {
   return request.get<CdrTurn[]>(`/cdr/${id}/turns`)
 }
 
+/** 录音转写状态，与后端 RecordTranscriptServiceImpl 常量一致 */
+export const TRANSCRIPT_STATUS_OPTIONS = [
+  { label: '待转写', value: 0 },
+  { label: '成功', value: 1 },
+  { label: '失败', value: 2 }
+]
+
+export interface CdrTranscript {
+  id: string
+  callId?: string
+  fileId?: string
+  engine?: string
+  status?: number
+  textContent?: string
+  sentenceCount?: number
+  durationSeconds?: number
+  costMs?: number
+  errorMsg?: string
+  retryCount?: number
+  createTime?: string | number
+  updateTime?: string | number
+}
+
+/** 录音转写文本：一段录音一条（主录音 + 各转接段）；未触发或无录音为空列表 */
+export function getCdrTranscripts(id: string) {
+  return request.get<CdrTranscript[]>(`/cdr/${id}/transcript`)
+}
+
+/** 手动补一次转写：后端对未成功的段执行 ASR；无记录返回 false，全部成功返回 true */
+export function retryCdrTranscript(id: string) {
+  return request.post<boolean>(`/cdr/${id}/transcript/retry`)
+}
+
 /** 坐席、线路或队列维度报表 */
 export function reportCdr(dimension: 'seat' | 'line' | 'queue', params: CdrQuery = {}) {
   return request.get<CdrDimensionStat[]>('/cdr/report', { dimension, ...params } as Record<string, unknown>)
