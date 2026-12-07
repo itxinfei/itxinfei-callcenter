@@ -4,7 +4,6 @@ import com.itxinfei.xfhj.aster.dbs.dao.cdr.CallInfoDao;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.CallInfoDetailDao;
 import com.itxinfei.xfhj.aster.dbs.dao.realtime.CallRecordTranscriptDao;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDO;
-import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.itxinfei.xfhj.aster.dbs.entity.realtime.CallRecordTranscriptDO;
 import com.itxinfei.xfhj.aster.service.IRecordTranscriptService;
 import com.itxinfei.xfhj.aster.service.ICallQualityService;
@@ -243,9 +242,13 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.xf
         }
     }
 
+    /**
+     * 该通话是否已有 AI 实时对话文本（用户/客服消息）。
+     * <p>只凭 TRANSFER（转接通知）跳过会导致转人工后的坐席段文本丢失——坐席段不写明细、只有录音里有，
+     * 所以这里只认用户/客服消息类型；人工坐席通话没有明细行，正常走录音转写。</p>
+     */
     private boolean hasMessageText(Long callId) {
-        CallInfoDetailDO detail = callInfoDetailDao.getOneByField(CallInfoDetailDO::getCallId, callId);
-        return detail != null;
+        return callInfoDetailDao.existsAiText(callId);
     }
 
     /**
@@ -291,11 +294,12 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.xf
                 transcriptDao.save(row);
                 return;
             } catch (DuplicateKeyException e) {
-                // 重复上传/补传并发触发时另一个线程已经插入了同一通话，改为更新
-                log.info("[Transcript] 转写记录已存在，改为更新==>>callId={}", row.getCallId());
+                // file_id 有唯一键 uk_xfhj_transcript_file：重复上传/补传并发触发时另一个线程已插入同一录音，改为更新
+                log.info("[Transcript] 转写记录已存在，改为更新==>>callId={}, fileId={}", row.getCallId(), row.getFileId());
             }
         }
-        CallRecordTranscriptDO exist = transcriptDao.getOneByField(CallRecordTranscriptDO::getCallId, row.getCallId());
+        // 并发兜底按录音文件定位：一通通话可能有多段录音（主录音 + 转接段），按 callId 会拿错行
+        CallRecordTranscriptDO exist = transcriptDao.getOneByField(CallRecordTranscriptDO::getFileId, row.getFileId());
         if (exist == null) {
             transcriptDao.save(row);
             return;
