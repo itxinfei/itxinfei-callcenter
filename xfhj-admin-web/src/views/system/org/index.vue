@@ -338,13 +338,11 @@ onMounted(fetchTree)
       </a-table>
     </div>
 
-    <a-modal
+    <a-drawer
       v-model:open="formVisible"
       :title="editingId ? '编辑机构' : '新建机构'"
-      :confirm-loading="formLoading"
-      width="640px"
-      ok-text="保存"
-      @ok="submit"
+      :width="isMobile ? '100%' : 720"
+      destroy-on-close
     >
       <a-form layout="vertical">
         <a-row :gutter="16">
@@ -412,7 +410,13 @@ onMounted(fetchTree)
           </a-col>
         </a-row>
       </a-form>
-    </a-modal>
+      <template #footer>
+        <div class="xf-drawer-footer">
+          <a-button @click="formVisible = false">取消</a-button>
+          <a-button type="primary" :loading="formLoading" @click="submit">保存</a-button>
+        </div>
+      </template>
+    </a-drawer>
   </div>
 </template>
 

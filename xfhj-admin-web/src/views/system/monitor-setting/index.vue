@@ -446,13 +446,13 @@ onMounted(() => {
 }
 
 .hint {
-  color: var(--xf-text-secondary);
-  font-size: var(--xf-font-size-sm);
+  color: var(--xf-text-2);
+  font-size: var(--xf-font-sm);
 }
 
 .monitor-layout {
   display: flex;
-  gap: var(--xf-space-4);
+  gap: var(--xf-gap-md);
   align-items: flex-start;
 
   .tree-panel {
@@ -468,24 +468,24 @@ onMounted(() => {
 }
 
 .selected-path {
-  margin-top: var(--xf-space-3);
+  margin-top: var(--xf-gap-xs);
   word-break: break-all;
 }
 
 .form-hint {
-  color: var(--xf-text-secondary);
-  font-size: var(--xf-font-size-sm);
+  color: var(--xf-text-2);
+  font-size: var(--xf-font-sm);
 }
 
 .param-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--xf-space-2);
+  margin-bottom: var(--xf-gap-2xs);
 }
 
 .param-title {
-  font-weight: var(--xf-font-weight-medium);
+  font-weight: 600;
 }
 
 .danger-link {

@@ -646,7 +646,7 @@ onMounted(() => {
                 <SearchOutlined />
               </template>
             </a-input>
-            <a-button @click="searchItems">搜索</a-button>
+            <a-button @click="searchItems">查询</a-button>
             <a-button :disabled="!keyword" @click="resetSearch">重置</a-button>
           </div>
 
@@ -666,7 +666,7 @@ onMounted(() => {
               </template>
               <template v-else-if="column.key === 'isStop'">
                 <a-tag :color="record.isStop ? 'default' : 'green'">
-                  {{ record.isStop ? '已停用' : '启用中' }}
+                  {{ record.isStop ? '停用' : '启用' }}
                 </a-tag>
               </template>
               <template v-else-if="column.key === 'action'">
@@ -716,7 +716,7 @@ onMounted(() => {
                     <div class="xf-mcard__sub">{{ item.code }}</div>
                   </div>
                   <a-tag :color="item.isStop ? 'default' : 'green'">
-                    {{ item.isStop ? '已停用' : '启用中' }}
+                    {{ item.isStop ? '停用' : '启用' }}
                   </a-tag>
                 </div>
                 <div class="xf-mcard__rows">

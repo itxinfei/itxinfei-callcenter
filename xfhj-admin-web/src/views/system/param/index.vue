@@ -339,7 +339,7 @@ onMounted(() => {
       v-model:open="formOpen"
       :title="editingId === null ? '新增系统参数' : '编辑系统参数'"
       :confirm-loading="formLoading"
-      width="640"
+      width="480"
       ok-text="保存"
       cancel-text="取消"
       destroy-on-close
@@ -383,8 +383,8 @@ onMounted(() => {
 }
 
 .form-hint {
-  color: var(--xf-text-secondary);
-  font-size: var(--xf-font-size-sm);
+  color: var(--xf-text-2);
+  font-size: var(--xf-font-sm);
 }
 
 .param-value {

@@ -27,6 +27,7 @@ import {
 import { enterTenantScope } from '@/utils/auth'
 import { getErrorMessage } from '@/utils/error'
 import MobileCardList from '@/components/MobileCardList.vue'
+import EmptyState from '@/components/EmptyState.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 
@@ -40,6 +41,8 @@ const allowed = ref(false)
 const activeTab = ref('tenant')
 
 const tenantLoading = ref(false)
+/** 接口失败不当作「还没有租户」 */
+const tenantLoadError = ref(false)
 const tenants = ref<PlatformTenant[]>([])
 const tenantTotal = ref(0)
 const tenantQuery = reactive({
@@ -127,6 +130,21 @@ const actionOptions = [
   { label: '调整配额', value: 'UPDATE_QUOTA' }
 ]
 
+const tenantHasFilter = computed(
+  () =>
+    Boolean(tenantQuery.tenantCode.trim()) ||
+    Boolean(tenantQuery.tenantName.trim()) ||
+    tenantQuery.enabled !== undefined
+)
+
+const tenantEmptyText = computed(() =>
+  tenantLoadError.value
+    ? '租户列表暂时取不到，稍后重试'
+    : tenantHasFilter.value
+      ? '这些条件下没有租户，换个条件再试'
+      : '还没有租户，新建一个开始做多租户管理'
+)
+
 function formatTime(value?: number | string | null) {
   if (value === null || value === undefined || value === '') return '—'
   const parsed = dayjs(value)
@@ -145,6 +163,7 @@ function isEnabled(record: PlatformTenant) {
 
 async function fetchTenants() {
   tenantLoading.value = true
+  tenantLoadError.value = false
   try {
     const res = await pageTenants({ ...tenantQuery })
     tenants.value = res.data?.list ?? []
@@ -152,6 +171,7 @@ async function fetchTenants() {
   } catch (error) {
     tenants.value = []
     tenantTotal.value = 0
+    tenantLoadError.value = true
     message.error(getErrorMessage(error))
   } finally {
     tenantLoading.value = false
@@ -423,7 +443,7 @@ function confirmDelete(record: PlatformTenant) {
   confirmAction({
     title: `删除「${record.tenantName}」`,
     content: '将删除租户记录、默认部门、管理员角色、字典和租户用户。此操作不可恢复。',
-    okText: '确认删除',
+    okText: '删除',
     okType: 'danger',
     cancelText: '取消',
     onOk: async () => {
@@ -498,7 +518,7 @@ onMounted(async () => {
                 </div>
                 <div class="xf-field">
                   <span class="xf-field__label">状态</span>
-                  <a-select class="xf-w-105"
+                  <a-select class="xf-w-110"
                     v-model:value="tenantQuery.enabled"
                     allow-clear
                     placeholder="全部"
@@ -591,10 +611,24 @@ onMounted(async () => {
                   </a-space>
                 </template>
               </template>
+              <template #emptyText>
+                <EmptyState :description="tenantEmptyText">
+                  <template #action>
+                    <a-button v-if="tenantLoadError" type="link" @click="fetchTenants">重新加载</a-button>
+                    <a-button v-else-if="tenantHasFilter" type="link" @click="resetTenants">清空筛选</a-button>
+                    <a-button v-else type="primary" @click="openCreate">新建租户</a-button>
+                  </template>
+                </EmptyState>
+              </template>
             </a-table>
 
             <template v-else>
-              <MobileCardList :items="tenants" :loading="tenantLoading" empty-description="还没有租户">
+              <MobileCardList :items="tenants" :loading="tenantLoading" :empty-description="tenantEmptyText">
+                <template #empty-action>
+                  <a-button v-if="tenantLoadError" type="link" @click="fetchTenants">重新加载</a-button>
+                  <a-button v-else-if="tenantHasFilter" type="link" @click="resetTenants">清空筛选</a-button>
+                  <a-button v-else type="primary" @click="openCreate">新建租户</a-button>
+                </template>
                 <template #item="{ item }">
                   <div class="xf-mcard__head">
                     <div>
