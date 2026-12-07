@@ -837,8 +837,12 @@ onMounted(async () => {
 }
 
 .role-layout.is-mobile .role-panel {
-  border-right: 0;
   flex: none;
   padding-right: 0;
+
+  /* 竖向堆叠后伪元素分隔线失去左右栏语义，隐藏 */
+  &::after {
+    display: none;
+  }
 }
 </style>

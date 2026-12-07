@@ -2,8 +2,6 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import {
-  DeleteOutlined,
-  EditOutlined,
   PlusOutlined,
   ReloadOutlined,
   SendOutlined
@@ -51,7 +49,7 @@ const columns = [
   { title: '推送地址', dataIndex: 'url', width: 170, ellipsis: true },
   { title: '订阅事件', key: 'events', width: 110 },
   { title: '状态', key: 'enabled', width: 76 },
-  { title: '操作', key: 'action', width: 150 }
+  { title: '操作', key: 'action', width: 170 }
 ]
 
 const pagination = computed(() => ({
@@ -252,17 +250,18 @@ onMounted(() => {
             </a-tag>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a @click="openTest(record)">测试</a>
-              <a @click="openEdit(record)">
-                <EditOutlined />
-                编辑
-              </a>
-              <a class="danger-link" @click="confirmRemove(record)">
-                <DeleteOutlined />
-                删除
-              </a>
-            </a-space>
+              <a-dropdown :trigger="['click']">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="edit" @click="openEdit(record)">编辑</a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
           <template v-else-if="column.dataIndex === 'url'">
             <a :href="record.url" target="_blank" rel="noopener noreferrer" class="url-link">{{ record.url }}</a>
@@ -346,7 +345,7 @@ onMounted(() => {
 }
 
 .url-link {
-  color: var(--xf-brand);
+  color: var(--xf-primary);
 
   &:hover {
     text-decoration: underline;
@@ -356,5 +355,15 @@ onMounted(() => {
 .url-text {
   word-break: break-all;
   text-align: right;
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 </style>

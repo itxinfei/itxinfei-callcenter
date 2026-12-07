@@ -43,8 +43,8 @@ const logQuery = reactive({
 const logColumns = [
   { title: '事件类型', key: 'eventType', width: 110 },
   { title: '结果', key: 'success', width: 80 },
-  { title: 'HTTP', dataIndex: 'statusCode', width: 72 },
-  { title: '耗时(ms)', key: 'costMs', width: 80 },
+  { title: 'HTTP', dataIndex: 'statusCode', width: 72, align: 'right' as const },
+  { title: '耗时(ms)', key: 'costMs', width: 80, align: 'right' as const },
   { title: '投递标识', dataIndex: 'deliveryId', width: 130, ellipsis: true },
   { title: '响应 / 错误', key: 'responseText', width: 150, ellipsis: true },
   { title: '操作', key: 'action', width: 110 }
@@ -148,7 +148,7 @@ watch(
 </script>
 
 <template>
-  <a-drawer v-model:open="visible" title="投递记录" width="720" destroy-on-close @cancel="close">
+  <a-drawer v-model:open="visible" title="投递记录" :width="isMobile ? '100%' : 720" destroy-on-close @cancel="close">
     <div class="log-toolbar">
       <div class="xf-field">
         <span class="xf-field__label">订阅</span>
@@ -247,7 +247,7 @@ watch(
     </template>
 
     <!-- 报文查看 -->
-    <a-modal v-model:open="payloadVisible" title="推送报文" width="640" :footer="null">
+    <a-modal v-model:open="payloadVisible" title="推送报文" :width="isMobile ? '100%' : 640" :footer="null">
       <pre class="payload-view">{{ payloadText }}</pre>
     </a-modal>
   </a-drawer>

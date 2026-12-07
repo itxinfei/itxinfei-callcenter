@@ -21,6 +21,7 @@ const { isMobile: isNarrowTable } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出日志列表 */
 const filtersOpen = ref(false)
 const loading = ref(false)
+const loadError = ref(false)
 const list = ref<OperateLog[]>([])
 const total = ref(0)
 const query = reactive({
@@ -88,8 +89,19 @@ function buildParams() {
   }
 }
 
+const hasLogFilter = computed(
+  () => Boolean(query.title.trim() || query.operName.trim() || query.businessType || dateRange.value)
+)
+
+const logEmptyText = computed(() => {
+  if (loadError.value) return '日志加载失败，请稍后重试'
+  if (hasLogFilter.value) return '当前筛选条件下没有匹配的操作日志'
+  return '还没有操作日志，做一次增删改就会留下记录'
+})
+
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await pageOperateLogs(buildParams())
     list.value = res.data?.list ?? []
@@ -97,6 +109,7 @@ async function fetchList() {
   } catch (e) {
     list.value = []
     total.value = 0
+    loadError.value = true
     message.error(getErrorMessage(e))
   } finally {
     loading.value = false
@@ -176,7 +189,7 @@ onMounted(fetchList)
           </div>
           <div class="xf-field">
             <span class="xf-field__label">时间</span>
-            <a-range-picker class="xf-w-320"
+            <a-range-picker class="xf-w-range"
               v-model:value="dateRange"
               :show-time="!isMobile"
               format="YYYY-MM-DD HH:mm"
@@ -225,12 +238,17 @@ onMounted(fetchList)
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有操作日志，做一次增删改就会留下记录" />
+          <EmptyState :description="logEmptyText">
+            <template #action>
+              <a v-if="loadError" @click="fetchList">重新加载</a>
+              <a v-else-if="hasLogFilter" @click="resetQuery">清空筛选</a>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" empty-description="还没有操作日志">
+        <MobileCardList :items="list" :loading="loading" :empty-description="logEmptyText">
           <template #item="{ item }">
             <div class="log-card">
               <div class="log-card__head">
@@ -342,7 +360,7 @@ onMounted(fetchList)
 }
 
 .log-detail__block {
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--xf-border);
   padding-top: var(--xf-gap);
 }
 
