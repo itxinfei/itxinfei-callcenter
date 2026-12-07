@@ -42,7 +42,7 @@
 
 电话进来，交给 AI 或人工，记好账、分好租户——全在一套能编译、能打包、能继续演进的工程里。
 
-后端、管理端、SQL、部署脚本、压测工具、验收文档同仓维护。**17 个 Maven 模块、110 条接口路由、13 个真实页面、21 项多租户隔离断言。**
+后端、管理端、部署脚本、压测工具、验收文档同仓维护（SQL 脚本除外，见第十节）。**17 个 Maven 模块、110 条接口路由、13 个真实页面、21 项多租户隔离断言。**
 
 ## 二、界面
 
@@ -229,6 +229,10 @@ cd xfhj
 
 ### 1. 建库
 
+**SQL 脚本不在本仓库。** 整库 dump 与增量迁移脚本里有初始账号、机构与客户端密钥，统一放在内网 Gitea；公网克隆下来的仓库没有 `sql/` 目录，这是有意为之。
+
+拿到脚本后按下列顺序执行（`sql/` 目录只存在于内网版本）：
+
 ```powershell
 mysql -uroot -p smartaster < sql/base/mysql_create_core.sql
 mysql -uroot -p smartaster < sql/base/mysql_smartaster.sql
@@ -237,6 +241,8 @@ mysql -uroot -p smartaster_asterisk < sql/xfhj-db-cdr-time-columns.sql
 mysql -uroot -p smartaster < sql/xfhj-db-call-center.sql
 mysql -uroot -p smartaster < sql/xfhj-db-outbound-scheduler.sql
 ```
+
+两个库各喂各的：`smartaster` 收 `mysql_create_core`（平台表：用户/角色/菜单/机构/客户端）、`mysql_smartaster` 与业务增量脚本；`smartaster_asterisk` 收 `mysql_asterisk`（Asterisk realtime 表）与 `xfhj-db-cdr-time-columns`。增量脚本按文件名前的日期先后执行。
 
 ### 2. 后端
 
