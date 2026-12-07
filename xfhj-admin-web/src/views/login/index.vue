@@ -8,6 +8,7 @@ import { brandAsset } from '@/consts/brand'
 import BrandMark from '@/components/BrandMark.vue'
 import { setToken, setUser } from '@/utils/auth'
 import { resetPermissions } from '@/utils/permission'
+import { useFieldErrors } from '@/composables/useFieldErrors'
 
 const router = useRouter()
 const route = useRoute()
@@ -20,13 +21,21 @@ const form = reactive({
   tenantCode: ''
 })
 
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
+
 async function onSubmit() {
-  if (!form.loginId || !form.passWord) {
-    message.warning('请输入账号和密码')
+  resetFieldErrors()
+  if (!form.loginId.trim()) {
+    failField('loginId', '请输入账号')
+    return
+  }
+  if (!form.passWord) {
+    failField('passWord', '请输入密码')
     return
   }
   if (!form.tenantCode.trim()) {
-    message.warning('请输入租户编码')
+    failField('tenantCode', '请输入租户编码')
     return
   }
   loading.value = true
@@ -111,13 +120,13 @@ async function onSubmit() {
         <p class="login__subtitle">使用系统账号进入呼叫中心</p>
 
         <a-form layout="vertical" :model="form" @submit.prevent="onSubmit">
-          <a-form-item label="账号" name="loginId">
+          <a-form-item label="账号" name="loginId" :validate-status="fieldStatus('loginId')" :help="fieldHelp('loginId')">
             <a-input v-model:value="form.loginId" size="large" placeholder="请输入账号" allow-clear>
               <template #prefix><UserOutlined /></template>
             </a-input>
           </a-form-item>
 
-          <a-form-item label="密码" name="passWord">
+          <a-form-item label="密码" name="passWord" :validate-status="fieldStatus('passWord')" :help="fieldHelp('passWord')">
             <a-input-password
               v-model:value="form.passWord"
               size="large"
@@ -128,7 +137,7 @@ async function onSubmit() {
             </a-input-password>
           </a-form-item>
 
-          <a-form-item label="租户编码" name="tenantCode">
+          <a-form-item label="租户编码" name="tenantCode" :validate-status="fieldStatus('tenantCode')" :help="fieldHelp('tenantCode')">
             <a-input
               v-model:value="form.tenantCode"
               size="large"

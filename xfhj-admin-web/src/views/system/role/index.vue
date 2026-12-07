@@ -21,6 +21,7 @@ import {
 import EmptyState from '@/components/EmptyState.vue'
 import { useViewport } from '@/composables/useViewport'
 import { getErrorMessage } from '@/utils/error'
+import { useFieldErrors } from '@/composables/useFieldErrors'
 import type { Id } from '@/apis/types'
 
 const { isMobile } = useViewport()
@@ -46,7 +47,7 @@ const columns = computed(() => {
       { title: '角色名称', dataIndex: 'name', width: 130, ellipsis: true },
       { title: '别名', dataIndex: 'alias', ellipsis: true },
       { title: '类型', key: 'isSysRole', width: 80 },
-      { title: '排序', dataIndex: 'sort', width: 60 },
+      { title: '排序', dataIndex: 'sort', width: 60, align: 'right' as const },
       { title: '操作', key: 'action', width: 200 }
     ]
   }
@@ -55,7 +56,7 @@ const columns = computed(() => {
     { title: '别名', dataIndex: 'alias', ellipsis: true },
     { title: '租户', dataIndex: 'tenantName', ellipsis: true },
     { title: '类型', key: 'isSysRole' },
-    { title: '排序', dataIndex: 'sort' },
+    { title: '排序', dataIndex: 'sort', align: 'right' as const },
     { title: '备注', dataIndex: 'remark', ellipsis: true },
     { title: '操作', key: 'action', width: 240 }
   ]
@@ -118,9 +119,13 @@ function resetForm() {
   form.remark = ''
 }
 
+const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
+  useFieldErrors()
+
 function openCreate(parent?: SystemRole) {
   editingId.value = null
   resetForm()
+  resetFieldErrors()
   form.parentId = parent?.id
   form.sort = (parent?.children?.length ?? 0) + 1
   formVisible.value = true
@@ -129,6 +134,7 @@ function openCreate(parent?: SystemRole) {
 function openEdit(record: SystemRole) {
   editingId.value = record.id ?? null
   resetForm()
+  resetFieldErrors()
   form.name = record.name
   form.alias = record.alias ?? ''
   form.parentId = record.parentId
@@ -138,10 +144,8 @@ function openEdit(record: SystemRole) {
 }
 
 async function submit() {
-  if (!form.name.trim()) {
-    message.warning('角色名称不能为空')
-    return
-  }
+  resetFieldErrors()
+  if (!form.name.trim()) return failField('name', '角色名称不能为空')
   formLoading.value = true
   try {
     const payload: SystemRole = {
@@ -290,7 +294,7 @@ function confirmRemoveMember(user: SystemUser) {
     async onOk() {
       try {
         await removeRoleUsers(memberRole.value!.id!, [user.id!])
-        message.success('已移出角色')
+        message.success(`已把「${user.nickName || user.loginId}」移出角色`)
         fetchMembers()
       } catch (e) {
         message.error(getErrorMessage(e))
@@ -372,7 +376,7 @@ async function submitAddMembers() {
   addLoading.value = true
   try {
     await addRoleUsers(memberRole.value.id, selectedUserIds.value as Id[])
-    message.success(`已添加 ${selectedUserIds.value.length} 位成员`)
+    message.success(`已把 ${selectedUserIds.value.length} 位成员加入角色`)
     addOpen.value = false
     fetchMembers()
   } catch (e) {
@@ -621,7 +625,7 @@ async function submitPermission() {
       topMenuIds: permTopMenuIds.value,
       isAutoSaveInterface: true
     })
-    message.success('权限已保存')
+    message.success('角色权限已保存')
     permOpen.value = false
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -671,13 +675,34 @@ onMounted(fetchTree)
           </template>
           <template v-else-if="column.dataIndex === 'remark'">{{ record.remark || '—' }}</template>
           <template v-else-if="column.key === 'action'">
-            <a-space v-if="!isMobile">
+            <div v-if="!isMobile" class="action-cell">
               <a v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(record)">新增下级</a>
               <a v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(record)">编辑</a>
               <a-dropdown trigger="click">
                 <a @click.prevent>更多</a>
                 <template #overlay>
                   <a-menu>
+                    <a-menu-item v-permission="'SYSTEM_ROLE_UPDATE'" @click="openPermission(record)">功能权限</a-menu-item>
+                    <a-menu-item v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(record)">成员</a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
+              <a
+                v-permission="'SYSTEM_ROLE_DELETE'"
+                class="danger-link"
+                :class="{ disabled: record.isSysRole === true || record.isSysRole === 1 }"
+                @click="confirmRemove(record)"
+              >
+                删除
+              </a>
+            </div>
+            <div v-else class="action-cell">
+              <a v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(record)">编辑</a>
+              <a-dropdown trigger="click">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(record)">新增下级</a-menu-item>
                     <a-menu-item v-permission="'SYSTEM_ROLE_UPDATE'" @click="openPermission(record)">功能权限</a-menu-item>
                     <a-menu-item v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(record)">成员</a-menu-item>
                     <a-menu-item
@@ -690,25 +715,7 @@ onMounted(fetchTree)
                   </a-menu>
                 </template>
               </a-dropdown>
-            </a-space>
-            <a-dropdown v-else :trigger="['click']">
-              <a @click.prevent>更多</a>
-              <template #overlay>
-                <a-menu>
-                  <a-menu-item v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(record)">新增下级</a-menu-item>
-                  <a-menu-item v-permission="'SYSTEM_ROLE_UPDATE'" @click="openPermission(record)">功能权限</a-menu-item>
-                  <a-menu-item v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(record)">成员</a-menu-item>
-                  <a-menu-item v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(record)">编辑</a-menu-item>
-                  <a-menu-item
-                    v-permission="'SYSTEM_ROLE_DELETE'"
-                    :disabled="record.isSysRole === true || record.isSysRole === 1"
-                    @click="confirmRemove(record)"
-                  >
-                    <span class="danger-link">删除</span>
-                  </a-menu-item>
-                </a-menu>
-              </template>
-            </a-dropdown>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -730,12 +737,17 @@ onMounted(fetchTree)
       v-model:open="formVisible"
       :title="editingId ? '编辑角色' : '新建角色'"
       :confirm-loading="formLoading"
-      width="640px"
+      width="640"
       ok-text="保存"
       @ok="submit"
     >
       <a-form layout="vertical">
-        <a-form-item label="角色名称" required>
+        <a-form-item
+          label="角色名称"
+          required
+          :validate-status="fieldStatus('name')"
+          :help="fieldHelp('name')"
+        >
           <a-input v-model:value="form.name" placeholder="例如：坐席组长" :maxlength="50" />
         </a-form-item>
         <a-form-item label="角色别名">
@@ -935,7 +947,7 @@ onMounted(fetchTree)
         <div class="xf-drawer-footer">
           <a-button @click="permOpen = false">关闭</a-button>
           <a-button type="primary" :loading="permSaving" :disabled="permIsRootRole" @click="submitPermission">
-            保存权限
+            保存
           </a-button>
         </div>
       </template>
@@ -944,10 +956,6 @@ onMounted(fetchTree)
 </template>
 
 <style scoped lang="less">
-.toolbar {
-  align-items: center;
-}
-
 .member-toolbar {
   display: flex;
   justify-content: space-between;
@@ -961,6 +969,16 @@ onMounted(fetchTree)
   &.disabled {
     color: var(--xf-text-2);
     cursor: not-allowed;
+  }
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
   }
 }
 
