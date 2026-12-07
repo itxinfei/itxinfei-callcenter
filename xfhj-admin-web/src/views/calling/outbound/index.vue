@@ -114,7 +114,7 @@ const columns = computed(() =>
         { title: '外呼线路', key: 'line', width: 150 },
         { title: '启动方式', key: 'startWay', width: 100 },
         { title: '号码进度', key: 'progress', width: 150 },
-        { title: '并发', dataIndex: 'robotNum', width: 70 },
+        { title: '并发', dataIndex: 'robotNum', width: 70, align: 'right' as const },
         { title: '创建时间', dataIndex: 'createTime' },
         { title: '操作', key: 'action', width: 200 }
       ]
@@ -518,6 +518,7 @@ async function openPhones(record: OutboundTask) {
   importVisible.value = false
   importText.value = ''
   importParamsText.value = ''
+  resetFieldErrors()
   phoneQuery.pageNum = 1
   phoneQuery.pageSize = 20
   phoneQuery.phone = ''
@@ -586,24 +587,34 @@ function openCallback(record: OutboundPhone) {
   // 默认约明天上午 10:00，坐席可改；提交前还会校验必须晚于当前时间
   callbackForm.nextCallTime = dayjs().add(1, 'day').hour(10).minute(0).format('YYYY-MM-DD HH:mm')
   callbackForm.paramsText = ''
+  resetFieldErrors()
   callbackVisible.value = true
 }
 
 function validateCallback() {
   const digits = callbackForm.phone.replace(/\D/g, '')
-  if (digits.length < 5 || digits.length > 11) return '号码须为 5-11 位数字'
-  if (!callbackForm.nextCallTime) return '请选择预约拨打时间'
-  if (!dayjs(callbackForm.nextCallTime).isValid()) return '预约时间格式不正确'
-  if (!dayjs(callbackForm.nextCallTime).isAfter(dayjs())) return '预约时间必须晚于当前时间'
-  return ''
+  if (digits.length < 5 || digits.length > 11) {
+    failField('phone', '号码须为 5-11 位数字')
+    return false
+  }
+  if (!callbackForm.nextCallTime) {
+    failField('nextCallTime', '请选择预约拨打时间')
+    return false
+  }
+  if (!dayjs(callbackForm.nextCallTime).isValid()) {
+    failField('nextCallTime', '预约时间格式不正确')
+    return false
+  }
+  if (!dayjs(callbackForm.nextCallTime).isAfter(dayjs())) {
+    failField('nextCallTime', '预约时间必须晚于当前时间')
+    return false
+  }
+  return true
 }
 
 async function submitCallback() {
-  const error = validateCallback()
-  if (error) {
-    message.warning(error)
-    return
-  }
+  resetFieldErrors()
+  if (!validateCallback()) return
   if (!phoneTask.value?.id) return
   let params: Record<string, unknown> | undefined
   const text = callbackForm.paramsText.trim()
@@ -611,12 +622,12 @@ async function submitCallback() {
     try {
       const parsed = JSON.parse(text) as unknown
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        message.warning('机器人参数必须是 JSON 对象')
+        failField('paramsText', '机器人参数必须是 JSON 对象')
         return
       }
       params = parsed as Record<string, unknown>
     } catch {
-      message.warning('机器人参数不是合法 JSON')
+      failField('paramsText', '机器人参数不是合法 JSON')
       return
     }
   }
@@ -637,10 +648,16 @@ async function submitCallback() {
   }
 }
 
+function toggleImport() {
+  importVisible.value = !importVisible.value
+  if (importVisible.value) resetFieldErrors()
+}
+
 async function submitImport() {
   if (!phoneTask.value?.id) return
+  resetFieldErrors()
   if (!importText.value.trim()) {
-    message.warning('请先粘贴号码')
+    failField('importText', '请先粘贴号码')
     return
   }
   let params: Record<string, unknown> | null = null
@@ -649,12 +666,12 @@ async function submitImport() {
     try {
       const parsed = JSON.parse(text) as unknown
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        message.warning('共享参数必须是 JSON 对象')
+        failField('importParamsText', '共享参数必须是 JSON 对象')
         return
       }
       params = parsed as Record<string, unknown>
     } catch {
-      message.warning('共享参数不是合法 JSON')
+      failField('importParamsText', '共享参数不是合法 JSON')
       return
     }
   }
@@ -769,6 +786,7 @@ onMounted(() => {
         :loading="loading"
         :pagination="pagination"
         row-key="id"
+        size="small"
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -796,7 +814,7 @@ onMounted(() => {
           <template v-else-if="column.dataIndex === 'createTime'">{{ formatTaskTime(record.createTime) }}</template>
           <template v-else-if="column.dataIndex === 'routeName'">{{ record.routeName || '未选模板' }}</template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a @click="openEdit(record)">编辑</a>
               <a v-if="record.status === 0" @click="confirmStart(record)">启动</a>
               <a v-else-if="record.status === 1" @click="changeTaskStatus(record, 'pause')">暂停</a>
@@ -806,13 +824,11 @@ onMounted(() => {
                   <a-menu>
                     <a-menu-item key="phones" @click="openPhones(record)">号码</a-menu-item>
                     <a-menu-item v-if="record.status === 1" key="finish" @click="confirmFinish(record)">结束</a-menu-item>
-                    <a-menu-item key="remove" @click="confirmRemove(record)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
-            </a-space>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
         </template>
 
@@ -829,6 +845,11 @@ onMounted(() => {
 
       <template v-else>
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
+          <template #empty-action>
+            <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+            <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+            <a-button v-else type="link" @click="openCreate">新建外呼任务</a-button>
+          </template>
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -865,12 +886,10 @@ onMounted(() => {
                   <a-menu>
                     <a-menu-item key="phones" @click="openPhones(item)">号码</a-menu-item>
                     <a-menu-item v-if="item.status === 1" key="finish" @click="confirmFinish(item)">结束</a-menu-item>
-                    <a-menu-item key="remove" @click="confirmRemove(item)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
+              <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
         </MobileCardList>
@@ -1143,7 +1162,7 @@ onMounted(() => {
           <a-button
             type="primary"
             :disabled="phoneTask?.status === 1"
-            @click="importVisible = !importVisible"
+            @click="toggleImport"
           >
             <ImportOutlined />
             导入号码
@@ -1158,20 +1177,34 @@ onMounted(() => {
           show-icon
           message="任务进行中不能导入号码，请先暂停"
         />
-        <a-textarea
-          v-model:value="importText"
-          :rows="4"
-          placeholder="一行一个号码，也支持逗号/分号分隔；单次最多 5000 个，支持 5-11 位数字，可带 +86"
-        />
-        <a-textarea
-          v-model:value="importParamsText"
-          class="params"
-          :rows="2"
-          placeholder='整批共享参数（可选），JSON 对象，如 {"play":"您好","userId":"123"}'
-        />
+        <a-form layout="vertical">
+          <a-form-item
+            label="号码"
+            :validate-status="fieldStatus('importText')"
+            :help="fieldHelp('importText')"
+          >
+            <a-textarea
+              v-model:value="importText"
+              :rows="4"
+              placeholder="一行一个号码，也支持逗号/分号分隔；单次最多 5000 个，支持 5-11 位数字，可带 +86"
+            />
+          </a-form-item>
+          <a-form-item
+            label="整批共享参数（可选）"
+            :validate-status="fieldStatus('importParamsText')"
+            :help="fieldHelp('importParamsText')"
+          >
+            <a-textarea
+              v-model:value="importParamsText"
+              class="params"
+              :rows="2"
+              placeholder='JSON 对象，如 {"play":"您好","userId":"123"}'
+            />
+          </a-form-item>
+        </a-form>
         <div class="import-actions">
           <a-button type="primary" :loading="importing" :disabled="phoneTask?.status === 1" @click="submitImport">
-            开始导入
+            导入
           </a-button>
           <a-button @click="importVisible = false">取消</a-button>
         </div>
@@ -1193,7 +1226,7 @@ onMounted(() => {
           <template v-else-if="column.key === 'result'">{{ callResultLabel(record.callResult) }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space>
-              <a v-if="record.status === 0" class="danger" @click="confirmRemovePhone(record)">删除</a>
+              <a v-if="record.status === 0" class="danger-link" @click="confirmRemovePhone(record)">删除</a>
               <a v-if="record.status !== 2" @click="openCallback(record)">预约回拨</a>
               <span v-if="record.status === 2" class="sub">拨打中</span>
             </a-space>
@@ -1203,7 +1236,11 @@ onMounted(() => {
           </template>
         </template>
         <template #emptyText>
-          <EmptyState description="还没有号码，先导入一批" />
+          <EmptyState description="还没有号码，先导入一批">
+            <template #action>
+              <a-button type="link" :disabled="phoneTask?.status === 1" @click="toggleImport">导入号码</a-button>
+            </template>
+          </EmptyState>
         </template>
       </a-table>
     </a-drawer>
@@ -1221,10 +1258,20 @@ onMounted(() => {
     >
       <a-alert type="info" show-icon message="到点由调度器自动呼出；同一任务同号码已有未拨打记录时只改约时间。" />
       <a-form layout="vertical">
-        <a-form-item label="客户号码" required>
+        <a-form-item
+          label="客户号码"
+          required
+          :validate-status="fieldStatus('phone')"
+          :help="fieldHelp('phone')"
+        >
           <a-input v-model:value="callbackForm.phone" allow-clear :maxlength="20" placeholder="5-11 位数字，可带 +86" />
         </a-form-item>
-        <a-form-item label="预约拨打时间" required>
+        <a-form-item
+          label="预约拨打时间"
+          required
+          :validate-status="fieldStatus('nextCallTime')"
+          :help="fieldHelp('nextCallTime')"
+        >
           <a-date-picker
             class="xf-w-full"
             v-model:value="callbackForm.nextCallTime"
@@ -1235,7 +1282,11 @@ onMounted(() => {
           />
           <div class="form-hint">必须晚于当前时间</div>
         </a-form-item>
-        <a-form-item label="机器人参数（可选）">
+        <a-form-item
+          label="机器人参数（可选）"
+          :validate-status="fieldStatus('paramsText')"
+          :help="fieldHelp('paramsText')"
+        >
           <a-textarea
             v-model:value="callbackForm.paramsText"
             :rows="3"
@@ -1248,17 +1299,6 @@ onMounted(() => {
 </template>
 
 <style scoped lang="less">
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--xf-gap);
-  margin-bottom: var(--xf-gap-md);
-
-  &__right {
-    margin-left: auto;
-  }
-}
-
 .sub {
   color: var(--xf-text-3);
   font-size: var(--xf-font-xs);
@@ -1276,9 +1316,18 @@ onMounted(() => {
   word-break: break-all;
 }
 
-.danger,
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 .stats {
@@ -1294,7 +1343,7 @@ onMounted(() => {
   gap: var(--xf-gap-xs);
   padding: var(--xf-gap-md) var(--xf-gap-md);
   border-radius: var(--xf-radius);
-  background: rgba(15, 23, 42, 0.03);
+  background: var(--xf-bg);
   border: 1px solid var(--xf-border);
 }
 
@@ -1316,7 +1365,7 @@ onMounted(() => {
   margin-bottom: var(--xf-gap-md);
   border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius);
-  background: rgba(15, 23, 42, 0.03);
+  background: var(--xf-bg);
 }
 
 .pacing.is-off {
@@ -1383,7 +1432,7 @@ onMounted(() => {
   padding: var(--xf-gap-md);
   margin-bottom: var(--xf-gap-md);
   border-radius: var(--xf-radius);
-  background: rgba(15, 23, 42, 0.03);
+  background: var(--xf-bg);
   border: 1px solid var(--xf-border);
 
   .params {

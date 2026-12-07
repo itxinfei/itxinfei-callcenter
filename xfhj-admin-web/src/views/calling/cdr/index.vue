@@ -280,7 +280,7 @@ async function retryTranscripts() {
   try {
     const res = await retryCdrTranscript(detailId.value)
     if (res.data) {
-      message.success('转写完成')
+      message.success('录音转写已完成')
     } else {
       message.warning('没有可重试的转写记录')
     }
@@ -490,7 +490,7 @@ onMounted(() => {
           </div>
           <div class="xf-field">
             <span class="xf-field__label">类型</span>
-            <a-select class="xf-w-115"
+            <a-select class="xf-w-120"
               v-model:value="query.type"
               allow-clear
               placeholder="全部"
@@ -630,6 +630,10 @@ onMounted(() => {
 
       <template v-else>
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
+          <template #empty-action>
+            <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
+            <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+          </template>
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div>
@@ -922,10 +926,6 @@ onMounted(() => {
   color: var(--xf-text-3);
 }
 
-.cdr-alert {
-  margin-bottom: var(--xf-gap-md);
-}
-
 /* 桌面与筛选框同行；手机独占一行，避免「查询」挤在两个日期中间 */
 .toolbar__actions {
   display: flex;
@@ -968,24 +968,10 @@ onMounted(() => {
   }
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
+.toolbar__right {
+  display: inline-flex;
   align-items: center;
-  gap: var(--xf-gap);
-  margin-bottom: var(--xf-gap-md);
-
-  &__right {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--xf-gap-xs);
-    margin-left: auto;
-  }
-
-  &__label {
-    font-size: var(--xf-font-sm);
-    color: var(--xf-text-3);
-  }
+  gap: var(--xf-gap-xs);
 }
 
 .cause {

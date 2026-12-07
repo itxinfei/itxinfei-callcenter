@@ -33,11 +33,21 @@ function rateText(value?: number) {
 }
 
 /** 占比分档：颜色走语义 class，不在模板里拼 hex */
+const RATE_GOOD = 80
+const RATE_WARN = 50
+
 function rateTone(value?: number) {
   const rate = value ?? 0
-  if (rate >= 80) return 'xf-tone-good'
-  if (rate >= 50) return 'xf-tone-warn'
+  if (rate >= RATE_GOOD) return 'xf-tone-good'
+  if (rate >= RATE_WARN) return 'xf-tone-warn'
   return 'xf-tone-bad'
+}
+
+function meterTone(value?: number) {
+  const rate = value ?? 0
+  if (rate >= RATE_GOOD) return 'success'
+  if (rate >= RATE_WARN) return 'primary'
+  return 'warn'
 }
 
 /** 总览由当前结果集前端聚合，避免再开一个后端接口 */
@@ -57,12 +67,12 @@ const columns = computed(() => {
   const base = [
     { title: '坐席', key: 'seat', width: 150 },
     { title: '分机', dataIndex: 'extension', width: 90 },
-    { title: '在线', key: 'onlineSeconds', width: 100 },
-    { title: '通话', key: 'talkSeconds', width: 100 },
-    { title: '示忙', key: 'busySeconds', width: 100 }
+    { title: '在线', key: 'onlineSeconds', width: 100, align: 'right' as const },
+    { title: '通话', key: 'talkSeconds', width: 100, align: 'right' as const },
+    { title: '示忙', key: 'busySeconds', width: 100, align: 'right' as const }
   ]
   if (isNarrowTable.value) return [...base, { title: '占用率', key: 'occupancyRate', width: 220 }]
-  return [...base, { title: '空闲', key: 'idleSeconds', width: 100 }, { title: '占用率', key: 'occupancyRate', width: 220 }]
+  return [...base, { title: '空闲', key: 'idleSeconds', width: 100, align: 'right' as const }, { title: '占用率', key: 'occupancyRate', width: 220 }]
 })
 
 async function fetchWorktime() {
@@ -149,65 +159,68 @@ onMounted(fetchWorktime)
         class="xf-mb-md"
       />
 
-      <a-spin :spinning="loading">
-        <EmptyState v-if="loadError && !loading" compact description="工时数据暂时取不到，请稍后重试">
-          <template #action>
-            <a-button type="link" @click="fetchWorktime">重新加载</a-button>
-          </template>
-        </EmptyState>
-        <EmptyState
-          v-else-if="!rows.length && !loading"
-          description="该时间段没有坐席在线记录"
-        />
+      <EmptyState v-if="loadError && !loading" compact description="工时数据暂时取不到，请稍后重试">
+        <template #action>
+          <a-button type="link" @click="fetchWorktime">重新加载</a-button>
+        </template>
+      </EmptyState>
+      <EmptyState
+        v-else-if="!rows.length && !loading"
+        description="该时间段没有坐席在线记录"
+      >
+        <template #action>
+          <a-button type="link" @click="fetchWorktime">重新加载</a-button>
+        </template>
+      </EmptyState>
 
-        <a-table
-          v-else-if="!isMobile"
-          :columns="columns"
-          :data-source="rows"
-          :pagination="{ pageSize: 15, hideOnSinglePage: true }"
-          row-key="seatId"
-          size="small"
-        >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'seat'">
-              <div class="wt-seat">{{ (record as CdrSeatWorktime).seatNo }}</div>
-              <div class="wt-name">{{ (record as CdrSeatWorktime).name }}</div>
-            </template>
-            <template v-else-if="column.key === 'onlineSeconds'">{{ formatSeconds((record as CdrSeatWorktime).onlineSeconds) }}</template>
-            <template v-else-if="column.key === 'talkSeconds'">{{ formatSeconds((record as CdrSeatWorktime).talkSeconds) }}</template>
-            <template v-else-if="column.key === 'busySeconds'">{{ formatSeconds((record as CdrSeatWorktime).busySeconds) }}</template>
-            <template v-else-if="column.key === 'idleSeconds'">{{ formatSeconds((record as CdrSeatWorktime).idleSeconds) }}</template>
-            <template v-else-if="column.key === 'occupancyRate'">
-              <div class="wt-meter">
-                <BarMeter
-                  :value="(record as CdrSeatWorktime).occupancyRate"
-                  :max="100"
-                  :tone="(record as CdrSeatWorktime).occupancyRate >= 80 ? 'success' : (record as CdrSeatWorktime).occupancyRate >= 50 ? 'primary' : 'warn'"
-                />
-                <span class="wt-meter__text">{{ rateText((record as CdrSeatWorktime).occupancyRate) }}</span>
-              </div>
-            </template>
+      <a-table
+        v-else-if="!isMobile"
+        :columns="columns"
+        :data-source="rows"
+        :loading="loading"
+        :pagination="{ pageSize: 15, hideOnSinglePage: true }"
+        row-key="seatId"
+        size="small"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'seat'">
+            <div class="wt-seat">{{ (record as CdrSeatWorktime).seatNo }}</div>
+            <div class="wt-name">{{ (record as CdrSeatWorktime).name }}</div>
           </template>
-        </a-table>
-
-        <MobileCardList v-else :items="rows" empty-description="该时间段没有坐席在线记录">
-          <template #item="{ item }">
-            <div class="xf-mcard__head">
-              <div class="xf-mcard__title">{{ item.seatNo }} · {{ item.name }}</div>
-              <div class="xf-mcard__sub">分机 {{ item.extension || '未绑定' }}</div>
-            </div>
-            <div class="xf-mcard__rows">
-              <div class="xf-mcard__row"><span>在线时长</span><b>{{ formatSeconds(item.onlineSeconds) }}</b></div>
-              <div class="xf-mcard__row"><span>通话 / 示忙</span><b>{{ formatSeconds(item.talkSeconds) }} / {{ formatSeconds(item.busySeconds) }}</b></div>
-              <div class="xf-mcard__row"><span>空闲时长</span><b>{{ formatSeconds(item.idleSeconds) }}</b></div>
-              <div class="xf-mcard__row">
-                <span>占用率</span>
-                <b :class="rateTone(item.occupancyRate)">{{ rateText(item.occupancyRate) }}</b>
-              </div>
+          <template v-else-if="column.key === 'onlineSeconds'">{{ formatSeconds((record as CdrSeatWorktime).onlineSeconds) }}</template>
+          <template v-else-if="column.key === 'talkSeconds'">{{ formatSeconds((record as CdrSeatWorktime).talkSeconds) }}</template>
+          <template v-else-if="column.key === 'busySeconds'">{{ formatSeconds((record as CdrSeatWorktime).busySeconds) }}</template>
+          <template v-else-if="column.key === 'idleSeconds'">{{ formatSeconds((record as CdrSeatWorktime).idleSeconds) }}</template>
+          <template v-else-if="column.key === 'occupancyRate'">
+            <div class="wt-meter">
+              <BarMeter
+                :value="(record as CdrSeatWorktime).occupancyRate"
+                :max="100"
+                :tone="meterTone((record as CdrSeatWorktime).occupancyRate)"
+              />
+              <span class="wt-meter__text">{{ rateText((record as CdrSeatWorktime).occupancyRate) }}</span>
             </div>
           </template>
-        </MobileCardList>
-      </a-spin>
+        </template>
+      </a-table>
+
+      <MobileCardList v-else :items="rows" :loading="loading" empty-description="该时间段没有坐席在线记录">
+        <template #item="{ item }">
+          <div class="xf-mcard__head">
+            <div class="xf-mcard__title">{{ item.seatNo }} · {{ item.name }}</div>
+            <div class="xf-mcard__sub">分机 {{ item.extension || '未绑定' }}</div>
+          </div>
+          <div class="xf-mcard__rows">
+            <div class="xf-mcard__row"><span>在线时长</span><b>{{ formatSeconds(item.onlineSeconds) }}</b></div>
+            <div class="xf-mcard__row"><span>通话 / 示忙</span><b>{{ formatSeconds(item.talkSeconds) }} / {{ formatSeconds(item.busySeconds) }}</b></div>
+            <div class="xf-mcard__row"><span>空闲时长</span><b>{{ formatSeconds(item.idleSeconds) }}</b></div>
+            <div class="xf-mcard__row">
+              <span>占用率</span>
+              <b :class="rateTone(item.occupancyRate)">{{ rateText(item.occupancyRate) }}</b>
+            </div>
+          </div>
+        </template>
+      </MobileCardList>
       <div class="work-foot">口径：在线 = 非离线状态累计；示忙 = 小休 + 话后处理；占用率 =（通话 + 示忙）/ 在线；整天离线的坐席不展示。</div>
     </div>
   </div>

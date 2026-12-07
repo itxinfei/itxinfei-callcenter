@@ -210,3 +210,13 @@ dist-demo/
 sql/
 .tmp-*
 __probe*.vue
+
+# 模块级 AGENTS.md / CLAUDE.md 由 agent-kit 生成，规则真源在 ~/.aiglobal/.rulesync/rules，不入库避免漂移
+/*/AGENTS.md
+/*/CLAUDE.md
+
+# 运行期临时产物与过程截图
+.tmp/
+*.tmp/
+shots/
+dist-demo/

@@ -21,7 +21,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import SeatAssistantPanel from '@/components/SeatAssistantPanel.vue'
 import { useViewport } from '@/composables/useViewport'
-import { SEAT_STATUS_COLOR } from '@/consts/status'
+import { SEAT_STATUS_COLOR, XF_STATUS_COLOR } from '@/consts/status'
 
 
 const { isMobile } = useViewport()
@@ -74,7 +74,7 @@ const seatColumns = computed(() =>
         { title: '状态', key: 'status', width: 76 },
         { title: '技能组', key: 'queues', width: 100, ellipsis: true },
         { title: '通话时长', key: 'todayTalkSeconds', width: 90, align: 'right' },
-        { title: '操作', key: 'action', width: 168 }
+        { title: '操作', key: 'action', width: 180 }
       ]
     : [
         { title: '工号', dataIndex: 'seatNo', width: 84 },
@@ -94,9 +94,9 @@ const seatColumns = computed(() =>
 const queueColumns = [
   { title: '技能组', dataIndex: 'showName' },
   { title: '物理队列', dataIndex: 'queueName' },
-  { title: '成员', dataIndex: 'members' },
-  { title: '可接听', dataIndex: 'available' },
-  { title: '无停', dataIndex: 'paused' }
+  { title: '成员', dataIndex: 'members', align: 'right' as const },
+  { title: '可接听', dataIndex: 'available', align: 'right' as const },
+  { title: '无停', dataIndex: 'paused', align: 'right' as const }
 ]
 
 const summaryCards = computed(() => [
@@ -146,10 +146,15 @@ function liveStatusLabel(seat: WorkbenchSeat) {
 function liveStatusColor(seat: WorkbenchSeat) {
   const call = liveCalls.value[String(seat.id)]
   if (!call) return undefined
-  if (call.status === 'CONSULTING') return 'blue'
-  if (call.status === 'CONFERENCE') return 'purple'
-  if (call.held || call.status === 'HOLD') return 'orange'
+  // 咨询中 / 会议中都属于「通话进行中」的细分，统一走色板蓝；保持走橙，不使用色板外的紫
+  if (call.status === 'CONSULTING' || call.status === 'CONFERENCE') return XF_STATUS_COLOR.running
+  if (call.held || call.status === 'HOLD') return XF_STATUS_COLOR.pending
   return undefined
+}
+
+/** 百分比字段缺失时给占位符，避免出现 undefined% */
+function pct(value?: number | null) {
+  return value == null ? '—' : `${value}%`
 }
 
 function emptySummary() {
@@ -361,7 +366,7 @@ async function actCall(seat: WorkbenchSeat, action: 'hold' | 'unhold' | 'hangup'
       // 拨出去但坐席还没接、或坐席接了被叫还在振铃：会话在，只是没接通，挂断就是取消这通呼叫
       if (action === 'hangup' && pending) {
         await hangupCall(pending.callId)
-        message.success('已取消这通呼叫')
+        message.success(`已取消 ${seat.name} 的呼叫`)
         await fetchBoard(false, true)
         return
       }
@@ -379,7 +384,13 @@ async function actCall(seat: WorkbenchSeat, action: 'hold' | 'unhold' | 'hangup'
     } else {
       await hangupCall(active.callId)
     }
-    message.success(action === 'hold' ? '已保持' : action === 'unhold' ? '已恢复通话' : '已挂断')
+    message.success(
+      action === 'hold'
+        ? `已保持 ${seat.name} 的通话`
+        : action === 'unhold'
+          ? `已恢复 ${seat.name} 的通话`
+          : `已挂断 ${seat.name} 的通话`
+    )
     await fetchBoard(false, true)
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -482,7 +493,7 @@ async function act(seat: WorkbenchSeat, action: 'in' | 'out' | 'resume') {
   try {
     const call = action === 'in' ? checkInSeat : action === 'out' ? checkOutSeat : resumeSeat
     await call(seat.id)
-    message.success(action === 'in' ? '已签入' : action === 'out' ? '已签出' : '已恢复空闲')
+    message.success(action === 'in' ? `${seat.name} 已签入` : action === 'out' ? `${seat.name} 已签出` : `${seat.name} 已恢复空闲`)
     await fetchBoard(false, true)
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -580,7 +591,7 @@ onBeforeUnmount(() => {
             <span>接通</span>
           </div>
           <div class="pop-stat">
-            <b>{{ screenPop.connectRate }}%</b>
+            <b>{{ pct(screenPop.connectRate) }}</b>
             <span>接听率</span>
           </div>
         </div>
@@ -596,7 +607,7 @@ onBeforeUnmount(() => {
     </a-spin>
   </a-drawer>
 
-  <a-modal v-model:open="custVisible" title="就地建档" width="480px" :confirm-loading="custSaving" @ok="submitCustomer">
+  <a-modal v-model:open="custVisible" title="就地建档" :width="isMobile ? '100%' : 640" :confirm-loading="custSaving" @ok="submitCustomer">
     <a-form layout="vertical">
       <a-form-item label="号码">
         <a-input :value="screenPop?.maskedPhone" disabled />
@@ -735,7 +746,7 @@ onBeforeUnmount(() => {
             <span v-if="record.queues?.length">{{ record.queues.join('、') }}</span>
             <span v-else class="muted">未加入技能组</span>
           </template>
-          <template v-else-if="column.key === 'todayAnswerRate'">{{ record.todayAnswerRate }}%</template>
+          <template v-else-if="column.key === 'todayAnswerRate'">{{ pct(record.todayAnswerRate) }}</template>
           <template v-else-if="column.key === 'todayTalkSeconds'">{{ formatSeconds(record.todayTalkSeconds) }}</template>
           <template v-else-if="column.key === 'action'">
             <a-space>
@@ -854,7 +865,7 @@ onBeforeUnmount(() => {
             <div class="seat-card__meta">分机 {{ item.extension || '未绑定' }}</div>
             <div class="seat-card__meta">技能组：{{ item.queues?.length ? item.queues.join('、') : '未加入' }}</div>
             <div class="seat-card__meta">
-              今日 {{ item.todayCalls }} 通 / 接听 {{ item.todayAnswered }} / {{ item.todayAnswerRate }}% / {{ formatSeconds(item.todayTalkSeconds) }}
+              今日 {{ item.todayCalls }} 通 / 接听 {{ item.todayAnswered }} / {{ pct(item.todayAnswerRate) }} / {{ formatSeconds(item.todayTalkSeconds) }}
             </div>
             <div class="seat-card__actions">
               <a-button
@@ -1094,8 +1105,30 @@ onBeforeUnmount(() => {
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--xf-gap);
+}
+
+@media (max-width: 1440px) {
+  .stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+}
+
+.toolbar__title {
+  font-weight: 600;
 }
 
 .stat-card {
@@ -1116,19 +1149,6 @@ onBeforeUnmount(() => {
 .stat-card__foot {
   color: var(--xf-text-2);
   font-size: var(--xf-font-xs);
-}
-
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--xf-gap);
-  margin-bottom: var(--xf-gap);
-  flex-wrap: wrap;
-}
-
-.toolbar__title {
-  font-weight: 600;
 }
 
 .hint {
