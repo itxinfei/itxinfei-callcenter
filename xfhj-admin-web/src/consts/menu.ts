@@ -8,6 +8,8 @@ export interface MenuLeaf {
   /**
    * 可见性判据：后端 tb_core_function.code。
    * 为空表示登录即可见；有值则要求当前用户的授权菜单树里存在该编码。
+   * 2026-12-07 起每个页面都在 tb_core_function 注册了 type=1 叶子（XFHJ_PAGE_* /
+   * SYSTEM_*），后台「菜单权限」页可按页授权与隐藏，侧栏与后台同一份数据。
    */
   perm?: string
 }
@@ -16,6 +18,7 @@ export interface MenuLeaf {
  * 一级分组：只有两层——分组 → 页面。
  * - path 有值 = 直接跳转的单页入口（工作台、租户后台），不再挂子项
  * - items = 点开才展开的页面清单
+ * 分组自身不挂 perm：可见性完全由叶子驱动，避免「分组码可见但叶子被收回」的错位。
  */
 export interface MenuGroup {
   key: string
@@ -24,96 +27,125 @@ export interface MenuGroup {
   path?: string
   /** 平台运营专属入口，普通租户看不到 */
   platformOnly?: boolean
-  /** 同 MenuLeaf.perm：分组自身需要授权时才显示 */
   perm?: string
   items?: MenuLeaf[]
 }
 
 /**
- * 导航唯一数据源。结构按「业务动作」分组，不按后端模块分：
- * 呼叫域 14 个页面拆成 坐席与技能 / 线路与号码 / 运营与数据 三个一级分组，
- * 每个分组直接挂页面，侧栏与面包屑都只有两级。
+ * 导航唯一数据源，与 tb_core_function 的 XFHJ_CALL_* 分组一一对应。
+ * 结构按「业务动作」分组，不按后端模块分；单个分组最多 7 项（DESIGN.md §5）。
  */
 export const menuTree: MenuGroup[] = [
-  { key: 'dashboard', title: '工作台', icon: 'dashboard', path: '/dashboard' },
+  {
+    key: 'dashboard',
+    title: '工作台',
+    icon: 'dashboard',
+    path: '/dashboard',
+    perm: 'XFHJ_PAGE_DASHBOARD'
+  },
   {
     key: 'seatOps',
     title: '坐席与技能',
     icon: 'seat',
-    perm: 'XFHJ_CALL_SEAT_OPS',
     items: [
-      { key: 'seat', title: '坐席管理', path: '/calling/seat' },
-      { key: 'workbench', title: '坐席工作台', path: '/calling/workbench' },
-      { key: 'skill', title: '技能组', path: '/calling/skill' },
-      { key: 'monitor', title: '实时监控', path: '/calling/monitor' },
-      { key: 'wallboard', title: '实时大屏', path: '/calling/monitor-wallboard' }
+      { key: 'seat', title: '坐席管理', path: '/calling/seat', perm: 'XFHJ_PAGE_SEAT' },
+      { key: 'workbench', title: '坐席工作台', path: '/calling/workbench', perm: 'XFHJ_PAGE_WORKBENCH' },
+      { key: 'skill', title: '技能组', path: '/calling/skill', perm: 'XFHJ_PAGE_SKILL' },
+      { key: 'monitor', title: '实时监控', path: '/calling/monitor', perm: 'XFHJ_PAGE_MONITOR' },
+      { key: 'wallboard', title: '实时大屏', path: '/calling/monitor-wallboard', perm: 'XFHJ_PAGE_WALLBOARD' }
     ]
   },
   {
     key: 'resource',
     title: '线路与号码',
     icon: 'trunk',
-    perm: 'XFHJ_CALL_RESOURCE',
     items: [
-      { key: 'trunk', title: '线路管理', path: '/calling/trunk' },
-      { key: 'number', title: '号码管理', path: '/calling/number' },
-      { key: 'did', title: 'DID 归属', path: '/calling/did' },
-      { key: 'voice', title: '语音文件', path: '/calling/voice' },
-      { key: 'route', title: '路由管理', path: '/calling/route' },
-      { key: 'schedule', title: '日程管理', path: '/calling/schedule' }
+      { key: 'trunk', title: '线路管理', path: '/calling/trunk', perm: 'XFHJ_PAGE_TRUNK' },
+      { key: 'lineProvider', title: '线路供应商', path: '/calling/line-provider', perm: 'XFHJ_PAGE_LINE_PROVIDER' },
+      { key: 'number', title: '号码管理', path: '/calling/number', perm: 'XFHJ_PAGE_NUMBER' },
+      { key: 'did', title: 'DID 归属', path: '/calling/did', perm: 'XFHJ_PAGE_DID' },
+      { key: 'voice', title: '语音文件', path: '/calling/voice', perm: 'XFHJ_PAGE_VOICE' },
+      { key: 'route', title: '路由管理', path: '/calling/route', perm: 'XFHJ_PAGE_ROUTE' }
     ]
   },
   {
-    key: 'insight',
-    title: '运营与数据',
-    icon: 'cdr',
-    perm: 'XFHJ_CALL_INSIGHT',
+    key: 'outbound',
+    title: '外呼与触达',
+    icon: 'outbound',
     items: [
-      { key: 'outbound', title: '外呼任务', path: '/calling/outbound' },
-      { key: 'dnc', title: '禁呼名单', path: '/calling/dnc' },
-      { key: 'cdr', title: '通话记录', path: '/calling/cdr' },
-      { key: 'report', title: '通话报表', path: '/calling/report' },
-      { key: 'sla', title: '服务水平报表', path: '/calling/sla' },
-      { key: 'worktime', title: '坐席工时', path: '/calling/worktime' },
-      { key: 'summary', title: '通话摘要', path: '/calling/summary' },
-      { key: 'quality', title: '录音质检', path: '/calling/quality' },
-      { key: 'quality-sample', title: '质检抽检', path: '/calling/quality-sample' },
-      { key: 'eval', title: '服务评价', path: '/calling/eval' },
-      { key: 'ticket', title: '工单', path: '/calling/ticket' },
-      { key: 'notify', title: '站内通知', path: '/calling/notify' },
-      { key: 'customer', title: '客户档案', path: '/calling/customer' }
+      { key: 'outbound', title: '外呼任务', path: '/calling/outbound', perm: 'XFHJ_PAGE_OUTBOUND' },
+      { key: 'dnc', title: '禁呼名单', path: '/calling/dnc', perm: 'XFHJ_PAGE_DNC' },
+      { key: 'schedule', title: '日程管理', path: '/calling/schedule', perm: 'XFHJ_PAGE_SCHEDULE' },
+      { key: 'notify', title: '站内通知', path: '/calling/notify', perm: 'XFHJ_PAGE_NOTIFY' },
+      { key: 'ticket', title: '工单', path: '/calling/ticket', perm: 'XFHJ_PAGE_TICKET' }
+    ]
+  },
+  {
+    key: 'record',
+    title: '记录与报表',
+    icon: 'cdr',
+    items: [
+      { key: 'cdr', title: '通话记录', path: '/calling/cdr', perm: 'XFHJ_PAGE_CDR' },
+      { key: 'report', title: '通话报表', path: '/calling/report', perm: 'XFHJ_PAGE_CDR_REPORT' },
+      { key: 'sla', title: '服务水平报表', path: '/calling/sla', perm: 'XFHJ_PAGE_SLA' },
+      { key: 'worktime', title: '坐席工时', path: '/calling/worktime', perm: 'XFHJ_PAGE_WORKTIME' },
+      { key: 'summary', title: '通话摘要', path: '/calling/summary', perm: 'XFHJ_PAGE_SUMMARY' }
+    ]
+  },
+  {
+    key: 'quality',
+    title: '质量与服务',
+    icon: 'security',
+    items: [
+      { key: 'quality', title: '录音质检', path: '/calling/quality', perm: 'XFHJ_PAGE_QUALITY' },
+      { key: 'quality-sample', title: '质检抽检', path: '/calling/quality-sample', perm: 'XFHJ_PAGE_QUALITY_SAMPLE' },
+      { key: 'eval', title: '服务评价', path: '/calling/eval', perm: 'XFHJ_PAGE_EVAL' },
+      { key: 'customer', title: '客户档案', path: '/calling/customer', perm: 'XFHJ_PAGE_CUSTOMER' }
     ]
   },
   {
     key: 'ivr',
     title: 'IVR 编排',
-    icon: 'agent',
-    perm: 'XFHJ_CALL_IVR',
+    icon: 'route',
     items: [
-      { key: 'ivrAgent', title: '智能体管理', path: '/ivr/agent' },
-      { key: 'ivrFlow', title: '流程管理', path: '/ivr/flow' },
-      { key: 'ivrSkill', title: '智能体技能', path: '/ivr/skill' },
-      { key: 'ivrModel', title: '模型配置', path: '/ivr/model' },
-      { key: 'ivrKnowledge', title: '知识库', path: '/ivr/knowledge' },
-      { key: 'ivrVariable', title: '智能体变量', path: '/ivr/variable' },
-      { key: 'ivrProfile', title: '用户画像', path: '/ivr/profile' },
-      { key: 'ivrPrompt', title: 'AI 提示词', path: '/ivr/prompt' }
+      { key: 'ivrFlow', title: '流程管理', path: '/ivr/flow', perm: 'XFHJ_PAGE_IVR_FLOW' },
+      { key: 'ivrSkill', title: '智能体技能', path: '/ivr/skill', perm: 'XFHJ_PAGE_AGENT_SKILL' },
+      { key: 'ivrVariable', title: '智能体变量', path: '/ivr/variable', perm: 'XFHJ_PAGE_AGENT_VARIABLE' },
+      { key: 'ivrProfile', title: '用户画像', path: '/ivr/profile', perm: 'XFHJ_PAGE_AGENT_PROFILE' }
     ]
   },
   {
-    key: 'system',
-    title: '系统管理',
-    icon: 'settings',
+    key: 'agentAi',
+    title: '智能体与 AI',
+    icon: 'skill',
+    items: [
+      { key: 'ivrAgent', title: '智能体管理', path: '/ivr/agent', perm: 'XFHJ_PAGE_AGENT' },
+      { key: 'ivrModel', title: '模型配置', path: '/ivr/model', perm: 'XFHJ_PAGE_MODEL' },
+      { key: 'ivrKnowledge', title: '知识库', path: '/ivr/knowledge', perm: 'XFHJ_PAGE_KNOWLEDGE' },
+      { key: 'ivrPrompt', title: 'AI 提示词', path: '/ivr/prompt', perm: 'XFHJ_PAGE_PROMPT' }
+    ]
+  },
+  {
+    key: 'org',
+    title: '组织与账号',
+    icon: 'agent',
     items: [
       { key: 'sysUser', title: '用户管理', path: '/system/user', perm: 'SYSTEM_USER' },
       { key: 'sysRole', title: '角色管理', path: '/system/role', perm: 'SYSTEM_ROLE' },
-      { key: 'sysMenu', title: '菜单权限', path: '/system/menu', perm: 'SYSTEM_FUNCTION' },
       { key: 'sysOrg', title: '组织机构', path: '/system/org', perm: 'SYSTEM_ORG' },
+      { key: 'sysMenu', title: '菜单权限', path: '/system/menu', perm: 'SYSTEM_FUNCTION' }
+    ]
+  },
+  {
+    key: 'systemConfig',
+    title: '系统配置',
+    icon: 'settings',
+    items: [
       { key: 'sysDict', title: '字典管理', path: '/system/dict', perm: 'SYSTEM_DICT' },
       { key: 'sysParam', title: '系统参数', path: '/system/param', perm: 'SYSTEM_PARAMS' },
-      { key: 'sysMonitorSetting', title: '监控设置', path: '/system/monitor-setting', perm: 'MONITOR_SETTING' },
+      { key: 'sysMonitorSetting', title: '监控设置', path: '/system/monitor-setting', perm: 'SYSTEM_MONITOR_CONFIG' },
       { key: 'sysLog', title: '操作日志', path: '/system/log', perm: 'OPERATE_LOG' },
-      { key: 'sysWebhook', title: '事件订阅', path: '/system/webhook' }
+      { key: 'sysWebhook', title: '事件订阅', path: '/system/webhook', perm: 'SYSTEM_EVENT_SUBSCRIBE' }
     ]
   },
   {
