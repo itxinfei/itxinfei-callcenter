@@ -267,8 +267,14 @@
   display: none;
 }
 
+/* 空表格占位区在视口内撑高并居中，避免卡片停在 1/3 高、下半屏纯背景 */
 .ant-table-placeholder .xf-empty {
+  min-height: calc(100vh - 260px);
   padding: var(--xf-gap-md) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
 /* 表格内的 loading 不闪：antd 默认把表体压到 50% 再盖一层白，本地接口几十毫秒就变成「闪一下」。
@@ -343,6 +349,13 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* 标签列不参与压缩：否则「备注」会被挤成「备…」（dnc 卡片实测） */
+.xf-mcard__row > span:first-child {
+  flex: none;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .xf-mcard__row--full {

@@ -600,7 +600,7 @@ onMounted(() => {
           </template>
           <template v-else-if="column.key === 'device'">
             <a-tooltip v-if="!record.endpointId" title="先「绑定分机」，后端会写入 pjsip 配置并给出注册密码">
-              <a-tag color="default">无分机</a-tag>
+              <span class="seat-device-none">未绑定</span>
             </a-tooltip>
             <a-tag v-else-if="record.registered" color="green">已注册</a-tag>
             <a-tooltip v-else title="话机/软电话还没注册：点「查看凭据」拿分机号和密码，在话机或 MicroSIP 里配置后注册">
@@ -831,7 +831,7 @@ onMounted(() => {
       v-model:open="statusVisible"
       title="切换坐席状态"
       :confirm-loading="statusLoading"
-      ok-text="确定"
+      ok-text="保存"
       @ok="submitStatus"
     >
       <p class="tip">坐席：{{ statusSeat?.seatNo }} {{ statusSeat?.name }}</p>
@@ -929,6 +929,11 @@ onMounted(() => {
   display: flex;
   gap: var(--xf-gap);
   margin-top: var(--xf-gap-md);
+}
+
+/* 未绑定不是状态，不给 tag；与已注册/未注册两个状态 tag 区分 */
+.seat-device-none {
+  color: var(--xf-text-3);
 }
 
 </style>

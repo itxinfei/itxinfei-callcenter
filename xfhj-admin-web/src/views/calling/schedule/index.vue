@@ -220,7 +220,7 @@ async function submit() {
   }
   resetFieldErrors()
 
-  form.workCycle = [...cycle.value].sort((a, b) => a - b).join(',')
+  form.workCycle = cycle.value.toSorted((a, b) => a - b).join(',')
   form.startDay = dayRange.value ? dayRange.value[0].format('YYYY-MM-DD') : ''
   form.endDay = dayRange.value ? dayRange.value[1].format('YYYY-MM-DD') : ''
   form.startTime = timeRange.value[0].format('HH:mm:ss')

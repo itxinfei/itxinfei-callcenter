@@ -67,7 +67,7 @@ const seatColumns = computed(() =>
         { title: '姓名', dataIndex: 'name', width: 110 },
         { title: '分机', dataIndex: 'extension', width: 70 },
         { title: '状态', key: 'status', width: 80 },
-        { title: '今日通话', dataIndex: 'todayCalls', width: 90 }
+        { title: '今日通话', dataIndex: 'todayCalls', width: 90, align: 'right' }
       ]
     : [
         { title: '工号', dataIndex: 'seatNo' },
@@ -75,8 +75,8 @@ const seatColumns = computed(() =>
         { title: '分机', dataIndex: 'extension' },
         { title: '状态', key: 'status' },
         { title: '技能组', key: 'queues', ellipsis: true },
-        { title: '今日通话', dataIndex: 'todayCalls' },
-        { title: '接通率', key: 'todayAnswerRate' }
+        { title: '今日通话', dataIndex: 'todayCalls', align: 'right' },
+        { title: '接通率', key: 'todayAnswerRate', align: 'right' }
       ]
 )
 

@@ -76,8 +76,8 @@ const tenantColumns = computed(() =>
         { title: '租户', key: 'tenant' },
         { title: '联系人', key: 'contact' },
         { title: '状态', key: 'enabled' },
-        { title: '账号额度', key: 'accountNumber', dataIndex: 'accountNumber' },
-        { title: '资源用量', key: 'usage' },
+        { title: '账号额度', key: 'accountNumber', dataIndex: 'accountNumber', align: 'right' },
+        { title: '资源用量', key: 'usage', align: 'right' },
         { title: '到期时间', key: 'expireTime' },
         { title: '操作', key: 'action', width: 195 }
       ]
@@ -764,7 +764,7 @@ onMounted(async () => {
         v-model:open="statusVisible"
         :title="statusTarget && isEnabled(statusTarget) ? '停用租户' : '启用租户'"
         :confirm-loading="statusLoading"
-        ok-text="确认"
+        :ok-text="statusTarget && isEnabled(statusTarget) ? '停用' : '启用'"
         @ok="submitStatus"
       >
         <a-form layout="vertical">

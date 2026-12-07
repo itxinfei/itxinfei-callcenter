@@ -146,7 +146,7 @@ onMounted(fetchList)
 
 <template>
   <div class="xf-page">
-    <div class="xf-page__title">通话摘要</div>
+    <!-- §11：二级页不再有页内大标题，页面名由面包屑承担 -->
     <div class="xf-page__desc">挂机后由大模型按对话轮次生成摘要与意向等级，用于快速回看与跟进排序。</div>
 
     <div class="xf-card xf-card--solid">

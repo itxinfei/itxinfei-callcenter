@@ -93,7 +93,7 @@ onMounted(fetchWorktime)
 
 <template>
   <div class="xf-page">
-    <div class="xf-page__title">坐席工时</div>
+    <!-- §11：二级页不再有页内大标题，页面名由面包屑承担 -->
     <div class="xf-page__desc">按坐席状态流水聚合在线、通话、示忙与占用率，用于排班与工作量复盘。</div>
 
     <div class="stats-grid">
