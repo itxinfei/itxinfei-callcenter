@@ -12,8 +12,11 @@ param(
     # 仿真中继上已配置的呼入号码（需 prepare-inbound-sim.ps1 建好 ^号码$ 路由与 trunk 识别）
     [string]$SimDid = "027123456",
     # 总呼叫数 = 并发规模；Rate 每秒发起；单通话保持 15s（复用 /tmp/inbound_uac.xml）
-    [int]$Calls = 200,
-    [int]$Rate = 50,
+    # 默认 100/25 是 88 单机（4 核，与 mysql/redis 等共用）的安全验收水位：实测 100 档接通率 100%、
+    # 200 档掉到 90%（Asterisk 打满约 2.8 核、INVITE 大量重传导致 14 通超时），属环境容量而非功能缺陷。
+    # 需要极限取证时显式传 -Calls 200 -Rate 50 -MaxConcurrent 200，其结果不作为验收门槛。
+    [int]$Calls = 100,
+    [int]$Rate = 25,
     # SIPp 最大同时呼叫数上限；0 表示等于 Calls
     [int]$MaxConcurrent = 0,
     [int]$PollSeconds = 180,
