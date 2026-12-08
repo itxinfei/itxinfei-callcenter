@@ -531,20 +531,11 @@ onMounted(() => {
             <span v-else class="price-empty">未配置</span>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a @click="verify(record)">{{ verifyingId === record.id ? '检测中' : '检测' }}</a>
               <a @click="openEdit(record)">编辑</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="remove" @click="confirmRemove(record)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-            </a-space>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -575,18 +566,9 @@ onMounted(() => {
               <div class="xf-mcard__row"><span>创建</span><b>{{ formatTime(item.createTime) }}</b></div>
             </div>
             <div class="xf-mcard__actions">
-              <a-button size="small" :loading="verifyingId === item.id" @click="verify(item)">检测</a-button>
-              <a-button size="small" @click="openEdit(item)">编辑</a-button>
-              <a-dropdown :trigger="['click']" placement="topRight">
-                <a-button size="small">更多</a-button>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="remove" @click="confirmRemove(item)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
+              <a @click="verify(item)">{{ verifyingId === item.id ? '检测中' : '检测' }}</a>
+              <a @click="openEdit(item)">编辑</a>
+              <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
         </MobileCardList>
@@ -783,6 +765,16 @@ onMounted(() => {
 
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 .url-text {

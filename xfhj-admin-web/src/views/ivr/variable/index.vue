@@ -376,10 +376,10 @@ onMounted(fetchList)
           </template>
           <template v-else-if="column.key === 'createTime'">{{ formatListTime(record.createTime) }}</template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a @click="openEdit(record)">编辑</a>
               <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </a-space>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -411,8 +411,8 @@ onMounted(fetchList)
               </div>
             </div>
             <div class="xf-mcard__actions">
-              <a-button size="small" @click="openEdit(item)">编辑</a-button>
-              <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
+              <a @click="openEdit(item)">编辑</a>
+              <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
         </MobileCardList>
@@ -514,6 +514,16 @@ onMounted(fetchList)
 
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 .section-title {
