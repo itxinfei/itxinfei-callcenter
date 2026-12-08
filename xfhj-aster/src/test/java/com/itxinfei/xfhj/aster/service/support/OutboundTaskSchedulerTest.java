@@ -256,7 +256,7 @@ class OutboundTaskSchedulerTest {
     void dispatchSkipsWhenLockNotAcquired() throws Exception {
         // 先铺公共条件，再用最后一条 stub 覆盖锁结果，避免被 readyForDispatch 反向盖掉
         readyRouteAndLines();
-        when(lock.tryLock(0, 60, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(false);
+        when(lock.tryLock(0, -1, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(false);
 
         dispatch(task());
 
@@ -266,7 +266,7 @@ class OutboundTaskSchedulerTest {
 
     @Test
     void dispatchDoesNothingWhenConcurrencySlotsExhausted() throws Exception {
-        when(lock.tryLock(0, 60, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
+        when(lock.tryLock(0, -1, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
         readyRouteAndLines();
         when(outTaskCallDao.countPlaying(1L)).thenReturn(5);
 
@@ -278,7 +278,7 @@ class OutboundTaskSchedulerTest {
 
     @Test
     void dispatchOriginatesWithExpectedChannelAndVariables() throws Exception {
-        when(lock.tryLock(0, 60, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
+        when(lock.tryLock(0, -1, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
         readyRouteAndLines();
         when(outTaskCallDao.countPlaying(1L)).thenReturn(0);
         when(outTaskCallDao.nextCallable(any(), any())).thenReturn(call("13800138000"));
@@ -309,7 +309,7 @@ class OutboundTaskSchedulerTest {
 
     @Test
     void dispatchSkipsDncNumberWithoutConsumingSlot() throws Exception {
-        when(lock.tryLock(0, 60, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
+        when(lock.tryLock(0, -1, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
         readyRouteAndLines();
         when(outTaskCallDao.countPlaying(1L)).thenReturn(0);
         when(outTaskCallDao.nextCallable(any(), any())).thenReturn(call("13900139000"));
@@ -328,7 +328,7 @@ class OutboundTaskSchedulerTest {
 
     @Test
     void dispatchCountsCasFailureAsDispatchedWithoutOriginate() throws Exception {
-        when(lock.tryLock(0, 60, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
+        when(lock.tryLock(0, -1, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
         readyRouteAndLines();
         when(outTaskCallDao.countPlaying(1L)).thenReturn(0);
         when(outTaskCallDao.nextCallable(any(), any())).thenReturn(call("13800138000"), null);
@@ -344,7 +344,7 @@ class OutboundTaskSchedulerTest {
 
     @Test
     void dispatchStopsWhenAllLinesAreBusy() throws Exception {
-        when(lock.tryLock(0, 60, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
+        when(lock.tryLock(0, -1, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
         readyRouteAndLines();
         when(outTaskCallDao.countPlaying(1L)).thenReturn(0);
         when(outTaskLineDao.listLineIds(1L)).thenReturn(List.of("trunk_1"));
@@ -359,7 +359,7 @@ class OutboundTaskSchedulerTest {
 
     @Test
     void dispatchRestoresStatusWhenLineBecomesUnavailable() throws Exception {
-        when(lock.tryLock(0, 60, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
+        when(lock.tryLock(0, -1, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
         readyRouteAndLines();
         when(outTaskCallDao.countPlaying(1L)).thenReturn(0);
         when(outTaskCallDao.nextCallable(any(), any())).thenReturn(call("13800138000"));
@@ -375,7 +375,7 @@ class OutboundTaskSchedulerTest {
 
     @Test
     void dispatchRestoresStatusAndClearsParamsWhenOriginateRejected() throws Exception {
-        when(lock.tryLock(0, 60, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
+        when(lock.tryLock(0, -1, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
         readyRouteAndLines();
         when(outTaskCallDao.countPlaying(1L)).thenReturn(0);
         when(outTaskCallDao.nextCallable(any(), any())).thenReturn(call("13800138000"));
@@ -392,7 +392,7 @@ class OutboundTaskSchedulerTest {
 
     @Test
     void dispatchKeepsTaskRunningWhenPendingWorkRemains() throws Exception {
-        when(lock.tryLock(0, 60, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
+        when(lock.tryLock(0, -1, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
         readyRouteAndLines();
         when(outTaskCallDao.countPlaying(1L)).thenReturn(0);
         when(outTaskCallDao.nextCallable(any(), any())).thenReturn(null);
@@ -409,7 +409,7 @@ class OutboundTaskSchedulerTest {
      * 让 dispatchTask 走到「取号码」之前的公共条件全部就绪：锁可拿、模板可用、首选线路可用。
      */
     private void readyForDispatch() throws Exception {
-        when(lock.tryLock(0, 60, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
+        when(lock.tryLock(0, -1, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
         readyRouteAndLines();
     }
 
