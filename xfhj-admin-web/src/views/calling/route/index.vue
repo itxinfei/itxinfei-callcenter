@@ -492,10 +492,10 @@ onMounted(() => {
             />
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a @click="openEdit(record)">编辑</a>
-              <a class="danger" @click="confirmRemove(record)">删除</a>
-            </a-space>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -540,7 +540,7 @@ onMounted(() => {
             </div>
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
-              <a class="danger" @click="confirmRemove(item)">删除</a>
+              <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
         </MobileCardList>
@@ -694,7 +694,18 @@ onMounted(() => {
   }
 }
 
-.danger {
+.danger,
+.danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 </style>
