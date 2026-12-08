@@ -509,7 +509,14 @@ onMounted(fetchAll)
     </div>
 
     <!-- 线路测试 -->
-    <a-modal v-model:open="testVisible" title="线路测试（默认干跑）" :confirm-loading="testLoading" width="480" @ok="submitTest">
+    <a-modal
+      v-model:open="testVisible"
+      title="线路测试（默认干跑）"
+      :confirm-loading="testLoading"
+      width="480"
+      ok-text="保存"
+      @ok="submitTest"
+    >
       <a-form layout="vertical">
         <a-form-item label="测试模式">
           <a-select v-model:value="testForm.mode" :options="LINE_TEST_MODE_OPTIONS" />
@@ -536,7 +543,7 @@ onMounted(fetchAll)
       :title="provisionMode === 'create' ? '开通线路（默认干跑）' : '回收线路（默认干跑）'"
       :confirm-loading="provisionLoading"
       width="640"
-      ok-text="提交"
+      ok-text="保存"
       @ok="submitProvision"
     >
       <a-form layout="vertical">
@@ -602,7 +609,7 @@ onMounted(fetchAll)
       :title="numberMode === 'reserve' ? '预留号码（默认干跑）' : '释放号码（默认干跑）'"
       :confirm-loading="numberLoading"
       width="480"
-      ok-text="提交"
+      ok-text="保存"
       @ok="submitNumber"
     >
       <a-form layout="vertical">
