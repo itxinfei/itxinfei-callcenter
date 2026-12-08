@@ -64,16 +64,15 @@ const columns = computed(() =>
         { title: '操作', key: 'action', width: 140 }
       ]
     : [
-        { title: '模型名称', dataIndex: 'name' },
-        { title: '厂商', key: 'provider' },
-        { title: '接入协议', key: 'protocol' },
-        { title: '类型', key: 'type' },
-        { title: '模型标识', dataIndex: 'model', ellipsis: true },
-        { title: '模型地址', dataIndex: 'url', ellipsis: true },
-        { title: '单价（元/千 token）', key: 'price', width: 170, align: 'right' as const },
-        { title: '创建人', dataIndex: 'createUserName' },
-        { title: '创建时间', key: 'createTime', width: 150 },
-        { title: '操作', key: 'action', width: 160 }
+        // 七列合计 898 ≤ 1280 档内容宽 958：原先十个列里七个自适应列平均只 68px，
+        // 「接入协议/模型标识/创建时间」这类标题必换行。模型地址与创建信息下沉到编辑弹层
+        { title: '模型名称', dataIndex: 'name', width: 160, ellipsis: true },
+        { title: '厂商', key: 'provider', width: 68 },
+        { title: '接入协议', key: 'protocol', width: 88 },
+        { title: '类型', key: 'type', width: 84 },
+        { title: '模型标识', dataIndex: 'model', width: 190, ellipsis: true },
+        { title: '单价', key: 'price', width: 158, align: 'right' as const },
+        { title: '操作', key: 'action', width: 150 }
       ]
 )
 
@@ -524,9 +523,6 @@ onMounted(() => {
           </template>
           <template v-else-if="column.key === 'type'">
             <a-tag>{{ typeLabel(record.type) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'createTime'">
-            {{ formatTime(record.createTime) }}
           </template>
           <template v-else-if="column.key === 'price'">
             <template v-if="hasPrice(record)">

@@ -108,15 +108,14 @@ const columns = computed(() =>
         { title: '操作', key: 'action', width: 170 }
       ]
     : [
-        { title: '任务名称', dataIndex: 'name', ellipsis: true, width: 170 },
-        { title: '状态', key: 'status', width: 90 },
-        { title: '呼出模板', dataIndex: 'routeName', ellipsis: true },
-        { title: '外呼线路', key: 'line', width: 150 },
-        { title: '启动方式', key: 'startWay', width: 100 },
-        { title: '号码进度', key: 'progress', width: 150 },
-        { title: '并发', dataIndex: 'robotNum', width: 70, align: 'right' as const },
-        { title: '创建时间', dataIndex: 'createTime' },
-        { title: '操作', key: 'action', width: 200 }
+        // 六列合计 914 ≤ 1280 档内容宽 958：模板与线路、状态与启动方式、进度与并发各合并为
+        // 双行主副信息；原先九个列里三个自适应列只分到 ~14px，四字标题必换行
+        { title: '任务名称', dataIndex: 'name', ellipsis: true, width: 150 },
+        { title: '状态', key: 'status', width: 120 },
+        { title: '模板/线路', key: 'routeLine', width: 170 },
+        { title: '号码进度', key: 'progress', width: 160 },
+        { title: '创建时间', dataIndex: 'createTime', width: 124 },
+        { title: '操作', key: 'action', width: 190 }
       ]
 )
 
@@ -192,6 +191,10 @@ function handleMobilePage(page: number) {
 
 function statusLabel(status?: number) {
   return OUTBOUND_STATUS_OPTIONS.find((item) => item.value === status)?.label || '未开始'
+}
+
+function startWayLabel(value?: number) {
+  return OUTBOUND_START_WAY_OPTIONS.find((item) => item.value === value)?.label || '手动启动'
 }
 
 /** 后端 LocalDateTime 序列化成 [2026,8,14,11,22,19]，直接塞进表格会渲染成空白 */
@@ -792,13 +795,11 @@ onMounted(() => {
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
             <a-tag :color="OUTBOUND_STATUS_COLOR[record.status ?? 0]">{{ statusLabel(record.status) }}</a-tag>
+            <div class="sub">{{ startWayLabel(record.startWay) }}</div>
           </template>
-          <template v-else-if="column.key === 'line'">
-            <div>{{ record.lineNumber || '未设主叫号' }}</div>
-            <div class="sub">{{ record.lineId || '—' }}</div>
-          </template>
-          <template v-else-if="column.key === 'startWay'">
-            {{ OUTBOUND_START_WAY_OPTIONS.find((item) => item.value === record.startWay)?.label || '手动启动' }}
+          <template v-else-if="column.key === 'routeLine'">
+            <div>{{ record.routeName || '未选模板' }}</div>
+            <div class="sub">{{ record.lineNumber || '未设主叫号' }}<template v-if="record.lineId"> · {{ record.lineId }}</template></div>
           </template>
           <template v-else-if="column.key === 'progress'">
             <a-progress
@@ -810,9 +811,9 @@ onMounted(() => {
               {{ record.playedCallNum ?? 0 }}/{{ record.totalCallNum ?? 0 }} · 待呼
               {{ record.waitCallNum ?? 0 }}
             </span>
+            <div class="sub">并发 {{ record.robotNum ?? 1 }}</div>
           </template>
           <template v-else-if="column.dataIndex === 'createTime'">{{ formatTaskTime(record.createTime) }}</template>
-          <template v-else-if="column.dataIndex === 'routeName'">{{ record.routeName || '未选模板' }}</template>
           <template v-else-if="column.key === 'action'">
             <div class="action-cell">
               <a @click="openEdit(record)">编辑</a>

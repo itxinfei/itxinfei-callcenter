@@ -69,21 +69,21 @@ const columns = computed(() =>
         { title: '类型', key: 'type', width: 80 },
         { title: '号码', dataIndex: 'phone', key: 'phone', width: 150 },
         { title: '坐席/分机', dataIndex: 'extension', width: 100 },
-        { title: '状态', key: 'state', width: 88 },
+        { title: '状态', key: 'state', width: 96 },
         { title: '通话时长', key: 'duration', width: 90, align: 'right' },
         { title: '操作', key: 'action', width: 80 }
       ]
     : [
         { title: '通话时间', key: 'callTime', width: 116 },
-        { title: '类型', key: 'type', width: 96 },
-        { title: '号码', dataIndex: 'phone', key: 'phone', width: 176 },
-        { title: '坐席/分机', dataIndex: 'extension', width: 110 },
-        { title: '线路', dataIndex: 'channelLine', width: 150, ellipsis: true },
-        { title: '状态', key: 'state', width: 92 },
-        { title: '挂断原因', key: 'hangup', width: 130 },
-        { title: '通话时长', key: 'duration', width: 100, align: 'right' },
-        { title: '转人工', key: 'transfer', width: 80 },
-        { title: '操作', key: 'action', width: 90 }
+        { title: '类型', key: 'type', width: 88 },
+        { title: '号码', dataIndex: 'phone', key: 'phone', width: 160 },
+        { title: '坐席/分机', dataIndex: 'extension', width: 104 },
+        { title: '线路', dataIndex: 'channelLine', width: 140, ellipsis: true },
+        // 挂断原因并入了状态列（双行主副信息）、转人工下沉到详情，两列减完合计 938，
+        // 在 1280 档内容宽 958 内不再出现横向滚动
+        { title: '状态', key: 'state', width: 150 },
+        { title: '通话时长', key: 'duration', width: 92, align: 'right' },
+        { title: '操作', key: 'action', width: 88 }
       ]
 )
 
@@ -342,6 +342,15 @@ function hangupLabel(value?: number) {
   return HANGUP_STATE_OPTIONS.find((item) => item.value === value)?.label ?? '—'
 }
 
+/** 状态列副行只在挂断标签/原因/AMD 任一存在时渲染，避免空行占高 */
+function hasHangupExtra(record: CdrRecord) {
+  return Boolean(record.hangupState || record.hangupCause || amdTag(record.amdStatus))
+}
+
+function showHangupTag(record: CdrRecord) {
+  return Boolean(record.hangupState)
+}
+
 function messageTypeLabel(value?: number) {
   return MESSAGE_TYPE_OPTIONS.find((item) => item.value === value)?.label ?? '—'
 }
@@ -597,21 +606,18 @@ onMounted(() => {
           </template>
           <template v-else-if="column.key === 'state'">
             <a-tag :color="stateColor(record.state)">{{ stateLabel(record.state) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'hangup'">
-            <a-tag :color="hangupColor(record.hangupState)">{{ hangupLabel(record.hangupState) }}</a-tag>
-            <span v-if="record.hangupCause" class="cause">{{ record.hangupCause }}</span>
-            <a-tag v-if="amdTag(record.amdStatus)" :color="amdTag(record.amdStatus)!.color">
-              {{ amdTag(record.amdStatus)!.label }}
-            </a-tag>
+            <div v-if="hasHangupExtra(record)" class="state-extra">
+              <a-tag v-if="showHangupTag(record)" :color="hangupColor(record.hangupState)">
+                {{ hangupLabel(record.hangupState) }}
+              </a-tag>
+              <span v-if="record.hangupCause" class="cause">{{ record.hangupCause }}</span>
+              <a-tag v-if="amdTag(record.amdStatus)" :color="amdTag(record.amdStatus)!.color">
+                {{ amdTag(record.amdStatus)!.label }}
+              </a-tag>
+            </div>
           </template>
           <template v-else-if="column.key === 'duration'">
             {{ callDuration(record) }}
-          </template>
-          <template v-else-if="column.key === 'transfer'">
-            <a-tag :color="record.isTransfer ? 'orange' : 'default'">
-              {{ record.isTransfer ? '已转人工' : '否' }}
-            </a-tag>
           </template>
           <template v-else-if="column.dataIndex === 'extension'">{{ record.extension || '—' }}</template>
           <template v-else-if="column.key === 'action'">
@@ -972,6 +978,14 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: var(--xf-gap-xs);
+}
+
+.state-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  margin-top: var(--xf-gap-xs);
 }
 
 .cause {

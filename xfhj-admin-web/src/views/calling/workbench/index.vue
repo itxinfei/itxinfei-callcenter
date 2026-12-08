@@ -77,17 +77,16 @@ const seatColumns = computed(() =>
         { title: '操作', key: 'action', width: 180 }
       ]
     : [
-        { title: '工号', dataIndex: 'seatNo', width: 84 },
-        { title: '姓名', dataIndex: 'name', width: 120 },
+        // 八列合计 928 ≤ 1280 档内容宽 958：原先「今日通话/已接听/接通率/通话时长」四列
+        // 只分到 64px 必换行，合并为一列「今日数据」双行主副信息
+        { title: '工号', dataIndex: 'seatNo', width: 80 },
+        { title: '姓名', dataIndex: 'name', width: 112 },
         { title: '分机', dataIndex: 'extension', width: 72 },
-        { title: '状态', key: 'status', width: 84 },
-        { title: '设备注册', key: 'device', width: 110 },
-        { title: '技能组', key: 'queues', width: 120, ellipsis: true },
-        { title: '今日通话', dataIndex: 'todayCalls', align: 'right' },
-        { title: '已接听', dataIndex: 'todayAnswered', align: 'right' },
-        { title: '接通率', key: 'todayAnswerRate', align: 'right' },
-        { title: '通话时长', key: 'todayTalkSeconds', align: 'right' },
-        { title: '操作', key: 'action', width: 210 }
+        { title: '状态', key: 'status', width: 90 },
+        { title: '设备注册', key: 'device', width: 100 },
+        { title: '技能组', key: 'queues', width: 116, ellipsis: true },
+        { title: '今日数据', key: 'today', width: 172 },
+        { title: '操作', key: 'action', width: 192 }
       ]
 )
 
@@ -742,8 +741,10 @@ onBeforeUnmount(() => {
             <span v-if="record.queues?.length">{{ record.queues.join('、') }}</span>
             <span v-else class="muted">未加入技能组</span>
           </template>
-          <template v-else-if="column.key === 'todayAnswerRate'">{{ pct(record.todayAnswerRate) }}</template>
-          <template v-else-if="column.key === 'todayTalkSeconds'">{{ formatSeconds(record.todayTalkSeconds) }}</template>
+          <template v-else-if="column.key === 'today'">
+            <div>已接 {{ record.todayAnswered ?? 0 }} / {{ record.todayCalls ?? 0 }}</div>
+            <div class="muted">接通率 {{ pct(record.todayAnswerRate) }} · 通话 {{ formatSeconds(record.todayTalkSeconds) }}</div>
+          </template>
           <template v-else-if="column.key === 'action'">
             <div class="action-cell">
               <a-button
