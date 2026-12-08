@@ -220,3 +220,15 @@ __probe*.vue
 *.tmp/
 shots/
 dist-demo/
+
+# --- 官网 v9 Astro 产物入库（2026-12-08）---
+# docs/_astro 与 sitemap 是 Astro 构建产物，缺一个线上就白屏或无 sitemap
+!/docs/
+!/docs/_astro/
+!/docs/_astro/**
+!/docs/sitemap-index.xml
+!/docs/sitemap-0.xml
+!/docs/*-hero.jpg
+!/docs/brand-mark.png
+!/docs/favicon.ico
+!/docs/404.html
