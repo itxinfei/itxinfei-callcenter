@@ -75,9 +75,7 @@ export const menuTree: MenuGroup[] = [
     items: [
       { key: 'outbound', title: '外呼任务', path: '/calling/outbound', perm: 'XFHJ_PAGE_OUTBOUND' },
       { key: 'dnc', title: '禁呼名单', path: '/calling/dnc', perm: 'XFHJ_PAGE_DNC' },
-      { key: 'schedule', title: '日程管理', path: '/calling/schedule', perm: 'XFHJ_PAGE_SCHEDULE' },
-      { key: 'notify', title: '站内通知', path: '/calling/notify', perm: 'XFHJ_PAGE_NOTIFY' },
-      { key: 'ticket', title: '工单', path: '/calling/ticket', perm: 'XFHJ_PAGE_TICKET' }
+      { key: 'schedule', title: '日程管理', path: '/calling/schedule', perm: 'XFHJ_PAGE_SCHEDULE' }
     ]
   },
   {
@@ -100,7 +98,10 @@ export const menuTree: MenuGroup[] = [
       { key: 'quality', title: '录音质检', path: '/calling/quality', perm: 'XFHJ_PAGE_QUALITY' },
       { key: 'quality-sample', title: '质检抽检', path: '/calling/quality-sample', perm: 'XFHJ_PAGE_QUALITY_SAMPLE' },
       { key: 'eval', title: '服务评价', path: '/calling/eval', perm: 'XFHJ_PAGE_EVAL' },
-      { key: 'customer', title: '客户档案', path: '/calling/customer', perm: 'XFHJ_PAGE_CUSTOMER' }
+      { key: 'customer', title: '客户档案', path: '/calling/customer', perm: 'XFHJ_PAGE_CUSTOMER' },
+      { key: 'ivrProfile', title: '用户画像', path: '/ivr/profile', perm: 'XFHJ_PAGE_AGENT_PROFILE' },
+      { key: 'notify', title: '站内通知', path: '/calling/notify', perm: 'XFHJ_PAGE_NOTIFY' },
+      { key: 'ticket', title: '工单', path: '/calling/ticket', perm: 'XFHJ_PAGE_TICKET' }
     ]
   },
   {
@@ -110,14 +111,13 @@ export const menuTree: MenuGroup[] = [
     items: [
       { key: 'ivrFlow', title: '流程管理', path: '/ivr/flow', perm: 'XFHJ_PAGE_IVR_FLOW' },
       { key: 'ivrSkill', title: '智能体技能', path: '/ivr/skill', perm: 'XFHJ_PAGE_AGENT_SKILL' },
-      { key: 'ivrVariable', title: '智能体变量', path: '/ivr/variable', perm: 'XFHJ_PAGE_AGENT_VARIABLE' },
-      { key: 'ivrProfile', title: '用户画像', path: '/ivr/profile', perm: 'XFHJ_PAGE_AGENT_PROFILE' }
+      { key: 'ivrVariable', title: '智能体变量', path: '/ivr/variable', perm: 'XFHJ_PAGE_AGENT_VARIABLE' }
     ]
   },
   {
     key: 'agentAi',
     title: '智能体与 AI',
-    icon: 'skill',
+    icon: 'voice',
     items: [
       { key: 'ivrAgent', title: '智能体管理', path: '/ivr/agent', perm: 'XFHJ_PAGE_AGENT' },
       { key: 'ivrModel', title: '模型配置', path: '/ivr/model', perm: 'XFHJ_PAGE_MODEL' },
