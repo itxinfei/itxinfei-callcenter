@@ -1,6 +1,5 @@
 package com.itxinfei.xfhj.platform.auth.config.interceptor;
 
-import com.alibaba.fastjson2.JSON;
 import jakarta.annotation.Nonnull;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -48,10 +47,12 @@ public class ClientInterceptor implements HandlerInterceptor {
                 .orElse(Boolean.FALSE);
 
         if (!isSkip || !validateClient()){
-            log.warn("客户端认证失败，请求接口：{}，请求IP：{}，请求参数：{}，请求客户端信息：{}", request.getRequestURI(), WebUtil.getIp(request), JSON.toJSONString(request.getParameterMap()), ShieldUtil.getClientCodeFromHeader()+":"+ShieldUtil.getClientSecretFromHeader());
+            // 密钥或客户端不匹配时必须终止请求；只写响应不放行，否则等于没校验
+            log.warn("客户端认证失败，请求接口：{}，请求IP：{}，clientCode：{}", request.getRequestURI(), WebUtil.getIp(request), ShieldUtil.getClientCodeFromHeader());
             WebUtil.renderJson(response, R.print(HttpStatus.NOT_ACCEPTABLE.value(),"无效的客户端请求",false));
+            return Boolean.FALSE;
         }
-        return isSkip;
+        return Boolean.TRUE;
     }
 
     /**

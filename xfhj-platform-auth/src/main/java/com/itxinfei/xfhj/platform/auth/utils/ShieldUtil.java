@@ -18,6 +18,7 @@ import com.itxinfei.xfhj.platform.util.WebUtil;
 
 import java.io.UnsupportedEncodingException;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -31,6 +32,11 @@ public class ShieldUtil {
 
     private static final String REQUEST_USER_SESSION = "request_user_session";
     private static final String REQUEST_USER_TOKEN = "request_user_token";
+
+    /**
+     * 租户编码格式：字母数字下划线中划线，最长 32 位
+     */
+    private static final Pattern TENANT_CODE_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,32}$");
 
     /**
      * 获取用户信息
@@ -182,6 +188,11 @@ public class ShieldUtil {
             if (Fc.notNull(request)) {
                 String code = request.getParameter(TokenConstant.TENANT_CODE);
                 tenantCode = Fc.isBlank(code) ? request.getHeader(XfhjConstants.HEADER_TENANT) : code;
+            }
+            //匿名来源的租户编码做格式约束，非法值按空处理，避免探测与脏数据进入查询
+            if (Fc.isNotBlank(tenantCode) && !TENANT_CODE_PATTERN.matcher(StringUtil.cleanBlank(tenantCode)).matches()) {
+                log.warn("非法租户编码已忽略，tenantCode：{}", tenantCode);
+                return StringPool.EMPTY;
             }
             return tenantCode;
         }else {

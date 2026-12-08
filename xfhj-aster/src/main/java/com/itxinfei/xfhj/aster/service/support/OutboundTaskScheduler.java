@@ -235,7 +235,9 @@ public class OutboundTaskScheduler {
         RLock lock = redissonClient.getLock(LOCK_KEY_PREFIX + task.getId());
         boolean locked = false;
         try {
-            locked = lock.tryLock(0, 60, TimeUnit.SECONDS);
+            //单轮调度时长不可控（并发数 × 号码处理 + AMI 交互），固定租约会在中途失效导致多实例并发重复发起。
+            //改用看门狗自动续期：持有期间持续续租，任务结束（或进程崩溃后租约到期）才释放。
+            locked = lock.tryLock(0, -1, TimeUnit.SECONDS);
             if (!locked) {
                 return;
             }

@@ -115,16 +115,13 @@ feign:
 
 management:
   endpoint:
-    shutdown:
-      #开启端点
-      access: unrestricted
     health:
-      show-details: always
+      show-details: when_authorized
   endpoints:
     web:
       exposure:
-        #开启所有接口
-        include: "*"
+        #只留必要端点；调试用的 env/beans/heapdump/mappings 不再对外暴露
+        include: "health,info"
 
 springdoc:
   api-docs:
@@ -168,6 +165,13 @@ xfhj:
       app-secret: ${XFJ_LINE_API_APP_SECRET:}
       callback-secret: ${XFJ_LINE_API_CALLBACK_SECRET:}
       timeout-ms: ${XFJ_LINE_API_TIMEOUT_MS:5000}
+
+  # IVR 流程「服务调用」节点的 HTTP 超时：语音流程内的外部接口不允许无限等待，
+  # 否则一个慢接口会挂住整条呼叫流程线程
+  voice:
+    service-node:
+      connect-timeout-ms: ${XFHJ_SERVICE_NODE_CONNECT_TIMEOUT_MS:5000}
+      read-timeout-ms: ${XFHJ_SERVICE_NODE_READ_TIMEOUT_MS:30000}
 
   # 免费额度护栏：型号命中额度耗尽/欠费错误码后，进程内标记并自动切备用型号（TTL 到期自愈）
   realtime:
@@ -346,8 +350,11 @@ asterisk:
   transport: transport-udp
   record:
     # 录音回传接口允许的来源 IP，逗号分隔。接口本身没有令牌（Asterisk curl 带不了），
-    # 只能靠来源限制兜住；不要配 0.0.0.0 之类，否则内网任何机器都能往对象存储写文件
+    # 只能靠来源限制兜住；不要配 0.0.0.0 之类，否则内网任何机器都能往对象存储写文件。
+    # 留空 = 全部拒绝（fail-safe，避免漏配后变成对外裸奔的上传口）
     allow-ips: ${ASTERISK_RECORD_ALLOW_IPS:127.0.0.1,0:0:0:0:0:0:0:1,192.168.20.88,192.168.20.1}
+    # 单个录音文件最大字节数，默认 64MB；超限直接拒绝，不写对象存储
+    max-file-size: ${ASTERISK_RECORD_MAX_FILE_SIZE:67108864}
   realtime:
     mock: ${ASTERISK_REALTIME_MOCK:false}         # 压测替身开关：无真实模型时把 AudioSocket 链路跑通，生产必须 false
   media:

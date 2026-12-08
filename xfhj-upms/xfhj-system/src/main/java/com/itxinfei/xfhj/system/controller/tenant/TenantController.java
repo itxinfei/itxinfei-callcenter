@@ -123,6 +123,8 @@ public class TenantController extends BaseController {
 	@Operation(summary = "查询租户配置")
 	@GetMapping(value = "/config/{id}",produces = APPLICATION_JSON_VALUE)
 	public R<Map<String, String>> config(@Parameter(description = "租户ID",required = true) @PathVariable("id") Long id){
+		//租户配置含授权/密钥类信息，仅超管可读
+		XfhjAssert.isTrue(ShieldUtil.isRoot(), XfhjError.Auth,NOT_SUPER_ADMIN_MODIFY_TENANT);
 		return R.data(tenantService.config(id));
 	}
 
@@ -133,6 +135,7 @@ public class TenantController extends BaseController {
 	@PutMapping(value = "/updateConfig/{id}",produces = APPLICATION_JSON_VALUE)
 	public R<Boolean> updateConfig(@Parameter(description = "租户ID",required = true) @PathVariable("id") Long id,
 								   @Parameter(description = "设置内容",required = true) @RequestBody Map<String, String> config){
+		XfhjAssert.isTrue(ShieldUtil.isRoot(), XfhjError.Auth,NOT_SUPER_ADMIN_MODIFY_TENANT);
 		return R.status(tenantService.updateConfig(id, config));
 	}
 
