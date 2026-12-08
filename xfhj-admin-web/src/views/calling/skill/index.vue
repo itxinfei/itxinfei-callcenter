@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { confirmAction } from '@/utils/confirm'
-import { FilterOutlined, PlusOutlined, ReloadOutlined, TeamOutlined } from '@ant-design/icons-vue'
+import { FilterOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import {
   assignSkillSeats,
   changeSkillGroupEnabled,
@@ -487,24 +487,19 @@ onMounted(() => {
             />
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a @click="openEdit(record)">编辑</a>
-              <a @click="openSeats(record)">
-                <TeamOutlined />
-                坐席
-              </a>
+              <a @click="openSeats(record)">坐席</a>
               <a-dropdown :trigger="['click']">
                 <a @click.prevent>更多</a>
                 <template #overlay>
                   <a-menu>
                     <a-menu-item key="sync" @click="syncToAsterisk(record)">重推队列</a-menu-item>
-                    <a-menu-item key="remove" @click="confirmRemove(record)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
-            </a-space>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
         </template>
 
@@ -564,17 +559,15 @@ onMounted(() => {
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
               <a @click="openSeats(item)">坐席</a>
-              <a-dropdown :trigger="['click']">
+              <a-dropdown :trigger="['click']" placement="topRight">
                 <a @click.prevent>更多</a>
                 <template #overlay>
                   <a-menu>
                     <a-menu-item key="sync" @click="syncToAsterisk(item)">重推队列</a-menu-item>
-                    <a-menu-item key="remove" @click="confirmRemove(item)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
+              <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
         </MobileCardList>
@@ -754,7 +747,7 @@ onMounted(() => {
               </a-tag>
             </template>
             <template v-else-if="column.key === 'action'">
-              <a class="danger" @click="deleteSeat(record)">移出</a>
+              <a class="danger-link" @click="deleteSeat(record)">移出</a>
             </template>
           </template>
           <template #emptyText>
@@ -776,6 +769,16 @@ onMounted(() => {
 .danger,
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 .seats__hint {

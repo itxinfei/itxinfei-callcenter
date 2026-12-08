@@ -527,20 +527,18 @@ onMounted(fetchList)
             />
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a @click="openEdit(record)">编辑</a>
               <a-dropdown :trigger="['click']">
                 <a @click.prevent>更多</a>
                 <template #overlay>
                   <a-menu>
                     <a-menu-item v-if="record.fileId" key="preview" @click="preview(record)">试听</a-menu-item>
-                    <a-menu-item key="remove" @click="confirmRemove(record)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
-            </a-space>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -587,12 +585,10 @@ onMounted(fetchList)
                 <template #overlay>
                   <a-menu>
                     <a-menu-item v-if="item.fileId" key="preview" @click="preview(item)">试听</a-menu-item>
-                    <a-menu-item key="remove" @click="confirmRemove(item)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
+              <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
         </MobileCardList>
@@ -833,6 +829,16 @@ onMounted(fetchList)
 .danger,
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 .batch-fail {
