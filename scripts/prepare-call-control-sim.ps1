@@ -56,8 +56,18 @@ try {
 
     $running = Invoke-Ssh "pgrep -x sipp || true"
     if (-not $running) {
-        $start = Invoke-Ssh "cd /tmp && nohup sipp -sn uas -p $UasPort -l 20 -trace_msg -message_file /tmp/sipp_uas_msgs.log >/tmp/sipp_uas.log 2>&1 </dev/null & echo started"
-        Start-Sleep -Seconds 2
+        # nohup 后台进程会持有 ssh 的 stdout 句柄，把会话挂到超时（实测 3 分钟无返回，进程其实已起）；
+        # 与 verify-inbound-sim.ps1 同一套路：base64 落盘后 sh 执行，ssh 立即可返回。
+        $startScript = @'
+#!/bin/sh
+cd /tmp
+nohup sipp -sn uas -p UAS_PORT_PLACEHOLDER -l 20 -trace_msg -message_file /tmp/sipp_uas_msgs.log >/tmp/sipp_uas.log 2>&1 </dev/null &
+sleep 2
+pgrep -x sipp | head -1
+'@
+        $startScript = $startScript -replace 'UAS_PORT_PLACEHOLDER', $UasPort -replace "`r`n", "`n"
+        $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($startScript))
+        $start = Invoke-Ssh "echo $b64 | base64 -d > /tmp/uas_start.sh; sh /tmp/uas_start.sh"
         $running = Invoke-Ssh "pgrep -x sipp || true"
         if (-not $running) { throw "SIPp UAS 启动失败: $start" }
     }
