@@ -154,6 +154,14 @@ export interface OutboundPhoneQuery {
   pageSize?: number
 }
 
+/** 已拨打号码按结果码的分布项；各 count 之和等于 played */
+export interface OutboundResultCount {
+  /** 结果码；-1=未出结果 */
+  callResult: number | null
+  callResultName: string
+  count: number
+}
+
 export interface OutboundStats {
   taskId: string
   total: number
@@ -174,6 +182,8 @@ export interface OutboundStats {
   plannedConcurrency?: number
   /** 任务配置的并发上限 */
   robotNum?: number
+  /** 已拨打号码按结果码的分布；各 count 之和等于 played */
+  resultDist?: OutboundResultCount[]
 }
 
 /** 样本量低于该值时调度器不动并发，界面同步提示积累中 */

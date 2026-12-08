@@ -4,6 +4,7 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.itxinfei.xfhj.aster.dbs.entity.ivr.OutTaskCallDO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundPacingSampleVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundTaskCountVO;
+import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundTaskResultCountVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -62,4 +63,21 @@ public interface OutboundStatsMapper extends XfhjBaseMapper<OutTaskCallDO> {
                    ) s
             """)
     OutboundPacingSampleVO pacingSample(@Param("taskId") Long taskId, @Param("limit") int limit);
+
+    /**
+     * 已拨打号码按挂断结果分组计数。call_result 为 NULL 的归入 -1（未出结果），
+     * 保证各组之和恒等于 played，可与号码列表按结果筛选逐项对账。
+     */
+    @Select("""
+            SELECT IFNULL(call_result, -1) AS callResult,
+                   COUNT(1) AS `count`
+              FROM ivr_out_task_call
+             WHERE delete_time = 0
+               AND task_id = #{taskId}
+               AND (#{tenantCode} IS NULL OR tenant_code = #{tenantCode})
+               AND status = 1
+             GROUP BY call_result
+             ORDER BY `count` DESC
+            """)
+    List<OutboundTaskResultCountVO> resultCount(@Param("taskId") Long taskId, @Param("tenantCode") String tenantCode);
 }

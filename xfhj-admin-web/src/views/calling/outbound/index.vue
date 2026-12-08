@@ -494,6 +494,12 @@ const pacingPlanText = computed(() => {
   if (planned == null) return '—'
   return max == null ? `${planned} 路` : `${planned} / ${max} 路`
 })
+// 结果分布占比：分母固定为已拨打，未出结果的组也计入
+const distPct = (count: number) => {
+  const played = stats.value?.played ?? 0
+  return played > 0 ? `${Math.round((count / played) * 100)}%` : '—'
+}
+
 const importVisible = ref(false)
 const importText = ref('')
 const importParamsText = ref('')
@@ -1103,6 +1109,25 @@ onMounted(() => {
         </div>
       </div>
 
+      <!-- 结果分布：与号码列表按「拨打结果」筛选同源，各计数之和等于已拨打 -->
+      <div v-if="stats?.resultDist?.length" class="dist">
+        <div class="dist__head">
+          <span class="dist__title">拨打结果分布</span>
+          <span class="dist__hint">合计 {{ stats.played }} 通</span>
+        </div>
+        <div class="dist__items">
+          <div
+            v-for="item in stats.resultDist"
+            :key="item.callResult ?? 'unknown'"
+            class="dist__item"
+          >
+            <span class="dist__label">{{ item.callResultName }}</span>
+            <span class="dist__value">{{ item.count }}</span>
+            <span class="dist__pct">{{ distPct(item.count) }}</span>
+          </div>
+        </div>
+      </div>
+
       <!-- 预测拨号：开关与样本由调度器同源的 stats 接口下发，样本不足时如实说明而不是显示空数据 -->
       <div class="pacing" :class="{ 'is-off': !pacingOn }">
         <div class="pacing__head">
@@ -1360,6 +1385,66 @@ onMounted(() => {
   line-height: 1.2;
 }
 
+/* 结果分布：与统计卡片同层的条目区，计数之和恒等于已拨打 */
+.dist {
+  padding: var(--xf-gap-md);
+  margin-bottom: var(--xf-gap-md);
+  border: 1px solid var(--xf-border);
+  border-radius: var(--xf-radius);
+  background: var(--xf-bg);
+}
+
+.dist__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--xf-gap-xs);
+  margin-bottom: var(--xf-gap);
+}
+
+.dist__title {
+  color: var(--xf-text-1);
+  font-size: var(--xf-font-sm);
+  font-weight: 600;
+}
+
+.dist__hint {
+  color: var(--xf-text-3);
+  font-size: var(--xf-font-xs);
+}
+
+.dist__items {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--xf-gap);
+}
+
+.dist__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-xs);
+  min-width: 0;
+}
+
+.dist__label {
+  color: var(--xf-text-3);
+  font-size: var(--xf-font-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dist__value {
+  color: var(--xf-text-1);
+  font-size: var(--xf-font-lg);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.dist__pct {
+  color: var(--xf-text-3);
+  font-size: var(--xf-font-xs);
+}
+
 /* 预测拨号：与统计卡片同层的一行说明区，未启用时整块弱化，不摆空数据 */
 .pacing {
   padding: var(--xf-gap-md);
@@ -1424,7 +1509,8 @@ onMounted(() => {
 }
 
 @media (max-width: 768px) {
-  .pacing__items {
+  .pacing__items,
+  .dist__items {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
