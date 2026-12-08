@@ -34,10 +34,13 @@ public class TenantContextHolderFilter extends GenericFilterBean {
         HttpServletRequest request = (HttpServletRequest) servletRequest;
         HttpServletResponse response = (HttpServletResponse) servletResponse;
 
-        //先标记已进入请求上下文，保证后续「空租户」不再等价于「不过滤」
-        TenantContextHolder.markReady();
-
         UserDto userDto = Optional.ofNullable(userConfig.queryUser()).orElse(new UserDto());
+
+        //仅已登录用户的请求启用「空租户即按无租户处理」；
+        //匿名接口（登录、录音回传等）与定时任务/ MQ 等非请求线程保持原有「空租户不过滤」语义，由 DAO 自身条件约束
+        if (null != userDto.getUserId()) {
+            TenantContextHolder.markAuthenticated();
+        }
 
         String tenantCode = userDto.getTenantCode();
 
