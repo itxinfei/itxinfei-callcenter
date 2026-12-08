@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { confirmAction } from '@/utils/confirm'
-import { DeleteOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import {
   QUALITY_DIMENSIONS,
@@ -445,12 +445,9 @@ onMounted(() => {
             <div class="cell-sub">抽 {{ record.totalCount }} / 成 {{ record.successCount }}</div>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
-              <a @click="openDetail(record)">
-                <EyeOutlined />
-                明细
-              </a>
-              <a-dropdown v-if="Number(record.status) !== 1">
+            <div class="action-cell">
+              <a @click="openDetail(record)">明细</a>
+              <a-dropdown v-if="Number(record.status) !== 1" :trigger="['click']">
                 <a @click.prevent>更多</a>
                 <template #overlay>
                   <a-menu>
@@ -458,11 +455,8 @@ onMounted(() => {
                   </a-menu>
                 </template>
               </a-dropdown>
-              <a class="danger-link" @click="confirmRemove(record)">
-                <DeleteOutlined />
-                删除
-              </a>
-            </a-space>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -494,16 +488,16 @@ onMounted(() => {
               <div class="xf-mcard__row"><span>备注</span><b>{{ item.remark || '—' }}</b></div>
             </div>
             <div class="xf-mcard__actions">
-              <a-button size="small" @click="openDetail(item)">明细</a-button>
-              <a-dropdown v-if="Number(item.status) !== 1" :trigger="['click']">
-                <a-button size="small">更多</a-button>
+              <a @click="openDetail(item)">明细</a>
+              <a-dropdown v-if="Number(item.status) !== 1" :trigger="['click']" placement="topRight">
+                <a @click.prevent>更多</a>
                 <template #overlay>
                   <a-menu>
                     <a-menu-item key="run" @click="confirmRun(item)">执行</a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
-              <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
+              <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
         </MobileCardList>
@@ -674,6 +668,16 @@ onMounted(() => {
 
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 .form-hint {

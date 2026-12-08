@@ -376,9 +376,14 @@
   color: var(--xf-primary);
 }
 
-/* 危险操作链接：与主色链接同一行时不能同色，统一走语义红 */
-.xf-mcard__actions .danger {
+/* 危险操作链接：与主色链接同一行时不能同色，统一走语义红；删除在移动端单独靠右 */
+.xf-mcard__actions .danger,
+.xf-mcard__actions .danger-link {
   color: var(--xf-danger);
+}
+
+.xf-mcard__actions .danger-link {
+  margin-left: auto;
 }
 
 .xf-mcard__actions .disabled {

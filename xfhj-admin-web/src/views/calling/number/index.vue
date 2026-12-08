@@ -551,10 +551,10 @@ onMounted(fetchNumbers)
                 />
               </template>
               <template v-else-if="column.key === 'action'">
-                <a-space>
+                <div class="action-cell">
                   <a @click="openNumberEdit(record)">编辑</a>
-                  <a class="danger" @click="confirmRemoveNumber(record)">删除</a>
-                </a-space>
+                  <a class="danger-link" @click="confirmRemoveNumber(record)">删除</a>
+                </div>
               </template>
             </template>
             <template #emptyText>
@@ -600,7 +600,7 @@ onMounted(fetchNumbers)
                 </div>
                 <div class="xf-mcard__actions">
                   <a @click="openNumberEdit(item)">编辑</a>
-                  <a class="danger" @click="confirmRemoveNumber(item)">删除</a>
+                  <a class="danger-link" @click="confirmRemoveNumber(item)">删除</a>
                 </div>
               </template>
             </MobileCardList>
@@ -677,7 +677,7 @@ onMounted(fetchNumbers)
                 />
               </template>
             <template v-else-if="column.key === 'action'">
-              <a-space>
+              <div class="action-cell">
                 <a @click="openPoolEdit(record)">编辑</a>
                 <a-dropdown :trigger="['click']">
                   <a @click.prevent>更多</a>
@@ -690,8 +690,8 @@ onMounted(fetchNumbers)
                     </a-menu>
                   </template>
                 </a-dropdown>
-                <a class="danger" @click="confirmRemovePool(record)">删除</a>
-              </a-space>
+                <a class="danger-link" @click="confirmRemovePool(record)">删除</a>
+              </div>
             </template>
             </template>
             <template #emptyText>
@@ -737,8 +737,15 @@ onMounted(fetchNumbers)
                 </div>
                 <div class="xf-mcard__actions">
                   <a @click="openPoolEdit(item)">编辑</a>
-                  <a @click="openMembers(item)">号码</a>
-                  <a class="danger" @click="confirmRemovePool(item)">删除</a>
+                  <a-dropdown :trigger="['click']" placement="topRight">
+                    <a @click.prevent>更多</a>
+                    <template #overlay>
+                      <a-menu>
+                        <a-menu-item key="members" @click="openMembers(item)">号码</a-menu-item>
+                      </a-menu>
+                    </template>
+                  </a-dropdown>
+                  <a class="danger-link" @click="confirmRemovePool(item)">删除</a>
                 </div>
               </template>
             </MobileCardList>
@@ -902,8 +909,19 @@ onMounted(fetchNumbers)
   }
 }
 
-.danger {
+.danger,
+.danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 .members__hint {

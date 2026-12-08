@@ -480,7 +480,7 @@ onMounted(fetchAll)
             </div>
             <div class="xf-mcard__actions">
               <a @click="openProvision('create')">开通</a>
-              <a class="danger" @click="openProvision('remove')">回收</a>
+              <a class="danger-link" @click="openProvision('remove')">回收</a>
             </div>
           </template>
         </MobileCardList>

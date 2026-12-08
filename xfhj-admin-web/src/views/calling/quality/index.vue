@@ -828,7 +828,7 @@ onMounted(() => {
           </template>
           <template v-else-if="column.dataIndex === 'extension'">{{ record.extension || '—' }}</template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a @click="openEdit(record)">编辑</a>
               <a-dropdown :trigger="['click']">
                 <a @click.prevent>更多</a>
@@ -839,7 +839,7 @@ onMounted(() => {
                 </template>
               </a-dropdown>
               <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </a-space>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -870,9 +870,16 @@ onMounted(() => {
               <div class="xf-mcard__row"><span>质检时间</span><b>{{ formatShortTime(item.createTime) }}</b></div>
             </div>
             <div class="xf-mcard__actions">
-              <a-button size="small" @click="openEdit(item)">编辑</a-button>
-              <a-button size="small" @click="openAppealForm(item)">申诉</a-button>
-              <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
+              <a @click="openEdit(item)">编辑</a>
+              <a-dropdown :trigger="['click']" placement="topRight">
+                <a @click.prevent>更多</a>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item key="appeal" @click="openAppealForm(item)">申诉</a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
+              <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
         </MobileCardList>
@@ -1226,6 +1233,16 @@ onMounted(() => {
 
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 .read-call {
