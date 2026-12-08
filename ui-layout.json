@@ -1,0 +1,296 @@
+{
+  "baseUrl": "http://127.0.0.1:3008",
+  "routes": [
+    {
+      "name": "r-dashboard",
+      "path": "/dashboard",
+      "table": true
+    },
+    {
+      "name": "r-platform-tenant",
+      "path": "/platform/tenant",
+      "table": true
+    },
+    {
+      "name": "r-calling-seat",
+      "path": "/calling/seat",
+      "table": true
+    },
+    {
+      "name": "r-calling-workbench",
+      "path": "/calling/workbench",
+      "table": true,
+      "waitUntil": "load"
+    },
+    {
+      "name": "r-calling-skill",
+      "path": "/calling/skill",
+      "table": true
+    },
+    {
+      "name": "r-calling-trunk",
+      "path": "/calling/trunk",
+      "table": true
+    },
+    {
+      "name": "r-calling-line-provider",
+      "path": "/calling/line-provider",
+      "table": true
+    },
+    {
+      "name": "r-calling-number",
+      "path": "/calling/number",
+      "table": true
+    },
+    {
+      "name": "r-calling-did",
+      "path": "/calling/did",
+      "table": true
+    },
+    {
+      "name": "r-calling-voice",
+      "path": "/calling/voice",
+      "table": true
+    },
+    {
+      "name": "r-calling-schedule",
+      "path": "/calling/schedule",
+      "table": true
+    },
+    {
+      "name": "r-calling-route",
+      "path": "/calling/route",
+      "table": true
+    },
+    {
+      "name": "r-calling-cdr",
+      "path": "/calling/cdr",
+      "table": true
+    },
+    {
+      "name": "r-calling-monitor",
+      "path": "/calling/monitor",
+      "table": true,
+      "waitUntil": "load"
+    },
+    {
+      "name": "r-calling-monitor-wallboard",
+      "path": "/calling/monitor-wallboard",
+      "table": true,
+      "waitUntil": "load"
+    },
+    {
+      "name": "r-calling-outbound",
+      "path": "/calling/outbound",
+      "table": true
+    },
+    {
+      "name": "r-calling-dnc",
+      "path": "/calling/dnc",
+      "table": true
+    },
+    {
+      "name": "r-calling-report",
+      "path": "/calling/report",
+      "table": true
+    },
+    {
+      "name": "r-calling-sla",
+      "path": "/calling/sla",
+      "table": true,
+      "tableOptional": true
+    },
+    {
+      "name": "r-calling-worktime",
+      "path": "/calling/worktime",
+      "table": true,
+      "tableOptional": true
+    },
+    {
+      "name": "r-calling-summary",
+      "path": "/calling/summary",
+      "table": true
+    },
+    {
+      "name": "r-calling-quality",
+      "path": "/calling/quality",
+      "table": true
+    },
+    {
+      "name": "r-calling-quality-sample",
+      "path": "/calling/quality-sample",
+      "table": true
+    },
+    {
+      "name": "r-calling-eval",
+      "path": "/calling/eval",
+      "table": true,
+      "tableOptional": true
+    },
+    {
+      "name": "r-calling-ticket",
+      "path": "/calling/ticket",
+      "table": false
+    },
+    {
+      "name": "r-calling-notify",
+      "path": "/calling/notify",
+      "table": false
+    },
+    {
+      "name": "r-calling-customer",
+      "path": "/calling/customer",
+      "table": true
+    },
+    {
+      "name": "r-ivr-agent",
+      "path": "/ivr/agent",
+      "table": true
+    },
+    {
+      "name": "r-ivr-flow",
+      "path": "/ivr/flow",
+      "table": true
+    },
+    {
+      "name": "r-ivr-skill",
+      "path": "/ivr/skill",
+      "table": true
+    },
+    {
+      "name": "r-ivr-model",
+      "path": "/ivr/model",
+      "table": true
+    },
+    {
+      "name": "r-ivr-knowledge",
+      "path": "/ivr/knowledge",
+      "table": true
+    },
+    {
+      "name": "r-ivr-variable",
+      "path": "/ivr/variable",
+      "table": true
+    },
+    {
+      "name": "r-ivr-profile",
+      "path": "/ivr/profile",
+      "table": true
+    },
+    {
+      "name": "r-ivr-prompt",
+      "path": "/ivr/prompt",
+      "table": true
+    },
+    {
+      "name": "r-system-user",
+      "path": "/system/user",
+      "table": true
+    },
+    {
+      "name": "r-system-role",
+      "path": "/system/role",
+      "table": true
+    },
+    {
+      "name": "r-system-menu",
+      "path": "/system/menu",
+      "table": true
+    },
+    {
+      "name": "r-system-org",
+      "path": "/system/org",
+      "table": true
+    },
+    {
+      "name": "r-system-dict",
+      "path": "/system/dict",
+      "table": true
+    },
+    {
+      "name": "r-system-param",
+      "path": "/system/param",
+      "table": true
+    },
+    {
+      "name": "r-system-log",
+      "path": "/system/log",
+      "table": true
+    },
+    {
+      "name": "r-system-webhook",
+      "path": "/system/webhook",
+      "table": true
+    },
+    {
+      "name": "r-system-monitor-setting",
+      "path": "/system/monitor-setting",
+      "table": false
+    }
+  ],
+  "viewports": [
+    {
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "width": 1344,
+      "height": 900
+    },
+    {
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 1920,
+      "height": 1080
+    }
+  ],
+  "selectors": {
+    "sidebar": ".side",
+    "table": ".ant-table",
+    "tableScroll": ".ant-table-body",
+    "headerCell": "thead th.ant-table-cell",
+    "bodyRow": "tbody tr.ant-table-row",
+    "cell": "td.ant-table-cell",
+    "toolbar": ".toolbar"
+  },
+  "expect": {
+    "sidebarFullWidth": 240,
+    "sidebarFullFrom": 1280,
+    "tableOverflowTolerance": 1,
+    "toolbarMaxHeight": 90
+  },
+  "auth": {
+    "login": {
+      "url": "http://127.0.0.1:9999/xfhj-auth/auth/login",
+      "method": "POST",
+      "headers": {
+        "xfhj-auth": "${XFHJ_AUTH_HEADER}"
+      },
+      "body": {
+        "loginId": "${XFHJ_LOGIN_ID}",
+        "passWord": "${XFHJ_LOGIN_PW}",
+        "grantType": "password",
+        "tenantCode": "${XFHJ_TENANT_CODE}"
+      },
+      "tokenPath": "data.accessToken",
+      "storageKey": "xfhj-token",
+      "cookieName": "xfhj-probe-token",
+      "cookieDomain": "127.0.0.1",
+      "cookiePath": "/"
+    },
+    "localStorage": [
+      {
+        "key": "xfhj-user",
+        "value": "{\"loginId\":\"${XFHJ_LOGIN_ID}\",\"tenantCode\":\"${XFHJ_TENANT_CODE}\",\"userName\":\"布局门禁探测\"}"
+      }
+    ]
+  },
+  "waitMs": 1500,
+  "output": "logs/ui-layout-result.json"
+}

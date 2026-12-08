@@ -25,6 +25,7 @@ import {
 } from '@/apis/lineProvider'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 
@@ -421,6 +422,7 @@ onMounted(fetchAll)
     <div class="xf-card xf-card--solid">
       <h3 class="block-title">供应商目录</h3>
       <a-table
+        v-if="!isMobile"
         :columns="providerColumns"
         :data-source="providers"
         :loading="loading"
@@ -445,6 +447,44 @@ onMounted(fetchAll)
           <EmptyState description="没有已装配的线路供应商" />
         </template>
       </a-table>
+      <template v-else>
+        <MobileCardList
+          :items="providers"
+          :loading="loading"
+          empty-description="没有已装配的线路供应商"
+        >
+          <template #item="{ item }">
+            <div class="xf-mcard__head">
+              <div>
+                <div class="xf-mcard__title">
+                  {{ item.name || item.code }}
+                  <a-tag v-if="item.code === catalog?.activeProvider" type="success">激活</a-tag>
+                </div>
+                <div class="xf-mcard__sub">{{ item.code }}</div>
+              </div>
+              <a-button size="small" @click="openTest">测试</a-button>
+            </div>
+            <div class="xf-mcard__rows">
+              <div class="xf-mcard__row">
+                <label>能力</label>
+                <span>{{ capabilityText(item) }}</span>
+              </div>
+              <div class="xf-mcard__row">
+                <label>模式</label>
+                <span>{{ item.implemented === false ? '预留' : item.testMode ? '测试' : '正式' }}</span>
+              </div>
+              <div v-if="item.description" class="xf-mcard__row">
+                <label>说明</label>
+                <span>{{ item.description }}</span>
+              </div>
+            </div>
+            <div class="xf-mcard__actions">
+              <a @click="openProvision('create')">开通</a>
+              <a class="danger" @click="openProvision('remove')">回收</a>
+            </div>
+          </template>
+        </MobileCardList>
+      </template>
       <p v-if="catalog?.testMode" class="tip">当前为测试模式，开通/回收默认干跑，不会产生真实副作用。</p>
     </div>
 
@@ -457,6 +497,7 @@ onMounted(fetchAll)
         </a-button>
       </div>
       <a-table
+        v-if="!isMobile"
         :columns="numberColumns"
         :data-source="numbers"
         :loading="loading"
@@ -475,6 +516,40 @@ onMounted(fetchAll)
           <EmptyState description="供应商侧暂无可开号码" />
         </template>
       </a-table>
+      <MobileCardList
+        v-else
+        :items="numbers"
+        :loading="loading"
+        empty-description="供应商侧暂无可开号码"
+      >
+        <template #item="{ item }">
+          <div class="xf-mcard__head">
+            <div>
+              <div class="xf-mcard__title">{{ item.number }}</div>
+              <div class="xf-mcard__sub">{{ item.providerRef || '—' }}</div>
+            </div>
+            <a-tag>{{ item.status || '未知' }}</a-tag>
+          </div>
+          <div class="xf-mcard__rows">
+            <div class="xf-mcard__row">
+              <label>类型</label>
+              <span>{{ item.numberType || '—' }}</span>
+            </div>
+            <div class="xf-mcard__row">
+              <label>地区</label>
+              <span>{{ item.region || '—' }}</span>
+            </div>
+            <div class="xf-mcard__row">
+              <label>月租</label>
+              <span>{{ item.monthlyFeeFen ?? 0 }} 分</span>
+            </div>
+          </div>
+          <div class="xf-mcard__actions">
+            <a @click="confirmNumberAction(item, 'reserve')">预留</a>
+            <a class="danger" @click="confirmNumberAction(item, 'release')">释放</a>
+          </div>
+        </template>
+      </MobileCardList>
     </div>
 
     <div class="xf-card xf-card--solid">
