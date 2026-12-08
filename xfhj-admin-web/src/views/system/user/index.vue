@@ -37,13 +37,21 @@ const loadError = ref(false)
 const list = ref<SystemUser[]>([])
 const total = ref(0)
 const currentLoginId = getUser()?.loginId || ''
-const SUPER_ADMIN_ROLE = '超级管理员'
+/** 内置超管角色的主键（后端 RoleConstant.ROOT_ID），系统放行权限靠它识别 */
+const SUPER_ADMIN_ROLE_ID = '1'
 
-/** 内置超级管理员或当前登录账号不允许删除，避免把自己或系统管理员删掉 */
+/**
+ * 内置超级管理员或当前登录账号不允许删除，避免把自己或系统管理员删掉。
+ * <br/>
+ * 只看角色不看登录名：登录名允许改，身份不会跟着变。
+ */
 function deleteBlockedReason(record: SystemUser) {
   if (record.loginId === currentLoginId) return '不能删除当前登录账号'
-  const roles = (record.roleName || '').split(/[,，、]/).map((role) => role.trim())
-  if (record.loginId === 'root' || roles.includes(SUPER_ADMIN_ROLE)) return '超级管理员账号不可删除'
+  const roleIds = String(record.roleIds ?? '')
+    .split(/[|,\s，、]+/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+  if (roleIds.includes(SUPER_ADMIN_ROLE_ID)) return '超级管理员账号不可删除'
   return ''
 }
 
