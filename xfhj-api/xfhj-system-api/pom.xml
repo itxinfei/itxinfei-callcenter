@@ -14,6 +14,12 @@
 
     <dependencies>
         <!-- 原 jpower-core-dbs 已内化删除；分页/拦截器等能力由 xfhj-platform-common 传递 -->
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
 </project>
