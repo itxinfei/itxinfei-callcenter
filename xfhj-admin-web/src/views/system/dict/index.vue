@@ -670,7 +670,7 @@ onMounted(() => {
                 </a-tag>
               </template>
               <template v-else-if="column.key === 'action'">
-                <a-space>
+                <div class="action-cell">
                   <a v-permission="'SYSTEM_DICT_SAVE'" @click="openItemForm(record as DictItem)">编辑</a>
                   <a-dropdown :trigger="['click']">
                     <a @click.prevent>更多</a>
@@ -683,17 +683,11 @@ onMounted(() => {
                         >
                           <span :class="{ 'danger-link': !record.isStop }">{{ record.isStop ? '启用' : '停用' }}</span>
                         </a-menu-item>
-                        <a-menu-item
-                          v-permission="'SYSTEM_DICT_DELETE'"
-                          key="remove"
-                          @click="confirmRemoveItem(record as DictItem)"
-                        >
-                          <span class="danger-link">删除</span>
-                        </a-menu-item>
                       </a-menu>
                     </template>
                   </a-dropdown>
-                </a-space>
+                  <a v-permission="'SYSTEM_DICT_DELETE'" class="danger-link" @click="confirmRemoveItem(record as DictItem)">删除</a>
+                </div>
               </template>
             </template>
             <template #emptyText>
@@ -742,12 +736,10 @@ onMounted(() => {
                         <a-menu-item v-permission="'SYSTEM_DICT_STOP'" key="stop" @click="toggleStop(item)">
                           <span :class="{ 'danger-link': !item.isStop }">{{ item.isStop ? '启用' : '停用' }}</span>
                         </a-menu-item>
-                        <a-menu-item v-permission="'SYSTEM_DICT_DELETE'" key="remove" @click="confirmRemoveItem(item)">
-                          <span class="danger-link">删除</span>
-                        </a-menu-item>
                       </a-menu>
                     </template>
                   </a-dropdown>
+                  <a v-permission="'SYSTEM_DICT_DELETE'" class="danger-link" @click="confirmRemoveItem(item)">删除</a>
                 </div>
               </template>
             </MobileCardList>
@@ -1073,6 +1065,16 @@ onMounted(() => {
 
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 @media (max-width: 1200px) {

@@ -538,40 +538,21 @@ onMounted(async () => {
                 <a-tag :color="record.isHide ? 'default' : 'green'">{{ record.isHide ? '隐藏' : '显示' }}</a-tag>
               </template>
               <template v-else-if="column.key === 'action'">
-                <a-space v-if="!isMobile">
+                <div class="action-cell">
                   <a v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(record)">新增下级</a>
                   <a v-permission="'SYSTEM_FUNCTION_UPDATE'" @click="openEdit(record)">编辑</a>
-                  <a-dropdown :trigger="['click']">
+                  <a-dropdown :trigger="['click']" :placement="isMobile ? 'topRight' : undefined">
                     <a @click.prevent>更多</a>
                     <template #overlay>
                       <a-menu>
                         <a-menu-item v-permission="'SYSTEM_FUNCTION_HIDE'" @click="toggleHide(record)">
                           {{ record.isHide ? '显示' : '隐藏' }}
                         </a-menu-item>
-                        <a-menu-item v-permission="'SYSTEM_FUNCTION_DELETE'" @click="confirmRemove(record)">
-                          <span class="danger-link">删除</span>
-                        </a-menu-item>
                       </a-menu>
                     </template>
                   </a-dropdown>
-                </a-space>
-                <a-space v-else>
-                  <a v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(record)">新增下级</a>
-                  <a-dropdown :trigger="['click']" placement="topRight">
-                    <a @click.prevent>更多</a>
-                    <template #overlay>
-                      <a-menu>
-                        <a-menu-item v-permission="'SYSTEM_FUNCTION_UPDATE'" @click="openEdit(record)">编辑</a-menu-item>
-                        <a-menu-item v-permission="'SYSTEM_FUNCTION_HIDE'" @click="toggleHide(record)">
-                          {{ record.isHide ? '显示' : '隐藏' }}
-                        </a-menu-item>
-                        <a-menu-item v-permission="'SYSTEM_FUNCTION_DELETE'" @click="confirmRemove(record)">
-                          <span class="danger-link">删除</span>
-                        </a-menu-item>
-                      </a-menu>
-                    </template>
-                  </a-dropdown>
-                </a-space>
+                  <a v-permission="'SYSTEM_FUNCTION_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
+                </div>
               </template>
             </template>
             <template #emptyText>
@@ -776,6 +757,16 @@ onMounted(async () => {
 
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 .role-layout {

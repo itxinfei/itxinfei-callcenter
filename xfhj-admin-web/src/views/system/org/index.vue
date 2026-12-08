@@ -293,34 +293,11 @@ onMounted(fetchTree)
           </template>
           <template v-else-if="column.dataIndex === 'contactPhone'">{{ record.contactPhone || '—' }}</template>
           <template v-else-if="column.key === 'action'">
-            <a-space v-if="!isMobile">
+            <div class="action-cell">
               <a v-permission="'SYSTEM_ORG_ADD'" @click="openCreate(record)">新增下级</a>
               <a v-permission="'SYSTEM_ORG_UPDATE'" @click="openEdit(record)">编辑</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item v-permission="'SYSTEM_ORG_DELETE'" @click="confirmRemove(record)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-            </a-space>
-            <a-space v-else>
-              <a v-permission="'SYSTEM_ORG_ADD'" @click="openCreate(record)">新增下级</a>
-              <a-dropdown :trigger="['click']" placement="topRight">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item v-permission="'SYSTEM_ORG_UPDATE'" @click="openEdit(record)">编辑</a-menu-item>
-                    <a-menu-item v-permission="'SYSTEM_ORG_DELETE'" @click="confirmRemove(record)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-            </a-space>
+              <a v-permission="'SYSTEM_ORG_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -432,5 +409,15 @@ onMounted(fetchTree)
 
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 </style>
