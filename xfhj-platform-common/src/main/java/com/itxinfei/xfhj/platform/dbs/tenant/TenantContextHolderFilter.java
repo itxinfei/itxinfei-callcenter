@@ -34,6 +34,9 @@ public class TenantContextHolderFilter extends GenericFilterBean {
         HttpServletRequest request = (HttpServletRequest) servletRequest;
         HttpServletResponse response = (HttpServletResponse) servletResponse;
 
+        //先标记已进入请求上下文，保证后续「空租户」不再等价于「不过滤」
+        TenantContextHolder.markReady();
+
         UserDto userDto = Optional.ofNullable(userConfig.queryUser()).orElse(new UserDto());
 
         String tenantCode = userDto.getTenantCode();

@@ -20,6 +20,7 @@ import jodd.util.StringPool;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.text.StringSubstitutor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -36,6 +37,14 @@ public class ServiceGranter implements NodeGranter<UserIntent.Node.ServiceNode> 
     public static final String GRANT_TYPE = "service";
 
     private final VoicePathResolver voicePathResolver;
+
+    /** 服务节点建连超时，默认 5 秒 */
+    @Value("${xfhj.voice.service-node.connect-timeout-ms:5000}")
+    private int connectTimeoutMs;
+
+    /** 服务节点读取超时，默认 30 秒；语音流程内的 HTTP 调用不允许无限等待 */
+    @Value("${xfhj.voice.service-node.read-timeout-ms:30000}")
+    private int readTimeoutMs;
 
     /**
      * 不支持嵌套，例如 ${var${name}}
@@ -80,6 +89,7 @@ public class ServiceGranter implements NodeGranter<UserIntent.Node.ServiceNode> 
         try {
             String body = HttpRequest.of(url).method(Method.valueOf(node.getMethod()))
                     .body(params).headerMap(node.getHeaders(), true)
+                    .setConnectionTimeout(connectTimeoutMs).setReadTimeout(readTimeoutMs)
                     .execute().body();
             log.info("接口返回结果=>{}", body);
 

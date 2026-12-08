@@ -1,6 +1,7 @@
 package com.itxinfei.xfhj.auth.controller;
 
 import cn.hutool.core.lang.Validator;
+import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.NumberUtil;
 import com.itxinfei.xfhj.platform.util.support.mail.MailHelper;
 import com.wf.captcha.SpecCaptcha;
@@ -205,9 +206,11 @@ public class AuthController extends BaseController {
 
 		R<CoreUserDTO> r = userClient.queryUserByEmail(email, tenantCode);
 		if (r.isStatus() && r.getData() != null) {
-			String msgId = mailHelper.sendHtml(email, "心飞邮件", "点击<a href='"+domain+"/auth/reset-password'>这里</a>重置密码，五分钟内有效");
-			redisService.valueOps().set("email:"+r.getData().getId(), msgId ,5L, TimeUnit.MINUTES);
-			return R.data(new ResetUserVO().setUserId(r.getData().getId()).setNickName(r.getData().getNickName()).setMsgId(msgId));
+			//重置凭证只走邮件：随机 token 存 Redis，链接里带 token，响应不回显任何凭证
+			String resetToken = IdUtil.fastSimpleUUID();
+			redisService.valueOps().set("email:"+r.getData().getId(), resetToken ,5L, TimeUnit.MINUTES);
+			mailHelper.sendHtml(email, "心飞邮件", "点击<a href='"+domain+"/auth/reset-password?token="+resetToken+"'>这里</a>重置密码，五分钟内有效");
+			return R.data(new ResetUserVO().setNickName(r.getData().getNickName()));
 		}
 		return r.isStatus() ? R.fail(EMAIL_NOT_FOUND_USER) : R.fail(r.getMessage());
 	}
@@ -223,7 +226,19 @@ public class AuthController extends BaseController {
 
 		String msgId = redisService.valueOps(String.class).get("email:"+userId);
 		XfhjAssert.isTrue(Fc.isNotBlank(msgId), XfhjError.Business, LINK_EXPIRE);
-		XfhjAssert.isTrue(Fc.equalsValue(msgId, msgLocalId), XfhjError.Business, PASSWORD_RESET_DEVICE);
+		if (!Fc.equalsValue(msgId, msgLocalId)) {
+			//校验失败记次数，超过 5 次直接作废本次链接，防离线爆破
+			Long tries = redisService.valueOps().increment("email:try:"+userId, 1L);
+			redisService.expire("email:try:"+userId, 5L, TimeUnit.MINUTES);
+			if (Fc.notNull(tries) && tries > 5) {
+				redisService.delete("email:"+userId);
+				XfhjAssert.createException(XfhjError.RateLimit);
+			}
+			XfhjAssert.createException(XfhjError.Business, PASSWORD_RESET_DEVICE);
+		}
+		//成功即失效，避免同一个凭证重放
+		redisService.delete("email:"+userId);
+		redisService.delete("email:try:"+userId);
 
 		return userClient.updatePasswordById(userId, password);
 	}

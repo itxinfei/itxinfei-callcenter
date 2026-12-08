@@ -12,6 +12,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PipedInputStream;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -19,6 +21,18 @@ import java.util.function.Function;
 
 @Slf4j
 public class AliHttpAsrClient extends AliToken implements AsrClient {
+
+    /**
+     * ASR 识别执行器：I/O 密集（上传录音 + 等待识别），采用 JDK 21 虚拟线程「每任务一线程」，
+     * 不使用公共 ForkJoinPool，避免阻塞任务占满 commonPool 影响其他并行流任务。
+     */
+    private static final ExecutorService ASR_EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
+
+    /** 建连超时（毫秒） */
+    private static final int CONNECT_TIMEOUT_MS = 10_000;
+
+    /** 识别读取超时（毫秒）：长录音识别较慢，但绝不允许无限等待挂死呼叫流程线程 */
+    private static final int READ_TIMEOUT_MS = 120_000;
 
     protected AliHttpAsrClient(AliProperty aliProperty) {
         super(aliProperty);
@@ -38,7 +52,9 @@ public class AliHttpAsrClient extends AliToken implements AsrClient {
 //            url = url + "&audio_address="+FILE_URL+filename;
 //        }
 
-            HttpRequest request = HttpRequest.post(url).contentType("application/octet-stream").header("X-NLS-Token", getToken());
+            HttpRequest request = HttpRequest.post(url).contentType("application/octet-stream")
+                    .header("X-NLS-Token", getToken())
+                    .setConnectionTimeout(CONNECT_TIMEOUT_MS).setReadTimeout(READ_TIMEOUT_MS);
             // 读取流
             try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()){
                 byte[] buffer = new byte[1024];
@@ -60,7 +76,7 @@ public class AliHttpAsrClient extends AliToken implements AsrClient {
                 dataReference.get().apply(str);
             }
             return str;
-        });
+        }, ASR_EXECUTOR);
         return new AsrResult(future, new AtomicBoolean(false), dataReference, new AtomicReference<>(null));
     }
 

@@ -1,22 +1,26 @@
 package com.itxinfei.xfhj.platform.dbs.support;
 
-import cn.hutool.core.util.ArrayUtil;
 import com.mybatisflex.core.query.QueryWrapper;
-import com.itxinfei.xfhj.platform.util.XssInjectionUtil;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.platform.util.StringUtil;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * SQL条件构造器
  *
  * @author mr.g
  */
+@Slf4j
 class SqlWrapper {
 
-
-    private final static String[] SQL_REGEX = ArrayUtil.append(XssInjectionUtil.SQL_CHAR,"--","count","group","union","alter","grant","execute","exec","xp_cmdshell","call","declare","sql");
+    /**
+     * 合法列名格式：字母开头的标识符，可选带一个表前缀（u.name / a.id）。
+     * 只有命中该格式的列名才允许进入 SQL，其余一律丢弃条件，避免请求参数当列名造成的注入。
+     */
+    private final static Pattern SAFE_COLUMN = Pattern.compile("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*$");
 
     /**
      * 条件构造器
@@ -123,8 +127,9 @@ class SqlWrapper {
 
         param = StringUtil.cleanBlank(param);
 
-        if (StringUtil.containsAny(param,SQL_REGEX)){
-            param = "`"+param+"`";
+        if (!SAFE_COLUMN.matcher(param).matches()) {
+            log.warn("非法查询列名已忽略，param：{}", param);
+            return null;
         }
 
         return param;

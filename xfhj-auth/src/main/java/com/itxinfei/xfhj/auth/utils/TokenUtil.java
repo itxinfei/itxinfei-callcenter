@@ -116,8 +116,20 @@ public class TokenUtil {
 		ClientDTO client = getClientDetails();
         assert client != null;
 
-        //设置jwt参数
-        Map<String, Object> param = Fc.toMap(user);
+        //设置jwt参数：只用白名单字段，密码哈希、证件号、地址、生日等敏感信息不进令牌
+        Map<String, Object> param = new java.util.HashMap<>();
+        param.put("id", user.getId());
+        param.put("loginId", user.getLoginId());
+        param.put("tenantCode", user.getTenantCode());
+        param.put("userName", user.getUserName());
+        param.put("nickName", user.getNickName());
+        param.put("avatar", user.getAvatar());
+        param.put("telephone", user.getTelephone());
+        param.put("email", user.getEmail());
+        param.put("userType", user.getUserType());
+        param.put("orgId", user.getOrgId());
+        param.put("postCode", user.getPostCode());
+        param.put("roleIds", user.getRoleIds());
         param.put(TokenConstant.TOKEN_TYPE, TokenConstant.ACCESS_TOKEN);
         param.put(TokenConstant.CLIENT_CODE, client.getClientCode());
 

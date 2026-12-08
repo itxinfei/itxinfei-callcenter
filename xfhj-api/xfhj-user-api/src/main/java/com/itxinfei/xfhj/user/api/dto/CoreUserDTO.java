@@ -3,6 +3,7 @@ package com.itxinfei.xfhj.user.api.dto;
 import cn.hutool.core.date.DatePattern;
 import com.alibaba.fastjson2.annotation.JSONField;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -30,6 +31,8 @@ public class CoreUserDTO implements Serializable {
     private String loginId;
 	@Schema(description = "密码")
 	@NotBlank(message = "密码不能为空")
+	/* 只允许写入、不允许读出：注册/建用户靠它传密码，而查询响应不得回显 */
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
 	private String password;
     @Schema(description = "头像")
     private String avatar;

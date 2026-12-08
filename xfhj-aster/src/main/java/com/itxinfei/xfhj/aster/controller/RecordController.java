@@ -39,9 +39,16 @@ public class RecordController extends BaseController {
     private final FileClient fileClient;
     private final ICallInfoService callInfoService;
 
-    /** 允许调用录音回传的来源 IP，逗号分隔；空值表示不限制（部署漏配时保证录音链路不被堵死） */
+    /**
+     * 允许调用录音回传的来源 IP，逗号分隔。
+     * 接口没有令牌，来源限制是唯一防线：未配置时一律拒绝，避免漏配变成对外裸奔的上传口。
+     */
     @Value("${asterisk.record.allow-ips:}")
     private String allowIps;
+
+    /** 录音文件最大字节数，默认 64MB */
+    @Value("${asterisk.record.max-file-size:67108864}")
+    private long maxFileSize;
 
     @SneakyThrows
     @Operation(summary = "录音回传", description = "Asterisk 录音结束后通过 curl 推送完整录音，上传外部存储并回写文件ID；同一录音ID重复上传不会重复落存储")
@@ -64,6 +71,10 @@ public class RecordController extends BaseController {
             log.warn("[Record] 录音文件为空，拒绝上传==>>recordId={}", rid);
             return R.fail("录音文件为空");
         }
+        if (file.getSize() > maxFileSize) {
+            log.warn("[Record] 录音文件超限，拒绝上传==>>recordId={}, size={}, max={}", rid, file.getSize(), maxFileSize);
+            return R.fail("录音文件超过大小限制");
+        }
 
         // 幂等：Asterisk 传输超时重试、补传脚本重跑都会拿同一个 recordId 再传一次。
         // 对象已经落过存储就不再写第二份，只重试一次回写，避免堆孤儿文件。
@@ -83,11 +94,15 @@ public class RecordController extends BaseController {
     }
 
     /**
-     * 来源 IP 是否在白名单里。接口没有令牌，来源限制是唯一的门。
+     * 来源 IP 是否在白名单里。接口没有令牌，来源限制是唯一的门；未配置白名单视为全部拒绝。
      */
     private boolean sourceAllowed(String remote) {
         if (Fc.isBlank(allowIps)) {
-            return true;
+            log.warn("[Record] 未配置 asterisk.record.allow-ips，来源限制无法生效，拒绝上传==>>remote={}", remote);
+            return false;
+        }
+        if (Fc.isBlank(remote)) {
+            return false;
         }
         return Arrays.stream(allowIps.split(","))
                 .map(String::trim)
