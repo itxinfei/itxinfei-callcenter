@@ -519,7 +519,7 @@ onMounted(() => {
             </a-tag>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a @click="openEdit(record)">编辑</a>
               <a @click="openDetail(record)">配置</a>
               <a-dropdown :trigger="['click']">
@@ -529,13 +529,11 @@ onMounted(() => {
                     <a-menu-item key="status" @click="confirmToggleStatus(record)">
                       {{ record.status ? '停用' : '启用' }}
                     </a-menu-item>
-                    <a-menu-item key="remove" @click="confirmRemove(record)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
-            </a-space>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
           <template v-else-if="column.dataIndex === 'model'">
             {{ record.model || '—' }}
@@ -588,12 +586,10 @@ onMounted(() => {
                     <a-menu-item key="status" @click="confirmToggleStatus(item)">
                       {{ item.status ? '停用' : '启用' }}
                     </a-menu-item>
-                    <a-menu-item key="remove" @click="confirmRemove(item)">
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
+              <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
         </MobileCardList>
@@ -830,6 +826,16 @@ onMounted(() => {
 .danger,
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 .section-title {

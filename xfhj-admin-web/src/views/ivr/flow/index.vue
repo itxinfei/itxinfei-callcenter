@@ -733,7 +733,7 @@ onMounted(fetchList)
           <template v-else-if="column.dataIndex === 'callingReg'">{{ record.callingReg || '不限制' }}</template>
           <template v-else-if="column.dataIndex === 'calledReg'">{{ record.calledReg || '不限制' }}</template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a v-permission="'CALL_ROUTER_CONFIG'" @click="openEdit(record)">设计流程</a>
               <a-dropdown :trigger="['click']">
                 <a @click.prevent>更多</a>
@@ -746,17 +746,11 @@ onMounted(fetchList)
                     >
                       {{ record.status ? '停用' : '启用' }}
                     </a-menu-item>
-                    <a-menu-item
-                      v-permission="'CALL_ROUTER_DELETE'"
-                      key="remove"
-                      @click="confirmRemove(record)"
-                    >
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
-            </a-space>
+              <a v-permission="'CALL_ROUTER_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -782,9 +776,9 @@ onMounted(fetchList)
               <div class="flow-card__meta">{{ item.type === 1 ? '主流程' : '子流程' }} · 优先级 {{ item.priority }}</div>
               <div class="flow-card__meta">更新 {{ formatTime(item.updateTime) }}</div>
               <div class="flow-card__actions">
-                <a-button v-permission="'CALL_ROUTER_CONFIG'" size="small" type="primary" @click="openEdit(item)">编排</a-button>
+                <a v-permission="'CALL_ROUTER_CONFIG'" @click="openEdit(item)">编排</a>
                 <a-dropdown :trigger="['click']" placement="topRight">
-                  <a-button size="small">更多</a-button>
+                  <a @click.prevent>更多</a>
                   <template #overlay>
                     <a-menu>
                       <a-menu-item
@@ -794,16 +788,10 @@ onMounted(fetchList)
                       >
                         {{ item.status ? '停用' : '启用' }}
                       </a-menu-item>
-                      <a-menu-item
-                        v-permission="'CALL_ROUTER_DELETE'"
-                        key="remove"
-                        @click="confirmRemove(item)"
-                      >
-                        <span class="danger-link">删除</span>
-                      </a-menu-item>
                     </a-menu>
                   </template>
                 </a-dropdown>
+                <a v-permission="'CALL_ROUTER_DELETE'" class="danger-link" @click="confirmRemove(item)">删除</a>
               </div>
             </div>
           </template>
@@ -1033,6 +1021,16 @@ onMounted(fetchList)
   color: var(--xf-danger);
 }
 
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
+}
+
 .meta-form {
   padding: var(--xf-gap) var(--xf-gap-md) 0;
   border: 1px solid var(--xf-border);
@@ -1204,6 +1202,10 @@ onMounted(fetchList)
   display: flex;
   gap: var(--xf-gap-xs);
   margin-top: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 @media (max-width: 767px) {
