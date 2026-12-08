@@ -8,7 +8,7 @@ on:
 
 jobs:
   backend:
-    name: 后端编译与单测（xfhj-aster）
+    name: 后端编译与单测
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,8 +19,8 @@ jobs:
           cache: maven
       - name: 编译全模块（跳过测试）
         run: mvn -B -q -DskipTests install
-      - name: xfhj-aster 单测
-        run: mvn -B -pl xfhj-aster -am -Dsurefire.failIfNoSpecifiedTests=false test
+      - name: 全模块单测（aster/common/auth/upms/boot 等）
+        run: mvn -B test
 
   frontend:
     name: 前端类型检查与 E2E
