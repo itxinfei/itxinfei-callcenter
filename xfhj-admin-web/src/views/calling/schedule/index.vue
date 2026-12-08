@@ -54,11 +54,12 @@ const columns = computed(() =>
         { title: '操作', key: 'action', width: 140 }
       ]
     : [
-        { title: '日程名称', dataIndex: 'name', width: 180, ellipsis: true },
+        // 桌面八列合计由 960 收到 944：1280 档内容宽 958，原值会横向溢出 2px
+        { title: '日程名称', dataIndex: 'name', width: 168, ellipsis: true },
         { title: '优先级', dataIndex: 'level', width: 90, align: 'right' as const },
         { title: '类型', key: 'type', width: 90 },
         { title: '生效日期', key: 'day', width: 120 },
-        { title: '生效时段', key: 'time', width: 140 },
+        { title: '生效时段', key: 'time', width: 136 },
         { title: '生效周期', key: 'cycle', width: 110 },
         { title: '启用', key: 'enabled', width: 80 },
         { title: '操作', key: 'action', width: 150 }

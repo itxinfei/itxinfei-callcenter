@@ -57,14 +57,16 @@ const columns = computed(() =>
         { title: '操作', key: 'action', width: 160 }
       ]
     : [
-        { title: '线路名称', dataIndex: 'name', width: 160, ellipsis: true },
-        { title: '用途', key: 'trunkType' },
-        { title: '对接方式', key: 'connectType' },
-        { title: '对端地址', key: 'host', width: 150 },
+        // 八个列全给显式宽度，合计 934 ≤ 1280 档内容宽 958：原先三个自适应列分到 ~63px，
+        // 「对接方式/端点标识」这类四字标题必换行
+        { title: '线路名称', dataIndex: 'name', width: 140, ellipsis: true },
+        { title: '用途', key: 'trunkType', width: 80 },
+        { title: '对接方式', key: 'connectType', width: 84 },
+        { title: '对端地址', key: 'host', width: 132 },
         { title: '线路号码', dataIndex: 'lineNumber', width: 110 },
-        { title: '端点标识', key: 'endpoint', width: 160, ellipsis: true },
-        { title: '启用', key: 'enabled' },
-        { title: '操作', key: 'action', width: 190 }
+        { title: '端点标识', key: 'endpoint', width: 140, ellipsis: true },
+        { title: '启用', key: 'enabled', width: 72 },
+        { title: '操作', key: 'action', width: 176 }
       ]
 )
 
