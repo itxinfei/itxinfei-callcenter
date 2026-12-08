@@ -1,6 +1,6 @@
 param(
     [string]$BaseUrl = "http://127.0.0.1:9999",
-    [string]$RootLogin = "root",
+    [string]$RootLogin = "admin",
     [string]$RootPassword = "123456",
     [string]$TenantLogin = "root_t1",
     [string]$TenantPassword = "123456"
