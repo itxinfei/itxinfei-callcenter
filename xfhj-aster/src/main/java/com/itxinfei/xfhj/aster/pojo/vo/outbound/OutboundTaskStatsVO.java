@@ -3,6 +3,8 @@ package com.itxinfei.xfhj.aster.pojo.vo.outbound;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * 外呼任务号码量统计
  *
@@ -44,4 +46,7 @@ public class OutboundTaskStatsVO {
 
     @Schema(description = "任务配置的并发上限")
     private Integer robotNum;
+
+    @Schema(description = "已拨打号码按结果码的分布；各 count 之和等于 played")
+    private List<OutboundTaskResultCountVO> resultDist;
 }

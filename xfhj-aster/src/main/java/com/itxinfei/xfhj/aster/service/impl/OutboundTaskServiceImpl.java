@@ -28,6 +28,7 @@ import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundPhoneImportVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundPhoneQueryVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundRouteOptionVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundTaskCountVO;
+import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundTaskResultCountVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundTaskPageVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundTaskQueryVO;
 import com.itxinfei.xfhj.aster.pojo.vo.outbound.OutboundTaskSaveVO;
@@ -324,7 +325,28 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
             }
         }
         fillPacing(stats, task);
+        stats.setResultDist(resultDistribution(id));
         return stats;
+    }
+
+    /**
+     * 结果分布：与号码列表按「拨打结果」筛选同源（同任务、status=1），
+     * 码名走 CallHangStateEnum，未知码原样标注，未回传结果的单独成组，保证各组之和等于 played。
+     */
+    private List<OutboundTaskResultCountVO> resultDistribution(Long taskId) {
+        List<OutboundTaskResultCountVO> rows = outboundStatsMapper.resultCount(taskId, TenantContextHolder.getTenantCode());
+        for (OutboundTaskResultCountVO row : rows) {
+            Integer code = row.getCallResult();
+            CallHangStateEnum state = code == null ? null : CallHangStateEnum.valueOf(code);
+            if (state != null) {
+                row.setCallResultName(state.getName());
+            } else if (code != null && code != -1) {
+                row.setCallResultName("其他(" + code + ")");
+            } else {
+                row.setCallResultName("未出结果");
+            }
+        }
+        return rows;
     }
 
     /**
