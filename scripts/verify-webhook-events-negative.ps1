@@ -23,6 +23,7 @@ $script:failures = 0
 $script:token = $null
 $script:receiverProc = $null
 $script:webhookId = $null
+$script:skips = 0
 
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $logDir = Join-Path $PSScriptRoot "logs"
@@ -35,6 +36,17 @@ function Record([string]$name, [bool]$ok, [string]$detail) {
     if ($ok) { Write-Host "[PASS] $name — $detail" -ForegroundColor Green }
     else { $script:failures++; Write-Host "[FAIL] $name — $detail" -ForegroundColor Red }
     Add-Content -Path $script:report -Value "- $(if ($ok) {'[PASS]'} else {'[FAIL]'}) $name — $detail" -Encoding utf8
+}
+
+# 前置条件不满足（如未提供静音 wav 素材）时记 SKIP：不计失败、不中断，避免环境缺口误报为缺陷
+function RecordReach([string]$name, [bool]$ok, [string]$detail, [bool]$unreachable) {
+    if ($unreachable) {
+        $script:skips++
+        Write-Host "[SKIP] $name — $detail" -ForegroundColor Yellow
+        Add-Content -Path $script:report -Value "- [SKIP] $name — $detail" -Encoding utf8
+    } else {
+        Record $name $ok $detail
+    }
 }
 
 function Login {
@@ -124,7 +136,10 @@ try {
 
     # 2. 转写负路径：静音 → ASR 空/失败 → 不发布
     if ([string]::IsNullOrWhiteSpace($WavPath) -or !(Test-Path $WavPath)) {
-        Record "转写负路径前置检查" $false "缺少 -WavPath（静音 wav）"
+        # 没有静音 wav 素材就无法构造 ASR 空结果场景，记 SKIP 而不是 FAIL
+        RecordReach "转写负路径前置检查" $false "缺少 -WavPath（静音 wav）" $true
+        RecordReach "静音录音回传（/record/upload）" $false "缺 -WavPath 前置" $true
+        RecordReach "静音不发布 call.transcript.ready" $false "缺 -WavPath 前置" $true
     } else {
         $upload = Invoke-WebRequest -Uri "$BootBase/xfhj-aster/record/upload?recordId=$TranscriptRecordId" `
             -Method Post -Headers @{ "Authorization" = "xfhj $script:token" } `
@@ -150,8 +165,8 @@ catch {
 }
 finally {
     Stop-Receiver
-    Add-Content -Path $script:report -Value "`n验收完成: $script:checks 项, 失败 $script:failures" -Encoding utf8
+    Add-Content -Path $script:report -Value "`n验收完成: $script:checks 项, 失败 $script:failures, 跳过 $script:skips" -Encoding utf8
     if ($script:failures -gt 0) { exit 1 }
-    Write-Host "Webhook 新事件负路径验收通过: $script:checks 项" -ForegroundColor Green
+    Write-Host "Webhook 新事件负路径验收通过: $script:checks 项, 跳过 $script:skips 项" -ForegroundColor Green
     exit 0
 }

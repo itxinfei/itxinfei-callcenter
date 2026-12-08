@@ -24,6 +24,7 @@ $script:failures = 0
 $script:token = $null
 $script:receiverProc = $null
 $script:webhookId = $null
+$script:skips = 0
 
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $logDir = Join-Path $PSScriptRoot "logs"
@@ -36,6 +37,17 @@ function Record([string]$name, [bool]$ok, [string]$detail) {
     if ($ok) { Write-Host "[PASS] $name — $detail" -ForegroundColor Green }
     else { $script:failures++; Write-Host "[FAIL] $name — $detail" -ForegroundColor Red }
     Add-Content -Path $script:report -Value "- $(if ($ok) {'[PASS]'} else {'[FAIL]'}) $name — $detail" -Encoding utf8
+}
+
+# 前置条件不满足（如本机未配置大模型 Key）时记 SKIP：不计失败、不中断，避免环境缺口误报为缺陷
+function RecordReach([string]$name, [bool]$ok, [string]$detail, [bool]$unreachable) {
+    if ($unreachable) {
+        $script:skips++
+        Write-Host "[SKIP] $name — $detail" -ForegroundColor Yellow
+        Add-Content -Path $script:report -Value "- [SKIP] $name — $detail" -Encoding utf8
+    } else {
+        Record $name $ok $detail
+    }
 }
 
 function Login {
@@ -139,14 +151,24 @@ try {
         }
         if ($summaryLine) { break }
     }
-    Record "收到 call.summary.ready" ($null -ne $summaryLine) "等待至 $(if ($summaryLine) { '已收到' } else { '超时' })"
-    if ($summaryLine) {
-        $payload = $summaryLine.Body | ConvertFrom-Json
-        $dataOk = $payload.data.callId -eq "$SummaryCallId" -and -not [string]::IsNullOrWhiteSpace([string]$payload.data.summary)
-        Record "摘要 payload data 校验" $dataOk (
-            "callId=$($payload.data.callId) intentLevel=$($payload.data.intentLevel) intentLabel=$($payload.data.intentLabel) summaryLen=$($payload.data.summary.ToString().Length)")
-        Record "摘要报文签名（接收端即时验签）" ($summaryLine.Verify -eq 'OK') (
-            "event=$($summaryLine.Event) sig=$($summaryLine.Signature)")
+    # 本机没有配置任何大模型 Key 时，服务端会跳过摘要生成（连 ChatClient 都不装载），
+    # 此时收不到 call.summary.ready 属预期环境缺口，记 SKIP 而不是 FAIL。
+    $hasLlmKey = (-not [string]::IsNullOrWhiteSpace($env:DASHSCOPE_API_KEY)) -or `
+        (-not [string]::IsNullOrWhiteSpace($env:DEEPSEEK_API_KEY))
+    if ($null -eq $summaryLine -and -not $hasLlmKey) {
+        RecordReach "收到 call.summary.ready" $false "本机无 LLM Key（DASHSCOPE/DEEPSEEK），服务端跳过摘要生成" $true
+        RecordReach "摘要 payload data 校验" $false "同上，缺 LLM Key 前置" $true
+        RecordReach "摘要报文签名（接收端即时验签）" $false "同上，缺 LLM Key 前置" $true
+    } else {
+        Record "收到 call.summary.ready" ($null -ne $summaryLine) "等待至 $(if ($summaryLine) { '已收到' } else { '超时' })"
+        if ($summaryLine) {
+            $payload = $summaryLine.Body | ConvertFrom-Json
+            $dataOk = $payload.data.callId -eq "$SummaryCallId" -and -not [string]::IsNullOrWhiteSpace([string]$payload.data.summary)
+            Record "摘要 payload data 校验" $dataOk (
+                "callId=$($payload.data.callId) intentLevel=$($payload.data.intentLevel) intentLabel=$($payload.data.intentLabel) summaryLen=$($payload.data.summary.ToString().Length)")
+            Record "摘要报文签名（接收端即时验签）" ($summaryLine.Verify -eq 'OK') (
+                "event=$($summaryLine.Event) sig=$($summaryLine.Signature)")
+        }
     }
 
     # 2. 转写事件（可选）
