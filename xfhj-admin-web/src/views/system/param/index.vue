@@ -2,8 +2,6 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import {
-  DeleteOutlined,
-  EditOutlined,
   PlusOutlined,
   ReloadOutlined
 } from '@ant-design/icons-vue'
@@ -268,16 +266,10 @@ onMounted(() => {
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'action'">
-            <a-space>
-              <a @click="openEdit(record)">
-                <EditOutlined />
-                编辑
-              </a>
-              <a class="danger-link" @click="confirmRemove(record)">
-                <DeleteOutlined />
-                删除
-              </a>
-            </a-space>
+            <div class="action-cell">
+              <a @click="openEdit(record)">编辑</a>
+              <a class="danger-link" @click="confirmRemove(record)">删除</a>
+            </div>
           </template>
           <template v-else-if="column.dataIndex === 'note'">
             {{ record.note || '—' }}
@@ -315,14 +307,8 @@ onMounted(() => {
               </div>
             </div>
             <div class="xf-mcard__actions">
-              <a-button size="small" @click="openEdit(item)">
-                <EditOutlined />
-                编辑
-              </a-button>
-              <a-button size="small" danger @click="confirmRemove(item)">
-                <DeleteOutlined />
-                删除
-              </a-button>
+              <a @click="openEdit(item)">编辑</a>
+              <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
         </MobileCardList>
@@ -380,6 +366,16 @@ onMounted(() => {
 
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 .form-hint {

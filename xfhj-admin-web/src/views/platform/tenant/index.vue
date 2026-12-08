@@ -6,7 +6,6 @@ import { confirmAction } from '@/utils/confirm'
 import dayjs, { type Dayjs } from 'dayjs'
 import {
   ApartmentOutlined,
-  ExportOutlined,
   FilterOutlined,
   PlusOutlined,
   ReloadOutlined,
@@ -585,11 +584,8 @@ onMounted(async () => {
                   {{ formatTime(record.expireTime) }}
                 </template>
                 <template v-else-if="column.key === 'action'">
-                  <a-space>
-                    <a @click="confirmEnter(record)">
-                      <ExportOutlined />
-                      进入
-                    </a>
+                  <div class="action-cell">
+                    <a @click="confirmEnter(record)">进入</a>
                     <a @click="openQuota(record)">配额</a>
                     <a-dropdown :trigger="['click']">
                       <a @click.prevent>更多</a>
@@ -602,13 +598,11 @@ onMounted(async () => {
                           >
                             {{ isEnabled(record) ? '停用' : '启用' }}
                           </a-menu-item>
-                          <a-menu-item key="remove" @click="confirmDelete(record)">
-                            <span class="danger-link">删除</span>
-                          </a-menu-item>
                         </a-menu>
                       </template>
                     </a-dropdown>
-                  </a-space>
+                    <a class="danger-link" @click="confirmDelete(record)">删除</a>
+                  </div>
                 </template>
               </template>
               <template #emptyText>
@@ -675,12 +669,10 @@ onMounted(async () => {
                           >
                             {{ isEnabled(item) ? '停用' : '启用' }}
                           </a-menu-item>
-                          <a-menu-item key="remove" @click="confirmDelete(item)">
-                            <span class="danger-link">删除</span>
-                          </a-menu-item>
                         </a-menu>
                       </template>
                     </a-dropdown>
+                    <a class="danger-link" @click="confirmDelete(item)">删除</a>
                   </div>
                 </template>
               </MobileCardList>
@@ -962,6 +954,16 @@ onMounted(async () => {
 .danger,
 .danger-link {
   color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 
 .disabled {

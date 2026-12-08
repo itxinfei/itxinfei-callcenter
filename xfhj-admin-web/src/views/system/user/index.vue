@@ -438,7 +438,7 @@ onMounted(() => {
           <template v-else-if="column.dataIndex === 'userName'">{{ record.userName || '—' }}</template>
           <template v-else-if="column.dataIndex === 'telephone'">{{ record.telephone || '—' }}</template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a v-permission="'SYSTEM_USER_UPDATE'" @click="openEdit(record)">编辑</a>
               <a-dropdown>
                 <a @click.prevent>更多</a>
@@ -457,7 +457,7 @@ onMounted(() => {
                 <span v-permission="'SYSTEM_USER_DELETE'" class="danger-link action-disabled" aria-disabled="true">删除</span>
               </a-tooltip>
               <a v-else v-permission="'SYSTEM_USER_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
-            </a-space>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -485,22 +485,24 @@ onMounted(() => {
               <div class="user-card__meta">部门 {{ item.orgName || '—' }} · 角色 {{ item.roleName || '—' }}</div>
               <div class="user-card__meta">最后登录 {{ formatTime(item.lastLoginTime) }}</div>
               <div class="user-card__actions">
-                <a-button v-permission="'SYSTEM_USER_UPDATE'" size="small" @click="openEdit(item)">编辑</a-button>
-                <a-button v-permission="'SYSTEM_USER_ENABLE'" size="small" @click="confirmToggle(item)">
-                  {{ item.activationStatus === false ? '启用' : '停用' }}
-                </a-button>
+                <a v-permission="'SYSTEM_USER_UPDATE'" @click="openEdit(item)">编辑</a>
+                <a-dropdown :trigger="['click']" placement="topRight">
+                  <a @click.prevent>更多</a>
+                  <template #overlay>
+                    <a-menu>
+                      <a-menu-item v-permission="'SYSTEM_USER_RESETPASSWORD'" key="reset" @click="confirmReset(item)">
+                        重置密码
+                      </a-menu-item>
+                      <a-menu-item v-permission="'SYSTEM_USER_ENABLE'" key="toggle" @click="confirmToggle(item)">
+                        {{ item.activationStatus === false ? '启用' : '停用' }}
+                      </a-menu-item>
+                    </a-menu>
+                  </template>
+                </a-dropdown>
                 <a-tooltip v-if="deleteBlockedReason(item)" :title="deleteBlockedReason(item)">
-                  <span v-permission="'SYSTEM_USER_DELETE'">
-                    <a-button size="small" danger disabled>删除</a-button>
-                  </span>
+                  <span v-permission="'SYSTEM_USER_DELETE'" class="danger-link action-disabled" aria-disabled="true">删除</span>
                 </a-tooltip>
-                <a-button
-                  v-else
-                  v-permission="'SYSTEM_USER_DELETE'"
-                  size="small"
-                  danger
-                  @click="confirmRemove(item)"
-                >删除</a-button>
+                <a v-else v-permission="'SYSTEM_USER_DELETE'" class="danger-link" @click="confirmRemove(item)">删除</a>
               </div>
             </div>
           </template>
@@ -598,6 +600,16 @@ onMounted(() => {
   color: var(--xf-danger);
 }
 
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
+}
+
 .action-disabled {
   color: var(--xf-text-3);
   cursor: not-allowed;
@@ -629,5 +641,9 @@ onMounted(() => {
   display: flex;
   gap: var(--xf-gap-xs);
   margin-top: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
 }
 </style>
