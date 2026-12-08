@@ -410,7 +410,7 @@ onMounted(() => {
             <a-tag v-if="overdueOf(record)" color="red" class="overdue-tag">已超时</a-tag>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
+            <div class="action-cell">
               <a-button type="link" size="small" @click="openDetail(record)">详情</a-button>
               <a-button
                 v-if="record.status !== 3"
@@ -429,7 +429,7 @@ onMounted(() => {
                   </a-menu>
                 </template>
               </a-dropdown>
-            </a-space>
+            </div>
           </template>
         </template>
         <template #emptyText>
@@ -740,5 +740,11 @@ onMounted(() => {
   margin-top: var(--xf-gap-2xs);
   font-size: var(--xf-font-sm);
   color: var(--xf-text-1);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
 }
 </style>
