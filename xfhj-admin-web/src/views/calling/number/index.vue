@@ -184,7 +184,7 @@ function confirmRemoveNumber(record: CallNumber) {
     onOk: async () => {
       try {
         await removeNumber(record.id as Id)
-        message.success('已删除')
+        message.success(`已删除号码 ${record.phone}`)
         fetchNumbers()
       } catch (e) {
         message.error(getErrorMessage(e))
@@ -350,7 +350,7 @@ function confirmRemovePool(record: NumberPool) {
     onOk: async () => {
       try {
         await removeNumberPool(record.id as Id)
-        message.success('已删除')
+        message.success(`已删除号码池 ${record.name}`)
         fetchPools()
       } catch (e) {
         message.error(getErrorMessage(e))

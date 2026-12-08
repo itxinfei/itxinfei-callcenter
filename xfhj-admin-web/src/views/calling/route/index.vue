@@ -307,7 +307,7 @@ function confirmRemove(record: CallRoute) {
     onOk: async () => {
       try {
         await removeRoute(record.id!)
-        message.success('已删除')
+        message.success(`已删除路由 ${record.name}`)
         fetchList()
       } catch (e) {
         message.error(getErrorMessage(e))

@@ -300,7 +300,7 @@ function confirmRemove(record: VoiceFile) {
     onOk: async () => {
       try {
         await removeVoiceFile(record.id as number)
-        message.success('已删除')
+        message.success(`已删除语音文件 ${record.name}`)
         fetchList()
       } catch (e) {
         message.error(getErrorMessage(e))
