@@ -39,10 +39,10 @@ public class XfhjTenantHandler implements TenantFactory {
         log.debug("当前租户为 >> {}", tenantCode);
         if (Fc.isBlank(tenantCode)) {
             //非请求线程（定时任务、MQ消费、启动任务）没有租户上下文，保持原有「不过滤」语义
-            if (!TenantContextHolder.isReady()) {
+            if (!TenantContextHolder.isAuthenticatedRequest()) {
                 return null;
             }
-            //已登录/匿名请求解析不出租户：按无租户数据处理，禁止退化为全租户可见
+            //已登录请求解析不出租户：按无租户数据处理，禁止退化为全租户可见
             log.warn("请求上下文中租户为空且未跳过，按无租户处理");
             return new Object[]{NO_TENANT_CODE};
         }

@@ -16,9 +16,9 @@ public class TenantContextHolder {
 	private final ThreadLocal<Boolean> THREAD_LOCAL_TENANT_SKIP_FLAG = new TransmittableThreadLocal<>();
 
 	/**
-	 * 当前线程是否处于 HTTP 请求上下文中。
-	 * 用于区分「请求已到达但解析不出租户」和「非请求线程（定时任务/MQ/启动任务）没有上下文」，
-	 * 两者对空租户的处理完全不同，不能混为一谈。
+	 * 当前线程是否处于「已认证请求」上下文。
+	 * 只有带有效令牌、但解析不出租户的请求才允许按无租户处理；匿名接口（登录/录音回传等）与
+	 * 定时任务、MQ 消费等非请求线程保持原有「空租户不过滤」语义，由 DAO 自身条件约束。
 	 */
 	private final ThreadLocal<Boolean> THREAD_LOCAL_CONTEXT_READY = new TransmittableThreadLocal<>();
 
@@ -63,16 +63,16 @@ public class TenantContextHolder {
 	}
 
 	/**
-	 * 标记当前线程已进入请求上下文（由 {@code TenantContextHolderFilter} 调用）
+	 * 标记当前线程已进入已认证请求上下文（仅登录用户调用，由 {@code TenantContextHolderFilter} 触发）
 	 */
-	public void markReady() {
+	public void markAuthenticated() {
 		THREAD_LOCAL_CONTEXT_READY.set(Boolean.TRUE);
 	}
 
 	/**
-	 * 当前线程是否有请求上下文
+	 * 当前线程是否处于已认证请求上下文
 	 */
-	public boolean isReady() {
+	public boolean isAuthenticatedRequest() {
 		return Boolean.TRUE.equals(THREAD_LOCAL_CONTEXT_READY.get());
 	}
 
