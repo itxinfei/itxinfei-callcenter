@@ -86,7 +86,8 @@ public class AppConstant implements LogConstant, ClientNameConstant {
         }
         for (String prefix : SERVICE_PREFIX_MAP.values()) {
             String prefixWithSlash = "/" + prefix;
-            if (path.startsWith(prefixWithSlash)) {
+            // 必须整体命中「/xfhj-xxx/」这一段：否则 /xfhj-systemx/core 会被误剥成 x/core
+            if (path.startsWith(prefixWithSlash + "/")) {
                 return path.substring(prefixWithSlash.length());
             }
         }
