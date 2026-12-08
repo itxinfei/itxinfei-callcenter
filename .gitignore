@@ -232,3 +232,6 @@ dist-demo/
 !/docs/brand-mark.png
 !/docs/favicon.ico
 !/docs/404.html
+# 首屏真实截图 / 品牌图入库（2026-12-08）
+!/docs/*-workbench.png
+!/docs/*-hero.png
