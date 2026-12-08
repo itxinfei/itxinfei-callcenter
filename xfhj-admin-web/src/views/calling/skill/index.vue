@@ -288,7 +288,7 @@ function confirmRemove(record: SkillGroup) {
       if (!record.id) return
       try {
         await removeSkillGroup(record.id)
-        message.success('已删除')
+        message.success(`已删除技能组 ${record.name}`)
         fetchList()
       } catch (e) {
         message.error(getErrorMessage(e))
