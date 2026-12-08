@@ -4,12 +4,15 @@
 # 用途：机器重启后外部访问 3306/6379/8848/9200/9000 等端口不通时跑一遍。
 # 用法： bash scripts/deploy/fix-network.sh
 # 幂等：可重复执行；未检测到 ufw 回退时不会重启 Docker。
-# 前置：当前用户需有 sudo 权限（88 的 itxinfei 已具备）。
+# 前置：执行者需有 sudo 权限且能交互输入 sudo 密码（88 的 itxinfei 非免密）。
 # =============================================================================
 set -uo pipefail
 
 # 放行端口白名单与 docs/50 §3 的实测清单一致；新增服务端口在此维护
 PORTS=(3306 6379 8848 9848 9200 9000 9001 4573 8091 8089 8443 8092 8093)
+# L7 真机中继段：SIP 信令 + Asterisk RTP（rtp.conf rtpstart=10000 rtpend=20000，host 网络）
+# 范围规则由 ufw 一条搞定；正式部署建议按并发上限收窄 RTP 段（每路 2 个端口）
+SIP_RULES=("5060/tcp" "5060/udp" "10000:20000/udp")
 CORE_CONTAINERS=(mysql redis nacos asterisk seata seata-namingserver)
 
 FAIL=0
@@ -52,6 +55,16 @@ if [ "$UFW_ACTIVE" = 1 ]; then
       ok "port $p/tcp 已放行"
     else
       warn "port $p/tcp 放行结果待确认：$out"
+    fi
+  done
+  for spec in "${SIP_RULES[@]}"; do
+    out=$($SUDO ufw allow "$spec" 2>&1 || true)
+    if echo "$out" | grep -qi 'already exists'; then
+      ok "sip rule $spec 已存在"
+    elif echo "$out" | grep -qi 'added'; then
+      ok "sip rule $spec 已放行"
+    else
+      warn "sip rule $spec 放行结果待确认：$out"
     fi
   done
   $SUDO ufw reload >/dev/null 2>&1 || warn "ufw reload 返回非 0，忽略"
