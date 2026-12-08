@@ -208,9 +208,9 @@ const poolQuery = reactive({
 })
 
 const poolColumns = [
-  { title: '号码池名称', dataIndex: 'name' },
+  { title: '号码池名称', dataIndex: 'name', ellipsis: true },
   { title: '取号策略', key: 'type' },
-  { title: '描述', dataIndex: 'description' },
+  { title: '描述', dataIndex: 'description', ellipsis: true },
   { title: '启用', key: 'enabled' },
   { title: '操作', key: 'action', width: 220 }
 ]

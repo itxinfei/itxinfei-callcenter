@@ -61,7 +61,7 @@ const query = reactive({
 
 const allColumns = [
   { title: '工号', dataIndex: 'seatNo' },
-  { title: '姓名', dataIndex: 'name', key: 'name', width: 140 },
+  { title: '姓名', dataIndex: 'name', key: 'name', width: 140, ellipsis: true },
   { title: '分机', dataIndex: 'extension' },
   { title: '坐席类型', key: 'seatType' },
   { title: '状态', key: 'status' },

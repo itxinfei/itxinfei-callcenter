@@ -103,15 +103,15 @@ const { isMobile: isNarrowTable } = useViewport(1200)
 const columns = computed(() =>
   isNarrowTable.value
     ? [
-        { title: '技能组名称', dataIndex: 'name', width: 130 },
-        { title: '逻辑队列名', dataIndex: 'queueName', width: 130 },
+        { title: '技能组名称', dataIndex: 'name', width: 130, ellipsis: true },
+        { title: '逻辑队列名', dataIndex: 'queueName', width: 130, ellipsis: true },
         { title: '分配策略', key: 'strategyType', width: 88 },
         { title: '状态', key: 'enabled', width: 80 },
         { title: '操作', key: 'action', width: 220 }
       ]
     : [
-        { title: '技能组名称', dataIndex: 'name' },
-        { title: '逻辑队列名', dataIndex: 'queueName' },
+        { title: '技能组名称', dataIndex: 'name', ellipsis: true },
+        { title: '逻辑队列名', dataIndex: 'queueName', ellipsis: true },
         { title: '分配策略', key: 'strategyType' },
         { title: '全忙处理', key: 'fullBusyType' },
         { title: '成员振铃', key: 'timeOut' },
