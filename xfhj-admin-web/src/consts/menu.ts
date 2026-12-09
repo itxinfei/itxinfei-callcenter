@@ -52,7 +52,8 @@ export const menuTree: MenuGroup[] = [
       { key: 'workbench', title: '坐席工作台', path: '/calling/workbench', perm: 'XFHJ_PAGE_WORKBENCH' },
       { key: 'skill', title: '技能组', path: '/calling/skill', perm: 'XFHJ_PAGE_SKILL' },
       { key: 'monitor', title: '实时监控', path: '/calling/monitor', perm: 'XFHJ_PAGE_MONITOR' },
-      { key: 'wallboard', title: '实时大屏', path: '/calling/monitor-wallboard', perm: 'XFHJ_PAGE_WALLBOARD' }
+      { key: 'wallboard', title: '实时大屏', path: '/calling/monitor-wallboard', perm: 'XFHJ_PAGE_WALLBOARD' },
+      { key: 'seatSchedule', title: '坐席排班', path: '/calling/seat-schedule', perm: 'XFHJ_PAGE_SEAT_SCHEDULE' }
     ]
   },
   {

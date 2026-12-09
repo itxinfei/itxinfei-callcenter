@@ -58,6 +58,11 @@
       "table": true
     },
     {
+      "name": "r-calling-seat-schedule",
+      "path": "/calling/seat-schedule",
+      "table": true
+    },
+    {
       "name": "r-calling-route",
       "path": "/calling/route",
       "table": true
