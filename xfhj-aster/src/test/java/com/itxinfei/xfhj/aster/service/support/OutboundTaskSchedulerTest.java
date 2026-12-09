@@ -1,6 +1,7 @@
 package com.itxinfei.xfhj.aster.service.support;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.mybatisflex.core.tenant.TenantManager;
 import com.itxinfei.xfhj.aster.constants.CallRouteProcessEnum;
 import com.itxinfei.xfhj.aster.constants.OutCallStatusEnum;
@@ -109,7 +110,7 @@ class OutboundTaskSchedulerTest {
         scheduler = new OutboundTaskScheduler(outTaskDao, outTaskCallDao, callRouteDao, callTrunkDao,
                 endpointsDao, processService, callDncService, outboundStatsMapper, outTaskLineDao,
                 new PjsipOutboundDialPlan(), redissonClient, managerConnectionProvider,
-                new AsteriskProperties(), new ObjectMapper());
+                new AsteriskProperties(), JsonMapper.builder().build());
         ReflectionTestUtils.setField(scheduler, "staleMinutes", 60L);
         ReflectionTestUtils.setField(scheduler, "autoFinish", true);
         ReflectionTestUtils.setField(scheduler, "pacingEnabled", false);

@@ -1,6 +1,7 @@
 package com.itxinfei.xfhj.aster.realtime.seat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -26,7 +27,7 @@ class SeatAssistantBroadcasterTest {
     void setUp() {
         redissonClient = mock(RedissonClient.class);
         doReturn(topic).when(redissonClient).getTopic(SeatAssistantBroadcaster.TOPIC);
-        broadcaster = new SeatAssistantBroadcaster(redissonClient, new ObjectMapper());
+        broadcaster = new SeatAssistantBroadcaster(redissonClient, JsonMapper.builder().build());
         broadcaster.subscribe();
     }
 
@@ -66,7 +67,7 @@ class SeatAssistantBroadcasterTest {
                 .setType(SeatAssistantEvent.Type.TURN_DONE)
                 .setLinkedId("17600000000.123")
                 .setInterrupted(true);
-        String json = new ObjectMapper().writeValueAsString(event);
+        String json = JsonMapper.builder().build().writeValueAsString(event);
         assertDoesNotThrow(() -> captor.getValue().onMessage(SeatAssistantBroadcaster.TOPIC, json));
     }
 }

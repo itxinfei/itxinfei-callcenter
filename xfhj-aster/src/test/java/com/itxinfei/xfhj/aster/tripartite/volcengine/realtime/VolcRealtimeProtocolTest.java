@@ -1,7 +1,8 @@
 package com.itxinfei.xfhj.aster.tripartite.volcengine.realtime;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeSessionConfig;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class VolcRealtimeProtocolTest {
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = JsonMapper.builder().build();
 
     private RealtimeSessionConfig sampleConfig() {
         Map<String, Object> function = new LinkedHashMap<>();

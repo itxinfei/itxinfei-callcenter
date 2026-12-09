@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.aster.service.support;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.mybatisflex.core.tenant.TenantManager;
 import com.itxinfei.xfhj.aster.constants.CallRouteProcessEnum;
 import com.itxinfei.xfhj.aster.constants.OutCallStatusEnum;

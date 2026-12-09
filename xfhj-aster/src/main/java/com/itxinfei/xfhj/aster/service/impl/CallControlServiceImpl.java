@@ -1,6 +1,6 @@
 package com.itxinfei.xfhj.aster.service.impl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.xfhj.aster.dbs.dao.asterisk.AorsDao;
 import com.itxinfei.xfhj.aster.dbs.dao.asterisk.ContactsDao;
 import com.itxinfei.xfhj.aster.dbs.dao.seat.CallSeatDao;

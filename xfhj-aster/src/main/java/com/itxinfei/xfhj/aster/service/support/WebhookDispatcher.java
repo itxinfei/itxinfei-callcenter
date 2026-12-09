@@ -1,8 +1,8 @@
 package com.itxinfei.xfhj.aster.service.support;
 
 import cn.hutool.core.util.StrUtil;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
 import com.itxinfei.xfhj.aster.dbs.dao.webhook.WebhookDao;
 import com.itxinfei.xfhj.aster.dbs.dao.webhook.WebhookLogDao;
 import com.itxinfei.xfhj.aster.dbs.entity.webhook.WebhookDO;
@@ -60,7 +60,10 @@ public class WebhookDispatcher {
     public WebhookDispatcher(WebhookDao webhookDao, WebhookLogDao webhookLogDao, ObjectMapper objectMapper) {
         this.webhookDao = webhookDao;
         this.webhookLogDao = webhookLogDao;
-        this.webhookMapper = objectMapper.copy().disable(SerializationFeature.INDENT_OUTPUT);
+        // Jackson 3 的 ObjectMapper 不可变：rebuild() 拿 builder 关缩进后再 build() 出新实例
+        this.webhookMapper = objectMapper.rebuild()
+                .disable(SerializationFeature.INDENT_OUTPUT)
+                .build();
     }
 
     private final HttpClient httpClient = HttpClient.newBuilder()

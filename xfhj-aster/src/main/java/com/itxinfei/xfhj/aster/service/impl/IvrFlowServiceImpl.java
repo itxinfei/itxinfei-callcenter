@@ -2,8 +2,8 @@ package com.itxinfei.xfhj.aster.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.itxinfei.xfhj.aster.constants.CallRouteProcessEnum;
 import com.itxinfei.xfhj.aster.constants.CallRouteTypeEnum;

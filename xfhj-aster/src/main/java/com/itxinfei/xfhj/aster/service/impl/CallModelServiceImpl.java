@@ -1,7 +1,8 @@
 package com.itxinfei.xfhj.aster.service.impl;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.itxinfei.xfhj.aster.dbs.dao.agent.CallAgentDao;
 import com.itxinfei.xfhj.aster.dbs.dao.model.CallModelDao;
@@ -158,7 +159,7 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
     /** 模型名不匹配时最多列出的可用项，避免弹窗里刷屏 */
     private static final int VERIFY_MODEL_SHOWN = 5;
     /** 模型列表响应解析（只在检测时用，不参与业务序列化） */
-    private static final ObjectMapper VERIFY_MAPPER = new ObjectMapper();
+    private static final ObjectMapper VERIFY_MAPPER = JsonMapper.builder().build();
     private static final String STEP_DNS = "dns";
     private static final String STEP_TCP = "tcp";
     private static final String STEP_AUTH = "auth";
