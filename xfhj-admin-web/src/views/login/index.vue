@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { reactive, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { LockOutlined, UserOutlined } from '@ant-design/icons-vue'
@@ -15,17 +15,113 @@ const route = useRoute()
 const loading = ref(false)
 const loginVisual = brandAsset('login-visual.png')
 
+// 演示构建（vite --mode demo，VITE_DEMO=true）启用纯前端图形码；生产构建不渲染、不校验
+const isDemo = import.meta.env.VITE_DEMO === 'true'
+
 const form = reactive({
   loginId: '',
   passWord: '',
-  tenantCode: ''
+  tenantCode: '',
+  demoCaptcha: ''
 })
+
+// ===== 演示模式纯前端 canvas 图形验证码（弱校验，仅满足「必须手动输入」演示交互）=====
+const DEMO_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const demoCaptchaCanvas = ref<HTMLCanvasElement | null>(null)
+const demoCaptchaCode = ref('')
+const demoCaptchaMsg = ref('')
+const demoCaptchaOk = ref(false)
+
+function genDemoCaptcha() {
+  let s = ''
+  for (let i = 0; i < 4; i++) s += DEMO_CODE_CHARS.charAt(Math.floor(Math.random() * DEMO_CODE_CHARS.length))
+  return s
+}
+
+function drawDemoCaptcha() {
+  const canvas = demoCaptchaCanvas.value
+  if (!canvas) return
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const w = canvas.width
+  const h = canvas.height
+  ctx.clearRect(0, 0, w, h)
+  const bg = ctx.createLinearGradient(0, 0, w, h)
+  bg.addColorStop(0, '#f1f5f9')
+  bg.addColorStop(1, '#e2e8f0')
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, w, h)
+  for (let i = 0; i < 4; i++) {
+    ctx.strokeStyle = 'rgba(100,116,139,' + (0.25 + Math.random() * 0.25) + ')'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(Math.random() * w, Math.random() * h)
+    ctx.lineTo(Math.random() * w, Math.random() * h)
+    ctx.stroke()
+  }
+  for (let j = 0; j < 26; j++) {
+    ctx.fillStyle = 'rgba(71,85,105,' + (0.2 + Math.random() * 0.3) + ')'
+    ctx.beginPath()
+    ctx.arc(Math.random() * w, Math.random() * h, 1, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  const step = w / 5
+  for (let k = 0; k < 4; k++) {
+    ctx.save()
+    const x = step * (k + 1)
+    const y = h / 2 + (Math.random() * 6 - 3)
+    ctx.translate(x, y)
+    ctx.rotate(((Math.random() * 44 - 22) * Math.PI) / 180)
+    ctx.font = '700 ' + (22 + Math.floor(Math.random() * 5)) + 'px Georgia, "Times New Roman", serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = ['#1e3a8a', '#0f766e', '#9a3412', '#334155'][Math.floor(Math.random() * 4)]
+    ctx.fillText(demoCaptchaCode.value.charAt(k), 0, 0)
+    ctx.restore()
+  }
+}
+
+function refreshDemoCaptcha() {
+  demoCaptchaCode.value = genDemoCaptcha()
+  form.demoCaptcha = ''
+  demoCaptchaMsg.value = ''
+  demoCaptchaOk.value = false
+  drawDemoCaptcha()
+}
+
+function checkDemoCaptcha(): boolean {
+  const val = (form.demoCaptcha || '').trim()
+  if (!val) {
+    demoCaptchaMsg.value = '请输入图形验证码（不区分大小写）'
+    demoCaptchaOk.value = false
+    return false
+  }
+  if (val.toUpperCase() !== demoCaptchaCode.value) {
+    refreshDemoCaptcha()
+    demoCaptchaMsg.value = '验证码错误，已刷新，请重新输入'
+    demoCaptchaOk.value = false
+    return false
+  }
+  demoCaptchaMsg.value = '验证码正确'
+  demoCaptchaOk.value = true
+  return true
+}
+
+onMounted(() => {
+  if (isDemo) refreshDemoCaptcha()
+})
+
+if (typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) {
+  ;(window as any).__DEMO_CAPTCHA_CODE__ = () => demoCaptchaCode.value
+}
 
 const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
   useFieldErrors()
 
 async function onSubmit() {
   resetFieldErrors()
+  // 演示模式：先强制校验手动输入的图形码，通过后才走原登录流程
+  if (isDemo && !checkDemoCaptcha()) return
   if (!form.loginId.trim()) {
     failField('loginId', '请输入账号')
     return
@@ -144,6 +240,30 @@ async function onSubmit() {
               placeholder="请输入租户编码，如 000000"
               allow-clear
             />
+          </a-form-item>
+
+          <!-- 演示模式：纯前端 canvas 图形码，必须手动输入（不预填、不可跳过）；生产模式不渲染 -->
+          <a-form-item v-if="isDemo" label="图形验证码" name="demoCaptcha">
+            <div class="login__captcha">
+              <a-input
+                v-model:value="form.demoCaptcha"
+                size="large"
+                placeholder="输入右图字符"
+                autocomplete="off"
+                maxlength="4"
+                class="login__captcha-input"
+                @press-enter="onSubmit"
+              />
+              <canvas
+                ref="demoCaptchaCanvas"
+                class="login__captcha-canvas"
+                width="118"
+                height="40"
+                title="点击刷新验证码"
+                @click="refreshDemoCaptcha"
+              ></canvas>
+            </div>
+            <p v-if="demoCaptchaMsg" class="login__captcha-msg" :class="{ 'is-ok': demoCaptchaOk }" role="alert">{{ demoCaptchaMsg }}</p>
           </a-form-item>
 
           <a-button
@@ -354,6 +474,40 @@ async function onSubmit() {
   margin-top: var(--xf-gap-xs);
   height: 44px;
   border-radius: var(--xf-radius-sm);
+}
+
+.login__captcha {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+
+  .login__captcha-input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.login__captcha-canvas {
+  flex: none;
+  width: 118px;
+  height: 40px;
+  border: 1px solid var(--xf-border, #d1d5db);
+  border-radius: var(--xf-radius-sm, 6px);
+  cursor: pointer;
+  background: #f1f5f9;
+  display: block;
+}
+
+.login__captcha-msg {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #dc2626;
+
+  &.is-ok {
+    color: #16a34a;
+  }
 }
 
 .login__meta {

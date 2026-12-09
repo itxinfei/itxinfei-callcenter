@@ -1,1 +1,0 @@
-import{T as e}from"./main-CiM5z49M.js";function t(){return e.get(`/monitor/realtime`)}function n(t){return e.post(`/monitor/session/hangup?channel=${encodeURIComponent(t)}`)}export{n,t};
