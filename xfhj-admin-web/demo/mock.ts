@@ -44,6 +44,13 @@ bootstrap(() => SEED)
 
 const S = () => getState()
 
+/* ---------- 在途通话：演示编排，由「拨号」动作驱动 ----------
+   演示站没有真实 Asterisk 通道：点「拨号」= 坐席进入通话中并产生一通在途通话；
+   「挂断」= 通话结束、坐席回空闲。字段口径与 apis/callControl 的 CallControlCall 对齐
+  （status/held/linkedId），否则页面按 status 判状态会取不到值。 */
+const liveCalls: Array<Record<string, unknown>> = []
+let liveSeq = 0
+
 /* ---------- 客户档案 / 工单 / 站内通知：模块内存态，刷新即复位 ----------
    后端三件（通知、SLA 催办、客户ID）已落地，演示站补齐消费链 */
 
@@ -1575,11 +1582,45 @@ export function resolveDemo(
     return ok(true)
   }
   if (path === '/call-control/live' && m === 'get') {
-    return ok([
-      { callId: '90004', state: 2, extension: '8003', phone: '139-1111-2222', channel: 'PJSIP/8003-90004', withSeat: true },
-    ])
+    const seatId = query.seatId === undefined || query.seatId === '' ? '' : String(query.seatId)
+    return ok(liveCalls.filter((c) => !seatId || String(c.seatId) === seatId))
   }
-  // call-control 写操作：演示环境统一回成功（通话链路依赖真实 Asterisk，mock 只做状态反馈）
+  // 点击外呼：坐席终端振铃接听后接通被叫，这里直接落到「通话中」并生成在途通话
+  if (path === '/call-control/originate' && m === 'post') {
+    const seat = S().seats.find((s) => s.id === String(query.seatId))
+    if (!seat) return ok(null)
+    liveSeq += 1
+    const call: Record<string, unknown> = {
+      callId: `demo-live-${liveSeq}`,
+      seatId: seat.id,
+      seatNo: seat.seatNo,
+      seatName: seat.name,
+      extension: seat.extension,
+      agentEndpoint: `PJSIP/${seat.extension}`,
+      device: 'udp',
+      agentChannel: `PJSIP/${seat.extension}-${liveSeq}`,
+      target: String(query.target ?? ''),
+      status: 'ANSWERED',
+      linkedId: `demo-linked-${liveSeq}`,
+      held: false,
+      createdAt: new Date().toISOString(),
+      answeredAt: new Date().toISOString(),
+    }
+    liveCalls.push(call)
+    seat.status = 2
+    commitNow()
+    return ok(call)
+  }
+  // 挂断：通话出列、坐席回空闲，页面刷新后卡片不再有挂断按钮
+  if (path.startsWith('/call-control/') && path.endsWith('/hangup') && m === 'post') {
+    const idx = liveCalls.findIndex((c) => c.callId === path.split('/')[2])
+    const [call] = idx >= 0 ? liveCalls.splice(idx, 1) : []
+    const seat = call ? S().seats.find((s) => s.id === String((call as Record<string, unknown>).seatId)) : undefined
+    if (seat) seat.status = 1
+    commitNow()
+    return ok(call ?? null)
+  }
+  // call-control 其余写操作（保持/恢复/转接/咨询/会议）：演示环境统一回成功，不改在途状态
   if (path.startsWith('/call-control/') && m === 'post') return ok(true)
   if (path === '/screen-pop/call' && m === 'get') {
     return ok({ phone: '139-1111-2222', maskedPhone: '139****2222', customer: { name: '演示客户', level: 'VIP', history: '3 次来电，2026-11 有一次咨询套餐' }, lastCalls: S().cdr.filter((c) => c.phone.startsWith('139')).slice(0, 3).map(toCdr) })
