@@ -1,0 +1,3 @@
+com.itxinfei.xfhj.platform.deploy.service.DeployServiceImpl
+com.itxinfei.xfhj.platform.deploy.service.XfhjServiceImpl
+com.itxinfei.xfhj.platform.deploy.service.LogDeployServiceImpl
