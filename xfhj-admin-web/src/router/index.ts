@@ -80,6 +80,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '日程管理' }
       },
       {
+        path: 'calling/seat-schedule',
+        name: 'calling-seat-schedule',
+        component: () => import('@/views/calling/seat-schedule/index.vue'),
+        meta: { title: '坐席排班' }
+      },
+      {
         path: 'calling/route',
         name: 'calling-route',
         component: () => import('@/views/calling/route/index.vue'),
