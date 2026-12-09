@@ -41,12 +41,8 @@
 
         <!-- 原 jpower-core-exception 已内化删除；全局异常与操作日志能力由 xfhj-platform-common 传递 -->
 
-        <!-- Boot 4 的 Jackson 自动配置只提供 Jackson 3（tools.jackson）的 JsonMapper，
-             项目与 jpower 仍使用 Jackson 2 的 ObjectMapper，故在此显式声明 + 自建 bean -->
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-        </dependency>
+        <!-- Jackson：Boot 4 HTTP JSON 统一走 Jackson 3（tools.jackson），由 starter-jackson 提供；
+             Jackson 2 仅在 maxkb retrofit converter 链路保留（其 starter 自行传递） -->
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

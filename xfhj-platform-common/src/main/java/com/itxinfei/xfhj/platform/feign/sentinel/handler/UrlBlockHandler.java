@@ -2,12 +2,12 @@ package com.itxinfei.xfhj.platform.feign.sentinel.handler;
 
 import com.alibaba.csp.sentinel.adapter.spring.webmvc_v6x.callback.BlockExceptionHandler;
 import com.alibaba.csp.sentinel.slots.block.BlockException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import tools.jackson.databind.json.JsonMapper;
 import com.itxinfei.xfhj.platform.feign.sentinel.utils.ErrorMsg;
 import com.itxinfei.xfhj.platform.constants.StringPool;
 
@@ -26,6 +26,6 @@ public class UrlBlockHandler implements BlockExceptionHandler {
         response.setCharacterEncoding(StringPool.UTF_8);
         response.setHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        new ObjectMapper().writeValue(response.getWriter(), ErrorMsg.blockException(ex));
+        JsonMapper.builder().build().writeValue(response.getWriter(), ErrorMsg.blockException(ex));
     }
 }

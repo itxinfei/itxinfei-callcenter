@@ -188,20 +188,21 @@
             <version>3.1.8</version>
             <scope>provided</scope>
         </dependency>
-        <!-- Jackson：XfhjJacksonConfig 与两个 converter 编译需要 -->
+        <!-- Jackson 3 databind：XfhjJacksonConfig / DateTimePatternModule / 两个 converter 编译需要，
+             运行期由各服务的 starter-jackson 传递，这里 provided 不传递 -->
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
+            <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>2.21.8</version>
             <scope>provided</scope>
         </dependency>
-        <!-- Jackson JavaTimeModule：XfhjJacksonConfig 直接 new LocalDateTimeSerializer 等，运行期必需；
-             原 jpower-core-boot 以 compile 传递，不能再降为 provided -->
+        <!-- JsonMapperBuilderCustomizer（Jackson 3 mapper 定制入口）编译需要，同上 provided -->
         <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
-            <version>2.21.8</version>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-jackson</artifactId>
+            <scope>provided</scope>
         </dependency>
+        <!-- Jackson 3（tools.jackson）由 starter-jackson 传递，XfhjJacksonConfig 定制 builder、
+             DateTimePatternModule 自写日期时间格式，无需额外 Jackson 依赖 -->
         <!-- 事务：TransactionConfig 的方法名匹配事务属性 -->
         <dependency>
             <groupId>org.springframework</groupId>

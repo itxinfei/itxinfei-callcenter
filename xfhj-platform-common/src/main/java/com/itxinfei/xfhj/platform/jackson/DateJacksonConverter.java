@@ -1,12 +1,12 @@
 package com.itxinfei.xfhj.platform.jackson;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.itxinfei.xfhj.platform.util.DateUtil;
 import com.itxinfei.xfhj.platform.util.Fc;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.ValueDeserializer;
 
-import java.io.IOException;
 import java.util.Date;
 
 /**
@@ -14,10 +14,10 @@ import java.util.Date;
  *
  * @author mr.g
  */
-public class DateJacksonConverter extends JsonDeserializer<Date> {
+public class DateJacksonConverter extends ValueDeserializer<Date> {
 
     @Override
-    public Date deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
+    public Date deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {
         Date date = null;
         String text = p.getText();
         if (Fc.isNotBlank(text)) {
