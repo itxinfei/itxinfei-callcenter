@@ -1,0 +1,63 @@
+# 作者：心飞为你飞
+# 主页：https://gitee.com/itxinfei
+#
+# 真机验收（workflow_dispatch 手动触发，不随 push 跑）：
+# 这些脚本需要「本机 boot 实例(9999) + 内网 88 Asterisk + 本机 MySQL/Redis」，
+# GitHub hosted runner 全部不可达，放进 ci.yml 只会常红，因此独立成 self-hosted 专用 workflow。
+#
+# 使用前提：在本机注册 self-hosted runner（标签包含 self-hosted），并保持 boot 9999 与 88 在线。
+# 触发：GitHub 仓库页 Actions → Verify 真机验收 → Run workflow。
+name: Verify 真机验收
+
+on:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: 真机验收（self-hosted）
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 前置探活（本机 9999 与 88）
+        shell: pwsh
+        run: |
+          $boot = Test-NetConnection -ComputerName 127.0.0.1 -Port 9999 -InformationLevel Quiet -WarningAction SilentlyContinue
+          if (-not $boot) { throw "本机 boot 实例 127.0.0.1:9999 不可达，请先启动 xfhj-boot" }
+          Write-Host "[OK] boot 9999 可达"
+
+      - name: 接口契约抽验（字典域 CRUD）
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/verify-api-contract.ps1
+
+      - name: 呼入链路仿真（SIPp → 88 Asterisk → boot）
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/verify-inbound-sim.ps1
+
+      - name: 外呼控制仿真（拨号/接听/挂断事件链）
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/verify-call-control-sim.ps1
+
+      - name: 多租户隔离验收
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/verify-multitenant.ps1
+
+      - name: Webhook 事件订阅验收
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/verify-webhook.ps1
+
+      - name: Webhook 边界用例
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/verify-webhook-edge.ps1
+
+      - name: Webhook 事件面（正例）
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/verify-webhook-events.ps1
+
+      - name: Webhook 事件面（反例）
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/verify-webhook-events-negative.ps1
+
+      - name: 排队保持（需软电话在线签入，缺前置时按脚本 SKIP）
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/verify-queue-hold.ps1
