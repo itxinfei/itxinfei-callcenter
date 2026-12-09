@@ -201,6 +201,20 @@ xfhj:
       interval-ms: ${XFHJ_QUEUE_STATUS_INTERVAL_MS:10000}
       initial-ms: ${XFHJ_QUEUE_STATUS_INITIAL_MS:15000}
 
+  # 通道看门狗：回收悬挂通道（超过最长存活 / 振铃久未接通），阈值见 XfhjWatchdogProperties
+  watchdog:
+    check-interval-ms: ${XFHJ_WATCHDOG_CHECK_INTERVAL_MS:60000}
+    initial-delay-ms: ${XFHJ_WATCHDOG_INITIAL_DELAY_MS:120000}
+    max-lifetime-minutes: ${XFHJ_WATCHDOG_MAX_LIFETIME_MINUTES:240}
+    unanswered-timeout-seconds: ${XFHJ_WATCHDOG_UNANSWERED_TIMEOUT_SECONDS:120}
+    batch-limit: ${XFHJ_WATCHDOG_BATCH_LIMIT:20}
+
+  # 录音保留治理：当前只输出过期台账（对象存储无删除接口，物理删除待 resource 服务补 delete）
+  record-retention:
+    retention-days: ${XFHJ_RECORD_RETENTION_DAYS:180}
+    cron: "${XFHJ_RECORD_RETENTION_CRON:0 20 3 * * ?}"
+    sample-limit: ${XFHJ_RECORD_RETENTION_SAMPLE_LIMIT:50}
+
   server: BOOT
   # 实际 env 由 active profile 推导；是否跳过鉴权由 xfhj.auth.dev-bypass 决定
   env: ${XFHJ_ENV:test}
