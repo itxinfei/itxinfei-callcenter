@@ -41,9 +41,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
- * redis 连接器
+ * redis 连接器。
  *
- * TODO 新版本都是基于Commands来实现，等升级版本DefaultedRedisConnection类被删除了，这里就需要优化基于RedisCommandsProvider接口里返回的Commands进行重写来实现
+ * <p>包装 delegate，为所有 key 统一施加前缀与 nameMapper。
+ * spring-data-redis 4.0.9 仍保留 {@code DefaultedRedisConnection}，本实现继续有效；
+ * 待上游移除该包装类后，再按 {@code RedisCommandsProvider} 返回 Commands 的方式重写。</p>
+ *
  * @author mr.g
  */
 @Slf4j

@@ -134,7 +134,8 @@ public class RequestBodyHandlerMethodArgumentResolver extends RequestResponseBod
         long count = Arrays.stream(Objects.requireNonNull(parameter.getMethod()).getParameters()).filter(p->p.isAnnotationPresent(RequestSingleBody.class)).count();
         // 如果是最后一次，就去清空
         if (Fc.equalsValue(count, BODY_PARAM_COUNT.get())){
-            // TODO: 2024/3/23 这里最好是写到这个处理得生命周期结束部分，目前没找到暂时先这样，谁知道可以告知下哈
+            // 请求体只在多次 @RequestSingleBody 之间复用：按参数个数判断最后一次读取后清理
+            // ThreadLocal；项目未接 request 销毁回调，先用计数兜底。
             BODY.remove();
             BODY_PARAM_COUNT.remove();
         }
