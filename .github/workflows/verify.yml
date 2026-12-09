@@ -38,6 +38,10 @@ jobs:
         shell: pwsh
         run: pwsh -NoProfile -File scripts/verify-call-control-sim.ps1
 
+      - name: 外呼任务接口契约（写用例需页面已配启用中继线路，否则按前置 SKIP）
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/verify-api-contract-outbound.ps1
+
       - name: 多租户隔离验收
         shell: pwsh
         run: pwsh -NoProfile -File scripts/verify-multitenant.ps1
