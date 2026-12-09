@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SoundOutlined, UploadOutlined } from '@ant-design/icons-vue'
@@ -12,10 +12,12 @@ import {
   pageVoiceFiles,
   pregenerateVoice,
   pregenerateVoiceBatch,
+  fetchTtsPregenTask,
   removeVoiceFile,
+  retryTtsPregenFailed,
   updateVoiceFile,
   uploadVoiceAudio,
-  type TtsPregenResult,
+  type TtsPregenTask,
   type VoiceFile
 } from '@/apis/voice'
 import { getErrorMessage } from '@/utils/error'
@@ -368,16 +370,65 @@ const batchForm = reactive({
   voice: '',
   sampleRate: 8000
 })
-const batchResults = ref<TtsPregenResult[] | null>(null)
+/** 提交后拿到批次ID（雪花 ID 字符串）：非空表示弹层切入进度视图，合成在后台跑 */
+const batchTaskId = ref<string | null>(null)
+const batchTask = ref<TtsPregenTask | null>(null)
+const batchRetrying = ref(false)
+let batchTimer: ReturnType<typeof setInterval> | undefined
 
-const batchFailed = computed(() => batchResults.value?.filter((item) => !item.success) ?? [])
+/** 已出结果的条目占比：成功 + 失败都算推进，执行中/待处理不算 */
+const batchProgress = computed(() => {
+  const task = batchTask.value
+  if (!task || !task.totalCount) return 0
+  return Math.round(((task.successCount + task.failedCount) / task.totalCount) * 100)
+})
+
+const batchColumns = [
+  // key 只是列标识，取值必须写 dataIndex，否则序号列渲染为空
+  { title: '序号', key: 'seq', dataIndex: 'seq', width: 64 },
+  { title: '文本', key: 'content' },
+  { title: '状态', key: 'status', width: 88 },
+  { title: '结果/原因', key: 'result', width: 190 }
+]
+
+const BATCH_STATUS_TEXT: Record<number, string> = {
+  0: '待处理',
+  1: '执行中',
+  2: '成功',
+  3: '失败'
+}
+
+const BATCH_STATUS_COLOR: Record<number, string> = {
+  0: 'default',
+  1: 'processing',
+  2: 'success',
+  3: 'error'
+}
+
+function stopBatchPolling() {
+  if (batchTimer !== undefined) {
+    clearInterval(batchTimer)
+    batchTimer = undefined
+  }
+}
+
+function resetBatchState() {
+  batchText.value = ''
+  Object.assign(batchForm, { purpose: 0, model: '', voice: '', sampleRate: 8000 })
+  batchTaskId.value = null
+  batchTask.value = null
+  stopBatchPolling()
+}
 
 function openBatch() {
   resetFieldErrors()
-  batchText.value = ''
-  Object.assign(batchForm, { purpose: 0, model: '', voice: '', sampleRate: 8000 })
-  batchResults.value = null
+  resetBatchState()
   batchVisible.value = true
+}
+
+function closeBatch() {
+  batchVisible.value = false
+  stopBatchPolling()
 }
 
 function parseBatchLines() {
@@ -385,6 +436,26 @@ function parseBatchLines() {
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean)
+}
+
+/** 拉一次批次进度；完成后停轮询并刷新语音库列表 */
+async function pollBatchTask(id: string) {
+  try {
+    const res = await fetchTtsPregenTask(id)
+    batchTask.value = res.data ?? null
+    if (batchTask.value?.status === 2) {
+      stopBatchPolling()
+      await fetchList()
+    }
+  } catch {
+    // 轮询失败不打断用户：网络恢复后下一轮自然续上，终态仍会刷新列表
+  }
+}
+
+function startBatchPolling(id: string) {
+  stopBatchPolling()
+  void pollBatchTask(id)
+  batchTimer = setInterval(() => void pollBatchTask(id), 1500)
 }
 
 async function submitBatch() {
@@ -408,21 +479,32 @@ async function submitBatch() {
         sampleRate: batchForm.sampleRate
       }))
     )
-    // 后端逐条容错：这里拿到的是每条形如 {success, errorMessage} 的结果，不是整批成败
-    const results = res.data ?? []
-    batchResults.value = results
-    await fetchList()
-    const failed = results.filter((item) => !item.success).length
-    if (failed === 0) {
-      message.success(`已批量合成 ${results.length} 条`)
-      batchVisible.value = false
-    } else {
-      message.warning(`成功 ${results.length - failed} 条，失败 ${failed} 条，原因见下方明细`)
-    }
+    // 后端雪花 ID 以字符串下发，禁止再转 Number：超出 JS 安全整数会丢精度导致轮询查无批次
+    const taskId = res.data
+    if (typeof taskId !== 'string' || !taskId.trim()) throw new Error('后端未返回批次ID')
+    batchTaskId.value = taskId
+    batchTask.value = null
+    startBatchPolling(taskId)
+    message.success(`已提交 ${lines.length} 条，正在后台合成`)
   } catch (e) {
     message.error(getErrorMessage(e))
   } finally {
     batchLoading.value = false
+  }
+}
+
+/** 只重跑失败条目；由后端把失败项放回待处理，已成功的不动 */
+async function retryFailed() {
+  if (!batchTaskId.value) return
+  batchRetrying.value = true
+  try {
+    await retryTtsPregenFailed(batchTaskId.value)
+    message.success('已重新提交失败项')
+    startBatchPolling(batchTaskId.value)
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    batchRetrying.value = false
   }
 }
 
@@ -435,6 +517,7 @@ function formatDuration(value?: number) {
 }
 
 onMounted(fetchList)
+onUnmounted(stopBatchPolling)
 </script>
 
 <template>
@@ -749,10 +832,11 @@ onMounted(fetchList)
       title="批量 TTS 预生成"
       :confirm-loading="batchLoading"
       width="640px"
-      ok-text="开始合成"
-      @ok="submitBatch"
+      :ok-text="batchTaskId ? '关闭' : '开始合成'"
+      @ok="batchTaskId ? closeBatch() : submitBatch()"
     >
-      <a-form layout="vertical">
+      <!-- 提交前：录入文本与参数 -->
+      <a-form v-if="!batchTaskId" layout="vertical">
         <a-form-item
           label="合成文本（每行一条）"
           required
@@ -764,22 +848,8 @@ onMounted(fetchList)
             :rows="8"
             placeholder="每行一条，如：&#10;您好，欢迎致电&#10;请稍候，马上为您转接"
           />
-          <div class="hint">最多 {{ MAX_BATCH_LINES }} 条；单条失败不影响其它条目，成功的直接进入语音库</div>
+          <div class="hint">最多 {{ MAX_BATCH_LINES }} 条；提交后在后台逐条合成，成功直接进语音库</div>
         </a-form-item>
-        <a-alert
-          v-if="batchFailed.length"
-          type="error"
-          show-icon
-          :message="`有 ${batchFailed.length} 条合成失败`"
-          class="xf-mb-md"
-        >
-          <template #description>
-            <div v-for="(item, index) in batchFailed" :key="index" class="batch-fail">
-              <div class="batch-fail__text">{{ item.text }}</div>
-              <div class="danger-link">{{ item.errorMessage }}</div>
-            </div>
-          </template>
-        </a-alert>
         <a-row :gutter="16">
           <a-col :span="12">
             <a-form-item label="用途">
@@ -810,6 +880,47 @@ onMounted(fetchList)
           </a-col>
         </a-row>
       </a-form>
+      <!-- 提交后：进度 + 失败明细 + 重试 -->
+      <div v-else class="batch-progress">
+        <template v-if="batchTask">
+          <a-progress
+            :percent="batchProgress"
+            :status="batchTask.status === 2 ? (batchTask.failedCount > 0 ? 'exception' : 'success') : 'active'"
+          />
+          <div class="batch-progress__summary">
+            共 {{ batchTask.totalCount }} 条 · 成功 {{ batchTask.successCount }} 条 · 失败 {{ batchTask.failedCount }} 条
+          </div>
+          <a-table
+            class="batch-progress__table"
+            size="small"
+            row-key="seq"
+            :columns="batchColumns"
+            :data-source="batchTask.items"
+            :pagination="false"
+          >
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'content'">
+                <a-tooltip v-if="record.content" :title="record.content">
+                  <span class="batch-content">{{ record.content }}</span>
+                </a-tooltip>
+              </template>
+              <template v-else-if="column.key === 'status'">
+                <a-tag :color="BATCH_STATUS_COLOR[record.status]">{{ BATCH_STATUS_TEXT[record.status] ?? '未知' }}</a-tag>
+              </template>
+              <template v-else-if="column.key === 'result'">
+                <span v-if="record.voiceName" class="batch-result">{{ record.voiceName }}</span>
+                <span v-else-if="record.status === 3" class="danger-link">{{ record.errorMessage || '合成失败' }}</span>
+                <span v-else>—</span>
+              </template>
+            </template>
+          </a-table>
+          <div v-if="batchTask.status === 2 && batchTask.failedCount > 0" class="batch-progress__footer">
+            <a-button :loading="batchRetrying" @click="retryFailed">重试失败项</a-button>
+            <span class="hint">仅重跑失败条目，已成功的不动</span>
+          </div>
+        </template>
+        <div v-else class="hint">正在获取批次进度…</div>
+      </div>
     </a-modal>
   </div>
 </template>
@@ -841,18 +952,35 @@ onMounted(fetchList)
   }
 }
 
-.batch-fail {
-  padding: var(--xf-gap-xs) 0;
-
-  & + & {
-    border-top: 1px solid var(--xf-border);
-  }
-
-  &__text {
+.batch-progress {
+  &__summary {
+    margin-bottom: var(--xf-gap-xs);
     font-size: var(--xf-font-sm);
-    color: var(--xf-text-1);
-    word-break: break-all;
+    color: var(--xf-text-2);
   }
+
+  &__table {
+    margin-bottom: var(--xf-gap-xs);
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    gap: var(--xf-gap-xs);
+  }
+}
+
+.batch-content,
+.batch-result {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch-result {
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
 }
 
 .hint {
