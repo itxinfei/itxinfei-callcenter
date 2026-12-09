@@ -42,6 +42,10 @@ jobs:
         shell: pwsh
         run: pwsh -NoProfile -File scripts/verify-api-contract-outbound.ps1
 
+      - name: 坐席/通话记录只读契约（无写操作）
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/verify-api-contract-readonly.ps1
+
       - name: 多租户隔离验收
         shell: pwsh
         run: pwsh -NoProfile -File scripts/verify-multitenant.ps1
