@@ -10,6 +10,7 @@ import com.itxinfei.xfhj.aster.dbs.dao.budget.mapper.RealtimeUsageMapper;
 import com.itxinfei.xfhj.aster.dbs.dao.agent.CallAgentDao;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.CdrDao;
 import com.itxinfei.xfhj.aster.dbs.dao.model.CallModelDao;
+import com.itxinfei.xfhj.aster.dbs.dao.seat.CallSeatScheduleDao;
 import com.itxinfei.xfhj.aster.dbs.entity.agent.AgentDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
@@ -24,6 +25,7 @@ import com.itxinfei.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
 import com.itxinfei.xfhj.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.itxinfei.xfhj.aster.pojo.vo.cdr.CdrStatsVO;
 import com.itxinfei.xfhj.aster.pojo.vo.cdr.SeatWorktimeVO;
+import com.itxinfei.xfhj.aster.pojo.vo.seat.SeatSchedulePageVO;
 import com.itxinfei.xfhj.aster.service.ICallCdrService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,13 +41,18 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -80,6 +87,7 @@ public class CallCdrServiceImpl implements ICallCdrService {
     private final CallAgentDao callAgentDao;
     private final CallModelDao callModelDao;
     private final RealtimeUsageMapper realtimeUsageMapper;
+    private final CallSeatScheduleDao callSeatScheduleDao;
 
     @Override
     public Pg<CallInfoDO> page(CdrQueryVO query) {
@@ -245,6 +253,12 @@ public class CallCdrServiceImpl implements ICallCdrService {
         return share;
     }
 
+    /**
+     * 坐席工时：实际（状态流水聚合）叠加计划（排班按区间裁剪）。
+     *
+     * <p>计划来自 call_seat_schedule + call_shift：有排班但整段没上线的坐席会补成「缺勤行」
+     * （在线时长为 0），这样「排了班没出勤」不会在报表里隐身。整天没排班也没上线的坐席仍不出现。</p>
+     */
     @Override
     public List<SeatWorktimeVO> seatWorktime(String begin, String end) {
         LocalDate day = parseDate(begin);
@@ -252,30 +266,94 @@ public class CallCdrServiceImpl implements ICallCdrService {
         XfhjAssert.isTrue(!last.isBefore(day), XfhjError.Business, "结束日期不能早于开始日期");
         LocalDateTime start = day.atStartOfDay();
         LocalDateTime finish = last.plusDays(1).atStartOfDay();
+        Map<Long, SeatWorktimeVO> bySeat = new LinkedHashMap<>();
         List<Map<String, Object>> rows = cdrDao.seatWorktime(start, finish);
-        if (rows == null || rows.isEmpty()) {
-            return List.of();
+        if (rows != null) {
+            for (Map<String, Object> row : rows) {
+                SeatWorktimeVO item = toWorktime(row);
+                bySeat.put(item.getSeatId(), item);
+            }
         }
-        List<SeatWorktimeVO> result = new ArrayList<>(rows.size());
-        for (Map<String, Object> row : rows) {
-            SeatWorktimeVO item = new SeatWorktimeVO();
-            item.setSeatId(toLong(row.get("seat_id")));
-            item.setSeatNo(row.get("seat_no") == null ? "" : String.valueOf(row.get("seat_no")));
-            item.setName(row.get("name") == null ? "" : String.valueOf(row.get("name")));
-            item.setExtension(row.get("extension") == null ? "" : String.valueOf(row.get("extension")));
-            long online = toLong(row.get("online_seconds"));
-            long talk = toLong(row.get("talk_seconds"));
-            long busy = toLong(row.get("busy_seconds"));
-            long idle = Math.max(0L, online - talk - busy);
-            item.setOnlineSeconds(online);
-            item.setTalkSeconds(talk);
-            item.setBusySeconds(busy);
-            item.setIdleSeconds(idle);
-            // 占用率 =（通话 + 示忙）/ 在线，与 AI 占比同分母口径一致，保留两位
-            item.setOccupancyRate(percent(talk + busy, online));
-            result.add(item);
+        Map<Long, Long> planSeconds = new HashMap<>();
+        Map<Long, SeatSchedulePageVO> planMeta = new HashMap<>();
+        for (SeatSchedulePageVO slot : callSeatScheduleDao.listPlanSlots(day, last)) {
+            long overlap = overlapSeconds(slot, start, finish);
+            // 完全落在区间外的槽（如被裁掉的跨天尾部）不计，避免误判缺勤
+            if (overlap > 0) {
+                planSeconds.merge(slot.getSeatId(), overlap, Long::sum);
+                planMeta.putIfAbsent(slot.getSeatId(), slot);
+            }
         }
-        return result;
+        for (Long seatId : planSeconds.keySet()) {
+            bySeat.computeIfAbsent(seatId, id -> absentRow(planMeta.get(id)));
+        }
+        for (SeatWorktimeVO item : bySeat.values()) {
+            long plan = planSeconds.getOrDefault(item.getSeatId(), 0L);
+            item.setPlanSeconds(plan);
+            item.setDiffSeconds(item.getOnlineSeconds() - plan);
+            item.setCompletionRate(percent(item.getOnlineSeconds(), plan));
+        }
+        return bySeat.values().stream()
+                .sorted(Comparator.comparingLong(SeatWorktimeVO::getOnlineSeconds).reversed()
+                        .thenComparing(Comparator.comparingLong(SeatWorktimeVO::getPlanSeconds).reversed()))
+                .toList();
+    }
+
+    private SeatWorktimeVO toWorktime(Map<String, Object> row) {
+        SeatWorktimeVO item = new SeatWorktimeVO();
+        item.setSeatId(toLong(row.get("seat_id")));
+        item.setSeatNo(row.get("seat_no") == null ? "" : String.valueOf(row.get("seat_no")));
+        item.setName(row.get("name") == null ? "" : String.valueOf(row.get("name")));
+        item.setExtension(row.get("extension") == null ? "" : String.valueOf(row.get("extension")));
+        long online = toLong(row.get("online_seconds"));
+        long talk = toLong(row.get("talk_seconds"));
+        long busy = toLong(row.get("busy_seconds"));
+        item.setOnlineSeconds(online);
+        item.setTalkSeconds(talk);
+        item.setBusySeconds(busy);
+        item.setIdleSeconds(Math.max(0L, online - talk - busy));
+        // 占用率 =（通话 + 示忙）/ 在线，与 AI 占比同分母口径一致，保留两位
+        item.setOccupancyRate(percent(talk + busy, online));
+        return item;
+    }
+
+    /** 有排班但区间内没有任何在线记录：补一行缺勤，在线/通话/示忙/空闲全 0、占用率 0 */
+    private SeatWorktimeVO absentRow(SeatSchedulePageVO slot) {
+        SeatWorktimeVO item = new SeatWorktimeVO();
+        item.setSeatId(slot.getSeatId());
+        item.setSeatNo(Fc.isBlank(slot.getSeatNo()) ? "" : slot.getSeatNo());
+        item.setName(Fc.isBlank(slot.getSeatName()) ? "" : slot.getSeatName());
+        item.setExtension(Fc.isBlank(slot.getExtension()) ? "" : slot.getExtension());
+        return item;
+    }
+
+    /**
+     * 班次段与统计区间的交集秒数；结束时间早于或等于开始时间视为次日结束（跨天班）。
+     * 时段缺失或解析失败按 0 计，不让个别脏数据炸掉整张报表。
+     */
+    private long overlapSeconds(SeatSchedulePageVO slot, LocalDateTime start, LocalDateTime finish) {
+        if (slot.getWorkDate() == null || Fc.isBlank(slot.getStartTime()) || Fc.isBlank(slot.getEndTime())) {
+            return 0L;
+        }
+        LocalTime from = parseShiftTime(slot.getStartTime());
+        LocalTime to = parseShiftTime(slot.getEndTime());
+        if (from == null || to == null) {
+            return 0L;
+        }
+        LocalDate date = slot.getWorkDate();
+        LocalDateTime segStart = date.atTime(from);
+        LocalDateTime segEnd = !to.isAfter(from) ? date.plusDays(1).atTime(to) : date.atTime(to);
+        LocalDateTime lo = segStart.isBefore(start) ? start : segStart;
+        LocalDateTime hi = segEnd.isAfter(finish) ? finish : segEnd;
+        return hi.isAfter(lo) ? Duration.between(lo, hi).getSeconds() : 0L;
+    }
+
+    private LocalTime parseShiftTime(String value) {
+        try {
+            return LocalTime.parse(value.trim());
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /**

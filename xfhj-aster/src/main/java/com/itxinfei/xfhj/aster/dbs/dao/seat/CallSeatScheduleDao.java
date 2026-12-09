@@ -2,9 +2,11 @@ package com.itxinfei.xfhj.aster.dbs.dao.seat;
 
 import com.itxinfei.xfhj.aster.dbs.dao.seat.mapper.CallSeatScheduleMapper;
 import com.itxinfei.xfhj.aster.dbs.entity.seat.CallSeatScheduleDO;
+import com.itxinfei.xfhj.aster.pojo.vo.seat.SeatSchedulePageVO;
 import com.itxinfei.xfhj.aster.pojo.vo.seat.SeatScheduleQueryVO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.xfhj.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.xfhj.platform.dbs.tenant.TenantContextHolder;
 import com.itxinfei.xfhj.platform.dbs.page.PaginationContext;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.rsp.Pg;
@@ -55,5 +57,14 @@ public class CallSeatScheduleDao extends XfhjCrudService<CallSeatScheduleMapper,
     public long countByShift(Long shiftId) {
         return getMapper().selectCountByQuery(Wrappers.getQueryWrapper()
                 .eq(CallSeatScheduleDO::getShiftId, shiftId));
+    }
+
+    /**
+     * 区间内的排班计划槽（含坐席展示字段与班次时段），供工时报表算计划时长。
+     * <p>按排班日期闭区间过滤；跨天班次超出统计区间的部分由服务层裁剪。</p>
+     */
+    public List<SeatSchedulePageVO> listPlanSlots(LocalDate startDate, LocalDate endDate) {
+        return getMapper().selectPlanByRange(startDate, endDate,
+                TenantContextHolder.getTenantCode());
     }
 }

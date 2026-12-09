@@ -5,6 +5,7 @@ import com.itxinfei.xfhj.aster.dbs.dao.agent.CallAgentDao;
 import com.itxinfei.xfhj.aster.dbs.dao.budget.mapper.RealtimeUsageMapper;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.CdrDao;
 import com.itxinfei.xfhj.aster.dbs.dao.model.CallModelDao;
+import com.itxinfei.xfhj.aster.dbs.dao.seat.CallSeatScheduleDao;
 import com.itxinfei.xfhj.aster.dbs.entity.agent.AgentDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDetailDO;
@@ -13,6 +14,8 @@ import com.itxinfei.xfhj.aster.pojo.vo.cdr.CdrDimensionStatVO;
 import com.itxinfei.xfhj.aster.pojo.vo.cdr.CdrQueryVO;
 import com.itxinfei.xfhj.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.itxinfei.xfhj.aster.pojo.vo.cdr.CdrStatsVO;
+import com.itxinfei.xfhj.aster.pojo.vo.cdr.SeatWorktimeVO;
+import com.itxinfei.xfhj.aster.pojo.vo.seat.SeatSchedulePageVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -61,12 +64,15 @@ class CallCdrServiceImplTest {
     private CallModelDao callModelDao;
     @Mock
     private RealtimeUsageMapper realtimeUsageMapper;
+    @Mock
+    private CallSeatScheduleDao callSeatScheduleDao;
 
     private CallCdrServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new CallCdrServiceImpl(cdrDao, callAgentDao, callModelDao, realtimeUsageMapper);
+        service = new CallCdrServiceImpl(cdrDao, callAgentDao, callModelDao, realtimeUsageMapper,
+                callSeatScheduleDao);
     }
 
     // ---------------- 归属校验 ----------------
@@ -550,6 +556,83 @@ class CallCdrServiceImplTest {
         List<CdrDimensionStatVO> rows = report("line");
 
         assertNull(rows.get(0).getTalkShare());
+    }
+
+    // ---------------- seatWorktime（计划 vs 实际） ----------------
+
+    @Test
+    void seatWorktimeRejectsInvertedRange() {
+        XfhjException ex = assertThrows(XfhjException.class,
+                () -> service.seatWorktime("2026-12-02", "2026-12-01"));
+        assertEquals("结束日期不能早于开始日期", ex.getMessage());
+    }
+
+    @Test
+    void seatWorktimeReturnsEmptyWhenNoOnlineAndNoPlan() {
+        assertTrue(service.seatWorktime("2026-12-01", "2026-12-01").isEmpty());
+    }
+
+    @Test
+    void seatWorktimeMergesPlanAndAddsAbsentRow() {
+        when(cdrDao.seatWorktime(any(), any())).thenReturn(List.of(Map.of(
+                "seat_id", 1, "seat_no", "MT0001", "name", "张三", "extension", "2001",
+                "online_seconds", 3600, "talk_seconds", 1800, "busy_seconds", 600)));
+        when(callSeatScheduleDao.listPlanSlots(any(), any())).thenReturn(List.of(
+                planSlot(1L, "2026-12-01", "08:00:00", "12:00:00"),
+                planSlot(2L, "2026-12-01", "09:00:00", "10:00:00")));
+
+        List<SeatWorktimeVO> rows = service.seatWorktime("2026-12-01", "2026-12-01");
+
+        assertEquals(2, rows.size());
+        SeatWorktimeVO online = rows.get(0);
+        assertEquals(1L, online.getSeatId());
+        assertEquals(14400L, online.getPlanSeconds());
+        assertEquals(-10800L, online.getDiffSeconds());
+        assertEquals(25.0D, online.getCompletionRate());
+        // 缺勤行：有排班但没上线，在线为 0，沉底
+        SeatWorktimeVO absent = rows.get(1);
+        assertEquals(2L, absent.getSeatId());
+        assertEquals(0L, absent.getOnlineSeconds());
+        assertEquals(3600L, absent.getPlanSeconds());
+        assertEquals(-3600L, absent.getDiffSeconds());
+        assertEquals(0D, absent.getCompletionRate());
+    }
+
+    @Test
+    void seatWorktimeClipsCrossDayShiftToRange() {
+        when(cdrDao.seatWorktime(any(), any())).thenReturn(List.of());
+        when(callSeatScheduleDao.listPlanSlots(any(), any())).thenReturn(List.of(
+                planSlot(9L, "2026-12-01", "22:00:00", "06:00:00")));
+
+        List<SeatWorktimeVO> rows = service.seatWorktime("2026-12-01", "2026-12-01");
+
+        assertEquals(1, rows.size());
+        // 跨天班只计入 22:00—24:00 这 2 小时，次日凌晨部分属于次日
+        assertEquals(7200L, rows.get(0).getPlanSeconds());
+        assertEquals(-7200L, rows.get(0).getDiffSeconds());
+    }
+
+    @Test
+    void seatWorktimeKeepsUnshiftedRowWithZeroPlan() {
+        when(cdrDao.seatWorktime(any(), any())).thenReturn(List.of(Map.of(
+                "seat_id", 3, "seat_no", "MT0003", "name", "李四", "extension", "2003",
+                "online_seconds", 7200, "talk_seconds", 3600, "busy_seconds", 0)));
+
+        List<SeatWorktimeVO> rows = service.seatWorktime("2026-12-01", "2026-12-01");
+
+        assertEquals(1, rows.size());
+        assertEquals(0L, rows.get(0).getPlanSeconds());
+        assertEquals(7200L, rows.get(0).getDiffSeconds());
+        assertEquals(0D, rows.get(0).getCompletionRate());
+    }
+
+    private static SeatSchedulePageVO planSlot(Long seatId, String date, String start, String end) {
+        SeatSchedulePageVO slot = new SeatSchedulePageVO();
+        slot.setSeatId(seatId);
+        slot.setWorkDate(LocalDate.parse(date));
+        slot.setStartTime(start);
+        slot.setEndTime(end);
+        return slot;
     }
 
     // ---------------- helpers ----------------

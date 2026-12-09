@@ -74,8 +74,10 @@ public class CdrController extends BaseController {
     }
 
     @Operation(summary = "坐席工时",
-            description = "按区间统计各坐席在线 / 通话 / 示忙 / 空闲时长与占用率（占用率=(通话+示忙)/在线）；"
-                    + "数据源为坐席状态流水 call_seat_state_log；begin/end 为 yyyy-MM-dd 闭区间，不传取今天；只返回有在线时长的坐席")
+            description = "按区间统计各坐席在线 / 通话 / 示忙 / 空闲时长与占用率（占用率=(通话+示忙)/在线），"
+                    + "并叠加排班计划：planSeconds=班次按区间裁剪后的应在线时长，diffSeconds=在线-计划，completionRate=在线/计划；"
+                    + "实际数据源为坐席状态流水 call_seat_state_log，计划来自 call_seat_schedule + call_shift；"
+                    + "begin/end 为 yyyy-MM-dd 闭区间，不传取今天；只返回有在线时长或有排班的坐席（有排班未出勤也列出）")
     @GetMapping("/seat-worktime")
     public R<List<SeatWorktimeVO>> seatWorktime(@Parameter(description = "开始日期 yyyy-MM-dd，不传取今天")
                                                 @RequestParam(value = "begin", required = false) String begin,
