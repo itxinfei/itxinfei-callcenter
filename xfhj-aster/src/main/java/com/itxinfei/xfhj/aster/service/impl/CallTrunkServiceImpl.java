@@ -297,12 +297,4 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
                     XfhjError.Business, "该认证账号已被其他中继使用：" + trunk.getAuthUsername());
         }
     }
-
-
-    /**
-     * 中继归属租户：请求指定优先；非平台超管只能使用当前租户。
-     */
-    private String resolveTenantRemovedPlaceholder() {
-        return null;
-    }
 }

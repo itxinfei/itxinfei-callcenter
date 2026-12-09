@@ -5,7 +5,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * @ClassName SwaggerWebConfig
- * @Description TODO swagger前端配置
+ * @Description swagger前端配置
  * @Author 郭丁志
  * @Date 2020-08-12 17:19
  * @Version 1.0

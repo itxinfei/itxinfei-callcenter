@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * @ClassName TokenGranterBuilder
- * @Description TODO 构造登录查询
+ * @Description 构造登录查询
  * @Author 郭丁志
  * @Date 2020-07-28 00:34
  * @Version 1.0

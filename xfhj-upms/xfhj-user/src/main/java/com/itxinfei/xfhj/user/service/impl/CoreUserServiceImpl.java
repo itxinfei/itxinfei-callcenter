@@ -210,8 +210,9 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
     }
 
     /**
+     * 构造去重断言：按 keyExtractor 取出的键判断重复。
+     *
      * @author 郭丁志
-     * @Description //TODO 去除重复以及正确验证
      * @date 1:46 2020/10/20 0020
      */
     private <T> Predicate<T> filterUser(Function<? super T, CoreUser> keyExtractor) {

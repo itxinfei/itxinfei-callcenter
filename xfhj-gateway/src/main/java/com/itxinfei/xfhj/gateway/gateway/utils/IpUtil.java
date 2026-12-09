@@ -7,7 +7,7 @@ import com.itxinfei.xfhj.platform.util.StringUtil;
 
 /**
  * @ClassName IpUtil
- * @Description TODO
+ * @Description 客户端来源 IP 提取（按 X-Requested-For / X-Forwarded-For 等代理头优先级）
  * @Author 郭丁志
  * @Date 2020/8/30 0030 0:14
  * @Version 1.0
