@@ -357,7 +357,7 @@ mybatis-flex:
       username: ${DB_ASTERISK_USERNAME:xf}
       password: ${DB_ASTERISK_PASSWORD:123456}
   type-aliases-super-type: com.itxinfei.xfhj.platform.dbs.entity.BaseEntity
-  mapper-locations: classpath*:com/qidiangk/xfhj/**/dbs/dao/mapper/**/*Mapper.xml
+  mapper-locations: classpath*:com/itxinfei/xfhj/**/dbs/dao/mapper/**/*Mapper.xml
 
 
 asterisk:
