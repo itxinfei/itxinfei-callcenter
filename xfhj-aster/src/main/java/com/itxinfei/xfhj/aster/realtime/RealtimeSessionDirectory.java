@@ -1,6 +1,6 @@
 package com.itxinfei.xfhj.aster.realtime;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.xfhj.aster.internal.properties.AsteriskInstanceProperties;
 import com.itxinfei.xfhj.platform.util.Fc;
 import jakarta.annotation.PostConstruct;

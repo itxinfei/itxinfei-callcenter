@@ -1,6 +1,7 @@
 package com.itxinfei.xfhj.aster.realtime;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.itxinfei.xfhj.aster.pojo.vo.monitor.RealtimeMonitorVO;
 import com.itxinfei.xfhj.aster.pojo.vo.seat.SeatWorkbenchVO;
 import com.itxinfei.xfhj.aster.service.ICallSeatService;
@@ -43,7 +44,7 @@ class CallMonitorMultiInstanceTest {
             row.setChannel("PJSIP/remote-9527");
             row.setDurationSeconds(7L);
             remote.setSessions(List.of(row));
-            respond(exchange, "{\"status\":true,\"data\":" + new ObjectMapper().writeValueAsString(remote) + "}");
+            respond(exchange, "{\"status\":true,\"data\":" + JsonMapper.builder().build().writeValueAsString(remote) + "}");
         });
         server.createContext("/monitor/session/hangup", exchange -> {
             hangupQuery.set(exchange.getRequestURI().getRawQuery());
@@ -59,7 +60,7 @@ class CallMonitorMultiInstanceTest {
         when(directory.remoteInstances()).thenReturn(List.of(new RealtimeSessionDirectory.InstanceRef("peer:9999", baseUrl)));
         when(directory.ownerOf(any())).thenAnswer(inv ->
                 new RealtimeSessionDirectory.InstanceRef("peer:9999", baseUrl));
-        service = new CallMonitorServiceImpl(callSeatService, sessionRegistry, directory, new ObjectMapper());
+        service = new CallMonitorServiceImpl(callSeatService, sessionRegistry, directory, JsonMapper.builder().build());
     }
 
     @AfterEach

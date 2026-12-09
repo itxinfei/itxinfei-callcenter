@@ -1,6 +1,6 @@
 package com.itxinfei.xfhj.aster.realtime.seat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.xfhj.platform.util.Fc;
 import jakarta.annotation.PostConstruct;
 import jakarta.servlet.AsyncContext;

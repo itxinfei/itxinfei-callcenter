@@ -1,6 +1,6 @@
 package com.itxinfei.xfhj.aster.realtime.cascaded;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeModelAdapter;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeModelSession;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeSessionConfig;

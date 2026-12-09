@@ -7,7 +7,7 @@ import cn.hutool.core.util.PhoneUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.xfhj.aster.constants.CallMessageTypeEnum;
 import com.itxinfei.xfhj.aster.constants.CallRouteProcessEnum;
 import com.itxinfei.xfhj.aster.constants.StatusEnum;
@@ -80,7 +80,7 @@ import com.itxinfei.xfhj.platform.util.MapUtil;
 import com.itxinfei.xfhj.platform.util.StringUtil;
 import com.itxinfei.xfhj.platform.util.WavUtil;
 
-import java.io.IOException;
+import tools.jackson.core.JacksonException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
@@ -214,7 +214,8 @@ public class ProcessServiceImpl implements IProcessService {
         }
         try {
             return objectMapper.readValue(text, objectMapper.getTypeFactory().constructCollectionType(List.class, UserIntent.Node.class));
-        } catch (IOException e) {
+        } catch (JacksonException e) {
+            // Jackson 3 序列化失败抛非受检 JacksonException（不再有受检 IOException）
             throw new RuntimeException(e);
         }
     }

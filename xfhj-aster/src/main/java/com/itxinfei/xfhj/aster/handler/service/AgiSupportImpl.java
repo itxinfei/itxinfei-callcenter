@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.aster.handler.service;
 
 import cn.hutool.extra.spring.SpringUtil;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.xfhj.aster.dbs.dao.asterisk.EndpointsDao;
 import com.itxinfei.xfhj.aster.dbs.entity.asterisk.EndpointsDO;
 import com.itxinfei.xfhj.aster.pojo.UserIntent;

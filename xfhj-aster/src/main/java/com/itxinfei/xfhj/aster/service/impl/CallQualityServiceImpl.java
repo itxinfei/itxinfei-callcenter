@@ -1,8 +1,8 @@
 package com.itxinfei.xfhj.aster.service.impl;
 
 import cn.hutool.core.thread.ThreadUtil;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.itxinfei.xfhj.aster.constants.CallMessageTypeEnum;
 import com.itxinfei.xfhj.aster.dbs.dao.cdr.CallInfoDao;

@@ -1,6 +1,7 @@
 package com.itxinfei.xfhj.aster.service.support;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.itxinfei.xfhj.aster.dbs.dao.webhook.WebhookDao;
 import com.itxinfei.xfhj.aster.dbs.dao.webhook.WebhookLogDao;
 import com.itxinfei.xfhj.aster.dbs.entity.webhook.WebhookDO;
@@ -61,7 +62,7 @@ class WebhookDispatcherTest {
 
         webhookDao = mock(WebhookDao.class);
         webhookLogDao = mock(WebhookLogDao.class);
-        dispatcher = new WebhookDispatcher(webhookDao, webhookLogDao, new ObjectMapper());
+        dispatcher = new WebhookDispatcher(webhookDao, webhookLogDao, JsonMapper.builder().build());
     }
 
     @AfterEach

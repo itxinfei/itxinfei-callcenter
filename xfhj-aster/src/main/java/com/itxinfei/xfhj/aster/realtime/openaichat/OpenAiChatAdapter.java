@@ -1,6 +1,6 @@
 package com.itxinfei.xfhj.aster.realtime.openaichat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.xfhj.aster.realtime.cascaded.CascadedAdapter;
 import com.itxinfei.xfhj.aster.realtime.cascaded.CascadedSession;
 import com.itxinfei.xfhj.aster.realtime.failover.ModelQuotaGuard;

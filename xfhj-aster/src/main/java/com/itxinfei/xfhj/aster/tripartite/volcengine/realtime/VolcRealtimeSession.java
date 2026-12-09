@@ -1,9 +1,10 @@
 package com.itxinfei.xfhj.aster.tripartite.volcengine.realtime;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.itxinfei.xfhj.aster.realtime.function.FunctionCallRequest;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeModelSession;
 import com.itxinfei.xfhj.aster.realtime.model.RealtimeSessionConfig;
@@ -64,7 +65,7 @@ public class VolcRealtimeSession implements RealtimeModelSession {
 
     private final RealtimeSessionConfig config;
     private final RealtimeSessionListener listener;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = JsonMapper.builder().build();
 
     /** session.created 到达前的待发文本（开场白等） */
     private final Queue<String> pendingSpeak = new ArrayDeque<>(4);

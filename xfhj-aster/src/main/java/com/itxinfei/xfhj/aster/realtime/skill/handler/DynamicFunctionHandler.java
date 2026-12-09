@@ -4,8 +4,9 @@ import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.itxinfei.xfhj.aster.constants.SkillActionTypeEnum;
 import com.itxinfei.xfhj.aster.constants.SkillRuleTypeEnum;
 import com.itxinfei.xfhj.aster.dbs.entity.agent.AgentSkillDO;
@@ -43,7 +44,7 @@ public class DynamicFunctionHandler implements FunctionCallHandler {
      * 保证下发模型的协议键名/取值稳定（仅依赖 DTO 上的 @JsonProperty/@JsonValue/@JsonInclude 标准注解）；
      * 构造后不再变更，线程安全可静态共享
      */
-    private static final ObjectMapper SCHEMA_MAPPER = new ObjectMapper();
+    private static final ObjectMapper SCHEMA_MAPPER = JsonMapper.builder().build();
 
     /** parameters Schema 目标类型（协议 Map 形态） */
     private static final TypeReference<Map<String, Object>> SCHEMA_TYPE = new TypeReference<>() {

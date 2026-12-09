@@ -1,6 +1,7 @@
 package com.itxinfei.xfhj.aster.realtime;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.itxinfei.xfhj.aster.internal.properties.AsteriskInstanceProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,7 +44,7 @@ class RealtimeSessionDirectoryTest {
         properties.setInstanceId("host-a:9999");
         properties.setBaseUrl("http://10.0.0.1:9999/");
         directory = new RealtimeSessionDirectory(redissonClient, sessionRegistry, properties,
-                new ObjectMapper());
+                JsonMapper.builder().build());
         ReflectionTestUtils.setField(directory, "serverPort", 9999);
         directory.init();
     }

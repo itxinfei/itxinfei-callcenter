@@ -1,6 +1,6 @@
 package com.itxinfei.xfhj.aster.pojo.vo.ivr;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
