@@ -2,8 +2,8 @@ package com.itxinfei.xfhj.gateway.filter;
 
 import cn.hutool.core.collection.ListUtil;
 import com.alibaba.fastjson2.JSON;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -183,7 +183,7 @@ public class AuthFilter implements GlobalFilter, Ordered {
         String result = "";
         try {
             result = objectMapper.writeValueAsString(response(HttpStatus.PROXY_AUTHENTICATION_REQUIRED.value(),msg));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
         }
         return sendMesg(HttpStatus.UNAUTHORIZED, resp,result);
@@ -193,7 +193,7 @@ public class AuthFilter implements GlobalFilter, Ordered {
         String result = "";
         try {
             result = objectMapper.writeValueAsString(response(HttpStatus.FORBIDDEN.value(),msg));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
         }
         return sendMesg(HttpStatus.FORBIDDEN, resp,result);

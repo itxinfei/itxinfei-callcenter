@@ -1,23 +1,22 @@
 package com.itxinfei.xfhj.platform.jackson;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.JsonSerializer;
-import com.fasterxml.jackson.databind.SerializerProvider;
 import com.itxinfei.xfhj.platform.util.Fc;
-
-import java.io.IOException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueSerializer;
 
 /**
  * Long 序列化：位数达到阈值时输出字符串，避免前端 JS 精度丢失。
  *
  * @author mr.g
  */
-public class Long2StringJacksonConverter extends JsonSerializer<Long> {
+public class Long2StringJacksonConverter extends ValueSerializer<Long> {
 
     private static final int LONG_MAX_LENGTH = 16;
 
     @Override
-    public void serialize(Long value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+    public void serialize(Long value, JsonGenerator gen, SerializationContext serializers) throws JacksonException {
         String text = Fc.toStr(value);
         if (text.length() >= LONG_MAX_LENGTH) {
             gen.writeString(text);

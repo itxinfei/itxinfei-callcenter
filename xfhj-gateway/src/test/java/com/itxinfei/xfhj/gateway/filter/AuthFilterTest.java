@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.gateway.filter;
 
 import com.alibaba.fastjson2.JSON;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.xfhj.gateway.gateway.service.RoleService;
 import com.itxinfei.xfhj.gateway.gateway.utils.ExculdesUrl;
 import com.itxinfei.xfhj.gateway.gateway.utils.IpUtil;

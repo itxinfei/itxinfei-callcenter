@@ -1,14 +1,19 @@
 package com.itxinfei.xfhj.maxkb.config;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.github.lianjiatech.retrofit.spring.boot.config.RetrofitAutoConfiguration;
 import com.github.lianjiatech.retrofit.spring.boot.core.DefaultBaseUrlParser;
 import com.github.lianjiatech.retrofit.spring.boot.core.ErrorDecoder;
 import com.github.lianjiatech.retrofit.spring.boot.core.RetrofitScan;
 import com.itxinfei.xfhj.maxkb.config.property.MaxKBProperty;
 import com.itxinfei.xfhj.maxkb.config.retrofit.BodyCodeConverterFactory;
+import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.maxkb.config.retrofit.HttpErrorDecoder;
 import com.itxinfei.xfhj.maxkb.config.retrofit.PathBaseUrlParser;
 import org.springframework.boot.autoconfigure.AutoConfigureBefore;
@@ -31,11 +36,30 @@ public class RetrofitConfiguration {
         return new PathBaseUrlParser();
     }
 
+    /**
+     * retrofit2 的 converter-jackson 只支持 Jackson 2，无法复用容器里的 Jackson 3 mapper。
+     * 这里按原全局 mapper 的行为独立构建：下划线命名、忽略 null、长整型达到 16 位转字符串。
+     */
     @Bean
-    public JacksonConverterFactory retrofitJacksonConverterFactory(ObjectMapper objectMapper) {
-        ObjectMapper ob = objectMapper.copy();
+    public JacksonConverterFactory retrofitJacksonConverterFactory() {
+        ObjectMapper ob = new ObjectMapper();
         ob.setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
         ob.setSerializationInclusion(JsonInclude.Include.NON_NULL);
+        JsonSerializer<Long> longToString = new JsonSerializer<>() {
+            @Override
+            public void serialize(Long value, JsonGenerator gen, SerializerProvider serializers) throws java.io.IOException {
+                String text = Fc.toStr(value);
+                if (text.length() >= 16) {
+                    gen.writeString(text);
+                } else {
+                    gen.writeNumber(value.longValue());
+                }
+            }
+        };
+        SimpleModule longModule = new SimpleModule("xfhjRetrofitLongToString");
+        longModule.addSerializer(Long.class, longToString);
+        longModule.addSerializer(Long.TYPE, longToString);
+        ob.registerModule(longModule);
         return JacksonConverterFactory.create(ob);
     }
 
