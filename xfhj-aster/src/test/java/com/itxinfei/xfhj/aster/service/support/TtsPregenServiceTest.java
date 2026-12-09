@@ -3,7 +3,6 @@ package com.itxinfei.xfhj.aster.service.support;
 import com.itxinfei.xfhj.aster.constants.VoicePurposeEnum;
 import com.itxinfei.xfhj.aster.dbs.entity.media.CallVoiceFileDO;
 import com.itxinfei.xfhj.aster.internal.audio.WavUtil;
-import com.itxinfei.xfhj.aster.pojo.vo.tts.TtsPregenResultVO;
 import com.itxinfei.xfhj.aster.pojo.vo.tts.TtsPregenVO;
 import com.itxinfei.xfhj.aster.service.ICallVoiceFileService;
 import com.itxinfei.xfhj.aster.tripartite.property.DashScopeProperty;
@@ -13,15 +12,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -130,43 +126,6 @@ class TtsPregenServiceTest {
     }
 
     @Test
-    void batchContinuesOnSingleFailure() {
-        when(fileClient.uploadByte(any(byte[].class), anyString())).thenReturn(R.ok("ok", 1L));
-        when(callVoiceFileService.create(any(CallVoiceFileDO.class))).thenReturn(true);
-        TtsPregenService service = new TtsPregenService(dashScopeProperty, fileClient,
-                callVoiceFileService, (text, model, voice, sampleRate) -> {
-                    if (text.contains("坏")) {
-                        throw new IllegalStateException("boom");
-                    }
-                    return new byte[ONE_SECOND_PCM];
-                });
-
-        List<TtsPregenVO> items = new ArrayList<>();
-        items.add(vo("好的文本"));
-        items.add(vo("坏文本"));
-        List<TtsPregenResultVO> results = service.pregenerateBatch(items, null);
-
-        assertThat(results).hasSize(2);
-        assertThat(results.get(0).isSuccess()).isTrue();
-        assertThat(results.get(1).isSuccess()).isFalse();
-        assertThat(results.get(1).getErrorMessage()).contains("boom");
-        verify(callVoiceFileService, times(1)).create(any(CallVoiceFileDO.class));
-    }
-
-    @Test
-    void batchRejectsTooManyItems() {
-        TtsPregenService service = newService((t, m, v, s) -> new byte[0]);
-        List<TtsPregenVO> items = new ArrayList<>();
-        for (int i = 0; i < 21; i++) {
-            items.add(vo("文本" + i));
-        }
-
-        assertThatThrownBy(() -> service.pregenerateBatch(items, null))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("最多批量合成");
-    }
-
-    @Test
     void wavHeaderLayout() {
         byte[] wav = WavUtil.pcmToWav(new byte[ONE_SECOND_PCM], 8000);
         assertThat(wav.length).isEqualTo(44 + ONE_SECOND_PCM);
@@ -179,11 +138,5 @@ class TtsPregenServiceTest {
 
     private TtsPregenService newService(TtsPregenService.PcmTtsEngine engine) {
         return new TtsPregenService(dashScopeProperty, fileClient, callVoiceFileService, engine);
-    }
-
-    private static TtsPregenVO vo(String text) {
-        TtsPregenVO vo = new TtsPregenVO();
-        vo.setText(text);
-        return vo;
     }
 }

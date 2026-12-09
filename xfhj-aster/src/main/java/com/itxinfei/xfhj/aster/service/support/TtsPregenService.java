@@ -7,7 +7,6 @@ import com.alibaba.dashscope.audio.ttsv2.SpeechSynthesizer;
 import com.itxinfei.xfhj.aster.constants.VoicePurposeEnum;
 import com.itxinfei.xfhj.aster.dbs.entity.media.CallVoiceFileDO;
 import com.itxinfei.xfhj.aster.internal.audio.WavUtil;
-import com.itxinfei.xfhj.aster.pojo.vo.tts.TtsPregenResultVO;
 import com.itxinfei.xfhj.aster.pojo.vo.tts.TtsPregenVO;
 import com.itxinfei.xfhj.aster.service.ICallVoiceFileService;
 import com.itxinfei.xfhj.aster.tripartite.property.DashScopeProperty;
@@ -19,7 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.nio.ByteBuffer;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -45,9 +43,6 @@ public class TtsPregenService {
 
     /** 单次合成的文本上限：再长就该拆句或走录音，离线接口也会明显变慢 */
     private static final int MAX_TEXT_LENGTH = 500;
-
-    /** 批量一次最多合成条数，避免一个请求长时间占住 HTTP 线程 */
-    private static final int MAX_BATCH_SIZE = 20;
 
     /** 默认模型/音色：真机验证通过的组合（cosyvoice-v3-flash 只接受 longanyang） */
     private static final String DEFAULT_MODEL = "cosyvoice-v3-flash";
@@ -121,38 +116,6 @@ public class TtsPregenService {
         log.info("[TTS预生成] 合成并入库成功：name={}, fileId={}, duration={}ms, operator={}",
                 name, fileId, voiceFile.getDuration(), operator);
         return voiceFile;
-    }
-
-    /**
-     * 批量预生成：逐条合成，单条失败不影响其它条目，结果按入参顺序返回。
-     */
-    public List<TtsPregenResultVO> pregenerateBatch(List<TtsPregenVO> items, Long operator) {
-        if (items == null || items.isEmpty()) {
-            return List.of();
-        }
-        if (items.size() > MAX_BATCH_SIZE) {
-            throw new IllegalStateException("一次最多批量合成 " + MAX_BATCH_SIZE + " 条");
-        }
-        long stamp = System.currentTimeMillis();
-        List<TtsPregenResultVO> results = new ArrayList<>(items.size());
-        for (int i = 0; i < items.size(); i++) {
-            TtsPregenVO item = items.get(i);
-            String text = item == null ? null : item.getText();
-            if (Fc.isBlank(text)) {
-                results.add(TtsPregenResultVO.fail(text, null, "合成文本不能为空"));
-                continue;
-            }
-            try {
-                CallVoiceFileDO voiceFile = pregenerate(item, operator);
-                results.add(TtsPregenResultVO.ok(text.trim(), voiceFile.getName(), voiceFile.getId()));
-            } catch (Exception exception) {
-                String name = item.getName() == null ? null : item.getName().trim();
-                log.warn("[TTS预生成] 第 {} 条合成失败：text={}, error={}", i + 1, text, exception.getMessage());
-                results.add(TtsPregenResultVO.fail(text.trim(), name, exception.getMessage()));
-            }
-        }
-        log.info("[TTS预生成] 批量完成：共 {} 条，耗时 {}ms", items.size(), System.currentTimeMillis() - stamp);
-        return results;
     }
 
     private Long upload(String name, byte[] wav) {

@@ -26,6 +26,11 @@ public class OutCallExecutorConfig {
     public static final String OUT_CALL_EXECUTOR = "outCallExecutor";
 
     /**
+     * TTS 预生成线程池名。
+     */
+    public static final String TTS_PREGEN_EXECUTOR = "ttsPregenExecutor";
+
+    /**
      * 应用通用异步线程池。
      */
     @Primary
@@ -65,6 +70,17 @@ public class OutCallExecutorConfig {
             @Value("${out-call.call.core-size:8}") int coreSize,
             @Value("${out-call.call.max-size:256}") int maxSize) {
         return buildExecutor("out-call-", coreSize, maxSize);
+    }
+
+    /**
+     * TTS 预生成线程池：调用外部合成 API 属慢阻塞操作，与外呼链路隔离；
+     * 队列满直接拒绝，任务留在库里由重启恢复逻辑接管。
+     */
+    @Bean(TTS_PREGEN_EXECUTOR)
+    public ThreadPoolTaskExecutor ttsPregenExecutor(
+            @Value("${tts.pregen.core-size:1}") int coreSize,
+            @Value("${tts.pregen.max-size:2}") int maxSize) {
+        return buildExecutor("tts-pregen-", coreSize, maxSize);
     }
 
     private ThreadPoolTaskExecutor buildExecutor(String threadNamePrefix, int coreSize, int maxSize) {

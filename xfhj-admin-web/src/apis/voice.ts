@@ -85,18 +85,42 @@ export function pregenerateVoice(data: TtsPregenInput) {
   return request.post<VoiceFile>('/tts/pregen', data)
 }
 
-/** TTS 批量预生成结果中的一条：成功带语音文件ID，失败带原因 */
-export interface TtsPregenResult {
-  text: string
+/** 批量预生成明细的一条：状态 0待处理 1执行中 2成功 3失败 */
+export interface TtsPregenTaskItem {
+  seq: number
+  content: string
   name?: string
-  success: boolean
-  voiceId?: Id
+  status: number
+  voiceName?: string
   errorMessage?: string
+  retryCount: number
 }
 
-/** 批量预生成：逐条合成，单条失败不影响其它条目，一次最多 20 条 */
+/** 批量预生成批次进度：批次头计数 + 明细列表 */
+export interface TtsPregenTask {
+  /** 雪花 ID ≥16 位，后端按全局 Long2StringJacksonConverter 输出字符串，必须按 string 承载 */
+  id: string
+  /** 批次状态：0待处理 1执行中 2已完成（有失败也算完成，看 failedCount） */
+  status: number
+  totalCount: number
+  successCount: number
+  failedCount: number
+  items: TtsPregenTaskItem[]
+}
+
+/** 批量预生成：提交后立即返回批次ID（雪花 ID 字符串），合成在后台跑；一次最多 20 条 */
 export function pregenerateVoiceBatch(items: TtsPregenInput[]) {
-  return request.post<TtsPregenResult[]>('/tts/pregen/batch', items)
+  return request.post<string>('/tts/pregen/batch', items)
+}
+
+/** 查询批次进度与失败明细 */
+export function fetchTtsPregenTask(id: string) {
+  return request.get<TtsPregenTask>(`/tts/pregen/task/${id}`)
+}
+
+/** 重试批次内全部失败条目（已成功的不动） */
+export function retryTtsPregenFailed(id: string) {
+  return request.post<boolean>(`/tts/pregen/task/${id}/retry-failed`, undefined)
 }
 
 /** 语音上传：走底座资源服务 /file/upload，返回文件记录 ID */
