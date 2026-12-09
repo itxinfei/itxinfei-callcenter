@@ -57,6 +57,9 @@ public class DatabaseFileOperate implements FileOperate {
 		return coreFileDao.getContentById(coreFile.getId());
 	}
 
+	/**
+	 * 数据库型存储没有独立物理文件，删除动作由调用方移除库记录完成，这里直接成功。
+	 */
 	@Override
 	public Boolean deleteFile(ResourceFile tbCoreFile) {
 		return true;

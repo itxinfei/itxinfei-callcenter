@@ -24,7 +24,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
 
     /**
      * @Author 郭丁志
-     * @Description //TODO 新增登录用户
+     * @Description 新增登录用户
      * @Date 2020-05-19
      * @Param [coreUser]
      * @return java.lang.Integer
@@ -34,7 +34,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
 
     /**
      * @Author 郭丁志
-     * @Description //TODO 批量删除用户
+     * @Description 批量删除用户
      * @Date 11:28 2020-05-19
      * @Param [ids]
      * @return java.lang.Integer
@@ -43,7 +43,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
 
     /**
      * @Author 郭丁志
-     * @Description //TODO 修改用户
+     * @Description 修改用户
      * @Date 11:36 2020-05-19
      * @Param [coreUser]
      * @return java.lang.Integer
@@ -52,7 +52,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
 
     /**
      * @Author 郭丁志
-     * @Description //TODO 该用户名已存在
+     * @Description 该用户名已存在
      * @Date 17:20 2020-05-19
      * @Param [loginId]
      * @return 用户信息
@@ -61,7 +61,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
 
     /**
      * @author 郭丁志
-     * @Description //TODO 通过id查询用户信息
+     * @Description 通过id查询用户信息
      * @date 1:27 2020/5/24 0024
      * @param id 用户id
      * @return 用户信息
@@ -70,7 +70,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
 
     /**
      * @author 郭丁志
-     * @Description //TODO 修改用户密码
+     * @Description 修改用户密码
      * @date 1:28 2020/5/24 0024
      * @param ids 用户id
      * @return java.lang.Integer
@@ -79,7 +79,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
 
     /**
      * @author 郭丁志
-     * @Description //TODO 批量新增
+     * @Description 批量新增
      * @date 2:55 2020/5/24 0024
      * @param list
      * @return java.lang.Integer
@@ -98,7 +98,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
 
     /**
      * @Author 郭丁志
-     * @Description //TODO 通过手机号查找用户
+     * @Description 通过手机号查找用户
      * @Date 10:38 2020-07-03
      * @Param [phone]
      * @return 用户信息
@@ -115,7 +115,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
 
     /**
      * @author 郭丁志
-     * @Description //TODO 更新用户登陆信息
+     * @Description 更新用户登陆信息
      * @date 0:02 2020/10/21 0021
      * @param id
      */
@@ -123,7 +123,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
 
     /**
      * @Author 郭丁志
-     * @Description //TODO 查询用户列表
+     * @Description 查询用户列表
      * @Date 14:49 2020-08-20
      * @Param [coreUser, orgCode]
      **/
@@ -131,7 +131,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
 
     /**
      * @author 郭丁志
-     * @Description //TODO 通过第三方验证码查询用户
+     * @Description 通过第三方验证码查询用户
      * @date 0:08 2020/10/21 0021
      * @param otherCode
      * @param tenantCode

@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * @ClassName ExculdesUrl
- * @Description TODO
+ * @Description 网关鉴权放行路径清单（免登录白名单）
  * @Author 郭丁志
  * @Date 2020/8/30 0030 23:45
  * @Version 1.0

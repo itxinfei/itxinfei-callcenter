@@ -49,7 +49,7 @@ import static com.itxinfei.xfhj.platform.constants.XfhjConstants.HEADER_MENU;
 
 /**
  * @ClassName AuthFilter
- * @Description TODO BOOT项目鉴权登录
+ * @Description BOOT项目鉴权登录
  * @Author 郭丁志
  * @Date 2020-08-31 16:13
  * @Version 1.0
