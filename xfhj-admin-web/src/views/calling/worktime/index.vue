@@ -50,10 +50,30 @@ function meterTone(value?: number) {
   return 'warn'
 }
 
+// 有排班但整段没上线：补出来的缺勤行，页面上单独标出来
+function isAbsent(row: CdrSeatWorktime) {
+  return row.planSeconds > 0 && row.onlineSeconds === 0
+}
+
+/** 带符号时长：正数前缀 +，负数前缀 -（formatSeconds 只接受非负） */
+function formatSigned(value?: number) {
+  const seconds = value ?? 0
+  const sign = seconds > 0 ? '+' : seconds < 0 ? '-' : ''
+  return sign + formatSeconds(Math.abs(seconds))
+}
+
+/** 偏差配色：多在线绿、不足红、持平不染色 */
+function diffTone(value?: number) {
+  if (!value) return ''
+  return value > 0 ? 'xf-tone-good' : 'xf-tone-bad'
+}
+
 /** 总览由当前结果集前端聚合，避免再开一个后端接口 */
 const onlineSeats = computed(() => rows.value.length)
 const totalOnline = computed(() => rows.value.reduce((sum, row) => sum + row.onlineSeconds, 0))
 const totalTalk = computed(() => rows.value.reduce((sum, row) => sum + row.talkSeconds, 0))
+const totalPlan = computed(() => rows.value.reduce((sum, row) => sum + row.planSeconds, 0))
+const totalDiff = computed(() => totalOnline.value - totalPlan.value)
 const avgOccupancy = computed(() => {
   if (!rows.value.length) return 0
   const online = rows.value.reduce((sum, row) => sum + row.onlineSeconds, 0)
@@ -62,17 +82,26 @@ const avgOccupancy = computed(() => {
   return Math.round((engaged / online) * 10000) / 100
 })
 
-/** 工时表：7 列合计约 830；窄屏收掉「空闲」一列 */
+/**
+ * 工时表：宽档 9 列合计约 970，窄档（<1200）收掉「空闲」「偏差」，保留计划列。
+ * 宽度是各列硬下限，总和必须小于 1280 视口下的内容区宽。
+ */
 const columns = computed(() => {
   const base = [
-    { title: '坐席', key: 'seat', width: 150 },
-    { title: '分机', dataIndex: 'extension', width: 90 },
-    { title: '在线', key: 'onlineSeconds', width: 100, align: 'right' as const },
-    { title: '通话', key: 'talkSeconds', width: 100, align: 'right' as const },
-    { title: '示忙', key: 'busySeconds', width: 100, align: 'right' as const }
+    { title: '坐席', key: 'seat', width: 140 },
+    { title: '分机', dataIndex: 'extension', width: 80 },
+    { title: '在线', key: 'onlineSeconds', width: 90, align: 'right' as const },
+    { title: '通话', key: 'talkSeconds', width: 90, align: 'right' as const },
+    { title: '示忙', key: 'busySeconds', width: 90, align: 'right' as const },
+    { title: '计划', key: 'planSeconds', width: 90, align: 'right' as const }
   ]
-  if (isNarrowTable.value) return [...base, { title: '占用率', key: 'occupancyRate', width: 220 }]
-  return [...base, { title: '空闲', key: 'idleSeconds', width: 100, align: 'right' as const }, { title: '占用率', key: 'occupancyRate', width: 220 }]
+  if (isNarrowTable.value) return [...base, { title: '占用率', key: 'occupancyRate', width: 200 }]
+  return [
+    ...base,
+    { title: '空闲', key: 'idleSeconds', width: 90, align: 'right' as const },
+    { title: '偏差', key: 'diffSeconds', width: 100, align: 'right' as const },
+    { title: '占用率', key: 'occupancyRate', width: 200 }
+  ]
 })
 
 async function fetchWorktime() {
@@ -127,6 +156,11 @@ onMounted(fetchWorktime)
         <div class="stat-card__value">{{ rateText(avgOccupancy) }}</div>
         <div class="stat-card__foot">（通话 + 示忙）/ 在线</div>
       </div>
+      <div class="xf-card stat-card">
+        <div class="stat-card__label">计划合计</div>
+        <div class="stat-card__value">{{ formatSeconds(totalPlan) }}</div>
+        <div class="stat-card__foot">偏差 {{ formatSigned(totalDiff) }}</div>
+      </div>
     </div>
 
     <div class="xf-card xf-card--solid xf-mt-md">
@@ -155,7 +189,7 @@ onMounted(fetchWorktime)
       <a-alert
         type="info"
         show-icon
-        message="数据来自坐席状态流水 call_seat_state_log：在线为离线之外的累计时长，示忙包含小休与话后处理，占用率 =(通话 + 示忙)/ 在线。整天离线的坐席不出现在明细里。"
+        message="实际数据来自坐席状态流水 call_seat_state_log；计划来自排班（班次时段按统计区间裁剪），偏差 = 在线 - 计划。有排班但整段没上线的坐席会作为缺勤行列出，整天没排班也没上线的坐席不出现。"
         class="xf-mb-md"
       />
 
@@ -190,6 +224,14 @@ onMounted(fetchWorktime)
           <template v-else-if="column.key === 'onlineSeconds'">{{ formatSeconds((record as CdrSeatWorktime).onlineSeconds) }}</template>
           <template v-else-if="column.key === 'talkSeconds'">{{ formatSeconds((record as CdrSeatWorktime).talkSeconds) }}</template>
           <template v-else-if="column.key === 'busySeconds'">{{ formatSeconds((record as CdrSeatWorktime).busySeconds) }}</template>
+          <template v-else-if="column.key === 'planSeconds'">
+            <span v-if="(record as CdrSeatWorktime).planSeconds > 0">{{ formatSeconds((record as CdrSeatWorktime).planSeconds) }}</span>
+            <span v-else class="wt-muted">未排班</span>
+            <div v-if="isAbsent(record as CdrSeatWorktime)" class="wt-absent">未出勤</div>
+          </template>
+          <template v-else-if="column.key === 'diffSeconds'">
+            <span :class="diffTone((record as CdrSeatWorktime).diffSeconds)">{{ formatSigned((record as CdrSeatWorktime).diffSeconds) }}</span>
+          </template>
           <template v-else-if="column.key === 'idleSeconds'">{{ formatSeconds((record as CdrSeatWorktime).idleSeconds) }}</template>
           <template v-else-if="column.key === 'occupancyRate'">
             <div class="wt-meter">
@@ -215,13 +257,22 @@ onMounted(fetchWorktime)
             <div class="xf-mcard__row"><span>通话 / 示忙</span><b>{{ formatSeconds(item.talkSeconds) }} / {{ formatSeconds(item.busySeconds) }}</b></div>
             <div class="xf-mcard__row"><span>空闲时长</span><b>{{ formatSeconds(item.idleSeconds) }}</b></div>
             <div class="xf-mcard__row">
+              <span>计划时长</span>
+              <b>{{ item.planSeconds > 0 ? formatSeconds(item.planSeconds) : '未排班' }}</b>
+            </div>
+            <div class="xf-mcard__row">
+              <span>偏差</span>
+              <b :class="diffTone(item.diffSeconds)">{{ formatSigned(item.diffSeconds) }}</b>
+            </div>
+            <div class="xf-mcard__row">
               <span>占用率</span>
               <b :class="rateTone(item.occupancyRate)">{{ rateText(item.occupancyRate) }}</b>
             </div>
+            <div v-if="isAbsent(item)" class="xf-mcard__absent">已排班但统计区间内没有在线记录（未出勤）</div>
           </div>
         </template>
       </MobileCardList>
-      <div class="work-foot">口径：在线 = 非离线状态累计；示忙 = 小休 + 话后处理；占用率 =（通话 + 示忙）/ 在线；整天离线的坐席不展示。</div>
+      <div class="work-foot">口径：在线 = 非离线状态累计；示忙 = 小休 + 话后处理；占用率 =（通话 + 示忙）/ 在线；计划 = 排班班次按统计区间裁剪；偏差 = 在线 - 计划；达成率 = 在线 / 计划。缺勤行列出已排班但未出勤的坐席。</div>
     </div>
   </div>
 </template>
@@ -229,12 +280,18 @@ onMounted(fetchWorktime)
 <style scoped lang="less">
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--xf-gap-md);
   margin-bottom: var(--xf-gap-md);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
+  .stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--xf-gap);
@@ -273,6 +330,26 @@ onMounted(fetchWorktime)
   margin-top: var(--xf-gap-hair);
   font-size: var(--xf-font-xs);
   color: var(--xf-text-2);
+}
+
+.wt-muted {
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-3);
+}
+
+.wt-absent {
+  margin-top: var(--xf-gap-hair);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-danger);
+}
+
+.xf-mcard__absent {
+  margin-top: var(--xf-gap-xs);
+  padding: var(--xf-gap-xs) var(--xf-gap-sm);
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-danger-tint);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-danger);
 }
 
 .wt-meter {

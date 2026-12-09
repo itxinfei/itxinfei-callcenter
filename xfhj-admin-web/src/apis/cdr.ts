@@ -208,7 +208,10 @@ export function getCdrAiShare(params: { begin?: string; end?: string } = {}) {
   return request.get<CdrAiShare>('/cdr/ai-share', params as Record<string, unknown>)
 }
 
-/** 坐席工时行，数据源为坐席状态流水；占用率 =(通话+示忙)/在线 */
+/**
+ * 坐席工时行：实际来自坐席状态流水，计划来自排班（call_seat_schedule + call_shift）。
+ * 占用率 =(通话+示忙)/在线；达成率 =在线/计划。有排班未出勤的坐席也会返回（缺勤行）。
+ */
 export interface CdrSeatWorktime {
   seatId: number
   seatNo: string
@@ -221,6 +224,12 @@ export interface CdrSeatWorktime {
   busySeconds: number
   idleSeconds: number
   occupancyRate: number
+  /** 计划时长（秒）：排班班次按统计区间裁剪后的应在线时长，未排班为 0 */
+  planSeconds: number
+  /** 偏差时长（秒）：在线 - 计划，负数表示在线不足 */
+  diffSeconds: number
+  /** 达成率（%）：在线 / 计划，未排班或计划为 0 时为 0 */
+  completionRate: number
 }
 
 export function getCdrSeatWorktime(params: { begin?: string; end?: string } = {}) {
