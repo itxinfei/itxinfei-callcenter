@@ -79,8 +79,8 @@ public final class AuthInterceptor implements Interceptor {
                         throw new InvalidConfigurationException("auth request tokenPosition error tokenPosition=>"+authInfo.getTokenPosition());
                 }
             }catch (Exception e){
-                //如果是请求token期间报错，则抛出一个固定错误，用于try catch接受后停止整个服务得监控
-                // TODO: 2021/4/14 0014 token请求错误再进行接口测试无意义
+                // 取 token 失败时抛出固定业务异常：调用方捕获后终止本次接口监控，
+                // 鉴权信息都拿不到的情况下继续走监控链路没有意义。
                 throw new BusinessException("请求token出错，error=>"+e.getMessage());
             }
         }
