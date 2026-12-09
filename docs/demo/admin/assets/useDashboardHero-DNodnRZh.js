@@ -1,0 +1,1 @@
+import{Et as e}from"./main-BlZXut4Z.js";var t=e({updatedAt:``,loading:!1,onRefresh:()=>{},onboardingDone:!1,onShowOnboarding:()=>{}});function n(){t.updatedAt=``,t.loading=!1,t.onRefresh=()=>{},t.onboardingDone=!1,t.onShowOnboarding=()=>{}}export{n,t};

@@ -1,1 +1,0 @@
-import{T as e}from"./main-D4DmeeKv.js";function t(){return e.get(`/monitor/realtime`)}function n(t){return e.post(`/monitor/session/hangup?channel=${encodeURIComponent(t)}`)}function r(){return e.get(`/monitor/wallboard`)}export{r as n,n as r,t};

@@ -1,1 +1,0 @@
-import{D as e}from"./main-BGmXX0N-.js";function t(t){return e.get(`/core/role/listTree`,t)}function n(t){return e.post(`/core/role/add`,t)}function r(t){return e.put(`/core/role/update`,t)}function i(t){return e.delete(`/core/role/deleteStatus`,{ids:t})}export{r as i,i as n,t as r,n as t};

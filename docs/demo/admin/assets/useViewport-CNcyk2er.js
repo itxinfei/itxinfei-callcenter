@@ -1,1 +1,0 @@
-import{Dt as e,_t as t,gt as n}from"./main-CiM5z49M.js";function r(r=900){let i=e(window.innerWidth<=r);function a(){i.value=window.innerWidth<=r}return t(()=>{a(),window.addEventListener(`resize`,a)}),n(()=>window.removeEventListener(`resize`,a)),{isMobile:i}}export{r as t};
