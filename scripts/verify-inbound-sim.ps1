@@ -8,7 +8,7 @@ param(
     [string]$BootBase = "http://127.0.0.1:9999",
     [long]$SeatId = 115000465890000105,
     [string]$SimDid = "027123456",
-    [string]$LoginId = "root",
+    [string]$LoginId = "admin",
     [string]$Password = "123456",
     [string]$TenantCode = "000000"
 )
