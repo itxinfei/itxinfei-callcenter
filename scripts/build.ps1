@@ -3,7 +3,8 @@ param(
     [string]$JdkHome = "D:\Program Files\Java\jdk-25.0.5.1",
     [string]$MavenHome = "D:\devops\apache-maven-3.9.16",
     [switch]$SkipBackend,
-    [switch]$SkipFrontend
+    [switch]$SkipFrontend,
+    [switch]$AllowRunning
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,6 +27,32 @@ Assert-Exists (Join-Path $BackendPath "xfhj-boot\pom.xml") "xfhj-boot/pom.xml"
 if (-not $SkipBackend) {
     Assert-Exists $JdkHome "JDK"
     Assert-Exists $MavenHome "Maven"
+
+    if (-not $AllowRunning) {
+        $runningPorts = @(9999, 19999) | ForEach-Object {
+            $conn = Get-NetTCPConnection -LocalPort $_ -State Listen -ErrorAction SilentlyContinue
+            if ($conn) { $_ }
+        }
+        if ($runningPorts.Count -gt 0) {
+            $owners = @($runningPorts | ForEach-Object {
+                $conn = Get-NetTCPConnection -LocalPort $_ -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+                $proc = Get-Process -Id $conn.OwningProcess -ErrorAction SilentlyContinue
+                "$($_.ToString()) (PID $($conn.OwningProcess) $($proc.ProcessName))"
+            }) -join '; '
+            throw "检测到 boot 正在运行：$owners。打包会覆写运行中的 xfhj-boot-exec.jar，请先停止服务再构建（或加 -AllowRunning 跳过本检查）。"
+        }
+
+        $jarPath = Join-Path $BackendPath "xfhj-boot\target\xfhj-boot-exec.jar"
+        if (Test-Path -LiteralPath $jarPath) {
+            try {
+                $fs = [System.IO.File]::Open($jarPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+                $fs.Dispose()
+            } catch {
+                throw "xfhj-boot-exec.jar 正被进程占用，无法安全覆写：$jarPath。请先停止服务再构建（或加 -AllowRunning 跳过本检查）。"
+            }
+        }
+    }
+
     $env:JAVA_HOME = $JdkHome
     $env:Path = "$JdkHome\bin;$MavenHome\bin;$env:Path"
 
