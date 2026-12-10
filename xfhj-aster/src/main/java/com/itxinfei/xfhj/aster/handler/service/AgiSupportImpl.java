@@ -92,26 +92,35 @@ public class AgiSupportImpl extends AgiSupport {
      */
     @Override
     protected AsrClient initAsr() {
-        if (getStartNode() == null) {
+        UserIntent.Node.StartNode node = getStartNode();
+        if (node == null) {
             log.warn("未在流程中查找到开始节点，请检查流程配置或者使用了智能体对话，流程=={}", super.getVariable(ROUTE_ID.getName()));
+            return null;
+        }
+        if (node.getAsr() == null) {
+            log.error("开始节点未配置 ASR，本次呼叫降级为不可用，流程=={}", super.getVariable(ROUTE_ID.getName()));
             return null;
         }
 
         ObjectMapper objectMapper = SpringUtil.getBean(ObjectMapper.class);
+        Class<? extends AsrClient> asrClass = node.getAsr().getAsrClientClass();
+        try {
+            if (Fc.isNotEmpty(node.getAsrOption())) {
+                Class<?> parameterType = Arrays.stream(ReflectUtil.getConstructors(asrClass))
+                        .filter(constructor -> constructor.getParameterTypes().length == 1)
+                        .map(constructor -> constructor.getParameterTypes()[0])
+                        .findFirst().orElse(null);
 
-        Class<? extends AsrClient> asrClass = startNode.getAsr().getAsrClientClass();
-
-        if (Fc.isNotEmpty(startNode.getAsrOption())) {
-            Class<?> parameterType = Arrays.stream(ReflectUtil.getConstructors(asrClass))
-                    .filter(constructor -> constructor.getParameterTypes().length == 1)
-                    .map(constructor -> constructor.getParameterTypes()[0])
-                    .findFirst().orElse(null);
-
-            return ReflectUtil.newInstance(asrClass, objectMapper.convertValue(startNode.getAsrOption(), parameterType));
-        } else {
+                return ReflectUtil.newInstance(asrClass, objectMapper.convertValue(node.getAsrOption(), parameterType));
+            }
             return ReflectUtil.newInstance(asrClass);
+        } catch (Exception exception) {
+            // 云 ASR 凭据失效或网络不可达时不能拖垮整通电话：降级为不可用，
+            // 由 playVoice/startRecognize 判空跳过语音交互，电话保持不断
+            log.error("ASR 客户端初始化失败，本次呼叫降级为不可用，流程=={}, asr={}, 原因={}",
+                    super.getVariable(ROUTE_ID.getName()), node.getAsr(), exception.getMessage());
+            return null;
         }
-
     }
 
     /**
@@ -121,24 +130,31 @@ public class AgiSupportImpl extends AgiSupport {
      */
     @Override
     protected TtsClient initTts() {
-        if (getStartNode() == null) {
+        UserIntent.Node.StartNode node = getStartNode();
+        if (node == null) {
             log.warn("未在流程中查找到开始节点，请检查流程配置或者使用了智能体对话，流程=={}", super.getVariable(ROUTE_ID.getName()));
+            return null;
+        }
+        if (node.getTts() == null) {
+            log.error("开始节点未配置 TTS，本次呼叫降级为不可用，流程=={}", super.getVariable(ROUTE_ID.getName()));
             return null;
         }
 
         ObjectMapper objectMapper = SpringUtil.getBean(ObjectMapper.class);
+        Class<? extends TtsClient> ttsClass = node.getTts().getTtsClientClass();
+        try {
+            if (Fc.isNotEmpty(node.getTtsOption())) {
+                Class<?> parameterType = Arrays.stream(ReflectUtil.getConstructors(ttsClass)).filter(constructor -> constructor.getParameterTypes().length == 1)
+                        .map(constructor -> constructor.getParameterTypes()[0])
+                        .findFirst().orElse(null);
 
-        Class<? extends TtsClient> ttsClass = startNode.getTts().getTtsClientClass();
-
-
-        if (Fc.isNotEmpty(startNode.getTtsOption())) {
-            Class<?> parameterType = Arrays.stream(ReflectUtil.getConstructors(ttsClass)).filter(constructor -> constructor.getParameterTypes().length == 1)
-                    .map(constructor -> constructor.getParameterTypes()[0])
-                    .findFirst().orElse(null);
-
-            return ReflectUtil.newInstance(ttsClass, objectMapper.convertValue(startNode.getTtsOption(), parameterType));
-        } else {
+                return ReflectUtil.newInstance(ttsClass, objectMapper.convertValue(node.getTtsOption(), parameterType));
+            }
             return ReflectUtil.newInstance(ttsClass);
+        } catch (Exception exception) {
+            log.error("TTS 客户端初始化失败，本次呼叫降级为不可用，流程=={}, tts={}, 原因={}",
+                    super.getVariable(ROUTE_ID.getName()), node.getTts(), exception.getMessage());
+            return null;
         }
     }
 
