@@ -1505,6 +1505,7 @@ public class CallControlServiceImpl implements ICallControlService {
                     call.setStatus(STATUS_HUNGUP);
                     // 客户腿或第三方腿挂断，都算用户侧挂机
                     call.setClosedBy("user");
+                    call.setHangupCauseText(formatHangupCause(cause, causeTxt));
                     call.setEndedAt(now());
                     call.setDetail("咨询转通话结束: " + Fc.toStr(causeTxt, ""));
                     emit(call, "HUNGUP", "channel=" + Fc.toStr(channel, "") + ", cause="
@@ -1513,6 +1514,10 @@ public class CallControlServiceImpl implements ICallControlService {
                 return;
             }
             if (isTerminal(call.getStatus())) {
+                // 已收尾（多为 API 主动挂断）：迟到的 HangupEvent 仍带回 Asterisk 挂断原因，
+                // 交给落库组件补字段；不改状态、不重复推事件、不重判挂断方（事件到达顺序不稳定）。
+                call.setHangupCauseText(formatHangupCause(cause, causeTxt));
+                recordRecorder.refreshClosingInfo(call);
                 return;
             }
             if (Fc.isNotBlank(call.getThirdChannel())
@@ -1537,6 +1542,7 @@ public class CallControlServiceImpl implements ICallControlService {
             }
             call.setClosedBy(Fc.isNotBlank(call.getAgentChannel()) && call.getAgentChannel().equals(channel)
                     ? "agent" : "user");
+            call.setHangupCauseText(formatHangupCause(cause, causeTxt));
             call.setDetail("挂机: " + Fc.toStr(causeTxt, "") + (cause == null ? "" : " (" + cause + ")"));
             call.setEndedAt(now());
             emit(call, "HUNGUP", "channel=" + Fc.toStr(channel, "") + ", cause="
@@ -1705,6 +1711,16 @@ public class CallControlServiceImpl implements ICallControlService {
             return calls.get(keys.get(channel));
         }
         return null;
+    }
+
+    /**
+     * 挂断原因统一格式（与历史数据一致）：{@code 16 -> Normal Clearing}。
+     */
+    private String formatHangupCause(Integer cause, String causeTxt) {
+        if (cause == null && Fc.isBlank(causeTxt)) {
+            return null;
+        }
+        return cause + " -> " + Fc.toStr(causeTxt, "");
     }
 
     private void bindChannel(String callId, String channel, CallControlCallVO call) {

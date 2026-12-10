@@ -60,6 +60,10 @@ public class CallControlRecordRecorder {
     /** callId 收尾标记：终态事件可能重复到达（Local 双腿、迟到 FAILED），只更新一次 */
     private final Set<String> finished = ConcurrentHashMap.newKeySet();
 
+    /** begin 次数计数，每 PURGE_THRESHOLD 次触发一次内存裁剪 */
+    private long beginCount;
+    private static final int PURGE_THRESHOLD = 500;
+
     /**
      * 会话事件回调。状态语义取自 {@link CallControlServiceImpl} 的状态常量，避免第二套口径。
      */
@@ -94,12 +98,58 @@ public class CallControlRecordRecorder {
         finished.remove(callId);
     }
 
+    /**
+     * API 主动挂断后再收到 Asterisk Hangup 事件时，补写挂断原因。
+     * 主动挂断路径（{@code CallControlServiceImpl#hangup}）没有 Asterisk cause，
+     * 迟到的 HangupEvent 是这条信息的唯一来源；记录已收尾，只允许补字段，不改状态。
+     * 挂断方不在这里改：两条腿的 Hangup 事件到达顺序不稳定，用事件 channel 重判会把
+     * 主动路径定好的「坐席挂断」误改成「用户挂断」。挂断方以首次收尾为准。
+     * 记录已被 purge 时静默跳过（极端晚到，不影响通话本身）。
+     */
+    public void refreshClosingInfo(CallControlCallVO call) {
+        if (call == null || Fc.isBlank(call.getCallId())) {
+            return;
+        }
+        try {
+            String cause = call.getHangupCauseText();
+            if (Fc.isBlank(cause)) {
+                return;
+            }
+            CallInfoDO record = began.get(call.getCallId());
+            if (record == null || Fc.isNotBlank(record.getHangupCause())) {
+                return;
+            }
+            runInTenant(call.getTenantCode(), () -> {
+                record.setHangupCause(cause);
+                callInfoDao.updateById(record);
+                log.info("[Cdr][CallControl] 补齐挂断信息==>>uniqueid={}, cause={}",
+                        record.getLinkedId(), record.getHangupCause());
+            });
+        } catch (Exception exception) {
+            log.warn("[Cdr][CallControl] 补齐挂断信息失败，不影响呼叫==>>call={}, error={}",
+                    call.getCallId(), exception.getMessage());
+        }
+    }
+
     private void begin(CallControlCallVO call) {
         // 无主会话（按 channel 挂断孤儿通道、服务重启后的残留 callId）不落库，避免污染记录列表
         if (call.getSeatId() == null || Fc.isBlank(call.getTarget())) {
             return;
         }
         began.computeIfAbsent(call.getCallId(), id -> inTenant(call.getTenantCode(), () -> insert(call)));
+        purgeIfNeeded();
+    }
+
+    /**
+     * 低话务量下 calls Map 长期不到 MAX_RETAINED_CALLS，cleanupSessions 不会触发，
+     * 落库状态就会一直驻留。这里按 begin 次数自主裁剪：已收尾的记录从两个集合里移除。
+     */
+    private void purgeIfNeeded() {
+        if (++beginCount % PURGE_THRESHOLD != 0) {
+            return;
+        }
+        began.keySet().removeIf(finished::contains);
+        finished.removeIf(id -> !began.containsKey(id));
     }
 
     private CallInfoDO insert(CallControlCallVO call) {
@@ -153,6 +203,7 @@ public class CallControlRecordRecorder {
             record.setState(CallStateEnum.HANG)
                     .setHangupTime(toDate(call.getEndedAt(), DateUtil.date()))
                     .setHangupUser(resolveHangupUser(call))
+                    .setHangupCause(call.getHangupCauseText())
                     .setHangupState(record.getAnswerTime() != null
                             ? CallHangStateEnum.NORMALLY
                             : CallHangStateEnum.UN_ANSWER)
