@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.itxinfei.xfhj.platform.exception.model.ErrorLogDTO;
 import com.itxinfei.xfhj.platform.exception.model.OperateLogDTO;
@@ -14,6 +15,8 @@ import com.itxinfei.xfhj.log.dbs.entity.LogError;
 import com.itxinfei.xfhj.log.dbs.entity.LogOperate;
 import com.itxinfei.xfhj.log.service.ErrorLogService;
 import com.itxinfei.xfhj.log.service.OperateLogService;
+
+import static com.itxinfei.xfhj.platform.feign.config.DynamicFeignConfig.SERVICE_PARAM_NAME;
 
 /**
  * @author mr.g
@@ -32,8 +35,11 @@ public class LogClientController{
      * @param operateLog 操作日志
      */
     @PostMapping("/saveOperateLog")
-    public R<Boolean> saveOperateLog(@RequestBody OperateLogDTO operateLog){
+    public R<Boolean> saveOperateLog(@RequestParam(SERVICE_PARAM_NAME) String serviceName,
+                                     @RequestBody OperateLogDTO operateLog){
         LogOperate logOperate = BeanUtil.copyProperties(operateLog, LogOperate.class);
+        // serviceName 既是 DynamicFeignConfig 的选服务依据，也记进日志来源
+        logOperate.setServerName(serviceName);
         return R.status(operateLogService.save(logOperate));
     }
 
@@ -43,8 +49,10 @@ public class LogClientController{
      * @param errorLog 错误日志
      */
     @PostMapping("/saveErrorLog")
-    public R<Boolean> saveErrorLog(@RequestBody ErrorLogDTO errorLog){
+    public R<Boolean> saveErrorLog(@RequestParam(SERVICE_PARAM_NAME) String serviceName,
+                                   @RequestBody ErrorLogDTO errorLog){
         LogError logError = BeanUtil.copyProperties(errorLog, LogError.class);
+        logError.setServerName(serviceName);
         return R.status(errorLogService.save(logError));
     }
 }
