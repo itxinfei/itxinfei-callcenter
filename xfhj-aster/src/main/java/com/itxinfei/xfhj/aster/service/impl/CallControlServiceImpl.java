@@ -1271,10 +1271,20 @@ public class CallControlServiceImpl implements ICallControlService {
                 return;
             }
             boolean changed = false;
-            if (Fc.isNotBlank(channel) && !channel.equals(call.getAgentChannel())) {
+            // 仅当坐席腿尚未确定时回填；异步 Originate 的响应可能晚于 DialEnd 到达，
+            // 此时 Channel 已变成被叫腿（实测同一次 originate 会收到第二条带被叫腿
+            // UniqueId 的响应）。若覆盖，agent 与 target 会变成同一条通道，导致保持/
+            // 盲转报 ExtraChannel = channel ... bad things will happen to asterisk。
+            boolean sameLeg = Fc.isBlank(uniqueId)
+                    || Fc.isBlank(call.getLinkedId())
+                    || uniqueId.equals(call.getLinkedId());
+            if (Fc.isNotBlank(channel) && Fc.isBlank(call.getAgentChannel()) && sameLeg) {
                 bindChannel(callId, channel, call);
                 call.setAgentChannel(channel);
                 changed = true;
+            } else if (Fc.isNotBlank(channel) && !channel.equals(call.getAgentChannel())) {
+                log.warn("忽略迟到/异链路的 Originate 响应: channel={}, uniqueId={}, call={}",
+                        channel, uniqueId, callId);
             }
             if (Fc.isNotBlank(uniqueId) && Fc.isBlank(call.getLinkedId())) {
                 callIdByChannelKey.put(uniqueId, callId);
@@ -1307,6 +1317,16 @@ public class CallControlServiceImpl implements ICallControlService {
                 return;
             }
             if (Fc.isBlank(channel)) {
+                return;
+            }
+            // 与主 Originate 同口径：Unique Id 与已记录链路不一致的迟到响应不参与回填，
+            // 避免把第三方通道写成其他腿；同链路时保留覆盖语义（第三方 Local 通道名靠此刷新）。
+            boolean sameLeg = Fc.isBlank(uniqueId)
+                    || Fc.isBlank(call.getLinkedId())
+                    || uniqueId.equals(call.getLinkedId());
+            if (!sameLeg) {
+                log.warn("忽略异链路的第三方 Originate 响应: channel={}, uniqueId={}, call={}",
+                        channel, uniqueId, callId);
                 return;
             }
             bindChannel(callId, channel, call);
