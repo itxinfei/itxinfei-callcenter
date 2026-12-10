@@ -6,6 +6,8 @@ param(
     [string]$DbUser = "xf",
     [string]$DbPassword = "123456",
     [int]$UasPort = 5080,
+    # UAS 被叫并发槽位（sipp -l）：默认 20 保持既有基线；压测需要贴近真实规模时显式传 -UasLimit（如 200）
+    [int]$UasLimit = 20,
     [int]$UacPort = 5062,
     [string]$SeatExtension = "3001",
     [string]$SimDid = "027123456",
@@ -51,14 +53,31 @@ try {
         exit 0
     }
 
-    # 1. 被叫坐席腿：确保 5080 UAS 运行（若被 pkill 误杀则自动拉起）
-    $uas = Invoke-Ssh "pgrep -x sipp || true"
-    if (-not $uas) {
-        Invoke-Ssh "cd /tmp && nohup sipp -sn uas -p $UasPort -l 20 >/tmp/sipp_uas.log 2>&1 </dev/null & echo started" | Out-Null
-        Start-Sleep -Seconds 2
-        $uas = Invoke-Ssh "pgrep -x sipp || true"
+    # 1. 被叫坐席腿：确保 5080 UAS 运行，且槽位数符合预期（若被 pkill 误杀则自动拉起）
+    function Get-UasArgs {
+        $out = Invoke-Ssh "for p in `$(pgrep -x sipp); do ps -o args= -p `$p; done"
+        return ($out -split "`n") | Where-Object { $_ -match 'sipp' }
     }
-    Record "SIPp UAS（5080 被叫模拟）运行中" ([bool]$uas) "pid=$($uas -replace '\n', ',')"
+    function Get-UasPid { return (Invoke-Ssh "pgrep -x sipp || true") -split "`n" | Where-Object { $_ -match '^\d+$' } }
+
+    $uasPids = @(Get-UasPid)
+    $curLimit = 0
+    foreach ($line in Get-UasArgs) { if ($line -match '-l\s+(\d+)') { $curLimit = [int]$Matches[1]; break } }
+
+    # 仅当调用方显式指定了 -UasLimit 且与在线实例不一致时才重启 UAS，避免默认行为影响其他场景
+    if ($uasPids.Count -gt 0 -and $PSBoundParameters.ContainsKey('UasLimit') -and $curLimit -ne $UasLimit) {
+        foreach ($old in $uasPids) { Invoke-Ssh "kill `$old" | Out-Null }
+        Start-Sleep -Seconds 1
+        $uasPids = @()
+        Write-Host "[info] UAS 槽位 $curLimit → $UasLimit，已按新槽位重启"
+    }
+
+    if ($uasPids.Count -eq 0) {
+        Invoke-Ssh "cd /tmp && nohup sipp -sn uas -p $UasPort -l $UasLimit >/tmp/sipp_uas.log 2>&1 </dev/null & echo started" | Out-Null
+        Start-Sleep -Seconds 2
+        $uasPids = @(Get-UasPid)
+    }
+    Record "SIPp UAS（$($UasPort) 被叫模拟）运行中" ($uasPids.Count -gt 0) "pid=$($uasPids -join ',')，槽位 -l=$UasLimit（在线值 $curLimit）"
 
     # 2. 取坐席 ID（按分机号）
     Write-Host "[step 2] 查询坐席 ID"
