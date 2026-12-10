@@ -29,19 +29,9 @@ if (-not $SkipBackend) {
     Assert-Exists $MavenHome "Maven"
 
     if (-not $AllowRunning) {
-        $runningPorts = @(9999, 19999) | ForEach-Object {
-            $conn = Get-NetTCPConnection -LocalPort $_ -State Listen -ErrorAction SilentlyContinue
-            if ($conn) { $_ }
-        }
-        if ($runningPorts.Count -gt 0) {
-            $owners = @($runningPorts | ForEach-Object {
-                $conn = Get-NetTCPConnection -LocalPort $_ -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
-                $proc = Get-Process -Id $conn.OwningProcess -ErrorAction SilentlyContinue
-                "$($_.ToString()) (PID $($conn.OwningProcess) $($proc.ProcessName))"
-            }) -join '; '
-            throw "检测到 boot 正在运行：$owners。打包会覆写运行中的 xfhj-boot-exec.jar，请先停止服务再构建（或加 -AllowRunning 跳过本检查）。"
-        }
-
+        # 运行中的 java -jar 会独占 jar 句柄（实测 FileShare.None 打不开），
+        # 此时 mvn package 覆写 target jar 会让在跑的实例后续类加载损坏，直接拦停。
+        # 只看文件占用，不按端口猜（9999/19999 可能被其它项目进程占用）。
         $jarPath = Join-Path $BackendPath "xfhj-boot\target\xfhj-boot-exec.jar"
         if (Test-Path -LiteralPath $jarPath) {
             try {
