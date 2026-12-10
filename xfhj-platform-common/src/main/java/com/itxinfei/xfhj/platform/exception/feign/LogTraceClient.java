@@ -21,13 +21,13 @@ import static com.itxinfei.xfhj.platform.feign.config.DynamicFeignConfig.SERVICE
 public interface LogTraceClient {
 
     @PostMapping("/saveOperateLog")
-    R<Long> saveOperateLog(
+    R<Boolean> saveOperateLog(
             @RequestParam(SERVICE_PARAM_NAME) String serviceName,
             @RequestBody OperateLogDTO operateLog
     );
 
     @PostMapping("/saveErrorLog")
-    R<Long> saveErrorLog(
+    R<Boolean> saveErrorLog(
             @RequestParam(SERVICE_PARAM_NAME) String serviceName,
             @RequestBody ErrorLogDTO errorLogDto
     );
