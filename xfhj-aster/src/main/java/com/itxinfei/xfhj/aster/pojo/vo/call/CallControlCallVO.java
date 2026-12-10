@@ -107,6 +107,13 @@ public class CallControlCallVO {
     private String closedBy;
 
     /**
+     * 录音标识：Asterisk MixMonitor 文件名与回传 recordId（形如 24 位 hex）。
+     * call_info.file_id 先写占位值，回传成功后由 saveFile 换成真实文件 ID；不参与 API/SSE 序列化。
+     */
+    @JsonIgnore
+    private String fileId;
+
+    /**
      * Asterisk 挂断原因（cause 码与文本），仅用于落库，不参与 API/SSE 序列化。
      */
     @JsonIgnore

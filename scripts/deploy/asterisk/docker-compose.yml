@@ -28,6 +28,8 @@ services:
       - EXTERNAL_ADDRESS=192.168.20.88
       # Java 服务地址：默认 Windows 宿主机（VMnet8）；VM 同机部署时传 AGI_HOST=192.168.20.88
       - AGI_HOST=${AGI_HOST:-192.168.20.1}
+      # 录音回传地址（渲染进 extensions.conf [globals]）；留空 = Asterisk 只把录音落本地 monitor 目录
+      - XFHJ_RECORD_URL=${XFHJ_RECORD_URL:-}
     # 200 路以上放开文件句柄，避免 SIP/RTP socket 耗尽
     ulimits:
       nofile:

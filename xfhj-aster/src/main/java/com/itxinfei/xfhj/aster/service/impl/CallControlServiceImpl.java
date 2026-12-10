@@ -41,6 +41,7 @@ import org.asteriskjava.manager.event.CoreShowChannelEvent;
 import org.asteriskjava.manager.event.ResponseEvent;
 import org.asteriskjava.manager.response.ManagerResponse;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -150,6 +151,13 @@ public class CallControlServiceImpl implements ICallControlService {
     private final com.itxinfei.xfhj.aster.service.support.CallControlRecordRecorder recordRecorder;
 
     /**
+     * 录音回传地址（Asterisk dialplan 里 curl 的目标，需带协议与端口）。
+     * 留空 = Asterisk 只把录音落本地 monitor 目录，不上传对象存储。
+     */
+    @Value("${asterisk.record.url:}")
+    private String recordUrl;
+
+    /**
      * callId -> 会话。会话字段在 AMI 线程与 HTTP 线程之间更新，统一用对象锁保护。
      */
     private final Map<String, CallControlCallVO> calls = new ConcurrentHashMap<>();
@@ -200,6 +208,9 @@ public class CallControlServiceImpl implements ICallControlService {
                 : endpoint.endsWith("web") ? "web" : "udp");
         call.setTarget(target);
         call.setTenantCode(seat.getTenantCode());
+        // 录音标识：Asterisk MixMonitor 以此命名录音文件并在通话结束后回传，落库时写进 call_info.file_id
+        String recordId = UUID.randomUUID().toString().replace("-", "").substring(0, 24);
+        call.setFileId(recordId);
         call.setStatus(STATUS_ORIGINATING);
         call.setDetail("Originate 已下发");
         call.setCreatedAt(now());
@@ -216,6 +227,9 @@ public class CallControlServiceImpl implements ICallControlService {
         action.setTimeout((long) timeout * 1000L);
         action.setAsync(Boolean.TRUE);
         action.setAccount(actionId);
+        // 通道变量：dialplan 用 RECORD_ID 命名录音，用 XFHJ_RECORD_URL 决定回传目标（空则只落本地）
+        action.setVariable("RECORD_ID", recordId);
+        action.setVariable("XFHJ_RECORD_URL", recordUrl == null ? "" : recordUrl);
 
         ManagerConnection connection = managerConnectionProvider.getIfAvailable();
         if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
@@ -364,6 +378,8 @@ public class CallControlServiceImpl implements ICallControlService {
                 call.setThirdJoined(Boolean.FALSE);
                 call.setThirdAnswerNotified(Boolean.FALSE);
                 call.setRoom(room);
+                // 会议录音以 conf_<room> 为 recordId，先占位，回传后由 saveFile 换成真实文件 ID
+                recordRecorder.bindFileId(callId, "conf_" + room, call.getTenantCode());
                 call.setStatus(STATUS_CONSULTING);
                 call.setDetail("正在咨询 " + target + "，客户听保持音乐");
                 emit(call, "CONSULT", "咨询方=" + target + ", 房间=" + room + ", 通道=" + third.channel());
@@ -430,6 +446,8 @@ public class CallControlServiceImpl implements ICallControlService {
                 call.setThirdJoined(Boolean.FALSE);
                 call.setThirdAnswerNotified(Boolean.FALSE);
                 call.setRoom(room);
+                // 会议录音以 conf_<room> 为 recordId，先占位，回传后由 saveFile 换成真实文件 ID
+                recordRecorder.bindFileId(callId, "conf_" + room, call.getTenantCode());
                 call.setStatus(STATUS_CONFERENCE);
                 call.setDetail("三方会议，正在呼叫 " + target);
                 emit(call, "CONFERENCE", "第三方=" + target + ", 房间=" + room + ", 通道=" + third.channel());

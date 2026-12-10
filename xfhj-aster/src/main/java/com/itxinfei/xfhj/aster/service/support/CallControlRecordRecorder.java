@@ -36,8 +36,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * 任何异常都只告警，绝不影响通话本身。</p>
  *
  * <p>字段口径：type=OUT、outType=OUT_WEB(22 网页拨号)；state 按 RING→ANSWER→HANG 推进；
- * linkedId/channelName 在应答/收尾时回填（Originate 响应可能迟到）；录音留空——
- * from-internal 没有 MixMonitor，两方通话本来就不产生录音文件，不能编一个 file_id。
+ * linkedId/channelName 在应答/收尾时回填（Originate 响应可能迟到）；录音标识 file_id 先写 Asterisk
+ * 回传用的 recordId（网页外呼=24 位 hex，会议=conf_<room>），回传成功后由 saveFile 换成真实文件 ID。
  * 挂断状态拿不到 Asterisk cause 明细（emit 不带），按「是否接通过」判定：接通过=正常挂断，未接通=未接听，
  * 与 {@code CallRecordRecorder.unansweredState} 的兜底口径一致。</p>
  *
@@ -99,6 +99,33 @@ public class CallControlRecordRecorder {
     }
 
     /**
+     * 写入录音标识占位（咨询转/三方会议）：会议的 ConfBridge 录音比主叫腿 MixMonitor 段更完整，
+     * 直接覆盖 insert 时写的 recordId。录音回传后由 {@code CallInfoServiceImpl#saveFile} 换成真实文件 ID。
+     * 会话还没落库时静默跳过（不会发生：consult/conference 之前必有 ORIGINATING/RINGING 事件）；异常只告警。
+     */
+    public void bindFileId(String callId, String fileId, String tenantCode) {
+        if (Fc.isBlank(callId) || Fc.isBlank(fileId)) {
+            return;
+        }
+        CallInfoDO record = began.get(callId);
+        if (record == null) {
+            log.warn("[Cdr][CallControl] 录音标识无处可写，会话未落库==>>call={}, fileId={}", callId, fileId);
+            return;
+        }
+        synchronized (record) {
+            if (fileId.equals(record.getFileId())) {
+                return;
+            }
+            runInTenant(tenantCode, () -> {
+                CallInfoDO update = new CallInfoDO().setId(record.getId()).setFileId(fileId);
+                callInfoDao.updateById(update);
+                record.setFileId(fileId);
+            });
+        }
+        log.info("[Cdr][CallControl] 录音标识占位==>>uniqueid={}, fileId={}", record.getLinkedId(), fileId);
+    }
+
+    /**
      * API 主动挂断后再收到 Asterisk Hangup 事件时，补写挂断原因。
      * 主动挂断路径（{@code CallControlServiceImpl#hangup}）没有 Asterisk cause，
      * 迟到的 HangupEvent 是这条信息的唯一来源；记录已收尾，只允许补字段，不改状态。
@@ -121,7 +148,7 @@ public class CallControlRecordRecorder {
             }
             runInTenant(call.getTenantCode(), () -> {
                 record.setHangupCause(cause);
-                callInfoDao.updateById(record);
+                updateWithoutFileId(record, () -> callInfoDao.updateById(record));
                 log.info("[Cdr][CallControl] 补齐挂断信息==>>uniqueid={}, cause={}",
                         record.getLinkedId(), record.getHangupCause());
             });
@@ -163,7 +190,9 @@ public class CallControlRecordRecorder {
                 .setChannelName(call.getAgentChannel())
                 .setState(CallStateEnum.RING)
                 .setIsTransfer(Boolean.FALSE)
-                .setCallTime(toDate(call.getCreatedAt(), now));
+                .setCallTime(toDate(call.getCreatedAt(), now))
+                // 录音标识占位：dialplan 以此命名/回传录音，回传成功后 saveFile 换成真实文件 ID
+                .setFileId(Fc.isBlank(call.getFileId()) ? null : call.getFileId());
         callInfoDao.save(record);
         log.info("[Cdr][CallControl] 网页外呼开始落库==>>uniqueid={}, phone={}, seat={}, ext={}",
                 record.getLinkedId(), record.getPhone(), call.getSeatNo(), record.getExtension());
@@ -185,7 +214,7 @@ public class CallControlRecordRecorder {
             record.setState(CallStateEnum.ANSWER)
                     .setAnswerTime(toDate(call.getAnsweredAt(), DateUtil.date()));
             fillLinked(record, call);
-            callInfoDao.updateById(record);
+            updateWithoutFileId(record, () -> callInfoDao.updateById(record));
         });
     }
 
@@ -209,7 +238,7 @@ public class CallControlRecordRecorder {
                             : CallHangStateEnum.UN_ANSWER)
                     .setIsTransfer(transferred);
             fillLinked(record, call);
-            callInfoDao.updateById(record);
+            updateWithoutFileId(record, () -> callInfoDao.updateById(record));
         });
         log.info("[Cdr][CallControl] 网页外呼结束落库==>>uniqueid={}, answered={}, hangupUser={}, transfer={}",
                 record.getLinkedId(), record.getAnswerTime() != null, record.getHangupUser(), transferred);
@@ -253,6 +282,21 @@ public class CallControlRecordRecorder {
             return fallback;
         }
         return Date.from(time.atZone(ZoneId.of("Asia/Shanghai")).toInstant());
+    }
+
+    /**
+     * 常规状态更新不碰 file_id：录音 ID 归 insert（首写占位）、bindFileId（转会议改占位）、
+     * saveFile（回传后换真实文件 ID）三条路径管理。录音上传与 AMI 事件到达顺序不稳定，
+     * 若这里全量 updateById，迟到的状态更新会把内存里的旧占位/真值写回，覆盖回传结果。
+     */
+    private void updateWithoutFileId(CallInfoDO record, Runnable update) {
+        String fileId = record.getFileId();
+        record.setFileId(null);
+        try {
+            update.run();
+        } finally {
+            record.setFileId(fileId);
+        }
     }
 
     /** 落库必须带租户上下文（表级租户隔离依赖 TenantContextHolder），AMI 线程与部分 HTTP 路径没有现成上下文 */

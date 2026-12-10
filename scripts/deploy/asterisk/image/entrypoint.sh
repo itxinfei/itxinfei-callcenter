@@ -69,6 +69,20 @@ if [ -f /etc/asterisk/extensions.conf ]; then
 fi
 
 # -------------------------------------------------------
+# 4.1 替换 extensions.conf 中的录音回传地址
+# -------------------------------------------------------
+if [ -f /etc/asterisk/extensions.conf ]; then
+    # URL 含 http:// 斜杠，必须用 s{}...{} 形式，否则 perl 把替换串里的 / 当分隔符报错
+    export XFHJ_RECORD_URL_VALUE="${XFHJ_RECORD_URL:-}"
+    if grep -q '{{XFHJ_RECORD_URL}}' /etc/asterisk/extensions.conf 2>/dev/null; then
+        perl -pi -e 's{\{\{XFHJ_RECORD_URL\}\}}{$ENV{XFHJ_RECORD_URL_VALUE}}g' /etc/asterisk/extensions.conf
+        echo "extensions.conf: record upload url set to '${XFHJ_RECORD_URL_VALUE}'"
+    else
+        echo "WARN: extensions.conf 内已无 {{XFHJ_RECORD_URL}} 占位符，跳过渲染"
+    fi
+fi
+
+# -------------------------------------------------------
 # 5. 生成 WSS 自签证书（仅内网联调；生产应挂载正式证书）
 # -------------------------------------------------------
 KEYS_DIR=/etc/asterisk/keys
