@@ -105,4 +105,10 @@ public class CallControlCallVO {
      */
     @JsonIgnore
     private String closedBy;
+
+    /**
+     * Asterisk 挂断原因（cause 码与文本），仅用于落库，不参与 API/SSE 序列化。
+     */
+    @JsonIgnore
+    private String hangupCauseText;
 }
