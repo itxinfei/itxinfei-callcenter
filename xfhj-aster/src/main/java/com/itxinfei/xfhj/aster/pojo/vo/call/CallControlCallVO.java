@@ -93,4 +93,16 @@ public class CallControlCallVO {
 
     @Schema(description = "结束时间")
     private LocalDateTime endedAt;
+
+    /**
+     * 租户编码：仅用于服务端落库（call_info 表级租户隔离），不参与 API/SSE 序列化。
+     */
+    @JsonIgnore
+    private String tenantCode;
+
+    /**
+     * 最后挂断方：agent=坐席 user=客户/第三方；仅用于落库，不参与 API/SSE 序列化。
+     */
+    @JsonIgnore
+    private String closedBy;
 }

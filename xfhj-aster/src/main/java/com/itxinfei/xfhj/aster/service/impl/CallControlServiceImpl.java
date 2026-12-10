@@ -94,12 +94,13 @@ import java.util.concurrent.atomic.AtomicLong;
 public class CallControlServiceImpl implements ICallControlService {
 
     private static final String ACTION_ID_PREFIX = "xfhj-ct-";
-    private static final String STATUS_ORIGINATING = "ORIGINATING";
-    private static final String STATUS_RINGING = "RINGING";
-    private static final String STATUS_ANSWERED = "ANSWERED";
-    private static final String STATUS_HUNGUP = "HUNGUP";
-    private static final String STATUS_FAILED = "FAILED";
-    private static final String STATUS_TRANSFERRED = "TRANSFERRED";
+    /** 会话状态常量：public 供 CallControlRecordRecorder 引用，避免落库组件另立一套状态口径 */
+    public static final String STATUS_ORIGINATING = "ORIGINATING";
+    public static final String STATUS_RINGING = "RINGING";
+    public static final String STATUS_ANSWERED = "ANSWERED";
+    public static final String STATUS_HUNGUP = "HUNGUP";
+    public static final String STATUS_FAILED = "FAILED";
+    public static final String STATUS_TRANSFERRED = "TRANSFERRED";
     private static final String STATUS_HOLD = "HOLD";
     private static final String STATUS_CONSULTING = "CONSULTING";
     private static final String STATUS_CONFERENCE = "CONFERENCE";
@@ -145,6 +146,8 @@ public class CallControlServiceImpl implements ICallControlService {
     private final ObjectMapper objectMapper;
     private final AsteriskAriProperties ariProperties;
     private final AriClient ariClient;
+    /** 点击外呼链路的通话记录落库，见 {@link com.itxinfei.xfhj.aster.service.support.CallControlRecordRecorder} */
+    private final com.itxinfei.xfhj.aster.service.support.CallControlRecordRecorder recordRecorder;
 
     /**
      * callId -> 会话。会话字段在 AMI 线程与 HTTP 线程之间更新，统一用对象锁保护。
@@ -196,6 +199,7 @@ public class CallControlServiceImpl implements ICallControlService {
                 : "udp".equals(device) ? "udp"
                 : endpoint.endsWith("web") ? "web" : "udp");
         call.setTarget(target);
+        call.setTenantCode(seat.getTenantCode());
         call.setStatus(STATUS_ORIGINATING);
         call.setDetail("Originate 已下发");
         call.setCreatedAt(now());
@@ -304,6 +308,8 @@ public class CallControlServiceImpl implements ICallControlService {
                 }
             }
             call.setStatus(STATUS_HUNGUP);
+            // 座席在工作台点的挂断，挂断方口径与 call_info 历史数据一致
+            call.setClosedBy("agent");
             call.setDetail("API 挂断");
             call.setEndedAt(now());
             emit(call, "HUNGUP", "API 挂断: " + String.join(",", channels));
@@ -333,6 +339,7 @@ public class CallControlServiceImpl implements ICallControlService {
             }
         }
         call.setStatus(STATUS_TRANSFERRED);
+        call.setClosedBy("agent");
         call.setDetail("盲转至 " + target);
         call.setEndedAt(now());
         emit(call, "TRANSFERRED", "盲转: " + call.getTargetChannel() + " -> " + target + "@from-internal");
@@ -384,6 +391,7 @@ public class CallControlServiceImpl implements ICallControlService {
             // 先把状态改成终态，避免坐席腿挂断事件把这通电话标成整通结束。
             String target = call.getThirdTarget();
             call.setStatus(STATUS_TRANSFERRED);
+            call.setClosedBy("agent");
             call.setDetail("咨询转完成，客户与 " + target + " 继续通话");
             emit(call, "TRANSFERRED", "咨询转完成: 客户 -> " + target + ", 房间=" + call.getRoom());
             if (Fc.isNotBlank(call.getAgentChannel())) {
@@ -1495,6 +1503,8 @@ public class CallControlServiceImpl implements ICallControlService {
                         sendHangupQuietly(call.getTargetChannel());
                     }
                     call.setStatus(STATUS_HUNGUP);
+                    // 客户腿或第三方腿挂断，都算用户侧挂机
+                    call.setClosedBy("user");
                     call.setEndedAt(now());
                     call.setDetail("咨询转通话结束: " + Fc.toStr(causeTxt, ""));
                     emit(call, "HUNGUP", "channel=" + Fc.toStr(channel, "") + ", cause="
@@ -1525,6 +1535,8 @@ public class CallControlServiceImpl implements ICallControlService {
             if (!STATUS_FAILED.equals(call.getStatus())) {
                 call.setStatus(STATUS_HUNGUP);
             }
+            call.setClosedBy(Fc.isNotBlank(call.getAgentChannel()) && call.getAgentChannel().equals(channel)
+                    ? "agent" : "user");
             call.setDetail("挂机: " + Fc.toStr(causeTxt, "") + (cause == null ? "" : " (" + cause + ")"));
             call.setEndedAt(now());
             emit(call, "HUNGUP", "channel=" + Fc.toStr(channel, "") + ", cause="
@@ -1745,6 +1757,7 @@ public class CallControlServiceImpl implements ICallControlService {
         for (int index = 0; index < Math.min(removeCount, ended.size()); index++) {
             String callId = ended.get(index).getCallId();
             calls.remove(callId);
+            recordRecorder.forget(callId);
             callIdByChannelKey.values().removeIf(value -> value.equals(callId));
         }
     }
@@ -1769,6 +1782,8 @@ public class CallControlServiceImpl implements ICallControlService {
             }
         }
         broadcast(event);
+        // 落库放最后：SSE 推给慢客户端不拖慢通话记录，记录异常也不会影响呼叫
+        recordRecorder.onEvent(call);
     }
 
     private void broadcast(CallControlEventVO event) {
