@@ -3,7 +3,7 @@ param(
     [long]$SeatId = 114999725355000111,
     [string]$Target = "3001",
     [string]$ConsultTarget = "2002",
-    [string]$LoginId = "root",
+    [string]$LoginId = "admin",
     [string]$Password = "123456",
     [string]$TenantCode = "000000",
     [int]$CallTimeoutSeconds = 120,

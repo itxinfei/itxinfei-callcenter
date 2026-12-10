@@ -14,8 +14,10 @@ import com.itxinfei.xfhj.common.validated.SpEL;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import lombok.extern.jackson.Jacksonized;
 
 import java.io.Serializable;
@@ -412,6 +414,8 @@ public class UserIntent implements Serializable {
             @Data
             @Builder
             @Jacksonized
+            @NoArgsConstructor
+            @AllArgsConstructor
             public static class Variable {
                 @Schema(description = "全局变量名")
                 @NotBlank(message = "全局变量名 不可为空")
@@ -550,6 +554,8 @@ public class UserIntent implements Serializable {
             @Data
             @Builder
             @Jacksonized
+            @NoArgsConstructor
+            @AllArgsConstructor
             public static class Intention {
 
                 @Schema(description = "意图分类编码")
