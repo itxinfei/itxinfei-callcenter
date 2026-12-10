@@ -109,7 +109,10 @@ $deployDoc = @'
 ## 部署步骤
 
 1. 安装 JDK 25、MySQL 8.4.13、Redis 8.10.3；需要话务时再装 Asterisk 22。
-2. 建库并按顺序导入 SQL：先 `sql/base`，再 `sql/xfhj`。
+2. 建库并导入 SQL：先 `sql/base`（底座，必导），再 `sql/xfhj`。
+   - `xfhj-db-call-center*.sql` 是全量建表脚本，**全新环境必导一次**（幂等 `IF NOT EXISTS`）；
+   - 其余 `xfhj-db-*.sql` 是按版本累积的增量迁移，**升级对应版本时才按需执行**，不要全量倒腾；
+   - `xfhj-db-menu-pages-*.sql` 决定侧栏菜单可见性，缺它页面几乎全空，**换环境必导**。
 3. 修改 `config/application.yml` 中的 MySQL、Redis 与外部服务配置。
 4. 设置环境变量（至少数据库密码、AI Key），例如：
 
