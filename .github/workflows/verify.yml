@@ -26,6 +26,10 @@ jobs:
           if (-not $boot) { throw "本机 boot 实例 127.0.0.1:9999 不可达，请先启动 xfhj-boot" }
           Write-Host "[OK] boot 9999 可达"
 
+      - name: Feign 契约静态对拍（无前置依赖，纯源码）
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/verify-feign-contract.ps1
+
       - name: 接口契约抽验（字典域 CRUD）
         shell: pwsh
         run: pwsh -NoProfile -File scripts/verify-api-contract.ps1
