@@ -201,6 +201,14 @@ xfhj:
       interval-ms: ${XFHJ_QUEUE_STATUS_INTERVAL_MS:10000}
       initial-ms: ${XFHJ_QUEUE_STATUS_INITIAL_MS:15000}
 
+  # CDR 回捞：AGI 链路漏落库的通话（进程重启、流程绕开 AGI）按 Asterisk cdr 滚动窗口补
+  # call_info 主段与 call_transfer_info 转接段；判重键保证幂等，历史数据不追
+  cdr-recovery:
+    enabled: ${XFHJ_CDR_RECOVERY_ENABLED:true}
+    window-minutes: ${XFHJ_CDR_RECOVERY_WINDOW_MINUTES:10}
+    fixed-delay-ms: ${XFHJ_CDR_RECOVERY_FIXED_DELAY_MS:300000}
+    initial-delay-ms: ${XFHJ_CDR_RECOVERY_INITIAL_DELAY_MS:90000}
+
   # 通道看门狗：回收悬挂通道（超过最长存活 / 振铃久未接通），阈值见 XfhjWatchdogProperties
   watchdog:
     check-interval-ms: ${XFHJ_WATCHDOG_CHECK_INTERVAL_MS:60000}
