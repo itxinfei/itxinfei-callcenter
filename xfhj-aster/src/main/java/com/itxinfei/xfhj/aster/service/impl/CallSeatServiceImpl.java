@@ -174,6 +174,14 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     }
 
     @Override
+    public boolean bindUser(Long id, Long userId) {
+        XfhjAssert.notNull(userId, XfhjError.Business, "绑定的用户ID不能为空");
+        CallSeatDO seat = getById(id);
+        XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");
+        return callSeatDao.bindUserId(id, userId, seat.getTenantCode());
+    }
+
+    @Override
     public boolean unbindUser(Long id) {
         CallSeatDO seat = getById(id);
         XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");

@@ -58,6 +58,13 @@ public class SeatController extends BaseController {
         return R.status(callSeatService.updateSeat(seat));
     }
 
+    @Operation(summary = "绑定系统用户", description = "换绑/绑定走独立接口，不经过编辑表单，避免误改分机等其他字段")
+    @PostMapping("/{id}/bind-user")
+    public R<Boolean> bindUser(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id,
+                               @Parameter(description = "系统用户ID") @RequestParam("userId") @NotNull Long userId) {
+        return R.status(callSeatService.bindUser(id, userId));
+    }
+
     @Operation(summary = "解除坐席与系统用户的绑定", description = "实体更新会忽略 null，解绑只能走这个接口")
     @PostMapping("/{id}/unbind-user")
     public R<Boolean> unbindUser(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {

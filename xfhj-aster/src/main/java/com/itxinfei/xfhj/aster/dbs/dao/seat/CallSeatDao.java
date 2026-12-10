@@ -43,6 +43,13 @@ public class CallSeatDao extends XfhjCrudService<CallSeatMapper, CallSeatDO> {
     }
 
     /**
+     * 绑定坐席与系统用户
+     */
+    public boolean bindUserId(Long id, Long userId, String tenantCode) {
+        return getMapper().bindUserId(id, userId, tenantCode) > 0;
+    }
+
+    /**
      * 系统用户绑定的坐席。一个用户理论上可以绑多个坐席（比如分机轮换），所以是列表。
      */
     public java.util.List<CallSeatDO> listByUserId(Long userId) {

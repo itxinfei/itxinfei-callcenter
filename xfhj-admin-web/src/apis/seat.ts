@@ -83,6 +83,14 @@ export function removeSeat(id: Id) {
 }
 
 /**
+ * 绑定系统用户：POST /seat/{id}/bind-user?userId=
+ * 换绑走独立接口，不经过编辑表单，避免误改分机、并发等字段。
+ */
+export function bindSeatUser(id: Id, userId: Id) {
+  return request.post<boolean>(`/seat/${id}/bind-user`, undefined, { params: { userId } })
+}
+
+/**
  * 解除坐席与系统用户的绑定：POST /seat/{id}/unbind-user
  * 编辑接口走实体更新，null 字段会被忽略，所以清空绑定必须单独调这一个。
  */
