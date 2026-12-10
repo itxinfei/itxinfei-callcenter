@@ -5,6 +5,7 @@ import { confirmAction } from '@/utils/confirm'
 import { FilterOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 import {
   bindSeatExtension,
+  bindSeatUser,
   changeSeatStatus,
   createSeat,
   getSeatExtension,
@@ -188,7 +189,7 @@ async function loadUserNames() {
   }
 }
 
-function userLabel(id?: number | null) {
+function userLabel(id?: Id | null) {
   if (!id) return ''
   return userNameMap.value[Number(id)] || `#${id}`
 }
@@ -517,6 +518,65 @@ async function submitStatus() {
   }
 }
 
+/* ---------------------------- 绑定系统用户 ----------------------------
+ * 换绑/解绑走独立接口：编辑表单虽然也能带 userId，但它会把分机、并发等字段
+ * 一起提交，管理员只想换个账号时容易被顺带改掉。
+ */
+const bindOpen = ref(false)
+const bindLoading = ref(false)
+const bindUserId = ref<number | undefined>(undefined)
+const bindSeat = ref<Seat | null>(null)
+
+function openBindUser(record: Seat) {
+  bindSeat.value = record
+  bindUserId.value = record.userId == null ? undefined : Number(record.userId)
+  searchUsers('')
+  bindOpen.value = true
+}
+
+async function submitBindUser() {
+  const seat = bindSeat.value
+  const seatId = seat?.id
+  const userId = bindUserId.value
+  if (!seatId) return
+  if (!userId) {
+    message.warning('请选择要绑定的系统用户')
+    return
+  }
+  bindLoading.value = true
+  try {
+    await bindSeatUser(seatId, userId)
+    message.success(`坐席 ${seat.seatNo} 已绑定账号 ${userLabel(userId)}`)
+    bindOpen.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    bindLoading.value = false
+  }
+}
+
+function confirmUnbindUser() {
+  const seat = bindSeat.value
+  const seatId = seat?.id
+  if (!seatId) return
+  confirmAction({
+    title: '解除账号绑定',
+    content: `确认解除「${seat.seatNo} ${seat.name}」与账号 ${userLabel(seat.userId)} 的绑定？`,
+    okText: '解除',
+    onOk: async () => {
+      try {
+        await unbindSeatUser(seatId)
+        message.success(`已解除坐席 ${seat.seatNo} 的账号绑定`)
+        bindOpen.value = false
+        fetchList()
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      }
+    }
+  })
+}
+
 onMounted(() => {
   fetchList()
   loadUserNames()
@@ -623,6 +683,7 @@ onMounted(() => {
                       {{ isOnline(record) ? '签出' : '签入' }}
                     </a-menu-item>
                     <a-menu-item key="bind" @click="openBindExtension(record)">绑定分机</a-menu-item>
+                    <a-menu-item key="bindUser" @click="openBindUser(record)">绑定用户</a-menu-item>
                     <a-menu-item key="skill" @click="openSkills(record)">技能组</a-menu-item>
                     <a-menu-item v-if="record.extension" key="credential" @click="openCredential(record)">
                       查看凭据
@@ -677,6 +738,10 @@ onMounted(() => {
                 <label>SIP</label>
                 <span>{{ item.endpointId || '—' }}</span>
               </div>
+              <div class="xf-mcard__row xf-mcard__row--full">
+                <label>账号</label>
+                <span>{{ item.userId ? userLabel(item.userId) : '—' }}</span>
+              </div>
             </div>
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
@@ -686,6 +751,7 @@ onMounted(() => {
                 <template #overlay>
                   <a-menu>
                     <a-menu-item key="bind" @click="openBindExtension(item)">绑定分机</a-menu-item>
+                    <a-menu-item key="bindUser" @click="openBindUser(item)">绑定用户</a-menu-item>
                     <a-menu-item key="skill" @click="openSkills(item)">技能组</a-menu-item>
                     <a-menu-item v-if="item.extension" key="cred" @click="openCredential(item)">查看凭据</a-menu-item>
                     <a-menu-item key="status" @click="openChangeStatus(item)">改状态</a-menu-item>
@@ -832,6 +898,36 @@ onMounted(() => {
     >
       <p class="tip">坐席：{{ statusSeat?.seatNo }} {{ statusSeat?.name }}</p>
       <a-select class="xf-w-full" v-model:value="statusValue" :options="SEAT_STATUS_OPTIONS" />
+    </a-modal>
+
+    <a-modal
+      width="480px"
+      v-model:open="bindOpen"
+      title="绑定系统用户"
+      :confirm-loading="bindLoading"
+      ok-text="保存"
+      @ok="submitBindUser"
+    >
+      <p class="tip">坐席：{{ bindSeat?.seatNo }} {{ bindSeat?.name }}</p>
+      <p class="tip">绑定的账号用于监听票据申请与工单认领归属判断；换绑不会影响分机等其他配置。</p>
+      <a-form layout="vertical">
+        <a-form-item label="系统用户">
+          <a-select
+            v-model:value="bindUserId"
+            show-search
+            allow-clear
+            placeholder="选登录账号"
+            :options="userOptions"
+            :filter-option="false"
+            @search="searchUsers"
+            @focus="searchUsers('')"
+          />
+        </a-form-item>
+      </a-form>
+      <template v-if="bindSeat?.userId">
+        <p class="tip">当前绑定：{{ userLabel(bindSeat?.userId) }}</p>
+        <a-button danger size="small" @click="confirmUnbindUser">解除绑定</a-button>
+      </template>
     </a-modal>
 
     <a-modal

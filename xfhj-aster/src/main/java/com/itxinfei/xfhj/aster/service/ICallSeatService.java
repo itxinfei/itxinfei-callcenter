@@ -23,6 +23,11 @@ public interface ICallSeatService extends BaseService<CallSeatDO> {
     boolean updateSeat(CallSeatDO seat);
 
     /**
+     * 绑定系统用户。与解绑对称的独立入口：换绑不经过编辑表单，避免误改分机等其他字段。
+     */
+    boolean bindUser(Long id, Long userId);
+
+    /**
      * 解除与系统用户的绑定。实体更新忽略 null，解绑必须走这条显式路径。
      */
     boolean unbindUser(Long id);

@@ -31,4 +31,10 @@ public interface CallSeatMapper extends XfhjBaseMapper<CallSeatDO> {
      */
     @Update("UPDATE call_seat SET user_id = NULL WHERE id = #{id} AND tenant_code = #{tenantCode} AND delete_time = 0")
     int clearUserId(@Param("id") Long id, @Param("tenantCode") String tenantCode);
+
+    /**
+     * 绑定坐席与系统用户。与解绑对称的独立入口，换绑不需要整实体更新。
+     */
+    @Update("UPDATE call_seat SET user_id = #{userId} WHERE id = #{id} AND tenant_code = #{tenantCode} AND delete_time = 0")
+    int bindUserId(@Param("id") Long id, @Param("userId") Long userId, @Param("tenantCode") String tenantCode);
 }
