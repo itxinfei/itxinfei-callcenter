@@ -1,0 +1,223 @@
+package com.itxinfei.xfhj.aster.service.support;
+
+import cn.hutool.core.date.DateUtil;
+import com.itxinfei.xfhj.aster.constants.CallHangStateEnum;
+import com.itxinfei.xfhj.aster.constants.CallOutTypeEnum;
+import com.itxinfei.xfhj.aster.constants.CallStateEnum;
+import com.itxinfei.xfhj.aster.constants.CallTypeEnum;
+import com.itxinfei.xfhj.aster.dbs.dao.cdr.CallInfoDao;
+import com.itxinfei.xfhj.aster.dbs.entity.cdr.CallInfoDO;
+import com.itxinfei.xfhj.aster.pojo.vo.call.CallControlCallVO;
+import com.itxinfei.xfhj.aster.service.impl.CallControlServiceImpl;
+import com.itxinfei.xfhj.platform.dbs.tenant.TenantBroker;
+import com.itxinfei.xfhj.platform.util.Fc;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Date;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 点击外呼链路的通话记录落库：把呼叫控制会话（点击外呼/咨询转/三方会议）补写进 call_info，
+ * 让坐席在工作台打的电话也能出现在通话记录页、被质检与报表统计。
+ *
+ * <p>为什么单独一个组件：{@link CallRecordRecorder} 只服务 AGI/IVR 链路（拨号器、呼入、机器人），
+ * 那条链路有 Asterisk 通道变量（DIALSTATUS/CDR 等）可依赖；点击外呼走 AMI Originate + dialplan
+ * from-internal，没有任何 AGI 变量，只能按会话状态机落库。两条链路写同一张表、同一套字段口径，
+ * 本组件只补状态机差异。</p>
+ *
+ * <p>挂载方式：由 {@code CallControlServiceImpl#emit} 统一回调 {@link #onEvent}——emit 是会话状态迁移的
+ * 唯一出口，不会漏事件；同一次状态迁移可能并发多次回调，落库用 began/finished 两个集合做幂等。
+ * 任何异常都只告警，绝不影响通话本身。</p>
+ *
+ * <p>字段口径：type=OUT、outType=OUT_WEB(22 网页拨号)；state 按 RING→ANSWER→HANG 推进；
+ * linkedId/channelName 在应答/收尾时回填（Originate 响应可能迟到）；录音留空——
+ * from-internal 没有 MixMonitor，两方通话本来就不产生录音文件，不能编一个 file_id。
+ * 挂断状态拿不到 Asterisk cause 明细（emit 不带），按「是否接通过」判定：接通过=正常挂断，未接通=未接听，
+ * 与 {@code CallRecordRecorder.unansweredState} 的兜底口径一致。</p>
+ *
+ * @author 心飞
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class CallControlRecordRecorder {
+
+    private final CallInfoDao callInfoDao;
+    private final CallEventPublisher callEventPublisher;
+
+    /**
+     * callId -> 已落库的占位记录。computeIfAbsent 保证同一通通话只 insert 一次；
+     * 会话被 cleanupSessions 回收时由 forget 清除，避免长期运行内存膨胀。
+     */
+    private final Map<String, CallInfoDO> began = new ConcurrentHashMap<>();
+
+    /** callId 收尾标记：终态事件可能重复到达（Local 双腿、迟到 FAILED），只更新一次 */
+    private final Set<String> finished = ConcurrentHashMap.newKeySet();
+
+    /**
+     * 会话事件回调。状态语义取自 {@link CallControlServiceImpl} 的状态常量，避免第二套口径。
+     */
+    public void onEvent(CallControlCallVO call) {
+        if (call == null || Fc.isBlank(call.getCallId())) {
+            return;
+        }
+        try {
+            String status = call.getStatus();
+            if (CallControlServiceImpl.STATUS_ORIGINATING.equals(status)
+                    || CallControlServiceImpl.STATUS_RINGING.equals(status)) {
+                begin(call);
+            } else if (CallControlServiceImpl.STATUS_ANSWERED.equals(status)) {
+                answer(call);
+            } else if (CallControlServiceImpl.STATUS_HUNGUP.equals(status)
+                    || CallControlServiceImpl.STATUS_FAILED.equals(status)
+                    || CallControlServiceImpl.STATUS_TRANSFERRED.equals(status)) {
+                finish(call);
+            }
+        } catch (Exception exception) {
+            log.warn("[Cdr][CallControl] 通话记录处理失败，不影响呼叫==>>call={}, status={}, error={}",
+                    call.getCallId(), call.getStatus(), exception.getMessage());
+        }
+    }
+
+    /** 会话被回收时同步清理落库状态 */
+    public void forget(String callId) {
+        if (callId == null) {
+            return;
+        }
+        began.remove(callId);
+        finished.remove(callId);
+    }
+
+    private void begin(CallControlCallVO call) {
+        // 无主会话（按 channel 挂断孤儿通道、服务重启后的残留 callId）不落库，避免污染记录列表
+        if (call.getSeatId() == null || Fc.isBlank(call.getTarget())) {
+            return;
+        }
+        began.computeIfAbsent(call.getCallId(), id -> inTenant(call.getTenantCode(), () -> insert(call)));
+    }
+
+    private CallInfoDO insert(CallControlCallVO call) {
+        Date now = DateUtil.date();
+        CallInfoDO record = new CallInfoDO()
+                .setType(CallTypeEnum.OUT)
+                .setOutType(CallOutTypeEnum.OUT_WEB)
+                .setPhone(cleanPhone(call.getTarget()))
+                .setExtension(call.getExtension())
+                .setLinkedId(call.getLinkedId())
+                .setChannelName(call.getAgentChannel())
+                .setState(CallStateEnum.RING)
+                .setIsTransfer(Boolean.FALSE)
+                .setCallTime(toDate(call.getCreatedAt(), now));
+        callInfoDao.save(record);
+        log.info("[Cdr][CallControl] 网页外呼开始落库==>>uniqueid={}, phone={}, seat={}, ext={}",
+                record.getLinkedId(), record.getPhone(), call.getSeatNo(), record.getExtension());
+        callEventPublisher.publish("call.begin", call.getTenantCode(), record);
+        return record;
+    }
+
+    private void answer(CallControlCallVO call) {
+        if (finished.contains(call.getCallId())) {
+            // 盲转把原被叫腿重定向后会重新拨号，迟到的 ANSWERED 不能再把已收尾的记录改回接听态
+            return;
+        }
+        CallInfoDO record = began.computeIfAbsent(call.getCallId(),
+                id -> inTenant(call.getTenantCode(), () -> insert(call)));
+        if (record == null) {
+            return;
+        }
+        runInTenant(call.getTenantCode(), () -> {
+            record.setState(CallStateEnum.ANSWER)
+                    .setAnswerTime(toDate(call.getAnsweredAt(), DateUtil.date()));
+            fillLinked(record, call);
+            callInfoDao.updateById(record);
+        });
+    }
+
+    private void finish(CallControlCallVO call) {
+        if (!finished.add(call.getCallId())) {
+            return;
+        }
+        CallInfoDO record = began.computeIfAbsent(call.getCallId(),
+                id -> inTenant(call.getTenantCode(), () -> insert(call)));
+        if (record == null) {
+            return;
+        }
+        boolean transferred = CallControlServiceImpl.STATUS_TRANSFERRED.equals(call.getStatus());
+        runInTenant(call.getTenantCode(), () -> {
+            record.setState(CallStateEnum.HANG)
+                    .setHangupTime(toDate(call.getEndedAt(), DateUtil.date()))
+                    .setHangupUser(resolveHangupUser(call))
+                    .setHangupState(record.getAnswerTime() != null
+                            ? CallHangStateEnum.NORMALLY
+                            : CallHangStateEnum.UN_ANSWER)
+                    .setIsTransfer(transferred);
+            fillLinked(record, call);
+            callInfoDao.updateById(record);
+        });
+        log.info("[Cdr][CallControl] 网页外呼结束落库==>>uniqueid={}, answered={}, hangupUser={}, transfer={}",
+                record.getLinkedId(), record.getAnswerTime() != null, record.getHangupUser(), transferred);
+        callEventPublisher.publish("call.hangup", call.getTenantCode(), record);
+    }
+
+    /**
+     * Originate 响应与通道名可能晚于首条事件到达，后到时补进记录；
+     * updateById 忽略 null 列，这里只在原值为空时回填，不覆盖已有值。
+     */
+    private void fillLinked(CallInfoDO record, CallControlCallVO call) {
+        if (Fc.isBlank(record.getLinkedId()) && Fc.isNotBlank(call.getLinkedId())) {
+            record.setLinkedId(call.getLinkedId());
+        }
+        if (Fc.isBlank(record.getChannelName()) && Fc.isNotBlank(call.getAgentChannel())) {
+            record.setChannelName(call.getAgentChannel());
+        }
+    }
+
+    /**
+     * 挂断方口径与 call_info 历史数据一致：坐席挂断存分机号，客户/第三方挂断存 user。
+     */
+    private String resolveHangupUser(CallControlCallVO call) {
+        if ("agent".equals(call.getClosedBy())) {
+            return Fc.isBlank(call.getExtension()) ? "agent" : call.getExtension();
+        }
+        return "user".equals(call.getClosedBy()) ? "user" : null;
+    }
+
+    /** 号码只留可拨字符，与 CallRecordRecorder 清洗口径一致 */
+    private String cleanPhone(String phone) {
+        if (Fc.isBlank(phone)) {
+            return null;
+        }
+        String cleaned = phone.replaceAll("[^0-9*#+]", "");
+        return Fc.isBlank(cleaned) ? null : cleaned;
+    }
+
+    private Date toDate(LocalDateTime time, Date fallback) {
+        if (time == null) {
+            return fallback;
+        }
+        return Date.from(time.atZone(ZoneId.of("Asia/Shanghai")).toInstant());
+    }
+
+    /** 落库必须带租户上下文（表级租户隔离依赖 TenantContextHolder），AMI 线程与部分 HTTP 路径没有现成上下文 */
+    private <T> T inTenant(String tenantCode, java.util.function.Supplier<T> action) {
+        if (Fc.isBlank(tenantCode)) {
+            return action.get();
+        }
+        return TenantBroker.applyAs(tenantCode, tenant -> action.get());
+    }
+
+    /** 无返回值的落库动作同样要走租户上下文 */
+    private void runInTenant(String tenantCode, Runnable action) {
+        if (Fc.isBlank(tenantCode)) {
+            action.run();
+            return;
+        }
+        TenantBroker.runAs(tenantCode, tenant -> action.run());
+    }
+}
