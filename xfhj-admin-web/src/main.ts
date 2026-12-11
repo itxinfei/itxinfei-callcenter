@@ -12,6 +12,11 @@ import './styles/main.less'
 // vite.config.ts 的 xf-demo-boot 插件注入，常规构建完全不引用 demo/ 目录
 const app = createApp(App)
 
+// 全局异常兜底：记录并提示，避免任一组件抛错直接白屏无反馈
+app.config.errorHandler = (err, _instance, info) => {
+  console.error(`[全局异常] ${info}`, err)
+}
+
 app.use(createPinia())
 app.use(router)
 app.use(Antd)

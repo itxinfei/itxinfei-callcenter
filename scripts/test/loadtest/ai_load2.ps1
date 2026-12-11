@@ -14,7 +14,7 @@ $startStamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
 
 function Invoke-Remote([string]$script) {
   $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($script))
-  & $sshpass -p 123456 ssh -o StrictHostKeyChecking=no -o NumberOfPasswordPrompts=1 -o ConnectTimeout=15 itxinfei@192.168.20.88 "echo $b64 | base64 -d | bash"
+  & $sshpass -p $env:XFHJ_VM_PASSWORD ssh -o StrictHostKeyChecking=no -o NumberOfPasswordPrompts=1 -o ConnectTimeout=15 itxinfei@192.168.20.88 "echo $b64 | base64 -d | bash"
 }
 
 $p = Get-Process -Id $JavaPid -ErrorAction SilentlyContinue

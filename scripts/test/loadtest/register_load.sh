@@ -5,7 +5,7 @@ set -uo pipefail
 
 BASE=${1:-9000}
 N=${2:-200}
-PASS=${3:-lt123456}
+PASS=${3:?usage: register_load.sh <host> <user> <password>}
 HOST=${4:-192.168.20.88}
 EXP=${5:-3600}
 

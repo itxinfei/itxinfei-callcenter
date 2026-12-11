@@ -1,15 +1,16 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = "123456",
+    [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
     [string]$BootBase = "http://127.0.0.1:9999",
     [long]$SeatId = 115000465890000105,
     [string]$LoginId = "admin",
-    [string]$Password = "123456",
+    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
+    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
     [string]$TenantCode = "000000",
     # 第二个租户账号，用于跨租户隔离验证（库中需存在该租户下的启用用户）
     [string]$SecondLoginId = "root_t1",
-    [string]$SecondPassword = "123456",
+    [string]$SecondPassword = $env:XFHJ_SECOND_PASSWORD,
     [string]$SecondTenantCode = "000001",
     [int]$ReceiverPort = 8899,
     [string]$Secret = "xfhj-webhook-test"
@@ -21,6 +22,7 @@ param(
 #   E3. 跨租户隔离：另一租户登录后看不到、也改不了本租户的订阅。
 # 命令一律走 base64 脚本传输，绕开 Windows ssh 的嵌套引号剥除。
 $ErrorActionPreference = "Stop"
+if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
 $script:checks = 0
 $script:failures = 0
 $script:token = $null
@@ -48,7 +50,7 @@ function Invoke-Ssh([string]$command) {
 }
 
 function Login([string]$loginId, [string]$password, [string]$tenantCode) {
-    $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+    $basic = $ClientBasic
     $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
     $body = @{ loginId = $loginId; passWord = $password; grantType = "password"; tenantCode = $tenantCode } | ConvertTo-Json
     $response = Invoke-WebRequest -Uri "$BootBase/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20

@@ -28,7 +28,7 @@ if [ -f /etc/asterisk/res_odbc.conf ]; then
         echo "SKIP: res_odbc.conf is bind-mounted, no changes made."
     else
         export DB_USERNAME_VALUE="${DB_USERNAME:-root}"
-        export DB_PASSWORD_VALUE="${DB_PASSWORD:-123456}"
+        export DB_PASSWORD_VALUE="${DB_PASSWORD:?need DB_PASSWORD}"
         perl -pi -e 's/\{\{DB_USERNAME\}\}/$ENV{DB_USERNAME_VALUE}/g' /etc/asterisk/res_odbc.conf
         perl -pi -e 's/\{\{DB_PASSWORD\}\}/$ENV{DB_PASSWORD_VALUE}/g' /etc/asterisk/res_odbc.conf
         echo "res_odbc.conf: username and password replaced."

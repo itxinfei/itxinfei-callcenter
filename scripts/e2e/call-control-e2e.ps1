@@ -9,10 +9,12 @@
 #   - 本机 python UAS(t000001_3002) 掉线时，脚本经 sshpass 查 88 Asterisk 的 pjsip contacts；
 #     非 Avail 会自动 Start-Process 拉起同目录 uas.py 并轮询至 Avail（-UasReadyTimeoutSec 秒内）。
 #   - 需要 sshpass.exe 在 PATH；只有内网测试环境会用 SSH，公网环境请用 -SkipUasCheck 并自行保证话机在线。
+# 凭据不再写死在仓库：话机口令/SSH 口令/客户端密钥均需经环境变量传入
+#   $env:XFHJ_UAS_PASSWORD / XFHJ_VM_PASSWORD / XFHJ_ADMIN_BASIC
 param(
     [string]$BaseUrl = "http://127.0.0.1:19999",
     [string]$LoginId = "root_t1",
-    [string]$Password = "123456",
+    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
     [string]$TenantCode = "000001",
     [long]$SeatId = 115001224538000151,   # MT0004 / 3002
     [string]$Target = "3002",
@@ -20,19 +22,26 @@ param(
     # ---- UAS 前置自愈参数（默认值即本机测试环境实测配置，一般不用改）----
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = "123456",
+    [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
     [string]$Container = "asterisk",
     [string]$UasScript = (Join-Path $PSScriptRoot "uas.py"),
     [string]$Python = "python",
     [string]$UasUser = "t000001_3002",
-    [string]$UasPassword = "bkze8m2uzzh7",
+    [string]$UasPassword = $env:XFHJ_UAS_PASSWORD,
     [int]$UasReadyTimeoutSec = 90,
-    [switch]$SkipUasCheck
+    [switch]$SkipUasCheck,
+    # Basic 客户端凭据（admin:xxx 的 base64），经 XFHJ_ADMIN_BASIC 传入
+    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC
 )
 
 $ErrorActionPreference = "Stop"
+if (-not $SkipUasCheck) {
+    if (-not $VmPassword) { throw "缺少环境变量 XFHJ_VM_PASSWORD（88 SSH 口令）" }
+    if (-not $UasPassword) { throw "缺少环境变量 XFHJ_UAS_PASSWORD（UAS 话机口令）" }
+}
+if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
 New-Item -ItemType Directory -Force -Path $ArtifactDir | Out-Null
-$script:ClientBasic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+$script:ClientBasic = $ClientBasic
 $script:checks = 0; $script:failures = 0; $script:skips = 0
 $script:token = $null
 $script:lastEventId = 0

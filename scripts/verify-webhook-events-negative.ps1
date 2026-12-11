@@ -1,7 +1,8 @@
 param(
     [string]$BootBase = "http://127.0.0.1:9999",
     [string]$LoginId = "admin",
-    [string]$Password = "123456",
+    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
+    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
     [string]$TenantCode = "000000",
     [int]$ReceiverPort = 8899,
     [string]$Secret = "xfhj-webhook-test",
@@ -18,6 +19,7 @@ param(
 #   2. 把静音 wav 通过 /record/upload 回传到占位录音通话 → ASR 空文本/失败，接收端不得收到 call.transcript.ready；
 #   3. 两条路径都不应产生任何成功投递（call_webhook_log 零新增）。
 $ErrorActionPreference = "Stop"
+if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
 $script:checks = 0
 $script:failures = 0
 $script:token = $null
@@ -50,7 +52,7 @@ function RecordReach([string]$name, [bool]$ok, [string]$detail, [bool]$unreachab
 }
 
 function Login {
-    $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+    $basic = $ClientBasic
     $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
     $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
     $response = Invoke-WebRequest -Uri "$BootBase/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20

@@ -1,10 +1,10 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = "123456",
+    [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
     [string]$Container = "asterisk",
     [string]$DbUser = "xf",
-    [string]$DbPassword = "123456",
+    [string]$DbPassword = $env:XFHJ_DB_PASSWORD,
     [int]$UasPort = 5080,
     # UAS 槽位（sipp -l）：脚本总把在线实例对齐到该值（不一致才重启）。注意该参数对 uas 场景不构成并发限制（-l 1 打 5 路仍全通），见 docs/54 §2
     [int]$UasLimit = 20,

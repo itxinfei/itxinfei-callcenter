@@ -37,7 +37,7 @@ spring:
     redis:
       ##redis 单机环境配置
       host: ${REDIS_HOST:192.168.20.88}
-      password: ${REDIS_PASSWORD:123456}
+      password: ${REDIS_PASSWORD:}
       port: ${REDIS_PORT:6379}
       database: ${REDIS_DATABASE:1}
       ##redis 集群环境配置
@@ -77,7 +77,7 @@ spring:
   security:
     user:
       name: "admin"
-      password: "admin"
+      password: ${ACTUATOR_PASSWORD:}
   ai:
     dashscope: # 通义千问
       api-key: ${DASHSCOPE_API_KEY:}
@@ -135,7 +135,7 @@ knife4j:
   basic:
     enable: false
     username: xfhj
-    password: xfhj123
+    password: ${XFHJ_BASIC_PASSWORD:}
   #增强配置
   setting:
     enableSwaggerModels: true
@@ -348,7 +348,7 @@ mybatis-flex:
       driver-class-name: com.mysql.cj.jdbc.Driver
       url: jdbc:mysql://${DB_MASTER_ADDRESS:192.168.20.88:3306}/${DB_MASTER_NAME:smartaster}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
       username: ${DB_MASTER_USERNAME:xf}
-      password: ${DB_MASTER_PASSWORD:123456}
+      password: ${DB_MASTER_PASSWORD:}
       # 下面为连接池的补充设置
       druid:
         initialSize: 10   #初始化连接个数
@@ -371,7 +371,7 @@ mybatis-flex:
       driver-class-name: com.mysql.cj.jdbc.Driver
       url: jdbc:mysql://${DB_ASTERISK_ADDRESS:192.168.20.88:3306}/${DB_ASTERISK_NAME:smartaster_asterisk}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
       username: ${DB_ASTERISK_USERNAME:xf}
-      password: ${DB_ASTERISK_PASSWORD:123456}
+      password: ${DB_ASTERISK_PASSWORD:}
   type-aliases-super-type: com.itxinfei.xfhj.platform.dbs.entity.BaseEntity
   mapper-locations: classpath*:com/itxinfei/xfhj/**/dbs/dao/mapper/**/*Mapper.xml
 
@@ -401,7 +401,7 @@ asterisk:
     host: ${ASTERISK_AMI_HOST:192.168.20.88}
     port: ${ASTERISK_AMI_PORT:5038}
     username: ${ASTERISK_AMI_USERNAME:admin}
-    password: ${ASTERISK_AMI_PASSWORD:123456}
+    password: ${ASTERISK_AMI_PASSWORD:}
     event: true
   # ARI（REST）：通道级保持/静音，不拆桥、无断音；关闭或调用失败自动回退 AMI Redirect
   ari:
@@ -410,7 +410,7 @@ asterisk:
     host: ${ASTERISK_ARI_HOST:}
     port: ${ASTERISK_ARI_PORT:8092}
     username: ${ASTERISK_ARI_USERNAME:xfhj}
-    password: ${ASTERISK_ARI_PASSWORD:xfhj}
+    password: ${ASTERISK_ARI_PASSWORD:}
     timeout-ms: ${ASTERISK_ARI_TIMEOUT_MS:2000}
   agi:
     port: ${ASTERISK_AGI_PORT:4573}
@@ -553,7 +553,7 @@ maxkb:
   # 登录账号
   username: ${MAXKB_USERNAME:admin}
   # 登录密码
-  password: ${MAXKB_PASSWORD:MaxKB@123...}
+  password: ${MAXKB_PASSWORD:}
   # 内网访问地址
   baseUrl: ${MAXKB_BASE_URL:http://127.0.0.1:8081/}
   # 外网访问地址

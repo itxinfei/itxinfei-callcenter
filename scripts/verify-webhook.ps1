@@ -1,13 +1,14 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = "123456",
+    [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
     [string]$Container = "asterisk",
-    [string]$DbPassword = "123456",
+    [string]$DbPassword = $env:XFHJ_DB_PASSWORD,
     [string]$BootBase = "http://127.0.0.1:9999",
     [long]$SeatId = 115000465890000105,
     [string]$LoginId = "admin",
-    [string]$Password = "123456",
+    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
+    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
     [string]$TenantCode = "000000",
     [int]$ReceiverPort = 8899,
     [string]$Secret = "xfhj-webhook-test"
@@ -20,6 +21,7 @@ param(
 #   D. 删除测试订阅，清理接收端进程。
 # 命令一律走 base64 脚本传输，绕开 Windows ssh 的嵌套引号剥除。
 $ErrorActionPreference = "Stop"
+if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
 $script:checks = 0
 $script:failures = 0
 $script:token = $null
@@ -53,7 +55,7 @@ function Invoke-MysqlScript([string]$sql) {
 function Login {
     # 认证客户端头：按当前工作区/新构建 jar 的口径用 xfhj-auth
     # （master 旧 jar 曾认 jpower-auth，20:31 重编后已统一到 xfhj-auth）
-    $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+    $basic = $ClientBasic
     $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
     $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
     $response = Invoke-WebRequest -Uri "$BootBase/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
