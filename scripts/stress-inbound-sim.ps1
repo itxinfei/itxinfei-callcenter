@@ -1,14 +1,15 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = "123456",
+    [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
+    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
     [string]$Container = "asterisk",
     [string]$DbUser = "xf",
-    [string]$DbPassword = "123456",
+    [string]$DbPassword = $env:XFHJ_DB_PASSWORD,
     [string]$BootBase = "http://127.0.0.1:9999",
     # root 已于 2026-12-11 查库确认不存在，统一改用 admin（见 docs/19 §2.3）
     [string]$LoginId = "admin",
-    [string]$Password = "123456",
+    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
     [string]$TenantCode = "000000",
     # 仿真中继上已配置的呼入号码（需 prepare-inbound-sim.ps1 建好 ^号码$ 路由与 trunk 识别）
     [string]$SimDid = "027123456",
@@ -31,6 +32,7 @@ param(
 # 前置：先跑 scripts/prepare-inbound-sim.ps1 建好路由与 trunk 识别；本机 xfhj-boot 在 999 运行（可选，缺失则应用侧项 SKIP）。
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = "Stop"
+if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
 $script:checks = 0
 $script:failures = 0
 $script:peakCpu = 0.0
@@ -106,7 +108,7 @@ try {
     # 2. 应用在线（可选）
     $appUp = $false
     try {
-        $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+        $basic = $ClientBasic
         $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
         $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
         $resp = Invoke-WebRequest -Uri "$BootBase/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 10

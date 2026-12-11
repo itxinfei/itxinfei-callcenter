@@ -309,7 +309,15 @@ hangupBtn.addEventListener('click', hangup)
 const params = new URLSearchParams(location.search)
 if (params.get('api')) apiBase.value = params.get('api')!
 if (params.get('seatId')) seatId.value = params.get('seatId')!
-if (params.get('token')) token.value = params.get('token')!
+// 令牌不再用 ?token= 传：query 会进浏览器历史、nginx access log、Referer。
+// 改为 #token=（fragment 不随请求发出）或本地存储；页面仍保留手工粘贴框。
+const hashParams = new URLSearchParams(location.hash.startsWith('#') ? location.hash.slice(1) : '')
+const storedToken = sessionStorage.getItem('xfhj_softphone_token')
+const incomingToken = hashParams.get('token') ?? storedToken
+if (incomingToken) {
+  token.value = incomingToken
+  sessionStorage.setItem('xfhj_softphone_token', incomingToken)
+}
 // 本地 http 页面默认走 ws，避免自签 wss 证书直接 1006；生产 https 页面默认走 wss。
 // 需要强制指定时用 ?wss=1 或 ?wss=0。
 const wssParam = params.get('wss')

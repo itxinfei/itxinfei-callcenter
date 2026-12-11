@@ -1,7 +1,7 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = "123456",
+    [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
     [string]$Container = "asterisk"
 )
 

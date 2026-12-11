@@ -20,8 +20,8 @@ services:
       - DB_PORT=3306
       # 数据库用户名
       - DB_USERNAME=xf
-      # 数据库密码
-      - DB_PASSWORD=123456
+      # 数据库密码（经 .env 注入，禁止写默认值）
+      - DB_PASSWORD=${DB_PASSWORD:?need DB_PASSWORD}
       # 数据库名称
       - DB_DATABASE=smartaster_asterisk
       # 本机对外地址（纯 LAN）

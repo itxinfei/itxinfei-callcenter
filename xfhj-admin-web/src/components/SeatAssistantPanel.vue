@@ -4,6 +4,7 @@ import { ReloadOutlined } from '@ant-design/icons-vue'
 import {
   fetchSuggestions,
   openAssistantStream,
+  type AssistantStreamHandle,
   type SeatAssistantEvent,
   type Suggestion
 } from '@/apis/seatAssistant'
@@ -34,7 +35,7 @@ const suggestions = ref<Suggestion[]>([])
 const suggesting = ref(false)
 const seqCounter = ref(0)
 
-let source: EventSource | null = null
+let source: AssistantStreamHandle | null = null
 let retryTimer: number | undefined
 let suggestTimer: number | undefined
 let suggestSeq = 0
@@ -77,7 +78,7 @@ function connect() {
       (event) => applyEvent(event),
       () => {
         connected.value = false
-        // SSE 断线自动重连：EventSource 自身会重试，这里只更新状态提示
+        // fetch 流断线由 openAssistantStream 内部退避重连，这里只更新状态提示
       }
     )
     source.onopen = () => {

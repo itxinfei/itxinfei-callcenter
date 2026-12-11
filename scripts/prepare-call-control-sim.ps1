@@ -1,11 +1,11 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = "123456",
+    [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
     [string]$Container = "asterisk",
     [string]$MySql = "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe",
     [string]$DbUser = "xf",
-    [string]$DbPassword = "123456",
+    [string]$DbPassword = $env:XFHJ_DB_PASSWORD,
     [string]$Database = "smartaster_asterisk",
     [string[]]$Endpoints = @("2002", "3001"),
     [int]$UasPort = 5080,

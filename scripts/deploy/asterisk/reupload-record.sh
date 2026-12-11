@@ -30,7 +30,7 @@
 #   STATE        已传记录目录，默认 /var/lib/xfhj-record
 #   PATH_PREFIX  后端 context-path，默认 /xfhj-aster
 #   DB_ONLY      1 = 只补库里有占位的
-#   MYSQL_USER/MYSQL_PWD/DB_NAME/DB_CONTAINER  库连接，默认 root/123456/smartaster/mysql
+#   MYSQL_USER/MYSQL_PWD/DB_NAME/DB_CONTAINER  库连接（MYSQL_PWD 无默认，必填）；容器 mysql
 # =============================================================================
 set -uo pipefail
 
@@ -41,7 +41,7 @@ STATE="${STATE:-/var/lib/xfhj-record}"
 PATH_PREFIX="${PATH_PREFIX:-/xfhj-aster}"
 DB_ONLY="${DB_ONLY:-0}"
 MYSQL_USER="${MYSQL_USER:-root}"
-MYSQL_PWD="${MYSQL_PWD:-123456}"
+MYSQL_PWD="${MYSQL_PWD:?need MYSQL_PWD}"
 DB_NAME="${DB_NAME:-smartaster}"
 DB_CONTAINER="${DB_CONTAINER:-mysql}"
 UPLOAD_URL="${BACKEND}${PATH_PREFIX}/record/upload"

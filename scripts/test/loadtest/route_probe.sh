@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-Q(){ docker exec -i mysql mysql -uroot -p123456 -N "$1" -e "$2" 2>/dev/null; }
+Q(){ docker exec -i mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N "$1" -e "$2" 2>/dev/null; }
 echo "== smartaster 里含 route/flow 的表 =="
 Q smartaster "show tables like '%route%'"
 Q smartaster "show tables like '%flow%'"

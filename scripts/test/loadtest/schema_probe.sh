@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 D=smartaster_asterisk
-Q(){ docker exec mysql mysql -uroot -p123456 -N -e "$1" 2>/dev/null; }
+Q(){ docker exec mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N -e "$1" 2>/dev/null; }
 
 echo "== ps_endpoints NOT NULL 列 =="
 Q "select column_name, column_default from information_schema.columns where table_schema='$D' and table_name='ps_endpoints' and is_nullable='NO' and column_key<>'PRI'"

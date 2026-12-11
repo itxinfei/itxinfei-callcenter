@@ -1,12 +1,14 @@
 param(
+    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
     [string]$BaseUrl = "http://127.0.0.1:9999",
     [string]$RootLogin = "admin",
-    [string]$RootPassword = "123456",
+    [string]$RootPassword = $env:XFHJ_ROOT_PASSWORD,
     [string]$TenantLogin = "root_t1",
-    [string]$TenantPassword = "123456"
+    [string]$TenantPassword = $env:XFHJ_TENANT_PASSWORD
 )
 
 $ErrorActionPreference = "Stop"
+if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
 $script:failures = 0
 $script:checks = 0
 
@@ -21,7 +23,7 @@ function Record([string]$name, [bool]$ok, [string]$detail) {
 }
 
 function Login([string]$loginId, [string]$password, [string]$tenantCode) {
-    $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+    $basic = $ClientBasic
     $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
     $body = @{ loginId = $loginId; passWord = $password; tenantCode = $tenantCode; grantType = "password" } |
         ConvertTo-Json
@@ -34,7 +36,7 @@ function Login([string]$loginId, [string]$password, [string]$tenantCode) {
 
 # client 头（xfhj-auth）必须带：@Function 切面靠它取 client 与 Menu-Code 比对，
 # 缺失会被判「非法访问」而 500（实测：只带 Authorization 时 /core/role/tree 报 GeneralSecurityException）。
-$script:ClientBasic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+$script:ClientBasic = $ClientBasic
 
 function Call($method, $path, $token, $body = $null, $menuCode = $null) {
     $headers = @{ Authorization = "xfhj $token"; "Content-Type" = "application/json"; "xfhj-auth" = "Basic $script:ClientBasic" }

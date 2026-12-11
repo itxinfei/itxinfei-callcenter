@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+
+# 测试话机口令（不再写死）：export XFHJ_SIP_PASSWORD=... 后使用
+: "${XFHJ_SIP_PASSWORD:?need XFHJ_SIP_PASSWORD}"
+
 # SIPp 并发呼叫压测（带 digest 认证，打到 Asterisk 的 Echo 测试号 4000）
 # 用法：uac_load2.sh [host] [被叫] [总数] [并发] [速率cps]
 HOST=${1:-192.168.20.88}
@@ -12,7 +16,7 @@ echo "== 参数 =="
 echo "host=$HOST target=$TARGET total=$TOTAL concurrency=$CONC rate=$RATE cps"
 
 t0=$(date +%s)
-sipp "$HOST:5060" -sf "$SC" -s "$TARGET" -au 9000 -ap lt123456 \
+sipp "$HOST:5060" -sf "$SC" -s "$TARGET" -au 9000 -ap ${XFHJ_SIP_PASSWORD} \
   -m "$TOTAL" -l "$CONC" -r "$RATE" > /tmp/uac_load.log 2>&1 &
 SPID=$!
 
@@ -28,4 +32,4 @@ grep -E 'Successful|Failed|Total Calls|Call Rate|Test Terminated' /tmp/uac_load.
 echo "== 结束通道 =="
 docker exec asterisk asterisk -rx 'core show channels count' 2>&1
 echo "== 本轮 CDR 统计 =="
-docker exec -i mysql mysql -uroot -p123456 -N smartaster_asterisk -e "select count(*) total, sum(disposition='ANSWERED') answered, avg(billsec) avg_billsec from cdr where calldate >= now() - interval 10 minute" 2>/dev/null
+docker exec -i mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N smartaster_asterisk -e "select count(*) total, sum(disposition='ANSWERED') answered, avg(billsec) avg_billsec from cdr where calldate >= now() - interval 10 minute" 2>/dev/null

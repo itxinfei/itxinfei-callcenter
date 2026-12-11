@@ -23,11 +23,11 @@
 param(
     [string]$SshHost = '192.168.20.88',
     [string]$SshUser = 'itxinfei',
-    [string]$SshPass = '123456',
+    [string]$SshPass = $env:XFHJ_VM_PASSWORD,
     [string]$Container = 'asterisk',
     [string]$DbContainer = 'mysql',
     [string]$DbUser = 'root',
-    [string]$DbPass = '123456',
+    [string]$DbPass = $env:XFHJ_DB_PASSWORD,
     [string]$Tenant = '000000',
     [string]$Room = '70001',
     [string]$MicroSipExe = 'D:\MyCode\xfhj\docs\MicroSIP-3.23.6\MicroSIP.exe',

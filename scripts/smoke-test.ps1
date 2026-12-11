@@ -3,11 +3,13 @@ param(
     [string]$GatewayUrl = "http://127.0.0.1:9000",
     [string]$AdminUrl = "http://127.0.0.1:3008",
     [string]$LoginId = "admin",
-    [string]$Password = "123456",
+    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
+    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
     [string]$TenantCode = "000000"
 )
 
 $ErrorActionPreference = "Stop"
+if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
 $script:checks = 0
 $script:failures = 0
 $script:skips = 0
@@ -33,7 +35,7 @@ function RecordReach([string]$name, [bool]$ok, [string]$detail, [bool]$unreachab
 }
 
 function Login([string]$base, [string]$loginId, [string]$password, [string]$tenantCode) {
-    $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+    $basic = $ClientBasic
     $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
     $body = @{ loginId = $loginId; passWord = $password; grantType = "password"; tenantCode = $tenantCode } | ConvertTo-Json
     try {
@@ -110,7 +112,7 @@ RecordReach "网关未带令牌被拒绝" ($gwNoToken.Status -eq 401 -or $gwNoTo
 $wrong = Login $BaseUrl $LoginId "wrong-password" $TenantCode
 Record "错误密码被拒绝" (-not ($wrong.Status -eq 200 -and $wrong.Json.code -eq 200)) "status=$($wrong.Status), code=$($wrong.Json.code)"
 
-$basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+$basic = $ClientBasic
 $noPrefixBody = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
 $noPrefix = Invoke-WebRequest -Uri "$BaseUrl/auth/login" -Method Post -Headers @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" } -Body $noPrefixBody -SkipHttpErrorCheck
 # 现状：无前缀路径不存在，由全局异常处理包成 HTTP 200 + R(code!=200)；断言口径改为「拿不到 token」

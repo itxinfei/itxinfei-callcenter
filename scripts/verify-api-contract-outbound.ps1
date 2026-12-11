@@ -4,11 +4,13 @@
 param(
     [string]$BaseUrl = "http://127.0.0.1:9999",
     [string]$LoginId = "admin",
-    [string]$Password = "123456",
+    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
+    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
     [string]$TenantCode = "000000"
 )
 
 $ErrorActionPreference = "Stop"
+if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
 
 function Record([string]$name, [bool]$ok, [string]$detail) {
     $script:checks++
@@ -24,7 +26,7 @@ function Skip([string]$name, [string]$reason) {
 $script:checks = 0; $script:failures = 0; $script:skips = 0
 
 # 平台客户端固定密钥（xfhj-auth 头），与 verify-api-contract.ps1 口径一致
-$script:ClientBasic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+$script:ClientBasic = $ClientBasic
 
 function Call($method, $path, $token, $body = $null) {
     $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $script:ClientBasic" }

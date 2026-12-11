@@ -1,7 +1,8 @@
 param(
     [string]$BaseUrl = "http://127.0.0.1:9999",
     [string]$LoginId = "admin",
-    [string]$Password = "123456",
+    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
+    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
     [string]$TenantCode = "000000"
 )
 
@@ -9,6 +10,7 @@ param(
 # 只动自建测试数据（E2E_CT_ 前缀），结束即清理，不碰现网配置。
 
 $ErrorActionPreference = "Stop"
+if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
 $script:failures = 0
 $script:checks = 0
 
@@ -22,7 +24,7 @@ function Record([string]$name, [bool]$ok, [string]$detail) {
     }
 }
 
-$script:ClientBasic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+$script:ClientBasic = $ClientBasic
 
 function Login {
     $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $script:ClientBasic" }

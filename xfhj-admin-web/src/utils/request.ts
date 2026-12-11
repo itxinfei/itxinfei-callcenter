@@ -5,11 +5,21 @@ import { clearToken, exitTenantScope, getToken, isTenantScope } from './auth'
 function handleUnauthorized() {
   if (isTenantScope()) {
     exitTenantScope()
-    window.location.href = '/dashboard'
+    redirect('/dashboard')
     return
   }
   clearToken()
-  window.location.href = '/login'
+  redirect('/login')
+}
+
+/** hash 部署下 location.href='/login' 不带 # 会 404，这里按路由模式拼地址 */
+function redirect(path: string) {
+  if (import.meta.env.VITE_HASH_ROUTER === 'true') {
+    const base = import.meta.env.BASE_URL || '/'
+    window.location.assign(base + '#' + path)
+    return
+  }
+  window.location.assign(path)
 }
 
 /**

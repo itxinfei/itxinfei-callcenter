@@ -1,14 +1,15 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = "123456",
+    [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
     [string]$Container = "asterisk",
     [string]$DbUser = "xf",
-    [string]$DbPassword = "123456",
+    [string]$DbPassword = $env:XFHJ_DB_PASSWORD,
     [string]$BootBase = "http://127.0.0.1:9999",
     # root 已于 2026-12-11 查库确认不存在，统一改用 admin（见 docs/19 §2.3）
     [string]$LoginId = "admin",
-    [string]$Password = "123456",
+    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
+    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
     [string]$TenantCode = "000000",
     # 被测队列：默认租户物理队列名，需与 call_skill_group.queue_name 对应
     [string]$QueueName = "supporttest01",
@@ -33,6 +34,7 @@ param(
 # 复用上已有的 027123456 路由，只把 route_type/route_value 临时改成技能组，
 # 结束后按备份还原——不新增任何表记录，可逆、幂等。
 $ErrorActionPreference = "Stop"
+if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
 $script:checks = 0
 $script:failures = 0
 $script:backup = ""
@@ -67,7 +69,7 @@ function Invoke-ContainerScript([string]$scriptBody) {
 }
 
 function Login {
-    $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("admin:SCewmm"))
+    $basic = $ClientBasic
     $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
     $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
     $response = Invoke-WebRequest -Uri "$BootBase/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
