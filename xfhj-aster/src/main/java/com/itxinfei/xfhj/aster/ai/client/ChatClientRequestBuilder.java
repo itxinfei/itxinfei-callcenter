@@ -178,44 +178,6 @@ public class ChatClientRequestBuilder {
                 .build();
     }
 
-//    /**
-//     * 将 XfhjChatOptions 转换为与当前 ChatModel 匹配的模型特定 ChatOptions
-//     * <p>
-//     * 转换策略：
-//     * <ul>
-//     *   <li>通用字段（temperature, maxTokens 等）通过 ModelOptionsUtils.copyToTarget 映射到目标类型</li>
-//     *   <li>responseType 通过反射设置模型对应的 responseFormat 对象</li>
-//     *   <li>转换失败时优雅降级为通用 DefaultChatOptions</li>
-//     * </ul>
-//     */
-//    @SuppressWarnings("unchecked")
-//    private ChatOptions convertXfhjOptions(XfhjChatOptions xfhjOpts, ChatModel chatModel) {
-//        ChatOptions modelDefaults = chatModel.getDefaultOptions();
-//
-//        // No model defaults available, use common options
-//        if (modelDefaults == null) {
-//            return toDefaultToolCallingOptions(xfhjOpts);
-//        }
-//
-//        Class<? extends ChatOptions> targetClass = (Class<? extends ChatOptions>) modelDefaults.getClass();
-//
-//        try {
-//            // Copy common ChatOptions fields to model-specific type
-//            ChatOptions converted = ModelOptionsUtils.copyToTarget(xfhjOpts, ChatOptions.class, targetClass);
-//
-//            // Set responseFormat if requested
-//            if (xfhjOpts.getResponseType() == XfhjChatOptions.ResponseType.JSON) {
-//                setResponseFormat(converted, chatModel);
-//            }
-//
-//            return converted;
-//        } catch (Exception e) {
-//            log.warn("XfhjChatOptions 转换为 {} 失败，降级为通用选项: {}",
-//                    targetClass.getSimpleName(), e.getMessage());
-//            return toDefaultToolCallingOptions(xfhjOpts);
-//        }
-//    }
-
     /**
      * 将 XfhjChatOptions 转换为与当前 ChatModel 匹配的模型特定 ChatOptions
      * <p>

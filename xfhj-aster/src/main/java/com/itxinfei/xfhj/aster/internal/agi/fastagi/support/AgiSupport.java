@@ -249,39 +249,6 @@ public abstract class AgiSupport {
         return channel.exec(application, options);
     }
 
-//    public void playMusicOnHold() throws AgiHangupException {
-//        try {
-//            if (streamSession != null && !streamSession.isClosed()) {
-//                log.info("播放音乐保持，先行释放实时流会话[通道={}]", getUniqueId());
-//                streamSession.close();
-//            }
-//            channel.playMusicOnHold();
-//        } catch (AgiHangupException e){
-//            throw e;
-//        } catch (AgiException e){
-//            log.error("播放音乐失败==={}", ExceptionUtil.stacktraceToString(e));
-//        }
-//    }
-//
-//    public void playMusicOnHold(String musicOnHoldClass) throws AgiHangupException {
-//        try {
-//            if (streamSession != null && !streamSession.isClosed()) {
-//                log.info("播放音乐保持，先行释放实时流会话[通道={}]", getUniqueId());
-//                streamSession.close();
-//            }
-//            channel.playMusicOnHold(musicOnHoldClass);
-//        } catch (AgiHangupException e){
-//            throw e;
-//        } catch (AgiException e){
-//            log.error("播放音乐失败==={}", ExceptionUtil.stacktraceToString(e));
-//        }
-//    }
-//
-//    @SneakyThrows
-//    public void stopMusicOnHold() {
-//        channel.stopMusicOnHold();
-//    }
-
     @SneakyThrows
     public void setVariable(String name, String value) {
         if (streamSession != null && !streamSession.isClosed()) {
