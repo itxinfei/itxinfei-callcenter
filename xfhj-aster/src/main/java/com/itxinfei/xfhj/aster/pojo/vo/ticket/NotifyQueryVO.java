@@ -11,7 +11,7 @@ import lombok.Data;
 @Data
 public class NotifyQueryVO {
 
-    @Schema(description = "收件人用户ID，必填")
+    @Schema(description = "收件人用户ID（服务端从登录态填充，不接受前端传入）")
     private Long userId;
 
     @Schema(description = "阅读状态：0 未读 1 已读，留空查全部")

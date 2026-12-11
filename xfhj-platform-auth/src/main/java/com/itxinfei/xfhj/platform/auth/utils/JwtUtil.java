@@ -8,6 +8,7 @@ import com.itxinfei.xfhj.platform.auth.properties.AuthProperties;
 import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.constants.StringPool;
 import com.itxinfei.xfhj.platform.constants.TokenConstant;
+import com.itxinfei.xfhj.platform.auth.utils.JwtSecrets;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.platform.util.SpringUtil;
 import com.itxinfei.xfhj.platform.util.StringUtil;
@@ -45,7 +46,7 @@ public class JwtUtil {
 
         try {
             return Jwts.parser()
-					.verifyWith(new SecretKeySpec(TokenConstant.JWT_BASE64_SECURITY, SignatureAlgorithm.HS256.getJcaName()))
+					.verifyWith(new SecretKeySpec(JwtSecrets.key(), SignatureAlgorithm.HS256.getJcaName()))
 					.build()
 					.parseSignedClaims(token)
 					.getPayload();
@@ -117,7 +118,7 @@ public class JwtUtil {
         Date now = new Date(nowMillis);
 
         //生成签名密钥
-        Key signingKey = new SecretKeySpec(TokenConstant.JWT_BASE64_SECURITY, signatureAlgorithm.getJcaName());
+        Key signingKey = new SecretKeySpec(JwtSecrets.key(), signatureAlgorithm.getJcaName());
 
         //添加构成JWT的类
         JwtBuilder builder = Jwts.builder().setHeaderParam("Type", "JsonWebToken")

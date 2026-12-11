@@ -34,10 +34,10 @@ import com.itxinfei.xfhj.platform.util.ChainMap;
 import com.itxinfei.xfhj.platform.util.CollectionUtil;
 import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.gateway.gateway.utils.ExculdesUrl;
-import com.itxinfei.xfhj.gateway.gateway.utils.IpUtil;
 import com.itxinfei.xfhj.gateway.gateway.utils.TokenUtil;
 import com.itxinfei.xfhj.gateway.gateway.service.RoleService;
 
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Collections;
@@ -93,8 +93,9 @@ public class AuthFilter implements GlobalFilter, Ordered {
             Map<String,List> map = Fc.isNull(dataAuth) ? ChainMap.<String,List>create().build() : (Map<String, List>) dataAuth;
             return chain.filter(addHeader(exchange, StringPool.EMPTY, JSON.toJSONString(map.getOrDefault(exchange.getRequest().getHeaders().getFirst(HEADER_MENU),ListUtil.empty()))));
         } else {
-            //白名单
-            String ip = IpUtil.getIP(exchange.getRequest());
+            //白名单：只认对端真实地址；不能取 X-Forwarded-For/X-Real-IP 等可伪造头，否则配了白名单等于公网后门
+            InetSocketAddress remote = exchange.getRequest().getRemoteAddress();
+            String ip = remote == null ? null : remote.getHostString();
             if (Fc.contains(authProperties.getWhileIp(),ip)){
                 return chain.filter(addHeader(exchange,ip,StringPool.EMPTY));
             }

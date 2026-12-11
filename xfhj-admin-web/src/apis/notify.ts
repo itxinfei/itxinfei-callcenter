@@ -35,13 +35,12 @@ export const NOTIFY_TYPE_COLORS: Record<number, string> = {
   5: 'red'
 }
 
-/** 未读数，给顶栏红点用 */
-export function getNotifyUnreadCount(userId?: Id) {
-  return request.get<number>('/notify/unread-count', { userId })
+/** 未读数，给顶栏红点用（服务端按登录态取当前用户） */
+export function getNotifyUnreadCount() {
+  return request.get<number>('/notify/unread-count')
 }
 
 export function pageNotify(params: {
-  userId?: Id
   /** 0 未读 / 1 已读，留空查全部 */
   readStatus?: number
   pageNum?: number
@@ -50,10 +49,10 @@ export function pageNotify(params: {
   return request.get<Pg<NotifyItem>>('/notify/page', params)
 }
 
-export function readNotify(id: Id, userId?: Id) {
-  return request.post<boolean>(`/notify/read/${id}`, null, { params: { userId } })
+export function readNotify(id: Id) {
+  return request.post<boolean>(`/notify/read/${id}`)
 }
 
-export function readAllNotify(userId?: Id) {
-  return request.post<number>('/notify/read-all', null, { params: { userId } })
+export function readAllNotify() {
+  return request.post<number>('/notify/read-all')
 }
