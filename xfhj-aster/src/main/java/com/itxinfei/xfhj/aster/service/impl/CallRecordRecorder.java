@@ -80,7 +80,7 @@ public class CallRecordRecorder {
             return call;
         } catch (Exception e) {
             log.warn("[Cdr] 通话开始记录落库失败，本次通话不写记录==>>uniqueid={}, error={}",
-                    uniqueIdQuietly(support), e.getMessage(), e);
+                    uniqueIdQuietly(support), e.toString(), e);
             return null;
         }
     }
@@ -117,7 +117,7 @@ public class CallRecordRecorder {
             autoCreateCustomer(call);
         } catch (Exception e) {
             log.warn("[Cdr] 通话结束记录更新失败==>>linkedId={}, error={}",
-                    call.getLinkedId(), e.getMessage(), e);
+                    call.getLinkedId(), e.toString(), e);
         }
     }
 
@@ -155,7 +155,7 @@ public class CallRecordRecorder {
             callEventPublisher.publish("call.begin", call.getTenantCode(), call);
             return call;
         } catch (Exception e) {
-            log.warn("[Cdr] 外呼开始记录落库失败，本次外呼不写记录==>>phone={}, error={}", phone, e.getMessage(), e);
+            log.warn("[Cdr] 外呼开始记录落库失败，本次外呼不写记录==>>phone={}, error={}", phone, e.toString(), e);
             return null;
         }
     }
@@ -204,7 +204,7 @@ public class CallRecordRecorder {
             callSummaryService.generateOnHangup(call.getId());
             autoCreateCustomer(call);
         } catch (Exception e) {
-            log.warn("[Cdr] 外呼结束记录更新失败==>>linkedId={}, error={}", call.getLinkedId(), e.getMessage(), e);
+            log.warn("[Cdr] 外呼结束记录更新失败==>>linkedId={}, error={}", call.getLinkedId(), e.toString(), e);
         }
     }
 
@@ -240,7 +240,7 @@ public class CallRecordRecorder {
                     tenant -> callCustomerService.autoCreateIfAbsent(call.getPhone()));
         } catch (Exception e) {
             log.warn("[Cdr] 自动建档失败，不影响通话记录==>>phone={}, error={}",
-                    call == null ? null : call.getPhone(), e.getMessage());
+                    call == null ? null : call.getPhone(), e.toString());
         }
     }
 
@@ -261,7 +261,7 @@ public class CallRecordRecorder {
                 return new Date(DateUtil.parse(start.trim()).getTime() + (long) (duration - billsec) * 1000L);
             }
         } catch (Exception e) {
-            log.warn("[Cdr] 解析接听时间失败，按挂机时刻兜底==>>error={}", e.getMessage());
+            log.warn("[Cdr] 解析接听时间失败，按挂机时刻兜底==>>error={}", e.toString());
         }
         // 已接通但时间取不到：至少别把这条记成未接，否则呼损统计会虚高
         return DateUtil.date();
@@ -305,7 +305,7 @@ public class CallRecordRecorder {
         try {
             return support.getVariable(VariableNameEnum.RECORD_ID.getName());
         } catch (Exception e) {
-            log.warn("[Cdr] 读取录音标识失败==>>{}", e.getMessage());
+            log.warn("[Cdr] 读取录音标识失败==>>{}", e.toString());
             return null;
         }
     }
