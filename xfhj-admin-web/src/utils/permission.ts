@@ -79,6 +79,11 @@ export function hasMenuPermission(code?: string): boolean {
   return menuCodes.value.has(code)
 }
 
+/** 菜单权限是否已加载完成；路由门禁用它区分「确认无权限」与「接口未就绪」 */
+export function isMenuReady(): boolean {
+  return menuReady.value
+}
+
 /** 供开发调试或权限页展示当前已加载编码 */
 export function currentPermissionCodes() {
   return codes.value

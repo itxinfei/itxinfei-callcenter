@@ -187,10 +187,16 @@ public class AuthController extends BaseController {
     public R<String> sendEmailCode(@Parameter(description = "邮箱", required = true) @PathVariable("email") String email) {
 
         XfhjAssert.isTrue(Validator.isEmail(email), XfhjError.Business, "邮箱 不合法");
+        // 频控：同一邮箱 5 分钟内只允许发一次，防邮件轰炸
+        String rateKey = "email:code:" + email;
+        if (Fc.notNull(redisService.valueOps().get(rateKey))) {
+            XfhjAssert.createException(XfhjError.RateLimit, "验证码已发送，请 5 分钟后再试");
+        }
 
         String code = RandomUtil.random6Num();
         String msgId = mailHelper.sendText(email, "心飞邮件", "您得验证码："+code+",五分钟内有效");
         redisService.valueOps().set("email:"+email+":"+msgId, code ,5L, TimeUnit.MINUTES);
+        redisService.valueOps().set(rateKey, "1", 5L, TimeUnit.MINUTES);
         return R.data(msgId);
     }
 
@@ -203,12 +209,18 @@ public class AuthController extends BaseController {
 		if (!ParamCache.getBoolean(ParamsConstants.IS_FORGET_PASSWORD,Boolean.FALSE)){
 			return R.fail(NOT_OPEN_FORGET_PASSWORD);
 		}
+		// 频控：同一邮箱 5 分钟内只允许发一次重置链接，防邮件轰炸与凭证重刷
+		String resetRateKey = "email:reset:" + email;
+		if (Fc.notNull(redisService.valueOps().get(resetRateKey))) {
+			XfhjAssert.createException(XfhjError.RateLimit, "重置链接已发送，请 5 分钟后再试");
+		}
 
 		R<CoreUserDTO> r = userClient.queryUserByEmail(email, tenantCode);
 		if (r.isStatus() && r.getData() != null) {
 			//重置凭证只走邮件：随机 token 存 Redis，链接里带 token，响应不回显任何凭证
 			String resetToken = IdUtil.fastSimpleUUID();
 			redisService.valueOps().set("email:"+r.getData().getId(), resetToken ,5L, TimeUnit.MINUTES);
+			redisService.valueOps().set(resetRateKey, "1", 5L, TimeUnit.MINUTES);
 			mailHelper.sendHtml(email, "心飞邮件", "点击<a href='"+domain+"/auth/reset-password?token="+resetToken+"'>这里</a>重置密码，五分钟内有效");
 			return R.data(new ResetUserVO().setNickName(r.getData().getNickName()));
 		}

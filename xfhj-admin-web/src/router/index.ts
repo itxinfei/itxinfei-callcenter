@@ -1,5 +1,8 @@
 import { createRouter, createWebHashHistory, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { getToken } from '@/utils/auth'
+import { ensurePermissions, hasMenuPermission, isMenuReady } from '@/utils/permission'
+import { findGroupByPath, findLeafByPath } from '@/consts/menu'
+import { getCurrentTenant } from '@/apis/platform'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -303,10 +306,30 @@ const router = createRouter({
   routes
 })
 
-router.beforeEach((to) => {
+/**
+ * URL 级门禁：菜单树里没有 perm 的页面视为公开，直接放行（其操作仍受按钮/接口权限约束）。
+ * - 平台入口：要求后端 /tenant/current 返回 platform=true，拒绝时落 404；
+ * - 普通页面：菜单权限已加载且当前用户未被授权该页编码时，落 404。
+ * 接口未就绪（菜单权限请求失败）时不拦截，避免网络抖动把用户锁在门外；
+ * 真正的边界仍在后端 @Function 与 URL 权限，这里是纵深防御。
+ */
+router.beforeEach(async (to) => {
   if (to.path === '/login') return true
   if (!getToken()) {
     return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  await ensurePermissions()
+  const group = findGroupByPath(to.path)
+  const leaf = findLeafByPath(to.path)
+  if (group?.platformOnly) {
+    const allowed = await getCurrentTenant()
+      .then((res) => res.data?.platform === true)
+      .catch(() => false)
+    return allowed ? true : { name: 'not-found' }
+  }
+  const perm = leaf?.perm ?? group?.perm
+  if (perm && isMenuReady() && !hasMenuPermission(perm)) {
+    return { name: 'not-found' }
   }
   return true
 })
