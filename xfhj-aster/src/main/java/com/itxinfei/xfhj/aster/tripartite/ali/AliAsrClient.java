@@ -237,6 +237,8 @@ public class AliAsrClient extends AliToken implements AsrClient {
                         }
                     } catch (IOException e) {
                         log.error("录音流读取异常==>>{}", e.getMessage());
+                        // 发送失败不得静默完成，否则上层误判「用户没说话」；置 ERROR 走收尾分支抛错
+                        statusReference.set(Status.ERROR);
                     }
 
                     log.info("读取流完成,读取线程结束==>>");

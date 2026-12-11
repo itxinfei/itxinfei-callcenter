@@ -15,7 +15,6 @@ import com.itxinfei.xfhj.platform.util.Fc;
 import com.itxinfei.xfhj.platform.util.WebUtil;
 
 import java.io.IOException;
-import java.util.Set;
 
 /**
  * 业务接口的租户作用域守卫。
@@ -34,10 +33,6 @@ import java.util.Set;
 public class TenantScopeFilter implements HandlerInterceptor {
 
     private static final String DEFAULT_TENANT = "000000";
-    private static final Set<String> BUSINESS_PREFIXES = Set.of(
-            "/seat", "/skill", "/trunk", "/did", "/number", "/number-pool", "/route",
-            "/schedule", "/outbound", "/cdr", "/agent", "/voice", "/record"
-    );
 
     private final PlatformTenantDao platformTenantDao;
 
@@ -45,22 +40,12 @@ public class TenantScopeFilter implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
         String path = AppConstant.stripServicePrefix(request.getServletPath());
-        boolean platform = path.startsWith("/platform/");
-        boolean tenantInfo = path.startsWith("/tenant/current") || path.startsWith("/tenant/quota");
-        boolean business = isBusiness(path);
-
-        if (platform) {
+        // 平台接口与租户自身信息接口保留全局查询能力（平台身份由各 Controller 自行校验）；
+        // 其余路径一律关闭 tenantSkip，让带 skip 的令牌（根/平台）也按令牌租户过滤，防跨租户读全量。
+        if (path.startsWith("/platform/") || path.equals("/tenant") || path.startsWith("/tenant/")) {
             return true;
         }
-
-        if (business || tenantInfo) {
-            // 根角色默认带 tenantSkip，这里关掉，业务查询才会按令牌租户过滤。
-            TenantContextHolder.unsetTenantSkip();
-        }
-
-        if (!business) {
-            return true;
-        }
+        TenantContextHolder.unsetTenantSkip();
 
         String tenant = TenantContextHolder.getTenantCode();
         if (Fc.isNotBlank(tenant)) {
@@ -75,11 +60,6 @@ public class TenantScopeFilter implements HandlerInterceptor {
             }
         }
         return true;
-    }
-
-    private boolean isBusiness(String path) {
-        return BUSINESS_PREFIXES.stream().anyMatch(prefix ->
-                path.equals(prefix) || path.startsWith(prefix + "/"));
     }
 
     private void renderForbidden(HttpServletResponse response, String message) throws IOException {
