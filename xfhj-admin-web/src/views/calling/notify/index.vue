@@ -12,12 +12,10 @@ import {
   readNotify,
   type NotifyItem
 } from '@/apis/notify'
-import { getUser } from '@/utils/auth'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
 
 const router = useRouter()
-const userId = getUser()?.userId
 /** 未读筛选：0 只看未读，空串看全部 */
 const readFilter = ref<number | ''>(0)
 const loading = ref(false)
@@ -55,7 +53,6 @@ async function load() {
   loadError.value = false
   try {
     const res = await pageNotify({
-      userId,
       readStatus: readFilter.value === '' ? undefined : Number(readFilter.value),
       pageNum: query.pageNum,
       pageSize: query.pageSize
@@ -94,7 +91,7 @@ function onPageChange(page: number, size = query.pageSize) {
 async function openNotify(item: NotifyItem) {
   if (item.readStatus !== 1 && item.id) {
     try {
-      await readNotify(item.id, userId)
+      await readNotify(item.id)
       item.readStatus = 1
       item.readTime = new Date().toISOString().slice(0, 19).replace('T', ' ')
     } catch (e) {
@@ -115,7 +112,7 @@ function emitNotifyRead() {
 
 async function readAll() {
   try {
-    await readAllNotify(userId)
+    await readAllNotify()
     message.success('已全部标为已读')
     await load()
     emitNotifyRead()
@@ -128,7 +125,7 @@ onMounted(async () => {
   await load()
   /* 与顶栏红点同源，进页面顺手校正一次 */
   try {
-    const res = await getNotifyUnreadCount(userId)
+    const res = await getNotifyUnreadCount()
     if (Number(res?.data) > 0 && list.value.every((item) => item.readStatus === 1)) reload()
   } catch {
     // 校正失败不影响列表

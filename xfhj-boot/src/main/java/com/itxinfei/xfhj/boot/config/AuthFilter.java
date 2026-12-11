@@ -116,8 +116,8 @@ public class AuthFilter implements Filter {
             chain.doFilter(addHeader(httpRequest, StringPool.EMPTY, JSON.toJSONString(map.getOrDefault(httpRequest.getHeader(HEADER_MENU), ListUtil.empty()))), response);
             return;
         }else {
-            //白名单
-            String ip = WebUtil.getIp(httpRequest);
+            //白名单：只认对端真实地址；不能取 X-Forwarded-For/X-Real-IP 等可伪造头，否则配了白名单等于公网后门
+            String ip = httpRequest.getRemoteAddr();
             if (Fc.contains(authProperties.getWhileIp(),ip)){
                 chain.doFilter(addHeader(httpRequest,ip, StringPool.EMPTY), response);
                 return;

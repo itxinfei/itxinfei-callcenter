@@ -1,8 +1,5 @@
 package com.itxinfei.xfhj.platform.constants;
 
-
-import java.util.Base64;
-
 /**
  * Token配置常量
  *
@@ -30,9 +27,5 @@ public interface TokenConstant {
     /** 数据权限的HEADER **/
     String DATA_SCOPE_NAME = "data-scope";
 
-    /**
-     * JWT密钥
-     **/
-    String SIGN_KEY = "V2xXq9j7Xf1km6b+7ZhkO5z7+4b3kCDFoTna8ayapkdd/HbqlqvLIGiUCpKtKOLU";
-    byte[] JWT_BASE64_SECURITY = Base64.getDecoder().decode(Base64.getEncoder().encodeToString(SIGN_KEY.getBytes(CharsetKit.CHARSET_UTF_8)));
+    // JWT 签名密钥已移至 JwtSecrets，由 xfhj.jwt.secret / XFHJ_JWT_SECRET 注入，不再硬编码
 }

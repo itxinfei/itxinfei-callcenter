@@ -29,6 +29,13 @@
             <version>${project.version}</version>
         </dependency>
 
+        <!-- TokenController 需要 ShieldUtil.isRoot() 做超管校验 -->
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>xfhj-platform-auth</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <!-- 原 jpower-core-redis 已内化删除；Redis/Redisson 能力改为显式声明 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

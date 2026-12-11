@@ -1,5 +1,6 @@
 package com.itxinfei.xfhj.platform.auth.config;
 
+import com.itxinfei.xfhj.platform.auth.properties.JwtSecretProperties;
 import com.itxinfei.xfhj.platform.deploy.property.XfhjProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
@@ -10,6 +11,6 @@ import org.springframework.context.annotation.Configuration;
  * @author mr.g
  */
 @Configuration
-@EnableConfigurationProperties(XfhjProperties.class)
+@EnableConfigurationProperties({XfhjProperties.class, JwtSecretProperties.class})
 public class PlatformPropertiesConfig {
 }

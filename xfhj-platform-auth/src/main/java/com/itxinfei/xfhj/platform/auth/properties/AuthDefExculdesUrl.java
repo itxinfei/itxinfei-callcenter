@@ -16,12 +16,8 @@ public class AuthDefExculdesUrl {
         exculudesUrl.add("/auth/**");
         exculudesUrl.add("/core/system/configure");
         exculudesUrl.add("/core/tenant/configure");
-        exculudesUrl.add("/v3/api-docs-ext/**");
-        exculudesUrl.add("/v3/api-docs/**");
-        exculudesUrl.add("/swagger-resources/**");
-        exculudesUrl.add("/doc.html");
-        exculudesUrl.add("/webjars/**");
-        exculudesUrl.add("/druid/**");
+        // druid 监控页与 swagger 文档不再默认匿名放行：会泄露数据库连接串、SQL 统计与全量接口清单。
+        // 如需联调查看，经网关内网访问或在 AuthProperties.skipUrl 中显式添加
     }
 
     /**

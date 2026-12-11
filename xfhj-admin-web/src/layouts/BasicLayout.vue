@@ -122,7 +122,7 @@ let notifyTimer: number | undefined
 async function loadNotifyUnread() {
   /* userId 允许为空：后端按令牌识别当前用户，构建期数据接管按默认账号兜底 */
   try {
-    const res = await getNotifyUnreadCount(user.value?.userId)
+    const res = await getNotifyUnreadCount()
     notifyUnread.value = Number(res?.data) || 0
   } catch {
     // 红点取不到就当没有，不打扰用户

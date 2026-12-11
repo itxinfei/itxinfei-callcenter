@@ -448,12 +448,15 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
             }
             XfhjAssert.isNull(this.selectUserLoginId(coreUser.getLoginId(), tenantCode), XfhjError.Business, LOGIN_ID_EXISTS);
 
-            coreUser.setPassword(DigestUtil.pwdEncrypt(ParamCache.getString(ParamsConstants.USER_DEFAULT_PASSWORD, DefaultValConstants.DEFAULT_USER_PASSWORD)));
             if (Fc.isNull(coreUser.getUserType())) {
                 coreUser.setUserType(UserTypeEnum.USER_TYPE_SYSTEM.getValue());
             }
             CacheUtil.clear(CacheNames.USER_KEY);
         }
+        // 密码统一在保存前加密，口径与 saveUser 一致：入参有密码用入参，否则用系统默认密码。
+        // 不能放进上面的租户开关分支——关闭租户时会跳过加密导致明文落库
+        coreUser.setPassword(DigestUtil.pwdEncrypt(
+                Fc.toStr(coreUser.getPassword(), ParamCache.getString(ParamsConstants.USER_DEFAULT_PASSWORD, DefaultValConstants.DEFAULT_USER_PASSWORD))));
         return super.save(coreUser);
     }
 

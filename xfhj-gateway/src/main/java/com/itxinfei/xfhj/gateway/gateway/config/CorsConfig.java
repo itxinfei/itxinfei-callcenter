@@ -1,6 +1,7 @@
 package com.itxinfei.xfhj.gateway.gateway.config;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.http.converter.autoconfigure.HttpMessageConverters;
 import org.springframework.context.annotation.Bean;
@@ -15,6 +16,7 @@ import org.springframework.web.cors.reactive.CorsUtils;
 import org.springframework.web.server.WebFilter;
 import reactor.core.publisher.Mono;
 
+import java.util.Arrays;
 import java.util.stream.Collectors;
 
 /**
@@ -26,6 +28,10 @@ import java.util.stream.Collectors;
 public class CorsConfig {
     private static final String ALL = "*";
     private static final String MAX_AGE = "18000L";
+
+    /** 允许来源：xfhj.cors.origins，逗号分隔；不再回显任意 Origin */
+    @Value("${xfhj.cors.origins:http://localhost:5173,http://127.0.0.1:5173}")
+    private String[] allowedOrigins;
 
     /**
      * @Author 郭丁志
@@ -44,13 +50,17 @@ public class CorsConfig {
             ServerHttpResponse response = ctx.getResponse();
             HttpMethod requestMethod = requestHeaders.getAccessControlRequestMethod();
             HttpHeaders headers = response.getHeaders();
-            headers.add(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, requestHeaders.getOrigin());
+            String origin = requestHeaders.getOrigin();
+            boolean allowed = origin != null && Arrays.asList(allowedOrigins).contains(origin);
+            if (allowed) {
+                // 只回显白名单内的 Origin，且不再暴露全部响应头
+                headers.add(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin);
+                headers.add(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
+            }
             headers.addAll(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, requestHeaders.getAccessControlRequestHeaders());
             if (requestMethod != null) {
                 headers.add(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, requestMethod.name());
             }
-            headers.add(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
-            headers.add(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, ALL);
             headers.add(HttpHeaders.ACCESS_CONTROL_MAX_AGE, MAX_AGE);
             if (request.getMethod() == HttpMethod.OPTIONS) {
                 response.setStatusCode(HttpStatus.OK);

@@ -54,8 +54,10 @@ public class FunctionAuthAspect {
     @Before("authPointCut()")
     public void doBefore(JoinPoint joinPoint){
 
-        // 开发环境不检测
-        if (Fc.equalsValue(xfhjProperties.getEnv(), XfhjConstants.DEV_CODE)){
+        // 不再由 env=dev 单独豁免（误设生产环境变量即全量放行按钮权限）；
+        // 仅当显式打开 function-dev-bypass 时才跳过，便于本地联调
+        if (Fc.equalsValue(xfhjProperties.getEnv(), XfhjConstants.DEV_CODE)
+                && Boolean.TRUE.equals(authProperties.getFunctionDevBypass())) {
             return;
         }
 

@@ -152,6 +152,12 @@ knife4j:
     footerCustomContent: Copyright © 2026 心飞呼叫中心 All Rights Reserved
 
 xfhj:
+  # JWT 签名密钥：必须经环境变量注入，无默认值——缺失时启动失败，防止带内置密钥上线
+  jwt:
+    secret: ${XFHJ_JWT_SECRET:}
+  # 跨域允许来源，逗号分隔；生产由部署环境按实际域名配置，禁止再用通配
+  cors:
+    origins: ${XFHJ_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   line:
     provider: ${XFJ_LINE_PROVIDER:mock}
     mock-enabled: ${XFJ_LINE_MOCK_ENABLED:true}
@@ -305,6 +311,8 @@ xfhj:
   auth:
     # 开发/测试环境是否允许跳过鉴权；默认 false，安全策略不再由环境标识单独决定
     dev-bypass: ${XFHJ_AUTH_DEV_BYPASS:false}
+    # @Function 按钮权限的开发豁免开关：默认 false。仅本地联调显式打开，生产禁止
+    function-dev-bypass: ${XFHJ_FUNCTION_DEV_BYPASS:false}
     skipUrl:
       - /home/**
       # Asterisk 挂机后由 dialplan 直接 curl 回传录音，没有令牌，必须放行

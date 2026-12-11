@@ -34,6 +34,12 @@ public class AuthProperties {
     private Boolean enableFunction = Boolean.TRUE;
 
     /**
+     * 开发环境下是否豁免 @function 校验（本地联调用）。
+     * 必须显式开启；不再由 XFHJ_ENV=dev 单独决定，避免生产误设环境变量导致按钮权限全量放行。
+     */
+    private Boolean functionDevBypass = Boolean.FALSE;
+
+    /**
      * 是否使用cookie
      * <br> 开启cookie之后不同的子域名下会共享token，如果是不同的子域名对应不同的租户，就会造成token混乱，这种情况不能打开cookie。只有不同的租户对应不同的主体域名情况下才开打开cookie </br>
      */
