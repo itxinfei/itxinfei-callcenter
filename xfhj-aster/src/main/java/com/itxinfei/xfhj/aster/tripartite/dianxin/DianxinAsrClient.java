@@ -155,8 +155,10 @@ public class DianxinAsrClient extends Endpoint implements AsrClient {
                 // 这段代码是后续加入的新逻辑，由于目前没有电信的账号无法测试，回头找个账号测试一下效果。
                 if (Fc.equalsValue(RES_STATUS, 2) || Fc.equalsValue(RES_STATUS, 3) || Fc.equalsValue(RES_STATUS, 4)) {
                     RES_STATUS_2_TIME = System.currentTimeMillis();
-                    if (dataReference.get() != null) {
-                        boolean is = dataReference.get().apply(message.data().results().get(0).text());
+                    // 空结果防御：无结果帧不得裸取 get(0)，否则 IOOBE 在 WS 回调线程炸掉整个会话
+                    MessageAsrDTO.Data data = message.data();
+                    if (dataReference.get() != null && data != null && data.results() != null && !data.results().isEmpty()) {
+                        boolean is = dataReference.get().apply(data.results().get(0).text());
                         if (is) {
                             statusReference.set(Status.RUN);
                         }

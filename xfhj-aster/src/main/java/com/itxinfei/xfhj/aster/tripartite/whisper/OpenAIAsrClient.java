@@ -222,6 +222,8 @@ public class OpenAIAsrClient implements AsrClient {
                         }
                     } catch (Exception e) {
                         log.error("[Whisper-ASR] 录音流读取异常: {}", e.getMessage());
+                        // 发送失败不得静默完成，否则上层误判「用户没说话」
+                        currentSession.statusReference.set(Status.ERROR);
                     }
                     log.info("[Whisper-ASR] 音频流读取完毕，发送线程结束");
                 });
