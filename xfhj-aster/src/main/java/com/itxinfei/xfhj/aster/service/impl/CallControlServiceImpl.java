@@ -1062,7 +1062,16 @@ public class CallControlServiceImpl implements ICallControlService {
         action.setExtraContext(RESUME_CONTEXT);
         action.setExtraExten(call.getCallId());
         action.setExtraPriority(1);
-        requireSuccess(action, "恢复双方通话");
+        try {
+            requireSuccess(action, "恢复双方通话");
+        } catch (RuntimeException exception) {
+            // 与下方 Bridge 同口径：AMI 响应超时 ≠ 命令未执行，Asterisk 可能已把两腿送进 resume。
+            // 此时继续走 Bridge 并以后续事件为准；若直接抛出，两腿可能停在 [hold-resume] 的 Wait(3600) 最长 1 小时。
+            if (!Fc.toStr(exception.getMessage(), "").contains("Timeout waiting for response")) {
+                throw exception;
+            }
+            log.warn("[CallControl] 恢复双方通话 AMI 响应超时，等待 Bridge/事件确认, call={}", call.getCallId());
+        }
         sleepQuietly(250L);
         try {
             requireSuccess(new BridgeAction(call.getAgentChannel(), call.getTargetChannel()), "恢复桥接");

@@ -175,13 +175,17 @@ public class DashScopeQwenAsrClient implements AsrClient {
                         String stash = getString(message, "stash");
 //                        log.debug("[DashScope-ASR] 实时预览: {} == {}", text, stash);
                         if (Fc.isNotBlank(stash)) {
-                            // 判断是否打断
+                            // 判断是否打断：配置了打断词时按词命中才允许打断；未配置时只要识别到真实语音内容即置 RUN，
+                            // 与 DashScopeFunAsrClient / AliAsrClient 口径对齐——否则未配词的场景永远不会触发 barge-in。
+                            // （speech_started 仍不采用：该事件存在误判，见上方注释）
                             if (currentSession.dataReference.get() != null) {
                                 boolean is = currentSession.dataReference.get().apply(stash);
                                 if (is) {
                                     log.debug("[DashScope-ASR] 检测到打断: {}", stash);
                                     currentSession.statusReference.set(Status.RUN);
                                 }
+                            } else {
+                                currentSession.statusReference.set(Status.RUN);
                             }
                         }
                         break;
