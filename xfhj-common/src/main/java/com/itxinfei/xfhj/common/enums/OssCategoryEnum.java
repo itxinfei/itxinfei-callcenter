@@ -55,7 +55,7 @@ public enum OssCategoryEnum {
 
     public static OssCategoryEnum getEnum(String value) {
         return Arrays.stream(values()).filter(e-> Fc.equalsValue(e.value, value)).findFirst()
-                .orElseThrow(()->new NullPointerException("未找到OSS_TYPE="+value));
+                .orElseThrow(()->new IllegalArgumentException("未找到OSS_TYPE=" + value));
     }
 
 }

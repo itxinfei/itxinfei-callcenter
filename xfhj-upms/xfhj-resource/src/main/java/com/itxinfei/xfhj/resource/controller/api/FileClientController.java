@@ -5,6 +5,7 @@ import com.itxinfei.xfhj.resource.api.feign.FileClient;
 import com.itxinfei.xfhj.resource.dbs.entity.ResourceFile;
 import com.itxinfei.xfhj.resource.service.ResourceFileService;
 import com.itxinfei.xfhj.resource.service.file.FileOperateBuilder;
+import com.itxinfei.xfhj.resource.service.file.FileUploadChecker;
 import io.swagger.v3.oas.annotations.Hidden;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -33,11 +34,13 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 public class FileClientController implements FileClient {
 
     private final FileOperateBuilder operateBuilder;
+    private final FileUploadChecker uploadChecker;
     private final ResourceFileService coreFileService;
 
     @Override
     @PostMapping(value = "/uploadFileByStorage",consumes = MediaType.MULTIPART_FORM_DATA_VALUE,produces =  MediaType.APPLICATION_PROBLEM_JSON_VALUE)
     public R<Long> uploadFile(@RequestParam("file") File file,@RequestParam("storageType") String storageType){
+        uploadChecker.check(file.getName(), file.length(), null);
         ResourceFile coreFile = operateBuilder
                 .getBuilder(storageType)
                 .upload(FileUtil.readBytes(file), file.getName(), file.length(), null);
@@ -47,6 +50,7 @@ public class FileClientController implements FileClient {
     @Override
     @PostMapping(value = "/uploadFile",consumes = MediaType.MULTIPART_FORM_DATA_VALUE,produces =  MediaType.APPLICATION_PROBLEM_JSON_VALUE)
     public R<Long> uploadFile(@RequestParam("file") File file){
+        uploadChecker.check(file.getName(), file.length(), null);
         ResourceFile coreFile = operateBuilder
                 .getBuilder(null)
                 .upload(FileUtil.readBytes(file), file.getName(), file.length(), null);
@@ -56,6 +60,7 @@ public class FileClientController implements FileClient {
     @Override
     @PostMapping(value = "/uploadByte",consumes = MediaType.MULTIPART_FORM_DATA_VALUE,produces =  MediaType.APPLICATION_PROBLEM_JSON_VALUE)
     public R<Long> uploadByte(@RequestParam("file") byte[] file, @RequestParam("fileName") String fileName){
+        uploadChecker.check(fileName, file.length, null);
         ResourceFile coreFile = operateBuilder
                 .getBuilder(null)
                 .upload(file, fileName , Fc.toLong(file.length), null);

@@ -79,9 +79,12 @@ public class UserClientController implements UserClient {
     @GetMapping("/queryUserByPhone")
     public R<CoreUserDTO> queryUserByPhone(@RequestParam String phone, @RequestParam String tenantCode){
         CoreUser user = coreUserService.selectByPhone(phone,tenantCode);
-		CoreUserDTO userDTO = BeanUtil.copyProperties(user, CoreUserDTO.class);
-		userDTO.setRoleIds(coreUserRoleService.queryRoleIds(user.getId()));
-        return R.data(userDTO);
+        if (Fc.notNull(user)) {
+            CoreUserDTO userDTO = BeanUtil.copyProperties(user, CoreUserDTO.class);
+            userDTO.setRoleIds(coreUserRoleService.queryRoleIds(user.getId()));
+            return R.data(userDTO);
+        }
+        return R.data(null);
     }
 
 	@Override

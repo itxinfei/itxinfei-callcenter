@@ -47,6 +47,7 @@ public class FileOperateBuilder {
 
         if (Fc.isEmpty(fileUpload)){
             ResourceOss resourceOss = resourceOssDao.getDefaultByCode(storageType);
+            XfhjAssert.notNull(resourceOss, XfhjError.Arg, INVALID_STORAGE_TYPE);
             switch (OssCategoryEnum.getEnum(resourceOss.getCategory())){
                 case SERVER:
                     fileUpload = new ServerFileOperate(resourceOss, resourceFileDao);
