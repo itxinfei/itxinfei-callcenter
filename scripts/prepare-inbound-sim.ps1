@@ -29,7 +29,8 @@ function Record([string]$name, [bool]$ok, [string]$detail) {
 
 function Invoke-Ssh([string]$command) {
     $sshpass = (Get-Command sshpass.exe -ErrorAction SilentlyContinue).Source
-    $output = & $sshpass -p $VmPassword ssh -o StrictHostKeyChecking=no -o ConnectTimeout=8 "$VmUser@$VmHost" $command 2>&1
+    # ServerAlive 防远端 shell 被杀后 ssh 无限挂起（实测无此参数时整脚本卡死在 4 分钟超时）
+    $output = & $sshpass -p $VmPassword ssh -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 "$VmUser@$VmHost" $command 2>&1
     return ($output | Out-String).Trim()
 }
 
@@ -66,18 +67,36 @@ try {
 
     # 仅当调用方显式指定了 -UasLimit 且与在线实例不一致时才重启 UAS，避免默认行为影响其他场景
     if ($uasPids.Count -gt 0 -and $PSBoundParameters.ContainsKey('UasLimit') -and $curLimit -ne $UasLimit) {
-        foreach ($old in $uasPids) { Invoke-Ssh "kill `$old" | Out-Null }
-        Start-Sleep -Seconds 1
+        # 注意：PID 必须在 PowerShell 侧展开进命令文本；写成 "kill `$old" 会把 $old 转义成字面量，
+        # 远端 shell 展开自己的空变量 → kill 无参数，旧 UAS 永远杀不掉、新实例又因端口占用起不来。
+        # sipp 实测对 SIGTERM 不敏感，直接 KILL 并轮询确认进程消失后再启动。
+        foreach ($old in $uasPids) { Invoke-Ssh "kill -9 $old" | Out-Null }
+        for ($i = 0; $i -lt 10 -and @(Get-UasPid).Count -gt 0; $i++) { Start-Sleep -Milliseconds 500 }
         $uasPids = @()
         Write-Host "[info] UAS 槽位 $curLimit → $UasLimit，已按新槽位重启"
     }
 
     if ($uasPids.Count -eq 0) {
-        Invoke-Ssh "cd /tmp && nohup sipp -sn uas -p $UasPort -l $UasLimit >/tmp/sipp_uas.log 2>&1 </dev/null & echo started" | Out-Null
-        Start-Sleep -Seconds 2
+        # nohup 后台进程若继承 ssh 的 stdout 句柄，ssh 会等 EOF 一直挂住（实测整脚本卡到 4 分钟超时）；
+        # 与 prepare-call-control-sim.ps1 同套路：base64 落盘启动脚本，ssh 立即可返回。
+        $startScript = @'
+#!/bin/sh
+cd /tmp
+nohup sipp -sn uas -p UAS_PORT_PLACEHOLDER -l UAS_LIMIT_PLACEHOLDER >/tmp/sipp_uas.log 2>&1 </dev/null &
+sleep 2
+pgrep -x sipp | head -1
+'@
+        $startScript = $startScript -replace 'UAS_PORT_PLACEHOLDER', $UasPort -replace 'UAS_LIMIT_PLACEHOLDER', $UasLimit -replace "`r`n", "`n"
+        $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($startScript))
+        Invoke-Ssh "echo $b64 | base64 -d > /tmp/uas_start.sh; sh /tmp/uas_start.sh" | Out-Null
+        Start-Sleep -Seconds 1
         $uasPids = @(Get-UasPid)
     }
-    Record "SIPp UAS（$($UasPort) 被叫模拟）运行中" ($uasPids.Count -gt 0) "pid=$($uasPids -join ',')，槽位 -l=$UasLimit（在线值 $curLimit）"
+    # 复核在线实例真实槽位：pgrep 拿到未死透的旧 pid 会让 Record 文案误报，以 /proc 实参为准
+    $liveLimit = 0
+    foreach ($line in Get-UasArgs) { if ($line -match '-l\s+(\d+)') { $liveLimit = [int]$Matches[1]; break } }
+    if ($liveLimit -ne $UasLimit) { throw "UAS 槽位未生效：期望 -l $UasLimit，实际 -l $liveLimit" }
+    Record "SIPp UAS（$($UasPort) 被叫模拟）运行中" ($uasPids.Count -gt 0) "pid=$($uasPids -join ',')，槽位 -l=$liveLimit"
 
     # 2. 取坐席 ID（按分机号）
     Write-Host "[step 2] 查询坐席 ID"

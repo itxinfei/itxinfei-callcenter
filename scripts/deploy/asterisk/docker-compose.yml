@@ -26,8 +26,10 @@ services:
       - DB_DATABASE=smartaster_asterisk
       # 本机对外地址（纯 LAN）
       - EXTERNAL_ADDRESS=192.168.20.88
-      # Java 服务地址：默认 Windows 宿主机（VMnet8）；VM 同机部署时传 AGI_HOST=192.168.20.88
-      - AGI_HOST=${AGI_HOST:-192.168.20.1}
+      # Java 服务地址（FastAGI）：默认 Windows 宿主在 20 网段的地址；
+      # 旧默认值 192.168.20.1 实测既不是 VMnet8(192.168.80.x) 也不是宿主以太网口(192.168.20.180)，
+      # 会导致 Asterisk 连不上 AGI（Q.850 cause=16、call_info 零增量）。换环境时用 AGI_HOST 覆盖。
+      - AGI_HOST=${AGI_HOST:-192.168.20.180}
       # 录音回传地址（渲染进 extensions.conf [globals]）；留空 = Asterisk 只把录音落本地 monitor 目录
       - XFHJ_RECORD_URL=${XFHJ_RECORD_URL:-}
     # 200 路以上放开文件句柄，避免 SIP/RTP socket 耗尽
