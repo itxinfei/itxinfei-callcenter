@@ -10,6 +10,7 @@ import com.itxinfei.xfhj.resource.pojo.MoveBO;
 import com.itxinfei.xfhj.resource.service.ResourceFileService;
 import com.itxinfei.xfhj.resource.service.ResourceOssService;
 import com.itxinfei.xfhj.resource.service.file.FileOperateBuilder;
+import com.itxinfei.xfhj.resource.service.file.FileUploadChecker;
 import com.itxinfei.xfhj.system.api.dto.SelectDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -62,6 +63,7 @@ public class FileController extends BaseController {
 
     private final ResourceFileService coreFileService;
     private final FileOperateBuilder operateBuilder;
+    private final FileUploadChecker uploadChecker;
     private final ResourceOssService ossService;
 
     @Operation(summary = "上传文件")
@@ -69,6 +71,7 @@ public class FileController extends BaseController {
     public R<Long> upload(@Parameter(description = "文件", required = true) @NotNull(message = "文件不可为空") @RequestParam MultipartFile file,
 						  @Parameter(description = "存储位置", example = "SERVER") @RequestParam(required = false) String storageType,
 						  @Parameter(description = "文件分组ID") @RequestParam(required = false) Long groupId) throws IOException {
+		uploadChecker.check(file.getOriginalFilename(), file.getSize(), file.getContentType());
 		ResourceFile coreFile = operateBuilder.getBuilder(storageType).upload(file.getBytes(), file.getOriginalFilename(), file.getSize(), groupId);
 		CacheUtil.clear(CacheNames.FILE_KEY);
 		return R.data(coreFile.getId());
