@@ -325,11 +325,11 @@ router.beforeEach(async (to) => {
     const allowed = await getCurrentTenant()
       .then((res) => res.data?.platform === true)
       .catch(() => false)
-    return allowed ? true : { name: 'not-found' }
+    return allowed ? true : { path: '/404' }
   }
   const perm = leaf?.perm ?? group?.perm
   if (perm && isMenuReady() && !hasMenuPermission(perm)) {
-    return { name: 'not-found' }
+    return { path: '/404' }
   }
   return true
 })
