@@ -417,6 +417,7 @@ function resetBatchState() {
   Object.assign(batchForm, { purpose: 0, model: '', voice: '', sampleRate: 8000 })
   batchTaskId.value = null
   batchTask.value = null
+  batchPollCount = 0
   stopBatchPolling()
 }
 
@@ -438,14 +439,24 @@ function parseBatchLines() {
     .filter(Boolean)
 }
 
-/** 拉一次批次进度；完成后停轮询并刷新语音库列表 */
+/** 单轮轮询间隔 1.5s，最多 120 轮（约 3 分钟）：任务停滞时自动收尾，不永久空转 */
+const BATCH_POLL_INTERVAL_MS = 1500
+const MAX_BATCH_POLLS = 120
+let batchPollCount = 0
+
+/** 拉一次批次进度；任务终态（2 完成）或达到最大轮询次数后停轮询并刷新语音库列表 */
 async function pollBatchTask(id: string) {
   try {
     const res = await fetchTtsPregenTask(id)
     batchTask.value = res.data ?? null
-    if (batchTask.value?.status === 2) {
+    batchPollCount += 1
+    const task = batchTask.value
+    if (task?.status === 2 || batchPollCount >= MAX_BATCH_POLLS) {
       stopBatchPolling()
       await fetchList()
+      if (task?.status !== 2 && batchPollCount >= MAX_BATCH_POLLS) {
+        failField('batchText', '合成任务超时未完成，请稍后在语音库中查看结果')
+      }
     }
   } catch {
     // 轮询失败不打断用户：网络恢复后下一轮自然续上，终态仍会刷新列表
@@ -454,8 +465,9 @@ async function pollBatchTask(id: string) {
 
 function startBatchPolling(id: string) {
   stopBatchPolling()
+  batchPollCount = 0
   void pollBatchTask(id)
-  batchTimer = setInterval(() => void pollBatchTask(id), 1500)
+  batchTimer = setInterval(() => void pollBatchTask(id), BATCH_POLL_INTERVAL_MS)
 }
 
 async function submitBatch() {

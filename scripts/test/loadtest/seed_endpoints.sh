@@ -14,7 +14,11 @@ $MYSQL -e "select count(*) as aors_rows from ps_aors; select count(*) as contact
 
 if [ "${4:-}" = "--clean" ]; then
   echo "== 清理 loadtest 分机 =="
-  $MYSQL -e "delete from ps_endpoints where tenantid='loadtest'; delete from ps_auths where id between '$BASE' and '$((BASE+N-1))'; delete from ps_aors where id between '$BASE' and '$((BASE+N-1))';" 2>/dev/null
+  # 不再用 2>/dev/null 吞错：DELETE 失败必须暴露，否则压测会跑在脏数据上
+  if ! $MYSQL -e "delete from ps_endpoints where tenantid='loadtest'; delete from ps_auths where id between '$BASE' and '$((BASE+N-1))'; delete from ps_aors where id between '$BASE' and '$((BASE+N-1))';"; then
+    echo "清理旧 loadtest 数据失败" >&2
+    exit 1
+  fi
   echo "剩余 loadtest endpoint: $($MYSQL -e "select count(*) from ps_endpoints where tenantid='loadtest'" 2>/dev/null)"
   exit 0
 fi

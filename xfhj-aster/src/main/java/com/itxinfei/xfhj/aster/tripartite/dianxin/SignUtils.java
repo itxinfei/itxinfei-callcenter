@@ -48,10 +48,10 @@ public class SignUtils {
             log.error("{signPrefix}/{X-APP-ID}/{region}/{timestamp}/{expirationPeriodInSeconds}签名错误", e);
             throw new RuntimeException(e);
         }
-        log.info("appKey:[{}] signingKey:[{}]",appKey,signingKey);
+        log.debug("签名密钥已生成（不打印明文凭据）");
         // 获取规范化的请求字符串
         String canonicalRequest = getCanonicalRequest(method, path, params, headers,signedHeaders);
-        log.info("请求内容签名信息 canonicalRequest: {}",canonicalRequest);
+        log.debug("请求内容签名信息 canonicalRequest: {}",canonicalRequest);
         String signature;
         try {
             // 生成最终签名
