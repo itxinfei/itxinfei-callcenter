@@ -113,8 +113,9 @@ try {
         $json = $resp.Content | ConvertFrom-Json
         $appUp = ($resp.StatusCode -eq 200 -and $json.code -eq 200 -and $json.data.accessToken)
     } catch { $appUp = $false }
-    if ($appUp) { Record "xfhj-boot(999) 在线" $true "token 已获取" }
-    else { Skip "应用侧指标" "999 未登录成功，本次只出 Asterisk/SIPp 基线" }
+    $bootLabel = $BootBase -replace '^https?://', '' -replace '/.*$', ''
+    if ($appUp) { Record "xfhj-boot($bootLabel) 在线" $true "token 已获取" }
+    else { Skip "应用侧指标" "$bootLabel 未登录成功，本次只出 Asterisk/SIPp 基线" }
 
     # 3. 基线与 Asterisk 重启计数
     $restartBefore = Invoke-Ssh "docker inspect -f '{{.RestartCount}}' $Container"
