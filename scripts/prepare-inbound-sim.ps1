@@ -6,7 +6,7 @@ param(
     [string]$DbUser = "xf",
     [string]$DbPassword = "123456",
     [int]$UasPort = 5080,
-    # UAS 被叫并发槽位（sipp -l）：默认 20 保持既有基线；压测需要贴近真实规模时显式传 -UasLimit（如 200）
+    # UAS 槽位（sipp -l）：脚本总把在线实例对齐到该值（不一致才重启）。注意该参数对 uas 场景不构成并发限制（-l 1 打 5 路仍全通），见 docs/54 §2
     [int]$UasLimit = 20,
     [int]$UacPort = 5062,
     [string]$SeatExtension = "3001",
@@ -65,8 +65,10 @@ try {
     $curLimit = 0
     foreach ($line in Get-UasArgs) { if ($line -match '-l\s+(\d+)') { $curLimit = [int]$Matches[1]; break } }
 
-    # 仅当调用方显式指定了 -UasLimit 且与在线实例不一致时才重启 UAS，避免默认行为影响其他场景
-    if ($uasPids.Count -gt 0 -and $PSBoundParameters.ContainsKey('UasLimit') -and $curLimit -ne $UasLimit) {
+    # 始终把在线 UAS 对齐到目标槽位（默认 20 也是目标）：
+    # 只在线值与目标不一致时重启，避免无谓打断；不区分类似"仅显式传参才对齐"的口径——
+    # 否则默认参数遇到上轮遗留的异常槽位（如 -l 1）既不纠正又校验失败。
+    if ($uasPids.Count -gt 0 -and $curLimit -ne $UasLimit) {
         # 注意：PID 必须在 PowerShell 侧展开进命令文本；写成 "kill `$old" 会把 $old 转义成字面量，
         # 远端 shell 展开自己的空变量 → kill 无参数，旧 UAS 永远杀不掉、新实例又因端口占用起不来。
         # sipp 实测对 SIGTERM 不敏感，直接 KILL 并轮询确认进程消失后再启动。
