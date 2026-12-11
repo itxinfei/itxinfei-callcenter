@@ -14,6 +14,17 @@
     <link rel="modulepreload" crossorigin href="/xfhj/demo/admin/assets/modulepreload-polyfill-P2Xu9kJm.js">
     <link rel="stylesheet" crossorigin href="/xfhj/demo/admin/assets/main-B4zZL7v0.css">
   <script src="../assets/gate/demo-gate.js" data-demo-project="xfhj" data-demo-title="心飞呼叫" data-demo-code="itxinfei" data-demo-qrcode="../assets/gate/qrcode.jpg" data-demo-mp-name="心飞为你飞" data-demo-standalone="1"></script>
+  <script>
+  /* 演示首屏固定落登录页：该端默认路由是工作台，演示环境没有后端，进来就是空白/报错 */
+  (function () {
+    try {
+      var KEY = 'xfhj:demo:login-entry'
+      if (location.hash.indexOf('/login') > -1 || sessionStorage.getItem(KEY)) return
+      sessionStorage.setItem(KEY, '1')
+      location.replace(location.pathname + location.search + '#/login')
+    } catch (e) {}
+  })()
+  </script>
 </head>
   <body>
     <div id="app"></div>
