@@ -96,7 +96,7 @@ public class AuthFilter implements GlobalFilter, Ordered {
             //白名单：只认对端真实地址；不能取 X-Forwarded-For/X-Real-IP 等可伪造头，否则配了白名单等于公网后门
             InetSocketAddress remote = exchange.getRequest().getRemoteAddress();
             String ip = remote == null ? null : remote.getHostString();
-            if (Fc.contains(authProperties.getWhileIp(),ip)){
+            if (ip != null && Fc.contains(authProperties.getWhileIp(),ip)){
                 return chain.filter(addHeader(exchange,ip,StringPool.EMPTY));
             }
 

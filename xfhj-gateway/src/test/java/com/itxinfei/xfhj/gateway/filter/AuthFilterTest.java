@@ -4,7 +4,6 @@ import com.alibaba.fastjson2.JSON;
 import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.xfhj.gateway.gateway.service.RoleService;
 import com.itxinfei.xfhj.gateway.gateway.utils.ExculdesUrl;
-import com.itxinfei.xfhj.gateway.gateway.utils.IpUtil;
 import com.itxinfei.xfhj.gateway.gateway.utils.TokenUtil;
 import com.itxinfei.xfhj.platform.auth.properties.AuthProperties;
 import com.itxinfei.xfhj.platform.auth.utils.JwtUtil;
@@ -30,6 +29,7 @@ import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.net.InetSocketAddress;
 import java.util.List;
 import java.util.Map;
 
@@ -82,7 +82,15 @@ class AuthFilterTest {
 
     /** 构造带路由属性的 exchange，path 形如 /{routeId}/calling/seat */
     private MockServerWebExchange exchange(String path, String... headerPairs) {
+        return exchange(path, null, headerPairs);
+    }
+
+    /** 同上，并指定对端地址（白名单判定只认这个地址） */
+    private MockServerWebExchange exchange(String path, InetSocketAddress remoteAddress, String... headerPairs) {
         MockServerHttpRequest.BaseBuilder<?> builder = MockServerHttpRequest.get("http://localhost" + path);
+        if (remoteAddress != null) {
+            builder.remoteAddress(remoteAddress);
+        }
         for (int i = 0; i < headerPairs.length; i += 2) {
             builder.header(headerPairs[i], headerPairs[i + 1]);
         }
@@ -110,13 +118,13 @@ class AuthFilterTest {
 
     @Test
     void ipWhitelistPassesAndCarriesIpHeader() {
-        MockServerWebExchange exchange = exchange("/" + ROUTE_ID + "/calling/seat");
+        MockServerWebExchange exchange = exchange("/" + ROUTE_ID + "/calling/seat",
+                new InetSocketAddress("10.1.1.1", 1234));
         when(authProperties.getWhileIp()).thenReturn(List.of("10.1.1.1"));
 
-        try (MockedStatic<TokenUtil> token = mockStatic(TokenUtil.class);
-             MockedStatic<IpUtil> ip = mockStatic(IpUtil.class)) {
+        try (MockedStatic<TokenUtil> token = mockStatic(TokenUtil.class)) {
             token.when(() -> TokenUtil.getToken(exchange.getRequest())).thenReturn(null);
-            ip.when(() -> IpUtil.getIP(exchange.getRequest())).thenReturn("10.1.1.1");
+            // 白名单取对端真实地址（不再读可伪造的转发头），remoteAddress 已固定在 10.1.1.1
 
             filter.filter(exchange, chain).block();
         }
@@ -202,11 +210,9 @@ class AuthFilterTest {
                 .thenReturn(Mono.just(List.of("/other/**")));
 
         try (MockedStatic<TokenUtil> token = mockStatic(TokenUtil.class);
-             MockedStatic<IpUtil> ip = mockStatic(IpUtil.class);
              MockedStatic<ExculdesUrl> exculdes = mockStatic(ExculdesUrl.class)) {
             token.when(() -> TokenUtil.getToken(exchange.getRequest())).thenReturn(null);
             token.when(() -> TokenUtil.getClientCodeFromHeader(exchange.getRequest())).thenReturn("c1");
-            ip.when(() -> IpUtil.getIP(exchange.getRequest())).thenReturn("10.9.9.9");
             exculdes.when(ExculdesUrl::getExculudesUrl).thenReturn(List.of("/auth/**"));
 
             filter.filter(exchange, chain).block();
@@ -226,11 +232,9 @@ class AuthFilterTest {
                 .thenReturn(Mono.just("{\"scope\":\"self\"}"));
 
         try (MockedStatic<TokenUtil> token = mockStatic(TokenUtil.class);
-             MockedStatic<IpUtil> ip = mockStatic(IpUtil.class);
              MockedStatic<ExculdesUrl> exculdes = mockStatic(ExculdesUrl.class)) {
             token.when(() -> TokenUtil.getToken(exchange.getRequest())).thenReturn(null);
             token.when(() -> TokenUtil.getClientCodeFromHeader(exchange.getRequest())).thenReturn("c1");
-            ip.when(() -> IpUtil.getIP(exchange.getRequest())).thenReturn("10.9.9.9");
             exculdes.when(ExculdesUrl::getExculudesUrl).thenReturn(List.of("/auth/**"));
 
             filter.filter(exchange, chain).block();
@@ -250,13 +254,11 @@ class AuthFilterTest {
         when(authProperties.getSkipUrl()).thenReturn(List.of());
 
         try (MockedStatic<TokenUtil> token = mockStatic(TokenUtil.class);
-             MockedStatic<IpUtil> ip = mockStatic(IpUtil.class);
              MockedStatic<ExculdesUrl> exculdes = mockStatic(ExculdesUrl.class)) {
             token.when(() -> TokenUtil.getToken(exchange.getRequest())).thenReturn(null);
             // 未携带客户端头时 getClientCodeFromHeader 抛 IllegalArgumentException
             token.when(() -> TokenUtil.getClientCodeFromHeader(exchange.getRequest()))
                     .thenThrow(new IllegalArgumentException("缺少 Authorization"));
-            ip.when(() -> IpUtil.getIP(exchange.getRequest())).thenReturn("10.9.9.9");
             exculdes.when(ExculdesUrl::getExculudesUrl).thenReturn(List.of("/auth/**"));
 
             filter.filter(exchange, chain).block();
