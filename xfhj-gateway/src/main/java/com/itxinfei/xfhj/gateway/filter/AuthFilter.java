@@ -77,13 +77,14 @@ public class AuthFilter implements GlobalFilter, Ordered {
         String token = TokenUtil.getToken(exchange.getRequest());
         if (Fc.isNotBlank(token)) {
 
-            Claims claims = JwtUtil.parseJwt(token);
-            if (!redisService.exist(CacheNames.TOKEN_URL_KEY + token)){
-                return proxyAuthenticationRequired(exchange.getResponse(), "令牌已过期，请重新登录");
-            }
+            // 先判白名单再验令牌：公开地址即使带着失效/畸形令牌也照常放行，不被 401 拦死
+            boolean skip = isSkip(currentPath);
+            if (!skip) {
+                if (!redisService.exist(CacheNames.TOKEN_URL_KEY + token)){
+                    return proxyAuthenticationRequired(exchange.getResponse(), "令牌已过期，请重新登录");
+                }
 
-            // 不是忽略权限得需要校验
-            if (!isSkip(currentPath)){
+                Claims claims = JwtUtil.parseJwt(token);
                 if (Fc.isNull(claims) || !isAuth(claims, token, currentPath)) {
                     return unAuth(exchange.getResponse(), "请求未授权");
                 }

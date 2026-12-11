@@ -202,6 +202,30 @@ class AuthFilterTest {
     }
 
     @Test
+    void skipUrlWithExpiredTokenStillPasses() {
+        MockServerWebExchange exchange = exchange("/" + ROUTE_ID + "/auth/login");
+        // 令牌在 Redis 已不存在（失效/被踢），白名单地址也不该因此被 401 拦死
+        when(redisService.exist(TOKEN_URL_KEY + TOKEN)).thenReturn(false);
+        ValueOperations<String, Object> valueOps = mock(ValueOperations.class);
+        when(redisService.valueOps()).thenReturn(valueOps);
+
+        try (MockedStatic<TokenUtil> token = mockStatic(TokenUtil.class);
+             MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
+             MockedStatic<ExculdesUrl> exculdes = mockStatic(ExculdesUrl.class)) {
+            token.when(() -> TokenUtil.getToken(exchange.getRequest())).thenReturn(TOKEN);
+            exculdes.when(ExculdesUrl::getExculudesUrl).thenReturn(List.of("/auth/**"));
+            when(authProperties.getSkipUrl()).thenReturn(List.of());
+
+            filter.filter(exchange, chain).block();
+
+            // 白名单路径不需要解析令牌，失效令牌直接忽略
+            jwt.verify(() -> JwtUtil.parseJwt(any()), org.mockito.Mockito.never());
+        }
+
+        verify(chain).filter(any(ServerWebExchange.class));
+    }
+
+    @Test
     void noTokenNoMatchReturnsMissingToken401() {
         MockServerWebExchange exchange = exchange("/" + ROUTE_ID + "/calling/seat");
         when(authProperties.getWhileIp()).thenReturn(List.of());

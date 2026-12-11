@@ -35,9 +35,9 @@ public class AsteriskAriProperties {
     private String username = "xfhj";
 
     /**
-     * ARI 密码
+     * ARI 密码。不设默认值：必须由 asterisk.ari.password 注入，未配置则认证失败而不是拿弱口令直连
      */
-    private String password = "xfhj";
+    private String password;
 
     /**
      * 单次调用超时（毫秒），保持是同步操作，超时要短，失败快速回退

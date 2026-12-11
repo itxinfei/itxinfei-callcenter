@@ -12,6 +12,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.util.Fc;
+import com.itxinfei.xfhj.platform.auth.utils.ShieldUtil;
+import com.itxinfei.xfhj.platform.exception.XfhjAssert;
+import com.itxinfei.xfhj.platform.exception.XfhjError;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -51,6 +54,10 @@ public class ScreenPopService {
         if (seat == null) {
             return null;
         }
+        // 归属校验：坐席必须绑定当前登录用户，防同租户水平越权读他人在途通话与客户资料
+        Long currentUserId = ShieldUtil.getUserId();
+        XfhjAssert.isTrue(Fc.notNull(currentUserId) && Fc.equalsValue(seat.getUserId(), currentUserId),
+                XfhjError.Auth, "无权查看该坐席的弹屏数据");
         ScreenPopVO vo = new ScreenPopVO();
         vo.setSeatId(seatId);
         vo.setSeatName(seat.getName());

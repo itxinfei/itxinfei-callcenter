@@ -1,7 +1,7 @@
 package com.itxinfei.xfhj.platform.auth.utils;
 
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.Date;
@@ -19,11 +19,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <ul>
  *   <li>createJwt 生成的令牌必须能被 parseJwt 原样解回（签名密钥一致）</li>
  *   <li>过期令牌解析为 null（ExpiredJwtException 被吞掉，网关据此回 401）</li>
- *   <li>空/空白令牌解析为 null；格式非法的令牌按 JWT 异常上抛（当前实现只吞过期，这里锁定该行为）</li>
+ *   <li>空/空白令牌解析为 null；篡改签名与畸形结构同样解析为 null（防止解析异常穿透成 502 并回显内部信息）</li>
  *   <li>parsingToken 只在长度足够且带前缀时剥前缀</li>
  * </ul>
  */
 class JwtUtilTest {
+
+    @BeforeAll
+    static void initJwtSecret() {
+        // 生产由环境变量 XFHJ_JWT_SECRET 注入；单测自带一次性的本地密钥，不依赖外部环境
+        JwtSecrets.init("xfhj-unit-test-jwt-secret-0123456789");
+    }
 
     @Test
     void createThenParseRoundTripsClaims() {
@@ -60,10 +66,18 @@ class JwtUtilTest {
     }
 
     @Test
-    void malformedTokenPropagatesJwtException() {
-        // 当前 parseJwt 只捕获 ExpiredJwtException；验签/格式错误会直接上抛。
-        // 调用方（boot/gateway 过滤器）依赖这点让非法令牌走失败路径，锁定避免被静默改宽。
-        assertThrows(JwtException.class, () -> JwtUtil.parseJwt("not-a-jwt"));
+    void malformedTokenParsesAsNull() {
+        // 畸形结构不得上抛：网关/全局处理器会把异常包成 502 并回显解析细节
+        assertNull(JwtUtil.parseJwt("not-a-jwt"));
+    }
+
+    @Test
+    void tamperedSignatureParsesAsNull() {
+        String token = JwtUtil.createJwt(Map.of("id", 1L), 600);
+        // 篡改 payload 最后一个字符，保持三段结构不变，验签必然失败
+        String tampered = token.substring(0, token.length() - 2) + "AA";
+
+        assertNull(JwtUtil.parseJwt(tampered), "验签失败的令牌应解析为 null");
     }
 
     @Test
