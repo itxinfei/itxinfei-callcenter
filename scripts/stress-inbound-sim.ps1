@@ -6,7 +6,8 @@ param(
     [string]$DbUser = "xf",
     [string]$DbPassword = "123456",
     [string]$BootBase = "http://127.0.0.1:9999",
-    [string]$LoginId = "root",
+    # root 已于 2026-12-11 查库确认不存在，统一改用 admin（见 docs/19 §2.3）
+    [string]$LoginId = "admin",
     [string]$Password = "123456",
     [string]$TenantCode = "000000",
     # 仿真中继上已配置的呼入号码（需 prepare-inbound-sim.ps1 建好 ^号码$ 路由与 trunk 识别）

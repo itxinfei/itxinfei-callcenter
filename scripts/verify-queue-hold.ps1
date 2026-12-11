@@ -6,7 +6,8 @@ param(
     [string]$DbUser = "xf",
     [string]$DbPassword = "123456",
     [string]$BootBase = "http://127.0.0.1:9999",
-    [string]$LoginId = "root",
+    # root 已于 2026-12-11 查库确认不存在，统一改用 admin（见 docs/19 §2.3）
+    [string]$LoginId = "admin",
     [string]$Password = "123456",
     [string]$TenantCode = "000000",
     # 被测队列：默认租户物理队列名，需与 call_skill_group.queue_name 对应
