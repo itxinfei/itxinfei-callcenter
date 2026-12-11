@@ -81,9 +81,10 @@ public class FileController extends BaseController {
 	 * 加密密钥为 {@link DefaultValConstants#FILE_DES_KEY}。
 	 * </p>
 	 *
-	 * @param base 加密后的文件标识（由原始文件 ID 经 DES 加密得到），不能为 {@code null} 或空字符串。
-	 * @throws IOException              如果文件读取过程中发生 I/O 错误。
-	 */
+     * @param base 加密后的文件标识（由原始文件 ID 经 DES 加密得到），不能为 {@code null} 或空字符串。
+     *               解密失败视为非法参数直接拒绝，不允许回退为明文标识（防越权遍历文件 ID）。
+     * @throws IOException              如果文件读取过程中发生 I/O 错误。
+     */
     @Operation(summary = "下载文件")
     @GetMapping(value = "/download/{base}", produces=APPLICATION_JSON_VALUE)
     public void download(@Parameter(description = "文件标识",required = true) @NotBlank(message = "文件标识不可为空") @PathVariable("base") String base) throws IOException {
@@ -91,7 +92,8 @@ public class FileController extends BaseController {
         try {
 			id = DesUtil.decrypt(base, DefaultValConstants.FILE_DES_KEY);
 		} catch (Exception e) {
-			id = base;
+			XfhjAssert.createException(XfhjError.Arg, FILE_ID_NOT_LEGAL);
+			return;
 		}
         XfhjAssert.notEmpty(id,XfhjError.Arg,FILE_ID_NOT_LEGAL);
 
@@ -108,7 +110,8 @@ public class FileController extends BaseController {
 		try {
 			id = DesUtil.decrypt(base, DefaultValConstants.FILE_DES_KEY);
 		} catch (Exception e) {
-			id = base;
+			XfhjAssert.createException(XfhjError.Arg, FILE_ID_NOT_LEGAL);
+			throw new IllegalStateException("文件标识解密失败");
 		}
         XfhjAssert.notEmpty(id,XfhjError.Arg,FILE_ID_NOT_LEGAL);
 

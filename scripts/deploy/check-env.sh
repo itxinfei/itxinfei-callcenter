@@ -53,4 +53,6 @@ ph=$(docker exec -i mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT
 
 echo "== 结果 =="
 [ "$FAIL" = 0 ] && echo "全部通过" || echo "有 $FAIL 项失败"
-exit 0
+# 恒 exit 0 会让调用方（人工/CI）无法感知失败，按结果返回
+[ "$FAIL" = 0 ]
+exit $?

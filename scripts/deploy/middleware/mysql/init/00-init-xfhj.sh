@@ -26,6 +26,8 @@ run_sql smartaster_asterisk /sql/base/mysql_asterisk.sql
 run_sql smartaster_asterisk /sql/xfhj-db-cdr-time-columns.sql
 
 # xfhj 业务增量，按外键与数据依赖顺序执行
+# 先补从未落地的业务表，后续脚本的数据与实体依赖才有承载
+run_sql smartaster /sql/xfhj-db-missing-tables.sql
 run_sql smartaster /sql/xfhj-db-call-center.sql
 run_sql smartaster /sql/xfhj-db-outbound-scheduler.sql
 run_sql smartaster /sql/xfhj-db-tenant-namespace.sql
@@ -34,5 +36,14 @@ run_sql smartaster /sql/xfhj-db-tenant-platform.sql
 run_sql smartaster /sql/xfhj-db-queue-namespace.sql
 run_sql smartaster /sql/xfhj-db-quality.sql
 run_sql smartaster /sql/xfhj-tenant-data-audit.sql
+
+# 权限闭环：菜单/接口码 + 页面叶子 + 租户管理员 RBAC。
+# 顺序说明：perms 先于 menu-pages（两者重叠 id 同内容，先删后插可重建）；
+# seat-schedule / menu-apis 放 menu-pages 之后（menu-pages 清段已排除其 id，顺序不敏感，保守靠后）。
+run_sql smartaster /sql/xfhj-db-call-center-perms.sql
+run_sql smartaster /sql/xfhj-db-menu-pages-20261207.sql
+run_sql smartaster /sql/xfhj-db-seat-schedule.sql
+run_sql smartaster /sql/xfhj-db-menu-apis-20261211.sql
+run_sql smartaster /sql/xfhj-db-tenant-admin-rbac.sql
 
 echo "[xfhj-init] 初始化完成"

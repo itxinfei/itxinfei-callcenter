@@ -62,6 +62,10 @@ public class DianxinAsrClient extends Endpoint implements AsrClient {
 
     private volatile Session session;
     private volatile Integer RES_STATUS = 4;
+    /** 等待服务端就绪帧的总上限（毫秒），防线路异常时永久空转 */
+    private static final long READY_TIMEOUT_MS = 30_000L;
+    /** 等待识别结果的总上限（毫秒），超时按出错处理 */
+    private static final long RESULT_TIMEOUT_MS = 60_000L;
     private final AtomicReference<Status> statusReference = new AtomicReference<>(Status.NOT_RUN);
     // 收到状态RES_STATUS=2的时间
     private volatile long RES_STATUS_2_TIME = System.currentTimeMillis();
@@ -188,12 +192,25 @@ public class DianxinAsrClient extends Endpoint implements AsrClient {
     @Override
     public AsrResult process(PipedInputStream pipedInput) throws InterruptedException {
         Thread main = Thread.currentThread();
+        // 等待服务端就绪帧：正常握手已在构造函数阻塞完成，这里仅作兜底；
+        // 无超时会在线路异常时永久空转并刷日志（每 100ms 一条），故加总上限与状态变化才打日志。
+        long readyDeadline = System.currentTimeMillis() + READY_TIMEOUT_MS;
+        int lastStatus = RES_STATUS;
         while (Fc.notEqualsValue(RES_STATUS, 4)){
             if (main.isInterrupted()){
                 throw new InterruptedException();
             }
+            if (System.currentTimeMillis() > readyDeadline){
+                log.error("电信ASR等待就绪超时({}ms)，当前状态={}", READY_TIMEOUT_MS, RES_STATUS);
+                RES_STATUS = -1;
+                statusReference.set(Status.ERROR);
+                break;
+            }
+            if (RES_STATUS != lastStatus){
+                log.info("当前正在识别==={}", RES_STATUS);
+                lastStatus = RES_STATUS;
+            }
             ThreadUtil.safeSleep(100);
-            log.info("当前正在识别==={}", RES_STATUS);
         }
 
         statusReference.set(Status.NOT_RUN);
@@ -242,7 +259,13 @@ public class DianxinAsrClient extends Endpoint implements AsrClient {
 
             // 监控收到了用户话语
             String str = "";
+            long resultDeadline = System.currentTimeMillis() + RESULT_TIMEOUT_MS;
             while (Fc.isBlank(str) && !futureSend.isDone()) {
+                if (System.currentTimeMillis() > resultDeadline){
+                    log.error("电信ASR等待识别结果超时({}ms)，按出错处理", RESULT_TIMEOUT_MS);
+                    RES_STATUS = -1;
+                    break;
+                }
                 if (!started.get()) {
                     if (statusReference.get() == Status.RUN){
                         started.set(true);
