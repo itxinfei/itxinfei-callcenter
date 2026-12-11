@@ -112,6 +112,9 @@ class AriClientTest {
         AsteriskAriProperties ari = new AsteriskAriProperties();
         ari.setHost(" ");
         ari.setPort(server.getAddress().getPort());
+        // ARI 密码已不再内置默认值，用例自行构造配置时必须显式给出
+        ari.setUsername("xfhj");
+        ari.setPassword("xfhj");
         AsteriskAmiProperties ami = new AsteriskAmiProperties();
         ami.setHost("127.0.0.1");
         AriClient fallback = new AriClient(ari, ami);

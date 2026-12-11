@@ -7,6 +7,7 @@ import com.itxinfei.xfhj.platform.constants.XfhjConstants;
 import com.itxinfei.xfhj.platform.util.WebUtil;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -32,6 +33,12 @@ import static org.mockito.Mockito.when;
  * </ul>
  */
 class ShieldUtilTest {
+
+    @BeforeAll
+    static void initJwtSecret() {
+        // 同 JwtUtilTest：单测自带一次性本地密钥，不依赖外部环境变量
+        JwtSecrets.init("xfhj-unit-test-jwt-secret-0123456789");
+    }
 
     private static String basicHeader(String plain) {
         return "Basic " + Base64.getEncoder().encodeToString(plain.getBytes(StandardCharsets.UTF_8));

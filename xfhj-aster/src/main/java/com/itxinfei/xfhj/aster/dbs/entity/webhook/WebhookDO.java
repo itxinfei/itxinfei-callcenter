@@ -5,6 +5,7 @@ import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
 import com.mybatisflex.core.keygen.KeyGenerators;
 import io.swagger.v3.oas.annotations.media.Schema;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
@@ -34,7 +35,8 @@ public class WebhookDO extends TenantEntity {
     @Schema(description = "推送地址，http/https")
     private String url;
 
-    @Schema(description = "签名密钥，留空则不签名")
+    @Schema(description = "签名密钥，留空则不签名", accessMode = Schema.AccessMode.WRITE_ONLY)
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String secret;
 
     @Schema(description = "订阅事件，逗号分隔，如 queue.join,call.hangup；留空为全部事件")

@@ -46,11 +46,16 @@ public class JwtUtil {
 
         try {
             return Jwts.parser()
-					.verifyWith(new SecretKeySpec(JwtSecrets.key(), SignatureAlgorithm.HS256.getJcaName()))
+				.verifyWith(new SecretKeySpec(JwtSecrets.key(), SignatureAlgorithm.HS256.getJcaName()))
 					.build()
 					.parseSignedClaims(token)
 					.getPayload();
         } catch (ExpiredJwtException e) {
+            // 过期令牌：等同无效
+            return null;
+        } catch (JwtException e) {
+            // 篡改签名、畸形结构、算法不匹配等一律按无效令牌处理；
+            // 不能把解析异常上抛，否则会穿透到网关/全局处理器变成 502 并回显内部信息
             return null;
         }
     }
