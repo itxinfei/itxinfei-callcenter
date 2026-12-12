@@ -16,6 +16,12 @@ public class DigestUtil extends cn.hutool.crypto.digest.DigestUtil {
     private final static Boolean IS_NEW_PWD = Boolean.TRUE;
 
     /**
+     * BCrypt 计算强度（log2 轮数）。原为 5（约 32 次迭代）过弱，按 OWASP 推荐取 12（约 4096 次迭代）；
+     * 旧密文自带 cost 段（形如 $2a$05$…），校验时按密文里的 cost 走，因此提高新密文强度不影响存量账号登录
+     */
+    private static final int BCRYPT_STRENGTH = 12;
+
+    /**
      * 密码加密
      *
      * @author mr.g
@@ -66,6 +72,6 @@ public class DigestUtil extends cn.hutool.crypto.digest.DigestUtil {
      * @return java.lang.String
      **/
     public static String bcrypt(String passwordMd5) {
-        return BCrypt.hashpw(passwordMd5,BCrypt.gensalt(5));
+        return BCrypt.hashpw(passwordMd5,BCrypt.gensalt(BCRYPT_STRENGTH));
     }
 }
