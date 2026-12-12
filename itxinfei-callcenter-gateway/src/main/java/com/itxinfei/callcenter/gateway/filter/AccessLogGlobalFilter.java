@@ -79,7 +79,7 @@ public class AccessLogGlobalFilter implements GlobalFilter, Ordered {
 
         StringBuilder builder = new StringBuilder(NEWLINE+"============start gateway http=============").append(NEWLINE);
         builder.append("-->")
-                .append(route.getId()).append(SPACE)
+                .append(route == null ? "unknown" : route.getId()).append(SPACE)
                 .append(method.name()).append(SPACE)
                 .append(url.getScheme()).append(":/").append(getOriginalRequestUrl(requestDecorator)).append(SPACE)
                 .append(NEWLINE);

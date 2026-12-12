@@ -76,7 +76,7 @@ public abstract class AgiSupport {
      * 没有挂断值是null
      */
     @Getter
-    private Boolean isBotHuang;
+    private Boolean botHangupInitiated;
 
     private final AgiHangupEventManager agiHangupEventManager = SpringUtil.getBean(AgiHangupEventManager.class);
     private final AsteriskMediaProperties mediaProperties = SpringUtil.getBean(AsteriskMediaProperties.class);
@@ -219,7 +219,7 @@ public abstract class AgiSupport {
             log.info("先行释放实时流会话[通道={}]", getUniqueId());
             streamSession.close();
         }
-        isBotHuang = Boolean.TRUE;
+        botHangupInitiated = Boolean.TRUE;
         channel.hangup();
     }
 

@@ -70,8 +70,10 @@ public class AuthFilter implements GlobalFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         Route route = (Route) exchange.getAttributes().get(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR);
         String path = exchange.getRequest().getURI().getPath();
-        String currentPath = path.startsWith(StringPool.SLASH+route.getId()) ?
-                path.replace(StringPool.SLASH+route.getId(),StringPool.EMPTY) :
+        // 无路由匹配时（如错误/actuator 直连）route 可能为 null，不能直接取 id
+        String routeId = route == null ? null : route.getId();
+        String currentPath = Fc.isNotBlank(routeId) && path.startsWith(StringPool.SLASH + routeId) ?
+                path.replace(StringPool.SLASH + routeId, StringPool.EMPTY) :
                 path;
 
         String token = TokenUtil.getToken(exchange.getRequest());
