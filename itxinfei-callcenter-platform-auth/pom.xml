@@ -14,18 +14,13 @@
     <artifactId>itxinfei-callcenter-platform-auth</artifactId>
     <packaging>jar</packaging>
     <name>itxinfei-callcenter-platform-auth</name>
-    <description>认证与权限语义层：Sa-Token 登录态、LoginUser、权限来源 SPI，替代 jpower 的 ShieldUtil 与 @Function</description>
+    <description>认证与权限语义层：JWT 登录态（ShieldUtil）、@Function 切面，替代 jpower 体系</description>
 
     <dependencies>
         <dependency>
             <groupId>com.itxinfei</groupId>
             <artifactId>itxinfei-callcenter-platform-common</artifactId>
             <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>cn.dev33</groupId>
-            <artifactId>sa-token-spring-boot4-starter</artifactId>
-            <version>1.46.0</version>
         </dependency>
         <dependency>
             <groupId>cn.hutool</groupId>

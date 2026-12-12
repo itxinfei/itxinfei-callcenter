@@ -11,6 +11,7 @@ import com.alibaba.dashscope.protocol.ConnectionOptions;
 import com.alibaba.dashscope.utils.Constants;
 import com.itxinfei.callcenter.aster.tripartite.property.DashScopeProperty;
 import lombok.extern.slf4j.Slf4j;
+import com.itxinfei.callcenter.aster.constants.AsrAudioConstants;
 import com.itxinfei.callcenter.aster.internal.audio.AsrClient;
 import com.itxinfei.callcenter.aster.internal.audio.AsrResult;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -255,7 +256,7 @@ public class DashScopeFunAsrClient implements AsrClient {
                 CompletableFuture<Void> futureSend = CompletableFuture.runAsync(() -> {
                     log.info("[DashScope-FunASR] 音频流读取开始");
                     try {
-                        byte[] buffer = new byte[3200];
+                        byte[] buffer = new byte[AsrAudioConstants.UPLINK_CHUNK_BYTES];
                         int len;
                         while ((len = pipedInput.read(buffer)) >= 0 && !main.isInterrupted()) {
                             if (len > 0) {

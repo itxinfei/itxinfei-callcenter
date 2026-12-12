@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.fastagi.AgiChannel;
 import org.asteriskjava.fastagi.AgiRequest;
 import org.asteriskjava.fastagi.AgiScript;
+import com.itxinfei.callcenter.aster.constants.AsrAudioConstants;
 import com.itxinfei.callcenter.aster.internal.agi.annotation.Agi;
 import com.itxinfei.callcenter.aster.internal.agi.fastagi.support.AgiSupport;
 
@@ -42,7 +43,7 @@ public abstract class AgiAbstractScript implements AgiScript {
             }
             hangup(agiSupport);
             // 挂断后0.5秒清除
-            ThreadUtil.sleep(500);
+            ThreadUtil.sleep(AsrAudioConstants.HANGUP_CLEANUP_DELAY_MS);
             agiSupport.clear();
         };
 

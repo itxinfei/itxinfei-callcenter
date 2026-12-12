@@ -15,6 +15,7 @@ import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.fastagi.AgiChannel;
 import org.asteriskjava.fastagi.AgiRequest;
+import com.itxinfei.callcenter.aster.constants.AsrAudioConstants;
 import com.itxinfei.callcenter.aster.internal.audio.*;
 import com.itxinfei.callcenter.aster.internal.dto.AsrIdle;
 import com.itxinfei.callcenter.aster.internal.dto.AsrNoInterrupt;
@@ -694,7 +695,7 @@ public abstract class AgiSupport {
                             session.stopPlay();
                             break;
                         }
-                        ThreadUtil.sleep(20);
+                        ThreadUtil.sleep(AsrAudioConstants.INTERRUPT_POLL_INTERVAL_MS);
                     }
                 });
             } else {

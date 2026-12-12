@@ -19,6 +19,7 @@ import com.aliyuncs.http.MethodType;
 import com.aliyuncs.profile.DefaultProfile;
 import lombok.extern.slf4j.Slf4j;
 import com.itxinfei.callcenter.aster.internal.agi.fastagi.support.AgiSupport;
+import com.itxinfei.callcenter.aster.constants.AsrAudioConstants;
 import com.itxinfei.callcenter.aster.internal.audio.AsrClient;
 import com.itxinfei.callcenter.aster.internal.audio.AsrResult;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -99,7 +100,7 @@ public class AliFileRoleAsrClient extends AliToken implements AsrClient {
         CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> {
             File file = new File(fileDir + IdUtil.getSnowflakeNextId() + ".wav");
             try {
-                byte[] buffer = new byte[3200];
+                byte[] buffer = new byte[AsrAudioConstants.UPLINK_CHUNK_BYTES];
                 int len;
 
                 if (CallerUtil.isCalledBy(AgiSupport.class)){

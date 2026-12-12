@@ -13,6 +13,7 @@ import com.itxinfei.callcenter.aster.tripartite.property.OpenAiProperty;
 import lombok.extern.slf4j.Slf4j;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
+import com.itxinfei.callcenter.aster.constants.AsrAudioConstants;
 import com.itxinfei.callcenter.aster.internal.audio.AsrClient;
 import com.itxinfei.callcenter.aster.internal.audio.AsrResult;
 import com.itxinfei.callcenter.aster.internal.utils.ByteToAudioByte;
@@ -210,7 +211,7 @@ public class OpenAIAsrClient implements AsrClient {
                 CompletableFuture<Void> futureSend = CompletableFuture.runAsync(() -> {
                     log.info("[Whisper-ASR] 音频流读取开始");
                     try {
-                        byte[] buffer = new byte[3200];
+                        byte[] buffer = new byte[AsrAudioConstants.UPLINK_CHUNK_BYTES];
                         int len;
                         int sampleRate = property.getAsrOption().getSampleRate();
                         while ((len = pipedInput.read(buffer)) >= 0 && !main.isInterrupted() && !userClosed) {
