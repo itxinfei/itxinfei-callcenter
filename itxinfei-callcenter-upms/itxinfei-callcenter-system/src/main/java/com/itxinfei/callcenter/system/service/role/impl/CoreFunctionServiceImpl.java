@@ -317,68 +317,104 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 
         //拿到所有的菜单
         List<CoreFunction> menus = coreFunctionDao.listMenu(FunctionTypeEnum.MENU);
-
-        if (Fc.isNotEmpty(menus)){
-            //拿到所有的code
-            List<String> allCode = coreFunctionDao.objListAs(Wrappers.getQueryWrapper().select(CoreFunction::getCode), String.class);
-
-            //存储每个code的父级BTN的CODE
-            Map<String,String> codeMap = new HashMap<>();
-
-            //存储要保存的功能
-            List<CoreFunction> functionList = new ArrayList<>();
-            list.forEach(map->{
-                if (Fc.isNotEmpty(map)){
-                    map.forEach((menuCode,functions)->{
-                        Optional<CoreFunction> menu = menus.stream().filter(f->Fc.equalsValue(f.getCode(),menuCode)).findAny();
-                        menu.ifPresent(tbCoreFunction -> ((List<Map<String,Object>>)functions).forEach(fun -> {
-                            String code = MapUtil.getStr(fun, "code");
-                            //只要不重复的code才去存储
-                            if (functionList.stream().noneMatch(f -> Fc.equalsValue(f.getCode(), code)) && !allCode.contains(code)) {
-                                CoreFunction function = new CoreFunction();
-                                function.setCode(code);
-                                function.setFunctionName(MapUtil.getStr(fun, "name"));
-                                function.setAlias(MapUtil.getStr(fun, "alias"));
-                                // BOOT环境有项目名为前缀，需要去除
-                                function.setUrl(AppConstant.stripServicePrefix(MapUtil.getStr(fun, "url")));
-                                function.setClientId(tbCoreFunction.getClientId());
-                                if (Fc.isEmpty(fun.get("btnCode"))){
-                                    function.setParentId(tbCoreFunction.getId());
-                                    function.setAncestorId(Fc.toStr(tbCoreFunction.getAncestorId(), TOP_CODE).concat(StringPool.COMMA).concat(Fc.toStr(tbCoreFunction.getId())));
-                                }else {
-                                    codeMap.put(code, MapUtil.getStr(fun, "btnCode"));
-                                }
-                                function.setFunctionType(Objects.requireNonNull(FunctionTypeEnum.getEnumByType(MapUtil.get(fun, "type", Menu.TYPE.class)), "未找到枚举[FunctionTypeEnum]").getValue());
-                                function.setTarget(FunctionTargetEnum.SELF.getValue());
-                                function.setIsHide(Boolean.FALSE);
-                                functionList.add(function);
-                            }
-                        }));
-                    });
-                }
-            });
-
-            //去保存功能点
-            if (Fc.isNotEmpty(functionList)){
-                List<CoreFunction> notNullFunctions = functionList.stream().filter(f->Fc.notNull(f.getParentId())).collect(Collectors.toList());
-                if (Fc.isNotEmpty(notNullFunctions)){
-                    coreFunctionDao.saveBatch(notNullFunctions);
-                }
-
-                List<CoreFunction> funcs = functionList.stream().filter(f->Fc.isNull(f.getParentId())).collect(Collectors.toList());
-                if (Fc.isNotEmpty(funcs)){
-                    Map<String,CoreFunction> idCode = coreFunctionDao.selectIdByCode(new HashSet<>(codeMap.values()));
-                    coreFunctionDao.saveBatch(funcs.stream().peek(f-> {
-                        CoreFunction parent = idCode.get(codeMap.get(f.getCode()));
-                        f.setParentId(parent.getId());
-                        f.setAncestorId(Fc.toStr(parent.getAncestorId(), TOP_CODE).concat(StringPool.COMMA).concat(Fc.toStr(parent.getId())));
-                    }).collect(Collectors.toList()));
-                }
-            }
+        if (Fc.isEmpty(menus)) {
+            CacheUtil.clear(CacheNames.FUNCTION_KEY);
+            return true;
         }
+
+        //拿到所有的code，只要不重复的code才去存储
+        List<String> allCode = coreFunctionDao.objListAs(Wrappers.getQueryWrapper().select(CoreFunction::getCode), String.class);
+
+        CollectedFunctions collected = collectFunctions(list, menus, allCode);
+        saveFunctions(collected);
 
 		CacheUtil.clear(CacheNames.FUNCTION_KEY);
         return true;
+    }
+
+    /**
+     * 汇总各服务上报的功能点，返回待保存列表与「按钮级功能 -> 所属按钮 code」映射
+     */
+    private CollectedFunctions collectFunctions(List<Map> list, List<CoreFunction> menus, List<String> allCode) {
+        Map<String, String> btnParentCodes = new HashMap<>();
+        List<CoreFunction> functionList = new ArrayList<>();
+        for (Map<?, ?> map : list) {
+            if (Fc.isEmpty(map)) {
+                continue;
+            }
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                Optional<CoreFunction> menu = menus.stream()
+                        .filter(f -> Fc.equalsValue(f.getCode(), entry.getKey()))
+                        .findFirst();
+                menu.ifPresent(tbCoreFunction -> appendFunctions(entry.getValue(), tbCoreFunction, allCode, functionList, btnParentCodes));
+            }
+        }
+        return new CollectedFunctions(functionList, btnParentCodes);
+    }
+
+    /**
+     * 逐个解析单个菜单下的功能点，去重规则与重构前一致：已在待存列表或库中存在的 code 不再入库
+     */
+    @SuppressWarnings("unchecked")
+    private void appendFunctions(Object functions, CoreFunction menu, List<String> allCode,
+                                 List<CoreFunction> functionList, Map<String, String> btnParentCodes) {
+        for (Map<String, Object> fun : (List<Map<String, Object>>) functions) {
+            String code = MapUtil.getStr(fun, "code");
+            if (!functionList.stream().noneMatch(f -> Fc.equalsValue(f.getCode(), code)) || allCode.contains(code)) {
+                continue;
+            }
+            CoreFunction function = buildFunction(fun, menu);
+            if (!Fc.isEmpty(MapUtil.getStr(fun, "btnCode"))) {
+                btnParentCodes.put(code, MapUtil.getStr(fun, "btnCode"));
+            }
+            functionList.add(function);
+        }
+    }
+
+    private CoreFunction buildFunction(Map<String, Object> fun, CoreFunction menu) {
+        CoreFunction function = new CoreFunction();
+        function.setCode(MapUtil.getStr(fun, "code"));
+        function.setFunctionName(MapUtil.getStr(fun, "name"));
+        function.setAlias(MapUtil.getStr(fun, "alias"));
+        // BOOT环境有项目名为前缀，需要去除
+        function.setUrl(AppConstant.stripServicePrefix(MapUtil.getStr(fun, "url")));
+        function.setClientId(menu.getClientId());
+        if (Fc.isEmpty(fun.get("btnCode"))) {
+            function.setParentId(menu.getId());
+            function.setAncestorId(Fc.toStr(menu.getAncestorId(), TOP_CODE).concat(StringPool.COMMA).concat(Fc.toStr(menu.getId())));
+        }
+        function.setFunctionType(Objects.requireNonNull(FunctionTypeEnum.getEnumByType(MapUtil.get(fun, "type", Menu.TYPE.class)), "未找到枚举[FunctionTypeEnum]").getValue());
+        function.setTarget(FunctionTargetEnum.SELF.getValue());
+        function.setIsHide(Boolean.FALSE);
+        return function;
+    }
+
+    private void saveFunctions(CollectedFunctions collected) {
+        List<CoreFunction> functionList = collected.functionList();
+        if (Fc.isEmpty(functionList)) {
+            return;
+        }
+
+        //菜单级功能直接保存
+        List<CoreFunction> menuLevel = functionList.stream().filter(f -> Fc.notNull(f.getParentId())).collect(Collectors.toList());
+        if (Fc.isNotEmpty(menuLevel)) {
+            coreFunctionDao.saveBatch(menuLevel);
+        }
+
+        //按钮级功能按 btnParentCodes 回填父级后再保存
+        List<CoreFunction> buttonLevel = functionList.stream().filter(f -> Fc.isNull(f.getParentId())).collect(Collectors.toList());
+        if (Fc.isEmpty(buttonLevel)) {
+            return;
+        }
+        Map<String, CoreFunction> idCode = coreFunctionDao.selectIdByCode(new HashSet<>(collected.btnParentCodes().values()));
+        coreFunctionDao.saveBatch(buttonLevel.stream().peek(f -> {
+            CoreFunction parent = idCode.get(collected.btnParentCodes().get(f.getCode()));
+            f.setParentId(parent.getId());
+            f.setAncestorId(Fc.toStr(parent.getAncestorId(), TOP_CODE).concat(StringPool.COMMA).concat(Fc.toStr(parent.getId())));
+        }).collect(Collectors.toList()));
+    }
+
+    private record CollectedFunctions(List<CoreFunction> functionList, Map<String, String> btnParentCodes) {
     }
 
 }
