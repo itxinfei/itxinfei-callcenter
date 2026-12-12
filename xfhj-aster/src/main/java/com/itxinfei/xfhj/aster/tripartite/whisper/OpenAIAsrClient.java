@@ -101,6 +101,8 @@ public class OpenAIAsrClient implements AsrClient {
         final TreeMap<Double, String> resultMap = new TreeMap<>();
         /** 错误信息 */
         final AtomicReference<String> errorMessageRef = new AtomicReference<>();
+        /** 打断判定句柄：由调用方在启动识别前注入，process 入口整体替换 */
+        AtomicReference<Function<String, Boolean>> dataReference = new AtomicReference<>(null);
     }
 
     // ─────────────────────────── 构造器 ───────────────────────────
@@ -161,19 +163,21 @@ public class OpenAIAsrClient implements AsrClient {
      * @return AsrResult（包含 CompletableFuture&lt;String&gt; 用于异步获取识别文本）
      */
     @Override
-    public AsrResult process(PipedInputStream pipedInput) throws InterruptedException {
+    public AsrResult process(PipedInputStream pipedInput,
+                              AtomicReference<Function<String, Boolean>> dataReference) throws InterruptedException {
         semaphore.acquire();
 
         currentSession = new Session();
+        // 句柄前置：回调已由调用方在启动前设好，这里把本轮句柄挂到 Session 上，onMessage/主循环读到的即为该对象
+        currentSession.dataReference = dataReference;
         currentSession.statusReference.set(Status.STARTING);
         userClosed = false;
 
         Thread main = Thread.currentThread();
 
-        // 这三个引用由 AgiSupport 在返回 AsrResult 后赋值，用于控制识别行为
+        // noDataReference 仍由 AgiSupport 在拿到 AsrResult 后设置（其回调体依赖 result）
         AtomicBoolean started = new AtomicBoolean(false);
         AtomicReference<Consumer<Long>> noDataReference = new AtomicReference<>(null);
-        AtomicReference<Function<String, Boolean>> dataReference = new AtomicReference<>(null);
 
         CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> {
             try {
@@ -198,8 +202,8 @@ public class OpenAIAsrClient implements AsrClient {
                     return "";
                 }
 
-                currentSession.statusReference.set(Status.RUN);
-                started.set(true);
+                // 服务端就绪 != 用户开口：此处不得置 RUN / started，否则 AgiSupport 的打断监控会立即停掉播报。
+                // 统一口径：只有 onMessage 拿到真实文本（或打断词过滤通过）才置 RUN
                 log.info("[Whisper-ASR] 服务端就绪，开始发送音频流");
 
                 // ③ 异步发送音频帧
@@ -240,9 +244,9 @@ public class OpenAIAsrClient implements AsrClient {
                         // 拼接当前积累的结果
                         String currentText = String.join("", currentSession.resultMap.values());
 
-                        if (dataReference.get() != null) {
+                        if (currentSession.dataReference.get() != null) {
                             // ── 持续返回模式 ──
-                            dataReference.get().apply(currentText);
+                            currentSession.dataReference.get().apply(currentText);
                             currentSession.resultMap.clear();
                         } else {
                             // ── 首次识别到结果即停止 ──
@@ -302,7 +306,7 @@ public class OpenAIAsrClient implements AsrClient {
             }
         });
 
-        return new AsrResult(future, started, dataReference, noDataReference);
+        return new AsrResult(future, started, currentSession.dataReference, noDataReference);
     }
 
     /**
@@ -395,7 +399,11 @@ public class OpenAIAsrClient implements AsrClient {
                         String text = UnicodeUtil.toString(segment.getString("text"));
                         if (Fc.isNotBlank(text)) {
                             log.info("[Whisper-ASR] 识别到用户话语: {}", text);
-                            currentSession.statusReference.set(Status.RUN);
+                            // 与 Ali/Qwen/FunASR 同口径：配了打断词时按过滤结果决定是否可打断；未配置时只要识别到真实语音即置 RUN
+                            Function<String, Boolean> filter = currentSession.dataReference.get();
+                            if (filter == null || Boolean.TRUE.equals(filter.apply(text))) {
+                                currentSession.statusReference.set(Status.RUN);
+                            }
                             currentSession.lastTimeReference.set(System.currentTimeMillis());
                             synchronized (currentSession.resultMap) {
                                 currentSession.resultMap.put(timePoint, text);

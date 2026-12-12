@@ -208,17 +208,19 @@ public class AliAsrClient extends AliToken implements AsrClient {
     }
 
     @Override
-    public AsrResult process(PipedInputStream pipedInput) throws InterruptedException {
+    public AsrResult process(PipedInputStream pipedInput,
+                              AtomicReference<Function<String, Boolean>> dataReference) throws InterruptedException {
         semaphore.acquire();
         statusReference.set(Status.NOT_RUN);
         lastTimeReference.set(System.currentTimeMillis());
         MESSAGE.setLength(0);
+        // 打断判定句柄由调用方在启动前注入并设好回调；此处只是保存引用， listener 读到的就是本轮的那个
+        this.dataReference = dataReference;
 
         Thread main = Thread.currentThread();
 
         AtomicBoolean started = new AtomicBoolean(false);
         AtomicReference<Consumer<Long>> noDataReference = new AtomicReference<>(null);
-        dataReference.set(null);
 
         CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> {
             try {

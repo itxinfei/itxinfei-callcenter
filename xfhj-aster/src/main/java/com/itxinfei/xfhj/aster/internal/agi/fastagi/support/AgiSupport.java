@@ -34,7 +34,9 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * AGI 业务支撑基类
@@ -473,10 +475,12 @@ public abstract class AgiSupport {
      * 通道音频经监听器投喂到 WAV 写入端，封装后通过管道送入 ASR 引擎，
      * 数据格式与 WAV 文件一致，AsrClient 实现无需感知音频来源。
      *
-     * @param session 实时媒体流会话
+     * @param session        实时媒体流会话
+     * @param dataReference  打断判定回调句柄，由调用方提前创建并设好回调后传入
      * @return ASR 异步结果句柄
      */
-    private AsrResult startRecognize(MediaStreamSession session) throws InterruptedException {
+    private AsrResult startRecognize(MediaStreamSession session,
+                                     AtomicReference<Function<String, Boolean>> dataReference) throws InterruptedException {
         if (asrClient == null) {
             log.error("ASR 识别失败，ASR 客户端为空不可用，请检查ASR初始化程序");
             return null;
@@ -509,7 +513,7 @@ public abstract class AgiSupport {
         };
         asrFeedListener = feed;
         session.addRawAudioListener(feed);
-        AsrResult result = asrClient.process(pipeIn);
+        AsrResult result = asrClient.process(pipeIn, dataReference);
         // 识别完成后主动关闭写入端，让 ASR 侧收到 EOF
         result.future().whenComplete((r, t) -> stopAsr(session));
         return result;
@@ -602,36 +606,12 @@ public abstract class AgiSupport {
         Consumer<byte[]> pcmListener = pcm -> pcmBuffer.write(pcm, 0, pcm.length);
         session.addRawAudioListener(pcmListener);
         try {
-            // 用户语音实时送入 ASR
-            AsrResult result = startRecognize(session);
-            if (result == null) {
-                log.error("ASR返回结果为空，请检查ASR初始化程序");
-                return StringPool.EMPTY;
-            }
-
-            // 标识是否播完了
-            AtomicBoolean isVoiceEnd = new AtomicBoolean(false);
-            // 记录停止播放时间
-            AtomicLong voiceStopTime = new AtomicLong(0);
-
-            if (Fc.notNull(asrIdle)) {
-                result.noDataReference().set(ms -> {
-                    // 已经播放完了，但是等了规定时间用户还不说话，就提示
-                    if (isVoiceEnd.get() && !result.isStarted() && voiceStopTime.get() > 0 && DateUtil.spendMs(voiceStopTime.get()) > asrIdle.idleDuration().toMillis()) {
-                        if (Fc.isNotBlank(asrIdle.idleSay())) {
-                            realtimeData(true, playVoice(session, asrIdle.idleSay(), true), asrIdle.idleSay());
-                        }
-                        // 播放一次就不用重复播了
-                        result.noDataReference().set(null);
-                    }
-                });
-            }
-
+            // 打断判定回调必须在 ASR 启动之前注入：否则首段语音会因句柄未挂上而按「未配置」处理恒置 RUN，造成误打断
             AtomicBoolean isSayInterrupt = new AtomicBoolean(true);
-
+            AtomicReference<Function<String, Boolean>> dataReference = new AtomicReference<>(null);
             if (Fc.isNotEmpty(asrNoInterrupts)) {
                 isSayInterrupt.set(false);
-                result.dataReference().set(message -> {
+                dataReference.set(message -> {
                     if (Fc.isNotBlank(message)) {
                         // 去掉标点符号
                         String realTimeSay = message.replaceAll("[^\\p{L}\\p{N}]", "");
@@ -654,6 +634,31 @@ public abstract class AgiSupport {
                         }
                     }
                     return false;
+                });
+            }
+
+            // 用户语音实时送入 ASR
+            AsrResult result = startRecognize(session, dataReference);
+            if (result == null) {
+                log.error("ASR返回结果为空，请检查ASR初始化程序");
+                return StringPool.EMPTY;
+            }
+
+            // 标识是否播完了
+            AtomicBoolean isVoiceEnd = new AtomicBoolean(false);
+            // 记录停止播放时间
+            AtomicLong voiceStopTime = new AtomicLong(0);
+
+            if (Fc.notNull(asrIdle)) {
+                result.noDataReference().set(ms -> {
+                    // 已经播放完了，但是等了规定时间用户还不说话，就提示
+                    if (isVoiceEnd.get() && !result.isStarted() && voiceStopTime.get() > 0 && DateUtil.spendMs(voiceStopTime.get()) > asrIdle.idleDuration().toMillis()) {
+                        if (Fc.isNotBlank(asrIdle.idleSay())) {
+                            realtimeData(true, playVoice(session, asrIdle.idleSay(), true), asrIdle.idleSay());
+                        }
+                        // 播放一次就不用重复播了
+                        result.noDataReference().set(null);
+                    }
                 });
             }
 

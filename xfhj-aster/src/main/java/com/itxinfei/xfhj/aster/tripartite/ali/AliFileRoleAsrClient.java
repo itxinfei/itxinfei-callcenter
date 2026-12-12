@@ -91,10 +91,10 @@ public class AliFileRoleAsrClient extends AliToken implements AsrClient {
     }
 
     @Override
-    public synchronized AsrResult process(PipedInputStream pipedInput) {
+    public synchronized AsrResult process(PipedInputStream pipedInput,
+                                           AtomicReference<Function<String, Boolean>> dataReference) {
 
         AtomicBoolean started = new AtomicBoolean(false);
-        AtomicReference<Function<String, Boolean>> dataReference = new AtomicReference<>(null);
 
         CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> {
             File file = new File(fileDir + IdUtil.getSnowflakeNextId() + ".wav");
