@@ -16,14 +16,14 @@ public class SmsRequestSingleDTO implements Serializable {
     /**
      * 编码
      **/
-    String code;
+    private String code;
     /**
      * 参数
      **/
-    Map<String,String> map;
+    private Map<String,String> map;
     /**
      * 手机号码
      **/
-    String phone;
+    private String phone;
 
 }

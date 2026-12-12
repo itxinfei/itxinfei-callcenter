@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicReference;
 @AllArgsConstructor
 public class CallcenterMybatisInterceptor implements Interceptor {
 
-    List<MybatisInterceptor> interceptors;
+    private List<MybatisInterceptor> interceptors;
 
     @Override
     @SneakyThrows
