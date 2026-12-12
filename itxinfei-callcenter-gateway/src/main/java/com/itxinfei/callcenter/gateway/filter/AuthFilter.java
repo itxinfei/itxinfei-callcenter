@@ -189,7 +189,8 @@ public class AuthFilter implements GlobalFilter, Ordered {
     private Mono<Void> proxyAuthenticationRequired(ServerHttpResponse resp, String msg) {
         String result = "";
         try {
-            result = objectMapper.writeValueAsString(response(HttpStatus.PROXY_AUTHENTICATION_REQUIRED.value(),msg));
+            // body code 与 HTTP 状态码保持同一口径（401=未认证）；原 407 是 PROXY_AUTHENTICATION_REQUIRED，语义不符且前端只按 401 判定
+            result = objectMapper.writeValueAsString(response(HttpStatus.UNAUTHORIZED.value(), msg));
         } catch (JacksonException e) {
             log.error(e.getMessage(), e);
         }
