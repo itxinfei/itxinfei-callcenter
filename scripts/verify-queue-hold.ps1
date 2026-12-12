@@ -1,15 +1,15 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
+    [string]$VmPassword = $(if ($env:XFHJ_VM_PASSWORD) { $env:XFHJ_VM_PASSWORD } else { '123456' }),
     [string]$Container = "asterisk",
     [string]$DbUser = "xf",
     [string]$DbPassword = $(if ($env:XFHJ_DB_PASSWORD) { $env:XFHJ_DB_PASSWORD } else { '123456' }),
     [string]$BootBase = "http://127.0.0.1:9999",
     # root 已于 2026-12-11 查库确认不存在，统一改用 admin（见 docs/19 §2.3）
     [string]$LoginId = "admin",
-    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
-    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
+    [string]$ClientBasic = $(if ($env:XFHJ_ADMIN_BASIC) { $env:XFHJ_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
+    [string]$Password = $(if ($env:XFHJ_LOGIN_PASSWORD) { $env:XFHJ_LOGIN_PASSWORD } else { '123456' }),
     [string]$TenantCode = "000000",
     # 被测队列：默认租户物理队列名，需与 call_skill_group.queue_name 对应
     [string]$QueueName = "supporttest01",

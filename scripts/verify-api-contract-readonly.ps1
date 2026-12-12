@@ -4,8 +4,8 @@
 # 运行：pwsh -NoProfile -File scripts/verify-api-contract-readonly.ps1 [-BaseUrl http://127.0.0.1:9999]
 param(
     [string]$BaseUrl = "http://127.0.0.1:9999",
-    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
-    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
+    [string]$ClientBasic = $(if ($env:XFHJ_ADMIN_BASIC) { $env:XFHJ_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
+    [string]$Password = $(if ($env:XFHJ_LOGIN_PASSWORD) { $env:XFHJ_LOGIN_PASSWORD } else { '123456' }),
     [string]$TenantCode = "000000"
 )
 

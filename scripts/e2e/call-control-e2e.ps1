@@ -14,7 +14,7 @@
 param(
     [string]$BaseUrl = "http://127.0.0.1:19999",
     [string]$LoginId = "root_t1",
-    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
+    [string]$Password = $(if ($env:XFHJ_LOGIN_PASSWORD) { $env:XFHJ_LOGIN_PASSWORD } else { '123456' }),
     [string]$TenantCode = "000001",
     [long]$SeatId = 115001224538000151,   # MT0004 / 3002
     [string]$Target = "3002",
@@ -22,7 +22,7 @@ param(
     # ---- UAS 前置自愈参数（默认值即本机测试环境实测配置，一般不用改）----
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
+    [string]$VmPassword = $(if ($env:XFHJ_VM_PASSWORD) { $env:XFHJ_VM_PASSWORD } else { '123456' }),
     [string]$Container = "asterisk",
     [string]$UasScript = (Join-Path $PSScriptRoot "uas.py"),
     [string]$Python = "python",
@@ -31,7 +31,7 @@ param(
     [int]$UasReadyTimeoutSec = 90,
     [switch]$SkipUasCheck,
     # Basic 客户端凭据（admin:xxx 的 base64），经 XFHJ_ADMIN_BASIC 传入
-    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC
+    [string]$ClientBasic = $(if ($env:XFHJ_ADMIN_BASIC) { $env:XFHJ_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' })
 )
 
 $ErrorActionPreference = "Stop"
