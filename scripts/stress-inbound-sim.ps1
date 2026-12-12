@@ -5,7 +5,7 @@ param(
     [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
     [string]$Container = "asterisk",
     [string]$DbUser = "xf",
-    [string]$DbPassword = $env:XFHJ_DB_PASSWORD,
+    [string]$DbPassword = $(if ($env:XFHJ_DB_PASSWORD) { $env:XFHJ_DB_PASSWORD } else { '123456' }),
     [string]$BootBase = "http://127.0.0.1:9999",
     # root 已于 2026-12-11 查库确认不存在，统一改用 admin（见 docs/19 §2.3）
     [string]$LoginId = "admin",
@@ -58,9 +58,9 @@ function Invoke-Ssh([string]$command) {
     return ($output | Out-String).Trim()
 }
 
-function Invoke-MysqlScript([string]$sql, [string]$Database = "smartaster") {
+function Invoke-MysqlScript([string]$sql, [string]$Database = "itxinfei_callcenter") {
     $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($sql))
-    return Invoke-Ssh "echo $b64 | base64 -d > /tmp/q.sql; docker cp /tmp/q.sql mysql:/tmp/q.sql >/dev/null; docker exec -i mysql mysql -uxf -p$DbPassword $Database < /tmp/q.sql"
+    return Invoke-Ssh "echo $b64 | base64 -d > /tmp/q.sql; docker cp /tmp/q.sql mysql:/tmp/q.sql >/dev/null; docker exec -i mysql /usr/bin/mysql -uxf -p$DbPassword $Database < /tmp/q.sql"
 }
 
 function Invoke-ContainerScript([string]$scriptBody) {

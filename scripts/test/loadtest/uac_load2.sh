@@ -32,4 +32,4 @@ grep -E 'Successful|Failed|Total Calls|Call Rate|Test Terminated' /tmp/uac_load.
 echo "== 结束通道 =="
 docker exec asterisk asterisk -rx 'core show channels count' 2>&1
 echo "== 本轮 CDR 统计 =="
-docker exec -i mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N itxinfei_callcenter_asterisk -e "select count(*) total, sum(disposition='ANSWERED') answered, avg(billsec) avg_billsec from cdr where calldate >= now() - interval 10 minute" 2>/dev/null
+docker exec -i mysql /usr/bin/mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N itxinfei_callcenter_asterisk -e "select count(*) total, sum(disposition='ANSWERED') answered, avg(billsec) avg_billsec from cdr where calldate >= now() - interval 10 minute" 2>/dev/null

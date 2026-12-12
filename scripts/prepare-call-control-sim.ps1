@@ -5,8 +5,8 @@ param(
     [string]$Container = "asterisk",
     [string]$MySql = "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe",
     [string]$DbUser = "xf",
-    [string]$DbPassword = $env:XFHJ_DB_PASSWORD,
-    [string]$Database = "smartaster_asterisk",
+    [string]$DbPassword = $(if ($env:XFHJ_DB_PASSWORD) { $env:XFHJ_DB_PASSWORD } else { '123456' }),
+    [string]$Database = "itxinfei_callcenter_asterisk",
     [string[]]$Endpoints = @("2002", "3001"),
     [int]$UasPort = 5080,
     [switch]$Cleanup

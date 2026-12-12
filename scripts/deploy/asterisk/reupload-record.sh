@@ -42,7 +42,7 @@ PATH_PREFIX="${PATH_PREFIX:-/itxinfei-callcenter-aster}"
 DB_ONLY="${DB_ONLY:-0}"
 MYSQL_USER="${MYSQL_USER:-root}"
 MYSQL_PWD="${MYSQL_PWD:?need MYSQL_PWD}"
-DB_NAME="${DB_NAME:-smartaster}"
+DB_NAME="${DB_NAME:-itxinfei_callcenter}"
 DB_CONTAINER="${DB_CONTAINER:-mysql}"
 UPLOAD_URL="${BACKEND}${PATH_PREFIX}/record/upload"
 
@@ -77,7 +77,7 @@ trap 'rm -f "$LIST" "$RIDS"' EXIT
 
 if [ "$DB_ONLY" = "1" ]; then
   # 只取库里仍是 objectId 占位的（24 位十六进制），这些才是"有通话、缺录音"
-  docker exec -i "$DB_CONTAINER" mysql -u"$MYSQL_USER" -p"$MYSQL_PWD" "$DB_NAME" -N -B \
+  docker exec -i "$DB_CONTAINER" /usr/bin/mysql -u"$MYSQL_USER" -p"$MYSQL_PWD" "$DB_NAME" -N -B \
     --default-character-set=utf8mb4 \
     -e "select distinct file_id from call_info where file_id regexp '^[0-9a-f]{24}\$'" 2>/dev/null \
     | tr -d '\r' | grep -E '^[0-9a-f]{24}$' | sort -u > "$RIDS"

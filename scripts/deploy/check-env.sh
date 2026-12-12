@@ -40,13 +40,13 @@ code=$(docker exec asterisk curl -s -m 5 -o /dev/null -w '%{http_code}' \
 echo "== 录音与回写 =="
 wav=$(docker exec asterisk sh -c 'ls -1 /data/*.wav 2>/dev/null | wc -l')
 echo "  INFO /data wav 数: $wav"
-docker exec -i mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" itxinfei_callcenter --default-character-set=utf8mb4 -t -e "
+docker exec -i mysql /usr/bin/mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" itxinfei_callcenter --default-character-set=utf8mb4 -t -e "
 select
   sum(file_id is null or file_id='') as empty_cnt,
   sum(file_id regexp '^[0-9]{15,}\$') as numeric_id,
   sum(file_id regexp '^[0-9a-f]{24}\$') as object_placeholder
 from call_info;" 2>/dev/null | grep -v Warning
-ph=$(docker exec -i mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" itxinfei_callcenter -N -B -e \
+ph=$(docker exec -i mysql /usr/bin/mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" itxinfei_callcenter -N -B -e \
   "select count(*) from call_info where file_id regexp '^[0-9a-f]{24}\$'" 2>/dev/null)
 [ "${ph:-0}" -gt 0 ] && bad "有 $ph 条录音仍是 objectId 占位，跑 DB_ONLY=1 reupload-record.sh" \
                      || ok "无 objectId 占位"

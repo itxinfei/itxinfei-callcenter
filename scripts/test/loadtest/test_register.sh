@@ -4,7 +4,7 @@
 : "${XFHJ_SIP_PASSWORD:?need XFHJ_SIP_PASSWORD}"
 
 echo "== DB auth 9000 =="
-docker exec -i mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N itxinfei_callcenter_asterisk -e "select id, username, password from ps_auths where id='9000'" 2>/dev/null
+docker exec -i mysql /usr/bin/mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N itxinfei_callcenter_asterisk -e "select id, username, password from ps_auths where id='9000'" 2>/dev/null
 
 echo "== Asterisk auth 9000 =="
 docker exec asterisk asterisk -rx "pjsip show auth 9000" 2>&1 | grep -Ei 'auth|username|scheme|realm' | head -10

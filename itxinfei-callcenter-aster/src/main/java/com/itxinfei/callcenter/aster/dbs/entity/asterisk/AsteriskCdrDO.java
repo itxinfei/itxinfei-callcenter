@@ -11,7 +11,7 @@ import static com.itxinfei.callcenter.aster.constants.ConstantUtil.ASTERISK_DATA
 /**
  * Asterisk CDR 原始话单（只读）。
  * <p>
- * cdr 由 Asterisk 的 cdr_odbc 后端直接写入 MySQL（smartaster_asterisk 库），没有主键、没有租户列，
+ * cdr 由 Asterisk 的 cdr_odbc 后端直接写入 MySQL（itxinfei_callcenter_asterisk 库），没有主键、没有租户列，
  * 本工程只做滚动窗口回捞查询，不做任何写操作。列名是 Asterisk 风格全小写无分隔，
  * 与 Java 驼峰不一致的字段用 {@link Column} 显式指定列名。</p>
  *

@@ -27,7 +27,7 @@ param(
     [string]$Container = 'asterisk',
     [string]$DbContainer = 'mysql',
     [string]$DbUser = 'root',
-    [string]$DbPass = $env:XFHJ_DB_PASSWORD,
+    [string]$DbPass = $(if ($env:XFHJ_DB_PASSWORD) { $env:XFHJ_DB_PASSWORD } else { '123456' }),
     [string]$Tenant = '000000',
     [string]$Room = '70001',
     [string]$MicroSipExe = 'D:\MyCode\itxinfei-callcenter\docs\MicroSIP-3.23.6\MicroSIP.exe',
@@ -109,7 +109,7 @@ function Get-RemoteFileSize {
 function Invoke-MySql {
     param([Parameter(Mandatory)][string]$Sql)
     $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Sql))
-    return Invoke-Remote "echo $b64 | base64 -d | docker exec -i $DbContainer mysql -u$DbUser -p$DbPass -N"
+    return Invoke-Remote "echo $b64 | base64 -d | docker exec -i $DbContainer /usr/bin/mysql -u$DbUser -p$DbPass -N"
 }
 
 Write-Host "== ConfBridge 验收：$Bridge ==" -ForegroundColor Cyan
@@ -222,7 +222,7 @@ $finalSize = Get-RemoteFileSize -Path $recording
 Write-Host "[OK] 录音已落盘：$recording（$finalSize bytes）"
 
 # 8. CDR 至少应有两腿 ANSWERED 记录
-$sql = "SELECT calldate,src,dst,duration,billsec,disposition FROM smartaster_asterisk.cdr WHERE dst='$Room' AND calldate >= NOW() - INTERVAL 10 MINUTE ORDER BY calldate DESC LIMIT 10;"
+$sql = "SELECT calldate,src,dst,duration,billsec,disposition FROM itxinfei_callcenter_asterisk.cdr WHERE dst='$Room' AND calldate >= NOW() - INTERVAL 10 MINUTE ORDER BY calldate DESC LIMIT 10;"
 $cdrText = Invoke-MySql -Sql $sql
 $cdrRows = @($cdrText -split "`n" | Where-Object { $_ -match '^\d{4}-\d{2}-\d{2}' })
 if ($cdrRows.Count -lt 2) { throw "CDR 记录不足 2 条：`n$cdrText" }

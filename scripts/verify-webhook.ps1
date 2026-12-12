@@ -3,7 +3,7 @@ param(
     [string]$VmUser = "itxinfei",
     [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
     [string]$Container = "asterisk",
-    [string]$DbPassword = $env:XFHJ_DB_PASSWORD,
+    [string]$DbPassword = $(if ($env:XFHJ_DB_PASSWORD) { $env:XFHJ_DB_PASSWORD } else { '123456' }),
     [string]$BootBase = "http://127.0.0.1:9999",
     [long]$SeatId = 115000465890000105,
     [string]$LoginId = "admin",

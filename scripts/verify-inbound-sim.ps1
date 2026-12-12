@@ -4,13 +4,13 @@ param(
     [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
     [string]$Container = "asterisk",
     [string]$DbUser = "xf",
-    [string]$DbPassword = $env:XFHJ_DB_PASSWORD,
+    [string]$DbPassword = $(if ($env:XFHJ_DB_PASSWORD) { $env:XFHJ_DB_PASSWORD } else { '123456' }),
     [string]$BootBase = "http://127.0.0.1:9999",
     [long]$SeatId = 115000465890000105,
     [string]$SimDid = "027123456",
     [string]$LoginId = "admin",
-    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
-    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
+    [string]$ClientBasic = $(if ($env:XFHJ_ADMIN_BASIC) { $env:XFHJ_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
+    [string]$Password = $(if ($env:XFHJ_LOGIN_PASSWORD) { $env:XFHJ_LOGIN_PASSWORD } else { '123456' }),
     [string]$TenantCode = "000000"
 )
 
@@ -73,7 +73,7 @@ try {
     Record "坐席签入（$SeatId）" (($checkIn.code -eq 200) -or $alreadyIn) ($checkIn.message)
 
     # 2. 呼入前 CDR 基线
-    $before = Invoke-MysqlScript "mysql -uxf -p$DbPassword smartaster_asterisk -N -B -e `"SELECT COUNT(*) FROM cdr WHERE dcontext='inbound-dialer'`" 2>/dev/null"
+    $before = Invoke-MysqlScript "/usr/bin/mysql -uxf -p$DbPassword itxinfei_callcenter_asterisk -N -B -e `"SELECT COUNT(*) FROM cdr WHERE dcontext='inbound-dialer'`" 2>/dev/null"
     Record "CDR 基线" ($before -match '^\d+$') "呼入 CDR 现有 $before 条"
 
     # 2b. 等待坐席话后处理回收（上一通电话后 30s 自动回空闲；首跑无此状态，等待无害）
@@ -118,12 +118,12 @@ pgrep -x sipp | tail -1
     $after = $before
     for ($i = 0; $i -lt 18; $i++) {
         Start-Sleep -Seconds 5
-        $after = Invoke-MysqlScript "mysql -uxf -p$DbPassword smartaster_asterisk -N -B -e `"SELECT COUNT(*) FROM cdr WHERE dcontext='inbound-dialer'`" 2>/dev/null"
+        $after = Invoke-MysqlScript "/usr/bin/mysql -uxf -p$DbPassword itxinfei_callcenter_asterisk -N -B -e `"SELECT COUNT(*) FROM cdr WHERE dcontext='inbound-dialer'`" 2>/dev/null"
         if ($after -match '^\d+$' -and [int]$after -gt [int]$before) { break }
     }
 
     # 6. CDR 断言：呼入话单落库且接通
-    $answered = Invoke-MysqlScript "mysql -uxf -p$DbPassword smartaster_asterisk -N -B -e `"SELECT src,dst,disposition,lastapp FROM cdr WHERE dcontext='inbound-dialer' ORDER BY start DESC LIMIT 1`" 2>/dev/null"
+    $answered = Invoke-MysqlScript "/usr/bin/mysql -uxf -p$DbPassword itxinfei_callcenter_asterisk -N -B -e `"SELECT src,dst,disposition,lastapp FROM cdr WHERE dcontext='inbound-dialer' ORDER BY start DESC LIMIT 1`" 2>/dev/null"
     Record "呼入 CDR 落库" ($after -gt $before) "$before → $after"
     Record "呼入话单接通" ($answered -match 'ANSWERED') $answered
 
