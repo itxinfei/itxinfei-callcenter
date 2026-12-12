@@ -57,7 +57,6 @@ public class HttpErrorDecoder extends ErrorDecoder.DefaultErrorDecoder {
      * @return 解码后的异常
      */
     public RuntimeException ioExceptionDecode(Request request, IOException cause) {
-//        return RetrofitException.errorExecuting(request, cause);
         log.warn(cause.getMessage() + ", request=" + request);
         return new CallcenterException(999, cause.getMessage());
     }
@@ -72,7 +71,6 @@ public class HttpErrorDecoder extends ErrorDecoder.DefaultErrorDecoder {
      * @return 解码后的异常
      */
     public RuntimeException exceptionDecode(Request request, Exception cause) {
-//        return RetrofitException.errorUnknown(request, cause);
         log.warn(cause.getMessage() + ", request=" + request);
         return new CallcenterException(999, cause.getMessage());
     }

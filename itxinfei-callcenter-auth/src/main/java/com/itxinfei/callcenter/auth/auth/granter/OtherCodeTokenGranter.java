@@ -35,8 +35,6 @@ public class OtherCodeTokenGranter implements TokenGranter {
             if (!Fc.isNull(authUserInfo)){
                 return authUserInfo.getOtherCodeUserInfo(tokenParameter);
             }else {
-//                TbCoreUser result = UserCache.getUserByCode(otherCode,tenantCode);
-//                return AuthUtil.toUserInfo(result);
                 throw new BusinessException("暂不支持第三方验证码登录");
             }
 

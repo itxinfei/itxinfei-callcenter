@@ -180,7 +180,6 @@ public class IntentionGranter implements NodeGranter<UserIntent.Node.IntentionNo
         @Override
         public T convert(@NonNull String text) {
             log.info("意图大模型输出==={}", text);
-//            return super.convert(ReUtil.replaceAll(text, Pattern.compile("<think>.*?</think>", Pattern.DOTALL),""));
             text = text.trim();
             if (text.startsWith("json{") && text.endsWith("}")){
                 text = text.substring(4);

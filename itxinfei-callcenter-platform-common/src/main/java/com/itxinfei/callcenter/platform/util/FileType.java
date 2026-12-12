@@ -38,14 +38,11 @@ public class FileType {
         M_FILE_TYPES.put("68746D6C3E", "html");
         // 邮件
         M_FILE_TYPES.put("44656C69766572792D646174653A", "eml");
-//        M_FILE_TYPES.put("D0CF11E0", "doc");
-//        M_FILE_TYPES.put("D0CF11E0", "ppt");
         //excel2003版本文件
         M_FILE_TYPES.put("D0CF11E0", "xls");
         M_FILE_TYPES.put("5374616E64617264204A", "mdb");
         M_FILE_TYPES.put("252150532D41646F6265", "ps");
         M_FILE_TYPES.put("255044462D312E", "pdf");
-//        M_FILE_TYPES.put("504B0304", "docx");
         //excel2007以上版本文件
         M_FILE_TYPES.put("504B0304", "xlsx");
         M_FILE_TYPES.put("52617221", "rar");

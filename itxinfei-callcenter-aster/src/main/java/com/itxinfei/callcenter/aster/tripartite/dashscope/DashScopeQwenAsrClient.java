@@ -165,14 +165,12 @@ public class DashScopeQwenAsrClient implements AsrClient {
                 switch (type) {
                     case "input_audio_buffer.speech_started":
                         // 会出现误判情况，所以通过识别到具体文字时候再设置状态
-//                        currentSession.statusReference.set(Status.RUN);
                         log.debug("[DashScope-ASR] 检测到语音开始===={}", message.toString());
                         break;
                     case "conversation.item.input_audio_transcription.text":
                         // 当前句子实时预览 = 已确认前缀 text + 临时后缀 stash
                         String text = getString(message, "text");
                         String stash = getString(message, "stash");
-//                        log.debug("[DashScope-ASR] 实时预览: {} == {}", text, stash);
                         if (Fc.isNotBlank(stash)) {
                             // 判断是否打断：配置了打断词时按词命中才允许打断；未配置时只要识别到真实语音内容即置 RUN，
                             // 与 DashScopeFunAsrClient / AliAsrClient 口径对齐——否则未配词的场景永远不会触发 barge-in。
@@ -196,7 +194,6 @@ public class DashScopeQwenAsrClient implements AsrClient {
                             if (currentSession.dataReference.get() != null) {
                                 boolean is = currentSession.dataReference.get().apply(transcript);
                                 if (is) {
-//                                    log.debug("[DashScope-ASR] 检测到可打断内容: {}", transcript);
                                     currentSession.MESSAGE.setLength(0);
                                     currentSession.MESSAGE.append(transcript);
                                 }

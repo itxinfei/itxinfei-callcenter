@@ -246,7 +246,6 @@ public class DashScopeFunAsrClient implements AsrClient {
         // 这三个引用由框架（AgiSupport）在返回 AsrResult 后赋值，用于控制识别行为
         AtomicBoolean started = new AtomicBoolean(false);
         AtomicReference<Consumer<Long>> noDataReference = new AtomicReference<>(null);
-//        AtomicReference<Function<String, Boolean>> dataReference = new AtomicReference<>(null);
 
         CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> {
 
