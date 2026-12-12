@@ -12,4 +12,4 @@ tail -6 /tmp/c5.log
 echo "== 通道 =="
 docker exec asterisk asterisk -rx 'core show channels count' 2>&1
 echo "== 最近 CDR =="
-docker exec -i mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N smartaster_asterisk -e "select calldate, src, dst, duration, billsec, disposition from cdr order by calldate desc limit 3" 2>/dev/null
+docker exec -i mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N itxinfei_callcenter_asterisk -e "select calldate, src, dst, duration, billsec, disposition from cdr order by calldate desc limit 3" 2>/dev/null

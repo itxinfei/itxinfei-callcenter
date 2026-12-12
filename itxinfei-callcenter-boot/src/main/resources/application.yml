@@ -348,7 +348,7 @@ mybatis-flex:
     master:
       type: com.alibaba.druid.pool.DruidDataSource
       driver-class-name: com.mysql.cj.jdbc.Driver
-      url: jdbc:mysql://${DB_MASTER_ADDRESS:192.168.20.88:3306}/${DB_MASTER_NAME:smartaster}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+      url: jdbc:mysql://${DB_MASTER_ADDRESS:192.168.20.88:3306}/${DB_MASTER_NAME:itxinfei_callcenter}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
       username: ${DB_MASTER_USERNAME:xf}
       password: ${DB_MASTER_PASSWORD:}
       # 下面为连接池的补充设置
@@ -371,7 +371,7 @@ mybatis-flex:
     asterisk:
       type: com.alibaba.druid.pool.DruidDataSource
       driver-class-name: com.mysql.cj.jdbc.Driver
-      url: jdbc:mysql://${DB_ASTERISK_ADDRESS:192.168.20.88:3306}/${DB_ASTERISK_NAME:smartaster_asterisk}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+      url: jdbc:mysql://${DB_ASTERISK_ADDRESS:192.168.20.88:3306}/${DB_ASTERISK_NAME:itxinfei_callcenter_asterisk}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
       username: ${DB_ASTERISK_USERNAME:xf}
       password: ${DB_ASTERISK_PASSWORD:}
   type-aliases-super-type: com.itxinfei.callcenter.platform.dbs.entity.BaseEntity

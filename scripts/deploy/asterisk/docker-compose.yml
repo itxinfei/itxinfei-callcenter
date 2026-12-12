@@ -23,7 +23,7 @@ services:
       # 数据库密码（经 .env 注入，禁止写默认值）
       - DB_PASSWORD=${DB_PASSWORD:?need DB_PASSWORD}
       # 数据库名称
-      - DB_DATABASE=smartaster_asterisk
+      - DB_DATABASE=itxinfei_callcenter_asterisk
       # 本机对外地址（纯 LAN）
       - EXTERNAL_ADDRESS=192.168.20.88
       # Java 服务地址（FastAGI）：默认 Windows 宿主在 20 网段的地址；

@@ -9,7 +9,7 @@ services:
       TZ: Asia/Shanghai
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中配置 MYSQL_ROOT_PASSWORD}
       MYSQL_ROOT_HOST: "%"
-      MYSQL_DATABASE: smartaster
+      MYSQL_DATABASE: itxinfei_callcenter
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_general_ci
