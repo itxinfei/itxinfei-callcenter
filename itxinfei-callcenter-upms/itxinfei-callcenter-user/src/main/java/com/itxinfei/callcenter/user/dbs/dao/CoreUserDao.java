@@ -23,6 +23,8 @@ import com.itxinfei.callcenter.user.pojo.UserByRoleBO;
 import com.itxinfei.callcenter.user.pojo.UserVO;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -280,6 +282,30 @@ public class CoreUserDao extends CallcenterCrudService<CoreUserMapper, CoreUser>
 		return super.getOne(Wrappers.getQueryWrapper()
 				.eq(CoreUser::getTelephone, phone)
 				.eq(CoreUser::getTenantCode, tenantCode, Fc.isNotBlank(tenantCode)));
+	}
+
+	/**
+	 * 批量查询同租户下已存在的登录名，供导入去重预载比对，避免逐行查库。
+	 */
+	public List<CoreUser> listByLoginIds(String tenantCode, Collection<String> loginIds) {
+		if (Fc.isEmpty(loginIds)) {
+			return Collections.emptyList();
+		}
+		return super.list(Wrappers.getQueryWrapper()
+				.eq(CoreUser::getTenantCode, tenantCode, Fc.isNotBlank(tenantCode))
+				.in(CoreUser::getLoginId, loginIds));
+	}
+
+	/**
+	 * 批量查询同租户下已存在的手机号，供导入去重预载比对，避免逐行查库。
+	 */
+	public List<CoreUser> listByPhones(String tenantCode, Collection<String> phones) {
+		if (Fc.isEmpty(phones)) {
+			return Collections.emptyList();
+		}
+		return super.list(Wrappers.getQueryWrapper()
+				.eq(CoreUser::getTenantCode, tenantCode, Fc.isNotBlank(tenantCode))
+				.in(CoreUser::getTelephone, phones));
 	}
 
 	public CoreUser selectByEmail(String email, String tenantCode) {
