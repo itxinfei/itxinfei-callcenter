@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.service.impl;
 
 import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.thread.ThreadUtil;
 import com.itxinfei.callcenter.aster.constants.CallHangStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallTypeEnum;
@@ -30,7 +31,7 @@ import java.util.Date;
  *   <li>{@code file_id} 先写 MixMonitor 的录音标识，录音回传后由
  *       {@link CallInfoServiceImpl#saveFile(Long, String)} 按该标识换成真实文件ID。</li>
  * </ul>
- * 落库失败只告警，绝不让通话因为写记录而中断。
+ * 落库失败先短重试挡瞬时故障，仍失败则 error 告警并放弃本次记录，绝不让通话因为写记录而中断。
  *
  * @author mr.g
  */
@@ -43,6 +44,10 @@ public class CallRecordRecorder {
     private static final String HANGUP_BY_ROBOT = "robot";
     /** 坐席侧结束通话时写入的挂断方标识 */
     private static final String HANGUP_BY_AGENT = "agent";
+
+    /** 话单写库最大尝试次数与重试间隔：只挡瞬时故障（连接池耗尽/死锁回滚），不无限重试拖住通话线程 */
+    private static final int CDR_WRITE_ATTEMPTS = 3;
+    private static final long CDR_WRITE_RETRY_INTERVAL_MS = 200L;
 
     private final CallInfoDao callInfoDao;
     private final CallEventPublisher callEventPublisher;
@@ -73,14 +78,15 @@ public class CallRecordRecorder {
                     .setCallTime(now)
                     .setAnswerTime(now)
                     .setFileId(recordId(support));
-            callInfoDao.save(call);
+            saveWithRetry(call);
             log.info("[Cdr] 通话开始落库==>>uniqueid={}, phone={}, agent={}, recordId={}",
                     support.getUniqueId(), call.getPhone(), ivrId, call.getFileId());
             callEventPublisher.publish("call.begin", call.getTenantCode(), call);
             return call;
         } catch (Exception e) {
-            log.warn("[Cdr] 通话开始记录落库失败，本次通话不写记录==>>uniqueid={}, error={}",
-                    uniqueIdQuietly(support), e.toString(), e);
+            // 话单丢失属严重事件：重试仍失败必须 error 级告警，不能只 warn 了事
+            log.error("[Cdr] 通话开始记录落库失败(重试{}次)，本次通话不写记录==>>uniqueid={}, error={}",
+                    CDR_WRITE_ATTEMPTS, uniqueIdQuietly(support), e.toString(), e);
             return null;
         }
     }
@@ -109,15 +115,15 @@ public class CallRecordRecorder {
             if (transfer && Fc.isNotBlank(extension)) {
                 call.setExtension(extension);
             }
-            callInfoDao.updateById(call);
+            updateWithRetry(call);
             log.info("[Cdr] 通话结束落库==>>uniqueid={}, transfer={}, hangupTime={}",
                     call.getLinkedId(), transfer, call.getHangupTime());
             callEventPublisher.publish("call.hangup", call.getTenantCode(), call);
             callSummaryService.generateOnHangup(call.getId());
             autoCreateCustomer(call);
         } catch (Exception e) {
-            log.warn("[Cdr] 通话结束记录更新失败==>>linkedId={}, error={}",
-                    call.getLinkedId(), e.toString(), e);
+            log.error("[Cdr] 通话结束记录更新失败(重试{}次)==>>linkedId={}, error={}",
+                    CDR_WRITE_ATTEMPTS, call.getLinkedId(), e.toString(), e);
         }
     }
 
@@ -149,13 +155,14 @@ public class CallRecordRecorder {
                     .setIsTransfer(Boolean.FALSE)
                     .setCallTime(DateUtil.date())
                     .setFileId(recordId(support));
-            callInfoDao.save(call);
+            saveWithRetry(call);
             log.info("[Cdr] 外呼开始落库==>>uniqueid={}, phone={}, seat={}, recordId={}",
                     call.getLinkedId(), call.getPhone(), cleanExtension, call.getFileId());
             callEventPublisher.publish("call.begin", call.getTenantCode(), call);
             return call;
         } catch (Exception e) {
-            log.warn("[Cdr] 外呼开始记录落库失败，本次外呼不写记录==>>phone={}, error={}", phone, e.toString(), e);
+            log.error("[Cdr] 外呼开始记录落库失败(重试{}次)，本次外呼不写记录==>>phone={}, error={}",
+                    CDR_WRITE_ATTEMPTS, phone, e.toString(), e);
             return null;
         }
     }
@@ -197,14 +204,15 @@ public class CallRecordRecorder {
             } else {
                 call.setHangupState(unansweredState(dialStatus, endpoint));
             }
-            callInfoDao.updateById(call);
+            updateWithRetry(call);
             log.info("[Cdr] 外呼结束落库==>>uniqueid={}, dialStatus={}, answered={}",
                     call.getLinkedId(), dialStatus, answerTime != null);
             callEventPublisher.publish("call.hangup", call.getTenantCode(), call);
             callSummaryService.generateOnHangup(call.getId());
             autoCreateCustomer(call);
         } catch (Exception e) {
-            log.warn("[Cdr] 外呼结束记录更新失败==>>linkedId={}, error={}", call.getLinkedId(), e.toString(), e);
+            log.error("[Cdr] 外呼结束记录更新失败(重试{}次)==>>linkedId={}, error={}",
+                    CDR_WRITE_ATTEMPTS, call.getLinkedId(), e.toString(), e);
         }
     }
 
@@ -221,6 +229,38 @@ public class CallRecordRecorder {
         call.setHangupState(CallHangStateEnum.MACHINE);
         log.warn("[Cdr] 外呼识别为机器应答，按未触达处理==>>linkedId={}, amd={}",
                 call.getLinkedId(), call.getAmdStatus());
+    }
+
+    /** 新增记录：短重试后再判定失败 */
+    private void saveWithRetry(CallInfoDO call) {
+        int attempt = 0;
+        while (true) {
+            try {
+                callInfoDao.save(call);
+                return;
+            } catch (RuntimeException e) {
+                if (++attempt >= CDR_WRITE_ATTEMPTS) {
+                    throw e;
+                }
+                ThreadUtil.sleep(CDR_WRITE_RETRY_INTERVAL_MS);
+            }
+        }
+    }
+
+    /** 按ID收尾：短重试后再判定失败 */
+    private void updateWithRetry(CallInfoDO call) {
+        int attempt = 0;
+        while (true) {
+            try {
+                callInfoDao.updateById(call);
+                return;
+            } catch (RuntimeException e) {
+                if (++attempt >= CDR_WRITE_ATTEMPTS) {
+                    throw e;
+                }
+                ThreadUtil.sleep(CDR_WRITE_RETRY_INTERVAL_MS);
+            }
+        }
     }
 
     /**

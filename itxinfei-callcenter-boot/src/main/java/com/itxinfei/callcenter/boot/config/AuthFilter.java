@@ -79,9 +79,11 @@ public class AuthFilter implements Filter {
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
         HttpServletRequest httpRequest = (HttpServletRequest)request;
+        // 信任头（pass/data-scope）客户端可伪造：进入鉴权前先剥掉，只能由本过滤器按令牌结果写入
+        httpRequest = stripTrustedHeaders(httpRequest);
 //        仅在显式开启 dev-bypass 时，开发/测试环境才跳过鉴权；默认强制走令牌校验
         if (devBypass && (Fc.equals(xfhjProperties.getEnv(), CallcenterConstants.DEV_CODE) || (Fc.equals(xfhjProperties.getEnv(), CallcenterConstants.TEST_CODE) && Fc.equals(isLogin,false)))){
-            chain.doFilter(request, response);
+            chain.doFilter(httpRequest, response);
             return;
         }
 
@@ -89,7 +91,7 @@ public class AuthFilter implements Filter {
 
         //不鉴权得URL
         if (isSkip(currentPath)){
-            chain.doFilter(request, response);
+            chain.doFilter(httpRequest, response);
             return;
         }
 
@@ -198,6 +200,16 @@ public class AuthFilter implements Filter {
         String normalizedPath = AppConstant.stripServicePrefix(path);
         return AuthDefExculdesUrl.getExculudesUrl().stream().anyMatch(pattern -> antPathMatcher.match(pattern, normalizedPath))
                 || authProperties.getSkipUrl().stream().anyMatch(pattern -> antPathMatcher.match(pattern, normalizedPath));
+    }
+
+    /**
+     * 剥离客户端传入的信任头：pass/data-scope 只允许服务端鉴权后写入，避免伪造值直达下游或透传给 Feign
+     */
+    private HttpServletRequest stripTrustedHeaders(HttpServletRequest request) {
+        MutableHttpServletRequest mutableRequest = new MutableHttpServletRequest(request);
+        mutableRequest.removeHeader(TokenConstant.PASS_HEADER_NAME);
+        mutableRequest.removeHeader(TokenConstant.DATA_SCOPE_NAME);
+        return mutableRequest;
     }
 
     private ServletRequest addHeader(HttpServletRequest request,String value, String dataScope) {
