@@ -59,6 +59,10 @@ class SeatStatusSyncListenerTest {
     void setUp() {
         listener = new SeatStatusSyncListener(callSeatDao, seatQueueAvailability,
                 seatStateLogRecorder, managerConnectionProvider);
+        // 与 @Value 默认值对齐，避免测试环境未注入时字段为 0（阈值 0 会让兜底立即触发）
+        ReflectionTestUtils.setField(listener, "busyTtlSeconds", 900);
+        ReflectionTestUtils.setField(listener, "scanFailThreshold", 3);
+        ReflectionTestUtils.setField(listener, "failLogInterval", 10);
     }
 
     @AfterEach
@@ -246,6 +250,102 @@ class SeatStatusSyncListenerTest {
 
     private void putAfterCallSince(long seatId, long since) {
         afterCallMarkers().put(seatId, since);
+    }
+
+    /**
+     * 快照持续不可用且 BUSY 超过阈值：强制转话后处理，避免坐席永久卡死（CC-P2-02）。
+     */
+    @Test
+    void staleBusyIsForceReleasedWhenSnapshotKeepsFailing() throws Exception {
+        // 用命令超时模拟快照不可用（CC-P2-03：AMI 泵被拖住时 sendAction 拿不到响应）；
+        // 空快照是合法状态（无通话），不再计入失败轮次
+        ManagerConnection connection = mock(ManagerConnection.class);
+        when(connection.getState()).thenReturn(ManagerConnectionState.CONNECTED);
+        when(connection.sendAction(any(CommandAction.class), anyLong()))
+                .thenThrow(new RuntimeException("timeout"));
+        when(managerConnectionProvider.getIfAvailable()).thenReturn(connection);
+
+        CallSeatDO seat = busySeat(11L, "3001");
+        when(callSeatDao.list(any(com.mybatisflex.core.query.QueryWrapper.class))).thenReturn(List.of(seat));
+        setFallback(3, 60, 10);
+        putBusySince(11L, System.currentTimeMillis() - 3_600_000L);
+
+        for (int i = 0; i < 3; i++) {
+            ReflectionTestUtils.invokeMethod(listener, "syncByChannels");
+        }
+
+        assertEquals(SeatStatusEnum.AFTER_CALL, seat.getStatus());
+        assertTrue(afterCallMarkers().containsKey(11L), "强制转话后处理后要进入既有回收链，超时自动回空闲");
+        assertTrue(busyMarkers().isEmpty(), "清掉 BUSY 计时标记");
+        verify(callSeatDao).updateById(seat);
+        verify(seatQueueAvailability).sync(seat);
+    }
+
+    /** 快照失败未到阈值时不动 BUSY 坐席，避免瞬时抖动误放真实通话 */
+    @Test
+    void busyIsNotTouchedBeforeFailureThreshold() throws Exception {
+        ManagerConnection connection = mock(ManagerConnection.class);
+        when(connection.getState()).thenReturn(ManagerConnectionState.CONNECTED);
+        when(connection.sendAction(any(CommandAction.class), anyLong()))
+                .thenThrow(new RuntimeException("timeout"));
+        when(managerConnectionProvider.getIfAvailable()).thenReturn(connection);
+
+        setFallback(3, 60, 10);
+        putBusySince(11L, System.currentTimeMillis() - 3_600_000L);
+
+        ReflectionTestUtils.invokeMethod(listener, "syncByChannels");
+
+        verifyNoInteractions(callSeatDao);
+    }
+
+    /** 未记录 BUSY 起点的坐席（例如进程刚起、事件还没到）在兜底里跳过，不给乱赋值 */
+    @Test
+    void busyWithoutStartMarkerIsNotForceReleased() throws Exception {
+        ManagerConnection connection = mock(ManagerConnection.class);
+        when(connection.getState()).thenReturn(ManagerConnectionState.CONNECTED);
+        when(connection.sendAction(any(CommandAction.class), anyLong())).thenReturn(null);
+        when(managerConnectionProvider.getIfAvailable()).thenReturn(connection);
+
+    setFallback(1, 60, 10);
+
+        ReflectionTestUtils.invokeMethod(listener, "syncByChannels");
+
+        // 允许只读列表，但不允许写库改状态
+        verify(callSeatDao, never()).updateById(any());
+    }
+
+    /**
+ * 空快照（无通话时 AMI 实测返回 `Output: \r\n`）是合法状态，不得计入失败轮次去触发兜底：
+ * 否则空闲系统会周期性进入"兜底模式"，而万一是输出丢失，清空 BUSY 又会误伤真实通话。
+ */
+@Test
+void blankSnapshotRepeatedlyDoesNotArmFallback() throws Exception {
+    ManagerConnection connection = connectedConnection("");
+    when(managerConnectionProvider.getIfAvailable()).thenReturn(connection);
+
+    setFallback(3, 60, 10);
+    putBusySince(13L, System.currentTimeMillis() - 3_600_000L);
+
+    for (int i = 0; i < 5; i++) {
+        ReflectionTestUtils.invokeMethod(listener, "syncByChannels");
+    }
+
+    verify(callSeatDao, never()).updateById(any());
+}
+
+private void setFallback(int threshold, int ttlSeconds, int logInterval) {
+        ReflectionTestUtils.setField(listener, "scanFailThreshold", threshold);
+        ReflectionTestUtils.setField(listener, "busyTtlSeconds", ttlSeconds);
+        ReflectionTestUtils.setField(listener, "failLogInterval", logInterval);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<Long, Long> busyMarkers() {
+        return (Map<Long, Long>) ReflectionTestUtils.getField(listener, "busySince");
+    }
+
+    private void putBusySince(long seatId, long since) {
+        busyMarkers().put(seatId, since);
     }
 
     private static CallSeatDO afterCallSeat(Long id) {
