@@ -96,10 +96,10 @@ public class TokenUtil {
      * @return long
      **/
     private static long getExpire(Long tokenValidity) {
-        // 默认时间为明天
-        return Fc.isNull(tokenValidity) || tokenValidity == 0 ?
-                DateUtil.tomorrow().getTime() - System.currentTimeMillis() :
-                tokenValidity;
+        // 单位统一为秒：未配置（null/0）时默认 24 小时。
+        // 原实现返回「明天零点的毫秒差」，被当作秒传给 createJwt / Redis TTL / cookie maxAge，
+        // 会让令牌与会话约 1000 天不过期
+        return Fc.isNull(tokenValidity) || tokenValidity == 0 ? 24 * 3600L : tokenValidity;
     }
 
     /**
