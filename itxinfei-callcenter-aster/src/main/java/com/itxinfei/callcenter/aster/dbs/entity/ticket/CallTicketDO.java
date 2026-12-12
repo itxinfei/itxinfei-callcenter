@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
+import jakarta.validation.constraints.NotBlank;
 
 import java.util.Date;
 
@@ -34,6 +35,7 @@ public class CallTicketDO extends TenantEntity {
     private String ticketNo;
 
     @Schema(description = "标题")
+    @NotBlank(message = "工单标题不能为空")
     private String title;
 
     @Schema(description = "问题描述")

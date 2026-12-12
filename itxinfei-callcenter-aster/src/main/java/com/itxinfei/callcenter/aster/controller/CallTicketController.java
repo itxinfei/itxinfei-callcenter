@@ -7,6 +7,7 @@ import com.itxinfei.callcenter.aster.service.support.CallTicketService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -34,7 +35,7 @@ public class CallTicketController {
 
     @Operation(summary = "建单")
     @PostMapping("/create")
-    public R<CallTicketDO> create(@RequestBody CallTicketDO form,
+    public R<CallTicketDO> create(@Validated @RequestBody CallTicketDO form,
                                  @RequestParam(required = false) Long operator) {
         return R.data(ticketService.create(form, operator));
     }

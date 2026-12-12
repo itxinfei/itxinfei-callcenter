@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.pojo.vo.outbound;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 import java.util.Map;
@@ -15,6 +16,7 @@ import java.util.Map;
 public class OutboundPhoneImportVO {
 
     @Schema(description = "号码文本，换行/逗号/分号分隔")
+    @NotBlank(message = "号码文本不能为空")
     private String phones;
 
     @Schema(description = "整批共享的机器人参数")

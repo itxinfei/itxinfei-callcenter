@@ -13,6 +13,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundTaskSaveVO;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundTaskStatsVO;
 import com.itxinfei.callcenter.aster.pojo.vo.task.PhoneListVO;
 import com.itxinfei.callcenter.aster.service.IOutboundTaskService;
+import com.itxinfei.callcenter.common.validated.group.Validation;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -66,13 +67,13 @@ public class OutboundTaskController extends BaseController {
 
     @Operation(summary = "新增任务")
     @PostMapping
-    public R<Boolean> save(@RequestBody OutboundTaskSaveVO task) {
+    public R<Boolean> save(@Validated(Validation.Create.class) @RequestBody OutboundTaskSaveVO task) {
         return R.status(outboundTaskService.create(task));
     }
 
     @Operation(summary = "编辑任务", description = "进行中的任务必须先暂停")
     @PutMapping
-    public R<Boolean> update(@RequestBody OutboundTaskSaveVO task) {
+    public R<Boolean> update(@Validated(Validation.Update.class) @RequestBody OutboundTaskSaveVO task) {
         return R.status(outboundTaskService.updateTask(task));
     }
 
@@ -116,14 +117,14 @@ public class OutboundTaskController extends BaseController {
     @Operation(summary = "导入号码", description = "换行/逗号/分号分隔，单次最多 5000 个；命中禁呼名单的号码直接剔除并回传数量")
     @PostMapping("/{id}/phones")
     public R<OutboundImportResultVO> importPhones(@Parameter(description = "任务ID") @PathVariable("id") @NotNull Long id,
-                                                  @RequestBody OutboundPhoneImportVO request) {
+                                                  @Validated @RequestBody OutboundPhoneImportVO request) {
         return R.data(outboundTaskService.importPhones(id, request));
     }
 
     @Operation(summary = "预约回拨", description = "向任务添加一条带预约拨打时间的号码；同号码已有未拨打记录时只改约时间")
     @PostMapping("/{id}/phones/callback")
     public R<Boolean> addCallback(@Parameter(description = "任务ID") @PathVariable("id") @NotNull Long id,
-                                  @RequestBody OutboundCallbackPhoneVO request) {
+                                  @Validated @RequestBody OutboundCallbackPhoneVO request) {
         return R.status(outboundTaskService.addCallbackPhone(id, request));
     }
 

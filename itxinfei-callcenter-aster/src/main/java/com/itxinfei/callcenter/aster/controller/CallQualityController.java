@@ -82,7 +82,7 @@ public class CallQualityController extends BaseController {
 
     @Operation(summary = "保存质检设置", description = "换质检模型、开关自动质检、改评分要求都走这里，不用改代码")
     @PutMapping("/setting")
-    public R<Boolean> saveSetting(@RequestBody QualitySettingDO setting) {
+    public R<Boolean> saveSetting(@Validated @RequestBody QualitySettingDO setting) {
         return R.status(callQualityService.saveSetting(setting));
     }
 

@@ -8,9 +8,11 @@ import com.itxinfei.callcenter.aster.pojo.vo.customer.CustomerVO;
 import com.itxinfei.callcenter.aster.service.ICallControlService;
 import com.itxinfei.callcenter.aster.service.support.CallCustomerService;
 import com.itxinfei.callcenter.aster.service.support.ScreenPopService;
+import com.itxinfei.callcenter.common.validated.group.Validation;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,7 +44,7 @@ public class CallCustomerController {
     @Operation(summary = "在弹屏里就地建档：号码由后端从在途通话补齐")
     @PostMapping("/save-from-seat")
     public R<CustomerVO> saveFromSeat(@RequestParam Long seatId,
-                                      @RequestBody CallCustomerDO form,
+                                      @Validated @RequestBody CallCustomerDO form,
                                       @RequestParam(required = false) Long operator) {
         CallInfoDO call = screenPopService.currentCallBySeat(seatId);
         if (call == null || Fc.isBlank(call.getPhone())) {
@@ -61,14 +63,14 @@ public class CallCustomerController {
 
     @Operation(summary = "建档，同号重复提交视为更新")
     @PostMapping("/save")
-    public R<CustomerVO> save(@RequestBody CallCustomerDO form,
+    public R<CustomerVO> save(@Validated(Validation.Create.class) @RequestBody CallCustomerDO form,
                               @RequestParam(required = false) Long operator) {
         return R.data(customerService.save(form, operator));
     }
 
     @Operation(summary = "更新档案")
     @PostMapping("/update")
-    public R<CustomerVO> update(@RequestBody CallCustomerDO form,
+    public R<CustomerVO> update(@Validated(Validation.Update.class) @RequestBody CallCustomerDO form,
                                 @RequestParam(required = false) Long operator) {
         return R.data(customerService.update(form, operator));
     }
