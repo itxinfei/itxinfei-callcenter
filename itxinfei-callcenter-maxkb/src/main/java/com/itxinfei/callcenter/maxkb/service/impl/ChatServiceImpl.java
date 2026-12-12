@@ -47,8 +47,8 @@ public class ChatServiceImpl implements IChatService {
                 .reChat(reChat)
                 .stream(false)
                 .build());
-        // MaxKB 异常或未返回消息体时不再裸取字段触发 NPE，直接回明确错误
-        CallcenterAssert.notNull(messageDO, CallcenterError.Rpc, "智能体回复为空");
+        // MaxKB 异常或未返回消息体时不再裸取字段触发 NPE，直接回明确错误；Rpc 模板需 code、message 两个参数
+        CallcenterAssert.notNull(messageDO, CallcenterError.Rpc, null, "智能体回复为空");
         String content = UnicodeUtil.toString(messageDO.getContent());
         log.debug("智能体回复=====提问问题={}======返回结果={}", issue, content);
         if (StrUtil.isBlank(content)) {
@@ -79,15 +79,15 @@ public class ChatServiceImpl implements IChatService {
     private String getApiKey(String id) {
         return API_KEY_CACHE.get(id, ()->{
             PageVO<ApplicationKeyDO> pageVO = agentClient.apiKeyList(id);
-            CallcenterAssert.notNull(pageVO, CallcenterError.Rpc, "获取智能体API密钥失败");
+            CallcenterAssert.notNull(pageVO, CallcenterError.Rpc, null, "获取智能体API密钥失败");
             // 启用/永久标记可能为 null，统一按 TRUE.equals 拆箱，避免 NPE
             ApplicationKeyDO applicationKeyDO = (pageVO.getRecords() == null ? new ArrayList<ApplicationKeyDO>() : pageVO.getRecords()).stream()
                     .filter(key -> Boolean.TRUE.equals(key.getIsActive()))
                     .filter(key -> Boolean.TRUE.equals(key.getIsPermanent()))
                     .findFirst()
                     .orElseGet(() -> agentClient.createApiKey(id));
-            CallcenterAssert.notNull(applicationKeyDO, CallcenterError.Rpc, "创建智能体API密钥失败");
-            CallcenterAssert.isTrue(StrUtil.isNotBlank(applicationKeyDO.getSecretKey()), CallcenterError.Rpc, "智能体API密钥为空");
+            CallcenterAssert.notNull(applicationKeyDO, CallcenterError.Rpc, null, "创建智能体API密钥失败");
+            CallcenterAssert.isTrue(StrUtil.isNotBlank(applicationKeyDO.getSecretKey()), CallcenterError.Rpc, null, "智能体API密钥为空");
             return KEY_TYPE + applicationKeyDO.getSecretKey();
         });
     }
