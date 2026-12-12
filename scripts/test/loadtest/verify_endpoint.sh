@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 echo "== transports in DB =="
-docker exec -i mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N smartaster_asterisk -e "select id, protocol, bind from ps_transports" 2>/dev/null
+docker exec -i mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N itxinfei_callcenter_asterisk -e "select id, protocol, bind from ps_transports" 2>/dev/null
 
 echo "== transports in asterisk =="
 docker exec asterisk asterisk -rx "pjsip show transports" 2>&1 | head -12
