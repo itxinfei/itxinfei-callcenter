@@ -30,9 +30,6 @@ import java.util.Optional;
 @Slf4j
 public class ShieldUtil {
 
-    private static final String REQUEST_USER_SESSION = "request_user_session";
-    private static final String REQUEST_USER_TOKEN = "request_user_token";
-
     /**
      * 租户编码格式：字母数字下划线中划线，最长 32 位
      */
@@ -50,19 +47,7 @@ public class ShieldUtil {
             return null;
         }
 
-        // UserInfo userInfo = (UserInfo) request.getSession().getAttribute(REQUEST_USER_SESSION);
-        // String sessionToken = (String) request.getSession().getAttribute(REQUEST_USER_TOKEN);
-        // if (Fc.isNull(userInfo) || !Fc.equalsValue(sessionToken,token)) {
 		UserInfo userInfo = getUser(request);
-		// if (Fc.notNull(userInfo)){
-		// 	long bet = DateUtil.between(DateUtil.date(),getClaims(request).getExpiration(), DateUnit.SECOND, false);
-		// 	if (bet > 0){
-		// 		request.getSession().setMaxInactiveInterval((int) bet);
-		// 		request.getSession().setAttribute(REQUEST_USER_SESSION, userInfo);
-		// 		request.getSession().setAttribute(REQUEST_USER_TOKEN, token);
-		// 	}
-		// }
-        // }
 
         return userInfo;
     }

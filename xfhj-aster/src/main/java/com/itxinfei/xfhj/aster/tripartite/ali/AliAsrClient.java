@@ -252,11 +252,6 @@ public class AliAsrClient extends AliToken implements AsrClient {
                     }
 
                     if (!MESSAGE.isEmpty()){
-//                        if (dataReference.get() != null){
-//                            // 持续返回结果
-//                            dataReference.get().apply(MESSAGE.toString());
-//                            MESSAGE.setLength(0);
-//                        } else {
                             // 检测到识别出来的结构立马停止识别
                             transcriber.stop();
                             pipedInput.close();

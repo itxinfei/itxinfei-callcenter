@@ -33,10 +33,6 @@ public class LoginUserVO implements Serializable {
     @Schema(description = "用户姓名")
     private String username;
 	@Schema(description = "角色")
-//	@RelationOneToMany(
-//			selfValueSplitBy = ",", //使用 "," 对 diseaseIds 的值进行分割
-//			valueField = "name" //测试只获取某个字段值是否正常
-//	)
 	private List<Long> roles;
     @Schema(description = "身份证号")
     private String idNo;
