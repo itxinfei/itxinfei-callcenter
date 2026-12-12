@@ -195,7 +195,6 @@ public class AliAsrClient extends AliToken implements AsrClient {
                 log.error("阿里ASR报错了==========task_id: {}, status: {}, status_text: {}", response.getTaskId(), response.getStatus(), response.getStatusText());
                 statusReference.set(Status.ERROR);
                 lastTimeReference.set(System.currentTimeMillis());
-//                MESSAGE.append("ali error==>>").append(response.getStatus()).append("===").append(response.getStatusText());
 
                 ThreadUtil.execute(() -> {
                     // 连接断了,暂时心跳断了，这里一旦断了，电话后续都有问题，回头再实现重连

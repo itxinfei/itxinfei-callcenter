@@ -584,7 +584,6 @@ public class BeanExcelUtil<T> {
         }
 
         this.type = Excel.Type.IMPORT;
-//        this.wb = WorkbookFactory.create(is);
         this.wb = getExcel(file.getAbsolutePath());
         List<T> list = new ArrayList<T>();
         Sheet sheet = null;

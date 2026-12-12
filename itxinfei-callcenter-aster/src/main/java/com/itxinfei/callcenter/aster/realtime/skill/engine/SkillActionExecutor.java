@@ -157,9 +157,6 @@ public class SkillActionExecutor {
             }
             // SAY：由系统直接播放话术并回传“已播报”提示（工具型/拦截器型一致）
             case SAY -> {
-//                if (fromTool) {
-//                    return verbatimSayOutput(action.getSay(), context);
-//                }
                 say(action.getSay(), context, hookPoint);
                 return SkillConstants.REPLACED_AI_OUTPUT;
             }

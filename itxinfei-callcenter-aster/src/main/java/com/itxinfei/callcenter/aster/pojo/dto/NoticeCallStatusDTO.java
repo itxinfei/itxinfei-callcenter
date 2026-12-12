@@ -32,10 +32,6 @@ public class NoticeCallStatusDTO implements Serializable {
      */
     private Transfer transfer;
     /**
-     * 呼出时的分机号
-     */
-//    private String extNum;
-    /**
      * 分机挂断
      */
     private Boolean extHungFlag;

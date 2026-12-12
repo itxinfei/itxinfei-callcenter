@@ -58,18 +58,11 @@ public class BodyCodeConverterFactory extends Converter.Factory{
         @Nullable
         @Override
         public T convert(ResponseBody value) throws IOException {
-//            Type type = TypeUtil.getActualType(rt.clz(), returnType);
-
             Converter<ResponseBody, ?> converter = retrofit.nextResponseBodyConverter(factory, rt.clz(), annotations);
             Object result = converter.convert(value);
 
             int code = getCode(rt, result);
             if (Arrays.stream(rt.successCode()).anyMatch(val -> Fc.equalsValue(code, val))){
-
-//                if (Boolean.TYPE == returnType){
-//                    return Convert.convert(returnType, true);
-//                }
-
                 Object object = BeanUtil.getFieldValue(result, rt.data());
                 if (Fc.isNull(object)){
                     return null;

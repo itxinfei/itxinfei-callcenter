@@ -119,7 +119,6 @@ public class DataScopeHandler extends CommonsDialectImpl {
                 }
                 // 本人数据权限
                 else if (Fc.equalsValue(dataScope.getScopeType(), DataScopeConstant.OWN)){
-//                    TableInfoFactory.ofTableName(queryTable.getNameWithSchema()).getQueryColumnByProperty(dataScope.getScopeColumn());
                     queryWrapper.and(new QueryColumn(queryTable, dataScope.getScopeColumn()).eq(Fc.toLong(userDto.getUserId(), -1L)));
                 }
                 // 所在机构数据权限

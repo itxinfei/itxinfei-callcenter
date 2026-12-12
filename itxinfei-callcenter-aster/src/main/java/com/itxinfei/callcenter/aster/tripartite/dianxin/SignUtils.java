@@ -117,7 +117,6 @@ public class SignUtils {
             }
         }
         // 按字母顺序排序查询参数
-//        params.sort(String.CASE_INSENSITIVE_ORDER);
         Collections.sort(params);
         return StrUtil.join( "&",params);
     }
@@ -158,7 +157,6 @@ public class SignUtils {
             }
         }
         // 按字母顺序排序请求头
-//        headerList.sort(String.CASE_INSENSITIVE_ORDER);
         Collections.sort(headerList);
         return StrUtil.join("\n",headerList );
     }

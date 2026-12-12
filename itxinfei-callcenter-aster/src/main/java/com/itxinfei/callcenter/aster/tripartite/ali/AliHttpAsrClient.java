@@ -51,9 +51,6 @@ public class AliHttpAsrClient extends AliToken implements AsrClient {
             url = url + "?appkey=" + aliProperty.getAppKey();
             url = url + "&format=wav";
             url = url + "&sample_rate=8000";
-//        if (downloads){
-//            url = url + "&audio_address="+FILE_URL+filename;
-//        }
 
             HttpRequest request = HttpRequest.post(url).contentType("application/octet-stream")
                     .header("X-NLS-Token", getToken())

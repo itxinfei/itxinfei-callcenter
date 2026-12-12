@@ -38,7 +38,6 @@ public class PaginationContext {
      */
     public static <T> Page<T> page() {
         Page<T> page = Page.of(PaginationContext.getPageNum(), PaginationContext.getPageSize());
-//        page.setTotalRow();
         // 未配置时保持 null，交给 mybatis-flex 自身默认策略；禁止直接拆箱
         if (optimizeCountQuery != null) {
             page.setOptimizeCountQuery(optimizeCountQuery);
