@@ -31,6 +31,8 @@ import static com.itxinfei.callcenter.common.constants.CacheNames.TOKEN_DATA_SCO
 import static com.itxinfei.callcenter.common.constants.CacheNames.TOKEN_URL_KEY;
 import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.DEV_CODE;
 import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.HEADER_MENU;
+import static com.itxinfei.callcenter.platform.constants.TokenConstant.DATA_SCOPE_NAME;
+import static com.itxinfei.callcenter.platform.constants.TokenConstant.PASS_HEADER_NAME;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -44,8 +46,8 @@ import static org.mockito.Mockito.when;
 /**
  * {@link AuthFilter} 的鉴权分支口径（BOOT 单体模式）：
  * <ul>
- *   <li>dev-bypass 显式开启且环境为 dev 时直接放行</li>
- *   <li>白名单 URL 放行</li>
+ *   <li>dev-bypass 显式开启且环境为 dev 时直接放行，但客户端伪造的信任头已被剥离</li>
+ *   <li>白名单 URL 放行，同样先剥离信任头</li>
  *   <li>令牌在 Redis 已失效 → 401 不放行</li>
  *   <li>超管令牌放行，且请求被包装带上数据权限头</li>
  *   <li>无令牌：IP 白名单放行 / 匿名角色命中放行 / 其余 401</li>
@@ -90,9 +92,17 @@ class AuthFilterTest {
 
         filter.doFilter(request, response, chain);
 
-        // 直接放行且请求不被包装
-        verify(chain).doFilter(request, response);
+        // 直接放行；请求被包装用于剥离客户端自带的 pass/data-scope，伪造值不得直达下游
+        verify(chain).doFilter(argThat(AuthFilterTest::strippedOfTrustedHeaders), eq(response));
         verify(response, never()).setStatus(any(Integer.class));
+    }
+
+    private static boolean strippedOfTrustedHeaders(Object request) {
+        if (!(request instanceof HttpServletRequest servletRequest)) {
+            return false;
+        }
+        return servletRequest.getHeader(PASS_HEADER_NAME) == null
+                && servletRequest.getHeader(DATA_SCOPE_NAME) == null;
     }
 
     @Test
@@ -101,12 +111,12 @@ class AuthFilterTest {
         when(authProperties.getSkipUrl()).thenReturn(List.of("/custom/**"));
 
         try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class)) {
-            jwt.when(() -> JwtUtil.getToken(request)).thenReturn(null);
+            jwt.when(() -> JwtUtil.getToken(any())).thenReturn(null);
 
             filter.doFilter(request, response, chain);
         }
 
-        verify(chain).doFilter(request, response);
+        verify(chain).doFilter(argThat(AuthFilterTest::strippedOfTrustedHeaders), eq(response));
     }
 
     @Test
@@ -115,7 +125,7 @@ class AuthFilterTest {
 
         try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
              MockedStatic<WebUtil> web = mockStatic(WebUtil.class)) {
-            jwt.when(() -> JwtUtil.getToken(request)).thenReturn("t1");
+            jwt.when(() -> JwtUtil.getToken(any())).thenReturn("t1");
 
             filter.doFilter(request, response, chain);
         }
@@ -134,8 +144,8 @@ class AuthFilterTest {
 
         try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
              MockedStatic<ShieldUtil> shield = mockStatic(ShieldUtil.class)) {
-            jwt.when(() -> JwtUtil.getToken(request)).thenReturn("t1");
-            shield.when(() -> ShieldUtil.getUser(request)).thenReturn(user);
+            jwt.when(() -> JwtUtil.getToken(any())).thenReturn("t1");
+            shield.when(() -> ShieldUtil.getUser(any(HttpServletRequest.class))).thenReturn(user);
             shield.when(ShieldUtil::getUserRole).thenReturn(List.of(RoleConstant.ROOT_ID));
 
             filter.doFilter(request, response, chain);
@@ -148,11 +158,11 @@ class AuthFilterTest {
     @Test
     void ipWhitelistPassesWithoutToken() throws Exception {
         when(authProperties.getWhileIp()).thenReturn(List.of("10.1.1.1"));
+        // AuthFilter 只认对端真实地址，不用可伪造的 X-Forwarded-For
+        when(request.getRemoteAddr()).thenReturn("10.1.1.1");
 
-        try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
-             MockedStatic<WebUtil> web = mockStatic(WebUtil.class)) {
-            jwt.when(() -> JwtUtil.getToken(request)).thenReturn(null);
-            web.when(() -> WebUtil.getIp(request)).thenReturn("10.1.1.1");
+        try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class)) {
+            jwt.when(() -> JwtUtil.getToken(any())).thenReturn(null);
 
             filter.doFilter(request, response, chain);
         }
@@ -171,7 +181,7 @@ class AuthFilterTest {
 
         try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
              MockedStatic<ShieldUtil> shield = mockStatic(ShieldUtil.class)) {
-            jwt.when(() -> JwtUtil.getToken(request)).thenReturn(null);
+            jwt.when(() -> JwtUtil.getToken(any())).thenReturn(null);
             shield.when(ShieldUtil::getClientCodeFromHeader).thenReturn("c1");
             shield.when(ShieldUtil::getUserRole).thenReturn(List.of(999L));
 
@@ -190,7 +200,7 @@ class AuthFilterTest {
         try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
              MockedStatic<ShieldUtil> shield = mockStatic(ShieldUtil.class);
              MockedStatic<WebUtil> web = mockStatic(WebUtil.class)) {
-            jwt.when(() -> JwtUtil.getToken(request)).thenReturn(null);
+            jwt.when(() -> JwtUtil.getToken(any())).thenReturn(null);
             shield.when(ShieldUtil::getClientCodeFromHeader).thenReturn("c1");
             shield.when(ShieldUtil::getUserRole).thenReturn(List.of(999L));
 

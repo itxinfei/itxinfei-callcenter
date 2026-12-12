@@ -159,11 +159,8 @@ public class SeatStatusSyncListener {
         String snapshot;
         try {
             ManagerResponse response = connection.sendAction(new CommandAction("core show channels concise"), 5000L);
-            // CLI 输出在 output 字段，getResponse() 只有 "Success" 状态字
+            // CLI 输出在 output 字段；getResponse() 只有 "Success" 状态字，不是通道快照
             snapshot = response == null ? null : response.getOutput();
-            if (Fc.isBlank(snapshot) && response != null) {
-                snapshot = response.getResponse();
-            }
         } catch (Exception exception) {
             // AMI 偶发超时不影响下一轮，按 debug 打，避免刷日志
             log.debug("[SeatStatus] 读取通道快照失败: {}", exception.getMessage());
@@ -173,7 +170,13 @@ public class SeatStatusSyncListener {
         for (String endpoint : talking) {
             markBusy(endpoint, "PJSIP/" + endpoint);
         }
-        markAfterCallByChannels(talking);
+        // 快照为空可能是输出丢失/线路异常，不能当成“零通道”：否则会把通话中的坐席全刷成话后处理。
+        // 真正的挂断由 Hangup 事件先置话后处理，扫描清除只是兼底，跳一轮不会卡死。
+        if (Fc.isNotBlank(snapshot)) {
+            markAfterCallByChannels(talking);
+        } else {
+            log.debug("[SeatStatus] 通道快照为空，本轮跳过状态清除");
+        }
     }
 
     /**

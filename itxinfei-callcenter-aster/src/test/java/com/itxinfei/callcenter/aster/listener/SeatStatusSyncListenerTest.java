@@ -5,6 +5,9 @@ import com.itxinfei.callcenter.aster.dbs.dao.seat.CallSeatDao;
 import com.itxinfei.callcenter.aster.dbs.entity.seat.CallSeatDO;
 import com.itxinfei.callcenter.aster.service.support.SeatQueueAvailability;
 import org.asteriskjava.manager.ManagerConnection;
+import org.asteriskjava.manager.ManagerConnectionState;
+import org.asteriskjava.manager.action.CommandAction;
+import org.asteriskjava.manager.response.ManagerResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -21,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -181,6 +187,52 @@ class SeatStatusSyncListenerTest {
         verify(callSeatDao, never()).updateById(any());
         verifyNoInteractions(seatQueueAvailability);
         assertEquals(SeatStatusEnum.REST, seat.getStatus());
+    }
+
+    /**
+     * 空快照不得当成“零通道”：否则输出丢失时会把通话中的坐席全刷成话后处理。
+     */
+    @Test
+    void blankSnapshotDoesNotClearBusySeats() throws Exception {
+        ManagerConnection connection = connectedConnection("");
+        when(managerConnectionProvider.getIfAvailable()).thenReturn(connection);
+
+        ReflectionTestUtils.invokeMethod(listener, "syncByChannels");
+
+        verifyNoInteractions(callSeatDao);
+    }
+
+    /** 快照里确实没有该坐席的通道时，仍要按老口径清成话后处理 */
+    @Test
+    void snapshotMissingSeatChannelStillClearsToAfterCall() throws Exception {
+        ManagerConnection connection = connectedConnection(
+                "PJSIP/3002-00000012!inbound-dialer!s!1!Up!Wait!15");
+        when(managerConnectionProvider.getIfAvailable()).thenReturn(connection);
+        CallSeatDO seat = busySeat(11L, "3001");
+        when(callSeatDao.list(any(com.mybatisflex.core.query.QueryWrapper.class))).thenReturn(List.of(seat));
+
+        ReflectionTestUtils.invokeMethod(listener, "syncByChannels");
+
+        assertEquals(SeatStatusEnum.AFTER_CALL, seat.getStatus());
+        verify(callSeatDao).updateById(seat);
+    }
+
+    private ManagerConnection connectedConnection(String output) throws Exception {
+        ManagerConnection connection = mock(ManagerConnection.class);
+        when(connection.getState()).thenReturn(ManagerConnectionState.CONNECTED);
+        ManagerResponse managerResponse = mock(ManagerResponse.class);
+        when(managerResponse.getOutput()).thenReturn(output);
+        when(connection.sendAction(any(CommandAction.class), anyLong())).thenReturn(managerResponse);
+        return connection;
+    }
+
+    private static CallSeatDO busySeat(Long id, String endpointId) {
+        return new CallSeatDO()
+                .setId(id)
+                .setSeatNo("MT0001")
+                .setExtension(endpointId)
+                .setEndpointId(endpointId)
+                .setStatus(SeatStatusEnum.BUSY);
     }
 
     private void setAcwSeconds(int seconds) {

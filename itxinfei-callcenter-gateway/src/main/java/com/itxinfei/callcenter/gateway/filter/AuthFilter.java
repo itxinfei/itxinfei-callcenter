@@ -173,7 +173,10 @@ public class AuthFilter implements GlobalFilter, Ordered {
     }
 
     private ServerWebExchange addHeader(ServerWebExchange exchange,String otherAuth, String dataScope) {
+        // mutate().header 是追加语义：客户端自带的 pass/data-scope 会排在服务端值之前被下游读到，必须先移除再写
         ServerHttpRequest host = exchange.getRequest().mutate()
+                .headers(headers -> headers.remove(TokenConstant.PASS_HEADER_NAME))
+                .headers(headers -> headers.remove(TokenConstant.DATA_SCOPE_NAME))
                 .header(TokenConstant.PASS_HEADER_NAME,otherAuth)
                 .header(TokenConstant.DATA_SCOPE_NAME,dataScope)
                 .build();
