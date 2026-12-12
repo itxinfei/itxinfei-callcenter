@@ -47,6 +47,7 @@ import com.itxinfei.callcenter.user.pojo.LoginUserVO;
 import com.itxinfei.callcenter.user.pojo.UserVO;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -313,6 +314,11 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 
     @Override
     public Boolean updateUsersRole(List<Long> userIds, List<Long> roleIds) {
+        // tb_core_user_role 无租户列，写入/删除不会被多租户拦截器追加条件，必须先显式校验归属
+        assertUsersInCurrentTenant(userIds);
+        if (Fc.isNotEmpty(roleIds)) {
+            assertRolesInCurrentTenant(roleIds);
+        }
         coreUserRoleDao.deleteByUserIds(userIds);
         // 清除缓存
         CacheUtil.clear(CacheNames.USER_KEY);
@@ -355,8 +361,10 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 
     @Override
     public boolean addRoleUsers(Long roleId, List<Long> userIds) {
+        assertRolesInCurrentTenant(ListUtil.of(roleId));
+        assertUsersInCurrentTenant(userIds);
         List<CoreUserRole> list = new ArrayList<>();
-        userIds.forEach((userId)-> list.add(new CoreUserRole()
+        userIds.stream().filter(Fc::notNull).distinct().forEach((userId)-> list.add(new CoreUserRole()
                 .setRoleId(roleId)
                 .setUserId(userId)));
         CacheUtil.clear(CacheNames.USER_KEY);
@@ -365,6 +373,8 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 
     @Override
     public boolean deleteRoleUsers(Long roleId, List<Long> userIds) {
+        assertRolesInCurrentTenant(ListUtil.of(roleId));
+        assertUsersInCurrentTenant(userIds);
         userIds.removeIf(userId->
                 (Fc.equalsValue(roleId, RoleConstant.ROOT_ID) && Fc.equalsValue(userId,RoleConstant.ROOT_ID))
                 ||
@@ -374,6 +384,32 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 
         CacheUtil.clear(CacheNames.USER_KEY);
         return coreUserRoleDao.deleteByRoleAndUserIds(roleId, userIds);
+    }
+
+    /**
+     * 校验角色属于当前租户，防止跨租户水平越权。
+     * <p>角色关联表 tb_core_user_role 不含租户列，增删关联都不会被多租户拦截器追加条件，
+     * 因此必须在服务层显式校验；CoreRole 为租户实体，经 system 服务按当前租户过滤后只返回命中的角色名。</p>
+     */
+    private void assertRolesInCurrentTenant(Collection<Long> roleIds) {
+        List<Long> distinctRoleIds = roleIds.stream().filter(Fc::notNull).distinct().toList();
+        CallcenterAssert.notEmpty(distinctRoleIds, CallcenterError.Business, "角色ID不能为空");
+        List<String> ownedRoleNames = SystemCache.getRoleNameByIds(distinctRoleIds);
+        CallcenterAssert.isTrue(Fc.isNotEmpty(ownedRoleNames) && ownedRoleNames.size() == distinctRoleIds.size(),
+                CallcenterError.Business, "角色不存在或不属于当前租户");
+    }
+
+    /**
+     * 校验用户属于当前租户，防止跨租户水平越权。
+     * <p>CoreUser 为租户实体，查询自动追加租户条件，数量不足即存在他租户用户ID。</p>
+     */
+    private void assertUsersInCurrentTenant(List<Long> userIds) {
+        List<Long> distinctUserIds = userIds.stream().filter(Fc::notNull).distinct().toList();
+        CallcenterAssert.notEmpty(distinctUserIds, CallcenterError.Business, "用户ID不能为空");
+        long ownedCount = coreUserDao.getMapper().selectCountByQuery(
+                Wrappers.getQueryWrapper().in(CoreUser::getId, distinctUserIds));
+        CallcenterAssert.isTrue(ownedCount == distinctUserIds.size(),
+                CallcenterError.Business, "存在不属于当前租户的用户");
     }
 
     @Override
