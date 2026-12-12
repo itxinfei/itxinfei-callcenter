@@ -3,10 +3,13 @@ package com.itxinfei.callcenter.system.service.tenant.impl;
 import cn.hutool.core.util.NumberUtil;
 import com.itxinfei.callcenter.system.dbs.entity.role.CoreRoleFunction;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.common.constants.CacheNames;
 import com.itxinfei.callcenter.common.enums.UserTypeEnum;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
@@ -43,7 +46,6 @@ import java.util.stream.Collectors;
 
 import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.CODE_EXIST;
 import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.DOMAIN_EXIST;
-import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.SAVE_FAILURE;
 import static com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant.DEFAULT_TENANT_CODE;
 import static com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant.TENANT_ACCOUNT_NUMBER;
 import static com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant.getLicenseKey;
@@ -56,6 +58,7 @@ import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP
  * @author mr.g
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTenant> implements TenantService {
 
@@ -66,6 +69,7 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
     private final CoreRoleFunctionDao roleFunctionDao;
     private final CoreDictDao dictDao;
     private final UserClient userClient;
+    private final TenantLocalDataRemover localDataRemover;
     private final ObjectProvider<TenantDeleteGuard> tenantDeleteGuard;
 
     @Override
@@ -112,16 +116,16 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
 		CacheUtil.clear(CacheNames.TENANT_KEY);
 
         if (Fc.isNotEmpty(tenantCodes)) {
-            orgDao.remove(Wrappers.getQueryWrapper().in(CoreOrg::getTenantCode, tenantCodes));
-            List<Long> roleIds = roleDao.listIdByTenantCodes(tenantCodes);
-            if (Fc.isNotEmpty(roleIds)) {
-                roleFunctionDao.remove(Wrappers.getQueryWrapper().in(CoreRoleFunction::getRoleId, roleIds));
-            }
-            roleDao.remove(Wrappers.getQueryWrapper().in(CoreRole::getTenantCode, tenantCodes));
-            dictDao.remove(Wrappers.getQueryWrapper().in(CoreDict::getTenantCode, tenantCodes));
-            userClient.removeTenantAll(tenantCodes);
+            // 先删远端不可回滚的用户/岗位数据：失败则本地保持原样可安全重试；成功后再删本地，本地失败残留可由重试收敛
+            R<Boolean> removedUsers = userClient.removeTenantAll(tenantCodes);
+            // Rpc 错误模板为「rpc异常[retcode:%s,retmsg:%s]」，须传 code、message 两个参数
+            CallcenterAssert.isTrue(!Fc.isNull(removedUsers) && removedUsers.isStatus()
+                            && Boolean.TRUE.equals(removedUsers.getData()),
+                    CallcenterError.Rpc, Fc.isNull(removedUsers) ? null : removedUsers.getCode(),
+                    Fc.isNull(removedUsers) ? null : removedUsers.getMessage());
         }
-		return tenantDao.removeByIds(ids);
+		// 本地多表删除在同一事务内完成，任一步失败整体回滚，避免孤儿数据
+		return localDataRemover.remove(ids, tenantCodes);
 	}
 
     @Override
@@ -193,26 +197,51 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
 			}).collect(Collectors.toList());
 			dictDao.saveBatch(dictList);
 
-            //创建租户默认用户 (必须放到最后创建，因为没有启动分布式事务)
-			CoreUserDTO user = new CoreUserDTO();
-            user.setLoginId("admin");
-            user.setNickName(tenant.getTenantName()+"-管理员");
-            user.setUserName(tenant.getTenantName()+"-管理员");
-            user.setUserType(UserTypeEnum.USER_TYPE_SYSTEM.getValue());
-            user.setBirthday(new Date());
-            user.setActivationStatus(Boolean.TRUE);
-            user.setOrgId(org.getId());
-            user.setTenantCode(tenant.getTenantCode());
-            user.setRoleIds(Collections.singletonList(role.getId()));
-
-            R<Long> r = userClient.saveUser(user);
-            CallcenterAssert.isTrue(r.isStatus(), CallcenterError.Rpc, r.getCode(), r.getMessage());
-			CallcenterAssert.notTrue(Fc.isNull(r.getData()), CallcenterError.Rpc, r.getCode(), SAVE_FAILURE);
+            //创建租户默认用户：放在本地事务提交之后执行，远程调用不参与本地事务，避免长事务占用数据库连接。
+            //提交后失败无法回滚已建租户，仅记录 error 告警，由管理员在用户管理手动补建后重试删除/重建
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        createDefaultAdmin(tenant.getTenantName(), tenant.getTenantCode(), org.getId(), role.getId());
+                    }
+                });
+            } else {
+                // 无事务上下文（理论上仅可能来自内部直调）：直接建号，保持既有行为
+                createDefaultAdmin(tenant.getTenantName(), tenant.getTenantCode(), org.getId(), role.getId());
+            }
 
 			CacheUtil.clear(CacheNames.TENANT_KEY);
             return tenant.getId();
         }
         return null;
+    }
+
+    /**
+     * 创建租户默认管理员。由本地事务提交后的回调触发：远程调用失败不回滚已建租户，仅记录告警，需人工补建。
+     */
+    private void createDefaultAdmin(String tenantName, String tenantCode, Long orgId, Long roleId) {
+        CoreUserDTO user = new CoreUserDTO();
+        user.setLoginId("admin");
+        user.setNickName(tenantName + "-管理员");
+        user.setUserName(tenantName + "-管理员");
+        user.setUserType(UserTypeEnum.USER_TYPE_SYSTEM.getValue());
+        user.setBirthday(new Date());
+        user.setActivationStatus(Boolean.TRUE);
+        user.setOrgId(orgId);
+        user.setTenantCode(tenantCode);
+        user.setRoleIds(Collections.singletonList(roleId));
+        try {
+            R<Long> r = userClient.saveUser(user);
+            if (Fc.isNull(r) || !r.isStatus() || Fc.isNull(r.getData())) {
+                log.error("租户 {} 默认管理员创建失败: code={}, message={}", tenantCode,
+                        Fc.isNull(r) ? null : r.getCode(), Fc.isNull(r) ? null : r.getMessage());
+                return;
+            }
+            log.info("租户 {} 默认管理员创建成功, userId={}", tenantCode, r.getData());
+        } catch (Exception e) {
+            log.error("租户 {} 默认管理员创建异常", tenantCode, e);
+        }
     }
 
     @Override
