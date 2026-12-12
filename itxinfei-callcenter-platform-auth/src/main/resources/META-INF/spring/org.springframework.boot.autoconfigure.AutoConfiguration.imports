@@ -1,2 +1,2 @@
-com.itxinfei.xfhj.platform.auth.user.UserConfiguration
-com.itxinfei.xfhj.platform.auth.config.SentinelOriginConfig
+com.itxinfei.callcenter.platform.auth.user.UserConfiguration
+com.itxinfei.callcenter.platform.auth.config.SentinelOriginConfig

@@ -15,9 +15,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 async function resolveToken() {
   if (process.env.XFHJ_TOKEN && process.env.XFHJ_NO_LOGIN !== '1') return process.env.XFHJ_TOKEN
   try {
-    const res = await fetch('http://127.0.0.1:9999/xfhj-auth/auth/login', {
+    const res = await fetch('http://127.0.0.1:9999/itxinfei-callcenter-auth/auth/login', {
       method: 'POST',
-      headers: { 'xfhj-auth': 'Basic YWRtaW46U0Nld21t', 'content-type': 'application/json' },
+      headers: { 'itxinfei-callcenter-auth': 'Basic YWRtaW46U0Nld21t', 'content-type': 'application/json' },
       body: JSON.stringify({ loginId: 'root', passWord: '123456', grantType: 'password', tenantCode: '000000' })
     })
     const body = await res.json()
@@ -70,7 +70,7 @@ async function main() {
   await sleep(2500)
   // 路由守卫除了 token 还要读用户信息，缺 xfjh-user 会被踢回登录页（页面里连表格都没有，量出来全是 0）
   const USER = process.env.XFHJ_USER || JSON.stringify({ userId: 1, userName: '心飞', loginId: 'root', tenantCode: '000000' })
-  await ev(`localStorage.setItem('xfhj-token',${JSON.stringify(TOKEN)}); localStorage.setItem('xfhj-user',${JSON.stringify(USER)}); 'ok'`)
+  await ev(`localStorage.setItem('itxinfei-callcenter-token',${JSON.stringify(TOKEN)}); localStorage.setItem('itxinfei-callcenter-user',${JSON.stringify(USER)}); 'ok'`)
   await sleep(300)
 
   // 刚改过的页面 Vite 要现场编译，4500ms 常常量到一片白（siderW/tableCount 都是 null/0），默认给到 7000

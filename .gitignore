@@ -74,7 +74,7 @@ mvnw.cmd
 /.nb-gradle/
 build/
 
-# Python（xfhj-aster 内的语音侧脚本）
+# Python（itxinfei-callcenter-aster 内的语音侧脚本）
 .hf/
 .venv/
 venv/
