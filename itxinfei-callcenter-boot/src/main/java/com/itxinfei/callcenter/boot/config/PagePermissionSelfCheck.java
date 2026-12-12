@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * 页面权限功能码自检：启动后确认 tb_core_function 里有页面级叶子（{@code XFHJ_PAGE_*}）。
+ * 页面权限功能码自检：启动后确认 tb_core_function 里有页面级叶子（{@code ITXINFEI_CALLCENTER_PAGE_*}）。
  * <p>
  * 前端 {@code src/consts/menu.ts} 的每个菜单叶都挂了 {@code perm}，{@code BasicLayout} 只有在后端
  * {@code /core/function/listMenuTree} 返回对应编码时才显示该菜单——接口就绪前放行、就绪后严格匹配。
@@ -33,15 +33,15 @@ public class PagePermissionSelfCheck {
     private static final Logger log = LoggerFactory.getLogger(PagePermissionSelfCheck.class);
 
     /** 页面级功能码前缀：前端 menu.ts 的 perm 与后台「菜单权限」页共用这套编码 */
-    private static final String PAGE_CODE_PREFIX = "XFHJ_PAGE_";
+    private static final String PAGE_CODE_PREFIX = "ITXINFEI_CALLCENTER_PAGE_";
 
     /** 关键页面：缺任一都会让整片业务域消失，逐个点名查而不是只看总数 */
     private static final List<String> REQUIRED_PAGES = List.of(
-            "XFHJ_PAGE_DASHBOARD",
-            "XFHJ_PAGE_SEAT",
-            "XFHJ_PAGE_IVR_FLOW",
-            "XFHJ_PAGE_LINE_PROVIDER",
-            "XFHJ_PAGE_EVAL");
+            "ITXINFEI_CALLCENTER_PAGE_DASHBOARD",
+            "ITXINFEI_CALLCENTER_PAGE_SEAT",
+            "ITXINFEI_CALLCENTER_PAGE_IVR_FLOW",
+            "ITXINFEI_CALLCENTER_PAGE_LINE_PROVIDER",
+            "ITXINFEI_CALLCENTER_PAGE_EVAL");
 
     private final CoreFunctionDao functionDao;
 

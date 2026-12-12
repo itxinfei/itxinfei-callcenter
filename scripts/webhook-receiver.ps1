@@ -43,7 +43,7 @@ while ($listener.IsListening) {
     $stamp = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
     $headers = @{}
     foreach ($key in $request.Headers.AllKeys) {
-        if ($key -match "^X-XFHJ-" -or $key -eq "Content-Type") {
+        if ($key -match "^X-ITXINFEI-" -or $key -eq "Content-Type") {
             $headers[$key] = $request.Headers[$key]
         }
     }
@@ -54,7 +54,7 @@ while ($listener.IsListening) {
     # 收到即验签：直接对原始 body 算 HMAC，避开日志转义链造成伪差异
     $verifyTag = ""
     if ($Secret) {
-        $sigInHeader = $request.Headers["X-XFHJ-Signature"]
+        $sigInHeader = $request.Headers["X-ITXINFEI-Signature"]
         $hmac = [System.Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($Secret))
         $hex = ($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($body)) | ForEach-Object { $_.ToString('x2') }) -join ''
         $ok = ($sigInHeader -eq "sha256=$hex")

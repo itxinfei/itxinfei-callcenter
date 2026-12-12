@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
  * <p>三条硬约束：</p>
  * <ul>
  *     <li>异步执行，AMI/AGI 线程只负责入队，不被外网慢响应拖住；</li>
- *     <li>签名密钥只在服务端用，报文带 {@code X-XFHJ-Signature}，业务方按需校验；</li>
+ *     <li>签名密钥只在服务端用，报文带 {@code X-ITXINFEI-Signature}，业务方按需校验；</li>
  *     <li>投递失败只记日志，不重试、不抛异常——重试由 {@code POST /webhook/retry/{logId}} 显式触发。</li>
  * </ul>
  *
@@ -242,11 +242,11 @@ public class WebhookDispatcher {
                     .uri(URI.create(subscriber.getUrl()))
                     .timeout(REQUEST_TIMEOUT)
                     .header("Content-Type", "application/json; charset=utf-8")
-                    .header("X-XFHJ-Event", eventType)
-                    .header("X-XFHJ-Delivery", deliveryId)
+                    .header("X-ITXINFEI-Event", eventType)
+                    .header("X-ITXINFEI-Delivery", deliveryId)
                     .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8));
             if (StrUtil.isNotBlank(subscriber.getSecret())) {
-                request.header("X-XFHJ-Signature", "sha256=" + sign(payload, subscriber.getSecret()));
+                request.header("X-ITXINFEI-Signature", "sha256=" + sign(payload, subscriber.getSecret()));
             }
             HttpResponse<String> response = httpClient.send(request.build(),
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
@@ -276,11 +276,11 @@ public class WebhookDispatcher {
                     .uri(URI.create(url))
                     .timeout(REQUEST_TIMEOUT)
                     .header("Content-Type", "application/json; charset=utf-8")
-                    .header("X-XFHJ-Event", StrUtil.blankToDefault(eventType, "test"))
-                    .header("X-XFHJ-Delivery", UUID.randomUUID().toString().replace("-", ""))
+                    .header("X-ITXINFEI-Event", StrUtil.blankToDefault(eventType, "test"))
+                    .header("X-ITXINFEI-Delivery", UUID.randomUUID().toString().replace("-", ""))
                     .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8));
             if (StrUtil.isNotBlank(secret)) {
-                request.header("X-XFHJ-Signature", "sha256=" + sign(payload, secret));
+                request.header("X-ITXINFEI-Signature", "sha256=" + sign(payload, secret));
             }
             HttpResponse<String> response = httpClient.send(request.build(),
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));

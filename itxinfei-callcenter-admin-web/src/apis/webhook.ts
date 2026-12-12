@@ -106,7 +106,7 @@ export interface WebhookLog {
   webhookId: Id
   /** 事件类型，如 call.hangup */
   eventType?: string
-  /** 本次投递唯一标识，对应请求头 X-XFHJ-Delivery */
+  /** 本次投递唯一标识，对应请求头 X-ITXINFEI-Delivery */
   deliveryId?: string
   /** 推送报文 JSON */
   payload?: string

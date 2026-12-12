@@ -245,7 +245,7 @@ mysql -uroot -p itxinfei_callcenter < sql/itxinfei-callcenter-db-menu-pages-2026
 
 两个库各喂各的：`itxinfei_callcenter` 收 `mysql_create_core`（平台表：用户/角色/菜单/机构/客户端）、`mysql_smartaster` 与业务增量脚本；`itxinfei_callcenter_asterisk` 收 `mysql_asterisk`（Asterisk realtime 表）与 `itxinfei-callcenter-db-cdr-time-columns`。增量脚本按文件名前的日期先后执行。
 
-**最后一条别漏：** `itxinfei-callcenter-db-menu-pages-20261207.sql` 建的是页面级权限功能码（`XFHJ_PAGE_*`）。前端菜单叶都按这套编码做显示判据，缺了它管理端侧栏会静默地几乎全空（只剩旧编码的系统页），页面本身却仍能直接 URL 打开。脚本幂等，重复执行会重建该段并重算角色授权；启动日志里的 `页面权限功能码自检` 会明确报缺失。
+**最后一条别漏：** `itxinfei-callcenter-db-menu-pages-20261207.sql` 建的是页面级权限功能码（`ITXINFEI_CALLCENTER_PAGE_*`）。前端菜单叶都按这套编码做显示判据，缺了它管理端侧栏会静默地几乎全空（只剩旧编码的系统页），页面本身却仍能直接 URL 打开。脚本幂等，重复执行会重建该段并重算角色授权；启动日志里的 `页面权限功能码自检` 会明确报缺失。
 
 ### 2. 后端
 

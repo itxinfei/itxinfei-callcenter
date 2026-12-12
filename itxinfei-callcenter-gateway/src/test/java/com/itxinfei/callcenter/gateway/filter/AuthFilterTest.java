@@ -153,12 +153,12 @@ class AuthFilterTest {
     @Test
     void rootRoleTokenPassesAndCarriesDataScope() {
         MockServerWebExchange exchange = exchange("/" + ROUTE_ID + "/calling/seat",
-                HEADER_MENU, "XFHJ_PAGE_SEAT");
+                HEADER_MENU, "ITXINFEI_CALLCENTER_PAGE_SEAT");
         when(redisService.exist(TOKEN_URL_KEY + TOKEN)).thenReturn(true);
         ValueOperations<String, Object> valueOps = mock(ValueOperations.class);
         when(redisService.valueOps()).thenReturn(valueOps);
         when(valueOps.get(TOKEN_DATA_SCOPE_KEY + TOKEN))
-                .thenReturn(Map.of("XFHJ_PAGE_SEAT", List.of("self")));
+                .thenReturn(Map.of("ITXINFEI_CALLCENTER_PAGE_SEAT", List.of("self")));
 
         Claims claims = mock(Claims.class);
         when(claims.get(eq("roleIds"), eq(List.class))).thenReturn(List.of(RoleConstant.ROOT_ID));

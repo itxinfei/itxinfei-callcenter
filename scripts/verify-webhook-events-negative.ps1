@@ -102,7 +102,7 @@ function HookLines {
 function Count-Event([string]$event) {
     $n = 0
     foreach ($line in HookLines) {
-        if ($line -match [regex]::Escape("|X-XFHJ-Event=$event;")) { $n++ }
+        if ($line -match [regex]::Escape("|X-ITXINFEI-Event=$event;")) { $n++ }
     }
     return $n
 }
