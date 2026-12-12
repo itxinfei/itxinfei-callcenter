@@ -7,6 +7,7 @@ import com.alibaba.dashscope.audio.asr.recognition.RecognitionParam;
 import com.alibaba.dashscope.audio.asr.recognition.RecognitionResult;
 import com.alibaba.dashscope.audio.asr.recognition.timestamp.Sentence;
 import com.alibaba.dashscope.common.ResultCallback;
+import com.alibaba.dashscope.protocol.ConnectionOptions;
 import com.alibaba.dashscope.utils.Constants;
 import com.itxinfei.callcenter.aster.tripartite.property.DashScopeProperty;
 import lombok.extern.slf4j.Slf4j;
@@ -188,11 +189,7 @@ public class DashScopeFunAsrClient implements AsrClient {
      * 带页面动态配置的构造器（asrOption 中非 null 的值会覆盖配置文件）
      */
     public DashScopeFunAsrClient(DashScopeProperty property) {
-        if (Fc.isNotBlank(property.getWebsocketUrl())) {
-            Constants.baseWebsocketApiUrl = property.getWebsocketUrl();
-            log.info("[DashScope-FunASR] 使用自定义 WebSocket 地址: {}", property.getWebsocketUrl());
-        }
-
+        // 自定义地址只走 SDK 实例级配置（见 #recognizer），不写 Constants 静态全局：多租户并发时会互相覆盖
         this.property = property;
         currentRecognizer = recognizer();
     }
@@ -205,7 +202,11 @@ public class DashScopeFunAsrClient implements AsrClient {
      * SDK 全局连接池会复用底层 WebSocket/TCP 连接。
      */
     private Recognition recognizer() {
-        Recognition recognizer = new Recognition();
+        // 未配置自定义地址时回落到 SDK 默认常量（该常量自此不再被改写）
+        String websocketUrl = Fc.isNotBlank(property.getWebsocketUrl())
+                ? property.getWebsocketUrl()
+                : Constants.baseWebsocketApiUrl;
+        Recognition recognizer = new Recognition(ConnectionOptions.builder().build(), websocketUrl);
 
         log.info("[DashScope-FunASR] 会话已建立，开始识别，model={}, sampleRate={}",
                 property.getAsrOption().getModel(), property.getAsrOption().getSampleRate());

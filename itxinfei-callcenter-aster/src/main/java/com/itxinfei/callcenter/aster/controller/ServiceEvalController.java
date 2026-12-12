@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.itxinfei.callcenter.aster.pojo.vo.eval.ServiceEvalQueryVO;
-import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -82,18 +81,12 @@ public class ServiceEvalController {
     @GetMapping("/summary")
     public R<Map<String, Object>> summary() {
         LocalDateTime from = LocalDate.now().withDayOfMonth(1).atStartOfDay();
-        List<ServiceEvalRecordDO> records = recordDao.list(Wrappers.getQueryWrapper()
-                .ge(ServiceEvalRecordDO::getCreateTime, from));
-        long total = records.size();
-        long evaluated = records.stream().filter(r -> Boolean.TRUE.equals(r.getEvaluated())).count();
-        long satisfied = records.stream()
-                .filter(r -> r.getScore() != null && r.getScore() >= 4)
-                .count();
-        double avg = records.stream()
-                .filter(r -> r.getScore() != null)
-                .mapToInt(ServiceEvalRecordDO::getScore)
-                .average()
-                .orElse(0D);
+        // 走聚合查询而不是整月 list：记录量增长后概览接口的内存占用与记录数成正比
+        Map<String, Object> stat = recordDao.getMapper().summaryOfMonth(from);
+        long total = toLong(stat.get("total"));
+        long evaluated = toLong(stat.get("evaluated"));
+        long satisfied = toLong(stat.get("satisfied"));
+        double avg = toDouble(stat.get("avgScore"));
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("total", total);
@@ -102,6 +95,15 @@ public class ServiceEvalController {
         result.put("satisfyRate", evaluated == 0 ? 0D : round(satisfied * 100D / evaluated));
         result.put("avgScore", round(avg));
         return R.data(result);
+    }
+
+    /** SUM/COUNT 在 MySQL 返回 BigDecimal，AVG 为 BigDecimal/Double，统一按 Number 取 */
+    private static long toLong(Object value) {
+        return value instanceof Number number ? number.longValue() : 0L;
+    }
+
+    private static double toDouble(Object value) {
+        return value instanceof Number number ? number.doubleValue() : 0D;
     }
 
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
