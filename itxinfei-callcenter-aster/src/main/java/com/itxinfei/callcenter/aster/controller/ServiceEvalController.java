@@ -8,6 +8,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.eval.ServiceEvalSettingDO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -60,7 +61,7 @@ public class ServiceEvalController {
 
     @Operation(summary = "保存评价设置")
     @PutMapping("/setting")
-    public R<Boolean> save(@RequestBody ServiceEvalSettingDO setting) {
+    public R<Boolean> save(@Validated @RequestBody ServiceEvalSettingDO setting) {
         String tenantCode = currentTenant();
         ServiceEvalSettingDO exists = settingDao.getEnabled(tenantCode);
         ServiceEvalSettingDO target = Fc.isNull(exists) ? new ServiceEvalSettingDO() : exists;

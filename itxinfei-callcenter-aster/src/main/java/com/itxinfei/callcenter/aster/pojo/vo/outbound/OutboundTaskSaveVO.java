@@ -1,6 +1,10 @@
 package com.itxinfei.callcenter.aster.pojo.vo.outbound;
 
+import com.itxinfei.callcenter.common.validated.group.Validation;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.util.List;
@@ -14,8 +18,11 @@ import java.util.List;
 public class OutboundTaskSaveVO {
 
     @Schema(description = "任务ID，编辑必填")
+    @NotNull(groups = Validation.Update.class, message = "任务ID不能为空")
     private Long id;
 
+    @NotBlank(message = "任务名称不能为空", groups = {Validation.Create.class, Validation.Update.class})
+    @Size(max = 100, message = "任务名称不能超过 100 个字符", groups = {Validation.Create.class, Validation.Update.class})
     private String name;
 
     private Integer priorities;

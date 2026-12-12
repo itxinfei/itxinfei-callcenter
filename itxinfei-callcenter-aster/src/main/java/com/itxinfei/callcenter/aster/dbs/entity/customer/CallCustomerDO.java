@@ -9,6 +9,9 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
+import com.itxinfei.callcenter.common.validated.group.Validation;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * 客户档案。
@@ -28,9 +31,11 @@ public class CallCustomerDO extends TenantEntity {
 
     @Id(keyType = KeyType.Generator, value = KeyGenerators.flexId)
     @Schema(description = "主键")
+    @NotNull(groups = Validation.Update.class, message = "客户ID不能为空")
     private Long id;
 
     @Schema(description = "客户号码（全号）")
+    @NotBlank(groups = Validation.Create.class, message = "客户号码不能为空")
     private String phone;
 
     @Schema(description = "客户姓名")

@@ -1,6 +1,8 @@
 package com.itxinfei.callcenter.aster.pojo.vo.outbound;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
 import java.util.Map;
@@ -17,6 +19,8 @@ import java.util.Map;
 public class OutboundCallbackPhoneVO {
 
     @Schema(description = "客户号码，5-11 位数字，可带 +86")
+    @NotBlank(message = "客户号码不能为空")
+    @Pattern(regexp = "^\\+?\\d{5,11}$", message = "客户号码格式不正确")
     private String phone;
 
     @Schema(description = "预约拨打时间，yyyy-MM-dd HH:mm；必须晚于当前时间")
