@@ -1,12 +1,12 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
+    [string]$VmPassword = $(if ($env:XFHJ_VM_PASSWORD) { $env:XFHJ_VM_PASSWORD } else { '123456' }),
     [string]$BootBase = "http://127.0.0.1:9999",
     [long]$SeatId = 115000465890000105,
     [string]$LoginId = "admin",
-    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
-    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
+    [string]$ClientBasic = $(if ($env:XFHJ_ADMIN_BASIC) { $env:XFHJ_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
+    [string]$Password = $(if ($env:XFHJ_LOGIN_PASSWORD) { $env:XFHJ_LOGIN_PASSWORD } else { '123456' }),
     [string]$TenantCode = "000000",
     # 第二个租户账号，用于跨租户隔离验证（库中需存在该租户下的启用用户）
     [string]$SecondLoginId = "root_t1",

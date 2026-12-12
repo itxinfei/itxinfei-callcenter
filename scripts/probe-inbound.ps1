@@ -1,7 +1,7 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
+    [string]$VmPassword = $(if ($env:XFHJ_VM_PASSWORD) { $env:XFHJ_VM_PASSWORD } else { '123456' }),
     [string]$Container = "asterisk"
 )
 

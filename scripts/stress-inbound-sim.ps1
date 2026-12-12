@@ -1,15 +1,15 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
-    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
+    [string]$VmPassword = $(if ($env:XFHJ_VM_PASSWORD) { $env:XFHJ_VM_PASSWORD } else { '123456' }),
+    [string]$ClientBasic = $(if ($env:XFHJ_ADMIN_BASIC) { $env:XFHJ_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
     [string]$Container = "asterisk",
     [string]$DbUser = "xf",
     [string]$DbPassword = $(if ($env:XFHJ_DB_PASSWORD) { $env:XFHJ_DB_PASSWORD } else { '123456' }),
     [string]$BootBase = "http://127.0.0.1:9999",
     # root 已于 2026-12-11 查库确认不存在，统一改用 admin（见 docs/19 §2.3）
     [string]$LoginId = "admin",
-    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
+    [string]$Password = $(if ($env:XFHJ_LOGIN_PASSWORD) { $env:XFHJ_LOGIN_PASSWORD } else { '123456' }),
     [string]$TenantCode = "000000",
     # 仿真中继上已配置的呼入号码（需 prepare-inbound-sim.ps1 建好 ^号码$ 路由与 trunk 识别）
     [string]$SimDid = "027123456",

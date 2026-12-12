@@ -4,8 +4,8 @@ param(
     [string]$Target = "3001",
     [string]$ConsultTarget = "2002",
     [string]$LoginId = "admin",
-    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
-    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
+    [string]$ClientBasic = $(if ($env:XFHJ_ADMIN_BASIC) { $env:XFHJ_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
+    [string]$Password = $(if ($env:XFHJ_LOGIN_PASSWORD) { $env:XFHJ_LOGIN_PASSWORD } else { '123456' }),
     [string]$TenantCode = "000000",
     [int]$CallTimeoutSeconds = 120,
     [int]$SseWaitSeconds = 45

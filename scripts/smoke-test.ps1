@@ -3,8 +3,8 @@ param(
     [string]$GatewayUrl = "http://127.0.0.1:9000",
     [string]$AdminUrl = "http://127.0.0.1:3008",
     [string]$LoginId = "admin",
-    [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
-    [string]$ClientBasic = $env:XFHJ_ADMIN_BASIC,
+    [string]$Password = $(if ($env:XFHJ_LOGIN_PASSWORD) { $env:XFHJ_LOGIN_PASSWORD } else { '123456' }),
+    [string]$ClientBasic = $(if ($env:XFHJ_ADMIN_BASIC) { $env:XFHJ_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
     [string]$TenantCode = "000000"
 )
 
