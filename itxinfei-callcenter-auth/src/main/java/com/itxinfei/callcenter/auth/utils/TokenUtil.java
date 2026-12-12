@@ -152,11 +152,16 @@ public class TokenUtil {
      * @return refreshToken
      */
     private static String createRefreshToken(CoreUserDTO user,ClientDTO client) {
-        return JwtUtil.createJwt(ChainMap.<String, Object>create()
+        long expire = getExpire(client.getRefreshTokenValidity());
+        String refreshToken = JwtUtil.createJwt(ChainMap.<String, Object>create()
                 .put(TokenConstant.TOKEN_TYPE, TokenConstant.REFRESH_TOKEN)
                 .put(TokenConstant.USER_ID, user.getId())
                 .put(TokenConstant.CLIENT_CODE, client.getClientCode()).build()
-                ,getExpire(client.getRefreshTokenValidity()));
+                ,expire);
+        // 服务端登记：退出/改密时删除即可让旧 refresh 立即失效，不再无服务端记录地无限续期；
+        // 按用户维度覆盖写，同一账号重复登录会使此前签发的 refresh 失效（安全优先，多端续期互斥）
+        redisService.valueOps().set(CacheNames.TOKEN_REFRESH_KEY + user.getId(), refreshToken, expire, TimeUnit.SECONDS);
+        return refreshToken;
     }
 
     /**
