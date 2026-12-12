@@ -192,7 +192,10 @@ public class DianxinAsrClient extends Endpoint implements AsrClient {
     }
 
     @Override
-    public AsrResult process(PipedInputStream pipedInput) throws InterruptedException {
+    public AsrResult process(PipedInputStream pipedInput,
+                              AtomicReference<Function<String, Boolean>> dataReference) throws InterruptedException {
+        // 打断判定句柄由调用方在启动前注入并设好回调；回调线程读到的就是本轮的那个
+        this.dataReference = dataReference;
         Thread main = Thread.currentThread();
         // 等待服务端就绪帧：正常握手已在构造函数阻塞完成，这里仅作兜底；
         // 无超时会在线路异常时永久空转并刷日志（每 100ms 一条），故加总上限与状态变化才打日志。
@@ -219,7 +222,6 @@ public class DianxinAsrClient extends Endpoint implements AsrClient {
 
         AtomicBoolean started = new AtomicBoolean(false);
         AtomicReference<Consumer<Long>> noDataReference = new AtomicReference<>(null);
-        dataReference.set(null);
 
         CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> {
             // 发送开始识别

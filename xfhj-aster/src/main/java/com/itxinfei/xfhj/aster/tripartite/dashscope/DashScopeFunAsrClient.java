@@ -99,7 +99,8 @@ public class DashScopeFunAsrClient implements AsrClient {
         /** 错误信息（供外部日志/异常使用） */
         final AtomicReference<String> errorMessageRef = new AtomicReference<>();
 
-        final AtomicReference<Function<String, Boolean>> dataReference = new AtomicReference<>(null);
+        /** 打断判定句柄：由调用方在启动识别前注入，process 入口整体替换 */
+        AtomicReference<Function<String, Boolean>> dataReference = new AtomicReference<>(null);
 
         /** 已匹配成功的词语集合，匹配后永久跳过，不再重复执行 apply */
         final Set<String> matchedWords = ConcurrentHashMap.newKeySet();
@@ -227,12 +228,15 @@ public class DashScopeFunAsrClient implements AsrClient {
      * @return AsrResult（包含 CompletableFuture&lt;String&gt; 用于异步获取识别文本）
      */
     @Override
-    public AsrResult process(PipedInputStream pipedInput) throws InterruptedException {
+    public AsrResult process(PipedInputStream pipedInput,
+                              AtomicReference<Function<String, Boolean>> dataReference) throws InterruptedException {
         semaphore.acquire();
 
         Thread main = Thread.currentThread();
 
         currentSession = new Session(property);
+        // 句柄前置：回调已由调用方在启动前设好，这里把本轮句柄挂到 Session 上，callback 读到的即为该对象
+        currentSession.dataReference = dataReference;
         currentSession.statusReference.set(Status.STARTING);
         // 建立 WebSocket 连接并开始识别
         currentRecognizer.call(currentSession.param, currentSession.callback);

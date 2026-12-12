@@ -39,9 +39,9 @@ public class AliHttpAsrClient extends AliToken implements AsrClient {
     }
 
     @Override
-    public AsrResult process(PipedInputStream pipedInput) {
+    public AsrResult process(PipedInputStream pipedInput,
+                              AtomicReference<Function<String, Boolean>> dataReference) {
         Thread main = Thread.currentThread();
-        AtomicReference<Function<String, Boolean>> dataReference = new AtomicReference<>(null);
 
         CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> {
             String url = "https://nls-gateway-cn-shanghai.aliyuncs.com/stream/v1/asr";

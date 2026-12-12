@@ -11,6 +11,8 @@ import com.itxinfei.xfhj.platform.util.SpringUtil;
 import com.itxinfei.xfhj.platform.util.StringUtil;
 
 import java.io.PipedInputStream;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 
 /**
  * DashScope 实时 ASR 代理客户端
@@ -73,8 +75,9 @@ public class DashScopeAsrClient implements AsrClient {
     }
 
     @Override
-    public AsrResult process(PipedInputStream pipedInput) throws InterruptedException {
-        return asrClient.process(pipedInput);
+    public AsrResult process(PipedInputStream pipedInput,
+                              AtomicReference<Function<String, Boolean>> dataReference) throws InterruptedException {
+        return asrClient.process(pipedInput, dataReference);
     }
 
     @Override
