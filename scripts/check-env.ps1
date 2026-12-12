@@ -56,7 +56,7 @@ Test-PathRequired (Join-Path $BackendPath "itxinfei-callcenter-boot\pom.xml") "i
 Test-PathRequired (Join-Path $BackendPath "itxinfei-callcenter-aster\pom.xml") "itxinfei-callcenter-aster/pom.xml"
 Test-PathRequired (Join-Path $BackendPath "itxinfei-callcenter-auth\pom.xml") "itxinfei-callcenter-auth/pom.xml"
 Test-PathRequired (Join-Path $BackendPath "itxinfei-callcenter-upms\pom.xml") "itxinfei-callcenter-upms/pom.xml"
-Test-PathRequired (Join-Path $BackendPath "itxinfei-callcenter-aster\src\main\java\com\qidiangk\itxinfei-callcenter\aster\handler\AgiHandler.java") "AgiHandler"
+Test-PathRequired (Join-Path $BackendPath "itxinfei-callcenter-aster\src\main\java\com\itxinfei\callcenter\aster\handler\AgiHandler.java") "AgiHandler"
 
 $javaRoot = Join-Path $BackendPath "itxinfei-callcenter-aster\src\main\java"
 if (Test-Path -LiteralPath $javaRoot) {
