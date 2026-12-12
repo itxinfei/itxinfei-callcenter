@@ -34,6 +34,9 @@ public class AliHttpAsrClient extends AliToken implements AsrClient {
     /** 识别读取超时（毫秒）：长录音识别较慢，但绝不允许无限等待挂死呼叫流程线程 */
     private static final int READ_TIMEOUT_MS = 120_000;
 
+    /** 单次识别音频上限：8k/16bit 单声道约 16KB/s，8MB 约 8 分钟；超出后停止累积并告警，防止异常长流传满内存 */
+    private static final int MAX_AUDIO_BYTES = 8 * 1024 * 1024;
+
     protected AliHttpAsrClient(AliProperty aliProperty) {
         super(aliProperty);
     }
@@ -55,12 +58,22 @@ public class AliHttpAsrClient extends AliToken implements AsrClient {
             HttpRequest request = HttpRequest.post(url).contentType("application/octet-stream")
                     .header("X-NLS-Token", getToken())
                     .setConnectionTimeout(CONNECT_TIMEOUT_MS).setReadTimeout(READ_TIMEOUT_MS);
-            // 读取流
+            // 读取流：只写入本次实际读到的字节，并设总量上限，避免全量音频无限制占用内存
             try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()){
                 byte[] buffer = new byte[1024];
-
-                while (pipedInput.read(buffer) > 0 && !main.isInterrupted()) {
-                    outputStream.writeBytes(buffer);
+                int total = 0;
+                int len;
+                boolean overflow = false;
+                while (!main.isInterrupted() && (len = pipedInput.read(buffer)) > 0) {
+                    if (total + len > MAX_AUDIO_BYTES) {
+                        overflow = true;
+                        break;
+                    }
+                    outputStream.write(buffer, 0, len);
+                    total += len;
+                }
+                if (overflow) {
+                    log.warn("录音流长度超过上限{}字节，仅以前{}字节参与识别", MAX_AUDIO_BYTES, total);
                 }
                 outputStream.flush();
 
