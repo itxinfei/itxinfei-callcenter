@@ -6,6 +6,7 @@ import com.itxinfei.callcenter.platform.redis.cache.RedisService;
 import com.itxinfei.callcenter.user.dbs.dao.CorePostDao;
 import com.itxinfei.callcenter.user.dbs.dao.CoreUserDao;
 import com.itxinfei.callcenter.user.dbs.dao.CoreUserRoleDao;
+import com.itxinfei.callcenter.user.dbs.entity.CoreUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -98,5 +100,29 @@ class CoreUserServiceImplTest {
 
         assertFalse(service.deleteByIds(List.of(10L)));
         verify(coreUserRoleDao, never()).deleteByUserIds(anyList());
+    }
+
+    /**
+     * filterUser 去重口径（反射直调，避开 SystemCache/ParamCache 的容器依赖）：
+     * <p>旧实现三元表达式优先级错乱，loginId 重复但手机为空时会被当成“不重复”保留；修复后必须丢弃。</p>
+     */
+    @Test
+    void filterUserRejectsDuplicateLoginIdEvenWhenPhoneBlank() {
+        @SuppressWarnings("unchecked")
+        Predicate<CoreUser> predicate = (Predicate<CoreUser>) org.springframework.test.util.ReflectionTestUtils
+                .invokeMethod(service, "filterUser", (java.util.function.Function<CoreUser, CoreUser>) o -> o);
+
+        assertTrue(predicate.test(new CoreUser().setLoginId("u1")));
+        assertFalse(predicate.test(new CoreUser().setLoginId("u1")), "loginId 重复必须丢弃（含手机为空场景）");
+    }
+
+    @Test
+    void filterUserRejectsDuplicatePhone() {
+        @SuppressWarnings("unchecked")
+        Predicate<CoreUser> predicate = (Predicate<CoreUser>) org.springframework.test.util.ReflectionTestUtils
+                .invokeMethod(service, "filterUser", (java.util.function.Function<CoreUser, CoreUser>) o -> o);
+
+        assertTrue(predicate.test(new CoreUser().setLoginId("u1").setTelephone("13800138000")));
+        assertFalse(predicate.test(new CoreUser().setLoginId("u2").setTelephone("13800138000")), "手机号重复必须丢弃");
     }
 }

@@ -49,9 +49,11 @@ import com.itxinfei.callcenter.user.pojo.UserVO;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -215,26 +217,34 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 
     /**
      * 构造去重断言：按 keyExtractor 取出的键判断重复。
-     *
-     * @author 郭丁志
-     * @date 1:46 2020/10/20 0020
+     * <p>原实现用 ConcurrentHashMap 做局部去重属误用，且三元表达式优先级导致
+     * “loginId 重复但手机为空”时会被当成不重复保留下来；改为普通 HashSet + 显式谓词。</p>
      */
     private <T> Predicate<T> filterUser(Function<? super T, CoreUser> keyExtractor) {
-        Map<Object, Boolean> loginIdMap = new ConcurrentHashMap<>(16);
-        Map<Object, Boolean> phoneMap = new ConcurrentHashMap<>(16);
+        Set<Object> loginIds = new HashSet<>();
+        Set<Object> phones = new HashSet<>();
 
-        return object ->
-            Fc.isNull(loginIdMap.putIfAbsent(keyExtractor.apply(object).getLoginId(), Boolean.TRUE))&&
-                    Fc.isNotBlank(keyExtractor.apply(object).getTelephone()) ? Fc.isNull(phoneMap.putIfAbsent(keyExtractor.apply(object).getTelephone(), Boolean.TRUE)) : Boolean.TRUE;
+        return object -> {
+            CoreUser user = keyExtractor.apply(object);
+            if (!loginIds.add(user.getLoginId())) {
+                return false;
+            }
+            String telephone = user.getTelephone();
+            return Fc.isBlank(telephone) || phones.add(telephone);
+        };
     }
 
     @Override
     public boolean insertBatch(List<CoreUser> list,boolean isCover) {
 
-        List<CoreUser> userList = new ArrayList<>();
-
         String password = DigestUtil.pwdEncrypt(ParamCache.getString(ParamsConstants.USER_DEFAULT_PASSWORD, DefaultValConstants.DEFAULT_USER_PASSWORD));
+        String currentTenant = Fc.toStr(ShieldUtil.getTenantCode(), DEFAULT_TENANT_CODE);
+        boolean root = ShieldUtil.isRoot();
 
+        // 第一遍：行级校验 + 归属租户 + 收集待比对键，不再逐行查库
+        List<CoreUser> candidates = new ArrayList<>();
+        Map<String, Set<String>> loginIdsByTenant = new HashMap<>();
+        Map<String, Set<String>> phonesByTenant = new HashMap<>();
         for (CoreUser coreUser : list) {
             if (Fc.isBlank(coreUser.getLoginId())){
                 continue;
@@ -252,37 +262,64 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
             coreUser.setPassword(password);
             coreUser.setUserType(UserTypeEnum.USER_TYPE_SYSTEM.getValue());
 
-            if (ShieldUtil.isRoot()){
-                coreUser.setTenantCode(Fc.isBlank(coreUser.getTenantCode())? Fc.toStr(ShieldUtil.getTenantCode(),DEFAULT_TENANT_CODE):coreUser.getTenantCode());
+            if (root){
+                coreUser.setTenantCode(Fc.isBlank(coreUser.getTenantCode())? currentTenant:coreUser.getTenantCode());
             }else {
-                coreUser.setTenantCode(Fc.toStr(ShieldUtil.getTenantCode(), DEFAULT_TENANT_CODE));
+                coreUser.setTenantCode(currentTenant);
             }
 
             setActivationStatus(coreUser);
+            candidates.add(coreUser);
 
-            CoreUser user = this.selectUserLoginId(coreUser.getLoginId(), coreUser.getTenantCode());
-            if (Fc.notNull(user)){
+            String tenantCode = coreUser.getTenantCode();
+            loginIdsByTenant.computeIfAbsent(tenantCode, key -> new HashSet<>()).add(coreUser.getLoginId());
+            if (Fc.isNotBlank(coreUser.getTelephone())){
+                phonesByTenant.computeIfAbsent(tenantCode, key -> new HashSet<>()).add(coreUser.getTelephone());
+            }
+        }
+
+        // 每个租户只查两次库：既有 loginId / phone -> 用户ID
+        Map<String, Map<String, Long>> loginIdOwner = new HashMap<>();
+        for (Map.Entry<String, Set<String>> entry : loginIdsByTenant.entrySet()) {
+            Map<String, Long> owners = coreUserDao.listByLoginIds(entry.getKey(), entry.getValue()).stream()
+                    .collect(Collectors.toMap(CoreUser::getLoginId, CoreUser::getId, (a, b) -> a));
+            loginIdOwner.put(entry.getKey(), owners);
+        }
+        Map<String, Map<String, Long>> phoneOwner = new HashMap<>();
+        for (Map.Entry<String, Set<String>> entry : phonesByTenant.entrySet()) {
+            Map<String, Long> owners = coreUserDao.listByPhones(entry.getKey(), entry.getValue()).stream()
+                    .collect(Collectors.toMap(CoreUser::getTelephone, CoreUser::getId, (a, b) -> a));
+            phoneOwner.put(entry.getKey(), owners);
+        }
+
+        // 第二遍：套用覆盖规则
+        List<CoreUser> userList = new ArrayList<>(candidates.size());
+        for (CoreUser coreUser : candidates) {
+            String tenantCode = coreUser.getTenantCode();
+            Map<String, Long> loginOwners = loginIdOwner.getOrDefault(tenantCode, Collections.emptyMap());
+            Map<String, Long> phoneOwners = phoneOwner.getOrDefault(tenantCode, Collections.emptyMap());
+
+            Long loginOwnedId = loginOwners.get(coreUser.getLoginId());
+            if (Fc.notNull(loginOwnedId)){
                 if (isCover){
-                    coreUser.setId(user.getId());
+                    coreUser.setId(loginOwnedId);
                 }else {
                     //如果loginID重复但是不进行覆盖则去除
                     continue;
                 }
             }
 
-            if (Fc.isNotBlank(coreUser.getTelephone())){
-                user = this.selectByPhone(coreUser.getTelephone(),coreUser.getTenantCode());
-                if (Fc.notNull(user)) {
-                    if (isCover) {
-                        if (Fc.notNull(coreUser.getId()) && !NumberUtil.equals(coreUser.getId(),user.getId())){
-                            //如果loginID已经重复且不是一条数据的情况下，不进行覆盖也不新增
-                            continue;
-                        }
-                        coreUser.setId(user.getId());
-                    }else {
-                        //如果手机号重复但是不进行覆盖则去除
+            Long phoneOwnedId = Fc.isBlank(coreUser.getTelephone()) ? null : phoneOwners.get(coreUser.getTelephone());
+            if (Fc.notNull(phoneOwnedId)) {
+                if (isCover) {
+                    if (Fc.notNull(coreUser.getId()) && !NumberUtil.equals(coreUser.getId(), phoneOwnedId)){
+                        //如果loginID已经重复且不是一条数据的情况下，不进行覆盖也不新增
                         continue;
                     }
+                    coreUser.setId(phoneOwnedId);
+                }else {
+                    //如果手机号重复但是不进行覆盖则去除
+                    continue;
                 }
             }
 
