@@ -115,11 +115,8 @@ public class DashScopeQwenAsrClient implements AsrClient {
     private OmniRealtimeConversation connection() throws NoApiKeyException, InterruptedException {
         DashScopeProperty.AsrOption asrOpt = property.getAsrOption();
 
-        // ① 若配置了自定义 WebSocket 地址，覆盖 SDK 全局 URL
-        if (Fc.isNotBlank(property.getWebsocketUrl())) {
-            OmniRealtimeParam.baseWebsocketApiUrl = property.getWebsocketUrl();
-            log.info("[DashScope-ASR] 使用自定义 WebSocket 地址: {}", property.getWebsocketUrl());
-        }
+        // 自定义 WebSocket 地址走实例级 OmniRealtimeParam#setUrl（见下方 builder），不再写 SDK 静态全局：
+        // 多租户同时在线时写静态字段会互相覆盖
 
         // ② 构建语音识别专用配置
         OmniRealtimeTranscriptionParam transcriptionParam = new OmniRealtimeTranscriptionParam();
@@ -404,9 +401,7 @@ public class DashScopeQwenAsrClient implements AsrClient {
      */
     public TranscribeResult transcribe(java.io.InputStream audio) throws Exception {
         DashScopeProperty.AsrOption asrOpt = property.getAsrOption();
-        if (Fc.isNotBlank(property.getWebsocketUrl())) {
-            OmniRealtimeParam.baseWebsocketApiUrl = property.getWebsocketUrl();
-        }
+        // 同上：自定义地址只走实例级 url，不污染 SDK 静态全局
 
         OmniRealtimeTranscriptionParam transcriptionParam = new OmniRealtimeTranscriptionParam();
         transcriptionParam.setLanguage(asrOpt.getLanguage());

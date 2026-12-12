@@ -2,7 +2,13 @@ package com.itxinfei.callcenter.aster.dbs.dao.eval.mapper;
 
 import com.itxinfei.callcenter.aster.dbs.entity.eval.ServiceEvalRecordDO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import com.itxinfei.callcenter.platform.dbs.config.annotation.NoSqlLog;
 import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
+
+import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * 服务评价记录 Mapper
@@ -11,4 +17,26 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
  */
 @Mapper
 public interface ServiceEvalRecordMapper extends CallcenterBaseMapper<ServiceEvalRecordDO> {
+
+    /**
+     * 本月概览聚合。
+     * <p>
+     * 统计口径与前端展示保持一致：参评率 = 已评价 / 有效记录；均分只算已评价记录；满意率 = 分值 4-5 / 已评价。
+     * 一次查询取回四个指标，避免把整月记录加载进内存。
+     * </p>
+     * 逻辑删除与租户条件由框架统一追加。
+     *
+     * @param from 本月起始时间
+     * @return total/evaluated/satisfied/avgScore
+     */
+    @Select("""
+            SELECT COUNT(*) AS total,
+                   COALESCE(SUM(CASE WHEN evaluated = TRUE THEN 1 ELSE 0 END), 0) AS evaluated,
+                   COALESCE(SUM(CASE WHEN score >= 4 THEN 1 ELSE 0 END), 0) AS satisfied,
+                   AVG(score) AS avgScore
+            FROM call_satisfaction
+            WHERE create_time >= #{from}
+            """)
+    @NoSqlLog
+    Map<String, Object> summaryOfMonth(@Param("from") LocalDateTime from);
 }
