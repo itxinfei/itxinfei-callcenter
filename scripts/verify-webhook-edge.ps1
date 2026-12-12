@@ -166,7 +166,7 @@ try {
         Start-Sleep -Seconds 5
         $lines = @(ReceiverLines '/hook_edge')
         $firstCount = $lines.Count
-        $events = @($lines | ForEach-Object { if ($_ -match 'X-XFHJ-Event=(\S+?);') { $Matches[1] } })
+        $events = @($lines | ForEach-Object { if ($_ -match 'X-ITXINFEI-Event=(\S+?);') { $Matches[1] } })
         if ($events -contains 'call.hangup') { break }
     }
     Record "启用订阅收到真实事件" ($firstCount -ge 2) "收到 $firstCount 条"

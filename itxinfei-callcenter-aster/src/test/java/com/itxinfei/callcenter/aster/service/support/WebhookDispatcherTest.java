@@ -82,7 +82,7 @@ class WebhookDispatcherTest {
         assertNotNull(receivedBody.get(), "接收端应收到报文");
         assertEquals("queue.join", receivedEvent.get());
         String expected = "sha256=" + hmac(receivedBody.get(), SECRET);
-        assertEquals(expected, receivedSignature.get(), "X-XFHJ-Signature 必须是 body 的 HmacSHA256");
+        assertEquals(expected, receivedSignature.get(), "X-ITXINFEI-Signature 必须是 body 的 HmacSHA256");
         assertTrue(receivedBody.get().contains("\"event\":\"queue.join\""));
     }
 
@@ -118,8 +118,8 @@ class WebhookDispatcherTest {
 
     private void handle(HttpExchange exchange) throws java.io.IOException {
         receivedBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-        receivedEvent.set(exchange.getRequestHeaders().getFirst("X-XFHJ-Event"));
-        receivedSignature.set(exchange.getRequestHeaders().getFirst("X-XFHJ-Signature"));
+        receivedEvent.set(exchange.getRequestHeaders().getFirst("X-ITXINFEI-Event"));
+        receivedSignature.set(exchange.getRequestHeaders().getFirst("X-ITXINFEI-Signature"));
         byte[] response = "ok".getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().add("Content-Type", "text/plain; charset=utf-8");
         exchange.sendResponseHeaders(200, response.length);

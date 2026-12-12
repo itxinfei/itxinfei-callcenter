@@ -125,8 +125,8 @@ function Parse-ReceiverLine([string]$line) {
     if ($parts.Count -lt 5) { return $null }
     $body = ($parts[4..($parts.Count - 1)] -join '|')
     $body = $body -replace '\\\|', '|' -replace '\\n', "`n" -replace '\\r', "`r"
-    $sig = ($parts[3] -split '; ' | Where-Object { $_.StartsWith('X-XFHJ-Signature=') }) -replace 'X-XFHJ-Signature=', ''
-    $event = ($parts[3] -split '; ' | Where-Object { $_.StartsWith('X-XFHJ-Event=') }) -replace 'X-XFHJ-Event=', ''
+    $sig = ($parts[3] -split '; ' | Where-Object { $_.StartsWith('X-ITXINFEI-Signature=') }) -replace 'X-ITXINFEI-Signature=', ''
+    $event = ($parts[3] -split '; ' | Where-Object { $_.StartsWith('X-ITXINFEI-Event=') }) -replace 'X-ITXINFEI-Event=', ''
     return [pscustomobject]@{ Body = $body; Signature = ($sig -join ''); Event = ($event -join ''); Verify = $verify }
 }
 

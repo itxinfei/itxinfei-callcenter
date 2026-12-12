@@ -126,11 +126,11 @@ async function submit() {
       </a-form-item>
       <a-form-item label="推送地址" required>
         <a-input v-model:value="form.url" allow-clear :maxlength="255" :placeholder="WEBHOOK_CALLBACK_URL_HINT" />
-        <div class="form-hint">必须以 http:// 或 https:// 开头；请求头 X-XFHJ-Delivery 带本次投递标识</div>
+        <div class="form-hint">必须以 http:// 或 https:// 开头；请求头 X-ITXINFEI-Delivery 带本次投递标识</div>
       </a-form-item>
       <a-form-item :label="editingId === undefined ? '签名密钥' : '签名密钥（留空不改）'">
         <a-input-password v-model:value="form.secret" allow-clear :maxlength="128" placeholder="留空则不签名" />
-        <div class="form-hint">有值时按 HMAC-SHA256 对报文签名，放在请求头 X-XFHJ-Signature</div>
+        <div class="form-hint">有值时按 HMAC-SHA256 对报文签名，放在请求头 X-ITXINFEI-Signature</div>
       </a-form-item>
       <a-form-item label="订阅事件">
         <a-select v-model:value="form.events" mode="multiple" allow-clear placeholder="不选表示订阅全部事件" :options="EVENT_OPTIONS" />

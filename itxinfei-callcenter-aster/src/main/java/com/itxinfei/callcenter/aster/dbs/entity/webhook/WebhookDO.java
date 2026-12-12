@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  * Webhook 订阅：把呼叫事件推给业务系统的 HTTP 地址。
  *
  * <p>一个订阅只推自己关心的事件（events 逗号分隔，留空表示全部）；签名密钥可选，
- * 配了就在请求头带 {@code X-XFHJ-Signature: sha256=<HmacSHA256(body, secret)>}。</p>
+ * 配了就在请求头带 {@code X-ITXINFEI-Signature: sha256=<HmacSHA256(body, secret)>}。</p>
  *
  * @author 心飞
  */

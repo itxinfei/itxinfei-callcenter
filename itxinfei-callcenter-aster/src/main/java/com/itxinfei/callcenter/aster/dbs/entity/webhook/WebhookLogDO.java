@@ -33,7 +33,7 @@ public class WebhookLogDO extends TenantEntity {
     @Schema(description = "事件类型，如 call.hangup")
     private String eventType;
 
-    @Schema(description = "本次投递的唯一标识，对应请求头 X-XFHJ-Delivery")
+    @Schema(description = "本次投递的唯一标识，对应请求头 X-ITXINFEI-Delivery")
     private String deliveryId;
 
     @Schema(description = "推送报文 JSON")
