@@ -245,8 +245,10 @@ public class OpenAIAsrClient implements AsrClient {
                         String currentText = String.join("", currentSession.resultMap.values());
 
                         if (currentSession.dataReference.get() != null) {
-                            // ── 持续返回模式 ──
-                            currentSession.dataReference.get().apply(currentText);
+                            // ── 持续返回模式：不能丢弃过滤结果，命中才置 RUN（与其它三家 ASR 同口径）──
+                            if (Boolean.TRUE.equals(currentSession.dataReference.get().apply(currentText))) {
+                                currentSession.statusReference.set(Status.RUN);
+                            }
                             currentSession.resultMap.clear();
                         } else {
                             // ── 首次识别到结果即停止 ──

@@ -315,10 +315,16 @@ public class CallControlServiceImpl implements ICallControlService {
             XfhjAssert.isTrue(!channels.isEmpty(), XfhjError.Business, "通话还没有通道，无法挂断");
 
             for (String item : channels) {
-                ManagerResponse response = sendHangup(item);
-                if (response == null || !"Success".equalsIgnoreCase(response.getResponse())) {
-                    log.warn("[CallControl] 挂断通道失败, call={}, channel={}, response={}",
-                            callId, item, response == null ? "空响应" : response.getMessage());
+                try {
+                    ManagerResponse response = sendHangup(item);
+                    if (response == null || !"Success".equalsIgnoreCase(response.getResponse())) {
+                        log.warn("[CallControl] 挂断通道失败, call={}, channel={}, response={}",
+                                callId, item, response == null ? "空响应" : response.getMessage());
+                    }
+                } catch (RuntimeException exception) {
+                    // 单通道请求异常不影响其余通道继续挂断，但真实原因必须进日志
+                    log.warn("[CallControl] 挂断通道 AMI 请求异常, call={}, channel={}: {}",
+                            callId, item, exception.getMessage());
                 }
             }
             call.setStatus(STATUS_HUNGUP);
@@ -335,31 +341,40 @@ public class CallControlServiceImpl implements ICallControlService {
     public CallControlCallVO transfer(String callId, CallControlTransferDTO request) {
         CallControlCallVO call = calls.get(callId);
         XfhjAssert.notNull(call, XfhjError.Business, "通话不存在: " + callId);
-        XfhjAssert.isTrue(!isTerminal(call.getStatus()), XfhjError.Business, "通话已结束，无法转接");
-        XfhjAssert.isTrue("ANSWERED".equals(call.getStatus()), XfhjError.Business, "只有已接通的通话才能转接");
-        XfhjAssert.isTrue(Fc.isNotBlank(call.getTargetChannel()), XfhjError.Business, "被叫通道为空，无法转接");
 
         String target = request.getTarget();
-        ManagerResponse response = sendRedirect(call.getTargetChannel(), target);
-        XfhjAssert.isTrue(response != null && "Success".equalsIgnoreCase(response.getResponse()),
-                XfhjError.Business, "转接被 Asterisk 拒绝: " + (response == null ? "空响应" : response.getMessage()));
+        // 与其他动作一致持 call 锁：AMI 事件线程可能并发改状态，不加锁会丢更新
+        synchronized (call) {
+            XfhjAssert.isTrue(!isTerminal(call.getStatus()), XfhjError.Business, "通话已结束，无法转接");
+            XfhjAssert.isTrue("ANSWERED".equals(call.getStatus()), XfhjError.Business, "只有已接通的通话才能转接");
+            XfhjAssert.isTrue(Fc.isNotBlank(call.getTargetChannel()), XfhjError.Business, "被叫通道为空，无法转接");
 
-        // 被叫腿已经重定向到新目标，坐席腿留在桥里没有意义，主动挂断。
-        if (Fc.isNotBlank(call.getAgentChannel())) {
-            ManagerResponse hangup = sendHangup(call.getAgentChannel());
-            if (hangup == null || !"Success".equalsIgnoreCase(hangup.getResponse())) {
-                log.warn("[CallControl] 转接后挂断坐席失败, call={}, channel={}, response={}",
-                        callId, call.getAgentChannel(), hangup == null ? "空响应" : hangup.getMessage());
+            ManagerResponse response = sendRedirect(call.getTargetChannel(), target);
+            XfhjAssert.isTrue(response != null && "Success".equalsIgnoreCase(response.getResponse()),
+                    XfhjError.Business, "转接被 Asterisk 拒绝: " + (response == null ? "空响应" : response.getMessage()));
+
+            // 被叫腿已经重定向到新目标，坐席腿留在桥里没有意义，主动挂断。
+            if (Fc.isNotBlank(call.getAgentChannel())) {
+                try {
+                    ManagerResponse hangup = sendHangup(call.getAgentChannel());
+                    if (hangup == null || !"Success".equalsIgnoreCase(hangup.getResponse())) {
+                        log.warn("[CallControl] 转接后挂断坐席失败, call={}, channel={}, response={}",
+                                callId, call.getAgentChannel(), hangup == null ? "空响应" : hangup.getMessage());
+                    }
+                } catch (RuntimeException exception) {
+                    log.warn("[CallControl] 转接后挂断坐席 AMI 请求异常, call={}, channel={}: {}",
+                            callId, call.getAgentChannel(), exception.getMessage());
+                }
             }
+            call.setStatus(STATUS_TRANSFERRED);
+            call.setClosedBy("agent");
+            call.setDetail("盲转至 " + target);
+            call.setEndedAt(now());
+            emit(call, "TRANSFERRED", "盲转: " + call.getTargetChannel() + " -> " + target + "@from-internal");
+            log.info("[CallControl] 盲转完成, call={}, transferee={}, target={}, agent={}",
+                    callId, call.getTargetChannel(), target, call.getAgentChannel());
+            return copy(call);
         }
-        call.setStatus(STATUS_TRANSFERRED);
-        call.setClosedBy("agent");
-        call.setDetail("盲转至 " + target);
-        call.setEndedAt(now());
-        emit(call, "TRANSFERRED", "盲转: " + call.getTargetChannel() + " -> " + target + "@from-internal");
-        log.info("[CallControl] 盲转完成, call={}, transferee={}, target={}, agent={}",
-                callId, call.getTargetChannel(), target, call.getAgentChannel());
-        return copy(call);
     }
 
     @Override
@@ -1125,10 +1140,14 @@ public class CallControlServiceImpl implements ICallControlService {
         if (Fc.isBlank(channel)) {
             return;
         }
-        ManagerResponse response = sendHangup(channel);
-        if (response == null || !"Success".equalsIgnoreCase(response.getResponse())) {
-            log.warn("[CallControl] 挂断通道失败, channel={}, response={}",
-                    channel, response == null ? "空响应" : response.getMessage());
+        try {
+            ManagerResponse response = sendHangup(channel);
+            if (response == null || !"Success".equalsIgnoreCase(response.getResponse())) {
+                log.warn("[CallControl] 挂断通道失败, channel={}, response={}",
+                        channel, response == null ? "空响应" : response.getMessage());
+            }
+        } catch (RuntimeException exception) {
+            log.warn("[CallControl] 挂断通道 AMI 请求异常, channel={}: {}", channel, exception.getMessage());
         }
     }
 
@@ -1654,9 +1673,8 @@ public class CallControlServiceImpl implements ICallControlService {
             RedirectAction action = new RedirectAction(channel, context, exten, 1);
             return connection.sendAction(action, 3000L);
         } catch (Exception exception) {
-            log.warn("[CallControl] 重定向 AMI 请求异常, channel={}, context={}, exten={}: {}",
-                    channel, context, exten, exception.getMessage());
-            return null;
+            // 请求异常（超时/断连）不是「被 Asterisk 拒绝」；抛出让上层给出真实原因，避免排障被误导
+            throw new IllegalStateException("AMI 重定向请求失败: " + exception.getMessage(), exception);
         }
     }
 
@@ -1668,8 +1686,8 @@ public class CallControlServiceImpl implements ICallControlService {
         try {
             return connection.sendAction(new HangupAction(channel), 3000L);
         } catch (Exception exception) {
-            log.warn("[CallControl] 挂断 AMI 请求异常, channel={}: {}", channel, exception.getMessage());
-            return null;
+            // 同上：异常与「被 Asterisk 拒绝」区分开，调用方需要知道真实原因
+            throw new IllegalStateException("AMI 挂断请求失败: " + exception.getMessage(), exception);
         }
     }
 
