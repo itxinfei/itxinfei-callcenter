@@ -9,6 +9,7 @@ import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -18,9 +19,11 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 /**
@@ -133,5 +136,22 @@ class ShieldUtilTest {
         assertThrows(IllegalArgumentException.class,
                 () -> ShieldUtil.extractClient(Base64.getEncoder()
                         .encodeToString("noseparator".getBytes(StandardCharsets.UTF_8))));
+    }
+
+    /** 同一请求内 Claims 只验签一次：isRoot/getUserRole/getTenantCode 等多处读取共用缓存 */
+    @Test
+    void claimsCachedWithinRequestSoJwtParsedOnce() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        Claims claims = mock(Claims.class);
+
+        try (var jwt = mockStatic(JwtUtil.class)) {
+            jwt.when(() -> JwtUtil.getToken(request)).thenReturn("t1");
+            jwt.when(() -> JwtUtil.parseJwt("t1")).thenReturn(claims);
+
+            assertSame(claims, ShieldUtil.getClaims(request));
+            assertSame(claims, ShieldUtil.getClaims(request));
+
+            jwt.verify(() -> JwtUtil.parseJwt("t1"), times(1));
+        }
     }
 }
