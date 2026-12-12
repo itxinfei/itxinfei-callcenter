@@ -384,10 +384,10 @@ asterisk:
     # 录音回传接口允许的来源 IP，逗号分隔。接口本身没有令牌（Asterisk curl 带不了），
     # 只能靠来源限制兜住；不要配 0.0.0.0 之类，否则内网任何机器都能往对象存储写文件。
     # 留空 = 全部拒绝（fail-safe，避免漏配后变成对外裸奔的上传口）
-    allow-ips: ${ASTERISK_RECORD_ALLOW_IPS:127.0.0.1,0:0:0:0:0:0:0:1,192.168.20.88,192.168.20.1}
+    allow-ips: ${ASTERISK_RECORD_ALLOW_IPS:127.0.0.1,0:0:0:0:0:0:0:1,192.168.20.88,192.168.20.180}
     # 单个录音文件最大字节数，默认 64MB；超限直接拒绝，不写对象存储
     max-file-size: ${ASTERISK_RECORD_MAX_FILE_SIZE:67108864}
-    # 录音回传地址（Asterisk dialplan 里 curl 的目标，需带协议与端口，如 http://192.168.20.1:19999）。
+    # 录音回传地址（Asterisk dialplan 里 curl 的目标，需带协议与端口，如 http://192.168.20.180:9999）。
     # 留空 = Asterisk 只把录音落本地 monitor 目录，不上传对象存储（联调/单机部署可留空）
     url: ${ASTERISK_RECORD_URL:}
   realtime:
