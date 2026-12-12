@@ -235,10 +235,6 @@ public class SkillActionExecutor {
         // 代替AI回复：预设话术用响应变量渲染后由系统直接播报
         if (Boolean.TRUE.equals(http.getReplaceAi()) && Fc.isNotBlank(http.getContent())) {
             String rendered = StringSubstitutor.replace(http.getContent(), SkillSupport.mergedVariables(context));
-            // 工具型：与 SAY 一致，把预设话术包装成逐字朗读指令回传，交模型单轮朗读，提升对话流畅性（不依赖播报句柄）
-//            if (fromTool) {
-//                return verbatimReadOutput(rendered);
-//            }
             // 由系统直接播报（AFTER_TURN 队列化），回传“已播报”提示抑制模型重复应答
             RealtimeSpeaker speaker = context.getSpeaker();
             if (Fc.notNull(speaker)) {

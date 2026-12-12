@@ -277,13 +277,6 @@ public class DianxinAsrClient extends Endpoint implements AsrClient {
 
                 if (!MESSAGE.isEmpty()) {
 
-//                    if (Fc.notNull(dataReference.get())){
-//                        // 持续返回结果
-//                        dataReference.get().apply(MESSAGE.toString());
-//                        synchronized (MESSAGE) {
-//                            MESSAGE.setLength(0);
-//                        }
-//                    } else {
                         JSONObject endSend = new JSONObject();
                         endSend.put("rec_status", 2);
                         sendMessage(endSend.toJSONString());

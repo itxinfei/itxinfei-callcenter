@@ -64,11 +64,6 @@ public class MybatisFlexConfig {
    @ConditionalOnMissingBean
    public ConfigurationCustomizer mybatisConfigurationCustomizer() {
        return configuration -> {
-//           // 关闭缓存
-//           configuration.setCacheEnabled(false);
-//           // 开启驼峰命名转换
-//           configuration.setMapUnderscoreToCamelCase(true);
-//           // 设置空值时是否调用 setter
            configuration.setCallSettersOnNulls(true);
            configuration.setLogImpl(NoLoggingImpl.class);
        };

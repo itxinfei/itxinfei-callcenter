@@ -275,13 +275,6 @@ public class DashScopeFunAsrClient implements AsrClient {
                     }
 
                     if (!currentSession.message.isEmpty()) {
-//                        if (dataReference.get() != null) {
-//                            // ── 持续返回模式 ──
-//                            // 将当前积累的文本通过回调传出，然后继续识别
-//                            dataReference.get().apply(currentSession.message.toString());
-//                            currentSession.message.setLength(0);
-//
-//                        } else {
                             futureSend.cancel(true);
 
                             str = currentSession.message.toString();

@@ -312,21 +312,10 @@ public class DashScopeQwenAsrClient implements AsrClient {
                     }
 
                     if (!currentSession.MESSAGE.isEmpty()) {
-//                        if (dataReference.get() != null) {
-//                            // ── 持续返回模式 ──
-//                            // 将当前积累的文本通过回调传出，然后继续识别
-//                            Boolean is = dataReference.get().apply(currentSession.MESSAGE.toString());
-//                            if (is) {
-//                                futureSend.cancel(true);
-//                                str = currentSession.MESSAGE.toString();
-//                            }
-//                            currentSession.MESSAGE.setLength(0);
-//                        } else {
                             futureSend.cancel(true);
                             // ── 单次识别模式 ──
                             str = currentSession.MESSAGE.toString();
                             currentSession.MESSAGE.setLength(0);
-//                        }
                     } else {
                         // 尚无识别结果，通知框架当前已等待的时长（用于超时控制）
                         if (Fc.notNull(noDataReference.get())) {
