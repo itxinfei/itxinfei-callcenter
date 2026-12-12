@@ -35,6 +35,9 @@ public class ShieldUtil {
      */
     private static final Pattern TENANT_CODE_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,32}$");
 
+    /** Claims 请求级缓存键：同一请求多处读取（isRoot/getUserRole/getTenantCode…）只验签一次 */
+    private static final String CLAIMS_ATTRIBUTE = ShieldUtil.class.getName() + ".CLAIMS";
+
     /**
      * 获取用户信息
      *
@@ -42,8 +45,11 @@ public class ShieldUtil {
      */
     public static UserInfo getUser() {
         HttpServletRequest request = WebUtil.getRequest();
+        if (Fc.isNull(request)) {
+            return null;
+        }
         String token = JwtUtil.getToken(request);
-        if (Fc.isNull(request) || Fc.isBlank(token)) {
+        if (Fc.isBlank(token)) {
             return null;
         }
 
@@ -202,7 +208,19 @@ public class ShieldUtil {
      * @return Claims
      */
     public static Claims getClaims(HttpServletRequest request) {
-        return JwtUtil.parseJwt(JwtUtil.getToken(request));
+        if (Fc.isNull(request)) {
+            return null;
+        }
+        Object cached = request.getAttribute(CLAIMS_ATTRIBUTE);
+        if (!Fc.isNull(cached)) {
+            return (Claims) cached;
+        }
+        // 一个请求内 isRoot()/getUserRole()/getTenantCode() 会多处读取，JWT 验签只做一次
+        Claims claims = JwtUtil.parseJwt(JwtUtil.getToken(request));
+        if (!Fc.isNull(claims)) {
+            request.setAttribute(CLAIMS_ATTRIBUTE, claims);
+        }
+        return claims;
     }
 
     /**
