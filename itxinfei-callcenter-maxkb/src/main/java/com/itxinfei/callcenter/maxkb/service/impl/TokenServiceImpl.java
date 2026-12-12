@@ -8,7 +8,6 @@ import cn.hutool.json.JSONConfig;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson2.JSON;
-import com.alibaba.nacos.shaded.com.google.gson.JsonObject;
 import com.itxinfei.callcenter.maxkb.client.TokenClient;
 import com.itxinfei.callcenter.maxkb.client.po.TokenBO;
 import com.itxinfei.callcenter.maxkb.client.po.TokenPO;
