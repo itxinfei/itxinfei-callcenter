@@ -4,7 +4,7 @@ import com.itxinfei.callcenter.resource.dbs.dao.mapper.ResourceOssMapper;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
 import com.itxinfei.callcenter.system.api.dto.SelectDTO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -16,7 +16,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class ResourceOssDao extends XfhjCrudService<ResourceOssMapper, ResourceOss> {
+public class ResourceOssDao extends CallcenterCrudService<ResourceOssMapper, ResourceOss> {
 
     /**
      * 获取资源详情

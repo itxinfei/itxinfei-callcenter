@@ -25,7 +25,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantContextHolder;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -99,7 +99,7 @@ class CallSeatServiceImplTest {
 
     @Test
     void nullStatusIsRejectedBeforeAnyLookup() {
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.changeStatus(1L, null));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.changeStatus(1L, null));
 
         assertEquals("状态不能为空", exception.getMessage());
         verify(service, never()).getById(any());
@@ -110,7 +110,7 @@ class CallSeatServiceImplTest {
     void busySeatCannotBeChangedManually() {
         CallSeatDO seat = stubSeat(seat(1L, SeatStatusEnum.BUSY));
 
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.changeStatus(1L, SeatStatusEnum.REST));
 
         assertEquals("坐席正在通话中，不能手动改状态，请等通话结束后再操作", exception.getMessage());
@@ -122,7 +122,7 @@ class CallSeatServiceImplTest {
     void missingSeatIsRejected() {
         doReturn(null).when(service).getById(1L);
 
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.changeStatus(1L, SeatStatusEnum.IDLE));
 
         assertEquals("坐席不存在", exception.getMessage());
@@ -159,7 +159,7 @@ class CallSeatServiceImplTest {
         CallSeatDO seat = seat(1L, SeatStatusEnum.OFFLINE).setEnabled(Boolean.FALSE);
         stubSeat(seat);
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.checkIn(1L));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.checkIn(1L));
 
         assertEquals("坐席已停用，不能签入", exception.getMessage());
         verify(service, never()).updateById(any());
@@ -171,7 +171,7 @@ class CallSeatServiceImplTest {
         CallSeatDO seat = seat(1L, SeatStatusEnum.OFFLINE).setExtension(null);
         stubSeat(seat);
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.checkIn(1L));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.checkIn(1L));
 
         assertEquals("坐席还没有绑定分机，不能签入", exception.getMessage());
         verify(service, never()).updateById(any());
@@ -182,7 +182,7 @@ class CallSeatServiceImplTest {
     void nonOfflineSeatCannotCheckInAgain() {
         CallSeatDO seat = stubSeat(seat(1L, SeatStatusEnum.IDLE));
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.checkIn(1L));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.checkIn(1L));
 
         assertEquals("坐席当前状态为「空闲」，无需重复签入", exception.getMessage());
         verify(service, never()).updateById(any());
@@ -207,7 +207,7 @@ class CallSeatServiceImplTest {
     void busySeatCannotCheckOut() {
         CallSeatDO seat = stubSeat(seat(1L, SeatStatusEnum.BUSY));
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.checkOut(1L));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.checkOut(1L));
 
         assertEquals("坐席正在通话中，不能签出，请先结束通话", exception.getMessage());
         verify(service, never()).updateById(any());
@@ -244,7 +244,7 @@ class CallSeatServiceImplTest {
     void idleSeatCannotResume() {
         CallSeatDO seat = stubSeat(seat(1L, SeatStatusEnum.IDLE));
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.resume(1L));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.resume(1L));
 
         assertEquals("只有小休或话后处理状态可以恢复空闲，当前状态为「空闲」", exception.getMessage());
         verify(service, never()).updateById(any());
@@ -280,8 +280,8 @@ class CallSeatServiceImplTest {
         when(callSeatDao.existsSeatNo("S1001", null, TENANT)).thenReturn(true);
         CallSeatDO form = form();
 
-        XfhjException exception = inTenant(TENANT,
-                () -> assertThrows(XfhjException.class, () -> service.create(form)));
+        CallcenterException exception = inTenant(TENANT,
+                () -> assertThrows(CallcenterException.class, () -> service.create(form)));
 
         assertEquals("工号已存在", exception.getMessage());
         verifyNoInteractions(extensionProvisioner);
@@ -291,8 +291,8 @@ class CallSeatServiceImplTest {
     void invalidExtensionFormatIsRejected() {
         CallSeatDO form = form().setExtension("30a1");
 
-        XfhjException exception = inTenant(TENANT,
-                () -> assertThrows(XfhjException.class, () -> service.create(form)));
+        CallcenterException exception = inTenant(TENANT,
+                () -> assertThrows(CallcenterException.class, () -> service.create(form)));
 
         assertEquals("分机号只能是 2-16 位数字", exception.getMessage());
         verify(callSeatDao, never()).existsExtension(anyString(), isNull(), eq(TENANT));
@@ -304,8 +304,8 @@ class CallSeatServiceImplTest {
         when(callSeatDao.existsExtension("3001", null, TENANT)).thenReturn(true);
         CallSeatDO form = form();
 
-        XfhjException exception = inTenant(TENANT,
-                () -> assertThrows(XfhjException.class, () -> service.create(form)));
+        CallcenterException exception = inTenant(TENANT,
+                () -> assertThrows(CallcenterException.class, () -> service.create(form)));
 
         assertEquals("分机号已被本租户其他坐席占用：3001", exception.getMessage());
         verifyNoInteractions(extensionProvisioner);
@@ -344,8 +344,8 @@ class CallSeatServiceImplTest {
     void maxConcurrentOutOfRangeIsRejected() {
         CallSeatDO form = form().setMaxConcurrent(11);
 
-        XfhjException exception = inTenant(TENANT,
-                () -> assertThrows(XfhjException.class, () -> service.create(form)));
+        CallcenterException exception = inTenant(TENANT,
+                () -> assertThrows(CallcenterException.class, () -> service.create(form)));
 
         assertEquals("最大并发需在 1-10 之间", exception.getMessage());
         verifyNoInteractions(extensionProvisioner);
@@ -391,8 +391,8 @@ class CallSeatServiceImplTest {
                 .setExtension("3001")
                 .setEnabled(Boolean.TRUE);
 
-        XfhjException exception = inTenant("000001",
-                () -> assertThrows(XfhjException.class, () -> service.updateSeat(form)));
+        CallcenterException exception = inTenant("000001",
+                () -> assertThrows(CallcenterException.class, () -> service.updateSeat(form)));
 
         assertEquals("不允许把坐席迁移到其他租户，请新建坐席", exception.getMessage());
         verify(service, never()).updateById(any());
@@ -422,7 +422,7 @@ class CallSeatServiceImplTest {
 
     @Test
     void bindExtensionRejectsEmpty() {
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.bindExtension(1L, ""));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.bindExtension(1L, ""));
 
         assertEquals("分机号不能为空", exception.getMessage());
         verify(service, never()).getById(any());
@@ -445,7 +445,7 @@ class CallSeatServiceImplTest {
 
     @Test
     void bindExtensionRejectsInvalidFormat() {
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.bindExtension(1L, "3o01"));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.bindExtension(1L, "3o01"));
 
         assertEquals("分机号只能是 2-16 位数字", exception.getMessage());
         verify(service, never()).getById(any());
@@ -456,8 +456,8 @@ class CallSeatServiceImplTest {
         CallSeatDO seat = stubSeat(seat(1L, SeatStatusEnum.IDLE));
         when(callSeatDao.existsExtension("3002", 1L, TENANT)).thenReturn(true);
 
-        XfhjException exception = inTenant(TENANT,
-                () -> assertThrows(XfhjException.class, () -> service.bindExtension(1L, "3002")));
+        CallcenterException exception = inTenant(TENANT,
+                () -> assertThrows(CallcenterException.class, () -> service.bindExtension(1L, "3002")));
 
         assertEquals("分机号已被本租户其他坐席占用：3002", exception.getMessage());
         assertEquals("3001", seat.getExtension());
@@ -494,7 +494,7 @@ class CallSeatServiceImplTest {
         stubSeat(seat(1L, SeatStatusEnum.OFFLINE));
         when(callRouteDao.existsTarget(CallRouteTargetEnum.SEAT, 1L)).thenReturn(true);
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.delete(1L));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.delete(1L));
 
         assertEquals("坐席仍被路由引用，请先调整路由目标", exception.getMessage());
         verify(service, never()).removeById(any());

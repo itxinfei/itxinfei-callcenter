@@ -11,8 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
 import java.util.List;
@@ -37,7 +37,7 @@ public class AiPromptServiceImpl extends BaseServiceImpl<AiPromptMapper, AiPromp
     @Override
     public AiPromptDO detail(Long id) {
         AiPromptDO prompt = aiPromptDao.getById(id);
-        XfhjAssert.notNull(prompt, XfhjError.Business, "提示词不存在");
+        CallcenterAssert.notNull(prompt, CallcenterError.Business, "提示词不存在");
         return prompt;
     }
 
@@ -52,9 +52,9 @@ public class AiPromptServiceImpl extends BaseServiceImpl<AiPromptMapper, AiPromp
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean update(AiPromptDO prompt) {
-        XfhjAssert.notNull(prompt.getId(), XfhjError.Business, "提示词ID不能为空");
+        CallcenterAssert.notNull(prompt.getId(), CallcenterError.Business, "提示词ID不能为空");
         AiPromptDO existing = aiPromptDao.getById(prompt.getId());
-        XfhjAssert.notNull(existing, XfhjError.Business, "提示词不存在");
+        CallcenterAssert.notNull(existing, CallcenterError.Business, "提示词不存在");
         checkUnique(prompt.getContextKey(), prompt.getId());
         // 编辑时备注允许置空，其余字段为 null 表示不更新
         return aiPromptDao.updateById(prompt);
@@ -64,7 +64,7 @@ public class AiPromptServiceImpl extends BaseServiceImpl<AiPromptMapper, AiPromp
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
         AiPromptDO existing = aiPromptDao.getById(id);
-        XfhjAssert.notNull(existing, XfhjError.Business, "提示词不存在");
+        CallcenterAssert.notNull(existing, CallcenterError.Business, "提示词不存在");
         // 提示词被代码按 contextKey 直接消费，删了对应功能会静默失效，这里只允许确实不再使用的条目
         return aiPromptDao.removeById(id);
     }
@@ -78,6 +78,6 @@ public class AiPromptServiceImpl extends BaseServiceImpl<AiPromptMapper, AiPromp
     private void checkUnique(String contextKey, Long selfId) {
         List<AiPromptDO> list = aiPromptDao.list(Wrappers.getQueryWrapper().eq(AiPromptDO::getContextKey, contextKey));
         boolean duplicated = list.stream().anyMatch(prompt -> !Objects.equals(prompt.getId(), selfId));
-        XfhjAssert.isTrue(!duplicated, XfhjError.Business, "提示词KEY已存在：" + contextKey);
+        CallcenterAssert.isTrue(!duplicated, CallcenterError.Business, "提示词KEY已存在：" + contextKey);
     }
 }

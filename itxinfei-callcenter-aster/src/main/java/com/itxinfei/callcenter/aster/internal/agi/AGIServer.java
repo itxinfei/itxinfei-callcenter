@@ -6,7 +6,7 @@ import cn.hutool.extra.spring.SpringUtil;
 import org.asteriskjava.fastagi.AgiScript;
 import org.asteriskjava.fastagi.DefaultAgiServer;
 import com.itxinfei.callcenter.aster.internal.agi.annotation.Agi;
-import com.itxinfei.callcenter.aster.internal.agi.strategy.XfhjMappingStrategy;
+import com.itxinfei.callcenter.aster.internal.agi.strategy.CallcenterMappingStrategy;
 import com.itxinfei.callcenter.aster.internal.properties.AsteriskAgiProperties;
 
 import java.util.*;
@@ -19,7 +19,7 @@ import java.util.*;
 public class AGIServer  extends DefaultAgiServer implements Runnable {
 
     public AGIServer(List<? extends AgiScript> scriptList, AsteriskAgiProperties asteriskProperties) {
-        XfhjMappingStrategy mappingStrategy = new XfhjMappingStrategy(loadAgiScript(scriptList));
+        CallcenterMappingStrategy mappingStrategy = new CallcenterMappingStrategy(loadAgiScript(scriptList));
 
         if (asteriskProperties.getPort() != null){
             setPort(asteriskProperties.getPort());

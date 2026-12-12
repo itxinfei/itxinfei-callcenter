@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.user.api.cache.UserCache;
 import com.itxinfei.callcenter.user.api.dto.CoreUserDTO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -28,7 +28,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.variable.table.VariableDO
  * @author mr.g
  */
 @Repository
-public class CallVariableDao extends XfhjCrudService<VariableMapper, VariableDO> implements BaseDaoWrapper<VariableDO> {
+public class CallVariableDao extends CallcenterCrudService<VariableMapper, VariableDO> implements BaseDaoWrapper<VariableDO> {
 
     /**
      * 填充创建人姓名

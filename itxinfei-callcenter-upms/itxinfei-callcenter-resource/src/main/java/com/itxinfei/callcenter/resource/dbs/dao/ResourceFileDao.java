@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
 import com.itxinfei.callcenter.resource.pojo.MoveBO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
  */
 @Repository
 @RequiredArgsConstructor
-public class ResourceFileDao extends XfhjCrudService<ResourceFileMapper, ResourceFile> {
+public class ResourceFileDao extends CallcenterCrudService<ResourceFileMapper, ResourceFile> {
 
     private final ResourceOssDao resourceOssDao;
     private final GuavaCache<ResourceOss> cache = GuavaCache.getInstance(5L, TimeUnit.MINUTES);

@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.aster.internal.agi.fastagi.support.AgiSupport;
 import com.itxinfei.callcenter.aster.internal.properties.AsteriskMediaProperties;
-import com.itxinfei.callcenter.platform.deploy.property.XfhjProperties;
+import com.itxinfei.callcenter.platform.deploy.property.CallcenterProperties;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 /**
@@ -54,7 +54,7 @@ public class RealtimeQueueTransfer {
     /** 排队过程 AMI 事件跟踪器 */
     private final QueueTransferListener tracker;
 
-    private final XfhjProperties xfhjProperties;
+    private final CallcenterProperties xfhjProperties;
     private final AsteriskMediaProperties mediaProperties;
 
     /** 会话记录服务：转人工留痕，对齐同步拨号计划 {@code TransferGranter} 的 saveMessage 语义 */

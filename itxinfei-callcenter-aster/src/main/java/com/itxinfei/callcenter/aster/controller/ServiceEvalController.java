@@ -15,8 +15,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.itxinfei.callcenter.aster.pojo.vo.eval.ServiceEvalQueryVO;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -112,7 +112,7 @@ public class ServiceEvalController {
     public R<Pg<ServiceEvalRecordDO>> recordPage(ServiceEvalQueryVO query) {
         LocalDateTime begin = parseTime(query.getBeginTime(), false);
         LocalDateTime end = parseTime(query.getEndTime(), true);
-        XfhjAssert.isTrue(begin == null || end == null || !begin.isAfter(end), XfhjError.Business,
+        CallcenterAssert.isTrue(begin == null || end == null || !begin.isAfter(end), CallcenterError.Business,
                 "结束时间必须晚于开始时间");
         return R.data(recordDao.page(query, begin, end));
     }
@@ -133,7 +133,7 @@ public class ServiceEvalController {
             }
             return LocalDateTime.parse(text, DATE_TIME);
         } catch (DateTimeParseException e) {
-            XfhjAssert.isTrue(false, XfhjError.Business, "时间格式应为 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss");
+            CallcenterAssert.isTrue(false, CallcenterError.Business, "时间格式应为 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss");
             return null;
         }
     }

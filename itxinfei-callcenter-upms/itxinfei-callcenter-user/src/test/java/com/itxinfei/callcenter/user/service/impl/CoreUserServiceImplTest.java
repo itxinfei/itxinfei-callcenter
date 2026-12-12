@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.user.service.impl;
 
-import com.itxinfei.callcenter.platform.dbs.tenant.XfhjTenantProperties;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.dbs.tenant.CallcenterTenantProperties;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.redis.cache.RedisService;
 import com.itxinfei.callcenter.user.dbs.dao.CorePostDao;
 import com.itxinfei.callcenter.user.dbs.dao.CoreUserDao;
@@ -45,7 +45,7 @@ class CoreUserServiceImplTest {
     @Mock
     private RedisService redisService;
     @Mock
-    private XfhjTenantProperties tenantProperties;
+    private CallcenterTenantProperties tenantProperties;
 
     private CoreUserServiceImpl service;
 
@@ -66,7 +66,7 @@ class CoreUserServiceImplTest {
 
     @Test
     void deleteRootOnlyIsRejectedWithoutTouchingDao() {
-        XfhjException ex = assertThrows(XfhjException.class,
+        CallcenterException ex = assertThrows(CallcenterException.class,
                 () -> service.deleteByIds(List.of(1L)));
         assertTrue(ex.getMessage().contains("超级用户和匿名用户不可删除"), "实际消息: " + ex.getMessage());
 
@@ -76,7 +76,7 @@ class CoreUserServiceImplTest {
 
     @Test
     void deleteAnonymousOnlyIsRejected() {
-        assertThrows(XfhjException.class, () -> service.deleteByIds(List.of(2L)));
+        assertThrows(CallcenterException.class, () -> service.deleteByIds(List.of(2L)));
         verify(coreUserDao, never()).removeByIds(anyList());
     }
 

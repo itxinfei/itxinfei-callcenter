@@ -4,7 +4,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.seat.mapper.CallShiftMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.seat.CallShiftDO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.ShiftQueryVO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -18,7 +18,7 @@ import java.util.List;
  * @author 心飞
  */
 @Repository
-public class CallShiftDao extends XfhjCrudService<CallShiftMapper, CallShiftDO> {
+public class CallShiftDao extends CallcenterCrudService<CallShiftMapper, CallShiftDO> {
 
     public Pg<CallShiftDO> page(ShiftQueryVO query) {
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()

@@ -20,8 +20,8 @@ import com.itxinfei.callcenter.platform.auth.annotation.Function;
 import com.itxinfei.callcenter.platform.auth.annotation.Menu;
 import com.itxinfei.callcenter.platform.controller.BaseController;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -87,7 +87,7 @@ public class OssController extends BaseController {
     @PutMapping(value = "update", produces = APPLICATION_JSON_VALUE)
     public R<Boolean> update(@Validated({Validation.Update.class}) @RequestBody ResourceOss resourceOss){
         ResourceOss oss = ossService.getById(resourceOss.getId());
-        XfhjAssert.notNull(oss, XfhjError.NotFind, NOT_FOUND_OSS);
+        CallcenterAssert.notNull(oss, CallcenterError.NotFind, NOT_FOUND_OSS);
 		
 		// code 无法修改
         resourceOss.setCode(oss.getCode());

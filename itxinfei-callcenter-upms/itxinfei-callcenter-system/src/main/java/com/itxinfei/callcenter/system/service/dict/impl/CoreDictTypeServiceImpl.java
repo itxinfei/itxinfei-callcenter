@@ -5,10 +5,10 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.common.constants.CacheNames;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.system.dbs.dao.dict.CoreDictDao;
 import com.itxinfei.callcenter.system.dbs.dao.dict.CoreDictTypeDao;
@@ -43,7 +43,7 @@ public class CoreDictTypeServiceImpl extends BaseServiceImpl<CoreDictTypeMapper,
     public Boolean deleteDictType(List<Long> ids) {
         List<String> listCode = coreDictTypeDao.listCodeByIds(ids);
         if (listCode.size() > 0){
-            XfhjAssert.notTrue(coreDictTypeDao.existsByQuery(ids), XfhjError.Business, DELETE_CHILD);
+            CallcenterAssert.notTrue(coreDictTypeDao.existsByQuery(ids), CallcenterError.Business, DELETE_CHILD);
         }
 
         if (coreDictTypeDao.removeByIdsDel(ids)){
@@ -57,9 +57,9 @@ public class CoreDictTypeServiceImpl extends BaseServiceImpl<CoreDictTypeMapper,
 
     @Override
     public Boolean addDictType(CoreDictType dictType) {
-        dictType.setParentId(Fc.isNull(dictType.getParentId()) ? Fc.toLong(XfhjConstants.TOP_CODE) : dictType.getParentId());
+        dictType.setParentId(Fc.isNull(dictType.getParentId()) ? Fc.toLong(CallcenterConstants.TOP_CODE) : dictType.getParentId());
 
-        XfhjAssert.notTrue(coreDictTypeDao.existsByField(CoreDictType::getDictTypeCode,dictType.getDictTypeCode()), XfhjError.Business, CODE_EXIST);
+        CallcenterAssert.notTrue(coreDictTypeDao.existsByField(CoreDictType::getDictTypeCode,dictType.getDictTypeCode()), CallcenterError.Business, CODE_EXIST);
 		CacheUtil.clear(CacheNames.DICT_KEY);
         return coreDictTypeDao.save(dictType);
     }
@@ -67,7 +67,7 @@ public class CoreDictTypeServiceImpl extends BaseServiceImpl<CoreDictTypeMapper,
     @Override
     public Boolean updateDictType(CoreDictType dictType) {
         String code = coreDictTypeDao.getCodeById(dictType.getId());
-		XfhjAssert.notEmpty(code, XfhjError.NotFind, NOT_FOUND_DICT_RYPE);
+		CallcenterAssert.notEmpty(code, CallcenterError.NotFind, NOT_FOUND_DICT_RYPE);
 
         if (coreDictTypeDao.updateById(dictType)){
             if (Fc.isNotBlank(dictType.getDictTypeCode())){

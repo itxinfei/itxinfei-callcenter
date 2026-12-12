@@ -4,7 +4,7 @@ import com.mybatisflex.core.query.QueryMethods;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.common.enums.YN01Enum;
 import com.itxinfei.callcenter.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -26,7 +26,7 @@ import static com.itxinfei.callcenter.user.dbs.entity.table.CorePostTableDef.COR
  * @author mr.g
  */
 @Repository
-public class CorePostDao extends XfhjCrudService<CorePostMapper, CorePost> implements BaseDaoWrapper<CorePost> {
+public class CorePostDao extends CallcenterCrudService<CorePostMapper, CorePost> implements BaseDaoWrapper<CorePost> {
 
     /**
      * 查询分页

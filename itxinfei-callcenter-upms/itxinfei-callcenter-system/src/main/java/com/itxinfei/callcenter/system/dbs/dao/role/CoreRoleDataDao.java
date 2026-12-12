@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.system.dbs.dao.role;
 
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.system.dbs.dao.role.mapper.CoreRoleDataMapper;
 import com.itxinfei.callcenter.system.dbs.entity.role.CoreRoleData;
@@ -14,7 +14,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class CoreRoleDataDao extends XfhjCrudService<CoreRoleDataMapper, CoreRoleData> {
+public class CoreRoleDataDao extends CallcenterCrudService<CoreRoleDataMapper, CoreRoleData> {
 
 	/**
 	 * 根据角色ID列表查询数据权限ID列表

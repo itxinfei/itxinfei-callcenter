@@ -5,7 +5,7 @@ import io.jsonwebtoken.*;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.NonNull;
 import com.itxinfei.callcenter.platform.auth.properties.AuthProperties;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.constants.TokenConstant;
 import com.itxinfei.callcenter.platform.auth.utils.JwtSecrets;
@@ -87,20 +87,20 @@ public class JwtUtil {
             return null;
         }
 
-        String auth = request.getHeader(XfhjConstants.AUTH_HEADER);
+        String auth = request.getHeader(CallcenterConstants.AUTH_HEADER);
         if (StringUtil.isNotBlank(auth)) {
             return parsingToken(auth);
         }
 
         AuthProperties properties = SpringUtil.getBean(AuthProperties.class);
         if (Fc.notNull(properties) && properties.getCookie()){
-            String cookieVal = WebUtil.getCookieVal(request,XfhjConstants.AUTH_HEADER);
+            String cookieVal = WebUtil.getCookieVal(request,CallcenterConstants.AUTH_HEADER);
             if (Fc.isNotBlank(cookieVal)){
                 return cookieVal;
             }
         }
 
-        String parameter = request.getParameter(XfhjConstants.AUTH_HEADER);
+        String parameter = request.getParameter(CallcenterConstants.AUTH_HEADER);
         if (StringUtil.isNotBlank(parameter)) {
             return URLUtil.decode(parameter);
         }

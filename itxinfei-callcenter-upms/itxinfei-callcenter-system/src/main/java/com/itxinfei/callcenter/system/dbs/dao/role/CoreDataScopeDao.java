@@ -4,7 +4,7 @@ package com.itxinfei.callcenter.system.dbs.dao.role;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.common.enums.FunctionTypeEnum;
 import com.itxinfei.callcenter.common.enums.YN01Enum;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.system.api.dto.DataScopeDTO;
 import com.itxinfei.callcenter.system.dbs.dao.role.mapper.CoreDataScopeMapper;
@@ -20,7 +20,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class CoreDataScopeDao extends XfhjCrudService<CoreDataScopeMapper, CoreDataScope> {
+public class CoreDataScopeDao extends CallcenterCrudService<CoreDataScopeMapper, CoreDataScope> {
 
 	/**
 	 * 根据角色获取数据权限

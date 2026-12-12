@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import com.itxinfei.callcenter.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 
 import java.util.List;
 
@@ -19,11 +19,11 @@ import java.util.List;
  * @author 心飞
  */
 @Mapper
-public interface OutboundStatsMapper extends XfhjBaseMapper<OutTaskCallDO> {
+public interface OutboundStatsMapper extends CallcenterBaseMapper<OutTaskCallDO> {
 
     @NoSqlLog
     default long selectCountByQuery(QueryWrapper queryWrapper) {
-        return XfhjBaseMapper.super.selectCountByQuery(queryWrapper);
+        return CallcenterBaseMapper.super.selectCountByQuery(queryWrapper);
     }
 
     @Select("""

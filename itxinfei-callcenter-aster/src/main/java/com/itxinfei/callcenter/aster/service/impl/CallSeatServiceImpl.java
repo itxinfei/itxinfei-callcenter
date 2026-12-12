@@ -34,8 +34,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -97,7 +97,7 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     public boolean create(CallSeatDO seat) {
         String tenantCode = TenantScope.current(seat.getTenantCode());
         seat.setTenantCode(tenantCode);
-        XfhjAssert.notTrue(callSeatDao.existsSeatNo(seat.getSeatNo(), null, tenantCode), XfhjError.Business,
+        CallcenterAssert.notTrue(callSeatDao.existsSeatNo(seat.getSeatNo(), null, tenantCode), CallcenterError.Business,
                 "工号已存在");
         normalizeAndCheck(seat, null, true, tenantCode);
         if (Fc.isNull(seat.getStatus())) {
@@ -125,15 +125,15 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateSeat(CallSeatDO seat) {
-        XfhjAssert.notNull(seat.getId(), XfhjError.Business, "坐席ID不能为空");
+        CallcenterAssert.notNull(seat.getId(), CallcenterError.Business, "坐席ID不能为空");
         CallSeatDO existing = getById(seat.getId());
-        XfhjAssert.notNull(existing, XfhjError.Business, "坐席不存在");
+        CallcenterAssert.notNull(existing, CallcenterError.Business, "坐席不存在");
         String tenantCode = TenantScope.current(seat.getTenantCode());
         seat.setTenantCode(tenantCode);
-        XfhjAssert.notTrue(callSeatDao.existsSeatNo(seat.getSeatNo(), seat.getId(), tenantCode),
-                XfhjError.Business, "工号已存在");
+        CallcenterAssert.notTrue(callSeatDao.existsSeatNo(seat.getSeatNo(), seat.getId(), tenantCode),
+                CallcenterError.Business, "工号已存在");
         normalizeAndCheck(seat, seat.getId(), false, tenantCode);
-        XfhjAssert.isTrue(Objects.equals(existing.getTenantCode(), tenantCode), XfhjError.Business,
+        CallcenterAssert.isTrue(Objects.equals(existing.getTenantCode(), tenantCode), CallcenterError.Business,
                 "不允许把坐席迁移到其他租户，请新建坐席");
 
         String newExtension = seat.getExtension();
@@ -175,16 +175,16 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
 
     @Override
     public boolean bindUser(Long id, Long userId) {
-        XfhjAssert.notNull(userId, XfhjError.Business, "绑定的用户ID不能为空");
+        CallcenterAssert.notNull(userId, CallcenterError.Business, "绑定的用户ID不能为空");
         CallSeatDO seat = getById(id);
-        XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
         return callSeatDao.bindUserId(id, userId, seat.getTenantCode());
     }
 
     @Override
     public boolean unbindUser(Long id) {
         CallSeatDO seat = getById(id);
-        XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
         return callSeatDao.clearUserId(id, seat.getTenantCode());
     }
 
@@ -197,9 +197,9 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     private void normalizeAndCheck(CallSeatDO seat, Long excludeId, boolean create, String tenantCode) {
         if (Fc.isNotBlank(seat.getExtension())) {
             String extension = seat.getExtension().trim();
-            XfhjAssert.isTrue(NumberRules.isExtension(extension), XfhjError.Business,
+            CallcenterAssert.isTrue(NumberRules.isExtension(extension), CallcenterError.Business,
                     "分机号只能是 2-16 位数字");
-            XfhjAssert.notTrue(callSeatDao.existsExtension(extension, excludeId, tenantCode), XfhjError.Business,
+            CallcenterAssert.notTrue(callSeatDao.existsExtension(extension, excludeId, tenantCode), CallcenterError.Business,
                     "分机号已被本租户其他坐席占用：" + extension);
             seat.setExtension(extension);
             seat.setEndpointId(physicalNameResolver.endpointId(extension, tenantCode));
@@ -208,8 +208,8 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
             seat.setEndpointId(null);
         }
         int maxConcurrent = Fc.isNull(seat.getMaxConcurrent()) ? DEFAULT_MAX_CONCURRENT : seat.getMaxConcurrent();
-        XfhjAssert.isTrue(maxConcurrent >= MIN_MAX_CONCURRENT && maxConcurrent <= MAX_MAX_CONCURRENT,
-                XfhjError.Business, "最大并发需在 " + MIN_MAX_CONCURRENT + "-" + MAX_MAX_CONCURRENT + " 之间");
+        CallcenterAssert.isTrue(maxConcurrent >= MIN_MAX_CONCURRENT && maxConcurrent <= MAX_MAX_CONCURRENT,
+                CallcenterError.Business, "最大并发需在 " + MIN_MAX_CONCURRENT + "-" + MAX_MAX_CONCURRENT + " 之间");
         seat.setMaxConcurrent(maxConcurrent);
     }
 
@@ -217,8 +217,8 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
         CallSeatDO seat = getById(id);
-        XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");
-        XfhjAssert.notTrue(callRouteDao.existsTarget(CallRouteTargetEnum.SEAT, id), XfhjError.Business,
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
+        CallcenterAssert.notTrue(callRouteDao.existsTarget(CallRouteTargetEnum.SEAT, id), CallcenterError.Business,
                 "坐席仍被路由引用，请先调整路由目标");
         List<Long> groupIds = groupIdsOfSeat(id);
         callSeatSkillDao.removeBySeat(id);
@@ -249,11 +249,11 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeStatus(Long id, SeatStatusEnum status) {
-        XfhjAssert.notNull(status, XfhjError.Business, "状态不能为空");
+        CallcenterAssert.notNull(status, CallcenterError.Business, "状态不能为空");
         CallSeatDO seat = getById(id);
-        XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
         // 通话中的状态由 AMI 事件驱动（桥接置通话中、挂机置话后处理），手动改会跟真实通话状态打架
-        XfhjAssert.notTrue(seat.getStatus() == SeatStatusEnum.BUSY, XfhjError.Business,
+        CallcenterAssert.notTrue(seat.getStatus() == SeatStatusEnum.BUSY, CallcenterError.Business,
                 "坐席正在通话中，不能手动改状态，请等通话结束后再操作");
         boolean updated = applyStatus(seat, status);
         if (updated) {
@@ -266,12 +266,12 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ExtensionCredentialVO bindExtension(Long id, String extension) {
-        XfhjAssert.notEmpty(extension, XfhjError.Business, "分机号不能为空");
+        CallcenterAssert.notEmpty(extension, CallcenterError.Business, "分机号不能为空");
         String normalized = extension.trim();
-        XfhjAssert.isTrue(NumberRules.isExtension(normalized), XfhjError.Business, "分机号只能是 2-16 位数字");
+        CallcenterAssert.isTrue(NumberRules.isExtension(normalized), CallcenterError.Business, "分机号只能是 2-16 位数字");
         CallSeatDO seat = getById(id);
-        XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");
-        XfhjAssert.notTrue(callSeatDao.existsExtension(normalized, id, seat.getTenantCode()), XfhjError.Business,
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
+        CallcenterAssert.notTrue(callSeatDao.existsExtension(normalized, id, seat.getTenantCode()), CallcenterError.Business,
                 "分机号已被本租户其他坐席占用：" + normalized);
 
         String oldExtension = seat.getExtension();
@@ -288,7 +288,7 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
             }
             throw exception;
         }
-        XfhjAssert.isTrue(updated, XfhjError.Business, "分机绑定失败");
+        CallcenterAssert.isTrue(updated, CallcenterError.Business, "分机绑定失败");
         if (!normalized.equals(oldExtension) && Fc.isNotBlank(oldExtension)) {
             extensionProvisioner.deprovision(oldExtension, tenantCode);
         }
@@ -302,24 +302,24 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     @Transactional(rollbackFor = Exception.class)
     public ExtensionCredentialVO resetExtensionPassword(Long id) {
         CallSeatDO seat = getById(id);
-        XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");
-        XfhjAssert.notEmpty(seat.getExtension(), XfhjError.Business, "坐席还没有绑定分机");
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
+        CallcenterAssert.notEmpty(seat.getExtension(), CallcenterError.Business, "坐席还没有绑定分机");
         return extensionProvisioner.resetPassword(seat.getExtension(), seat.getTenantCode());
     }
 
     @Override
     public ExtensionCredentialVO getExtensionCredential(Long id) {
         CallSeatDO seat = getById(id);
-        XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");
-        XfhjAssert.notEmpty(seat.getExtension(), XfhjError.Business, "坐席还没有绑定分机");
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
+        CallcenterAssert.notEmpty(seat.getExtension(), CallcenterError.Business, "坐席还没有绑定分机");
         return extensionProvisioner.getCredential(seat.getExtension(), seat.getTenantCode());
     }
 
     @Override
     public SipClientProfileVO getSipClientProfile(Long id) {
         CallSeatDO seat = getById(id);
-        XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");
-        XfhjAssert.notEmpty(seat.getExtension(), XfhjError.Business, "坐席还没有绑定分机");
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
+        CallcenterAssert.notEmpty(seat.getExtension(), CallcenterError.Business, "坐席还没有绑定分机");
 
         ExtensionCredentialVO udp = extensionProvisioner.getCredential(seat.getExtension(), seat.getTenantCode());
         SipClientProfileVO profile = new SipClientProfileVO();
@@ -453,11 +453,11 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     @Transactional(rollbackFor = Exception.class)
     public boolean checkIn(Long id) {
         CallSeatDO seat = getById(id);
-        XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");
-        XfhjAssert.isTrue(Boolean.TRUE.equals(seat.getEnabled()), XfhjError.Business, "坐席已停用，不能签入");
-        XfhjAssert.notEmpty(seat.getExtension(), XfhjError.Business, "坐席还没有绑定分机，不能签入");
-        XfhjAssert.isTrue(seat.getStatus() == null || seat.getStatus() == SeatStatusEnum.OFFLINE,
-                XfhjError.Business, "坐席当前状态为「" + statusName(seat) + "」，无需重复签入");
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
+        CallcenterAssert.isTrue(Boolean.TRUE.equals(seat.getEnabled()), CallcenterError.Business, "坐席已停用，不能签入");
+        CallcenterAssert.notEmpty(seat.getExtension(), CallcenterError.Business, "坐席还没有绑定分机，不能签入");
+        CallcenterAssert.isTrue(seat.getStatus() == null || seat.getStatus() == SeatStatusEnum.OFFLINE,
+                CallcenterError.Business, "坐席当前状态为「" + statusName(seat) + "」，无需重复签入");
         boolean updated = applyStatus(seat, SeatStatusEnum.IDLE);
         if (updated) {
             // 签入即恢复队列派单
@@ -470,8 +470,8 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     @Transactional(rollbackFor = Exception.class)
     public boolean checkOut(Long id) {
         CallSeatDO seat = getById(id);
-        XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");
-        XfhjAssert.isTrue(seat.getStatus() != SeatStatusEnum.BUSY, XfhjError.Business,
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
+        CallcenterAssert.isTrue(seat.getStatus() != SeatStatusEnum.BUSY, CallcenterError.Business,
                 "坐席正在通话中，不能签出，请先结束通话");
         boolean updated = applyStatus(seat, SeatStatusEnum.OFFLINE);
         if (updated) {
@@ -485,9 +485,9 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     @Transactional(rollbackFor = Exception.class)
     public boolean resume(Long id) {
         CallSeatDO seat = getById(id);
-        XfhjAssert.notNull(seat, XfhjError.Business, "坐席不存在");
-        XfhjAssert.isTrue(seat.getStatus() == SeatStatusEnum.REST || seat.getStatus() == SeatStatusEnum.AFTER_CALL,
-                XfhjError.Business, "只有小休或话后处理状态可以恢复空闲，当前状态为「" + statusName(seat) + "」");
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
+        CallcenterAssert.isTrue(seat.getStatus() == SeatStatusEnum.REST || seat.getStatus() == SeatStatusEnum.AFTER_CALL,
+                CallcenterError.Business, "只有小休或话后处理状态可以恢复空闲，当前状态为「" + statusName(seat) + "」");
         boolean updated = applyStatus(seat, SeatStatusEnum.IDLE);
         if (updated) {
             // 恢复空闲，重新可接队列来电

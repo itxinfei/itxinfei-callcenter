@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.aster.dbs.dao.seat.mapper;
 
 import com.itxinfei.callcenter.aster.dbs.entity.seat.CallShiftDO;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 
 /**
@@ -10,5 +10,5 @@ import org.apache.ibatis.annotations.Mapper;
  * @author 心飞
  */
 @Mapper
-public interface CallShiftMapper extends XfhjBaseMapper<CallShiftDO> {
+public interface CallShiftMapper extends CallcenterBaseMapper<CallShiftDO> {
 }

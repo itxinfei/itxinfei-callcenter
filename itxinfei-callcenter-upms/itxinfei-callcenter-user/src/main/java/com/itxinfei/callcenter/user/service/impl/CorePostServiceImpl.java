@@ -6,8 +6,8 @@ import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.common.constants.CacheNames;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -57,7 +57,7 @@ public class CorePostServiceImpl extends BaseServiceImpl<CorePostMapper, CorePos
 
     @Override
     public Long createPost(CorePost corePost) {
-        XfhjAssert.geZero(postDao.count(Wrappers.getQueryWrapper().eq(CorePost::getCode, corePost.getCode())), XfhjError.Arg, CODE_EXIST);
+        CallcenterAssert.geZero(postDao.count(Wrappers.getQueryWrapper().eq(CorePost::getCode, corePost.getCode())), CallcenterError.Arg, CODE_EXIST);
         postDao.save(corePost);
         return corePost.getId();
     }
@@ -65,7 +65,7 @@ public class CorePostServiceImpl extends BaseServiceImpl<CorePostMapper, CorePos
     @Override
     public Long editById(CorePost corePost) {
         CorePost post = postDao.getOneByField(CorePost::getCode, corePost.getCode());
-        XfhjAssert.notTrue(Fc.notNull(post) && Fc.notEqualsValue(post.getId(),corePost.getId()),XfhjError.Arg,CODE_EXIST);
+        CallcenterAssert.notTrue(Fc.notNull(post) && Fc.notEqualsValue(post.getId(),corePost.getId()),CallcenterError.Arg,CODE_EXIST);
 
         if (postDao.updateById(UpdateEntity.ofNotNull(corePost)
                 .setDescribe(corePost.getDescribe())

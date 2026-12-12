@@ -17,14 +17,14 @@ import org.springframework.context.annotation.Bean;
 @AutoConfiguration
 // platform 不再持有自定义 MybatisFlexConfig，这里仅要求早于 mybatis-flex 官方自动配置注册 TenantFactory
 @AutoConfigureBefore(name = "com.mybatisflex.spring.boot.v4.MybatisFlexAutoConfiguration")
-@EnableConfigurationProperties({XfhjTenantProperties.class})
+@EnableConfigurationProperties({CallcenterTenantProperties.class})
 public class TenantConfiguration {
 
     @Bean
     @ConditionalOnMissingBean({TenantFactory.class})
 	@ConditionalOnProperty(value = {"itxinfei-callcenter.tenant.enable"}, matchIfMissing = true)
-    public TenantFactory tenantHandler(XfhjTenantProperties properties) {
-        return new XfhjTenantHandler(properties);
+    public TenantFactory tenantHandler(CallcenterTenantProperties properties) {
+        return new CallcenterTenantHandler(properties);
     }
 
 }

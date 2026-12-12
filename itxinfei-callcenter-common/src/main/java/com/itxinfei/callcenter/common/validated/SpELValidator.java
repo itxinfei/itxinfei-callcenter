@@ -1,6 +1,6 @@
 package com.itxinfei.callcenter.common.validated;
 
-import com.itxinfei.callcenter.platform.util.support.XfhjSpelExpressionParser;
+import com.itxinfei.callcenter.platform.util.support.CallcenterSpelExpressionParser;
 import cn.hutool.core.text.CharSequenceUtil;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
@@ -9,7 +9,7 @@ import org.springframework.expression.spel.standard.SpelExpressionParser;
 
 public class SpELValidator implements ConstraintValidator<SpEL, String> {
 
-    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
+    private final SpelExpressionParser parser = new CallcenterSpelExpressionParser();
 
     @Override
     public void initialize(SpEL annotation) {

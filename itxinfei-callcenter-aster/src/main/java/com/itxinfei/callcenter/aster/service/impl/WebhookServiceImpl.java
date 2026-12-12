@@ -21,8 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -47,7 +47,7 @@ public class WebhookServiceImpl extends BaseServiceImpl<WebhookMapper, WebhookDO
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean save(WebhookSaveVO vo) {
-        XfhjAssert.notNull(vo, XfhjError.Business, "订阅配置不能为空");
+        CallcenterAssert.notNull(vo, CallcenterError.Business, "订阅配置不能为空");
         String url = checkUrl(vo.getUrl());
         WebhookDO entity = new WebhookDO()
                 .setName(StrUtil.trim(vo.getName()))
@@ -62,11 +62,11 @@ public class WebhookServiceImpl extends BaseServiceImpl<WebhookMapper, WebhookDO
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean update(WebhookSaveVO vo) {
-        XfhjAssert.notNull(vo, XfhjError.Business, "订阅配置不能为空");
-        XfhjAssert.notNull(vo.getId(), XfhjError.Business, "订阅ID不能为空");
+        CallcenterAssert.notNull(vo, CallcenterError.Business, "订阅配置不能为空");
+        CallcenterAssert.notNull(vo.getId(), CallcenterError.Business, "订阅ID不能为空");
         String url = checkUrl(vo.getUrl());
         WebhookDO exists = getById(vo.getId());
-        XfhjAssert.notNull(exists, XfhjError.Business, "订阅不存在");
+        CallcenterAssert.notNull(exists, CallcenterError.Business, "订阅不存在");
         return getMapper().updateByQuery(UpdateWrapper.of(WebhookDO.class)
                         .set(WebhookDO::getName, StrUtil.trim(vo.getName()))
                         .set(WebhookDO::getUrl, url)
@@ -81,14 +81,14 @@ public class WebhookServiceImpl extends BaseServiceImpl<WebhookMapper, WebhookDO
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "订阅不存在");
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "订阅不存在");
         return removeById(id);
     }
 
     @Override
     public WebhookDO detail(Long id) {
         WebhookDO entity = getById(id);
-        XfhjAssert.notNull(entity, XfhjError.Business, "订阅不存在");
+        CallcenterAssert.notNull(entity, CallcenterError.Business, "订阅不存在");
         return entity;
     }
 
@@ -114,7 +114,7 @@ public class WebhookServiceImpl extends BaseServiceImpl<WebhookMapper, WebhookDO
 
     @Override
     public WebhookTestResultVO test(WebhookTestVO vo) {
-        XfhjAssert.notNull(vo, XfhjError.Business, "测试参数不能为空");
+        CallcenterAssert.notNull(vo, CallcenterError.Business, "测试参数不能为空");
         String url = checkUrl(vo.getUrl());
         WebhookDispatcher.DeliveryOutcome outcome = webhookDispatcher.testDelivery(
                 url, StrUtil.trimToNull(vo.getSecret()),
@@ -129,7 +129,7 @@ public class WebhookServiceImpl extends BaseServiceImpl<WebhookMapper, WebhookDO
 
     @Override
     public boolean retry(Long logId) {
-        XfhjAssert.notNull(logId, XfhjError.Business, "投递记录ID不能为空");
+        CallcenterAssert.notNull(logId, CallcenterError.Business, "投递记录ID不能为空");
         return webhookDispatcher.retry(logId);
     }
 
@@ -138,9 +138,9 @@ public class WebhookServiceImpl extends BaseServiceImpl<WebhookMapper, WebhookDO
      */
     private String checkUrl(String raw) {
         String url = StrUtil.trim(raw);
-        XfhjAssert.notEmpty(url, XfhjError.Business, "推送地址不能为空");
-        XfhjAssert.isTrue(url.startsWith("http://") || url.startsWith("https://"),
-                XfhjError.Business, "推送地址必须是 http/https");
+        CallcenterAssert.notEmpty(url, CallcenterError.Business, "推送地址不能为空");
+        CallcenterAssert.isTrue(url.startsWith("http://") || url.startsWith("https://"),
+                CallcenterError.Business, "推送地址必须是 http/https");
         return url;
     }
 
@@ -164,7 +164,7 @@ public class WebhookServiceImpl extends BaseServiceImpl<WebhookMapper, WebhookDO
                 invalid.add(value);
             }
         }
-        XfhjAssert.isTrue(invalid.isEmpty(), XfhjError.Business,
+        CallcenterAssert.isTrue(invalid.isEmpty(), CallcenterError.Business,
                 "事件编码不合法：" + invalid.stream().collect(Collectors.joining("、")));
         return String.join(",", valid);
     }

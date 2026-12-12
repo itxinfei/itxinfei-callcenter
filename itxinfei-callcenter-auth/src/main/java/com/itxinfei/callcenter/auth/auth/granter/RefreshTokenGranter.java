@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.auth.auth.TokenGranter;
 import com.itxinfei.callcenter.auth.dto.TokenParameter;
 import com.itxinfei.callcenter.auth.utils.TokenUtil;
 import com.itxinfei.callcenter.platform.auth.utils.JwtUtil;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.constants.TokenConstant;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.user.api.cache.UserCache;
@@ -39,7 +39,7 @@ public class RefreshTokenGranter implements TokenGranter {
 		if (Fc.isNoneBlank(grantType, refreshToken) && grantType.equals(TokenConstant.REFRESH_TOKEN)) {
 			Claims claims = JwtUtil.parseJwt(refreshToken);
 			if (Fc.isNull(claims)){
-				throw new XfhjException(HttpStatus.PROXY_AUTHENTICATION_REQUIRED.value(), TokenUtil.TOKEN_EXPIRED);
+				throw new CallcenterException(HttpStatus.PROXY_AUTHENTICATION_REQUIRED.value(), TokenUtil.TOKEN_EXPIRED);
 			}
 			String tokenType = Fc.toStr(claims.get(TokenConstant.TOKEN_TYPE));
 			if (tokenType.equals(TokenConstant.REFRESH_TOKEN)) {

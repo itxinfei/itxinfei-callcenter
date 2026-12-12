@@ -21,8 +21,8 @@ import com.itxinfei.callcenter.platform.auth.annotation.Function;
 import com.itxinfei.callcenter.platform.auth.annotation.Menu;
 import com.itxinfei.callcenter.platform.argument.RequestSingleBody;
 import com.itxinfei.callcenter.platform.controller.BaseController;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -39,8 +39,8 @@ import java.util.Map;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.MISS_REQUIRED_PARAMETER;
 import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.PARAMETER_ILLEGAL;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.I18N_KEY;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.TOP_CODE;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.I18N_KEY;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP_CODE;
 
 /**
  * 字典相关
@@ -123,7 +123,7 @@ public class DictController extends BaseController {
 	})
 	@GetMapping(value = "/listByType", produces=APPLICATION_JSON_VALUE)
 	public R<Pg<DictVO>> listByType(@Ignore @RequestParam(required = false) Map<String, Object> map) {
-		XfhjAssert.notEmpty(MapUtil.getStr(map, "dictTypeCode_eq"), XfhjError.Arg,MISS_REQUIRED_PARAMETER);
+		CallcenterAssert.notEmpty(MapUtil.getStr(map, "dictTypeCode_eq"), CallcenterError.Arg,MISS_REQUIRED_PARAMETER);
 		map.putIfAbsent("parentId_eq", Fc.toLong(TOP_CODE));
 
 		return R.data(coreDictService.pageByType(map));
@@ -168,8 +168,8 @@ public class DictController extends BaseController {
 	})
 	@GetMapping(value = "/listDictChildList",produces=APPLICATION_JSON_VALUE)
 	public R<List<DictVO>> listDictChildList(@Ignore @RequestParam(required = false) Map<String, Object> map){
-		XfhjAssert.notNull(MapUtil.getStr(map, "parentId_eq"), XfhjError.Arg, MISS_REQUIRED_PARAMETER);
-		XfhjAssert.notTrue(Fc.equalsValue(MapUtil.getStr(map, "parentId_eq"), TOP_CODE), XfhjError.Arg,PARAMETER_ILLEGAL);
+		CallcenterAssert.notNull(MapUtil.getStr(map, "parentId_eq"), CallcenterError.Arg, MISS_REQUIRED_PARAMETER);
+		CallcenterAssert.notTrue(Fc.equalsValue(MapUtil.getStr(map, "parentId_eq"), TOP_CODE), CallcenterError.Arg,PARAMETER_ILLEGAL);
 
 		return R.data(coreDictService.listByType(map));
 	}
@@ -232,7 +232,7 @@ public class DictController extends BaseController {
 	@Operation(summary = "通过字典类型查询字典列表")
 	@GetMapping("/getDictListByType")
 	public R<List<DictVO>> getDictListByType(@RequestParam Map<String, Object> map){
-		XfhjAssert.notEmpty(MapUtil.getStr(map, "dictTypeCode_eq"), XfhjError.Arg, MISS_REQUIRED_PARAMETER);
+		CallcenterAssert.notEmpty(MapUtil.getStr(map, "dictTypeCode_eq"), CallcenterError.Arg, MISS_REQUIRED_PARAMETER);
 		map.putIfAbsent("parentId_eq", Fc.toLong(TOP_CODE));
 		//只查询未停用的
 		map.put("isStop_eq", YN01Enum.N.getValue());

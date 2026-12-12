@@ -3,8 +3,8 @@ package com.itxinfei.callcenter.admin;
 import de.codecentric.boot.admin.server.config.EnableAdminServer;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import com.itxinfei.callcenter.common.constants.AppConstant;
-import com.itxinfei.callcenter.platform.config.XfhjJacksonConfig;
-import com.itxinfei.callcenter.platform.deploy.XfhjApplication;
+import com.itxinfei.callcenter.platform.config.CallcenterJacksonConfig;
+import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 import com.itxinfei.callcenter.platform.log.config.SkywalkingConfig;
 
 /**
@@ -15,14 +15,14 @@ import com.itxinfei.callcenter.platform.log.config.SkywalkingConfig;
 @SpringBootApplication(
         exclude = {
 			SkywalkingConfig.class,
-			XfhjJacksonConfig.class,
+			CallcenterJacksonConfig.class,
         }
 )
 @EnableAdminServer
 public class AdminStartApplication {
 
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.XFHJ_ADMIN, AdminStartApplication.class, args);
+        CallcenterApplication.run(AppConstant.XFHJ_ADMIN, AdminStartApplication.class, args);
     }
 
 }

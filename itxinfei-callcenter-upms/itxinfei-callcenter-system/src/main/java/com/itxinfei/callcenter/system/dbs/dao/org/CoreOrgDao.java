@@ -5,7 +5,7 @@ import cn.hutool.core.lang.tree.Tree;
 import com.mybatisflex.core.query.QueryMethods;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.util.MapUtil;
@@ -26,7 +26,7 @@ import static com.itxinfei.callcenter.system.dbs.entity.org.table.CoreOrgTableDe
  */
 @Repository
 @RequiredArgsConstructor
-public class CoreOrgDao extends XfhjCrudService<CoreOrgMapper, CoreOrg> {
+public class CoreOrgDao extends CallcenterCrudService<CoreOrgMapper, CoreOrg> {
 
 	/**
 	 * 获取列表

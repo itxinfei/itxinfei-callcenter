@@ -1,12 +1,12 @@
 package com.itxinfei.callcenter.log.dbs.dao.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import com.itxinfei.callcenter.log.dbs.entity.LogMonitorResult;
 
 /**
  * @author mr.g
  */
 @Mapper
-public interface LogMonitorResultMapper extends XfhjBaseMapper<LogMonitorResult> {
+public interface LogMonitorResultMapper extends CallcenterBaseMapper<LogMonitorResult> {
 }

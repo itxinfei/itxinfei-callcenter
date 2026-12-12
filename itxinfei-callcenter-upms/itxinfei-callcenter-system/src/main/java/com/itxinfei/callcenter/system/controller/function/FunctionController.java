@@ -35,8 +35,8 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.TOP_CODE;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.TOP_CODE_LONG;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP_CODE;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP_CODE_LONG;
 
 /**
  * 菜单控制器

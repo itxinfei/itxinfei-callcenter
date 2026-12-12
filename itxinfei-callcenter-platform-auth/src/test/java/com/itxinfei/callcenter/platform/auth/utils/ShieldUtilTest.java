@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.platform.auth.utils;
 import com.itxinfei.callcenter.platform.auth.dto.UserInfo;
 import com.itxinfei.callcenter.platform.auth.utils.constant.RoleConstant;
 import com.itxinfei.callcenter.platform.auth.utils.constant.SecureConstant;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.util.WebUtil;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
@@ -69,7 +69,7 @@ class ShieldUtilTest {
     void anonymousTenantCodeComesFromHeader() {
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getParameter("tenantCode")).thenReturn(null);
-        when(request.getHeader(XfhjConstants.HEADER_TENANT)).thenReturn("000001");
+        when(request.getHeader(CallcenterConstants.HEADER_TENANT)).thenReturn("000001");
 
         try (var jwt = mockStatic(JwtUtil.class)) {
             jwt.when(() -> JwtUtil.getToken(request)).thenReturn(null);
@@ -84,7 +84,7 @@ class ShieldUtilTest {
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getParameter("tenantCode")).thenReturn(null);
         // 含分号/空格的注入形态必须被格式约束挡下
-        when(request.getHeader(XfhjConstants.HEADER_TENANT)).thenReturn("000001; DROP");
+        when(request.getHeader(CallcenterConstants.HEADER_TENANT)).thenReturn("000001; DROP");
 
         try (var jwt = mockStatic(JwtUtil.class)) {
             jwt.when(() -> JwtUtil.getToken(request)).thenReturn(null);

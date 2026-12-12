@@ -6,7 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
 import com.itxinfei.callcenter.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 
 import static com.mybatisflex.core.query.QueryMethods.count;
 
@@ -16,11 +16,11 @@ import static com.mybatisflex.core.query.QueryMethods.count;
  * @author 心飞
  */
 @Mapper
-public interface CallSeatMapper extends XfhjBaseMapper<CallSeatDO> {
+public interface CallSeatMapper extends CallcenterBaseMapper<CallSeatDO> {
 
     @NoSqlLog
     default long selectCountByQuery(QueryWrapper queryWrapper) {
-        return XfhjBaseMapper.super.selectCountByQuery(queryWrapper);
+        return CallcenterBaseMapper.super.selectCountByQuery(queryWrapper);
     }
 
     /**

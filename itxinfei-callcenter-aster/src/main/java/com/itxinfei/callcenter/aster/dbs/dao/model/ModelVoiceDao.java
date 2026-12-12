@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.model.ModelVoiceQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.voice.SelectVoiceVO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -23,7 +23,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.model.table.ModelVoiceDOT
  * @author mr.g
  */
 @Repository
-public class ModelVoiceDao extends XfhjCrudService<ModelVoiceMapper, ModelVoiceDO> implements BaseDaoWrapper<ModelVoiceDO> {
+public class ModelVoiceDao extends CallcenterCrudService<ModelVoiceMapper, ModelVoiceDO> implements BaseDaoWrapper<ModelVoiceDO> {
 
 
     public List<SelectVoiceVO> dropdown(Map<String, Object> map) {

@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.doc;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import com.itxinfei.callcenter.common.constants.AppConstant;
-import com.itxinfei.callcenter.platform.deploy.XfhjApplication;
+import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 
 /**
  * Knife4jAggregation模式我发现Knife4j作者有弃用的想法，并已经推广使用Knife4jInsight模式
@@ -16,7 +16,7 @@ import com.itxinfei.callcenter.platform.deploy.XfhjApplication;
 public class DocStartApplication {
 
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.XFHJ_DOC, DocStartApplication.class,args);
+        CallcenterApplication.run(AppConstant.XFHJ_DOC, DocStartApplication.class,args);
     }
 
 }

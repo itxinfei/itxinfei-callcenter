@@ -22,7 +22,7 @@ import com.itxinfei.callcenter.aster.internal.agi.fastagi.AgiAbstractScript;
 import com.itxinfei.callcenter.aster.internal.agi.fastagi.support.AgiSupport;
 import com.itxinfei.callcenter.aster.internal.properties.AsteriskMediaProperties;
 import com.itxinfei.callcenter.aster.internal.utils.AgiContext;
-import com.itxinfei.callcenter.platform.deploy.property.XfhjProperties;
+import com.itxinfei.callcenter.platform.deploy.property.CallcenterProperties;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import static com.itxinfei.callcenter.aster.constants.ConstantUtil.ONLINE_AGENT;
@@ -42,7 +42,7 @@ public class OutAgiHandler extends AgiAbstractScript {
     private final IProcessService processService;
     private final RedissonClient redissonClient;
     private final EndpointsDao endpointsDao;
-    private final XfhjProperties xfhjProperties;
+    private final CallcenterProperties xfhjProperties;
     private final AsteriskMediaProperties mediaProperties;
     private final CallRecordRecorder callRecordRecorder;
 

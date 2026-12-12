@@ -4,7 +4,7 @@ import cn.hutool.core.lang.tree.Tree;
 import com.mybatisflex.core.util.UpdateEntity;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.system.api.cache.SystemCache;
 import com.itxinfei.callcenter.system.dbs.dao.city.mapper.CoreCityMapper;
@@ -23,7 +23,7 @@ import static com.itxinfei.callcenter.system.dbs.entity.city.table.CoreCityTable
  * @author mr.g
  */
 @Repository
-public class CoreCityDao extends XfhjCrudService<CoreCityMapper, CoreCity> implements BaseDaoWrapper<CoreCity> {
+public class CoreCityDao extends CallcenterCrudService<CoreCityMapper, CoreCity> implements BaseDaoWrapper<CoreCity> {
 
     private void convert(CityVO city) {
 		city.setPname(SystemCache.getCityName(city.getPcode()));

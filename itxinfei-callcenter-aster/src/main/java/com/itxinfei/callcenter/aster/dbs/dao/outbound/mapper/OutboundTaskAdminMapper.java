@@ -6,7 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
 import com.itxinfei.callcenter.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 
 /**
  * 外呼任务全字段更新：可清空周末时段、重呼状态等配置。
@@ -14,11 +14,11 @@ import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
  * @author 心飞
  */
 @Mapper
-public interface OutboundTaskAdminMapper extends XfhjBaseMapper<OutTaskDO> {
+public interface OutboundTaskAdminMapper extends CallcenterBaseMapper<OutTaskDO> {
 
     @NoSqlLog
     default long selectCountByQuery(QueryWrapper queryWrapper) {
-        return XfhjBaseMapper.super.selectCountByQuery(queryWrapper);
+        return CallcenterBaseMapper.super.selectCountByQuery(queryWrapper);
     }
 
     @Update("""

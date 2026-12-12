@@ -5,7 +5,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.quality.QualityAppealDO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityAppealQueryVO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.BaseDaoWrapper;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -23,7 +23,7 @@ import java.time.format.DateTimeParseException;
  * @author 心飞
  */
 @Repository
-public class QualityAppealDao extends XfhjCrudService<QualityAppealMapper, QualityAppealDO>
+public class QualityAppealDao extends CallcenterCrudService<QualityAppealMapper, QualityAppealDO>
         implements BaseDaoWrapper<QualityAppealDO> {
 
     private static final DateTimeFormatter DATETIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");

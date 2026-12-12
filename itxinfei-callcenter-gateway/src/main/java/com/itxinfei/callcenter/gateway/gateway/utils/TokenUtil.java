@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.auth.properties.AuthProperties;
 import com.itxinfei.callcenter.platform.auth.utils.JwtUtil;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.auth.utils.constant.SecureConstant;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.util.SpringUtil;
@@ -30,19 +30,19 @@ public class TokenUtil {
      * @return java.lang.String
      **/
     public static String getToken(ServerHttpRequest request) {
-        String header = request.getHeaders().getFirst(XfhjConstants.AUTH_HEADER);
+        String header = request.getHeaders().getFirst(CallcenterConstants.AUTH_HEADER);
 
         AuthProperties properties = SpringUtil.getBean(AuthProperties.class);
 
         // 打开cookie就去验证cookie
         String cookies = StringPool.EMPTY;
         if (Fc.notNull(properties) && properties.getCookie()){
-            HttpCookie httpCookie = request.getCookies().getFirst(XfhjConstants.AUTH_HEADER);
+            HttpCookie httpCookie = request.getCookies().getFirst(CallcenterConstants.AUTH_HEADER);
             cookies = Fc.isNull(httpCookie)?null:httpCookie.getValue();
         }
 
         if (StrUtil.isAllBlank(header,cookies)){
-            String param = request.getQueryParams().getFirst(XfhjConstants.AUTH_HEADER);
+            String param = request.getQueryParams().getFirst(CallcenterConstants.AUTH_HEADER);
             if (StringUtil.isNotBlank(param)) {
                 return param;
             }

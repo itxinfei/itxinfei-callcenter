@@ -1,6 +1,6 @@
 package com.itxinfei.callcenter.system.service.params.impl;
 
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.system.dbs.dao.params.CoreParamsDao;
 import com.itxinfei.callcenter.system.dbs.entity.params.CoreParam;
@@ -67,7 +67,7 @@ class CoreParamServiceImplTest {
     void create_duplicateCodeIsRejected() {
         when(coreParamsDao.existsByField(any(), anyString())).thenReturn(true);
 
-        XfhjException ex = assertThrows(XfhjException.class, () -> service.create(param("IS_REGISTER")));
+        CallcenterException ex = assertThrows(CallcenterException.class, () -> service.create(param("IS_REGISTER")));
         assertTrue(ex.getMessage().contains("编码已存在"), "实际消息: " + ex.getMessage());
 
         verify(coreParamsDao, never()).save(any());

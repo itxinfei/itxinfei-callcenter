@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.user.api.cache.UserCache;
 import com.itxinfei.callcenter.user.api.dto.CoreUserDTO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -27,7 +27,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.agent.table.AgentKnowledg
  * @author mr.g
  */
 @Repository
-public class AgentKnowledgeDao extends XfhjCrudService<AgentKnowledgeMapper, AgentKnowledgeDO> implements BaseDaoWrapper<AgentKnowledgeDO> {
+public class AgentKnowledgeDao extends CallcenterCrudService<AgentKnowledgeMapper, AgentKnowledgeDO> implements BaseDaoWrapper<AgentKnowledgeDO> {
 
     /**
      * 查询启用的智能体知识库列表（会话装配时一次性加载，运行期不再查库）

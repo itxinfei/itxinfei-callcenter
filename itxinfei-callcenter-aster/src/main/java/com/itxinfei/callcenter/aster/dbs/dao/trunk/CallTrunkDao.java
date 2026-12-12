@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.trunk.mapper.CallTrunkMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.callcenter.aster.pojo.vo.trunk.TrunkQueryVO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -21,7 +21,7 @@ import java.util.List;
  * @author 心飞
  */
 @Repository
-public class CallTrunkDao extends XfhjCrudService<CallTrunkMapper, CallTrunkDO> {
+public class CallTrunkDao extends CallcenterCrudService<CallTrunkMapper, CallTrunkDO> {
 
     public Pg<CallTrunkDO> page(TrunkQueryVO query) {
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()

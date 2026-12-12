@@ -20,10 +20,10 @@ import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.auth.utils.constant.RoleConstant;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.dbs.tenant.XfhjTenantProperties;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
+import com.itxinfei.callcenter.platform.dbs.tenant.CallcenterTenantProperties;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.throwable.BusinessException;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.redis.cache.RedisService;
 import com.itxinfei.callcenter.platform.constants.StringPool;
@@ -75,7 +75,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 	private final CorePostDao corePostDao;
     private final CoreUserRoleDao coreUserRoleDao;
     private final RedisService redisService;
-    private final XfhjTenantProperties tenantProperties;
+    private final CallcenterTenantProperties tenantProperties;
 
     @Override
     public Pg<UserVO> listPage(Map<String, Object> map) {
@@ -118,7 +118,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 
         if(CollUtil.containsAny(ids, ListUtil.of(RoleConstant.ROOT_ID, RoleConstant.ANONYMOUS_ID))){
             ids.removeIf(obj -> NumberUtil.equals(obj,RoleConstant.ROOT_ID) || NumberUtil.equals(obj,RoleConstant.ANONYMOUS_ID));
-            XfhjAssert.notGeZero(ids.size(), XfhjError.Business, USER_NOT_DELETE);
+            CallcenterAssert.notGeZero(ids.size(), CallcenterError.Business, USER_NOT_DELETE);
         }
 
         boolean is = coreUserDao.removeByIds(ids);
@@ -132,26 +132,26 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
     public Boolean updateUser(@Validated(Validation.Update.class) CoreUser coreUser) {
         if (Fc.notNull(coreUser.getIdType()) && IdTypeEnum.ID_CARD.getValue().equals(coreUser.getIdType())) {
             if (Fc.isNotBlank(coreUser.getIdNo()) && !Validator.isCitizenId(coreUser.getIdNo())) {
-                XfhjAssert.createException(XfhjError.Business, IDCARD_NOT_LEGAL);
+                CallcenterAssert.createException(CallcenterError.Business, IDCARD_NOT_LEGAL);
             }
         }
 
         if (StringUtils.isNotBlank(coreUser.getLoginId())) {
             CoreUser user = this.selectUserLoginId(coreUser.getLoginId(), coreUser.getTenantCode());
             if (user != null && !NumberUtil.equals(user.getId(), coreUser.getId())) {
-                XfhjAssert.createException(XfhjError.Business, LOGIN_ID_EXISTS);
+                CallcenterAssert.createException(CallcenterError.Business, LOGIN_ID_EXISTS);
             }
         }
 
         if (StringUtils.isNotBlank(coreUser.getTelephone())) {
             CoreUser user = this.selectByPhone(coreUser.getTelephone(), coreUser.getTenantCode());
             if (user != null && !NumberUtil.equals(user.getId(), coreUser.getId())) {
-                XfhjAssert.createException(XfhjError.Business, MOBILE_EXISTS);
+                CallcenterAssert.createException(CallcenterError.Business, MOBILE_EXISTS);
             }
         }
 
         CoreUser user = coreUserDao.getById(coreUser.getId());
-        XfhjAssert.notNull(user, XfhjError.NotFind,NOT_FOUND_USER);
+        CallcenterAssert.notNull(user, CallcenterError.NotFind,NOT_FOUND_USER);
 
         // 不能修改密码和租户
         coreUser.setPassword(null);
@@ -306,7 +306,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
         });
 
 		if (Fc.isEmpty(userList)) {
-			XfhjAssert.createException(XfhjError.Business, NO_USER_TO_IMPORT);
+			CallcenterAssert.createException(CallcenterError.Business, NO_USER_TO_IMPORT);
 		}
         return coreUserDao.saveOrUpdateBatch(userList);
     }
@@ -370,7 +370,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
                 ||
                 (Fc.equalsValue(roleId, RoleConstant.ANONYMOUS_ID) && Fc.equalsValue(userId,RoleConstant.ANONYMOUS_ID)));
 
-        XfhjAssert.notEmpty(userIds, XfhjError.Business, USER_ROLE_NOT_DELETE);
+        CallcenterAssert.notEmpty(userIds, CallcenterError.Business, USER_ROLE_NOT_DELETE);
 
         CacheUtil.clear(CacheNames.USER_KEY);
         return coreUserRoleDao.deleteByRoleAndUserIds(roleId, userIds);
@@ -402,7 +402,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
     @Override
     public boolean updatePhone(String phone, Long userId) {
         boolean is = coreUserDao.exists(Wrappers.getQueryWrapper().eq(CoreUser::getTelephone, phone).ne(CoreUser::getId, userId));
-        XfhjAssert.notTrue(is, XfhjError.Business, MOBILE_BINGING);
+        CallcenterAssert.notTrue(is, CallcenterError.Business, MOBILE_BINGING);
 
         CacheUtil.clear(CacheNames.USER_KEY);
         return coreUserDao.updatePhone(userId, phone);
@@ -411,7 +411,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
     @Override
     public boolean updateEmail(String email, Long userId) {
         boolean is = coreUserDao.exists(Wrappers.getQueryWrapper().eq(CoreUser::getEmail, email).ne(CoreUser::getId, userId));
-        XfhjAssert.notTrue(is, XfhjError.Business, EMAIL_BINGING);
+        CallcenterAssert.notTrue(is, CallcenterError.Business, EMAIL_BINGING);
 
         CacheUtil.clear(CacheNames.USER_KEY);
         return coreUserDao.updateEmail(userId, email);
@@ -422,7 +422,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 
         if (coreUser.getIdType() != null && IdTypeEnum.ID_CARD.getValue().equals(coreUser.getIdType())) {
             if (Fc.isNotBlank(coreUser.getIdNo()) && !Validator.isCitizenId(coreUser.getIdNo())) {
-                XfhjAssert.createException(XfhjError.Business, IDCARD_NOT_LEGAL);
+                CallcenterAssert.createException(CallcenterError.Business, IDCARD_NOT_LEGAL);
             }
         }
 
@@ -433,20 +433,20 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
             }
             TenantDTO tenant = SystemCache.getTenantByCode(tenantCode);
             if (Fc.isNull(tenant)) {
-                XfhjAssert.createException(XfhjError.NotFind, TENANT_NOT_EXIST);
+                CallcenterAssert.createException(CallcenterError.NotFind, TENANT_NOT_EXIST);
                 long accountNumber = getAccountNumber(tenant.getLicenseKey());
                 if (!Fc.equalsValue(accountNumber, TENANT_ACCOUNT_NUMBER)) {
                     long count = coreUserDao.countByTenant(tenantCode);
                     if (count >= accountNumber) {
-                        XfhjAssert.createException(XfhjError.NotFind, ACCOUNT_LIMIT);
+                        CallcenterAssert.createException(CallcenterError.NotFind, ACCOUNT_LIMIT);
                     }
                 }
             }
 
             if (StringUtils.isNotBlank(coreUser.getTelephone())) {
-                XfhjAssert.isNull(this.selectByPhone(coreUser.getTelephone(), tenantCode), XfhjError.Business, MOBILE_EXISTS);
+                CallcenterAssert.isNull(this.selectByPhone(coreUser.getTelephone(), tenantCode), CallcenterError.Business, MOBILE_EXISTS);
             }
-            XfhjAssert.isNull(this.selectUserLoginId(coreUser.getLoginId(), tenantCode), XfhjError.Business, LOGIN_ID_EXISTS);
+            CallcenterAssert.isNull(this.selectUserLoginId(coreUser.getLoginId(), tenantCode), CallcenterError.Business, LOGIN_ID_EXISTS);
 
             if (Fc.isNull(coreUser.getUserType())) {
                 coreUser.setUserType(UserTypeEnum.USER_TYPE_SYSTEM.getValue());
@@ -464,7 +464,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
     public boolean updateUserInfo(LoginUserVO userVO) {
         if (userVO.getIdType() != null && IdTypeEnum.ID_CARD.getValue().equals(userVO.getIdType())) {
             if (Fc.isNotBlank(userVO.getIdNo()) && !Validator.isCitizenId(userVO.getIdNo())) {
-                XfhjAssert.createException(XfhjError.Business, IDCARD_NOT_LEGAL);
+                CallcenterAssert.createException(CallcenterError.Business, IDCARD_NOT_LEGAL);
             }
         }
 
@@ -476,7 +476,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
     public boolean updatePassword(String oldPw, String newPw) {
         CoreUser user = coreUserDao.getById(ShieldUtil.getUserIdThrow());
         if (Fc.isNull(user) || !this.validatePassword(user.getLoginId(), oldPw, user.getTenantCode())) {
-            XfhjAssert.createException(XfhjError.Business, "原"+PASSWORD_ERROR);
+            CallcenterAssert.createException(CallcenterError.Business, "原"+PASSWORD_ERROR);
         }
         CacheUtil.clear(CacheNames.USER_KEY);
         return coreUserDao.updatePassword(DigestUtil.pwdEncrypt(newPw), Collections.singletonList(user.getId()));
@@ -518,7 +518,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 
 	@Override
 	public boolean updatePasswordById(Long userId, String password) {
-		XfhjAssert.isTrue(coreUserDao.existsByField(CoreUser::getId, userId), XfhjError.NotFind, NOT_FOUND_USER);
+		CallcenterAssert.isTrue(coreUserDao.existsByField(CoreUser::getId, userId), CallcenterError.NotFind, NOT_FOUND_USER);
 		return coreUserDao.updatePassword(DigestUtil.pwdEncrypt(password), Collections.singletonList(userId));
 	}
 

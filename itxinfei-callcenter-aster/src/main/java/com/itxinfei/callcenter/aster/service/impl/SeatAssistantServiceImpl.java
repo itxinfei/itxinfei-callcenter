@@ -18,8 +18,8 @@ import com.itxinfei.callcenter.aster.realtime.seat.SeatAssistantBroadcaster;
 import com.itxinfei.callcenter.aster.realtime.seat.SeatAssistantEvent;
 import com.itxinfei.callcenter.aster.service.ISeatAssistantService;
 import com.itxinfei.callcenter.platform.auth.utils.LoginUserContext;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.util.Fc;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -56,22 +56,22 @@ public class SeatAssistantServiceImpl implements ISeatAssistantService {
 
     @Override
     public void checkAccess(String linkedId) {
-        XfhjAssert.isTrue(Fc.isNotBlank(linkedId), XfhjError.Business, "缺少通话标识");
+        CallcenterAssert.isTrue(Fc.isNotBlank(linkedId), CallcenterError.Business, "缺少通话标识");
         Long userId = LoginUserContext.getUserId();
-        XfhjAssert.notNull(userId, XfhjError.Business, "未登录，无法使用坐席助手");
+        CallcenterAssert.notNull(userId, CallcenterError.Business, "未登录，无法使用坐席助手");
         List<CallSeatDO> mySeats = callSeatDao.listByUserId(userId);
         Set<String> myExtensions = mySeats.stream()
                 .map(CallSeatDO::getExtension)
                 .filter(Fc::isNotBlank)
                 .collect(Collectors.toSet());
-        XfhjAssert.isTrue(!myExtensions.isEmpty(), XfhjError.Business,
+        CallcenterAssert.isTrue(!myExtensions.isEmpty(), CallcenterError.Business,
                 "当前用户没有绑定坐席分机，无法使用坐席助手");
         // 转人工后 call_info.extension 记录在途坐席分机；纯机器人阶段无坐席，不允许订阅
         CallInfoDO call = callInfoDao.getByLinkedId(linkedId.trim());
-        XfhjAssert.notNull(call, XfhjError.Business, "通话不存在");
-        XfhjAssert.isTrue(Fc.isNotBlank(call.getExtension()), XfhjError.Business,
+        CallcenterAssert.notNull(call, CallcenterError.Business, "通话不存在");
+        CallcenterAssert.isTrue(Fc.isNotBlank(call.getExtension()), CallcenterError.Business,
                 "通话尚未转人工，暂无坐席助手事件");
-        XfhjAssert.isTrue(myExtensions.contains(call.getExtension()), XfhjError.Business,
+        CallcenterAssert.isTrue(myExtensions.contains(call.getExtension()), CallcenterError.Business,
                 "只能查看本人坐席的通话");
     }
 

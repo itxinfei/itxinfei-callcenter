@@ -1,8 +1,8 @@
 package com.itxinfei.callcenter.platform;
 
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
 import org.junit.jupiter.api.Test;
@@ -38,16 +38,16 @@ class PlatformCommonSmokeTest {
 
     @Test
     void assertExceptionCarriesFormattedMessageAndCode() {
-        XfhjException ex = assertThrows(XfhjException.class,
-                () -> XfhjAssert.isTrue(false, XfhjError.Business, "订单不存在"));
+        CallcenterException ex = assertThrows(CallcenterException.class,
+                () -> CallcenterAssert.isTrue(false, CallcenterError.Business, "订单不存在"));
         assertEquals(300, ex.getCode());
         assertEquals("订单不存在", ex.getMessage());
-        assertInstanceOf(XfhjException.class, ex);
+        assertInstanceOf(CallcenterException.class, ex);
     }
 
     @Test
     void assertPassesWhenExpressionTrue() {
-        XfhjAssert.isTrue(true, XfhjError.Business, "不会触发");
+        CallcenterAssert.isTrue(true, CallcenterError.Business, "不会触发");
     }
 
     @Test

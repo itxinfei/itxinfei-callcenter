@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.ivr;
 import com.itxinfei.callcenter.aster.dbs.dao.ivr.mapper.OutTaskLineMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskLineDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 
 import java.util.ArrayList;
@@ -17,7 +17,7 @@ import java.util.Map;
  * @author 心飞
  */
 @Repository
-public class OutTaskLineDao extends XfhjCrudService<OutTaskLineMapper, OutTaskLineDO> {
+public class OutTaskLineDao extends CallcenterCrudService<OutTaskLineMapper, OutTaskLineDO> {
 
     /**
      * 按任务取线路池，顺序固定为 id 升序（保存时的配置顺序），调度器按此顺序轮换。

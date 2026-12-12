@@ -11,8 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -57,7 +57,7 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
     @Transactional(rollbackFor = Exception.class)
     public boolean create(CallScheduleDO schedule) {
         normalize(schedule);
-        XfhjAssert.notTrue(callScheduleDao.existsName(schedule.getName(), null), XfhjError.Business,
+        CallcenterAssert.notTrue(callScheduleDao.existsName(schedule.getName(), null), CallcenterError.Business,
                 "日程名称已存在");
         if (Fc.isNull(schedule.getLevel())) {
             schedule.setLevel(0);
@@ -74,10 +74,10 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateSchedule(CallScheduleDO schedule) {
-        XfhjAssert.notNull(schedule.getId(), XfhjError.Business, "日程ID不能为空");
-        XfhjAssert.notNull(getById(schedule.getId()), XfhjError.Business, "日程不存在");
+        CallcenterAssert.notNull(schedule.getId(), CallcenterError.Business, "日程ID不能为空");
+        CallcenterAssert.notNull(getById(schedule.getId()), CallcenterError.Business, "日程不存在");
         normalize(schedule);
-        XfhjAssert.notTrue(callScheduleDao.existsName(schedule.getName(), schedule.getId()), XfhjError.Business,
+        CallcenterAssert.notTrue(callScheduleDao.existsName(schedule.getName(), schedule.getId()), CallcenterError.Business,
                 "日程名称已存在");
         return updateById(schedule);
     }
@@ -85,8 +85,8 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "日程不存在");
-        XfhjAssert.notTrue(callRouteDao.existsSchedule(id), XfhjError.Business,
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "日程不存在");
+        CallcenterAssert.notTrue(callRouteDao.existsSchedule(id), CallcenterError.Business,
                 "日程仍被路由引用，请先解除路由上的日程或删除该路由");
         return removeById(id);
     }
@@ -94,9 +94,9 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
+        CallcenterAssert.notNull(enabled, CallcenterError.Business, "启用状态不能为空");
         CallScheduleDO schedule = getById(id);
-        XfhjAssert.notNull(schedule, XfhjError.Business, "日程不存在");
+        CallcenterAssert.notNull(schedule, CallcenterError.Business, "日程不存在");
         schedule.setEnabled(enabled);
         return updateById(schedule);
     }
@@ -107,10 +107,10 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
      */
     private void normalize(CallScheduleDO schedule) {
         schedule.setName(Fc.isBlank(schedule.getName()) ? null : schedule.getName().trim());
-        XfhjAssert.notNull(schedule.getName(), XfhjError.Business, "日程名称不能为空");
+        CallcenterAssert.notNull(schedule.getName(), CallcenterError.Business, "日程名称不能为空");
 
         if (!Fc.isNull(schedule.getLevel())) {
-            XfhjAssert.isTrue(schedule.getLevel() >= 0 && schedule.getLevel() <= 10, XfhjError.Business,
+            CallcenterAssert.isTrue(schedule.getLevel() >= 0 && schedule.getLevel() <= 10, CallcenterError.Business,
                     "优先级需在 0-10 之间");
         }
 
@@ -120,9 +120,9 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
         if (ScheduleTypeEnum.FIXED.equals(type)) {
             LocalDate startDay = parseDate(schedule.getStartDay(), "开始日期");
             LocalDate endDay = parseDate(schedule.getEndDay(), "结束日期");
-            XfhjAssert.notNull(startDay, XfhjError.Business, "开始日期不能为空");
-            XfhjAssert.notNull(endDay, XfhjError.Business, "结束日期不能为空");
-            XfhjAssert.notTrue(endDay.isBefore(startDay), XfhjError.Business, "结束日期不能早于开始日期");
+            CallcenterAssert.notNull(startDay, CallcenterError.Business, "开始日期不能为空");
+            CallcenterAssert.notNull(endDay, CallcenterError.Business, "结束日期不能为空");
+            CallcenterAssert.notTrue(endDay.isBefore(startDay), CallcenterError.Business, "结束日期不能早于开始日期");
         } else {
             // 相对时间也允许限定日期，但一旦同时给出起止日期，顺序必须合法
             LocalDate startDay = null;
@@ -134,15 +134,15 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
                 endDay = parseDate(schedule.getEndDay(), "结束日期");
             }
             if (startDay != null && endDay != null) {
-                XfhjAssert.notTrue(endDay.isBefore(startDay), XfhjError.Business, "结束日期不能早于开始日期");
+                CallcenterAssert.notTrue(endDay.isBefore(startDay), CallcenterError.Business, "结束日期不能早于开始日期");
             }
         }
 
         LocalTime start = parseTime(schedule.getStartTime(), "开始时间");
         LocalTime end = parseTime(schedule.getEndTime(), "结束时间");
-        XfhjAssert.notNull(start, XfhjError.Business, "开始时间不能为空");
-        XfhjAssert.notNull(end, XfhjError.Business, "结束时间不能为空");
-        XfhjAssert.isTrue(end.isAfter(start), XfhjError.Business, "结束时间必须晚于开始时间（不支持跨天，跨天请拆成两段）");
+        CallcenterAssert.notNull(start, CallcenterError.Business, "开始时间不能为空");
+        CallcenterAssert.notNull(end, CallcenterError.Business, "结束时间不能为空");
+        CallcenterAssert.isTrue(end.isAfter(start), CallcenterError.Business, "结束时间必须晚于开始时间（不支持跨天，跨天请拆成两段）");
 
         schedule.setStartTime(normalizeTimeText(start));
         schedule.setEndTime(normalizeTimeText(end));
@@ -159,13 +159,13 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
             if (token.isEmpty()) {
                 continue;
             }
-            XfhjAssert.isTrue(token.matches("^[1-7]$"), XfhjError.Business,
+            CallcenterAssert.isTrue(token.matches("^[1-7]$"), CallcenterError.Business,
                     "生效周期只能是 1-7（周一至周日）：" + token);
             int day = Integer.parseInt(token);
-            XfhjAssert.isTrue(days.add(day), XfhjError.Business, "生效周期存在重复日期：" + day);
+            CallcenterAssert.isTrue(days.add(day), CallcenterError.Business, "生效周期存在重复日期：" + day);
             parsed.add(day);
         }
-        XfhjAssert.notTrue(parsed.isEmpty(), XfhjError.Business, "生效周期不能为空");
+        CallcenterAssert.notTrue(parsed.isEmpty(), CallcenterError.Business, "生效周期不能为空");
         return String.join(",", days.stream().map(String::valueOf).toList());
     }
 
@@ -176,7 +176,7 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
         try {
             return LocalDate.parse(value.trim());
         } catch (Exception exception) {
-            XfhjAssert.isTrue(Boolean.FALSE, XfhjError.Business, label + "格式应为 yyyy-MM-dd：" + value);
+            CallcenterAssert.isTrue(Boolean.FALSE, CallcenterError.Business, label + "格式应为 yyyy-MM-dd：" + value);
             return null;
         }
     }
@@ -186,7 +186,7 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
             return null;
         }
         String text = value.trim();
-        XfhjAssert.isTrue(TIME_PATTERN.matcher(text).matches(), XfhjError.Business,
+        CallcenterAssert.isTrue(TIME_PATTERN.matcher(text).matches(), CallcenterError.Business,
                 label + "格式应为 HH:mm 或 HH:mm:ss：" + value);
         return LocalTime.parse(text.length() == 5 ? text + ":00" : text);
     }

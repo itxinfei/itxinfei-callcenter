@@ -4,8 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.system.dbs.dao.params.CoreParamsDao;
@@ -60,7 +60,7 @@ public class CoreParamServiceImpl extends BaseServiceImpl<CoreParamsMapper, Core
 	 */
 	@Override
 	public Long create(CoreParam coreParam) {
-		XfhjAssert.notTrue(coreParamsDao.existsByField(CoreParam::getCode, coreParam.getCode()), XfhjError.Business, CODE_EXIST);
+		CallcenterAssert.notTrue(coreParamsDao.existsByField(CoreParam::getCode, coreParam.getCode()), CallcenterError.Business, CODE_EXIST);
 		CacheUtil.clear(PARAM_KEY);
 		coreParamsDao.save(coreParam);
 		return coreParam.getId();

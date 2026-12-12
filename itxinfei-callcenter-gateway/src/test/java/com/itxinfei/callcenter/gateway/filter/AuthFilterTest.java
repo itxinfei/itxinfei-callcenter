@@ -35,7 +35,7 @@ import java.util.Map;
 
 import static com.itxinfei.callcenter.common.constants.CacheNames.TOKEN_DATA_SCOPE_KEY;
 import static com.itxinfei.callcenter.common.constants.CacheNames.TOKEN_URL_KEY;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.HEADER_MENU;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.HEADER_MENU;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;

@@ -10,8 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -51,7 +51,7 @@ public class CallShiftServiceImpl extends BaseServiceImpl<CallShiftMapper, CallS
     @Transactional(rollbackFor = Exception.class)
     public boolean create(CallShiftDO shift) {
         normalize(shift);
-        XfhjAssert.notTrue(callShiftDao.existsName(shift.getName(), null), XfhjError.Business, "班次名称已存在");
+        CallcenterAssert.notTrue(callShiftDao.existsName(shift.getName(), null), CallcenterError.Business, "班次名称已存在");
         if (Fc.isNull(shift.getEnabled())) {
             shift.setEnabled(Boolean.TRUE);
         }
@@ -61,10 +61,10 @@ public class CallShiftServiceImpl extends BaseServiceImpl<CallShiftMapper, CallS
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateShift(CallShiftDO shift) {
-        XfhjAssert.notNull(shift.getId(), XfhjError.Business, "班次ID不能为空");
-        XfhjAssert.notNull(getById(shift.getId()), XfhjError.Business, "班次不存在");
+        CallcenterAssert.notNull(shift.getId(), CallcenterError.Business, "班次ID不能为空");
+        CallcenterAssert.notNull(getById(shift.getId()), CallcenterError.Business, "班次不存在");
         normalize(shift);
-        XfhjAssert.notTrue(callShiftDao.existsName(shift.getName(), shift.getId()), XfhjError.Business,
+        CallcenterAssert.notTrue(callShiftDao.existsName(shift.getName(), shift.getId()), CallcenterError.Business,
                 "班次名称已存在");
         return updateById(shift);
     }
@@ -72,8 +72,8 @@ public class CallShiftServiceImpl extends BaseServiceImpl<CallShiftMapper, CallS
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "班次不存在");
-        XfhjAssert.notTrue(callSeatScheduleDao.countByShift(id) > 0, XfhjError.Business,
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "班次不存在");
+        CallcenterAssert.notTrue(callSeatScheduleDao.countByShift(id) > 0, CallcenterError.Business,
                 "班次仍被排班引用，请先调整相关排班");
         return removeById(id);
     }
@@ -81,9 +81,9 @@ public class CallShiftServiceImpl extends BaseServiceImpl<CallShiftMapper, CallS
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
+        CallcenterAssert.notNull(enabled, CallcenterError.Business, "启用状态不能为空");
         CallShiftDO shift = getById(id);
-        XfhjAssert.notNull(shift, XfhjError.Business, "班次不存在");
+        CallcenterAssert.notNull(shift, CallcenterError.Business, "班次不存在");
         shift.setEnabled(enabled);
         return updateById(shift);
     }
@@ -94,19 +94,19 @@ public class CallShiftServiceImpl extends BaseServiceImpl<CallShiftMapper, CallS
      */
     private void normalize(CallShiftDO shift) {
         shift.setName(Fc.isBlank(shift.getName()) ? null : shift.getName().trim());
-        XfhjAssert.notNull(shift.getName(), XfhjError.Business, "班次名称不能为空");
+        CallcenterAssert.notNull(shift.getName(), CallcenterError.Business, "班次名称不能为空");
         shift.setStartTime(normalizeTime(shift.getStartTime(), "开始时间"));
         shift.setEndTime(normalizeTime(shift.getEndTime(), "结束时间"));
-        XfhjAssert.notTrue(shift.getStartTime().equals(shift.getEndTime()), XfhjError.Business,
+        CallcenterAssert.notTrue(shift.getStartTime().equals(shift.getEndTime()), CallcenterError.Business,
                 "开始时间与结束时间不能相同");
     }
 
     private String normalizeTime(String value, String label) {
         if (Fc.isBlank(value)) {
-            XfhjAssert.isTrue(Boolean.FALSE, XfhjError.Business, label + "不能为空");
+            CallcenterAssert.isTrue(Boolean.FALSE, CallcenterError.Business, label + "不能为空");
         }
         String text = value.trim();
-        XfhjAssert.isTrue(TIME_PATTERN.matcher(text).matches(), XfhjError.Business,
+        CallcenterAssert.isTrue(TIME_PATTERN.matcher(text).matches(), CallcenterError.Business,
                 label + "格式应为 HH:mm 或 HH:mm:ss：" + value);
         LocalTime time = LocalTime.parse(text.length() == 5 ? text + ":00" : text);
         return String.format("%02d:%02d:%02d", time.getHour(), time.getMinute(), time.getSecond());

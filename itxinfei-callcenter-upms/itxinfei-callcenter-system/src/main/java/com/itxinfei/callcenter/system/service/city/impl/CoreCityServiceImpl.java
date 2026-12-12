@@ -10,10 +10,10 @@ import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.common.constants.CacheNames;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.util.StringUtil;
 import com.itxinfei.callcenter.system.dbs.dao.city.CoreCityDao;
@@ -51,10 +51,10 @@ public class CoreCityServiceImpl extends BaseServiceImpl<CoreCityMapper, CoreCit
 	@CacheEvict(value= {CacheNames.CITY_PARENT_LIST_REDIS_KEY,CacheNames.CITY_PARENT_CODE_REDIS_KEY}, allEntries = true)})
     public boolean add(CoreCity coreCity) {
         coreCity.setFullname(Fc.toStr(coreCity.getFullname(), coreCity.getName()));
-        coreCity.setCountryCode(Fc.toStr(coreCity.getCountryCode(), XfhjConstants.COUNTRY_CODE));
-        coreCity.setPcode(Fc.toStr(coreCity.getPcode(), XfhjConstants.TOP_CODE));
+        coreCity.setCountryCode(Fc.toStr(coreCity.getCountryCode(), CallcenterConstants.COUNTRY_CODE));
+        coreCity.setPcode(Fc.toStr(coreCity.getPcode(), CallcenterConstants.TOP_CODE));
 
-        XfhjAssert.notTrue(queryByCode(coreCity.getCode()) != null, XfhjError.Business,CODE_EXIST);
+        CallcenterAssert.notTrue(queryByCode(coreCity.getCode()) != null, CallcenterError.Business,CODE_EXIST);
 
         // 新增的下级如果是第一个，则需要删除上级的缓存
         try {
@@ -88,7 +88,7 @@ public class CoreCityServiceImpl extends BaseServiceImpl<CoreCityMapper, CoreCit
 			List<String> listCode = coreCityDao.listCodeByIds(ids);
 			if(listCode.size()>0){
 				long count = coreCityDao.countInField(CoreCity::getPcode, listCode);
-				XfhjAssert.geZero(count,XfhjError.Business,DELETE_CHILD);
+				CallcenterAssert.geZero(count,CallcenterError.Business,DELETE_CHILD);
 			}
 
 			CacheUtil.clear(CacheNames.CITY_KEY);
@@ -108,7 +108,7 @@ public class CoreCityServiceImpl extends BaseServiceImpl<CoreCityMapper, CoreCit
     public Boolean update(CoreCity coreCity) {
         CoreCity city = coreCityDao.getById(coreCity.getId());
         if (!StringUtil.equals(city.getCode(), coreCity.getCode())){
-            XfhjAssert.isNull(queryByCode(coreCity.getCode()), XfhjError.Business,CODE_EXIST);
+            CallcenterAssert.isNull(queryByCode(coreCity.getCode()), CallcenterError.Business,CODE_EXIST);
         }
 
         boolean is = coreCityDao.updateById(coreCity);

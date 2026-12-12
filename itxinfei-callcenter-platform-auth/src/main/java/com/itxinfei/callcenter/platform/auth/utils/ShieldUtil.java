@@ -172,7 +172,7 @@ public class ShieldUtil {
             String tenantCode = StringPool.EMPTY;
             if (Fc.notNull(request)) {
                 String code = request.getParameter(TokenConstant.TENANT_CODE);
-                tenantCode = Fc.isBlank(code) ? request.getHeader(XfhjConstants.HEADER_TENANT) : code;
+                tenantCode = Fc.isBlank(code) ? request.getHeader(CallcenterConstants.HEADER_TENANT) : code;
             }
             //匿名来源的租户编码做格式约束，非法值按空处理，避免探测与脏数据进入查询
             if (Fc.isNotBlank(tenantCode) && !TENANT_CODE_PATTERN.matcher(StringUtil.cleanBlank(tenantCode)).matches()) {

@@ -37,7 +37,7 @@ import com.itxinfei.callcenter.platform.dbs.config.interceptor.MybatisSqlPrintIn
 import com.itxinfei.callcenter.platform.dbs.config.properties.DemoProperties;
 import com.itxinfei.callcenter.platform.dbs.config.properties.MybatisProperties;
 import com.itxinfei.callcenter.platform.dbs.entity.BaseEntity;
-import com.itxinfei.callcenter.platform.dbs.tenant.XfhjTenantProperties;
+import com.itxinfei.callcenter.platform.dbs.tenant.CallcenterTenantProperties;
 import com.itxinfei.callcenter.platform.util.user.UserConfig;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -128,7 +128,7 @@ public class MybatisFlexConfig {
                                                        @Autowired(required = false) UpdateListener updateListener,
                                                        FlexGlobalConfig.KeyConfig keyConfig,
                                                        MybatisProperties mybatisProperties,
-                                                       XfhjTenantProperties tenantProperties,
+                                                       CallcenterTenantProperties tenantProperties,
                                                        ObjectProvider<DataSourceProcessor> dataSourceProcessor) {
         if (mybatisProperties.getWhereStrategy() != null){
             //noinspection AlibabaSwitchStatement

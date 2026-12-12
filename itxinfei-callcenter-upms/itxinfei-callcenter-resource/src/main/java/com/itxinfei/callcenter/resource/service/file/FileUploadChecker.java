@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.resource.service.file;
 
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.util.Fc;
 import org.springframework.stereotype.Component;
 
@@ -50,21 +50,21 @@ public class FileUploadChecker {
      * @param contentType 客户端声明的 MIME，可为空
      */
     public void check(String fileName, long size, String contentType) {
-        XfhjAssert.isTrue(Fc.isNotBlank(fileName), XfhjError.Arg, "文件名不可为空");
-        XfhjAssert.isTrue(fileName.length() <= MAX_NAME_LENGTH, XfhjError.Arg, "文件名长度不可超过 255");
-        XfhjAssert.isTrue(!fileName.contains("/") && !fileName.contains("\\"), XfhjError.Arg, "文件名不可包含路径分隔符");
-        XfhjAssert.isTrue(size > 0 && size <= MAX_SIZE, XfhjError.Arg, "文件大小需在 1B ~ 256MB 之间");
+        CallcenterAssert.isTrue(Fc.isNotBlank(fileName), CallcenterError.Arg, "文件名不可为空");
+        CallcenterAssert.isTrue(fileName.length() <= MAX_NAME_LENGTH, CallcenterError.Arg, "文件名长度不可超过 255");
+        CallcenterAssert.isTrue(!fileName.contains("/") && !fileName.contains("\\"), CallcenterError.Arg, "文件名不可包含路径分隔符");
+        CallcenterAssert.isTrue(size > 0 && size <= MAX_SIZE, CallcenterError.Arg, "文件大小需在 1B ~ 256MB 之间");
 
         String extension = extensionOf(fileName);
         if (Fc.isNotBlank(extension)) {
-            XfhjAssert.isTrue(!DENIED_EXTENSIONS.contains(extension.toLowerCase(Locale.ROOT)),
-                    XfhjError.Arg, "不支持的文件类型:" + extension);
+            CallcenterAssert.isTrue(!DENIED_EXTENSIONS.contains(extension.toLowerCase(Locale.ROOT)),
+                    CallcenterError.Arg, "不支持的文件类型:" + extension);
         }
 
         if (Fc.isNotBlank(contentType)) {
             String mime = contentType.split(";")[0].trim().toLowerCase(Locale.ROOT);
-            XfhjAssert.isTrue(!DENIED_CONTENT_TYPES.contains(mime),
-                    XfhjError.Arg, "不支持的文件类型:" + mime);
+            CallcenterAssert.isTrue(!DENIED_CONTENT_TYPES.contains(mime),
+                    CallcenterError.Arg, "不支持的文件类型:" + mime);
         }
     }
 

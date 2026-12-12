@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.maxkb.service.impl;
 import com.itxinfei.callcenter.maxkb.client.TokenClient;
 import com.itxinfei.callcenter.maxkb.client.po.TokenPO;
 import com.itxinfei.callcenter.maxkb.config.property.MaxKBProperty;
-import com.itxinfei.callcenter.platform.exception.XfhjFeignException;
+import com.itxinfei.callcenter.platform.exception.CallcenterFeignException;
 import com.itxinfei.callcenter.platform.rsp.R;
 import okhttp3.MediaType;
 import okhttp3.ResponseBody;
@@ -85,8 +85,8 @@ class TokenServiceImplTest {
         when(tokenClient.refresh(any()))
                 .thenReturn(Response.error(401, ResponseBody.create(MediaType.parse("application/json"), "{}")));
 
-        // XfhjError.Rpc 实际抛 XfhjFeignException（extends RuntimeException，不是 XfhjException 子类）
-        XfhjFeignException ex = assertThrows(XfhjFeignException.class, () -> service.getToken());
+        // CallcenterError.Rpc 实际抛 CallcenterFeignException（extends RuntimeException，不是 CallcenterException 子类）
+        CallcenterFeignException ex = assertThrows(CallcenterFeignException.class, () -> service.getToken());
         org.junit.jupiter.api.Assertions.assertTrue(ex.getMessage().contains("rpc异常"),
                 "实际消息: " + ex.getMessage());
 

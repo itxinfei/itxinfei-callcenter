@@ -79,7 +79,7 @@
             <version>4.8.0</version>
             <scope>provided</scope>
         </dependency>
-        <!-- XfhjRedissonCacheManager 直接引用其 CacheConfig/RedissonSpringCacheManager，运行期必需 -->
+        <!-- CallcenterRedissonCacheManager 直接引用其 CacheConfig/RedissonSpringCacheManager，运行期必需 -->
         <dependency>
             <groupId>org.redisson</groupId>
             <artifactId>redisson-spring-cache</artifactId>
@@ -135,7 +135,7 @@
             <artifactId>poi-ooxml</artifactId>
             <version>6.0.0</version>
         </dependency>
-        <!-- CharacterEncodingFilter：XfhjJacksonConfig 编译需要 -->
+        <!-- CharacterEncodingFilter：CallcenterJacksonConfig 编译需要 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-servlet</artifactId>
@@ -188,7 +188,7 @@
             <version>3.1.8</version>
             <scope>provided</scope>
         </dependency>
-        <!-- Jackson 3 databind：XfhjJacksonConfig / DateTimePatternModule / 两个 converter 编译需要，
+        <!-- Jackson 3 databind：CallcenterJacksonConfig / DateTimePatternModule / 两个 converter 编译需要，
              运行期由各服务的 starter-jackson 传递，这里 provided 不传递 -->
         <dependency>
             <groupId>tools.jackson.core</groupId>
@@ -201,7 +201,7 @@
             <artifactId>spring-boot-jackson</artifactId>
             <scope>provided</scope>
         </dependency>
-        <!-- Jackson 3（tools.jackson）由 starter-jackson 传递，XfhjJacksonConfig 定制 builder、
+        <!-- Jackson 3（tools.jackson）由 starter-jackson 传递，CallcenterJacksonConfig 定制 builder、
              DateTimePatternModule 自写日期时间格式，无需额外 Jackson 依赖 -->
         <!-- 事务：TransactionConfig 的方法名匹配事务属性 -->
         <dependency>
@@ -238,7 +238,7 @@
             <artifactId>auto-service</artifactId>
             <version>1.1.1</version>
         </dependency>
-        <!-- SpEL：XfhjSpelExpressionParser 编译需要；运行期由业务模块的 spring-context 传递提供 -->
+        <!-- SpEL：CallcenterSpelExpressionParser 编译需要；运行期由业务模块的 spring-context 传递提供 -->
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-expression</artifactId>
@@ -320,7 +320,7 @@
             <artifactId>sentinel-datasource-nacos</artifactId>
             <version>1.8.9</version>
         </dependency>
-        <!-- JdbcTemplate：JdbcLogClient/XfhjLogConfig 编译需要；运行期由使用方传递 -->
+        <!-- JdbcTemplate：JdbcLogClient/CallcenterLogConfig 编译需要；运行期由使用方传递 -->
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-jdbc</artifactId>

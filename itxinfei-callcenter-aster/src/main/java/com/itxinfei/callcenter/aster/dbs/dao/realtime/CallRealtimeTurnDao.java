@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.realtime;
 import com.itxinfei.callcenter.aster.dbs.dao.realtime.mapper.CallRealtimeTurnMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.realtime.CallRealtimeTurnDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 
 import java.util.List;
 
@@ -13,7 +13,7 @@ import java.util.List;
  * @author 心飞
  */
 @Repository
-public class CallRealtimeTurnDao extends XfhjCrudService<CallRealtimeTurnMapper, CallRealtimeTurnDO> {
+public class CallRealtimeTurnDao extends CallcenterCrudService<CallRealtimeTurnMapper, CallRealtimeTurnDO> {
 
     /**
      * 某通电话的轮次列表，按轮次序号升序；linkedId 为空时返回空列表，避免全表扫。

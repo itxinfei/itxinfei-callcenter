@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.quality.mapper;
 
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualityInspectDO;
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 
 /**
  * 录音质检 Mapper
@@ -10,5 +10,5 @@ import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
  * @author 心飞
  */
 @Mapper
-public interface QualityInspectMapper extends XfhjBaseMapper<QualityInspectDO> {
+public interface QualityInspectMapper extends CallcenterBaseMapper<QualityInspectDO> {
 }

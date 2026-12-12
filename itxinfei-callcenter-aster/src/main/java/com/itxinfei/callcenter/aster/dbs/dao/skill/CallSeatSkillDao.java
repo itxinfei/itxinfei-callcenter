@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.skill;
 import com.itxinfei.callcenter.aster.dbs.dao.skill.mapper.CallSeatSkillMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.skill.CallSeatSkillDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 
 import java.util.List;
@@ -14,7 +14,7 @@ import java.util.List;
  * @author 心飞
  */
 @Repository
-public class CallSeatSkillDao extends XfhjCrudService<CallSeatSkillMapper, CallSeatSkillDO> {
+public class CallSeatSkillDao extends CallcenterCrudService<CallSeatSkillMapper, CallSeatSkillDO> {
 
     public List<CallSeatSkillDO> listBySkill(Long skillId) {
         return super.list(Wrappers.getQueryWrapper()

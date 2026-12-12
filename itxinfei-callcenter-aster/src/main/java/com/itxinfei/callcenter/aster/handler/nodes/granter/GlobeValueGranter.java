@@ -8,7 +8,7 @@ import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.aster.internal.utils.AgiContext;
-import com.itxinfei.callcenter.platform.util.support.XfhjSpelExpressionParser;
+import com.itxinfei.callcenter.platform.util.support.CallcenterSpelExpressionParser;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.aster.handler.nodes.NodeContext;
 import com.itxinfei.callcenter.aster.handler.nodes.NodeGranter;
@@ -24,7 +24,7 @@ public class GlobeValueGranter implements NodeGranter<UserIntent.Node.GlobeValue
 
     public static final String GRANT_TYPE = "variable-assign";
 
-    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
+    private final SpelExpressionParser parser = new CallcenterSpelExpressionParser();
 
     @Override
     public @NotNull NodeResult grant(NodeContext nodeContext, Object lastResult, UserIntent.Node.GlobeValueNode node) {

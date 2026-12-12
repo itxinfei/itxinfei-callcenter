@@ -5,7 +5,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
-import com.itxinfei.callcenter.platform.redis.handler.XfhjRedisTemplate;
+import com.itxinfei.callcenter.platform.redis.handler.CallcenterRedisTemplate;
 import com.itxinfei.callcenter.platform.redis.handler.RedisPrefixHandler;
 import com.itxinfei.callcenter.platform.redis.properties.RedisProperties;
 import com.itxinfei.callcenter.platform.redis.serializer.CodecRedisSerializer;
@@ -36,7 +36,7 @@ public class RedisTemplateConfig {
      */
     @Bean
     public RedisPrefixHandler redisPrefixHandler() {
-        return new XfhjRedisPrefixHandler();
+        return new CallcenterRedisPrefixHandler();
     }
 
     @Bean
@@ -45,7 +45,7 @@ public class RedisTemplateConfig {
                                                            CodecRedisSerializer codecRedisSerializer,
                                                            RedisProperties redisProperties,
                                                            RedisPrefixHandler redisPrefixHandler) {
-        XfhjRedisTemplate template = new XfhjRedisTemplate(connectionFactory, redisProperties, redisPrefixHandler);
+        CallcenterRedisTemplate template = new CallcenterRedisTemplate(connectionFactory, redisProperties, redisPrefixHandler);
         template.setKeySerializer(codecRedisSerializer.getKeyRedisSerializer());
         template.setHashKeySerializer(codecRedisSerializer.getKeyRedisSerializer());
         template.setValueSerializer(codecRedisSerializer.getValueRedisSerializer());

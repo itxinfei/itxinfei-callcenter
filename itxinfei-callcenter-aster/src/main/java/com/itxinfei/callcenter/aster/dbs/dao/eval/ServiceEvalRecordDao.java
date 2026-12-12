@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.eval.ServiceEvalQueryVO;
 import com.mybatisflex.core.query.QueryWrapper;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
  * @author 心飞
  */
 @Repository
-public class ServiceEvalRecordDao extends XfhjCrudService<ServiceEvalRecordMapper, ServiceEvalRecordDO> {
+public class ServiceEvalRecordDao extends CallcenterCrudService<ServiceEvalRecordMapper, ServiceEvalRecordDO> {
 
     /** 评价明细逐条可查：客户按键的原始键位与分值是唯一证据，按创建时间倒序 */
     public Pg<ServiceEvalRecordDO> page(ServiceEvalQueryVO query, LocalDateTime begin, LocalDateTime end) {

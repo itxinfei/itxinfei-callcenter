@@ -6,7 +6,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 
 /**
  * 启动部署扩展点：在环境准备阶段注入属性源，按 order 顺序执行。
- * 由 XfhjApplication 通过 ServiceLoader 发现，业务模块可用 @AutoService 注册。
+ * 由 CallcenterApplication 通过 ServiceLoader 发现，业务模块可用 @AutoService 注册。
  *
  * @author mr.g
  */

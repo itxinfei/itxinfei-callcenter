@@ -5,13 +5,13 @@ import com.itxinfei.callcenter.aster.constants.CallMessageTypeEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.cdr.mapper.CallInfoDetailMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDetailDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 
 import java.util.List;
 
 @Repository
-public class CallInfoDetailDao extends XfhjCrudService<CallInfoDetailMapper, CallInfoDetailDO> {
+public class CallInfoDetailDao extends CallcenterCrudService<CallInfoDetailMapper, CallInfoDetailDO> {
 
     /**
      * 根据通话记录ID查询

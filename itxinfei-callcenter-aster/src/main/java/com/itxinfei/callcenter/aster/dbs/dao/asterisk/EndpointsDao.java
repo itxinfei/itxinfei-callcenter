@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.asterisk;
 
 import com.mybatisflex.core.tenant.TenantManager;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.aster.constants.EndpointsTypeEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.mapper.EndpointsMapper;
@@ -19,7 +19,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.asterisk.table.EndpointsD
  * @author mr.g
  */
 @Repository
-public class EndpointsDao extends XfhjCrudService<EndpointsMapper, EndpointsDO> {
+public class EndpointsDao extends CallcenterCrudService<EndpointsMapper, EndpointsDO> {
     public List<NameSelectVO> listName() {
         return super.listAs(Wrappers.getQueryWrapper()
                 .select(ENDPOINTS_DO.ID.as(NameSelectVO::getName), ENDPOINTS_DO.CALLERID.as(NameSelectVO::getShowName))

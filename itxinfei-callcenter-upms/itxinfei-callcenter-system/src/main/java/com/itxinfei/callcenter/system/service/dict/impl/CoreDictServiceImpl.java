@@ -7,8 +7,8 @@ import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.common.constants.CacheNames;
 import com.itxinfei.callcenter.common.enums.YYZLEnum;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -31,8 +31,8 @@ import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.DELE
 import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.DICT_EXIST_CHILD;
 import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.NOT_FOUND_DICT_RYPE;
 import static com.itxinfei.callcenter.common.enums.YYZLEnum.CHINA;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.I18N_KEY;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.TOP_CODE;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.I18N_KEY;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP_CODE;
 
 /**
  * 字典服务实现
@@ -48,16 +48,16 @@ public class CoreDictServiceImpl extends BaseServiceImpl<CoreDictMapper, CoreDic
 
     @Override
     public Long saveDict(CoreDict dict) {
-		XfhjAssert.isTrue(dictTypeDao.existsByField(CoreDictType::getDictTypeCode, dict.getDictTypeCode()), XfhjError.NotFind, NOT_FOUND_DICT_RYPE);
+		CallcenterAssert.isTrue(dictTypeDao.existsByField(CoreDictType::getDictTypeCode, dict.getDictTypeCode()), CallcenterError.NotFind, NOT_FOUND_DICT_RYPE);
 
         CoreDict coreDict = dictDao.getByDictTypeCode(dict.getDictTypeCode(),dict.getCode());
         if(Fc.isNull(dict.getId())){
             dict.setLocale(Fc.isBlank(dict.getLocale()) ? CHINA.getValue() :dict.getLocale());
             dict.setIsStop(Fc.isNull(dict.getIsStop()) ? Boolean.FALSE : dict.getIsStop());
             dict.setParentId(Fc.notNull(dict.getParentId()) ? dict.getParentId() : Fc.toLong(TOP_CODE));
-            XfhjAssert.notTrue(coreDict != null, XfhjError.Business,CODE_EXIST);
+            CallcenterAssert.notTrue(coreDict != null, CallcenterError.Business,CODE_EXIST);
         }else {
-            XfhjAssert.notTrue(coreDict != null && !NumberUtil.equals(dict.getId(),coreDict.getId()), XfhjError.Business,CODE_EXIST);
+            CallcenterAssert.notTrue(coreDict != null && !NumberUtil.equals(dict.getId(),coreDict.getId()), CallcenterError.Business,CODE_EXIST);
         }
 
 		CacheUtil.clear(CacheNames.DICT_KEY);
@@ -87,14 +87,14 @@ public class CoreDictServiceImpl extends BaseServiceImpl<CoreDictMapper, CoreDic
 
 	@Override
 	public boolean stopDict(Long id, Boolean status) {
-		XfhjAssert.notTrue(dictDao.existsByParentIdNoStop(id), XfhjError.Business, DICT_EXIST_CHILD);
+		CallcenterAssert.notTrue(dictDao.existsByParentIdNoStop(id), CallcenterError.Business, DICT_EXIST_CHILD);
 		CacheUtil.clear(CacheNames.DICT_KEY);
 		return dictDao.stop(id, status);
 	}
 
 	@Override
 	public boolean removeByIds(List<Long> ids) {
-		XfhjAssert.notTrue(dictDao.existsByParentIds(ids), XfhjError.Business, DELETE_CHILD);
+		CallcenterAssert.notTrue(dictDao.existsByParentIds(ids), CallcenterError.Business, DELETE_CHILD);
 		CacheUtil.clear(CacheNames.DICT_KEY);
 		return dictDao.removeRealByIds(ids);
 	}

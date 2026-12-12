@@ -5,7 +5,7 @@ import com.itxinfei.callcenter.platform.auth.properties.AuthProperties;
 import com.itxinfei.callcenter.platform.auth.utils.JwtUtil;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.auth.utils.constant.RoleConstant;
-import com.itxinfei.callcenter.platform.deploy.property.XfhjProperties;
+import com.itxinfei.callcenter.platform.deploy.property.CallcenterProperties;
 import com.itxinfei.callcenter.platform.redis.cache.RedisService;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.WebUtil;
@@ -29,8 +29,8 @@ import java.util.List;
 
 import static com.itxinfei.callcenter.common.constants.CacheNames.TOKEN_DATA_SCOPE_KEY;
 import static com.itxinfei.callcenter.common.constants.CacheNames.TOKEN_URL_KEY;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.DEV_CODE;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.HEADER_MENU;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.DEV_CODE;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.HEADER_MENU;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -60,7 +60,7 @@ class AuthFilterTest {
     @Mock
     private AuthProperties authProperties;
     @Mock
-    private XfhjProperties xfhjProperties;
+    private CallcenterProperties xfhjProperties;
     @Mock
     private CoreDataScopeService dataScopeService;
     @Mock

@@ -4,9 +4,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.common.constants.CacheNames;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.system.dbs.dao.role.CoreFunctionDao;
@@ -46,7 +46,7 @@ public class CoreRoleFunctionServiceImpl extends BaseServiceImpl<CoreRoleFunctio
     @Override
     public boolean addRoleFunctions(RoleFunctionSaveVO roleFunctionSaveVO) {
 
-		XfhjAssert.notNull(coreRoleService.existsByField(CoreRole::getId, roleFunctionSaveVO.getRoleId()), XfhjError.NotFind, NOT_FOUND_DATA);
+		CallcenterAssert.notNull(coreRoleService.existsByField(CoreRole::getId, roleFunctionSaveVO.getRoleId()), CallcenterError.NotFind, NOT_FOUND_DATA);
 
 		//先删除角色原有权限
         coreRoleFunctionDao.removeRealByRoleId(roleFunctionSaveVO.getRoleId());
@@ -81,7 +81,7 @@ public class CoreRoleFunctionServiceImpl extends BaseServiceImpl<CoreRoleFunctio
 			return true;
 		}
 		// 让事务进行回滚
-		throw new XfhjException(SAVE_FAILURE);
+		throw new CallcenterException(SAVE_FAILURE);
     }
 
 }

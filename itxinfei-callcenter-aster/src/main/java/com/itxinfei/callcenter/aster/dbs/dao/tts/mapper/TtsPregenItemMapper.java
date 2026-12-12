@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.aster.dbs.dao.tts.mapper;
 
 import com.itxinfei.callcenter.aster.dbs.entity.tts.TtsPregenItemDO;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
@@ -12,7 +12,7 @@ import org.apache.ibatis.annotations.Update;
  * @author 心飞
  */
 @Mapper
-public interface TtsPregenItemMapper extends XfhjBaseMapper<TtsPregenItemDO> {
+public interface TtsPregenItemMapper extends CallcenterBaseMapper<TtsPregenItemDO> {
 
     /**
      * 抢占明细：待处理或失败的条目可被重新执行（重试复用同一入口）。

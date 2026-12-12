@@ -13,8 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -40,7 +40,7 @@ public class CallNumberServiceImpl extends BaseServiceImpl<CallNumberMapper, Cal
     @Transactional(rollbackFor = Exception.class)
     public boolean create(CallNumberDO number) {
         number.setPhone(normalizePhone(number.getPhone()));
-        XfhjAssert.notTrue(callNumberDao.existsPhone(number.getPhone(), null), XfhjError.Business, "号码已存在");
+        CallcenterAssert.notTrue(callNumberDao.existsPhone(number.getPhone(), null), CallcenterError.Business, "号码已存在");
         if (Fc.isNull(number.getType())) {
             number.setType(NumberTypeEnum.CALLER);
         }
@@ -53,10 +53,10 @@ public class CallNumberServiceImpl extends BaseServiceImpl<CallNumberMapper, Cal
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateNumber(CallNumberDO number) {
-        XfhjAssert.notNull(number.getId(), XfhjError.Business, "号码ID不能为空");
-        XfhjAssert.notNull(getById(number.getId()), XfhjError.Business, "号码不存在");
+        CallcenterAssert.notNull(number.getId(), CallcenterError.Business, "号码ID不能为空");
+        CallcenterAssert.notNull(getById(number.getId()), CallcenterError.Business, "号码不存在");
         number.setPhone(normalizePhone(number.getPhone()));
-        XfhjAssert.notTrue(callNumberDao.existsPhone(number.getPhone(), number.getId()), XfhjError.Business, "号码已存在");
+        CallcenterAssert.notTrue(callNumberDao.existsPhone(number.getPhone(), number.getId()), CallcenterError.Business, "号码已存在");
         return updateById(number);
     }
 
@@ -64,10 +64,10 @@ public class CallNumberServiceImpl extends BaseServiceImpl<CallNumberMapper, Cal
      * 号码去空格后再判重，否则「010」和「 010 」会同时入库
      */
     private String normalizePhone(String phone) {
-        XfhjAssert.notEmpty(phone, XfhjError.Business, "号码不能为空");
+        CallcenterAssert.notEmpty(phone, CallcenterError.Business, "号码不能为空");
         String normalized = phone.replaceAll("[\\s\\-()]", "");
-        XfhjAssert.notEmpty(normalized, XfhjError.Business, "号码不能为空");
-        XfhjAssert.isTrue(NumberRules.isDialable(normalized), XfhjError.Business,
+        CallcenterAssert.notEmpty(normalized, CallcenterError.Business, "号码不能为空");
+        CallcenterAssert.isTrue(NumberRules.isDialable(normalized), CallcenterError.Business,
                 "号码只能包含数字、+、*、#，长度 2-32 位");
         return normalized;
     }
@@ -75,7 +75,7 @@ public class CallNumberServiceImpl extends BaseServiceImpl<CallNumberMapper, Cal
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "号码不存在");
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "号码不存在");
         callNumberPoolRelDao.removeByNumber(id);
         return removeById(id);
     }
@@ -83,9 +83,9 @@ public class CallNumberServiceImpl extends BaseServiceImpl<CallNumberMapper, Cal
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
+        CallcenterAssert.notNull(enabled, CallcenterError.Business, "启用状态不能为空");
         CallNumberDO number = getById(id);
-        XfhjAssert.notNull(number, XfhjError.Business, "号码不存在");
+        CallcenterAssert.notNull(number, CallcenterError.Business, "号码不存在");
         number.setEnabled(enabled);
         return updateById(number);
     }

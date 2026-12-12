@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.model.mapper;
 
 import com.itxinfei.callcenter.aster.dbs.entity.model.ModelDO;
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 
 /**
  * 模型 Mapper
@@ -10,5 +10,5 @@ import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
  * @author mr.g
  */
 @Mapper
-public interface ModelMapper extends XfhjBaseMapper<ModelDO> {
+public interface ModelMapper extends CallcenterBaseMapper<ModelDO> {
 }

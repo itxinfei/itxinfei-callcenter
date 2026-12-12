@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.platform.exception.utils;
 
 import com.alibaba.fastjson2.JSONObject;
-import com.itxinfei.callcenter.platform.deploy.property.XfhjProperties;
+import com.itxinfei.callcenter.platform.deploy.property.CallcenterProperties;
 import com.itxinfei.callcenter.platform.exception.model.LogDTO;
 import com.itxinfei.callcenter.platform.util.user.model.UserDto;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -41,7 +41,7 @@ public class FieldCompletionUtil {
         operLog.setOperUserType(currentUser.getIsSysUser());
     }
 
-    public static void serverInfo(LogDTO operateLog, XfhjProperties properties) {
+    public static void serverInfo(LogDTO operateLog, CallcenterProperties properties) {
         operateLog.setEnv(properties.getEnv());
         operateLog.setServerName(properties.getApplicationName());
         operateLog.setServerHost(properties.getHostName());

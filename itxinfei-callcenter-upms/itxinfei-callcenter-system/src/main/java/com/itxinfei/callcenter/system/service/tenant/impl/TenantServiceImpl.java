@@ -10,8 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
@@ -48,7 +48,7 @@ import static com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant.DEFAULT
 import static com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant.TENANT_ACCOUNT_NUMBER;
 import static com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant.getLicenseKey;
 import static com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant.tenantCode;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.TOP_CODE;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP_CODE;
 
 /**
  * 租户业务实现
@@ -72,7 +72,7 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
     public boolean updateById(CoreTenant tenant){
 		if (Fc.isNotBlank(tenant.getDomain())) {
 			CoreTenant coreTenant = tenantDao.getOneByField(CoreTenant::getDomain,tenant.getDomain());
-			XfhjAssert.notTrue(Fc.notNull(coreTenant) && !NumberUtil.equals(coreTenant.getId(),tenant.getId()), XfhjError.Business, DOMAIN_EXIST);
+			CallcenterAssert.notTrue(Fc.notNull(coreTenant) && !NumberUtil.equals(coreTenant.getId(),tenant.getId()), CallcenterError.Business, DOMAIN_EXIST);
 		}
 
         tenant.setTenantCode(null);
@@ -93,11 +93,11 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
 				.map(tenantDao::getById)
 				.filter(Objects::nonNull)
 				.toList();
-        XfhjAssert.isTrue(tenants.stream().noneMatch(tenant ->
+        CallcenterAssert.isTrue(tenants.stream().noneMatch(tenant ->
                         Fc.equalsValue(DEFAULT_TENANT_CODE, tenant.getTenantCode())),
-                XfhjError.Business, "平台默认租户不能删除");
-        tenants.forEach(tenant -> XfhjAssert.isTrue(Fc.equalsValue(0, tenant.getEnabled()),
-                XfhjError.Business, "租户 " + tenant.getTenantCode() + " 未停用，请先停用再删除"));
+                CallcenterError.Business, "平台默认租户不能删除");
+        tenants.forEach(tenant -> CallcenterAssert.isTrue(Fc.equalsValue(0, tenant.getEnabled()),
+                CallcenterError.Business, "租户 " + tenant.getTenantCode() + " 未停用，请先停用再删除"));
 
 		List<String> tenantCodes = tenants.stream()
 				.map(CoreTenant::getTenantCode)
@@ -128,10 +128,10 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
     @Transactional
     public Long save(TenantCreateVO tenant) {
 		if (Fc.isNotBlank(tenant.getTenantCode())) {
-			XfhjAssert.notTrue(tenantDao.existsByField(CoreTenant::getTenantCode,tenant.getTenantCode()), XfhjError.Business,CODE_EXIST);
+			CallcenterAssert.notTrue(tenantDao.existsByField(CoreTenant::getTenantCode,tenant.getTenantCode()), CallcenterError.Business,CODE_EXIST);
 		}
 		if (Fc.isNotBlank(tenant.getDomain())){
-			XfhjAssert.notTrue(tenantDao.existsByField(CoreTenant::getDomain,tenant.getDomain()), XfhjError.Business,DOMAIN_EXIST);
+			CallcenterAssert.notTrue(tenantDao.existsByField(CoreTenant::getDomain,tenant.getDomain()), CallcenterError.Business,DOMAIN_EXIST);
 		}
 
         if (Fc.isBlank(tenant.getTenantCode())){
@@ -206,8 +206,8 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
             user.setRoleIds(Collections.singletonList(role.getId()));
 
             R<Long> r = userClient.saveUser(user);
-            XfhjAssert.isTrue(r.isStatus(), XfhjError.Rpc, r.getCode(), r.getMessage());
-			XfhjAssert.notTrue(Fc.isNull(r.getData()), XfhjError.Rpc, r.getCode(), SAVE_FAILURE);
+            CallcenterAssert.isTrue(r.isStatus(), CallcenterError.Rpc, r.getCode(), r.getMessage());
+			CallcenterAssert.notTrue(Fc.isNull(r.getData()), CallcenterError.Rpc, r.getCode(), SAVE_FAILURE);
 
 			CacheUtil.clear(CacheNames.TENANT_KEY);
             return tenant.getId();

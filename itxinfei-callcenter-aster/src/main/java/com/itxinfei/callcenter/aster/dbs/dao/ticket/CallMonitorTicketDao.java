@@ -4,7 +4,7 @@ import com.mybatisflex.core.update.UpdateWrapper;
 import com.itxinfei.callcenter.aster.dbs.dao.ticket.mapper.CallMonitorTicketMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.ticket.CallMonitorTicketDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 
 import java.util.Date;
@@ -15,7 +15,7 @@ import java.util.Date;
  * @author 心飞
  */
 @Repository
-public class CallMonitorTicketDao extends XfhjCrudService<CallMonitorTicketMapper, CallMonitorTicketDO> {
+public class CallMonitorTicketDao extends CallcenterCrudService<CallMonitorTicketMapper, CallMonitorTicketDO> {
 
     /**
      * 按票据码查（租户内唯一）。

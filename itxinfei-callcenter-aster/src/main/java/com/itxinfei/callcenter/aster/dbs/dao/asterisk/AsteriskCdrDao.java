@@ -18,7 +18,7 @@ import java.util.Map;
  * Asterisk CDR 只读 DAO。
  * <p>
  * cdr 表没有主键、没有 {@code create_time}/{@code delete_time} 等公共列，实体不能继承
- * {@code BaseEntity}，因此不复用 {@code XfhjCrudService}，直接走 Mapper。多租户插件仍会往 SQL 上拼
+ * {@code BaseEntity}，因此不复用 {@code CallcenterCrudService}，直接走 Mapper。多租户插件仍会往 SQL 上拼
  * tenant_code，查询统一包 {@link TenantManager#withoutTenantCondition}（同 {@code EndpointsDao.existEndpoint}）。</p>
  *
  * @author 心飞

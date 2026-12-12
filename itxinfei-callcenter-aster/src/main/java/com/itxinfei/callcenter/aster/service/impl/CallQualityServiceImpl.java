@@ -29,8 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -102,9 +102,9 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
 
     @Override
     public QualityInspectDO detail(Long id) {
-        XfhjAssert.notNull(id, XfhjError.Business, "质检记录ID不能为空");
+        CallcenterAssert.notNull(id, CallcenterError.Business, "质检记录ID不能为空");
         QualityInspectDO inspect = getById(id);
-        XfhjAssert.notNull(inspect, XfhjError.Business, "质检记录不存在");
+        CallcenterAssert.notNull(inspect, CallcenterError.Business, "质检记录不存在");
         return inspect;
     }
 
@@ -112,7 +112,7 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
     public QualitySummaryVO summary(String beginTime, String endTime) {
         LocalDateTime start = parseTime(beginTime, false);
         LocalDateTime end = parseTime(endTime, true);
-        XfhjAssert.isTrue(start == null || end == null || start.isBefore(end), XfhjError.Business,
+        CallcenterAssert.isTrue(start == null || end == null || start.isBefore(end), CallcenterError.Business,
                 "结束时间必须晚于开始时间");
 
         List<QualityInspectDO> rows = list(Wrappers.getQueryWrapper()
@@ -223,8 +223,8 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean update(QualityInspectDO inspect) {
-        XfhjAssert.notNull(inspect.getId(), XfhjError.Business, "质检记录ID不能为空");
-        XfhjAssert.notNull(getById(inspect.getId()), XfhjError.Business, "质检记录不存在");
+        CallcenterAssert.notNull(inspect.getId(), CallcenterError.Business, "质检记录ID不能为空");
+        CallcenterAssert.notNull(getById(inspect.getId()), CallcenterError.Business, "质检记录不存在");
         fillFromCall(inspect);
         computeScore(inspect);
         checkCallUnique(inspect.getCallId(), inspect.getId());
@@ -236,15 +236,15 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "质检记录不存在");
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "质检记录不存在");
         return qualityInspectDao.removeById(id);
     }
 
     /** 通话必须存在，并把号码、分机、通话时间、录音 ID 冗余到质检记录上，列表不必再回表 */
     private void fillFromCall(QualityInspectDO inspect) {
-        XfhjAssert.notNull(inspect.getCallId(), XfhjError.Business, "通话记录ID不能为空");
+        CallcenterAssert.notNull(inspect.getCallId(), CallcenterError.Business, "通话记录ID不能为空");
         CallInfoDO call = callInfoDao.getById(inspect.getCallId());
-        XfhjAssert.notNull(call, XfhjError.Business, "通话记录不存在：" + inspect.getCallId());
+        CallcenterAssert.notNull(call, CallcenterError.Business, "通话记录不存在：" + inspect.getCallId());
         inspect.setPhone(call.getPhone());
         inspect.setExtension(call.getExtension());
         inspect.setCallTime(toLocalDateTime(call.getCallTime()));
@@ -273,8 +273,8 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
 
     private int score(Integer value, QualityRules rules, int index) {
         DimensionRule dim = rules.dimensions.get(index);
-        XfhjAssert.notNull(value, XfhjError.Business, "请完成「" + dim.name + "」打分");
-        XfhjAssert.isTrue(value >= 0 && value <= dim.max, XfhjError.Business,
+        CallcenterAssert.notNull(value, CallcenterError.Business, "请完成「" + dim.name + "」打分");
+        CallcenterAssert.isTrue(value >= 0 && value <= dim.max, CallcenterError.Business,
                 "「" + dim.name + "」得分需在 0-" + dim.max + " 之间");
         return value;
     }
@@ -285,7 +285,7 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         if (Fc.notNull(excludeId)) {
             wrapper.ne(QualityInspectDO::getId, excludeId);
         }
-        XfhjAssert.isTrue(qualityInspectDao.list(wrapper).isEmpty(), XfhjError.Business,
+        CallcenterAssert.isTrue(qualityInspectDao.list(wrapper).isEmpty(), CallcenterError.Business,
                 "该通话已存在质检记录，请直接编辑原记录");
     }
 
@@ -313,9 +313,9 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean saveSetting(QualitySettingDO setting) {
-        XfhjAssert.notNull(setting, XfhjError.Business, "质检设置不能为空");
+        CallcenterAssert.notNull(setting, CallcenterError.Business, "质检设置不能为空");
         if (Fc.notNull(setting.getModelId())) {
-            XfhjAssert.notNull(callModelDao.getById(setting.getModelId()), XfhjError.Business,
+            CallcenterAssert.notNull(callModelDao.getById(setting.getModelId()), CallcenterError.Business,
                     "质检模型不存在：" + setting.getModelId());
         }
         setting.setEnabled(Fc.notNull(setting.getEnabled()) && setting.getEnabled() == 1 ? 1 : 0);
@@ -326,10 +326,10 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         setting.setAutoSampleEnabled(Fc.notNull(setting.getAutoSampleEnabled()) && setting.getAutoSampleEnabled() == 1 ? 1 : 0);
         // 比例只在开启时校验：关闭状态下照常落库，下次开启时再拦
         if (setting.getAutoSampleEnabled() == 1) {
-            XfhjAssert.notNull(setting.getAutoSampleRatio(), XfhjError.Business,
+            CallcenterAssert.notNull(setting.getAutoSampleRatio(), CallcenterError.Business,
                     "开启自动抽检前请先设置抽检比例");
-            XfhjAssert.isTrue(setting.getAutoSampleRatio() >= 1 && setting.getAutoSampleRatio() <= 100,
-                    XfhjError.Business, "自动抽检比例必须在 1-100 之间");
+            CallcenterAssert.isTrue(setting.getAutoSampleRatio() >= 1 && setting.getAutoSampleRatio() <= 100,
+                    CallcenterError.Business, "自动抽检比例必须在 1-100 之间");
         } else {
             setting.setAutoSampleRatio(Fc.isNull(setting.getAutoSampleRatio())
                     ? DEFAULT_AUTO_SAMPLE_RATIO : setting.getAutoSampleRatio());
@@ -352,20 +352,20 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
 
     @Override
     public QualityInspectDO autoInspect(Long callId) {
-        XfhjAssert.notNull(callId, XfhjError.Business, "通话记录ID不能为空");
+        CallcenterAssert.notNull(callId, CallcenterError.Business, "通话记录ID不能为空");
         QualitySettingDO setting = getSetting();
-        XfhjAssert.notNull(setting.getModelId(), XfhjError.Business,
+        CallcenterAssert.notNull(setting.getModelId(), CallcenterError.Business,
                 "还没有配置质检模型，请先在「质检设置」里选择用于质检的模型");
         ModelDO model = callModelDao.getById(setting.getModelId());
-        XfhjAssert.notNull(model, XfhjError.Business, "质检模型不存在：" + setting.getModelId());
-        XfhjAssert.isTrue(Fc.isNotBlank(model.getUrl()) && Fc.isNotBlank(model.getModel()),
-                XfhjError.Business, "质检模型的地址或模型名未填完整：" + model.getName());
+        CallcenterAssert.notNull(model, CallcenterError.Business, "质检模型不存在：" + setting.getModelId());
+        CallcenterAssert.isTrue(Fc.isNotBlank(model.getUrl()) && Fc.isNotBlank(model.getModel()),
+                CallcenterError.Business, "质检模型的地址或模型名未填完整：" + model.getName());
         CallInfoDO call = callInfoDao.getById(callId);
-        XfhjAssert.notNull(call, XfhjError.Business, "通话记录不存在：" + callId);
-        XfhjAssert.isTrue(!existsInspect(callId), XfhjError.Business,
+        CallcenterAssert.notNull(call, CallcenterError.Business, "通话记录不存在：" + callId);
+        CallcenterAssert.isTrue(!existsInspect(callId), CallcenterError.Business,
                 "该通话已存在质检记录，请直接编辑原记录");
         String dialog = dialogText(callId, setting);
-        XfhjAssert.isTrue(Fc.isNotBlank(dialog), XfhjError.Business,
+        CallcenterAssert.isTrue(Fc.isNotBlank(dialog), CallcenterError.Business,
                 "该通话没有对话文本，暂无内容可质检（人工坐席需先开通录音转写）");
 
         QualityRules rules = readRules(setting.getRules());
@@ -472,27 +472,27 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         } catch (Exception e) {
             throw new IllegalArgumentException("评分规则不是合法 JSON：" + abbreviate(json), e);
         }
-        XfhjAssert.notNull(rules.dimensions, XfhjError.Business, "评分规则缺少 dimensions");
-        XfhjAssert.isTrue(rules.dimensions.size() == RULE_KEYS.size(), XfhjError.Business,
+        CallcenterAssert.notNull(rules.dimensions, CallcenterError.Business, "评分规则缺少 dimensions");
+        CallcenterAssert.isTrue(rules.dimensions.size() == RULE_KEYS.size(), CallcenterError.Business,
                 "评分规则必须是 " + RULE_KEYS.size() + " 个维度，当前 " + rules.dimensions.size() + " 个");
         for (int i = 0; i < RULE_KEYS.size(); i++) {
             DimensionRule dim = rules.dimensions.get(i);
-            XfhjAssert.notNull(dim, XfhjError.Business, "评分规则第 " + (i + 1) + " 个维度为空");
-            XfhjAssert.isTrue(Fc.equalsValue(RULE_KEYS.get(i), dim.key), XfhjError.Business,
+            CallcenterAssert.notNull(dim, CallcenterError.Business, "评分规则第 " + (i + 1) + " 个维度为空");
+            CallcenterAssert.isTrue(Fc.equalsValue(RULE_KEYS.get(i), dim.key), CallcenterError.Business,
                     "评分规则第 " + (i + 1) + " 个维度的 key 必须是 " + RULE_KEYS.get(i));
-            XfhjAssert.isTrue(Fc.isNotBlank(dim.name), XfhjError.Business,
+            CallcenterAssert.isTrue(Fc.isNotBlank(dim.name), CallcenterError.Business,
                     "评分规则第 " + (i + 1) + " 个维度缺少名称");
-            XfhjAssert.isTrue(Fc.notNull(dim.max) && dim.max >= 1 && dim.max <= 100, XfhjError.Business,
+            CallcenterAssert.isTrue(Fc.notNull(dim.max) && dim.max >= 1 && dim.max <= 100, CallcenterError.Business,
                     "「" + dim.name + "」满分需在 1-100 之间");
             dim.name = dim.name.trim();
             dim.key = dim.key.trim();
             dim.hint = Fc.isBlank(dim.hint) ? "" : dim.hint.trim();
         }
-        XfhjAssert.isTrue(Fc.notNull(rules.excellent) && rules.excellent >= 0 && rules.excellent <= 100,
-                XfhjError.Business, "优秀线需在 0-100 之间");
-        XfhjAssert.isTrue(Fc.notNull(rules.pass) && rules.pass >= 0 && rules.pass <= 100,
-                XfhjError.Business, "合格线需在 0-100 之间");
-        XfhjAssert.isTrue(rules.excellent > rules.pass, XfhjError.Business, "优秀线必须高于合格线");
+        CallcenterAssert.isTrue(Fc.notNull(rules.excellent) && rules.excellent >= 0 && rules.excellent <= 100,
+                CallcenterError.Business, "优秀线需在 0-100 之间");
+        CallcenterAssert.isTrue(Fc.notNull(rules.pass) && rules.pass >= 0 && rules.pass <= 100,
+                CallcenterError.Business, "合格线需在 0-100 之间");
+        CallcenterAssert.isTrue(rules.excellent > rules.pass, CallcenterError.Business, "优秀线必须高于合格线");
         return rules;
     }
 
@@ -632,10 +632,10 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
 
     /** 模型回复可能带 ```json 包裹或前后废话，只截第一个 { 到最后一个 } 解析，字段缺失按 0 分 */
     private JsonNode parseScores(String reply) {
-        XfhjAssert.isTrue(Fc.isNotBlank(reply), XfhjError.Business, "质检模型没有返回内容");
+        CallcenterAssert.isTrue(Fc.isNotBlank(reply), CallcenterError.Business, "质检模型没有返回内容");
         int start = reply.indexOf('{');
         int end = reply.lastIndexOf('}');
-        XfhjAssert.isTrue(start >= 0 && end > start, XfhjError.Business,
+        CallcenterAssert.isTrue(start >= 0 && end > start, CallcenterError.Business,
                 "质检模型返回的不是 JSON：" + abbreviate(reply));
         try {
             return objectMapper.readTree(reply.substring(start, end + 1));

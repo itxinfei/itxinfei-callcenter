@@ -1,6 +1,6 @@
 package com.itxinfei.callcenter.aster.service.support;
 
-import com.itxinfei.callcenter.aster.config.XfhjWatchdogProperties;
+import com.itxinfei.callcenter.aster.config.CallcenterWatchdogProperties;
 import com.itxinfei.callcenter.aster.pojo.vo.call.CallControlCallVO;
 import com.itxinfei.callcenter.aster.service.ICallControlService;
 import org.junit.jupiter.api.Test;
@@ -40,8 +40,8 @@ class ChannelWatchdogSchedulerTest {
         return vo;
     }
 
-    private XfhjWatchdogProperties props() {
-        XfhjWatchdogProperties properties = new XfhjWatchdogProperties();
+    private CallcenterWatchdogProperties props() {
+        CallcenterWatchdogProperties properties = new CallcenterWatchdogProperties();
         properties.setMaxLifetimeMinutes(240);
         properties.setUnansweredTimeoutSeconds(120);
         properties.setBatchLimit(20);
@@ -82,7 +82,7 @@ class ChannelWatchdogSchedulerTest {
         CallControlCallVO third = call("c-3", now.minusHours(5), null);
         when(callControlService.calls(false)).thenReturn(List.of(first, second, third));
 
-        XfhjWatchdogProperties properties = props();
+        CallcenterWatchdogProperties properties = props();
         properties.setBatchLimit(2);
         new ChannelWatchdogScheduler(callControlService, properties).sweep();
 

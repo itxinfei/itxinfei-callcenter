@@ -3,8 +3,8 @@ package com.itxinfei.callcenter.aster.service.support;
 import com.itxinfei.callcenter.system.api.tenant.TenantDeleteGuard;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import javax.sql.DataSource;
@@ -50,7 +50,7 @@ public class TenantBusinessDataGuard implements TenantDeleteGuard {
         Long count = jdbcTemplate.queryForObject(COUNT_SQL, Long.class,
                 tenantCode, tenantCode, tenantCode, tenantCode);
         long usage = Fc.toLong(count);
-        XfhjAssert.isTrue(usage == 0, XfhjError.Business,
+        CallcenterAssert.isTrue(usage == 0, CallcenterError.Business,
                 "租户 " + tenantCode + " 仍有 " + usage + " 项业务数据（坐席/技能组/DID/中继），请先清理再删除");
     }
 }

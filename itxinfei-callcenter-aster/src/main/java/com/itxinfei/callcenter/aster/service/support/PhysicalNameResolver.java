@@ -2,8 +2,8 @@ package com.itxinfei.callcenter.aster.service.support;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.util.regex.Pattern;
@@ -81,22 +81,22 @@ public class PhysicalNameResolver {
             return DEFAULT_TENANT;
         }
         String tenant = tenantCode.trim();
-        XfhjAssert.isTrue(TENANT_CODE_PATTERN.matcher(tenant).matches(), XfhjError.Business,
+        CallcenterAssert.isTrue(TENANT_CODE_PATTERN.matcher(tenant).matches(), CallcenterError.Business,
                 "租户编码必须是 6 位数字：" + tenantCode);
         return tenant;
     }
 
     private String withTenantPrefix(String tenant, String name, String label) {
         String physical = "t" + tenant + "_" + name;
-        XfhjAssert.isTrue(physical.length() <= MAX_PHYSICAL_NAME_LENGTH, XfhjError.Business,
+        CallcenterAssert.isTrue(physical.length() <= MAX_PHYSICAL_NAME_LENGTH, CallcenterError.Business,
                 label + "超过 Asterisk 字段长度上限：" + physical);
         return physical;
     }
 
     private String requireName(String name, String label) {
-        XfhjAssert.notEmpty(name, XfhjError.Business, label + "不能为空");
+        CallcenterAssert.notEmpty(name, CallcenterError.Business, label + "不能为空");
         String value = name.trim();
-        XfhjAssert.isTrue(value.length() <= MAX_PHYSICAL_NAME_LENGTH, XfhjError.Business,
+        CallcenterAssert.isTrue(value.length() <= MAX_PHYSICAL_NAME_LENGTH, CallcenterError.Business,
                 label + "过长：" + value);
         return value;
     }

@@ -16,10 +16,10 @@ import com.itxinfei.callcenter.common.validated.group.Validation;
 import com.itxinfei.callcenter.platform.auth.annotation.Function;
 import com.itxinfei.callcenter.platform.auth.annotation.Menu;
 import com.itxinfei.callcenter.platform.controller.BaseController;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.system.dbs.entity.org.CoreOrg;
@@ -127,7 +127,7 @@ public class OrgController extends BaseController {
 	@Operation(summary = "修改组织机构信息")
 	@PutMapping(value = "/update", produces=APPLICATION_JSON_VALUE)
 	public R<Boolean> update(@Validated(Validation.Update.class) @RequestBody CoreOrg coreOrg){
-		XfhjAssert.notNull(coreOrg.getId(), XfhjError.Arg,"id不可为空");
+		CallcenterAssert.notNull(coreOrg.getId(), CallcenterError.Arg,"id不可为空");
 		return R.data(coreOrgService.update(coreOrg));
 	}
 
@@ -137,7 +137,7 @@ public class OrgController extends BaseController {
 	@Operation(summary = "删除组织机构")
 	@DeleteMapping(value = "/delete", produces = APPLICATION_JSON_VALUE)
 	public R<Boolean> deleteStatus(@Parameter(description = "主键 多个逗号分割",required = true) @NotBlank(message = "ids不可为空") @RequestParam String ids){
-		XfhjAssert.geZero(coreOrgService.countByParentids(Fc.toLongList(ids)), XfhjError.Business, DELETE_EXIST_CHILD);
+		CallcenterAssert.geZero(coreOrgService.countByParentids(Fc.toLongList(ids)), CallcenterError.Business, DELETE_EXIST_CHILD);
 		if (coreOrgService.removeByIds(Fc.toLongList(ids))){
 			CacheUtil.clear(CacheNames.ORG_KEY);
 			return R.data(true);
@@ -180,7 +180,7 @@ public class OrgController extends BaseController {
     })
     @GetMapping(value = "/lazyTree/{parentId}", produces=APPLICATION_JSON_VALUE)
     public R<List<Tree<Long>>> lazyTree(@Ignore @RequestParam Map<String,Object> map,
-										@Parameter(description = "父级编码", example = XfhjConstants.TOP_CODE, required = true) @PathVariable("parentId") Long parentId){
+										@Parameter(description = "父级编码", example = CallcenterConstants.TOP_CODE, required = true) @PathVariable("parentId") Long parentId){
         return R.data(coreOrgService.tree(parentId, map));
     }
 

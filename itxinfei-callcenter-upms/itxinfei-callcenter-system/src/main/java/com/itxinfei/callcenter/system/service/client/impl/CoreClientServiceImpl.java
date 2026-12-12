@@ -7,8 +7,8 @@ import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.common.constants.CacheNames;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -48,18 +48,18 @@ public class CoreClientServiceImpl extends BaseServiceImpl<CoreClientMapper, Cor
 	@Override
 	public Long createOrUpdate(CoreClient coreClient) {
 		if (Fc.isNull(coreClient.getId())){
-			XfhjAssert.notTrue(coreClient.getRefreshTokenValidity() <= coreClient.getAccessTokenValidity(), XfhjError.Arg,REFRESH_TOKEN_LESS_ACCESS_TOKEN);
-			XfhjAssert.notTrue(coreClientDao.existsByField(CoreClient::getClientCode,coreClient.getClientCode()), XfhjError.Business, CODE_EXIST);
+			CallcenterAssert.notTrue(coreClient.getRefreshTokenValidity() <= coreClient.getAccessTokenValidity(), CallcenterError.Arg,REFRESH_TOKEN_LESS_ACCESS_TOKEN);
+			CallcenterAssert.notTrue(coreClientDao.existsByField(CoreClient::getClientCode,coreClient.getClientCode()), CallcenterError.Business, CODE_EXIST);
 		}else {
 			CoreClient client =coreClientDao.getById(coreClient.getId());
-			XfhjAssert.notNull(client, XfhjError.NotFind, NOT_FOUND_DATA);
+			CallcenterAssert.notNull(client, CallcenterError.NotFind, NOT_FOUND_DATA);
 
 			long refreshTokenValidity = Fc.isNull(coreClient.getRefreshTokenValidity())?client.getRefreshTokenValidity():coreClient.getRefreshTokenValidity();
 			long accessTokenValidity = Fc.isNull(coreClient.getAccessTokenValidity())?client.getAccessTokenValidity():coreClient.getAccessTokenValidity();
-			XfhjAssert.notTrue(refreshTokenValidity <= accessTokenValidity,XfhjError.Arg,REFRESH_TOKEN_LESS_ACCESS_TOKEN);
+			CallcenterAssert.notTrue(refreshTokenValidity <= accessTokenValidity,CallcenterError.Arg,REFRESH_TOKEN_LESS_ACCESS_TOKEN);
 
 			Optional<Long> idOpt  = queryIdByCode(coreClient.getClientCode());
-			idOpt.ifPresent(id -> XfhjAssert.isTrue(NumberUtil.equals(id,client.getId()), XfhjError.Business, CODE_EXIST));
+			idOpt.ifPresent(id -> CallcenterAssert.isTrue(NumberUtil.equals(id,client.getId()), CallcenterError.Business, CODE_EXIST));
 		}
 
 		CacheUtil.clear(CacheNames.CLIENT_KEY);

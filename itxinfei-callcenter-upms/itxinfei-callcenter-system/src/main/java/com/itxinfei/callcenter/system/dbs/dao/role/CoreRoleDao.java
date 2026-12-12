@@ -5,7 +5,7 @@ import cn.hutool.core.lang.tree.Tree;
 import com.mybatisflex.core.util.LambdaUtil;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -24,7 +24,7 @@ import java.util.Optional;
  * @author mr.g
  */
 @Repository
-public class CoreRoleDao extends XfhjCrudService<CoreRoleMapper, CoreRole> {
+public class CoreRoleDao extends CallcenterCrudService<CoreRoleMapper, CoreRole> {
 
 	/**
 	 * 获取角色树

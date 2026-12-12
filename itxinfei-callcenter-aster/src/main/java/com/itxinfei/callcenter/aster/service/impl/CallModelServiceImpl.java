@@ -28,8 +28,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -80,9 +80,9 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
 
     @Override
     public ModelDO detail(Long id) {
-        XfhjAssert.notNull(id, XfhjError.Business, "模型ID不能为空");
+        CallcenterAssert.notNull(id, CallcenterError.Business, "模型ID不能为空");
         ModelDO model = getById(id);
-        XfhjAssert.notNull(model, XfhjError.Business, "模型不存在");
+        CallcenterAssert.notNull(model, CallcenterError.Business, "模型不存在");
         // 详情不回显明文 Key，只给掩码；前端编辑时留空即表示不修改
         model.setApiKey(SecretCipher.mask(model.getApiKey()));
         return model;
@@ -90,9 +90,9 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
 
     @Override
     public ModelProbeVO probe(Long id) {
-        XfhjAssert.notNull(id, XfhjError.Business, "模型ID不能为空");
+        CallcenterAssert.notNull(id, CallcenterError.Business, "模型ID不能为空");
         ModelDO model = getById(id);
-        XfhjAssert.notNull(model, XfhjError.Business, "模型不存在");
+        CallcenterAssert.notNull(model, CallcenterError.Business, "模型不存在");
 
         ModelProbeVO vo = new ModelProbeVO();
         vo.setId(model.getId());
@@ -167,9 +167,9 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
 
     @Override
     public ModelVerifyVO verify(Long id) {
-        XfhjAssert.notNull(id, XfhjError.Business, "模型ID不能为空");
+        CallcenterAssert.notNull(id, CallcenterError.Business, "模型ID不能为空");
         ModelDO model = getById(id);
-        XfhjAssert.notNull(model, XfhjError.Business, "模型不存在");
+        CallcenterAssert.notNull(model, CallcenterError.Business, "模型不存在");
 
         ModelVerifyVO vo = new ModelVerifyVO();
         vo.setId(model.getId());
@@ -493,7 +493,7 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
     public boolean create(ModelDO model) {
         model.setId(null);
         normalize(model);
-        XfhjAssert.isTrue(!Fc.isBlank(model.getApiKey()), XfhjError.Business, "模型KEY不能为空");
+        CallcenterAssert.isTrue(!Fc.isBlank(model.getApiKey()), CallcenterError.Business, "模型KEY不能为空");
         checkUnique(model.getName(), null);
         return save(model);
     }
@@ -501,9 +501,9 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean update(ModelDO model) {
-        XfhjAssert.notNull(model.getId(), XfhjError.Business, "模型ID不能为空");
+        CallcenterAssert.notNull(model.getId(), CallcenterError.Business, "模型ID不能为空");
         ModelDO existing = getById(model.getId());
-        XfhjAssert.notNull(existing, XfhjError.Business, "模型不存在");
+        CallcenterAssert.notNull(existing, CallcenterError.Business, "模型不存在");
         normalize(model);
         // 编辑时 Key 留空表示沿用原值，updateById 会跳过 null 字段
         if (Fc.isBlank(model.getApiKey())) {
@@ -517,14 +517,14 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
         ModelDO existing = getById(id);
-        XfhjAssert.notNull(existing, XfhjError.Business, "模型不存在");
+        CallcenterAssert.notNull(existing, CallcenterError.Business, "模型不存在");
 
         List<AgentDO> agents = callAgentDao.list(Wrappers.getQueryWrapper().eq(AgentDO::getModelId, id));
-        XfhjAssert.isTrue(agents.isEmpty(), XfhjError.Business,
+        CallcenterAssert.isTrue(agents.isEmpty(), CallcenterError.Business,
                 "还有 " + agents.size() + " 个智能体在使用该模型，请先调整智能体模型");
 
         List<ModelVoiceDO> voices = modelVoiceDao.list(Wrappers.getQueryWrapper().eq(ModelVoiceDO::getModelId, id));
-        XfhjAssert.isTrue(voices.isEmpty(), XfhjError.Business,
+        CallcenterAssert.isTrue(voices.isEmpty(), CallcenterError.Business,
                 "该模型下还有 " + voices.size() + " 个音色，请先删除音色");
 
         return removeById(id);
@@ -542,9 +542,9 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
 
     @Override
     public ModelVoiceDO voiceDetail(Long id) {
-        XfhjAssert.notNull(id, XfhjError.Business, "音色ID不能为空");
+        CallcenterAssert.notNull(id, CallcenterError.Business, "音色ID不能为空");
         ModelVoiceDO voice = modelVoiceDao.getById(id);
-        XfhjAssert.notNull(voice, XfhjError.Business, "音色不存在");
+        CallcenterAssert.notNull(voice, CallcenterError.Business, "音色不存在");
         return voice;
     }
 
@@ -560,9 +560,9 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateVoice(ModelVoiceDO voice) {
-        XfhjAssert.notNull(voice.getId(), XfhjError.Business, "音色ID不能为空");
+        CallcenterAssert.notNull(voice.getId(), CallcenterError.Business, "音色ID不能为空");
         ModelVoiceDO existing = modelVoiceDao.getById(voice.getId());
-        XfhjAssert.notNull(existing, XfhjError.Business, "音色不存在");
+        CallcenterAssert.notNull(existing, CallcenterError.Business, "音色不存在");
         normalizeVoice(voice);
         checkVoiceUnique(voice.getModelId(), voice.getVoiceId(), voice.getId());
         return modelVoiceDao.updateById(voice);
@@ -572,12 +572,12 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteVoice(Long id) {
         ModelVoiceDO existing = modelVoiceDao.getById(id);
-        XfhjAssert.notNull(existing, XfhjError.Business, "音色不存在");
+        CallcenterAssert.notNull(existing, CallcenterError.Business, "音色不存在");
 
         List<AgentDO> agents = callAgentDao.list(Wrappers.getQueryWrapper()
                 .eq(AgentDO::getModelId, existing.getModelId())
                 .eq(AgentDO::getVoice, existing.getVoiceId()));
-        XfhjAssert.isTrue(agents.isEmpty(), XfhjError.Business,
+        CallcenterAssert.isTrue(agents.isEmpty(), CallcenterError.Business,
                 "还有 " + agents.size() + " 个智能体在使用该音色，请先调整智能体音色");
 
         return modelVoiceDao.removeById(id);
@@ -589,12 +589,12 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
         voice.setDescription(Fc.isBlank(voice.getDescription()) ? "" : voice.getDescription().trim());
         voice.setVoiceId(Fc.isBlank(voice.getVoiceId()) ? null : voice.getVoiceId().trim());
         voice.setVoiceFile(Fc.isBlank(voice.getVoiceFile()) ? null : voice.getVoiceFile().trim());
-        XfhjAssert.notNull(voice.getModelId(), XfhjError.Business, "所属模型不能为空");
-        XfhjAssert.notNull(getById(voice.getModelId()), XfhjError.Business, "所属模型不存在");
-        XfhjAssert.notNull(voice.getCreateType(), XfhjError.Business, "创建类型不能为空");
-        XfhjAssert.isTrue(voice.getCreateType() >= 0 && voice.getCreateType() <= 2, XfhjError.Business,
+        CallcenterAssert.notNull(voice.getModelId(), CallcenterError.Business, "所属模型不能为空");
+        CallcenterAssert.notNull(getById(voice.getModelId()), CallcenterError.Business, "所属模型不存在");
+        CallcenterAssert.notNull(voice.getCreateType(), CallcenterError.Business, "创建类型不能为空");
+        CallcenterAssert.isTrue(voice.getCreateType() >= 0 && voice.getCreateType() <= 2, CallcenterError.Business,
                 "创建类型只支持 0 模型内置、1 音色克隆、2 音色设计");
-        XfhjAssert.notNull(voice.getVoiceId(), XfhjError.Business, "音色ID（传给模型的值）不能为空");
+        CallcenterAssert.notNull(voice.getVoiceId(), CallcenterError.Business, "音色ID（传给模型的值）不能为空");
         // 音色文件只用于试听与克隆留档，火山等厂商只认音色ID，允许留空
     }
 
@@ -606,7 +606,7 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
         if (Fc.notNull(excludeId)) {
             wrapper.ne(ModelVoiceDO::getId, excludeId);
         }
-        XfhjAssert.isTrue(modelVoiceDao.list(wrapper).isEmpty(), XfhjError.Business,
+        CallcenterAssert.isTrue(modelVoiceDao.list(wrapper).isEmpty(), CallcenterError.Business,
                 "该模型下已存在相同的音色ID：" + voiceId);
     }
 
@@ -616,8 +616,8 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
         model.setModel(Fc.isBlank(model.getModel()) ? null : model.getModel().trim());
         model.setApiKey(Fc.isBlank(model.getApiKey()) ? null : model.getApiKey().trim());
         String url = Fc.isBlank(model.getUrl()) ? null : model.getUrl().trim();
-        XfhjAssert.notNull(url, XfhjError.Business, "模型地址不能为空");
-        XfhjAssert.isTrue(url.matches("^(https?|wss?)://.*"), XfhjError.Business,
+        CallcenterAssert.notNull(url, CallcenterError.Business, "模型地址不能为空");
+        CallcenterAssert.isTrue(url.matches("^(https?|wss?)://.*"), CallcenterError.Business,
                 "模型地址必须是 http(s):// 或 ws(s):// 开头");
         model.setUrl(url);
     }
@@ -627,7 +627,7 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
         if (Fc.notNull(excludeId)) {
             wrapper.ne(ModelDO::getId, excludeId);
         }
-        XfhjAssert.isTrue(callModelDao.list(wrapper).isEmpty(), XfhjError.Business,
+        CallcenterAssert.isTrue(callModelDao.list(wrapper).isEmpty(), CallcenterError.Business,
                 "模型名称已存在：" + name);
     }
 }

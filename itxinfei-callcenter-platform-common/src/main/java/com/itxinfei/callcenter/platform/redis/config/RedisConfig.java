@@ -21,7 +21,7 @@ import com.itxinfei.callcenter.platform.redis.cache.RedisService;
 import com.itxinfei.callcenter.platform.redis.handler.*;
 import com.itxinfei.callcenter.platform.redis.properties.RedisProperties;
 import com.itxinfei.callcenter.platform.redis.serializer.CodecRedisSerializer;
-import com.itxinfei.callcenter.platform.redis.serializer.XfhjStringSerializer;
+import com.itxinfei.callcenter.platform.redis.serializer.CallcenterStringSerializer;
 
 /**
  * Redis 配置类
@@ -45,7 +45,7 @@ public class RedisConfig {
     public RedissonAutoConfigurationCustomizer redissonAutoConfigurationCustomizer(CodecRedisSerializer redisSerializer,
                                                                                    RedisProperties redisProperties,
                                                                                    @Autowired(required = false) RedisPrefixHandler redisPrefixHandler){
-        XfhjCustomizerRedissonHandler customizerRedissonConfig = new XfhjCustomizerRedissonHandler();
+        CallcenterCustomizerRedissonHandler customizerRedissonConfig = new CallcenterCustomizerRedissonHandler();
         customizerRedissonConfig.setNameMapper(new PrefixRedissonHandler(redisProperties.getPrefix(), redisPrefixHandler));
         customizerRedissonConfig.setCodec(redisSerializer);
         return customizerRedissonConfig;
@@ -57,7 +57,7 @@ public class RedisConfig {
                                                        CodecRedisSerializer redisSerializer,
                                                        RedisProperties redisProperties,
                                                        @Autowired(required = false) RedisPrefixHandler redisPrefixHandler) {
-        RedisTemplate<String, Object> template = new XfhjRedisTemplate(redisConnectionFactory, redisProperties, redisPrefixHandler);
+        RedisTemplate<String, Object> template = new CallcenterRedisTemplate(redisConnectionFactory, redisProperties, redisPrefixHandler);
 
         // value 序列化
         template.setValueSerializer(redisSerializer.getValueRedisSerializer());
@@ -72,9 +72,9 @@ public class RedisConfig {
     @Bean
     @ConditionalOnMissingBean(StringRedisTemplate.class)
     public StringRedisTemplate stringRedisTemplate(RedisConnectionFactory redisConnectionFactory, RedisProperties redisProperties, @Autowired(required = false) RedisPrefixHandler redisPrefixHandler) {
-        StringRedisTemplate template = new XfhjStringRedisTemplate(redisConnectionFactory, redisProperties, redisPrefixHandler);
+        StringRedisTemplate template = new CallcenterStringRedisTemplate(redisConnectionFactory, redisProperties, redisPrefixHandler);
         // key 序列化
-        XfhjStringSerializer redisKeySerializer = new XfhjStringSerializer();
+        CallcenterStringSerializer redisKeySerializer = new CallcenterStringSerializer();
         template.setKeySerializer(redisKeySerializer);
         template.setHashKeySerializer(redisKeySerializer);
 

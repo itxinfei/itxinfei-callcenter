@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskCallDO;
 import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskDO;
 import com.itxinfei.callcenter.aster.service.support.RecallRules;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.aster.dbs.dao.ivr.mapper.OutTaskCallMapper;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -21,7 +21,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class OutTaskCallDao extends XfhjCrudService<OutTaskCallMapper, OutTaskCallDO> {
+public class OutTaskCallDao extends CallcenterCrudService<OutTaskCallMapper, OutTaskCallDO> {
 
     /**
      * 占用待呼号码记录：仅当状态不是「拨打中」时置为「拨打中」，

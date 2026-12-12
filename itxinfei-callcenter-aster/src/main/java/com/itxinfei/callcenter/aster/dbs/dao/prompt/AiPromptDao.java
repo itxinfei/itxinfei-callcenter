@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.prompt.AiPromptListVO;
 import com.itxinfei.callcenter.aster.pojo.vo.prompt.AiPromptQueryVO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.BaseDaoWrapper;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.BeanUtil;
@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
  * @author 心飞
  */
 @Repository
-public class AiPromptDao extends XfhjCrudService<AiPromptMapper, AiPromptDO> implements BaseDaoWrapper<AiPromptDO> {
+public class AiPromptDao extends CallcenterCrudService<AiPromptMapper, AiPromptDO> implements BaseDaoWrapper<AiPromptDO> {
 
     /** 列表摘要长度：够看清用途即可，全文走详情 */
     private static final int SUMMARY_LENGTH = 120;
