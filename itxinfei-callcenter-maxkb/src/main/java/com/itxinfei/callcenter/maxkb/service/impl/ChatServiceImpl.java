@@ -12,13 +12,14 @@ import com.itxinfei.callcenter.maxkb.client.po.agent.ApplicationKeyDO;
 import com.itxinfei.callcenter.maxkb.client.po.client.ChatBO;
 import com.itxinfei.callcenter.maxkb.client.po.client.MessageDO;
 import com.itxinfei.callcenter.maxkb.service.IChatService;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import jodd.util.StringPool;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Optional;
 
 /**
  * 聊天服务实现
@@ -46,8 +47,14 @@ public class ChatServiceImpl implements IChatService {
                 .reChat(reChat)
                 .stream(false)
                 .build());
-        log.debug("智能体回复=====提问问题={}======返回结果={}", issue, UnicodeUtil.toString(messageDO.getContent()));
-        return ObjectUtil.defaultIfNull(StrUtil.removeAny(StrUtil.cleanBlank(UnicodeUtil.toString(messageDO.getContent())), "*"), StringPool.EMPTY);
+        // MaxKB 异常或未返回消息体时不再裸取字段触发 NPE，直接回明确错误
+        CallcenterAssert.notNull(messageDO, CallcenterError.Rpc, "智能体回复为空");
+        String content = UnicodeUtil.toString(messageDO.getContent());
+        log.debug("智能体回复=====提问问题={}======返回结果={}", issue, content);
+        if (StrUtil.isBlank(content)) {
+            return StringPool.EMPTY;
+        }
+        return ObjectUtil.defaultIfNull(StrUtil.removeAny(StrUtil.cleanBlank(content), "*"), StringPool.EMPTY);
     }
 
     /**
@@ -72,8 +79,15 @@ public class ChatServiceImpl implements IChatService {
     private String getApiKey(String id) {
         return API_KEY_CACHE.get(id, ()->{
             PageVO<ApplicationKeyDO> pageVO = agentClient.apiKeyList(id);
-            Optional<ApplicationKeyDO> optional = (pageVO.getRecords() == null ? new ArrayList<ApplicationKeyDO>() : pageVO.getRecords()).stream().filter(ApplicationKeyDO::getIsActive).filter(ApplicationKeyDO::getIsPermanent).findFirst();
-            ApplicationKeyDO applicationKeyDO = optional.orElseGet(() -> agentClient.createApiKey(id));
+            CallcenterAssert.notNull(pageVO, CallcenterError.Rpc, "获取智能体API密钥失败");
+            // 启用/永久标记可能为 null，统一按 TRUE.equals 拆箱，避免 NPE
+            ApplicationKeyDO applicationKeyDO = (pageVO.getRecords() == null ? new ArrayList<ApplicationKeyDO>() : pageVO.getRecords()).stream()
+                    .filter(key -> Boolean.TRUE.equals(key.getIsActive()))
+                    .filter(key -> Boolean.TRUE.equals(key.getIsPermanent()))
+                    .findFirst()
+                    .orElseGet(() -> agentClient.createApiKey(id));
+            CallcenterAssert.notNull(applicationKeyDO, CallcenterError.Rpc, "创建智能体API密钥失败");
+            CallcenterAssert.isTrue(StrUtil.isNotBlank(applicationKeyDO.getSecretKey()), CallcenterError.Rpc, "智能体API密钥为空");
             return KEY_TYPE + applicationKeyDO.getSecretKey();
         });
     }
