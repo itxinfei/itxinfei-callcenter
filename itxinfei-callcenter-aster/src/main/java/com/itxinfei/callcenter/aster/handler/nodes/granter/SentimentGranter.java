@@ -20,9 +20,9 @@ import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.aster.ai.client.ChatClients;
-import com.itxinfei.callcenter.aster.ai.client.XfhjChatOptions;
+import com.itxinfei.callcenter.aster.ai.client.CallcenterChatOptions;
 import com.itxinfei.callcenter.aster.ai.enums.ChatModelType;
-import com.itxinfei.callcenter.platform.util.support.XfhjSpelExpressionParser;
+import com.itxinfei.callcenter.platform.util.support.CallcenterSpelExpressionParser;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.aster.handler.nodes.NodeContext;
 import com.itxinfei.callcenter.aster.handler.nodes.NodeGranter;
@@ -52,7 +52,7 @@ public class SentimentGranter implements NodeGranter<UserIntent.Node.SentimentNo
      */
     private static final String PROMPT_TEMPLATE = "SENTIMENT_USER_PROMPT";
 
-    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
+    private final SpelExpressionParser parser = new CallcenterSpelExpressionParser();
     private final AliProperty aliProperty;
     /** 大模型客户端惰性获取：未配置 API Key 时 Bean 不存在，情绪识别降级为中性 */
     private final ObjectProvider<ChatClients> chatClientsProvider;
@@ -111,7 +111,7 @@ public class SentimentGranter implements NodeGranter<UserIntent.Node.SentimentNo
         // 请求大模型
         Sentiment sentiment = chatClients.client(ChatModelType.of(node.getModel()))
                 .prompt()
-                .options(XfhjChatOptions.builder()
+                .options(CallcenterChatOptions.builder()
                         .temperature(0.1)
                         .maxTokens(600)
                         .jsonMode()

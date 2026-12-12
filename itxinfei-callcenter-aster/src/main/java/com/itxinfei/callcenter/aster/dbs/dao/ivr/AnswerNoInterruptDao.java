@@ -5,7 +5,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.ivr.AnswerNoInterruptDO;
 import com.itxinfei.callcenter.aster.pojo.SelectVO;
 import com.itxinfei.callcenter.common.enums.YN01Enum;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 
 import java.util.List;
@@ -16,7 +16,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class AnswerNoInterruptDao extends XfhjCrudService<AnswerNoInterruptMapper, AnswerNoInterruptDO> {
+public class AnswerNoInterruptDao extends CallcenterCrudService<AnswerNoInterruptMapper, AnswerNoInterruptDO> {
 
     /**
      * 下拉列表

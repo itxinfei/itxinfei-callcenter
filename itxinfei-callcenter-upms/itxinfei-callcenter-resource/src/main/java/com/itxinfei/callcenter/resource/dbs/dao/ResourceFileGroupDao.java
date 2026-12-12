@@ -4,7 +4,7 @@ import com.itxinfei.callcenter.resource.dbs.dao.mapper.ResourceFileGroupMapper;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFileGroupDO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 
 import java.util.List;
@@ -17,7 +17,7 @@ import java.util.Map;
  */
 @Repository
 @RequiredArgsConstructor
-public class ResourceFileGroupDao extends XfhjCrudService<ResourceFileGroupMapper, ResourceFileGroupDO> {
+public class ResourceFileGroupDao extends CallcenterCrudService<ResourceFileGroupMapper, ResourceFileGroupDO> {
 
     /**
      * 查询文件分组

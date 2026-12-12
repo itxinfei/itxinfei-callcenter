@@ -16,7 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
 import java.time.LocalDate;
@@ -67,7 +67,7 @@ class CallSeatScheduleServiceImplTest {
     void createRejectsMissingSeat() {
         when(callSeatDao.getById(1L)).thenReturn(null);
 
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.create(scheduleForm()));
 
         assertEquals("坐席不存在", exception.getMessage());
@@ -79,7 +79,7 @@ class CallSeatScheduleServiceImplTest {
         when(callSeatDao.getById(1L)).thenReturn(seat());
         when(callShiftDao.getById(2L)).thenReturn(null);
 
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.create(scheduleForm()));
 
         assertEquals("班次不存在", exception.getMessage());
@@ -92,7 +92,7 @@ class CallSeatScheduleServiceImplTest {
         when(callSeatDao.getById(1L)).thenReturn(seat());
         when(callShiftDao.getById(2L)).thenReturn(shift().setEnabled(Boolean.FALSE));
 
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.create(scheduleForm()));
 
         assertEquals("班次已停用，不能用于排班", exception.getMessage());
@@ -105,7 +105,7 @@ class CallSeatScheduleServiceImplTest {
         when(callShiftDao.getById(2L)).thenReturn(shift());
         when(callSeatScheduleDao.existsSeatDate(1L, WORK_DATE, null)).thenReturn(true);
 
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.create(scheduleForm()));
 
         assertEquals("该坐席当天已有排班", exception.getMessage());
@@ -128,7 +128,7 @@ class CallSeatScheduleServiceImplTest {
 
     @Test
     void updateScheduleRequiresId() {
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.updateSchedule(scheduleForm()));
 
         assertEquals("排班ID不能为空", exception.getMessage());
@@ -138,7 +138,7 @@ class CallSeatScheduleServiceImplTest {
     void updateScheduleRejectsMissingRecord() {
         doReturn(null).when(service).getById(9L);
 
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.updateSchedule(scheduleForm().setId(9L)));
 
         assertEquals("排班不存在", exception.getMessage());
@@ -164,7 +164,7 @@ class CallSeatScheduleServiceImplTest {
     void deleteRejectsMissingRecord() {
         doReturn(null).when(service).getById(9L);
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.delete(9L));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.delete(9L));
 
         assertEquals("排班不存在", exception.getMessage());
         verify(service, never()).removeById(any());

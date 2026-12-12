@@ -26,8 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.aster.internal.agi.fastagi.support.AgiSupport;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.ChainMap;
@@ -79,9 +79,9 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
 
     @Override
     public VariableDO detail(Long id) {
-        XfhjAssert.notNull(id, XfhjError.Business, "变量ID不能为空");
+        CallcenterAssert.notNull(id, CallcenterError.Business, "变量ID不能为空");
         VariableDO variable = getById(id);
-        XfhjAssert.notNull(variable, XfhjError.Business, "变量不存在");
+        CallcenterAssert.notNull(variable, CallcenterError.Business, "变量不存在");
         return variable;
     }
 
@@ -96,8 +96,8 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean update(VariableDO variable) {
-        XfhjAssert.notNull(variable.getId(), XfhjError.Business, "变量ID不能为空");
-        XfhjAssert.notNull(getById(variable.getId()), XfhjError.Business, "变量不存在");
+        CallcenterAssert.notNull(variable.getId(), CallcenterError.Business, "变量ID不能为空");
+        CallcenterAssert.notNull(getById(variable.getId()), CallcenterError.Business, "变量不存在");
         normalize(variable);
         return variableAdminMapper.updateAllFields(variable,
                 JSONUtil.toJsonStr(variable.getHeaders()),
@@ -108,7 +108,7 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "变量不存在");
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "变量不存在");
         return removeById(id);
     }
 
@@ -122,30 +122,30 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
      */
     private void normalize(VariableDO variable) {
         variable.setName(StrUtil.trim(variable.getName()));
-        XfhjAssert.notEmpty(variable.getName(), XfhjError.Business, "变量名称不能为空");
-        XfhjAssert.isTrue(variable.getName().length() <= MAX_NAME, XfhjError.Business,
+        CallcenterAssert.notEmpty(variable.getName(), CallcenterError.Business, "变量名称不能为空");
+        CallcenterAssert.isTrue(variable.getName().length() <= MAX_NAME, CallcenterError.Business,
                 "变量名称不能超过 " + MAX_NAME + " 个字符");
 
         variable.setUrl(StrUtil.trim(variable.getUrl()));
-        XfhjAssert.notEmpty(variable.getUrl(), XfhjError.Business, "接口地址不能为空");
-        XfhjAssert.isTrue(variable.getUrl().length() <= MAX_URL, XfhjError.Business,
+        CallcenterAssert.notEmpty(variable.getUrl(), CallcenterError.Business, "接口地址不能为空");
+        CallcenterAssert.isTrue(variable.getUrl().length() <= MAX_URL, CallcenterError.Business,
                 "接口地址不能超过 " + MAX_URL + " 个字符");
-        XfhjAssert.isTrue(HTTP_URL_PATTERN.matcher(variable.getUrl()).matches(), XfhjError.Business,
+        CallcenterAssert.isTrue(HTTP_URL_PATTERN.matcher(variable.getUrl()).matches(), CallcenterError.Business,
                 "接口地址必须是 http(s) 地址，例如 https://api.example.com/user");
 
         String method = StrUtil.blankToDefault(StrUtil.trim(variable.getMethod()), MethodEnum.GET.name()).toUpperCase();
-        XfhjAssert.isTrue(StrUtil.equalsAny(method, MethodEnum.GET.name(), MethodEnum.POST.name(),
+        CallcenterAssert.isTrue(StrUtil.equalsAny(method, MethodEnum.GET.name(), MethodEnum.POST.name(),
                         MethodEnum.PUT.name(), MethodEnum.DELETE.name(), MethodEnum.PATCH.name(),
                         MethodEnum.HEAD.name(), MethodEnum.OPTIONS.name()),
-                XfhjError.Business, "请求方式只支持 GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS");
+                CallcenterError.Business, "请求方式只支持 GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS");
         variable.setMethod(method);
 
         if (Fc.isNull(variable.getHeaders())) {
             variable.setHeaders(new HashMap<>());
         }
         variable.getHeaders().forEach((key, value) -> {
-            XfhjAssert.isTrue(Fc.isNotBlank(key), XfhjError.Business, "请求头名称不能为空");
-            XfhjAssert.isTrue(key.length() <= 100, XfhjError.Business,
+            CallcenterAssert.isTrue(Fc.isNotBlank(key), CallcenterError.Business, "请求头名称不能为空");
+            CallcenterAssert.isTrue(key.length() <= 100, CallcenterError.Business,
                     "请求头名称不能超过 100 个字符：" + key);
         });
 
@@ -153,17 +153,17 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
             variable.setForms(new HashMap<>());
         }
 
-        XfhjAssert.notEmpty(variable.getVariableInfo(), XfhjError.Business,
+        CallcenterAssert.notEmpty(variable.getVariableInfo(), CallcenterError.Business,
                 "至少要定义一个变量字段，否则运行期取不到值");
         variable.getVariableInfo().forEach(info -> {
             info.setLabel(StrUtil.trim(info.getLabel()));
             info.setValue(StrUtil.trim(info.getValue()));
-            XfhjAssert.notEmpty(info.getLabel(), XfhjError.Business, "变量字段的标签不能为空");
-            XfhjAssert.isTrue(info.getLabel().length() <= 50, XfhjError.Business,
+            CallcenterAssert.notEmpty(info.getLabel(), CallcenterError.Business, "变量字段的标签不能为空");
+            CallcenterAssert.isTrue(info.getLabel().length() <= 50, CallcenterError.Business,
                     "变量字段标签不能超过 50 个字符：" + info.getLabel());
-            XfhjAssert.notEmpty(info.getValue(), XfhjError.Business,
+            CallcenterAssert.notEmpty(info.getValue(), CallcenterError.Business,
                     "变量字段「" + info.getLabel() + "」的 JSON 路径不能为空，例如 data.name");
-            XfhjAssert.notNull(VariableTypeEnum.of(info.getType()), XfhjError.Business,
+            CallcenterAssert.notNull(VariableTypeEnum.of(info.getType()), CallcenterError.Business,
                     "变量字段「" + info.getLabel() + "」的类型只支持 string/number/date/datetime");
             info.setType(VariableTypeEnum.of(info.getType()).getValue());
         });
@@ -177,7 +177,7 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
     @Transactional(rollbackFor = Exception.class)
     public boolean toggleStatus(Long id, Boolean enabled) {
         VariableDO variable = getById(id);
-        XfhjAssert.notNull(variable, XfhjError.NotFind, "变量");
+        CallcenterAssert.notNull(variable, CallcenterError.NotFind, "变量");
         return callVariableDao.update(UpdateWrapper.of(VariableDO.class)
                         .set(VariableDO::getStatus, enabled).toEntity(),
                 Wrappers.getQueryWrapper()
@@ -198,7 +198,7 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
     @Transactional(rollbackFor = Exception.class)
     public boolean setVariableInfo(Long id, List<VariableInfoDTO> variableInfo) {
         VariableDO variable = getById(id);
-        XfhjAssert.notNull(variable, XfhjError.NotFind, "变量");
+        CallcenterAssert.notNull(variable, CallcenterError.NotFind, "变量");
         return callVariableDao.update(UpdateWrapper.of(VariableDO.class)
                         .set(VariableDO::getVariableInfo, variableInfo).toEntity(),
                 Wrappers.getQueryWrapper()

@@ -6,7 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
 import com.itxinfei.callcenter.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 
 /**
  * 路由 Mapper
@@ -14,11 +14,11 @@ import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
  * @author 心飞
  */
 @Mapper
-public interface RouteMapper extends XfhjBaseMapper<CallRouteDO> {
+public interface RouteMapper extends CallcenterBaseMapper<CallRouteDO> {
 
     @NoSqlLog
     default long selectCountByQuery(QueryWrapper queryWrapper) {
-        return XfhjBaseMapper.super.selectCountByQuery(queryWrapper);
+        return CallcenterBaseMapper.super.selectCountByQuery(queryWrapper);
     }
 
     /**

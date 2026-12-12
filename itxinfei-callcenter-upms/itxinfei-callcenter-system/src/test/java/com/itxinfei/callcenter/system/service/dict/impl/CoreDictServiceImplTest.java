@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.system.service.dict.impl;
 
 import cn.hutool.core.lang.tree.Tree;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.util.WebUtil;
 import com.itxinfei.callcenter.system.dbs.dao.dict.CoreDictDao;
@@ -86,7 +86,7 @@ class CoreDictServiceImplTest {
     void saveDict_typeMissingIsRejected() {
         when(dictTypeDao.existsByField(any(), anyString())).thenReturn(false);
 
-        XfhjException ex = assertThrows(XfhjException.class,
+        CallcenterException ex = assertThrows(CallcenterException.class,
                 () -> service.saveDict(dict(null, "sys_status", "on")));
         assertTrue(ex.getMessage().contains("字典类型"), "实际消息: " + ex.getMessage());
 
@@ -98,7 +98,7 @@ class CoreDictServiceImplTest {
         dictTypeExists();
         when(dictDao.getByDictTypeCode("sys_status", "on")).thenReturn(dict(8L, "sys_status", "on"));
 
-        XfhjException ex = assertThrows(XfhjException.class,
+        CallcenterException ex = assertThrows(CallcenterException.class,
                 () -> service.saveDict(dict(null, "sys_status", "on")));
         assertTrue(ex.getMessage().contains("编码已存在"), "实际消息: " + ex.getMessage());
 
@@ -148,7 +148,7 @@ class CoreDictServiceImplTest {
         dictTypeExists();
         when(dictDao.getByDictTypeCode("sys_status", "on")).thenReturn(dict(2L, "sys_status", "on"));
 
-        XfhjException ex = assertThrows(XfhjException.class,
+        CallcenterException ex = assertThrows(CallcenterException.class,
                 () -> service.saveDict(dict(1L, "sys_status", "on")));
         assertTrue(ex.getMessage().contains("编码已存在"), "实际消息: " + ex.getMessage());
 
@@ -159,7 +159,7 @@ class CoreDictServiceImplTest {
     void stopDict_withEnabledChildIsRejected() {
         when(dictDao.existsByParentIdNoStop(1L)).thenReturn(true);
 
-        XfhjException ex = assertThrows(XfhjException.class, () -> service.stopDict(1L, true));
+        CallcenterException ex = assertThrows(CallcenterException.class, () -> service.stopDict(1L, true));
         assertTrue(ex.getMessage().contains("存在启用的下级字典"), "实际消息: " + ex.getMessage());
 
         verify(dictDao, never()).stop(eq(1L), anyBoolean());
@@ -181,7 +181,7 @@ class CoreDictServiceImplTest {
     void removeByIds_withChildIsRejected() {
         when(dictDao.existsByParentIds(anyList())).thenReturn(true);
 
-        XfhjException ex = assertThrows(XfhjException.class, () -> service.removeByIds(List.of(1L)));
+        CallcenterException ex = assertThrows(CallcenterException.class, () -> service.removeByIds(List.of(1L)));
         assertTrue(ex.getMessage().contains("请先删除子级"), "实际消息: " + ex.getMessage());
 
         verify(dictDao, never()).removeRealByIds(anyList());

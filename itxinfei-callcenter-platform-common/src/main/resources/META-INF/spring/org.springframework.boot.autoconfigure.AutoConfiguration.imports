@@ -2,7 +2,7 @@ com.itxinfei.callcenter.platform.argument.SingleBodyConfig
 com.itxinfei.callcenter.platform.boot.config.AsyncSupportConfig
 com.itxinfei.callcenter.platform.boot.config.TransactionConfig
 com.itxinfei.callcenter.platform.boot.config.XssConfig
-com.itxinfei.callcenter.platform.config.XfhjJacksonConfig
+com.itxinfei.callcenter.platform.config.CallcenterJacksonConfig
 com.itxinfei.callcenter.platform.dbs.datascope.DataScopeConfig
 com.itxinfei.callcenter.platform.dbs.dictbind.DictBindConfig
 com.itxinfei.callcenter.platform.dbs.config.PlatformMybatisInterceptorConfig
@@ -18,11 +18,11 @@ com.itxinfei.callcenter.platform.redis.config.RedisConfig
 com.itxinfei.callcenter.platform.redis.config.CacheManagerConfig
 com.itxinfei.callcenter.platform.feign.config.BootFeignConfig
 com.itxinfei.callcenter.platform.feign.config.FeignOkHttpConfiguration
-com.itxinfei.callcenter.platform.feign.config.XfhjFeignConfiguration
+com.itxinfei.callcenter.platform.feign.config.CallcenterFeignConfiguration
 com.itxinfei.callcenter.platform.feign.config.RestTemplateConfig
 com.itxinfei.callcenter.platform.feign.config.interceptor.HeaderRequestInterceptor
 com.itxinfei.callcenter.platform.feign.sentinel.datascource.SentinelNacosDataSource
-com.itxinfei.callcenter.platform.exception.config.XfhjLogConfig
-com.itxinfei.callcenter.platform.exception.handler.XfhjExceptionHandler
+com.itxinfei.callcenter.platform.exception.config.CallcenterLogConfig
+com.itxinfei.callcenter.platform.exception.handler.CallcenterExceptionHandler
 # 邮件：MailHelper 标注 @AutoConfiguration 但原先未登记，AuthController 构造注入会失败
 com.itxinfei.callcenter.platform.util.support.mail.MailHelper

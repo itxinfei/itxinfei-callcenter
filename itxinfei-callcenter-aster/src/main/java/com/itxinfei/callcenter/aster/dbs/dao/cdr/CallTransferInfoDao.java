@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.aster.dbs.dao.cdr;
 
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.aster.dbs.dao.cdr.mapper.CallTransferInfoMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
  * @author mr.g
  */
 @Repository
-public class CallTransferInfoDao extends XfhjCrudService<CallTransferInfoMapper, CallTransferInfoDO> {
+public class CallTransferInfoDao extends CallcenterCrudService<CallTransferInfoMapper, CallTransferInfoDO> {
 
     /**
      * 根据callId获取最新的一条转接记录

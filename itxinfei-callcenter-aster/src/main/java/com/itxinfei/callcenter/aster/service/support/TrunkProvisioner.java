@@ -18,8 +18,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 /**
@@ -50,7 +50,7 @@ public class TrunkProvisioner {
     private final EndpointIdIpDao endpointIdIpDao;
 
     public String endpointId(Long trunkId) {
-        XfhjAssert.notNull(trunkId, XfhjError.Business, "中继ID不能为空");
+        CallcenterAssert.notNull(trunkId, CallcenterError.Business, "中继ID不能为空");
         return TrunkEndpoint.of(trunkId);
     }
 
@@ -58,8 +58,8 @@ public class TrunkProvisioner {
      * 同步一条中继；停用则只回收端点
      */
     public void sync(CallTrunkDO trunk) {
-        XfhjAssert.notNull(trunk, XfhjError.Business, "中继不存在");
-        XfhjAssert.notNull(trunk.getId(), XfhjError.Business, "中继ID不能为空");
+        CallcenterAssert.notNull(trunk, CallcenterError.Business, "中继不存在");
+        CallcenterAssert.notNull(trunk.getId(), CallcenterError.Business, "中继ID不能为空");
         String endpointId = endpointId(trunk.getId());
         removeEndpoint(endpointId);
         if (Boolean.FALSE.equals(trunk.getEnabled())) {
@@ -113,8 +113,8 @@ public class TrunkProvisioner {
 
     private void createAuth(CallTrunkDO trunk, String endpointId) {
         String username = trunk.getAuthUsername() == null ? null : trunk.getAuthUsername().trim();
-        XfhjAssert.notNull(username, XfhjError.Business, "账号认证方式必须填写认证账号");
-        XfhjAssert.notNull(trunk.getAuthPassword(), XfhjError.Business, "账号认证方式必须填写认证密码");
+        CallcenterAssert.notNull(username, CallcenterError.Business, "账号认证方式必须填写认证账号");
+        CallcenterAssert.notNull(trunk.getAuthPassword(), CallcenterError.Business, "账号认证方式必须填写认证密码");
         AuthsDO auth = AuthsDO.builder()
                 .id(endpointId)
                 .authType(EndpointsAuthTypeEnum.USERPASS)

@@ -2,8 +2,8 @@ package com.itxinfei.callcenter.aster.service.support;
 
 import com.mybatisflex.core.tenant.TenantManager;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantContextHolder;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.util.Objects;
@@ -24,7 +24,7 @@ public final class TenantScope {
 
     public static String current() {
         String tenant = TenantContextHolder.getTenantCode();
-        XfhjAssert.notEmpty(tenant, XfhjError.Auth, "当前登录用户缺少租户上下文");
+        CallcenterAssert.notEmpty(tenant, CallcenterError.Auth, "当前登录用户缺少租户上下文");
         return tenant.trim();
     }
 
@@ -34,7 +34,7 @@ public final class TenantScope {
     public static String current(String requestedTenant) {
         String current = current();
         if (Fc.isNotBlank(requestedTenant) && !Objects.equals(requestedTenant.trim(), current)) {
-            XfhjAssert.isTrue(false, XfhjError.Auth,
+            CallcenterAssert.isTrue(false, CallcenterError.Auth,
                     "业务接口不能指定其他租户，请先申请租户作用域令牌");
         }
         return current;

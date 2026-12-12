@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.system.dbs.dao.dict;
 import cn.hutool.core.lang.tree.Tree;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.common.enums.YN01Enum;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.system.dbs.dao.dict.mapper.CoreDictTypeMapper;
 import com.itxinfei.callcenter.system.dbs.entity.dict.CoreDictType;
@@ -16,7 +16,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class CoreDictTypeDao extends XfhjCrudService<CoreDictTypeMapper, CoreDictType> {
+public class CoreDictTypeDao extends CallcenterCrudService<CoreDictTypeMapper, CoreDictType> {
 
 
 	public List<Tree<Long>> tree() {

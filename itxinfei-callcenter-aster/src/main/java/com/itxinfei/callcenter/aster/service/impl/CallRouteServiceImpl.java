@@ -25,8 +25,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -83,16 +83,16 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
             route.setEnabled(Boolean.TRUE);
         }
         normalize(route);
-        XfhjAssert.notTrue(callRouteDao.existsName(route.getName(), null), XfhjError.Business, "路由名称已存在");
+        CallcenterAssert.notTrue(callRouteDao.existsName(route.getName(), null), CallcenterError.Business, "路由名称已存在");
         return save(route);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateRoute(CallRouteDO route) {
-        XfhjAssert.notNull(route.getId(), XfhjError.Business, "路由ID不能为空");
+        CallcenterAssert.notNull(route.getId(), CallcenterError.Business, "路由ID不能为空");
         CallRouteDO exist = getById(route.getId());
-        XfhjAssert.notNull(exist, XfhjError.Business, "路由不存在");
+        CallcenterAssert.notNull(exist, CallcenterError.Business, "路由不存在");
         if (Fc.isNull(route.getType())) {
             route.setType(exist.getType());
         }
@@ -100,7 +100,7 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
             route.setRouteType(exist.getRouteType());
         }
         normalize(route);
-        XfhjAssert.notTrue(callRouteDao.existsName(route.getName(), route.getId()), XfhjError.Business,
+        CallcenterAssert.notTrue(callRouteDao.existsName(route.getName(), route.getId()), CallcenterError.Business,
                 "路由名称已存在");
         boolean updated = updateById(route);
         // 日程被清空时 updateById 会忽略 null，必须单独把旧引用置空
@@ -113,8 +113,8 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "路由不存在");
-        XfhjAssert.notTrue(callDidDao.existsByRoute(id), XfhjError.Business,
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "路由不存在");
+        CallcenterAssert.notTrue(callDidDao.existsByRoute(id), CallcenterError.Business,
                 "该路由仍绑定 DID，请先调整或删除相关 DID");
         return removeById(id);
     }
@@ -122,9 +122,9 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
+        CallcenterAssert.notNull(enabled, CallcenterError.Business, "启用状态不能为空");
         CallRouteDO route = getById(id);
-        XfhjAssert.notNull(route, XfhjError.Business, "路由不存在");
+        CallcenterAssert.notNull(route, CallcenterError.Business, "路由不存在");
         route.setEnabled(enabled);
         return updateById(route);
     }
@@ -159,30 +159,30 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
      */
     private void normalize(CallRouteDO route) {
         route.setName(Fc.isBlank(route.getName()) ? null : route.getName().trim());
-        XfhjAssert.notNull(route.getName(), XfhjError.Business, "路由名称不能为空");
+        CallcenterAssert.notNull(route.getName(), CallcenterError.Business, "路由名称不能为空");
 
         route.setRouteNum(Fc.isBlank(route.getRouteNum()) ? null : route.getRouteNum().trim());
-        XfhjAssert.notNull(route.getRouteNum(), XfhjError.Business, "路由号码不能为空");
-        XfhjAssert.isTrue(route.getRouteNum().length() <= MAX_ROUTE_NUM_LENGTH, XfhjError.Business,
+        CallcenterAssert.notNull(route.getRouteNum(), CallcenterError.Business, "路由号码不能为空");
+        CallcenterAssert.isTrue(route.getRouteNum().length() <= MAX_ROUTE_NUM_LENGTH, CallcenterError.Business,
                 "路由号码不能超过 " + MAX_ROUTE_NUM_LENGTH + " 个字符");
         try {
             Pattern.compile(route.getRouteNum());
         } catch (PatternSyntaxException exception) {
-            XfhjAssert.isTrue(Boolean.FALSE, XfhjError.Business,
+            CallcenterAssert.isTrue(Boolean.FALSE, CallcenterError.Business,
                     "路由号码不是合法正则：" + exception.getDescription());
         }
 
         if (!Fc.isNull(route.getLevel())) {
-            XfhjAssert.isTrue(route.getLevel() >= 0 && route.getLevel() <= 10, XfhjError.Business,
+            CallcenterAssert.isTrue(route.getLevel() >= 0 && route.getLevel() <= 10, CallcenterError.Business,
                     "优先级需在 0-10 之间");
         }
         if (!Fc.isNull(route.getScheduleId())) {
-            XfhjAssert.notNull(callScheduleDao.getById(route.getScheduleId()), XfhjError.Business, "日程不存在");
+            CallcenterAssert.notNull(callScheduleDao.getById(route.getScheduleId()), CallcenterError.Business, "日程不存在");
         }
 
         route.setRouteValue(Fc.isBlank(route.getRouteValue()) ? null : route.getRouteValue().trim());
-        XfhjAssert.notNull(route.getRouteValue(), XfhjError.Business, "路由目标值不能为空");
-        XfhjAssert.isTrue(route.getRouteValue().length() <= MAX_ROUTE_VALUE_LENGTH, XfhjError.Business,
+        CallcenterAssert.notNull(route.getRouteValue(), CallcenterError.Business, "路由目标值不能为空");
+        CallcenterAssert.isTrue(route.getRouteValue().length() <= MAX_ROUTE_VALUE_LENGTH, CallcenterError.Business,
                 "路由目标值不能超过 " + MAX_ROUTE_VALUE_LENGTH + " 个字符");
         checkTarget(route);
     }
@@ -194,38 +194,38 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
         switch (target) {
             case SEAT -> {
                 CallSeatDO seat = callSeatDao.getById(targetId);
-                XfhjAssert.notNull(seat, XfhjError.Business, "路由目标坐席不存在");
-                XfhjAssert.isTrue(!Boolean.FALSE.equals(seat.getEnabled()), XfhjError.Business,
+                CallcenterAssert.notNull(seat, CallcenterError.Business, "路由目标坐席不存在");
+                CallcenterAssert.isTrue(!Boolean.FALSE.equals(seat.getEnabled()), CallcenterError.Business,
                         "路由目标坐席已停用");
-                XfhjAssert.isTrue(Fc.isNotBlank(seat.getExtension()), XfhjError.Business,
+                CallcenterAssert.isTrue(Fc.isNotBlank(seat.getExtension()), CallcenterError.Business,
                         "路由目标坐席还没有绑定分机");
             }
             case SKILL_GROUP -> {
                 CallSkillGroupDO group = callSkillGroupDao.getById(targetId);
-                XfhjAssert.notNull(group, XfhjError.Business, "路由目标技能组不存在");
-                XfhjAssert.isTrue(!Boolean.FALSE.equals(group.getEnabled()), XfhjError.Business,
+                CallcenterAssert.notNull(group, CallcenterError.Business, "路由目标技能组不存在");
+                CallcenterAssert.isTrue(!Boolean.FALSE.equals(group.getEnabled()), CallcenterError.Business,
                         "路由目标技能组已停用");
             }
             case VOICE -> {
                 CallVoiceFileDO voice = callVoiceFileDao.getById(targetId);
-                XfhjAssert.notNull(voice, XfhjError.Business, "路由目标语音文件不存在");
-                XfhjAssert.isTrue(!Boolean.FALSE.equals(voice.getEnabled()), XfhjError.Business,
+                CallcenterAssert.notNull(voice, CallcenterError.Business, "路由目标语音文件不存在");
+                CallcenterAssert.isTrue(!Boolean.FALSE.equals(voice.getEnabled()), CallcenterError.Business,
                         "路由目标语音文件已停用");
             }
             case OUTBOUND -> {
-                XfhjAssert.isTrue(CallRouteDirectionEnum.OUTBOUND.equals(route.getType()), XfhjError.Business,
+                CallcenterAssert.isTrue(CallRouteDirectionEnum.OUTBOUND.equals(route.getType()), CallcenterError.Business,
                         "外呼中继只能用于呼出路由");
-                XfhjAssert.isTrue(TrunkEndpoint.isValid(route.getRouteValue()), XfhjError.Business,
+                CallcenterAssert.isTrue(TrunkEndpoint.isValid(route.getRouteValue()), CallcenterError.Business,
                         "外呼中继的目标值应为 trunk_<中继ID>");
                 Long trunkId = TrunkEndpoint.parse(route.getRouteValue());
-                XfhjAssert.notNull(trunkId, XfhjError.Business, "外呼中继的目标值不正确");
+                CallcenterAssert.notNull(trunkId, CallcenterError.Business, "外呼中继的目标值不正确");
                 CallTrunkDO trunk = callTrunkDao.getById(trunkId);
-                XfhjAssert.notNull(trunk, XfhjError.Business, "路由目标中继不存在");
-                XfhjAssert.notNull(trunk.getTrunkType(), XfhjError.Business,
+                CallcenterAssert.notNull(trunk, CallcenterError.Business, "路由目标中继不存在");
+                CallcenterAssert.notNull(trunk.getTrunkType(), CallcenterError.Business,
                         "中继「" + trunk.getName() + "」缺少用途配置");
-                XfhjAssert.isTrue(trunk.getTrunkType().canOutbound(), XfhjError.Business,
+                CallcenterAssert.isTrue(trunk.getTrunkType().canOutbound(), CallcenterError.Business,
                         "中继「" + trunk.getName() + "」不支持外呼");
-                XfhjAssert.isTrue(!Boolean.FALSE.equals(trunk.getEnabled()), XfhjError.Business,
+                CallcenterAssert.isTrue(!Boolean.FALSE.equals(trunk.getEnabled()), CallcenterError.Business,
                         "中继「" + trunk.getName() + "」已停用，不能作为路由目标");
             }
             default -> {
@@ -237,7 +237,7 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
     private Long parseTargetId(String value, CallRouteTargetEnum target) {
         if (target == CallRouteTargetEnum.SEAT || target == CallRouteTargetEnum.SKILL_GROUP
                 || target == CallRouteTargetEnum.VOICE) {
-            XfhjAssert.isTrue(PositiveId.isValid(value), XfhjError.Business,
+            CallcenterAssert.isTrue(PositiveId.isValid(value), CallcenterError.Business,
                     target.getLabel() + "的路由目标值应为数字ID：" + value);
             return PositiveId.parse(value);
         }

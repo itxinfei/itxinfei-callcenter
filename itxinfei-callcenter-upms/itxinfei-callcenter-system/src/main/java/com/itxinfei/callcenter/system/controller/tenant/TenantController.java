@@ -19,8 +19,8 @@ import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.argument.RequestSingleBody;
 import com.itxinfei.callcenter.platform.controller.BaseController;
 import com.itxinfei.callcenter.platform.exception.annotation.OperateLog;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -77,7 +77,7 @@ public class TenantController extends BaseController {
 	@Operation(summary = "新增租户信息")
 	@PostMapping(value = "/add",produces = APPLICATION_JSON_VALUE)
 	public R<Long> add(@Validated(Validation.Create.class) @RequestBody TenantCreateVO tenant){
-		XfhjAssert.isTrue(ShieldUtil.isRoot(), XfhjError.Auth, NOT_SUPER_ADMIN_MODIFY_TENANT);
+		CallcenterAssert.isTrue(ShieldUtil.isRoot(), CallcenterError.Auth, NOT_SUPER_ADMIN_MODIFY_TENANT);
 		tenant.setId(null);
 		tenant.setFunctionCode(CollUtil.removeBlank(tenant.getFunctionCode()));
 
@@ -90,7 +90,7 @@ public class TenantController extends BaseController {
 	@Operation(summary = "修改租户信息")
 	@PutMapping("/update")
 	public R<Boolean> update(@Validated(Validation.Update.class) @RequestBody CoreTenant tenant){
-		XfhjAssert.isTrue(ShieldUtil.isRoot(), XfhjError.Auth,NOT_SUPER_ADMIN_MODIFY_TENANT);
+		CallcenterAssert.isTrue(ShieldUtil.isRoot(), CallcenterError.Auth,NOT_SUPER_ADMIN_MODIFY_TENANT);
 		return R.status(tenantService.updateById(tenant));
 	}
 
@@ -101,7 +101,7 @@ public class TenantController extends BaseController {
 	@OperateLog(title = "删除租户",businessType = DELETE)
 	@DeleteMapping("/delete")
 	public R<Boolean> delete(@Parameter(description = "租户主键，多个逗号分隔") @NotBlank(message = "主键不可为空") @RequestParam String ids){
-		XfhjAssert.isTrue(ShieldUtil.isRoot(), XfhjError.Auth,NOT_SUPER_ADMIN_MODIFY_TENANT);
+		CallcenterAssert.isTrue(ShieldUtil.isRoot(), CallcenterError.Auth,NOT_SUPER_ADMIN_MODIFY_TENANT);
 		return R.status(tenantService.removeByIds(Fc.toLongList(ids)));
 	}
 
@@ -113,7 +113,7 @@ public class TenantController extends BaseController {
 	public R<Boolean> setting(@Parameter(description = "租户ID 多个逗号分隔",required = true) @NotEmpty(message = "租户ID不可为空") @RequestSingleBody List<Long> ids,
 							  @Parameter(description = "租户额度") @RequestSingleBody(required = false) Integer accountNumber,
 							  @Parameter(description = "租户过期时间") @RequestSingleBody(required = false) Date expireTime){
-		XfhjAssert.isTrue(ShieldUtil.isRoot(), XfhjError.Auth,NOT_SUPER_ADMIN_MODIFY_TENANT);
+		CallcenterAssert.isTrue(ShieldUtil.isRoot(), CallcenterError.Auth,NOT_SUPER_ADMIN_MODIFY_TENANT);
 		return R.status(tenantService.setting(ids,accountNumber,expireTime));
 	}
 
@@ -124,7 +124,7 @@ public class TenantController extends BaseController {
 	@GetMapping(value = "/config/{id}",produces = APPLICATION_JSON_VALUE)
 	public R<Map<String, String>> config(@Parameter(description = "租户ID",required = true) @PathVariable("id") Long id){
 		//租户配置含授权/密钥类信息，仅超管可读
-		XfhjAssert.isTrue(ShieldUtil.isRoot(), XfhjError.Auth,NOT_SUPER_ADMIN_MODIFY_TENANT);
+		CallcenterAssert.isTrue(ShieldUtil.isRoot(), CallcenterError.Auth,NOT_SUPER_ADMIN_MODIFY_TENANT);
 		return R.data(tenantService.config(id));
 	}
 
@@ -135,7 +135,7 @@ public class TenantController extends BaseController {
 	@PutMapping(value = "/updateConfig/{id}",produces = APPLICATION_JSON_VALUE)
 	public R<Boolean> updateConfig(@Parameter(description = "租户ID",required = true) @PathVariable("id") Long id,
 								   @Parameter(description = "设置内容",required = true) @RequestBody Map<String, String> config){
-		XfhjAssert.isTrue(ShieldUtil.isRoot(), XfhjError.Auth,NOT_SUPER_ADMIN_MODIFY_TENANT);
+		CallcenterAssert.isTrue(ShieldUtil.isRoot(), CallcenterError.Auth,NOT_SUPER_ADMIN_MODIFY_TENANT);
 		return R.status(tenantService.updateConfig(id, config));
 	}
 

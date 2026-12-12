@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.eval;
 import com.itxinfei.callcenter.aster.dbs.dao.eval.mapper.ServiceEvalSettingMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.eval.ServiceEvalSettingDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
  * @author 心飞
  */
 @Repository
-public class ServiceEvalSettingDao extends XfhjCrudService<ServiceEvalSettingMapper, ServiceEvalSettingDO> {
+public class ServiceEvalSettingDao extends CallcenterCrudService<ServiceEvalSettingMapper, ServiceEvalSettingDO> {
 
     /**
      * 取当前租户启用中的设置；没有就返回 null，调用方按"不评价"处理。

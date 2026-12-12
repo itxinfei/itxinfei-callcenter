@@ -15,10 +15,10 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cloud.openfeign.loadbalancer.FeignLoadBalancerAutoConfiguration;
 import org.springframework.context.annotation.Bean;
-import com.itxinfei.callcenter.platform.deploy.property.XfhjProperties;
+import com.itxinfei.callcenter.platform.deploy.property.CallcenterProperties;
 import com.itxinfei.callcenter.platform.feign.config.interceptor.HttpLogInterceptor;
 import com.itxinfei.callcenter.platform.feign.config.properties.FeignHttpProperties;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import javax.net.ssl.SSLSocketFactory;
@@ -43,9 +43,9 @@ public class FeignOkHttpConfiguration {
     private okhttp3.OkHttpClient okHttpClient;
 
     @Bean
-    public HttpLogInterceptor httpLogInterceptor(XfhjProperties XfhjProperties, FeignHttpProperties httpProperties) {
+    public HttpLogInterceptor httpLogInterceptor(CallcenterProperties CallcenterProperties, FeignHttpProperties httpProperties) {
 		if (Fc.isNull(httpProperties.getLogLevel())) {
-			if (Fc.equalsValue(XfhjProperties.getEnv(), XfhjConstants.PROD_CODE)){
+			if (Fc.equalsValue(CallcenterProperties.getEnv(), CallcenterConstants.PROD_CODE)){
 				httpProperties.setLogLevel(Logger.Level.BASIC);
 			} else {
 				httpProperties.setLogLevel(Logger.Level.FULL);

@@ -4,10 +4,10 @@ import com.itxinfei.callcenter.aster.dbs.entity.asterisk.QueuesDO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 
 @Mapper
-public interface QueuesMapper extends XfhjBaseMapper<QueuesDO> {
+public interface QueuesMapper extends CallcenterBaseMapper<QueuesDO> {
 
     /**
      * 租户归属显式落库。

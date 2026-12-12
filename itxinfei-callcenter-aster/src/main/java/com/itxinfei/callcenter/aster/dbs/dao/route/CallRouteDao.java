@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.route.mapper.RouteMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.route.CallRouteDO;
 import com.itxinfei.callcenter.aster.pojo.vo.route.RouteQueryVO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -20,7 +20,7 @@ import java.util.List;
  * @author 心飞
  */
 @Repository("routeCallRouteDao")
-public class CallRouteDao extends XfhjCrudService<RouteMapper, CallRouteDO> {
+public class CallRouteDao extends CallcenterCrudService<RouteMapper, CallRouteDO> {
 
     public Pg<CallRouteDO> page(RouteQueryVO query) {
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()

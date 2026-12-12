@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
-import com.itxinfei.callcenter.platform.dbs.config.interceptor.XfhjMybatisInterceptor;
+import com.itxinfei.callcenter.platform.dbs.config.interceptor.CallcenterMybatisInterceptor;
 import com.itxinfei.callcenter.platform.dbs.dictbind.handler.IDictBindHandler;
 import com.itxinfei.callcenter.platform.dbs.dictbind.interceptor.DictBindInterceptor;
 
@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.dbs.dictbind.interceptor.DictBindInterce
  * @Date 2021/11/16 0016 21:33
  */
 @AutoConfiguration
-@AutoConfigureBefore({XfhjMybatisInterceptor.class})
+@AutoConfigureBefore({CallcenterMybatisInterceptor.class})
 @ConditionalOnProperty(value = {"itxinfei-callcenter.dictbind.enable"}, matchIfMissing = true)
 @ConditionalOnBean(IDictBindHandler.class)
 public class DictBindConfig {

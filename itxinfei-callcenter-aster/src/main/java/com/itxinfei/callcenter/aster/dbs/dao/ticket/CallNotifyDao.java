@@ -4,7 +4,7 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.itxinfei.callcenter.aster.dbs.dao.ticket.mapper.CallNotifyMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.ticket.CallNotifyDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 
 import java.util.Date;
@@ -16,7 +16,7 @@ import java.util.List;
  * @author 心飞
  */
 @Repository
-public class CallNotifyDao extends XfhjCrudService<CallNotifyMapper, CallNotifyDO> {
+public class CallNotifyDao extends CallcenterCrudService<CallNotifyMapper, CallNotifyDO> {
 
     /**
      * 全部置为已读，返回受影响行数。单用户未读量有限，读改写比批量 update 直观。

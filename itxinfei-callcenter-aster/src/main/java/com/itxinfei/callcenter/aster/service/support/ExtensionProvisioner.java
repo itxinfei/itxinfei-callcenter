@@ -18,8 +18,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.security.SecureRandom;
@@ -88,12 +88,12 @@ public class ExtensionProvisioner {
         EndpointsDO endpoint = lookupEndpoint(endpointId);
         boolean reused = endpoint != null;
         if (reused) {
-            XfhjAssert.isTrue(EndpointsTypeEnum.ATTEND.getName().equals(endpoint.getBusinessType()),
-                    XfhjError.Business, "分机号已被线路占用：" + ext);
-            XfhjAssert.isTrue(Fc.isBlank(endpoint.getAors()) || endpointId.equals(endpoint.getAors()),
-                    XfhjError.Business, "分机号在 Asterisk 中的 AOR 配置不一致：" + endpointId);
-            XfhjAssert.isTrue(Objects.equals(resolveTenant(endpoint.getTenantid()), tenant),
-                    XfhjError.Business, "分机号已被其他租户占用：" + ext);
+            CallcenterAssert.isTrue(EndpointsTypeEnum.ATTEND.getName().equals(endpoint.getBusinessType()),
+                    CallcenterError.Business, "分机号已被线路占用：" + ext);
+            CallcenterAssert.isTrue(Fc.isBlank(endpoint.getAors()) || endpointId.equals(endpoint.getAors()),
+                    CallcenterError.Business, "分机号在 Asterisk 中的 AOR 配置不一致：" + endpointId);
+            CallcenterAssert.isTrue(Objects.equals(resolveTenant(endpoint.getTenantid()), tenant),
+                    CallcenterError.Business, "分机号已被其他租户占用：" + ext);
         }
 
         String password = ensureAuth(endpointId);
@@ -187,10 +187,10 @@ public class ExtensionProvisioner {
             endpointsDao.save(created);
             log.info("WebRTC 分机开通完成：extension={}, endpoint={}, tenant={}", ext, webEndpointId, tenant);
         } else {
-            XfhjAssert.isTrue(EndpointsTypeEnum.ATTEND.getName().equals(existing.getBusinessType()),
-                    XfhjError.Business, "WebRTC 端点已被非坐席资源占用：" + webEndpointId);
-            XfhjAssert.isTrue(Objects.equals(resolveTenant(existing.getTenantid()), tenant),
-                    XfhjError.Business, "WebRTC 端点已被其他租户占用：" + webEndpointId);
+            CallcenterAssert.isTrue(EndpointsTypeEnum.ATTEND.getName().equals(existing.getBusinessType()),
+                    CallcenterError.Business, "WebRTC 端点已被非坐席资源占用：" + webEndpointId);
+            CallcenterAssert.isTrue(Objects.equals(resolveTenant(existing.getTenantid()), tenant),
+                    CallcenterError.Business, "WebRTC 端点已被其他租户占用：" + webEndpointId);
             endpointsDao.update(UpdateWrapper.of(EndpointsDO.class)
                             .set(EndpointsDO::getTransport, WEB_TRANSPORT)
                             .set(EndpointsDO::getContext, DEFAULT_CONTEXT)
@@ -220,7 +220,7 @@ public class ExtensionProvisioner {
         EndpointsDO endpoint = lookupEndpoint(webEndpointId);
         assertTenant(endpoint, ext, tenant);
         AuthsDO auth = authsDao.getOne(Wrappers.getQueryWrapper().eq(AuthsDO::getId, webEndpointId));
-        XfhjAssert.notNull(auth, XfhjError.Business, "WebRTC 分机缺少认证配置：" + ext);
+        CallcenterAssert.notNull(auth, CallcenterError.Business, "WebRTC 分机缺少认证配置：" + ext);
         return buildCredential(ext, webEndpointId, auth.getPassword(), true, WEB_TRANSPORT);
     }
 
@@ -258,7 +258,7 @@ public class ExtensionProvisioner {
         EndpointsDO endpoint = lookupEndpoint(endpointId);
         assertTenant(endpoint, ext, tenant);
         AuthsDO auth = authsDao.getOne(Wrappers.getQueryWrapper().eq(AuthsDO::getId, endpointId));
-        XfhjAssert.notNull(auth, XfhjError.Business, "分机缺少认证配置：" + ext);
+        CallcenterAssert.notNull(auth, CallcenterError.Business, "分机缺少认证配置：" + ext);
         ExtensionCredentialVO vo = buildCredential(ext, endpointId, auth.getPassword(), true);
         if (Fc.isNotBlank(endpoint.getTransport())) {
             vo.setTransport(endpoint.getTransport());
@@ -310,9 +310,9 @@ public class ExtensionProvisioner {
     }
 
     private void assertTenant(EndpointsDO endpoint, String extension, String tenantCode) {
-        XfhjAssert.notNull(endpoint, XfhjError.Business, "Asterisk 中没有该分机：" + extension);
-        XfhjAssert.isTrue(Objects.equals(resolveTenant(endpoint.getTenantid()), resolveTenant(tenantCode)),
-                XfhjError.Business, "该分机不属于当前租户：" + extension);
+        CallcenterAssert.notNull(endpoint, CallcenterError.Business, "Asterisk 中没有该分机：" + extension);
+        CallcenterAssert.isTrue(Objects.equals(resolveTenant(endpoint.getTenantid()), resolveTenant(tenantCode)),
+                CallcenterError.Business, "该分机不属于当前租户：" + extension);
     }
 
     private String resolveTenant(String tenantCode) {
@@ -320,9 +320,9 @@ public class ExtensionProvisioner {
     }
 
     private String normalize(String extension) {
-        XfhjAssert.notEmpty(extension, XfhjError.Business, "分机号不能为空");
+        CallcenterAssert.notEmpty(extension, CallcenterError.Business, "分机号不能为空");
         String ext = extension.trim();
-        XfhjAssert.isTrue(NumberRules.isExtension(ext), XfhjError.Business,
+        CallcenterAssert.isTrue(NumberRules.isExtension(ext), CallcenterError.Business,
                 "分机号只能是 2-16 位数字：" + extension);
         return ext;
     }

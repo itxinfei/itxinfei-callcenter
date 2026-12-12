@@ -22,8 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -93,12 +93,12 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateTrunk(CallTrunkDO trunk) {
-        XfhjAssert.notNull(trunk.getId(), XfhjError.Business, "中继ID不能为空");
+        CallcenterAssert.notNull(trunk.getId(), CallcenterError.Business, "中继ID不能为空");
         CallTrunkDO old = getById(trunk.getId());
-        XfhjAssert.notNull(old, XfhjError.Business, "中继不存在");
+        CallcenterAssert.notNull(old, CallcenterError.Business, "中继不存在");
         String tenantCode = TenantScope.current();
         if (Fc.isNotBlank(trunk.getTenantCode()) && !Objects.equals(trunk.getTenantCode().trim(), tenantCode)) {
-            XfhjAssert.isTrue(Boolean.FALSE, XfhjError.Business, "中继所属租户不可修改");
+            CallcenterAssert.isTrue(Boolean.FALSE, CallcenterError.Business, "中继所属租户不可修改");
         }
         trunk.setTenantCode(tenantCode);
         if (Fc.isNull(trunk.getTrunkType())) {
@@ -131,15 +131,15 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
         CallTrunkDO trunk = getById(id);
-        XfhjAssert.notNull(trunk, XfhjError.Business, "中继不存在");
-        XfhjAssert.notTrue(callDidDao.existsByTrunk(id), XfhjError.Business,
+        CallcenterAssert.notNull(trunk, CallcenterError.Business, "中继不存在");
+        CallcenterAssert.notTrue(callDidDao.existsByTrunk(id), CallcenterError.Business,
                 "该中继仍绑定 DID，请先调整或删除相关 DID");
-        XfhjAssert.notTrue(callRouteDao.existsOutboundTarget(trunk.getEndpoint()), XfhjError.Business,
+        CallcenterAssert.notTrue(callRouteDao.existsOutboundTarget(trunk.getEndpoint()), CallcenterError.Business,
                 "该中继正被路由使用，请先调整或删除相关路由");
-        XfhjAssert.notTrue(outTaskDao.exists(Wrappers.getQueryWrapper()
+        CallcenterAssert.notTrue(outTaskDao.exists(Wrappers.getQueryWrapper()
                         .eq(OutTaskDO::getLineId, trunk.getEndpoint())
                         .ne(OutTaskDO::getStatus, TaskStatusEnum.FINISH)),
-                XfhjError.Business, "该中继仍被未结束的外呼任务使用，请先调整任务线路");
+                CallcenterError.Business, "该中继仍被未结束的外呼任务使用，请先调整任务线路");
         boolean removed = removeById(id);
         if (removed && !Fc.isNull(id)) {
             trunkProvisioner.remove(id);
@@ -150,9 +150,9 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
+        CallcenterAssert.notNull(enabled, CallcenterError.Business, "启用状态不能为空");
         CallTrunkDO trunk = getById(id);
-        XfhjAssert.notNull(trunk, XfhjError.Business, "中继不存在");
+        CallcenterAssert.notNull(trunk, CallcenterError.Business, "中继不存在");
         trunk.setEnabled(enabled);
         boolean updated = updateById(trunk);
         if (updated) {
@@ -165,7 +165,7 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
     @Transactional(rollbackFor = Exception.class)
     public boolean syncToAsterisk(Long id) {
         CallTrunkDO trunk = getById(id);
-        XfhjAssert.notNull(trunk, XfhjError.Business, "中继不存在");
+        CallcenterAssert.notNull(trunk, CallcenterError.Business, "中继不存在");
         trunkProvisioner.sync(trunk);
         return true;
     }
@@ -202,47 +202,47 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
      */
     private void normalize(CallTrunkDO trunk, CallTrunkDO old) {
         trunk.setName(StrUtil.trimToNull(trunk.getName()));
-        XfhjAssert.notNull(trunk.getName(), XfhjError.Business, "中继名称不能为空");
-        XfhjAssert.isTrue(trunk.getName().length() <= 64, XfhjError.Business, "中继名称不能超过 64 个字符");
+        CallcenterAssert.notNull(trunk.getName(), CallcenterError.Business, "中继名称不能为空");
+        CallcenterAssert.isTrue(trunk.getName().length() <= 64, CallcenterError.Business, "中继名称不能超过 64 个字符");
 
         trunk.setHost(StrUtil.trimToNull(trunk.getHost()));
-        XfhjAssert.notNull(trunk.getHost(), XfhjError.Business, "对端地址不能为空");
+        CallcenterAssert.notNull(trunk.getHost(), CallcenterError.Business, "对端地址不能为空");
         trunk.setHost(trunk.getHost().toLowerCase());
         checkHost(trunk);
 
-        XfhjAssert.isTrue(trunk.getPort() >= 1 && trunk.getPort() <= 65535, XfhjError.Business,
+        CallcenterAssert.isTrue(trunk.getPort() >= 1 && trunk.getPort() <= 65535, CallcenterError.Business,
                 "端口需在 1-65535 之间");
         trunk.setTransport(trunk.getTransport().trim().toLowerCase());
-        XfhjAssert.isTrue(TRANSPORT.matcher(trunk.getTransport()).matches(), XfhjError.Business,
+        CallcenterAssert.isTrue(TRANSPORT.matcher(trunk.getTransport()).matches(), CallcenterError.Business,
                 "传输协议只支持 udp、tcp、tls");
 
         trunk.setLineNumber(StrUtil.trimToNull(trunk.getLineNumber()));
         if (trunk.getLineNumber() != null) {
-            XfhjAssert.isTrue(NumberRules.isDialable(trunk.getLineNumber()), XfhjError.Business,
+            CallcenterAssert.isTrue(NumberRules.isDialable(trunk.getLineNumber()), CallcenterError.Business,
                     "线路号码只能是 2-32 位数字或 +*#：" + trunk.getLineNumber());
         }
-        XfhjAssert.isTrue(trunk.getMaxContacts() >= 1 && trunk.getMaxContacts() <= 10, XfhjError.Business,
+        CallcenterAssert.isTrue(trunk.getMaxContacts() >= 1 && trunk.getMaxContacts() <= 10, CallcenterError.Business,
                 "最大注册联系人数需在 1-10 之间");
-        XfhjAssert.isTrue(trunk.getWaitAnswerSeconds() >= 5 && trunk.getWaitAnswerSeconds() <= 120,
-                XfhjError.Business, "外呼等待接听需在 5-120 秒之间");
+        CallcenterAssert.isTrue(trunk.getWaitAnswerSeconds() >= 5 && trunk.getWaitAnswerSeconds() <= 120,
+                CallcenterError.Business, "外呼等待接听需在 5-120 秒之间");
 
         trunk.setFromUser(StrUtil.trimToNull(trunk.getFromUser()));
         if (trunk.getFromUser() != null) {
-            XfhjAssert.isTrue(FROM_USER.matcher(trunk.getFromUser()).matches(), XfhjError.Business,
+            CallcenterAssert.isTrue(FROM_USER.matcher(trunk.getFromUser()).matches(), CallcenterError.Business,
                     "出局 From 用户只能是字母、数字、下划线、点、加号和中划线，最长 64 位");
         }
         trunk.setFromDomain(StrUtil.trimToNull(trunk.getFromDomain()));
-        XfhjAssert.isTrue(trunk.getFromDomain() == null || trunk.getFromDomain().length() <= 128,
-                XfhjError.Business, "出局 From 域不能超过 128 个字符");
+        CallcenterAssert.isTrue(trunk.getFromDomain() == null || trunk.getFromDomain().length() <= 128,
+                CallcenterError.Business, "出局 From 域不能超过 128 个字符");
 
         trunk.setPrefix(StrUtil.trimToNull(trunk.getPrefix()));
         if (trunk.getPrefix() != null) {
-            XfhjAssert.isTrue(PREFIX.matcher(trunk.getPrefix()).matches(), XfhjError.Business,
+            CallcenterAssert.isTrue(PREFIX.matcher(trunk.getPrefix()).matches(), CallcenterError.Business,
                     "被叫号码前缀只能是 1-16 位数字");
         }
         trunk.setDescription(StrUtil.trimToNull(trunk.getDescription()));
-        XfhjAssert.isTrue(trunk.getDescription() == null || trunk.getDescription().length() <= 255,
-                XfhjError.Business, "描述不能超过 255 个字符");
+        CallcenterAssert.isTrue(trunk.getDescription() == null || trunk.getDescription().length() <= 255,
+                CallcenterError.Business, "描述不能超过 255 个字符");
 
         normalizeAuth(trunk, old);
     }
@@ -251,15 +251,15 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
         if (TrunkConnectTypeEnum.IP.equals(trunk.getConnectType())) {
             boolean cidr = IPV4_CIDR.matcher(trunk.getHost()).matches();
             boolean singleIp = IPV4.matcher(trunk.getHost()).matches();
-            XfhjAssert.isTrue(cidr || singleIp, XfhjError.Business, "IP 对接的对端地址必须是 IPv4 或 IPv4/CIDR");
+            CallcenterAssert.isTrue(cidr || singleIp, CallcenterError.Business, "IP 对接的对端地址必须是 IPv4 或 IPv4/CIDR");
             if (cidr) {
-                XfhjAssert.notTrue(trunk.getTrunkType().canOutbound(), XfhjError.Business,
+                CallcenterAssert.notTrue(trunk.getTrunkType().canOutbound(), CallcenterError.Business,
                         "需要外呼的中继不能使用 CIDR 网段，请填写具体对端 IP");
             }
         } else {
             boolean ip = IPV4.matcher(trunk.getHost()).matches();
             boolean domain = DOMAIN.matcher(trunk.getHost()).matches();
-            XfhjAssert.isTrue(ip || domain, XfhjError.Business,
+            CallcenterAssert.isTrue(ip || domain, CallcenterError.Business,
                     "账号认证的对端地址必须是 IPv4 或域名，不能包含 sip: 前缀或 CIDR");
         }
     }
@@ -267,15 +267,15 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
     private void normalizeAuth(CallTrunkDO trunk, CallTrunkDO old) {
         if (TrunkConnectTypeEnum.AUTH.equals(trunk.getConnectType())) {
             trunk.setAuthUsername(StrUtil.trimToNull(trunk.getAuthUsername()));
-            XfhjAssert.notNull(trunk.getAuthUsername(), XfhjError.Business, "账号认证方式必须填写认证账号");
-            XfhjAssert.isTrue(AUTH_USERNAME.matcher(trunk.getAuthUsername()).matches(), XfhjError.Business,
+            CallcenterAssert.notNull(trunk.getAuthUsername(), CallcenterError.Business, "账号认证方式必须填写认证账号");
+            CallcenterAssert.isTrue(AUTH_USERNAME.matcher(trunk.getAuthUsername()).matches(), CallcenterError.Business,
                     "认证账号只能是字母、数字、下划线、点、@、加号和中划线，最长 40 位");
             String password = Fc.isBlank(trunk.getAuthPassword())
                     ? (old != null && TrunkConnectTypeEnum.AUTH.equals(old.getConnectType())
                     ? old.getAuthPassword() : null)
                     : trunk.getAuthPassword();
-            XfhjAssert.notNull(password, XfhjError.Business, "账号认证方式必须填写认证密码");
-            XfhjAssert.isTrue(password.length() >= 4 && password.length() <= 80, XfhjError.Business,
+            CallcenterAssert.notNull(password, CallcenterError.Business, "账号认证方式必须填写认证密码");
+            CallcenterAssert.isTrue(password.length() >= 4 && password.length() <= 80, CallcenterError.Business,
                     "认证密码长度需在 4-80 位之间");
             trunk.setAuthPassword(password);
         } else {
@@ -286,15 +286,15 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
     }
 
     private void checkUnique(CallTrunkDO trunk, Long excludeId) {
-        XfhjAssert.notTrue(callTrunkDao.existsName(trunk.getName(), excludeId), XfhjError.Business,
+        CallcenterAssert.notTrue(callTrunkDao.existsName(trunk.getName(), excludeId), CallcenterError.Business,
                 "中继名称已存在");
         if (TrunkConnectTypeEnum.IP.equals(trunk.getConnectType())) {
             String host = trunk.getHost();
-            XfhjAssert.notTrue(callTrunkDao.existsHost(host, excludeId), XfhjError.Business,
+            CallcenterAssert.notTrue(callTrunkDao.existsHost(host, excludeId), CallcenterError.Business,
                     "该对端地址已被其他 IP 对接中继使用：" + host);
         } else {
-            XfhjAssert.notTrue(callTrunkDao.existsAuthUsername(trunk.getAuthUsername(), excludeId),
-                    XfhjError.Business, "该认证账号已被其他中继使用：" + trunk.getAuthUsername());
+            CallcenterAssert.notTrue(callTrunkDao.existsAuthUsername(trunk.getAuthUsername(), excludeId),
+                    CallcenterError.Business, "该认证账号已被其他中继使用：" + trunk.getAuthUsername());
         }
     }
 }

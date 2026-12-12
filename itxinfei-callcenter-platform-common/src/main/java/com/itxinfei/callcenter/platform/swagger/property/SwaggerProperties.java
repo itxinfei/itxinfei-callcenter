@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.platform.swagger.property;
 
 import cn.hutool.core.collection.ListUtil;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.Data;
@@ -11,7 +11,7 @@ import org.springframework.http.HttpHeaders;
 import java.util.List;
 import java.util.Map;
 
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.XFHJ;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.XFHJ;
 
 /**
  * swagger配置参数
@@ -23,8 +23,8 @@ import static com.itxinfei.callcenter.platform.constants.XfhjConstants.XFHJ;
 public class SwaggerProperties {
 
     public static final String CLIENT = HttpHeaders.AUTHORIZATION;
-    public static final String XFHJ_AUTH = XfhjConstants.AUTH_HEADER;
-    public static final String MENU_CODE = XfhjConstants.HEADER_MENU;
+    public static final String XFHJ_AUTH = CallcenterConstants.AUTH_HEADER;
+    public static final String MENU_CODE = CallcenterConstants.HEADER_MENU;
 
     /**
      * 接口文档名称
@@ -49,7 +49,7 @@ public class SwaggerProperties {
     /**
      * 服务版本
      **/
-    private String version = XfhjConstants.XFHJ_VESION;
+    private String version = CallcenterConstants.XFHJ_VESION;
     /**
      * 摘要
      **/

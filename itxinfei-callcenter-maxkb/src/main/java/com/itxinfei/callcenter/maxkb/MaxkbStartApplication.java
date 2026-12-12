@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.maxkb;
 import com.itxinfei.callcenter.common.constants.AppConstant;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
-import com.itxinfei.callcenter.platform.deploy.XfhjApplication;
+import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 
 /**
  * 呼叫中心MAXKB管理入口
@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.deploy.XfhjApplication;
 public class MaxkbStartApplication {
 
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.XFHJ_SMART_MAXKB, MaxkbStartApplication.class,args);
+        CallcenterApplication.run(AppConstant.XFHJ_SMART_MAXKB, MaxkbStartApplication.class,args);
     }
 
 }

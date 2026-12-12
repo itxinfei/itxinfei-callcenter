@@ -28,8 +28,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -94,15 +94,15 @@ public class AgentSkillServiceImpl extends BaseServiceImpl<AgentSkillMapper, Age
                 return item;
             }
         }
-        XfhjAssert.isTrue(false, XfhjError.Business, "挂载点不存在：" + value);
+        CallcenterAssert.isTrue(false, CallcenterError.Business, "挂载点不存在：" + value);
         return null;
     }
 
     @Override
     public AgentSkillDO detail(Long id) {
-        XfhjAssert.notNull(id, XfhjError.Business, "技能ID不能为空");
+        CallcenterAssert.notNull(id, CallcenterError.Business, "技能ID不能为空");
         AgentSkillDO skill = getById(id);
-        XfhjAssert.notNull(skill, XfhjError.Business, "技能不存在");
+        CallcenterAssert.notNull(skill, CallcenterError.Business, "技能不存在");
         return skill;
     }
 
@@ -117,8 +117,8 @@ public class AgentSkillServiceImpl extends BaseServiceImpl<AgentSkillMapper, Age
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean update(AgentSkillDO skill) {
-        XfhjAssert.notNull(skill.getId(), XfhjError.Business, "技能ID不能为空");
-        XfhjAssert.notNull(getById(skill.getId()), XfhjError.Business, "技能不存在");
+        CallcenterAssert.notNull(skill.getId(), CallcenterError.Business, "技能ID不能为空");
+        CallcenterAssert.notNull(getById(skill.getId()), CallcenterError.Business, "技能不存在");
         normalize(skill, skill.getId());
         String conditionJson = skill.getConditionJson() == null ? null : JSONUtil.toJsonStr(skill.getConditionJson());
         String actionJson = skill.getActionJson() == null ? null : JSONUtil.toJsonStr(skill.getActionJson());
@@ -128,15 +128,15 @@ public class AgentSkillServiceImpl extends BaseServiceImpl<AgentSkillMapper, Age
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "技能不存在");
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "技能不存在");
         return removeById(id);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "技能不存在");
+        CallcenterAssert.notNull(enabled, CallcenterError.Business, "启用状态不能为空");
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "技能不存在");
         return agentSkillDao.enable(id, enabled);
     }
 
@@ -273,38 +273,38 @@ public class AgentSkillServiceImpl extends BaseServiceImpl<AgentSkillMapper, Age
     }
 
     private void normalize(AgentSkillDO skill, Long excludeId) {
-        XfhjAssert.notNull(skill.getAgentId(), XfhjError.Business, "请选择所属智能体");
+        CallcenterAssert.notNull(skill.getAgentId(), CallcenterError.Business, "请选择所属智能体");
         AgentDO agent = callAgentDao.getById(skill.getAgentId());
-        XfhjAssert.notNull(agent, XfhjError.Business, "所选智能体不存在，请刷新后重新选择");
+        CallcenterAssert.notNull(agent, CallcenterError.Business, "所选智能体不存在，请刷新后重新选择");
 
         skill.setSkillName(trim(skill.getSkillName()));
-        XfhjAssert.notNull(skill.getSkillName(), XfhjError.Business, "技能名称不能为空");
-        XfhjAssert.isTrue(skill.getSkillName().length() <= MAX_NAME, XfhjError.Business,
+        CallcenterAssert.notNull(skill.getSkillName(), CallcenterError.Business, "技能名称不能为空");
+        CallcenterAssert.isTrue(skill.getSkillName().length() <= MAX_NAME, CallcenterError.Business,
                 "技能名称不能超过 " + MAX_NAME + " 个字符");
 
         skill.setDescription(trim(skill.getDescription()));
-        XfhjAssert.notNull(skill.getDescription(), XfhjError.Business, "技能描述不能为空");
-        XfhjAssert.isTrue(skill.getDescription().length() <= MAX_DESCRIPTION, XfhjError.Business,
+        CallcenterAssert.notNull(skill.getDescription(), CallcenterError.Business, "技能描述不能为空");
+        CallcenterAssert.isTrue(skill.getDescription().length() <= MAX_DESCRIPTION, CallcenterError.Business,
                 "技能描述不能超过 " + MAX_DESCRIPTION + " 个字符");
 
         SkillTypeEnum skillType = skill.getSkillType();
-        XfhjAssert.notNull(skillType, XfhjError.Business, "请选择技能类型");
+        CallcenterAssert.notNull(skillType, CallcenterError.Business, "请选择技能类型");
         skill.setSkillCode(trim(skill.getSkillCode()));
         if (SkillTypeEnum.FUNCTION == skillType) {
-            XfhjAssert.notNull(skill.getSkillCode(), XfhjError.Business, "工具型技能必须填写技能编码（模型路由键）");
+            CallcenterAssert.notNull(skill.getSkillCode(), CallcenterError.Business, "工具型技能必须填写技能编码（模型路由键）");
         }
         if (skill.getSkillCode() != null) {
-            XfhjAssert.isTrue(skill.getSkillCode().length() <= MAX_CODE, XfhjError.Business,
+            CallcenterAssert.isTrue(skill.getSkillCode().length() <= MAX_CODE, CallcenterError.Business,
                     "技能编码不能超过 " + MAX_CODE + " 个字符");
-            XfhjAssert.isTrue(CodeRules.isSnake(skill.getSkillCode()), XfhjError.Business,
+            CallcenterAssert.isTrue(CodeRules.isSnake(skill.getSkillCode()), CallcenterError.Business,
                     "技能编码只能用蛇形命名：小写字母开头，仅含小写字母、数字、下划线，如 query_order");
-            XfhjAssert.isTrue(!agentSkillDao.codeExistSameAgent(skill.getAgentId(), skill.getSkillCode(), excludeId),
-                    XfhjError.Business, "同一智能体下技能编码已存在：" + skill.getSkillCode());
+            CallcenterAssert.isTrue(!agentSkillDao.codeExistSameAgent(skill.getAgentId(), skill.getSkillCode(), excludeId),
+                    CallcenterError.Business, "同一智能体下技能编码已存在：" + skill.getSkillCode());
         }
 
         ActionDTO action = skill.getActionJson();
-        XfhjAssert.notNull(action, XfhjError.Business, "请配置技能执行动作");
-        XfhjAssert.notNull(action.getType(), XfhjError.Business, "请选择执行动作类型");
+        CallcenterAssert.notNull(action, CallcenterError.Business, "请配置技能执行动作");
+        CallcenterAssert.notNull(action.getType(), CallcenterError.Business, "请选择执行动作类型");
         normalizeAction(action);
         validateParameters(action);
 
@@ -313,17 +313,17 @@ public class AgentSkillServiceImpl extends BaseServiceImpl<AgentSkillMapper, Age
             skill.setConditionJson(null);
             skill.setOrderNo(0);
         } else {
-            XfhjAssert.notNull(skill.getHookPoint(), XfhjError.Business, "链路型技能必须选择挂载点");
+            CallcenterAssert.notNull(skill.getHookPoint(), CallcenterError.Business, "链路型技能必须选择挂载点");
             Set<SkillActionTypeEnum> allowed = ALLOWED_ACTIONS.get(skill.getHookPoint());
-            XfhjAssert.isTrue(allowed != null && allowed.contains(action.getType()), XfhjError.Business,
+            CallcenterAssert.isTrue(allowed != null && allowed.contains(action.getType()), CallcenterError.Business,
                     String.format("挂载点「%s」不允许执行「%s」，请换动作或换挂载点",
                             skill.getHookPoint().getName(), action.getType().getName()));
-            XfhjAssert.notNull(skill.getConditionJson(), XfhjError.Business, "链路型技能必须配置触发条件（无条件可配置空规则集）");
+            CallcenterAssert.notNull(skill.getConditionJson(), CallcenterError.Business, "链路型技能必须配置触发条件（无条件可配置空规则集）");
             normalizeRule(skill.getConditionJson());
             if (skill.getOrderNo() == null) {
                 skill.setOrderNo(0);
             }
-            XfhjAssert.isTrue(skill.getOrderNo() >= 0, XfhjError.Business, "链内顺序不能为负");
+            CallcenterAssert.isTrue(skill.getOrderNo() >= 0, CallcenterError.Business, "链内顺序不能为负");
         }
         if (skill.getEnabled() == null) {
             skill.setEnabled(Boolean.TRUE);
@@ -335,66 +335,66 @@ public class AgentSkillServiceImpl extends BaseServiceImpl<AgentSkillMapper, Age
         switch (type) {
             case HTTP -> {
                 ActionDTO.Http http = action.getHttp();
-                XfhjAssert.notNull(http, XfhjError.Business, "三方接口动作需要填写接口配置");
+                CallcenterAssert.notNull(http, CallcenterError.Business, "三方接口动作需要填写接口配置");
                 http.setUrl(trim(http.getUrl()));
-                XfhjAssert.notNull(http.getUrl(), XfhjError.Business, "三方接口地址不能为空");
-                XfhjAssert.isTrue(http.getUrl().matches("^https?://.+"), XfhjError.Business,
+                CallcenterAssert.notNull(http.getUrl(), CallcenterError.Business, "三方接口地址不能为空");
+                CallcenterAssert.isTrue(http.getUrl().matches("^https?://.+"), CallcenterError.Business,
                         "三方接口地址必须以 http:// 或 https:// 开头");
                 if (http.getTimeoutMs() < 500 || http.getTimeoutMs() > 30000) {
-                    XfhjAssert.isTrue(false, XfhjError.Business, "接口超时需在 500-30000 毫秒之间");
+                    CallcenterAssert.isTrue(false, CallcenterError.Business, "接口超时需在 500-30000 毫秒之间");
                 }
                 if (http.getReplaceAi() == null) {
                     http.setReplaceAi(Boolean.FALSE);
                 }
                 if (Boolean.TRUE.equals(http.getReplaceAi())) {
                     http.setContent(trim(http.getContent()));
-                    XfhjAssert.notNull(http.getContent(), XfhjError.Business,
+                    CallcenterAssert.notNull(http.getContent(), CallcenterError.Business,
                             "代替 AI 回复时必须填写回复内容，否则该动作不会被认领");
                 }
             }
             case SAY -> {
-                XfhjAssert.notNull(action.getSay(), XfhjError.Business, "播放话术动作需要填写话术内容");
+                CallcenterAssert.notNull(action.getSay(), CallcenterError.Business, "播放话术动作需要填写话术内容");
                 action.getSay().setContent(trim(action.getSay().getContent()));
-                XfhjAssert.notNull(action.getSay().getContent(), XfhjError.Business, "播放话术内容不能为空");
+                CallcenterAssert.notNull(action.getSay().getContent(), CallcenterError.Business, "播放话术内容不能为空");
             }
             case INSTRUCTION_SAY -> {
-                XfhjAssert.notNull(action.getInstruction(), XfhjError.Business, "指令驱动播报需要填写指令内容");
+                CallcenterAssert.notNull(action.getInstruction(), CallcenterError.Business, "指令驱动播报需要填写指令内容");
                 action.getInstruction().setContent(trim(action.getInstruction().getContent()));
-                XfhjAssert.notNull(action.getInstruction().getContent(), XfhjError.Business, "指令内容不能为空");
+                CallcenterAssert.notNull(action.getInstruction().getContent(), CallcenterError.Business, "指令内容不能为空");
             }
             case TRANSFER -> {
                 ActionDTO.Transfer transfer = action.getTransfer();
-                XfhjAssert.notNull(transfer, XfhjError.Business, "转人工动作需要填写坐席组");
+                CallcenterAssert.notNull(transfer, CallcenterError.Business, "转人工动作需要填写坐席组");
                 transfer.setSeatName(trim(transfer.getSeatName()));
-                XfhjAssert.notNull(transfer.getSeatName(), XfhjError.Business, "转接坐席组不能为空");
+                CallcenterAssert.notNull(transfer.getSeatName(), CallcenterError.Business, "转接坐席组不能为空");
                 if (transfer.getRingTime() == null) {
                     transfer.setRingTime(10);
                 }
-                XfhjAssert.isTrue(transfer.getRingTime() >= 1 && transfer.getRingTime() <= 60, XfhjError.Business,
+                CallcenterAssert.isTrue(transfer.getRingTime() >= 1 && transfer.getRingTime() <= 60, CallcenterError.Business,
                         "振铃时长需在 1-60 秒之间");
             }
             case SMS -> {
                 ActionDTO.Sms sms = action.getSms();
-                XfhjAssert.notNull(sms, XfhjError.Business, "发送短信动作需要填写短信配置");
+                CallcenterAssert.notNull(sms, CallcenterError.Business, "发送短信动作需要填写短信配置");
                 sms.setSmsCode(trim(sms.getSmsCode()));
                 sms.setPhone(trim(sms.getPhone()));
-                XfhjAssert.notNull(sms.getSmsCode(), XfhjError.Business, "短信编码不能为空");
-                XfhjAssert.notNull(sms.getPhone(), XfhjError.Business, "手机号码不能为空（支持 ${phone} 等占位符）");
+                CallcenterAssert.notNull(sms.getSmsCode(), CallcenterError.Business, "短信编码不能为空");
+                CallcenterAssert.notNull(sms.getPhone(), CallcenterError.Business, "手机号码不能为空（支持 ${phone} 等占位符）");
             }
             case VARIABLE -> {
                 ActionDTO.Variable variable = action.getVariable();
-                XfhjAssert.notNull(variable, XfhjError.Business, "写入变量动作需要填写变量列表");
-                XfhjAssert.isTrue(Fc.isNotEmpty(variable.getVariables()), XfhjError.Business, "变量列表不能为空");
+                CallcenterAssert.notNull(variable, CallcenterError.Business, "写入变量动作需要填写变量列表");
+                CallcenterAssert.isTrue(Fc.isNotEmpty(variable.getVariables()), CallcenterError.Business, "变量列表不能为空");
                 variable.getVariables().forEach(val -> {
-                    XfhjAssert.notNull(val, XfhjError.Business, "变量项不能为空");
+                    CallcenterAssert.notNull(val, CallcenterError.Business, "变量项不能为空");
                     val.setName(trim(val.getName()));
                     val.setValue(trim(val.getValue()));
-                    XfhjAssert.notNull(val.getName(), XfhjError.Business, "变量名不能为空");
-                    XfhjAssert.notNull(val.getValue(), XfhjError.Business, "变量值不能为空");
+                    CallcenterAssert.notNull(val.getName(), CallcenterError.Business, "变量名不能为空");
+                    CallcenterAssert.notNull(val.getValue(), CallcenterError.Business, "变量值不能为空");
                 });
             }
             case HANGUP -> { /* 挂机无必填项，结束语可选 */ }
-            default -> XfhjAssert.isTrue(false, XfhjError.Business, "暂不支持的执行动作类型：" + type);
+            default -> CallcenterAssert.isTrue(false, CallcenterError.Business, "暂不支持的执行动作类型：" + type);
         }
     }
 
@@ -403,83 +403,83 @@ public class AgentSkillServiceImpl extends BaseServiceImpl<AgentSkillMapper, Age
         if (parameters == null || Fc.isEmpty(parameters.getRequired())) {
             return;
         }
-        parameters.getRequired().forEach(name -> XfhjAssert.isTrue(
-                parameters.getProperties().containsKey(name), XfhjError.Business,
+        parameters.getRequired().forEach(name -> CallcenterAssert.isTrue(
+                parameters.getProperties().containsKey(name), CallcenterError.Business,
                 "必填参数「" + name + "」未在参数结构中定义"));
     }
 
     private void normalizeRule(RuleDTO rule) {
-        XfhjAssert.notNull(rule.getLogic(), XfhjError.Business, "触发条件需要选择规则组合逻辑（AND / OR）");
+        CallcenterAssert.notNull(rule.getLogic(), CallcenterError.Business, "触发条件需要选择规则组合逻辑（AND / OR）");
         if (Fc.isEmpty(rule.getRules())) {
             return;
         }
         rule.getRules().forEach(item -> {
-            XfhjAssert.notNull(item, XfhjError.Business, "规则项不能为空");
-            XfhjAssert.notNull(item.getType(), XfhjError.Business, "规则项需要选择类型");
+            CallcenterAssert.notNull(item, CallcenterError.Business, "规则项不能为空");
+            CallcenterAssert.notNull(item.getType(), CallcenterError.Business, "规则项需要选择类型");
             switch (item.getType()) {
                 case KEYWORD -> {
                     RuleDTO.KeyWord keyword = (RuleDTO.KeyWord) item;
-                    XfhjAssert.isTrue(Fc.isNotEmpty(keyword.getRole()), XfhjError.Business,
+                    CallcenterAssert.isTrue(Fc.isNotEmpty(keyword.getRole()), CallcenterError.Business,
                             "关键词规则需要选择识别角色（用户 / AI）");
-                    XfhjAssert.notNull(keyword.getMatchType(), XfhjError.Business, "关键词规则需要选择匹配方式");
+                    CallcenterAssert.notNull(keyword.getMatchType(), CallcenterError.Business, "关键词规则需要选择匹配方式");
                     if (keyword.getMatchType() == 0) {
-                        XfhjAssert.notNull(trim(keyword.getRegex()), XfhjError.Business,
+                        CallcenterAssert.notNull(trim(keyword.getRegex()), CallcenterError.Business,
                                 "正则匹配方式必须填写正则表达式");
                     } else {
-                        XfhjAssert.isTrue(Fc.isNotEmpty(keyword.getKeyword()), XfhjError.Business,
+                        CallcenterAssert.isTrue(Fc.isNotEmpty(keyword.getKeyword()), CallcenterError.Business,
                                 "关键词匹配方式必须至少填一个关键词");
                     }
                 }
-                case MODEL -> XfhjAssert.notNull(trim(((RuleDTO.Model) item).getPrompt()), XfhjError.Business,
+                case MODEL -> CallcenterAssert.notNull(trim(((RuleDTO.Model) item).getPrompt()), CallcenterError.Business,
                         "模型理解规则需要填写提示词");
                 case DURATION -> {
                     RuleDTO.CallDuration duration = (RuleDTO.CallDuration) item;
-                    XfhjAssert.notNull(duration.getMin(), XfhjError.Business, "通话时长规则需要填写最小分钟数");
-                    XfhjAssert.isTrue(duration.getMin() >= 0, XfhjError.Business, "通话时长最小值不能为负");
+                    CallcenterAssert.notNull(duration.getMin(), CallcenterError.Business, "通话时长规则需要填写最小分钟数");
+                    CallcenterAssert.isTrue(duration.getMin() >= 0, CallcenterError.Business, "通话时长最小值不能为负");
                     if (duration.getMax() != null) {
-                        XfhjAssert.isTrue(duration.getMax() >= duration.getMin(), XfhjError.Business,
+                        CallcenterAssert.isTrue(duration.getMax() >= duration.getMin(), CallcenterError.Business,
                                 "通话时长最大值不能小于最小值");
                     }
                 }
                 case ROUND -> {
                     RuleDTO.TurnCount round = (RuleDTO.TurnCount) item;
-                    XfhjAssert.isTrue(Fc.isNotEmpty(round.getTurns()), XfhjError.Business,
+                    CallcenterAssert.isTrue(Fc.isNotEmpty(round.getTurns()), CallcenterError.Business,
                             "交互轮次规则至少需要一个区间");
                     round.getTurns().forEach(turn -> {
-                        XfhjAssert.notNull(turn.getMin(), XfhjError.Business, "轮次区间需要填写最小值");
-                        XfhjAssert.isTrue(turn.getMin() >= 0, XfhjError.Business, "轮次最小值不能为负");
+                        CallcenterAssert.notNull(turn.getMin(), CallcenterError.Business, "轮次区间需要填写最小值");
+                        CallcenterAssert.isTrue(turn.getMin() >= 0, CallcenterError.Business, "轮次最小值不能为负");
                         if (turn.getMax() != null) {
-                            XfhjAssert.isTrue(turn.getMax() >= turn.getMin(), XfhjError.Business,
+                            CallcenterAssert.isTrue(turn.getMax() >= turn.getMin(), CallcenterError.Business,
                                     "轮次最大值不能小于最小值");
                         }
                     });
                 }
                 case TIME -> {
                     RuleDTO.Time time = (RuleDTO.Time) item;
-                    XfhjAssert.isTrue(Fc.isNotEmpty(time.getTimeSlots()), XfhjError.Business,
+                    CallcenterAssert.isTrue(Fc.isNotEmpty(time.getTimeSlots()), CallcenterError.Business,
                             "当前时间规则至少需要一个时间区间");
                     time.getTimeSlots().forEach(slot -> {
                         String start = trim(slot.getStart());
                         String end = trim(slot.getEnd());
-                        XfhjAssert.notNull(start, XfhjError.Business, "时间区间需要填写开始时间");
-                        XfhjAssert.notNull(end, XfhjError.Business, "时间区间需要填写结束时间");
-                        XfhjAssert.isTrue(start.matches("^\\d{1,2}:\\d{2}(:\\d{2})?$")
-                                        && end.matches("^\\d{1,2}:\\d{2}(:\\d{2})?$"), XfhjError.Business,
+                        CallcenterAssert.notNull(start, CallcenterError.Business, "时间区间需要填写开始时间");
+                        CallcenterAssert.notNull(end, CallcenterError.Business, "时间区间需要填写结束时间");
+                        CallcenterAssert.isTrue(start.matches("^\\d{1,2}:\\d{2}(:\\d{2})?$")
+                                        && end.matches("^\\d{1,2}:\\d{2}(:\\d{2})?$"), CallcenterError.Business,
                                 "时间格式需为 HH:mm 或 HH:mm:ss");
                     });
                 }
                 case VARIABLE -> {
                     RuleDTO.Variable variable = (RuleDTO.Variable) item;
-                    XfhjAssert.notNull(variable.getLogic(), XfhjError.Business, "变量规则需要选择组合逻辑");
-                    XfhjAssert.isTrue(Fc.isNotEmpty(variable.getConditions()), XfhjError.Business,
+                    CallcenterAssert.notNull(variable.getLogic(), CallcenterError.Business, "变量规则需要选择组合逻辑");
+                    CallcenterAssert.isTrue(Fc.isNotEmpty(variable.getConditions()), CallcenterError.Business,
                             "变量规则至少需要一个条件");
                     variable.getConditions().forEach(condition -> {
-                        XfhjAssert.notNull(trim(condition.getVariableName()), XfhjError.Business, "变量名不能为空");
-                        XfhjAssert.notNull(trim(condition.getOperator()), XfhjError.Business, "操作符不能为空");
-                        XfhjAssert.notNull(trim(condition.getVariableValue()), XfhjError.Business, "变量值不能为空");
+                        CallcenterAssert.notNull(trim(condition.getVariableName()), CallcenterError.Business, "变量名不能为空");
+                        CallcenterAssert.notNull(trim(condition.getOperator()), CallcenterError.Business, "操作符不能为空");
+                        CallcenterAssert.notNull(trim(condition.getVariableValue()), CallcenterError.Business, "变量值不能为空");
                     });
                 }
-                default -> XfhjAssert.isTrue(false, XfhjError.Business, "暂不支持的规则类型：" + item.getType());
+                default -> CallcenterAssert.isTrue(false, CallcenterError.Business, "暂不支持的规则类型：" + item.getType());
             }
         });
     }

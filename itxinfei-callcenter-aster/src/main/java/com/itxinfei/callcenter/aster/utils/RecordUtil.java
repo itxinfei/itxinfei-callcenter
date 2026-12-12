@@ -7,7 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RMapCache;
 import org.redisson.api.RedissonClient;
 import com.itxinfei.callcenter.aster.internal.properties.AsteriskMediaProperties;
-import com.itxinfei.callcenter.platform.deploy.property.XfhjProperties;
+import com.itxinfei.callcenter.platform.deploy.property.CallcenterProperties;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.util.SpringUtil;
 
@@ -20,7 +20,7 @@ import static com.itxinfei.callcenter.common.constants.CacheNames.RECORD_ID_KEY;
 @UtilityClass
 public class RecordUtil {
 
-    private final XfhjProperties xfhjProperties;
+    private final CallcenterProperties xfhjProperties;
     private final AsteriskMediaProperties mediaProperties;
     private final RedissonClient redissonClient;
 
@@ -30,7 +30,7 @@ public class RecordUtil {
     private static final long RECORD_ID_WAIT_MS = 60_000L;
 
     static {
-        xfhjProperties = SpringUtil.getBean(XfhjProperties.class);
+        xfhjProperties = SpringUtil.getBean(CallcenterProperties.class);
         mediaProperties = SpringUtil.getBean(AsteriskMediaProperties.class);
         redissonClient = SpringUtil.getBean(RedissonClient.class);
     }
@@ -41,7 +41,7 @@ public class RecordUtil {
 
     public String getServerRecord() {
         String prefix = "";
-        if (Fc.equalsValue(xfhjProperties.getServer(), XfhjProperties.Server.BOOT)) {
+        if (Fc.equalsValue(xfhjProperties.getServer(), CallcenterProperties.Server.BOOT)) {
             prefix = "/" + AppConstant.XFHJ_SMART_ASTER;
         }
         return getServerAddress() + prefix + "/record/upload";

@@ -1,6 +1,6 @@
 package com.itxinfei.callcenter.aster.service.support;
 
-import com.itxinfei.callcenter.aster.config.XfhjWatchdogProperties;
+import com.itxinfei.callcenter.aster.config.CallcenterWatchdogProperties;
 import com.itxinfei.callcenter.aster.pojo.vo.call.CallControlCallVO;
 import com.itxinfei.callcenter.aster.service.ICallControlService;
 import lombok.extern.slf4j.Slf4j;
@@ -29,10 +29,10 @@ import java.util.List;
 public class ChannelWatchdogScheduler {
 
     private final ICallControlService callControlService;
-    private final XfhjWatchdogProperties properties;
+    private final CallcenterWatchdogProperties properties;
 
     public ChannelWatchdogScheduler(ICallControlService callControlService,
-                                    XfhjWatchdogProperties properties) {
+                                    CallcenterWatchdogProperties properties) {
         this.callControlService = callControlService;
         this.properties = properties;
     }

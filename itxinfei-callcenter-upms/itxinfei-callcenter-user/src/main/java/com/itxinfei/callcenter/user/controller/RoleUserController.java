@@ -15,8 +15,8 @@ import com.itxinfei.callcenter.platform.auth.annotation.Function;
 import com.itxinfei.callcenter.platform.auth.annotation.Menu;
 import com.itxinfei.callcenter.platform.argument.RequestSingleBody;
 import com.itxinfei.callcenter.platform.controller.BaseController;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -64,7 +64,7 @@ public class RoleUserController extends BaseController {
     })
     @GetMapping(value = "/listByRole", produces = "application/json")
     public R<Pg<UserVO>> listByRole(UserByRoleBO query) {
-        XfhjAssert.notTrue(Fc.isNull(query.getRoleIdEq())&& Fc.isNull(query.getRoleIdNe()), XfhjError.Arg, ROLE_ID_NOT_NULL);
+        CallcenterAssert.notTrue(Fc.isNull(query.getRoleIdEq())&& Fc.isNull(query.getRoleIdNe()), CallcenterError.Arg, ROLE_ID_NOT_NULL);
         return R.data(coreUserService.pageByRoleId(query));
     }
 

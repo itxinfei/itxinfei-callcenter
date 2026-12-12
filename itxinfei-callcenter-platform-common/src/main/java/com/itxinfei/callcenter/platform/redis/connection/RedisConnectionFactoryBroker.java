@@ -25,7 +25,7 @@ public class RedisConnectionFactoryBroker implements RedisConnectionFactory {
 
     @Override
     public RedisConnection getConnection() {
-        return new XfhjRedisConnection(redisConnectionFactory.getConnection(), redisProperties.getPrefix(), redisPrefixHandler, new PrefixRedissonHandler(redisProperties.getPrefix(), redisPrefixHandler), RedisSerializer.string());
+        return new CallcenterRedisConnection(redisConnectionFactory.getConnection(), redisProperties.getPrefix(), redisPrefixHandler, new PrefixRedissonHandler(redisProperties.getPrefix(), redisPrefixHandler), RedisSerializer.string());
     }
 
     @Override

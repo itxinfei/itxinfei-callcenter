@@ -9,8 +9,8 @@ import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityAppealQueryVO;
 import com.itxinfei.callcenter.aster.service.ICallQualityService;
 import com.itxinfei.callcenter.aster.service.IQualityAppealService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 import lombok.RequiredArgsConstructor;
@@ -45,15 +45,15 @@ public class QualityAppealServiceImpl implements IQualityAppealService {
 
     @Override
     public boolean submit(Long inspectId, String reason) {
-        XfhjAssert.notNull(inspectId, XfhjError.Arg, "质检记录ID 不能为空");
-        XfhjAssert.isTrue(StrUtil.isNotBlank(reason), XfhjError.Arg, "申诉理由不能为空");
+        CallcenterAssert.notNull(inspectId, CallcenterError.Arg, "质检记录ID 不能为空");
+        CallcenterAssert.isTrue(StrUtil.isNotBlank(reason), CallcenterError.Arg, "申诉理由不能为空");
 
         QualityInspectDO inspect = qualityInspectDao.getById(inspectId);
-        XfhjAssert.notNull(inspect, XfhjError.Business, "质检记录不存在或已删除");
+        CallcenterAssert.notNull(inspect, CallcenterError.Business, "质检记录不存在或已删除");
 
         Long exists = qualityAppealDao.count(Wrappers.getQueryWrapper()
                 .eq(QualityAppealDO::getInspectId, inspectId));
-        XfhjAssert.isTrue(exists == null || exists == 0, XfhjError.Business,
+        CallcenterAssert.isTrue(exists == null || exists == 0, CallcenterError.Business,
                 "该质检记录已有申诉在处理，请等复核结果");
 
         QualityAppealDO appeal = new QualityAppealDO()
@@ -70,22 +70,22 @@ public class QualityAppealServiceImpl implements IQualityAppealService {
 
     @Override
     public boolean review(Long id, boolean pass, String reply, Integer revisedScore, String reviewer) {
-        XfhjAssert.notNull(id, XfhjError.Arg, "申诉ID 不能为空");
+        CallcenterAssert.notNull(id, CallcenterError.Arg, "申诉ID 不能为空");
         QualityAppealDO appeal = qualityAppealDao.getById(id);
-        XfhjAssert.notNull(appeal, XfhjError.Business, "申诉记录不存在或已删除");
-        XfhjAssert.isTrue(Fc.equalsValue(appeal.getStatus(), STATUS_PENDING), XfhjError.Business,
+        CallcenterAssert.notNull(appeal, CallcenterError.Business, "申诉记录不存在或已删除");
+        CallcenterAssert.isTrue(Fc.equalsValue(appeal.getStatus(), STATUS_PENDING), CallcenterError.Business,
                 "这条申诉已经复核过了");
 
         if (pass) {
             // 通过但没填修正分：只确认采纳，原评分不动
             if (!Fc.isNull(revisedScore)) {
-                XfhjAssert.isTrue(revisedScore >= 0 && revisedScore <= 100, XfhjError.Business,
+                CallcenterAssert.isTrue(revisedScore >= 0 && revisedScore <= 100, CallcenterError.Business,
                         "修正总分必须在 0-100 之间");
                 applyRevisedScore(appeal.getInspectId(), revisedScore);
             }
             appeal.setStatus(STATUS_PASSED);
         } else {
-            XfhjAssert.isTrue(StrUtil.isNotBlank(reply), XfhjError.Arg, "驳回时必须给坐席一个说法");
+            CallcenterAssert.isTrue(StrUtil.isNotBlank(reply), CallcenterError.Arg, "驳回时必须给坐席一个说法");
             appeal.setStatus(STATUS_REJECTED);
         }
         appeal.setReply(StrUtil.isBlank(reply) ? null : reply.trim());

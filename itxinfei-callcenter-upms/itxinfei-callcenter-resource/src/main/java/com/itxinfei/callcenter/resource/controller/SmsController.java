@@ -23,8 +23,8 @@ import com.itxinfei.callcenter.platform.auth.annotation.Function;
 import com.itxinfei.callcenter.platform.auth.annotation.Menu;
 import com.itxinfei.callcenter.platform.controller.BaseController;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -75,7 +75,7 @@ public class SmsController extends BaseController {
         if (Fc.isNotBlank(resourceSms.getCode())){
             ResourceSms sms = resourceSmsService.getByCode(resourceSms.getCode());
             if (Fc.notNull(sms)){
-                XfhjAssert.isTrue(Fc.equalsValue(sms.getId(), resourceSms.getId()), XfhjError.Business, CODE_EXIST);
+                CallcenterAssert.isTrue(Fc.equalsValue(sms.getId(), resourceSms.getId()), CallcenterError.Business, CODE_EXIST);
             }
         }
 
@@ -98,7 +98,7 @@ public class SmsController extends BaseController {
     @PostMapping(value = "/add", produces = APPLICATION_JSON_VALUE)
     public R<Long> add(@Validated(Validation.Create.class) @RequestBody ResourceSms resourceSms){
         ResourceSms sms = resourceSmsService.getByCode(resourceSms.getCode());
-        XfhjAssert.notTrue(Fc.notNull(sms), XfhjError.Business, CODE_EXIST);
+        CallcenterAssert.notTrue(Fc.notNull(sms), CallcenterError.Business, CODE_EXIST);
 		resourceSmsService.save(resourceSms);
         return R.data(resourceSms.getId());
     }

@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.aster.dbs.dao.asterisk.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.asterisk.AsteriskCdrDO;
 
 /**
@@ -10,5 +10,5 @@ import com.itxinfei.callcenter.aster.dbs.entity.asterisk.AsteriskCdrDO;
  * @author 心飞
  */
 @Mapper
-public interface AsteriskCdrMapper extends XfhjBaseMapper<AsteriskCdrDO> {
+public interface AsteriskCdrMapper extends CallcenterBaseMapper<AsteriskCdrDO> {
 }

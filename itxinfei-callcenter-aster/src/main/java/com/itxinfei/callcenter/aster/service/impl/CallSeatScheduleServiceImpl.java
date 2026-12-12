@@ -16,8 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -66,27 +66,27 @@ public class CallSeatScheduleServiceImpl
     public boolean create(CallSeatScheduleDO schedule) {
         checkSeat(schedule);
         checkShift(schedule);
-        XfhjAssert.notTrue(callSeatScheduleDao.existsSeatDate(schedule.getSeatId(),
-                        schedule.getWorkDate(), null), XfhjError.Business, "该坐席当天已有排班");
+        CallcenterAssert.notTrue(callSeatScheduleDao.existsSeatDate(schedule.getSeatId(),
+                        schedule.getWorkDate(), null), CallcenterError.Business, "该坐席当天已有排班");
         return save(schedule);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateSchedule(CallSeatScheduleDO schedule) {
-        XfhjAssert.notNull(schedule.getId(), XfhjError.Business, "排班ID不能为空");
-        XfhjAssert.notNull(getById(schedule.getId()), XfhjError.Business, "排班不存在");
+        CallcenterAssert.notNull(schedule.getId(), CallcenterError.Business, "排班ID不能为空");
+        CallcenterAssert.notNull(getById(schedule.getId()), CallcenterError.Business, "排班不存在");
         checkSeat(schedule);
         checkShift(schedule);
-        XfhjAssert.notTrue(callSeatScheduleDao.existsSeatDate(schedule.getSeatId(),
-                        schedule.getWorkDate(), schedule.getId()), XfhjError.Business, "该坐席当天已有排班");
+        CallcenterAssert.notTrue(callSeatScheduleDao.existsSeatDate(schedule.getSeatId(),
+                        schedule.getWorkDate(), schedule.getId()), CallcenterError.Business, "该坐席当天已有排班");
         return updateById(schedule);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "排班不存在");
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "排班不存在");
         return removeById(id);
     }
 
@@ -94,15 +94,15 @@ public class CallSeatScheduleServiceImpl
      * 坐席必须存在且属于当前租户（租户条件由框架自动附加，查到不到即视为不存在）。
      */
     private void checkSeat(CallSeatScheduleDO schedule) {
-        XfhjAssert.notNull(schedule.getSeatId(), XfhjError.Business, "坐席不能为空");
-        XfhjAssert.notNull(callSeatDao.getById(schedule.getSeatId()), XfhjError.Business, "坐席不存在");
+        CallcenterAssert.notNull(schedule.getSeatId(), CallcenterError.Business, "坐席不能为空");
+        CallcenterAssert.notNull(callSeatDao.getById(schedule.getSeatId()), CallcenterError.Business, "坐席不存在");
     }
 
     private void checkShift(CallSeatScheduleDO schedule) {
-        XfhjAssert.notNull(schedule.getShiftId(), XfhjError.Business, "班次不能为空");
+        CallcenterAssert.notNull(schedule.getShiftId(), CallcenterError.Business, "班次不能为空");
         CallShiftDO shift = callShiftDao.getById(schedule.getShiftId());
-        XfhjAssert.notNull(shift, XfhjError.Business, "班次不存在");
-        XfhjAssert.isTrue(Boolean.TRUE.equals(shift.getEnabled()), XfhjError.Business, "班次已停用，不能用于排班");
+        CallcenterAssert.notNull(shift, CallcenterError.Business, "班次不存在");
+        CallcenterAssert.isTrue(Boolean.TRUE.equals(shift.getEnabled()), CallcenterError.Business, "班次已停用，不能用于排班");
     }
 
     private SeatSchedulePageVO toVO(CallSeatScheduleDO row,

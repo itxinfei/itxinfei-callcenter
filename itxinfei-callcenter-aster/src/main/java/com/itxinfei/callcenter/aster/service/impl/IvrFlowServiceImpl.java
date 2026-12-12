@@ -18,8 +18,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -113,7 +113,7 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
         route.setStatus(saveVO.getStatus() == null || saveVO.getStatus());
         route.setProcess(saveVO.getProcess());
         route.setType(saveVO.getType() == null ? CallRouteTypeEnum.MAIN.getValue() : saveVO.getType());
-        XfhjAssert.isTrue(callRouteDao.save(route), XfhjError.Business, "流程路由创建失败");
+        CallcenterAssert.isTrue(callRouteDao.save(route), CallcenterError.Business, "流程路由创建失败");
         callRouteDao.getMapper().updateFlowText(route.getId(), flowText);
         return route.getId();
     }
@@ -121,7 +121,7 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean update(IvrFlowSaveVO saveVO) {
-        XfhjAssert.notNull(saveVO.getId(), XfhjError.Business, "路由ID不能为空");
+        CallcenterAssert.notNull(saveVO.getId(), CallcenterError.Business, "路由ID不能为空");
         requireRoute(saveVO.getId());
         validateRoute(saveVO, saveVO.getId());
         String flowText = validateFlow(saveVO.getFlow());
@@ -132,14 +132,14 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
         route.setProcess(saveVO.getProcess());
         route.setType(saveVO.getType() == null ? CallRouteTypeEnum.MAIN.getValue() : saveVO.getType());
         int updated = callRouteDao.getMapper().updateMeta(route);
-        XfhjAssert.isTrue(updated > 0, XfhjError.Business, "流程路由已不存在");
+        CallcenterAssert.isTrue(updated > 0, CallcenterError.Business, "流程路由已不存在");
         callRouteDao.getMapper().updateFlowText(saveVO.getId(), flowText);
         return true;
     }
 
     @Override
     public boolean changeStatus(Long id, Boolean status) {
-        XfhjAssert.notNull(status, XfhjError.Business, "启停状态不能为空");
+        CallcenterAssert.notNull(status, CallcenterError.Business, "启停状态不能为空");
         CallRouteDO route = requireRoute(id);
         route.setStatus(status);
         return callRouteDao.updateById(route);
@@ -160,24 +160,24 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
     private void validateRoute(IvrFlowSaveVO saveVO, Long editId) {
         String routeCode = StrUtil.trim(saveVO.getRouteCode());
         String routeName = StrUtil.trim(saveVO.getRouteName());
-        XfhjAssert.isTrue(StrUtil.isNotBlank(routeCode), XfhjError.Business, "路由编码不能为空");
-        XfhjAssert.isTrue(StrUtil.isNotBlank(routeName), XfhjError.Business, "路由名称不能为空");
-        XfhjAssert.isTrue(ROUTE_CODE_PATTERN.matcher(routeCode).matches(), XfhjError.Business,
+        CallcenterAssert.isTrue(StrUtil.isNotBlank(routeCode), CallcenterError.Business, "路由编码不能为空");
+        CallcenterAssert.isTrue(StrUtil.isNotBlank(routeName), CallcenterError.Business, "路由名称不能为空");
+        CallcenterAssert.isTrue(ROUTE_CODE_PATTERN.matcher(routeCode).matches(), CallcenterError.Business,
                 "路由编码只能包含字母、数字、下划线或短横线，长度 2-30");
-        XfhjAssert.isTrue(routeName.length() <= 30, XfhjError.Business, "路由名称不能超过 30 个字符");
-        XfhjAssert.notNull(saveVO.getProcess(), XfhjError.Business, "流程类型不能为空");
-        XfhjAssert.isTrue(CallRouteProcessEnum.valueOf(saveVO.getProcess()) != null, XfhjError.Business,
+        CallcenterAssert.isTrue(routeName.length() <= 30, CallcenterError.Business, "路由名称不能超过 30 个字符");
+        CallcenterAssert.notNull(saveVO.getProcess(), CallcenterError.Business, "流程类型不能为空");
+        CallcenterAssert.isTrue(CallRouteProcessEnum.valueOf(saveVO.getProcess()) != null, CallcenterError.Business,
                 "流程类型只能是 1 呼入或 2 呼出");
         if (saveVO.getType() != null) {
-            XfhjAssert.isTrue(CallRouteTypeEnum.valueOf(saveVO.getType()) != null, XfhjError.Business,
+            CallcenterAssert.isTrue(CallRouteTypeEnum.valueOf(saveVO.getType()) != null, CallcenterError.Business,
                     "配置类型只能是 1 主流程或 2 子流程");
         }
         int priority = saveVO.getPriority() == null ? 0 : saveVO.getPriority();
-        XfhjAssert.isTrue(priority >= 0 && priority <= 10, XfhjError.Business, "优先级范围 0-10");
+        CallcenterAssert.isTrue(priority >= 0 && priority <= 10, CallcenterError.Business, "优先级范围 0-10");
         validateReg(saveVO.getCallingReg(), "主叫正则");
         validateReg(saveVO.getCalledReg(), "被叫正则");
         CallRouteDO exists = callRouteDao.getOneByField(CallRouteDO::getRouteCode, routeCode);
-        XfhjAssert.isTrue(exists == null || exists.getId().equals(editId), XfhjError.Business,
+        CallcenterAssert.isTrue(exists == null || exists.getId().equals(editId), CallcenterError.Business,
                 "路由编码已存在");
         saveVO.setRouteCode(routeCode);
         saveVO.setRouteName(routeName);
@@ -192,9 +192,9 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
      * @return 可入库的 JSON 文本
      */
     private String validateFlow(JsonNode flow) {
-        XfhjAssert.isTrue(flow != null && flow.isArray(), XfhjError.Business, "流程节点必须是数组");
-        XfhjAssert.isTrue(flow.size() >= 2, XfhjError.Business, "流程至少需要开始节点和一个业务节点");
-        XfhjAssert.isTrue(flow.size() <= MAX_NODE_COUNT, XfhjError.Business,
+        CallcenterAssert.isTrue(flow != null && flow.isArray(), CallcenterError.Business, "流程节点必须是数组");
+        CallcenterAssert.isTrue(flow.size() >= 2, CallcenterError.Business, "流程至少需要开始节点和一个业务节点");
+        CallcenterAssert.isTrue(flow.size() <= MAX_NODE_COUNT, CallcenterError.Business,
                 "流程节点不能超过 " + MAX_NODE_COUNT + " 个");
         Set<String> codes = new HashSet<>();
         List<String> refs = new ArrayList<>();
@@ -203,23 +203,23 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
             String code = text(node, "code");
             String name = text(node, "name");
             String type = text(node, "type");
-            XfhjAssert.isTrue(StrUtil.isNotBlank(code), XfhjError.Business, "节点编码不能为空");
-            XfhjAssert.isTrue(StrUtil.isNotBlank(name), XfhjError.Business, "节点名称不能为空");
-            XfhjAssert.isTrue(code.length() <= MAX_NODE_CODE_LENGTH, XfhjError.Business,
+            CallcenterAssert.isTrue(StrUtil.isNotBlank(code), CallcenterError.Business, "节点编码不能为空");
+            CallcenterAssert.isTrue(StrUtil.isNotBlank(name), CallcenterError.Business, "节点名称不能为空");
+            CallcenterAssert.isTrue(code.length() <= MAX_NODE_CODE_LENGTH, CallcenterError.Business,
                     "节点编码不能超过 " + MAX_NODE_CODE_LENGTH + " 个字符：" + code);
-            XfhjAssert.isTrue(NODE_TYPES.contains(type), XfhjError.Business,
+            CallcenterAssert.isTrue(NODE_TYPES.contains(type), CallcenterError.Business,
                     "节点 " + name + " 的类型不支持：" + type);
-            XfhjAssert.isTrue(codes.add(code), XfhjError.Business, "节点编码重复：" + code);
+            CallcenterAssert.isTrue(codes.add(code), CallcenterError.Business, "节点编码重复：" + code);
             if ("start".equals(type)) {
                 startCount++;
-                XfhjAssert.isTrue(StrUtil.isNotBlank(text(node, "nextNode")), XfhjError.Business,
+                CallcenterAssert.isTrue(StrUtil.isNotBlank(text(node, "nextNode")), CallcenterError.Business,
                         "开始节点必须指定下一节点");
             }
             collectRefs(node, refs);
         }
-        XfhjAssert.isTrue(startCount == 1, XfhjError.Business, "流程必须且只能有一个开始节点");
+        CallcenterAssert.isTrue(startCount == 1, CallcenterError.Business, "流程必须且只能有一个开始节点");
         for (String ref : refs) {
-            XfhjAssert.isTrue(END_NODE.equals(ref) || codes.contains(ref), XfhjError.Business,
+            CallcenterAssert.isTrue(END_NODE.equals(ref) || codes.contains(ref), CallcenterError.Business,
                     "节点指向了不存在的下一节点：" + ref);
         }
         return flow.toString();
@@ -242,7 +242,7 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
         collectObjectRef(node, "neuter", refs);
         String type = text(node, "type");
         if (!BRANCH_TYPES.contains(type) && !"start".equals(type)) {
-            XfhjAssert.isTrue(StrUtil.isNotBlank(text(node, "nextNode")), XfhjError.Business,
+            CallcenterAssert.isTrue(StrUtil.isNotBlank(text(node, "nextNode")), CallcenterError.Business,
                     "节点 " + text(node, "name") + " 必须指定下一节点");
         }
     }
@@ -281,12 +281,12 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
         if (value == null) {
             return;
         }
-        XfhjAssert.isTrue(value.length() <= MAX_REG_LENGTH, XfhjError.Business,
+        CallcenterAssert.isTrue(value.length() <= MAX_REG_LENGTH, CallcenterError.Business,
                 label + "不能超过 " + MAX_REG_LENGTH + " 个字符");
         try {
             Pattern.compile(value);
         } catch (PatternSyntaxException exception) {
-            XfhjAssert.isTrue(Boolean.FALSE, XfhjError.Business, label + "不是合法的正则表达式");
+            CallcenterAssert.isTrue(Boolean.FALSE, CallcenterError.Business, label + "不是合法的正则表达式");
         }
     }
 
@@ -298,15 +298,15 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
             return objectMapper.readTree(flowText);
         } catch (Exception exception) {
             log.warn("IVR 流程 JSON 解析失败：{}", exception.getMessage());
-            XfhjAssert.isTrue(Boolean.FALSE, XfhjError.Business, "流程配置损坏，无法读取");
+            CallcenterAssert.isTrue(Boolean.FALSE, CallcenterError.Business, "流程配置损坏，无法读取");
             return objectMapper.createArrayNode();
         }
     }
 
     private CallRouteDO requireRoute(Long id) {
-        XfhjAssert.notNull(id, XfhjError.Business, "路由ID不能为空");
+        CallcenterAssert.notNull(id, CallcenterError.Business, "路由ID不能为空");
         CallRouteDO route = callRouteDao.getById(id);
-        XfhjAssert.notNull(route, XfhjError.Business, "流程路由不存在或已删除");
+        CallcenterAssert.notNull(route, CallcenterError.Business, "流程路由不存在或已删除");
         return route;
     }
 

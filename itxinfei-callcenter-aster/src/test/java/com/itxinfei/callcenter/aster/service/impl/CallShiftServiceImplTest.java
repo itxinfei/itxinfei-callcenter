@@ -10,7 +10,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -70,7 +70,7 @@ class CallShiftServiceImplTest {
 
     @Test
     void createRejectsBlankName() {
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.create(shiftForm().setName("  ")));
 
         assertEquals("班次名称不能为空", exception.getMessage());
@@ -81,7 +81,7 @@ class CallShiftServiceImplTest {
     void createRejectsDuplicateName() {
         when(callShiftDao.existsName("早班", null)).thenReturn(true);
 
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.create(shiftForm()));
 
         assertEquals("班次名称已存在", exception.getMessage());
@@ -90,7 +90,7 @@ class CallShiftServiceImplTest {
 
     @Test
     void createRejectsInvalidTimeFormat() {
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.create(shiftForm().setStartTime("9:00")));
 
         assertTrue(exception.getMessage().contains("格式应为 HH:mm 或 HH:mm:ss"), exception.getMessage());
@@ -98,7 +98,7 @@ class CallShiftServiceImplTest {
 
     @Test
     void createRejectsMissingTime() {
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.create(shiftForm().setEndTime(null)));
 
         assertEquals("结束时间不能为空", exception.getMessage());
@@ -107,7 +107,7 @@ class CallShiftServiceImplTest {
     /** 起止相同没有意义（零时长），直接拒绝 */
     @Test
     void createRejectsEqualStartAndEnd() {
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.create(shiftForm().setEndTime("09:00")));
 
         assertEquals("开始时间与结束时间不能相同", exception.getMessage());
@@ -130,7 +130,7 @@ class CallShiftServiceImplTest {
 
     @Test
     void updateShiftRequiresId() {
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.updateShift(shiftForm()));
 
         assertEquals("班次ID不能为空", exception.getMessage());
@@ -140,7 +140,7 @@ class CallShiftServiceImplTest {
     void updateShiftRejectsMissingRecord() {
         doReturn(null).when(service).getById(1L);
 
-        XfhjException exception = assertThrows(XfhjException.class,
+        CallcenterException exception = assertThrows(CallcenterException.class,
                 () -> service.updateShift(shiftForm().setId(1L)));
 
         assertEquals("班次不存在", exception.getMessage());
@@ -153,7 +153,7 @@ class CallShiftServiceImplTest {
         doReturn(shiftForm().setId(1L)).when(service).getById(1L);
         when(callSeatScheduleDao.countByShift(1L)).thenReturn(1L);
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.delete(1L));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.delete(1L));
 
         assertEquals("班次仍被排班引用，请先调整相关排班", exception.getMessage());
         verify(service, never()).removeById(any());
@@ -174,7 +174,7 @@ class CallShiftServiceImplTest {
 
     @Test
     void changeEnabledRejectsNull() {
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.changeEnabled(1L, null));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.changeEnabled(1L, null));
 
         assertEquals("启用状态不能为空", exception.getMessage());
         verify(service, never()).getById(any());

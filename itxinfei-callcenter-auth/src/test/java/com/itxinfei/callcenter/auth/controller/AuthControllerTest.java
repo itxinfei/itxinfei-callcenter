@@ -2,8 +2,8 @@ package com.itxinfei.callcenter.auth.controller;
 
 import com.itxinfei.callcenter.auth.auth.TokenGranterBuilder;
 import com.itxinfei.callcenter.common.constants.ParamsConstants;
-import com.itxinfei.callcenter.platform.dbs.tenant.XfhjTenantProperties;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.dbs.tenant.CallcenterTenantProperties;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.redis.cache.RedisService;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.redis.wrapper.ValueOperationsWrapper;
@@ -61,7 +61,7 @@ class AuthControllerTest {
     @Mock
     private RedisService redisService;
     @Mock
-    private XfhjTenantProperties tenantProperties;
+    private CallcenterTenantProperties tenantProperties;
     @Mock
     private TokenGranterBuilder granterBuilder;
     @Mock
@@ -178,7 +178,7 @@ class AuthControllerTest {
             when(redisService.valueOps(String.class)).thenReturn(typedOps);
             when(typedOps.get("email:" + USER_ID)).thenReturn(null);
 
-            XfhjException ex = assertThrows(XfhjException.class,
+            CallcenterException ex = assertThrows(CallcenterException.class,
                     () -> controller.forgetPassword(USER_ID, "NewPass123!", "any-token"));
             assertTrue(ex.getMessage().contains("链接已过期"), "实际消息: " + ex.getMessage());
             verify(userClient, never()).updatePasswordById(anyLong(), anyString());
@@ -213,7 +213,7 @@ class AuthControllerTest {
             when(valueOps.increment("email:try:" + USER_ID, 1L)).thenReturn(3L);
             when(redisService.expire("email:try:" + USER_ID, 5L, TimeUnit.MINUTES)).thenReturn(true);
 
-            XfhjException ex = assertThrows(XfhjException.class,
+            CallcenterException ex = assertThrows(CallcenterException.class,
                     () -> controller.forgetPassword(USER_ID, "NewPass123!", "bad-token"));
             assertTrue(ex.getMessage().contains("请在请求重置设备中重置密码"), "实际消息: " + ex.getMessage());
 
@@ -232,7 +232,7 @@ class AuthControllerTest {
             when(valueOps.increment("email:try:" + USER_ID, 1L)).thenReturn(6L);
             when(redisService.expire("email:try:" + USER_ID, 5L, TimeUnit.MINUTES)).thenReturn(true);
 
-            XfhjException ex = assertThrows(XfhjException.class,
+            CallcenterException ex = assertThrows(CallcenterException.class,
                     () -> controller.forgetPassword(USER_ID, "NewPass123!", "bad-token"));
             assertTrue(ex.getMessage().contains("流量限制"), "实际消息: " + ex.getMessage());
 

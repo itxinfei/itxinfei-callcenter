@@ -1,13 +1,13 @@
 package com.itxinfei.callcenter.user.dbs.dao.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import com.itxinfei.callcenter.user.dbs.entity.CoreUser;
 
 /**
  * @author mr.gmac
  */
 @Mapper
-public interface CoreUserMapper extends XfhjBaseMapper<CoreUser> {
+public interface CoreUserMapper extends CallcenterBaseMapper<CoreUser> {
 
 }

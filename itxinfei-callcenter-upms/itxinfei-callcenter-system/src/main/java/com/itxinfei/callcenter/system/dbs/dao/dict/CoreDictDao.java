@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.common.enums.YN01Enum;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.dbs.config.datasource.DefaultDataSourceProcessor;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.system.api.dto.SelectDTO;
@@ -36,7 +36,7 @@ import static com.itxinfei.callcenter.system.dbs.entity.dict.table.CoreDictTable
  */
 @Repository
 @RequiredArgsConstructor
-public class CoreDictDao extends XfhjCrudService<CoreDictMapper, CoreDict> {
+public class CoreDictDao extends CallcenterCrudService<CoreDictMapper, CoreDict> {
 
 	private final IDialect dialect;
 

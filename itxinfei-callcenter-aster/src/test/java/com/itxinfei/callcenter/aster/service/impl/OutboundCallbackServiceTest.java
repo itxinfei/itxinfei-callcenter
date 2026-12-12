@@ -14,7 +14,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskCallDO;
 import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskDO;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundCallbackPhoneVO;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundPhoneImportVO;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -119,7 +119,7 @@ class OutboundCallbackServiceTest {
     void callbackRejectedWhileTaskRunning() {
         runningTask();
 
-        assertThrows(XfhjException.class, () -> service.addCallbackPhone(TASK_ID,
+        assertThrows(CallcenterException.class, () -> service.addCallbackPhone(TASK_ID,
                 callback("13800138000", LocalDateTime.now().plusDays(1))));
     }
 
@@ -127,7 +127,7 @@ class OutboundCallbackServiceTest {
     void callbackRejectedWhenTimeIsInThePast() {
         disabledTask();
 
-        assertThrows(XfhjException.class, () -> service.addCallbackPhone(TASK_ID,
+        assertThrows(CallcenterException.class, () -> service.addCallbackPhone(TASK_ID,
                 callback("13800138000", LocalDateTime.now().minusDays(1))));
     }
 
@@ -135,7 +135,7 @@ class OutboundCallbackServiceTest {
     void callbackRejectedWhenTimeTooFarAway() {
         disabledTask();
 
-        assertThrows(XfhjException.class, () -> service.addCallbackPhone(TASK_ID,
+        assertThrows(CallcenterException.class, () -> service.addCallbackPhone(TASK_ID,
                 callback("13800138000", LocalDateTime.now().plusDays(365))));
     }
 

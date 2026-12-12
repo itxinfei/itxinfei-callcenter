@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.system.dbs.dao.role;
 import com.mybatisflex.core.util.UpdateEntity;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.common.enums.YN01Enum;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.system.dbs.dao.role.mapper.CoreTopMenuMapper;
@@ -20,7 +20,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class CoreTopMenuDao extends XfhjCrudService<CoreTopMenuMapper, CoreTopMenu> {
+public class CoreTopMenuDao extends CallcenterCrudService<CoreTopMenuMapper, CoreTopMenu> {
 
 	/**
 	 * 根据编号和去除的ID判断是否存在

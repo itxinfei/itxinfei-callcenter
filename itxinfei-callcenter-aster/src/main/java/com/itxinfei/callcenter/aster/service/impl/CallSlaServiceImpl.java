@@ -7,8 +7,8 @@ import com.itxinfei.callcenter.aster.pojo.vo.sla.SlaReportVO;
 import com.itxinfei.callcenter.aster.service.ICallSlaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.math.BigDecimal;
@@ -51,7 +51,7 @@ public class CallSlaServiceImpl implements ICallSlaService {
         if (Fc.isBlank(end)) {
             endDay = startDay;
         }
-        XfhjAssert.isTrue(!startDay.isAfter(endDay), XfhjError.Business, "结束日期不能早于开始日期");
+        CallcenterAssert.isTrue(!startDay.isAfter(endDay), CallcenterError.Business, "结束日期不能早于开始日期");
 
         LocalDateTime start = startDay.atStartOfDay();
         // 结束日期按闭区间处理，查询条件用次日零点
@@ -139,11 +139,11 @@ public class CallSlaServiceImpl implements ICallSlaService {
         }
         try {
             LocalDate day = LocalDate.parse(value.trim());
-            XfhjAssert.isTrue(!day.isBefore(MIN_DATE) && !day.isAfter(MAX_DATE),
-                    XfhjError.Business, "统计日期超出范围");
+            CallcenterAssert.isTrue(!day.isBefore(MIN_DATE) && !day.isAfter(MAX_DATE),
+                    CallcenterError.Business, "统计日期超出范围");
             return day;
         } catch (DateTimeParseException e) {
-            XfhjAssert.isTrue(false, XfhjError.Business, "日期格式应为 yyyy-MM-dd");
+            CallcenterAssert.isTrue(false, CallcenterError.Business, "日期格式应为 yyyy-MM-dd");
             return null;
         }
     }

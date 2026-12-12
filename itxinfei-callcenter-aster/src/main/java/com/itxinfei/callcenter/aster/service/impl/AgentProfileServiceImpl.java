@@ -13,8 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -55,9 +55,9 @@ public class AgentProfileServiceImpl extends BaseServiceImpl<AgentProfileMapper,
 
     @Override
     public AgentProfileDO detail(Long id) {
-        XfhjAssert.notNull(id, XfhjError.Business, "画像模版ID不能为空");
+        CallcenterAssert.notNull(id, CallcenterError.Business, "画像模版ID不能为空");
         AgentProfileDO profile = getById(id);
-        XfhjAssert.notNull(profile, XfhjError.Business, "画像模版不存在");
+        CallcenterAssert.notNull(profile, CallcenterError.Business, "画像模版不存在");
         return profile;
     }
 
@@ -72,8 +72,8 @@ public class AgentProfileServiceImpl extends BaseServiceImpl<AgentProfileMapper,
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean update(AgentProfileDO profile) {
-        XfhjAssert.notNull(profile.getId(), XfhjError.Business, "画像模版ID不能为空");
-        XfhjAssert.notNull(getById(profile.getId()), XfhjError.Business, "画像模版不存在");
+        CallcenterAssert.notNull(profile.getId(), CallcenterError.Business, "画像模版ID不能为空");
+        CallcenterAssert.notNull(getById(profile.getId()), CallcenterError.Business, "画像模版不存在");
         normalize(profile);
         return profileAdminMapper.updateAllFields(profile) > 0;
     }
@@ -81,15 +81,15 @@ public class AgentProfileServiceImpl extends BaseServiceImpl<AgentProfileMapper,
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "画像模版不存在");
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "画像模版不存在");
         return removeById(id);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "画像模版不存在");
+        CallcenterAssert.notNull(enabled, CallcenterError.Business, "启用状态不能为空");
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "画像模版不存在");
         return agentProfileDao.enable(id, enabled);
     }
 
@@ -143,20 +143,20 @@ public class AgentProfileServiceImpl extends BaseServiceImpl<AgentProfileMapper,
      */
     private void normalize(AgentProfileDO profile) {
         profile.setTitle(StrUtil.trim(profile.getTitle()));
-        XfhjAssert.notEmpty(profile.getTitle(), XfhjError.Business, "画像标题不能为空");
-        XfhjAssert.isTrue(profile.getTitle().length() <= MAX_TITLE, XfhjError.Business,
+        CallcenterAssert.notEmpty(profile.getTitle(), CallcenterError.Business, "画像标题不能为空");
+        CallcenterAssert.isTrue(profile.getTitle().length() <= MAX_TITLE, CallcenterError.Business,
                 "画像标题不能超过 " + MAX_TITLE + " 个字符");
 
         String template = StrUtil.trim(profile.getTemplate());
-        XfhjAssert.notEmpty(template, XfhjError.Business,
+        CallcenterAssert.notEmpty(template, CallcenterError.Business,
                 "画像模版正文不能为空，否则提示词里的画像占位符会被替换成空串");
-        XfhjAssert.isTrue(template.length() <= MAX_TEMPLATE, XfhjError.Business,
+        CallcenterAssert.isTrue(template.length() <= MAX_TEMPLATE, CallcenterError.Business,
                 "画像模版正文不能超过 " + MAX_TEMPLATE + " 个字符");
         profile.setTemplate(template);
 
         String name = StrUtil.trim(profile.getName());
         if (Fc.isNotBlank(name)) {
-            XfhjAssert.isTrue(PLACEHOLDER_PATTERN.matcher(name).matches(), XfhjError.Business,
+            CallcenterAssert.isTrue(PLACEHOLDER_PATTERN.matcher(name).matches(), CallcenterError.Business,
                     "姓名占位符必须写成 ${...}，例如 ${变量ID.姓名} 或 ${phone}");
         }
         profile.setName(name);

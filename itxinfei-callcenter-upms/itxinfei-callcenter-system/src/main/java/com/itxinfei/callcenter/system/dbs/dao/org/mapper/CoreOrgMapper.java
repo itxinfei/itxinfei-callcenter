@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.system.dbs.dao.org.mapper;
 
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import com.itxinfei.callcenter.system.dbs.entity.org.CoreOrg;
 
 /**
@@ -11,5 +11,5 @@ import com.itxinfei.callcenter.system.dbs.entity.org.CoreOrg;
  * @author mr.g
  */
 @Mapper
-public interface CoreOrgMapper extends XfhjBaseMapper<CoreOrg> {
+public interface CoreOrgMapper extends CallcenterBaseMapper<CoreOrg> {
 }

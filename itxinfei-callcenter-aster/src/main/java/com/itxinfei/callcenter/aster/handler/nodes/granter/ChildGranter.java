@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
-import com.itxinfei.callcenter.platform.util.support.XfhjSpelExpressionParser;
+import com.itxinfei.callcenter.platform.util.support.CallcenterSpelExpressionParser;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.aster.handler.nodes.*;
 import com.itxinfei.callcenter.aster.pojo.UserIntent;
@@ -30,7 +30,7 @@ public class ChildGranter implements NodeGranter<UserIntent.Node.ChildNodes> {
     public static final String GRANT_TYPE = "childNodes";
 
 
-    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
+    private final SpelExpressionParser parser = new CallcenterSpelExpressionParser();
 
     @Autowired
     private IProcessService processService;

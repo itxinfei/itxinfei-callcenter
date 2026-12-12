@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.agent.mapper;
 
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentSkillDO;
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 
 /**
  * 智能体对话机器人 Mapper
@@ -10,5 +10,5 @@ import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
  * @author mr.g
  */
 @Mapper
-public interface AgentSkillMapper extends XfhjBaseMapper<AgentSkillDO> {
+public interface AgentSkillMapper extends CallcenterBaseMapper<AgentSkillDO> {
 }

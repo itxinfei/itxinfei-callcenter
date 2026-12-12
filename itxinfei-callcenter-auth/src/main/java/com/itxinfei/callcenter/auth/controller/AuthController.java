@@ -32,12 +32,12 @@ import com.itxinfei.callcenter.platform.auth.utils.JwtUtil;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.argument.RequestSingleBody;
 import com.itxinfei.callcenter.platform.controller.BaseController;
-import com.itxinfei.callcenter.platform.dbs.tenant.XfhjTenantProperties;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.dbs.tenant.CallcenterTenantProperties;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.RedisService;
 import com.itxinfei.callcenter.platform.swagger.property.SwaggerProperties;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.*;
@@ -76,7 +76,7 @@ import static com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant.getExpi
 public class AuthController extends BaseController {
 
     private final RedisService redisService;
-    private final XfhjTenantProperties tenantProperties;
+    private final CallcenterTenantProperties tenantProperties;
     private final TokenGranterBuilder granterBuilder;
     private final UserClient userClient;
     private final SmsClient smsClient;
@@ -92,7 +92,7 @@ public class AuthController extends BaseController {
     public R<AuthInfo> login(@Valid @RequestBody TokenParameter parameter) {
 
         if (tenantProperties.getEnable()){
-            XfhjAssert.notEmpty(parameter.getTenantCode(),XfhjError.Arg, TENANT_CODE_NOT_NULL);
+            CallcenterAssert.notEmpty(parameter.getTenantCode(),CallcenterError.Arg, TENANT_CODE_NOT_NULL);
             if (!Fc.equalsValue(DEFAULT_TENANT_CODE,parameter.getTenantCode())){
 				TenantDTO tenant = SystemCache.getTenantByCode(parameter.getTenantCode());
                 if (Fc.isNull(tenant)){
@@ -123,7 +123,7 @@ public class AuthController extends BaseController {
             keys.forEach(key->{
                 Map<String,Object> map = (Map<String, Object>) redisService.valueOps().get(key);
                 if (Fc.equalsValue(MapUtil.getStr(map,"client"),client.getClientCode())){
-                    XfhjAssert.createException(XfhjError.RateLimit);
+                    CallcenterAssert.createException(CallcenterError.RateLimit);
                 }
             });
         } else if(StringUtil.equalsIgnoreCase(client.getLoginLimit(), LoginLimitEnum.SQUEEZE.getValue())){
@@ -156,9 +156,9 @@ public class AuthController extends BaseController {
             redisService.delete(CacheNames.TOKEN_URL_KEY+ JwtUtil.getToken(getRequest()));
             redisService.delete(CacheNames.TOKEN_DATA_SCOPE_KEY+JwtUtil.getToken(getRequest()));
             redisService.delete(TOKEN_USER_KEY+userId+ StringPool.COLON +JwtUtil.getToken(getRequest()));
-            String cookieToken = WebUtil.getCookieVal(XfhjConstants.AUTH_HEADER);
+            String cookieToken = WebUtil.getCookieVal(CallcenterConstants.AUTH_HEADER);
             if (Fc.isNotBlank(cookieToken)){
-                WebUtil.removeCookie(WebUtil.getResponse(), XfhjConstants.AUTH_HEADER);
+                WebUtil.removeCookie(WebUtil.getResponse(), CallcenterConstants.AUTH_HEADER);
             }
 		}
 		return R.ok();
@@ -186,11 +186,11 @@ public class AuthController extends BaseController {
     @GetMapping(value = "/sendEmailCode/{email}",produces="application/json")
     public R<String> sendEmailCode(@Parameter(description = "邮箱", required = true) @PathVariable("email") String email) {
 
-        XfhjAssert.isTrue(Validator.isEmail(email), XfhjError.Business, "邮箱 不合法");
+        CallcenterAssert.isTrue(Validator.isEmail(email), CallcenterError.Business, "邮箱 不合法");
         // 频控：同一邮箱 5 分钟内只允许发一次，防邮件轰炸
         String rateKey = "email:code:" + email;
         if (Fc.notNull(redisService.valueOps().get(rateKey))) {
-            XfhjAssert.createException(XfhjError.RateLimit, "验证码已发送，请 5 分钟后再试");
+            CallcenterAssert.createException(CallcenterError.RateLimit, "验证码已发送，请 5 分钟后再试");
         }
 
         String code = RandomUtil.random6Num();
@@ -205,14 +205,14 @@ public class AuthController extends BaseController {
 	public R<ResetUserVO> sendForgetPasswordLink(@Parameter(description = "邮箱", required = true) @RequestSingleBody("email") String email,
 												 @Parameter(description = "域名", required = true) @RequestSingleBody("domain") String domain,
 												 @Parameter(description = "租户编码", required = true) @RequestSingleBody("tenantCode") String tenantCode) {
-		XfhjAssert.isTrue(Validator.isEmail(email), XfhjError.Business, "邮箱 不合法");
+		CallcenterAssert.isTrue(Validator.isEmail(email), CallcenterError.Business, "邮箱 不合法");
 		if (!ParamCache.getBoolean(ParamsConstants.IS_FORGET_PASSWORD,Boolean.FALSE)){
 			return R.fail(NOT_OPEN_FORGET_PASSWORD);
 		}
 		// 频控：同一邮箱 5 分钟内只允许发一次重置链接，防邮件轰炸与凭证重刷
 		String resetRateKey = "email:reset:" + email;
 		if (Fc.notNull(redisService.valueOps().get(resetRateKey))) {
-			XfhjAssert.createException(XfhjError.RateLimit, "重置链接已发送，请 5 分钟后再试");
+			CallcenterAssert.createException(CallcenterError.RateLimit, "重置链接已发送，请 5 分钟后再试");
 		}
 
 		R<CoreUserDTO> r = userClient.queryUserByEmail(email, tenantCode);
@@ -237,16 +237,16 @@ public class AuthController extends BaseController {
 		}
 
 		String msgId = redisService.valueOps(String.class).get("email:"+userId);
-		XfhjAssert.isTrue(Fc.isNotBlank(msgId), XfhjError.Business, LINK_EXPIRE);
+		CallcenterAssert.isTrue(Fc.isNotBlank(msgId), CallcenterError.Business, LINK_EXPIRE);
 		if (!Fc.equalsValue(msgId, msgLocalId)) {
 			//校验失败记次数，超过 5 次直接作废本次链接，防离线爆破
 			Long tries = redisService.valueOps().increment("email:try:"+userId, 1L);
 			redisService.expire("email:try:"+userId, 5L, TimeUnit.MINUTES);
 			if (Fc.notNull(tries) && tries > 5) {
 				redisService.delete("email:"+userId);
-				XfhjAssert.createException(XfhjError.RateLimit);
+				CallcenterAssert.createException(CallcenterError.RateLimit);
 			}
-			XfhjAssert.createException(XfhjError.Business, PASSWORD_RESET_DEVICE);
+			CallcenterAssert.createException(CallcenterError.Business, PASSWORD_RESET_DEVICE);
 		}
 		//成功即失效，避免同一个凭证重放
 		redisService.delete("email:"+userId);
@@ -264,7 +264,7 @@ public class AuthController extends BaseController {
         }
 
         if (tenantProperties.getEnable()){
-            XfhjAssert.notEmpty(coreUser.getTenantCode(),XfhjError.Arg,TENANT_CODE_NOT_NULL);
+            CallcenterAssert.notEmpty(coreUser.getTenantCode(),CallcenterError.Arg,TENANT_CODE_NOT_NULL);
         }
         coreUser.setUserType(UserTypeEnum.USER_TYPE_GENERAL.getValue());
 

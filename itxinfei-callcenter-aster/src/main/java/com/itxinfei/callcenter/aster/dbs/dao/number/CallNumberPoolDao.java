@@ -4,7 +4,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.number.mapper.CallNumberPoolMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.number.CallNumberPoolDO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolQueryVO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -18,7 +18,7 @@ import java.util.List;
  * @author 心飞
  */
 @Repository
-public class CallNumberPoolDao extends XfhjCrudService<CallNumberPoolMapper, CallNumberPoolDO> {
+public class CallNumberPoolDao extends CallcenterCrudService<CallNumberPoolMapper, CallNumberPoolDO> {
 
     public Pg<CallNumberPoolDO> page(NumberPoolQueryVO query) {
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()

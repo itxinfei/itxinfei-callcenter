@@ -22,9 +22,9 @@ import com.itxinfei.callcenter.platform.auth.utils.JwtUtil;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.auth.utils.constant.RoleConstant;
 import com.itxinfei.callcenter.platform.dbs.datascope.DataScope;
-import com.itxinfei.callcenter.platform.deploy.property.XfhjProperties;
+import com.itxinfei.callcenter.platform.deploy.property.CallcenterProperties;
 import com.itxinfei.callcenter.platform.redis.cache.RedisService;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.constants.TokenConstant;
 import com.itxinfei.callcenter.platform.rsp.R;
@@ -44,7 +44,7 @@ import java.util.Map;
 
 import static com.itxinfei.callcenter.platform.auth.utils.constant.RoleConstant.ANONYMOUS_ID;
 import static com.itxinfei.callcenter.platform.auth.utils.constant.RoleConstant.ROOT_ID;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.HEADER_MENU;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.HEADER_MENU;
 
 
 /**
@@ -62,7 +62,7 @@ public class AuthFilter implements Filter {
 
     private final RedisService redisUtil;
     private final AuthProperties authProperties;
-    private final XfhjProperties xfhjProperties;
+    private final CallcenterProperties xfhjProperties;
     private final CoreDataScopeService dataScopeService;
     private final CoreFunctionService coreFunctionService;
 
@@ -80,7 +80,7 @@ public class AuthFilter implements Filter {
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
         HttpServletRequest httpRequest = (HttpServletRequest)request;
 //        仅在显式开启 dev-bypass 时，开发/测试环境才跳过鉴权；默认强制走令牌校验
-        if (devBypass && (Fc.equals(xfhjProperties.getEnv(), XfhjConstants.DEV_CODE) || (Fc.equals(xfhjProperties.getEnv(), XfhjConstants.TEST_CODE) && Fc.equals(isLogin,false)))){
+        if (devBypass && (Fc.equals(xfhjProperties.getEnv(), CallcenterConstants.DEV_CODE) || (Fc.equals(xfhjProperties.getEnv(), CallcenterConstants.TEST_CODE) && Fc.equals(isLogin,false)))){
             chain.doFilter(request, response);
             return;
         }

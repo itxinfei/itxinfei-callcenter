@@ -17,8 +17,8 @@ import com.itxinfei.callcenter.platform.auth.utils.JwtUtil;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantContextHolder;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.redis.cache.RedisService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -65,7 +65,7 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
         requirePlatform();
         validateCode(tenantCode);
         PlatformTenantVO tenant = platformTenantDao.getByCode(tenantCode);
-        XfhjAssert.notNull(tenant, XfhjError.NotFind, "租户不存在");
+        CallcenterAssert.notNull(tenant, CallcenterError.NotFind, "租户不存在");
         return tenant;
     }
 
@@ -73,7 +73,7 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
     public PlatformTenantVO current() {
         String tenantCode = TenantScope.current();
         PlatformTenantVO tenant = platformTenantDao.getByCode(tenantCode);
-        XfhjAssert.notNull(tenant, XfhjError.NotFind, "当前租户不存在");
+        CallcenterAssert.notNull(tenant, CallcenterError.NotFind, "当前租户不存在");
         tenant.setPlatform(ShieldUtil.isRoot());
         tenant.setSource("TOKEN");
         return tenant;
@@ -84,13 +84,13 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
         requirePlatform();
         validateCode(tenantCode);
         PlatformTenantVO tenant = platformTenantDao.getByCode(tenantCode);
-        XfhjAssert.notNull(tenant, XfhjError.NotFind, "租户不存在");
+        CallcenterAssert.notNull(tenant, CallcenterError.NotFind, "租户不存在");
         if (!enabled) {
-            XfhjAssert.notTrue(Objects.equals(TenantConstant.DEFAULT_TENANT_CODE, tenantCode),
-                    XfhjError.Business, "平台默认租户不能停用");
+            CallcenterAssert.notTrue(Objects.equals(TenantConstant.DEFAULT_TENANT_CODE, tenantCode),
+                    CallcenterError.Business, "平台默认租户不能停用");
         }
-        XfhjAssert.isTrue(platformTenantDao.updateStatus(tenantCode, enabled,
-                ShieldUtil.getUserIdThrow()) > 0, XfhjError.Business, "租户状态未变化");
+        CallcenterAssert.isTrue(platformTenantDao.updateStatus(tenantCode, enabled,
+                ShieldUtil.getUserIdThrow()) > 0, CallcenterError.Business, "租户状态未变化");
         CacheUtil.clear(CacheNames.TENANT_KEY);
         // 停用期间登录会缓存空权限，重新启用时必须清掉，否则新登录仍是 403
         CacheUtil.clear(CacheNames.FUNCTION_KEY);
@@ -106,14 +106,14 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
         requirePlatform();
         validateCode(tenantCode);
         PlatformTenantVO tenant = platformTenantDao.getByCode(tenantCode);
-        XfhjAssert.notNull(tenant, XfhjError.NotFind, "租户不存在");
+        CallcenterAssert.notNull(tenant, CallcenterError.NotFind, "租户不存在");
         if (accountNumber != null) {
-            XfhjAssert.isTrue(accountNumber >= -1, XfhjError.Arg, "账号额度不能小于 -1");
+            CallcenterAssert.isTrue(accountNumber >= -1, CallcenterError.Arg, "账号额度不能小于 -1");
         }
         Integer targetAccounts = accountNumber == null ? tenant.getAccountNumber() : accountNumber;
         Date targetExpire = expireTime == null ? tenant.getExpireTime() : expireTime;
-        XfhjAssert.isTrue(platformTenantDao.updateQuota(tenantCode, accountNumber, expireTime,
-                ShieldUtil.getUserIdThrow()) > 0, XfhjError.Business, "租户配额未变化");
+        CallcenterAssert.isTrue(platformTenantDao.updateQuota(tenantCode, accountNumber, expireTime,
+                ShieldUtil.getUserIdThrow()) > 0, CallcenterError.Business, "租户配额未变化");
         CacheUtil.clear(CacheNames.TENANT_KEY);
         audit("UPDATE_QUOTA", tenantCode, reason,
                 "accountNumber=" + targetAccounts + ", expireTime=" + targetExpire, null, null);
@@ -126,19 +126,19 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
     public EnterResult enter(String tenantCode, String reason, Integer minutes) {
         requirePlatform();
         validateCode(tenantCode);
-        XfhjAssert.notEmpty(reason, XfhjError.Arg, "进入租户必须填写原因");
+        CallcenterAssert.notEmpty(reason, CallcenterError.Arg, "进入租户必须填写原因");
         PlatformTenantVO tenant = platformTenantDao.getByCode(tenantCode);
-        XfhjAssert.notNull(tenant, XfhjError.NotFind, "租户不存在");
-        XfhjAssert.isTrue(tenant.getEnabled() != null && tenant.getEnabled() == 1,
-                XfhjError.Business, "租户已停用，不能进入");
+        CallcenterAssert.notNull(tenant, CallcenterError.NotFind, "租户不存在");
+        CallcenterAssert.isTrue(tenant.getEnabled() != null && tenant.getEnabled() == 1,
+                CallcenterError.Business, "租户已停用，不能进入");
 
         UserInfo user = ShieldUtil.getUser();
-        XfhjAssert.notNull(user, XfhjError.Auth, "当前登录用户不存在");
-        XfhjAssert.notNull(user.getUserId(), XfhjError.Auth, "当前登录用户缺少用户ID");
+        CallcenterAssert.notNull(user, CallcenterError.Auth, "当前登录用户不存在");
+        CallcenterAssert.notNull(user.getUserId(), CallcenterError.Auth, "当前登录用户缺少用户ID");
 
         int ttlMinutes = minutes == null ? DEFAULT_ENTER_MINUTES : minutes;
-        XfhjAssert.isTrue(ttlMinutes >= MIN_ENTER_MINUTES && ttlMinutes <= MAX_ENTER_MINUTES,
-                XfhjError.Arg, "作用域令牌有效期只能在 5 到 120 分钟之间");
+        CallcenterAssert.isTrue(ttlMinutes >= MIN_ENTER_MINUTES && ttlMinutes <= MAX_ENTER_MINUTES,
+                CallcenterError.Arg, "作用域令牌有效期只能在 5 到 120 分钟之间");
         long ttlSeconds = ttlMinutes * 60L;
 
         Map<String, Object> claims = new LinkedHashMap<>();
@@ -184,12 +184,12 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
     }
 
     private void requirePlatform() {
-        XfhjAssert.isTrue(ShieldUtil.isRoot(), XfhjError.Auth, "仅平台管理员可操作租户后台");
+        CallcenterAssert.isTrue(ShieldUtil.isRoot(), CallcenterError.Auth, "仅平台管理员可操作租户后台");
     }
 
     private void validateCode(String tenantCode) {
-        XfhjAssert.isTrue(Fc.isNotBlank(tenantCode) && TENANT_CODE.matcher(tenantCode.trim()).matches(),
-                XfhjError.Arg, "租户编码必须是 6 位数字");
+        CallcenterAssert.isTrue(Fc.isNotBlank(tenantCode) && TENANT_CODE.matcher(tenantCode.trim()).matches(),
+                CallcenterError.Arg, "租户编码必须是 6 位数字");
     }
 
     private void audit(String action, String targetTenant, String reason, String detail,

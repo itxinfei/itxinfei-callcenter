@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.aster.constants;
 
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 
 /**
  * 坐席接听模式。
@@ -33,7 +33,7 @@ public enum AnswerModeEnum {
                 }
             }
         }
-        XfhjAssert.notNull(result, XfhjError.Business, "接听模式不合法");
+        CallcenterAssert.notNull(result, CallcenterError.Business, "接听模式不合法");
         return result;
     }
 }

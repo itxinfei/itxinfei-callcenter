@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.itxinfei.callcenter.common.constants.ParamsConstants;
 import com.itxinfei.callcenter.platform.controller.BaseController;
 import com.itxinfei.callcenter.platform.dbs.config.properties.DemoProperties;
-import com.itxinfei.callcenter.platform.dbs.tenant.XfhjTenantProperties;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.dbs.tenant.CallcenterTenantProperties;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.ChainMap;
 import com.itxinfei.callcenter.system.api.cache.param.ParamCache;
@@ -32,7 +32,7 @@ import static com.itxinfei.callcenter.platform.auth.utils.constant.RoleConstant.
 @RequiredArgsConstructor
 public class SystemController extends BaseController {
 
-    private final XfhjTenantProperties tenantProperties;
+    private final CallcenterTenantProperties tenantProperties;
     private final DemoProperties demoProperties;
 
     @Operation(summary = "前端配置")
@@ -41,9 +41,9 @@ public class SystemController extends BaseController {
         return R.data(ChainMap.<String,Object>create()
 				.put("anonymousRoleId", ANONYMOUS_ID)
 				.put("rootRoleId", ROOT_ID)
-				.put("menuCodeHeader", XfhjConstants.HEADER_MENU)
-				.put("tenantCodeHeader", XfhjConstants.HEADER_TENANT)
-                .put("languageCodeHeader", XfhjConstants.I18N_KEY)
+				.put("menuCodeHeader", CallcenterConstants.HEADER_MENU)
+				.put("tenantCodeHeader", CallcenterConstants.HEADER_TENANT)
+                .put("languageCodeHeader", CallcenterConstants.I18N_KEY)
                 .put("enableDemo", demoProperties.isEnable())
                 .put("enableTenant", tenantProperties.getEnable())
                 .put("enableRegister", ParamCache.getBoolean(ParamsConstants.IS_REGISTER,Boolean.FALSE))

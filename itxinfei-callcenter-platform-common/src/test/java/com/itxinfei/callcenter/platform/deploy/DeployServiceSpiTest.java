@@ -26,8 +26,8 @@ class DeployServiceSpiTest {
         assertEquals(3, services.size(), "DeployService SPI 应装载 3 个实现，实际: " + services);
         assertTrue(services.stream().anyMatch(s -> s instanceof com.itxinfei.callcenter.platform.deploy.service.DeployServiceImpl),
                 "缺少 DeployServiceImpl（itxinfei-callcenter-deploy.yml）");
-        assertTrue(services.stream().anyMatch(s -> s instanceof com.itxinfei.callcenter.platform.deploy.service.XfhjServiceImpl),
-                "缺少 XfhjServiceImpl（itxinfei-callcenter.* 部署属性）");
+        assertTrue(services.stream().anyMatch(s -> s instanceof com.itxinfei.callcenter.platform.deploy.service.CallcenterServiceImpl),
+                "缺少 CallcenterServiceImpl（itxinfei-callcenter.* 部署属性）");
         assertTrue(services.stream().anyMatch(s -> s instanceof com.itxinfei.callcenter.platform.deploy.service.LogDeployServiceImpl),
                 "缺少 LogDeployServiceImpl（logback 配置）");
     }

@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.quality.QualitySampleItemDO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.ReviewVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.SampleSaveVO;
 import com.itxinfei.callcenter.aster.service.ICallQualityService;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -58,11 +58,11 @@ class QualitySampleServiceImplTest {
     @Test
     void createRejectsBadRatioAndInvertedRange() {
         SampleSaveVO badRatio = vo(0, daysAgo(2), daysAgo(1));
-        XfhjException ex1 = assertThrows(XfhjException.class, () -> service.create(badRatio));
+        CallcenterException ex1 = assertThrows(CallcenterException.class, () -> service.create(badRatio));
         assertEquals(true, ex1.getMessage().contains("抽检比例"));
 
         SampleSaveVO inverted = vo(50, daysAgo(1), daysAgo(2));
-        assertThrows(XfhjException.class, () -> service.create(inverted));
+        assertThrows(CallcenterException.class, () -> service.create(inverted));
     }
 
     @Test
@@ -77,7 +77,7 @@ class QualitySampleServiceImplTest {
         when(callQualityService.autoInspect(org.mockito.ArgumentMatchers.anyLong()))
                 .thenAnswer(invocation -> new QualityInspectDO().setId(invocation.getArgument(0, Long.class)));
         when(callQualityService.autoInspect(2L))
-                .thenThrow(new XfhjException("该通话没有对话文本"));
+                .thenThrow(new CallcenterException("该通话没有对话文本"));
 
         service.run(1L);
 
@@ -105,7 +105,7 @@ class QualitySampleServiceImplTest {
 
         ReviewVO vo = new ReviewVO();
         vo.setScoreService(25);
-        XfhjException ex = assertThrows(XfhjException.class, () -> service.review(7L, vo));
+        CallcenterException ex = assertThrows(CallcenterException.class, () -> service.review(7L, vo));
         assertEquals(true, ex.getMessage().contains("0-20"));
     }
 

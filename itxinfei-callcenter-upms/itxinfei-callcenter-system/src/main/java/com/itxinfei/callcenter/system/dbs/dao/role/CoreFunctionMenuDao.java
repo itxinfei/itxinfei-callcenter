@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.system.dbs.dao.role;
 
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.system.dbs.dao.role.mapper.CoreFunctionMenuMapper;
 import com.itxinfei.callcenter.system.dbs.entity.function.CoreFunctionMenu;
@@ -14,7 +14,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class CoreFunctionMenuDao extends XfhjCrudService<CoreFunctionMenuMapper, CoreFunctionMenu> {
+public class CoreFunctionMenuDao extends CallcenterCrudService<CoreFunctionMenuMapper, CoreFunctionMenu> {
 
 	/**
 	 * 根据菜单ID查询功能ID

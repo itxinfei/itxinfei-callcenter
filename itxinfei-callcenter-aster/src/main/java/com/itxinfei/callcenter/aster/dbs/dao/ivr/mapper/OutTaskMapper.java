@@ -10,7 +10,7 @@ import org.apache.ibatis.annotations.ResultMap;
 import org.apache.ibatis.annotations.SelectProvider;
 import org.apache.ibatis.annotations.Update;
 import com.itxinfei.callcenter.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 
 import java.util.List;
 
@@ -18,7 +18,7 @@ import java.util.List;
  * @author mr.g
  */
 @Mapper
-public interface OutTaskMapper extends XfhjBaseMapper<OutTaskDO> {
+public interface OutTaskMapper extends CallcenterBaseMapper<OutTaskDO> {
 
     /**
      * 查询

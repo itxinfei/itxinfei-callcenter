@@ -4,7 +4,7 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.itxinfei.callcenter.aster.dbs.entity.media.CallVoiceFileDO;
 import org.apache.ibatis.annotations.Mapper;
 import com.itxinfei.callcenter.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 
 /**
  * 语音文件 Mapper
@@ -12,10 +12,10 @@ import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
  * @author 心飞
  */
 @Mapper
-public interface CallVoiceFileMapper extends XfhjBaseMapper<CallVoiceFileDO> {
+public interface CallVoiceFileMapper extends CallcenterBaseMapper<CallVoiceFileDO> {
 
     @NoSqlLog
     default long selectCountByQuery(QueryWrapper queryWrapper) {
-        return XfhjBaseMapper.super.selectCountByQuery(queryWrapper);
+        return CallcenterBaseMapper.super.selectCountByQuery(queryWrapper);
     }
 }

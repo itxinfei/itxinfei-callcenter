@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.reactive.function.client.ClientRequest;
 import org.springframework.web.reactive.function.client.WebClient;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.gateway.gateway.utils.HttpRequestContextHolder;
 
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
@@ -39,9 +39,9 @@ public class WebClientConfig {
                         req.getHeaders().forEach((name,value)->{
                             if (name.equalsIgnoreCase(AUTHORIZATION)
                                     || name.equalsIgnoreCase("User-Type")
-                                    || name.equalsIgnoreCase(XfhjConstants.HEADER_MENU)
-                                    || name.equalsIgnoreCase(XfhjConstants.AUTH_HEADER)
-                                    || name.equalsIgnoreCase(XfhjConstants.HEADER_TENANT)){
+                                    || name.equalsIgnoreCase(CallcenterConstants.HEADER_MENU)
+                                    || name.equalsIgnoreCase(CallcenterConstants.AUTH_HEADER)
+                                    || name.equalsIgnoreCase(CallcenterConstants.HEADER_TENANT)){
 
                                 headers.put(name, value);
                             }

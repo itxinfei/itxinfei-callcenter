@@ -17,8 +17,8 @@ import com.itxinfei.callcenter.common.validated.group.Validation;
 import com.itxinfei.callcenter.platform.auth.annotation.Function;
 import com.itxinfei.callcenter.platform.auth.annotation.Menu;
 import com.itxinfei.callcenter.platform.argument.RequestSingleBody;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
@@ -35,8 +35,8 @@ import java.util.Map;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.NOT_FOUND_DATA;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.TOP_CODE;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.TOP_CODE_LONG;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP_CODE;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP_CODE_LONG;
 
 /**
  * 数据权限入口
@@ -137,7 +137,7 @@ public class DataScopeController {
 	@PostMapping(value = "/copy/{id}", produces = APPLICATION_JSON_VALUE)
 	public R<Long> copy(@Parameter(description = "主建", required = true) @PathVariable("id") Long id){
 		CoreDataScope dataScope = dataScopeService.getById(id);
-		XfhjAssert.notNull(dataScope, XfhjError.NotFind, NOT_FOUND_DATA);
+		CallcenterAssert.notNull(dataScope, CallcenterError.NotFind, NOT_FOUND_DATA);
 
 		dataScope.setId(null);
 		dataScope.setScopeCode(RandomUtil.randomStringUpper(6));

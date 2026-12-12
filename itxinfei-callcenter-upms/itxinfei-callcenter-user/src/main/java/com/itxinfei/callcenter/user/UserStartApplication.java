@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.user;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import com.itxinfei.callcenter.common.constants.AppConstant;
-import com.itxinfei.callcenter.platform.deploy.XfhjApplication;
+import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 
 /**
  * 用户管理入口
@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.deploy.XfhjApplication;
 public class UserStartApplication {
 
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.XFHJ_USER,UserStartApplication.class,args);
+        CallcenterApplication.run(AppConstant.XFHJ_USER,UserStartApplication.class,args);
     }
 
 }

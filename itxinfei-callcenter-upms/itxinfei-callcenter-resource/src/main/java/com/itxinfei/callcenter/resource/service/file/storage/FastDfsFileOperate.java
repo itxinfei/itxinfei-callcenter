@@ -10,8 +10,8 @@ import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
 import com.itxinfei.callcenter.resource.service.file.FileOperate;
 import com.itxinfei.callcenter.resource.utils.FileDfsUtil;
 import lombok.RequiredArgsConstructor;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.util.*;
 import java.io.IOException;
@@ -65,20 +65,20 @@ public class FastDfsFileOperate implements FileOperate {
 
 	@Override
 	public Boolean download(ResourceFile coreFile) throws IOException {
-		XfhjAssert.notEmpty(coreFile.getPath(), XfhjError.NotFind, FILE_NOT_EXIST);
+		CallcenterAssert.notEmpty(coreFile.getPath(), CallcenterError.NotFind, FILE_NOT_EXIST);
 		byte[] bytes = FileDfsUtil.downloadFile(coreFile.getPath());
 		return FileUtil.download(bytes, WebUtil.getResponse(), coreFile.getName());
 	}
 
 	@Override
 	public byte[] getByte(ResourceFile coreFile) {
-		XfhjAssert.notEmpty(coreFile.getPath(), XfhjError.NotFind, FILE_NOT_EXIST);
+		CallcenterAssert.notEmpty(coreFile.getPath(), CallcenterError.NotFind, FILE_NOT_EXIST);
 		return FileDfsUtil.downloadFile(coreFile.getPath());
 	}
 
 	@Override
 	public Boolean deleteFile(ResourceFile coreFile) {
-		XfhjAssert.notEmpty(coreFile.getPath(), XfhjError.NotFind, FILE_NOT_EXIST);
+		CallcenterAssert.notEmpty(coreFile.getPath(), CallcenterError.NotFind, FILE_NOT_EXIST);
 		return FileDfsUtil.deleteFile(coreFile.getPath());
 	}
 

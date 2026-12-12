@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.constants.TokenConstant;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,9 +30,9 @@ public class HeaderRequestInterceptor implements RequestInterceptor {
                 while (headerNames.hasMoreElements()) {
                     String name = headerNames.nextElement();
                     if (name.equalsIgnoreCase("itxinfei-callcenter-auth")
-                            || name.equalsIgnoreCase(XfhjConstants.HEADER_MENU)
-                            || name.equalsIgnoreCase(XfhjConstants.AUTH_HEADER)
-                            || name.equalsIgnoreCase(XfhjConstants.HEADER_TENANT)
+                            || name.equalsIgnoreCase(CallcenterConstants.HEADER_MENU)
+                            || name.equalsIgnoreCase(CallcenterConstants.AUTH_HEADER)
+                            || name.equalsIgnoreCase(CallcenterConstants.HEADER_TENANT)
                             || name.equalsIgnoreCase(TokenConstant.DATA_SCOPE_NAME)
                             || name.equalsIgnoreCase(TokenConstant.PASS_HEADER_NAME)){
                         String values = request.getHeader(name);

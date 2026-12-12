@@ -18,8 +18,8 @@ import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.aster.ai.client.ChatClients;
-import com.itxinfei.callcenter.aster.ai.client.XfhjChatOptions;
-import com.itxinfei.callcenter.platform.util.support.XfhjSpelExpressionParser;
+import com.itxinfei.callcenter.aster.ai.client.CallcenterChatOptions;
+import com.itxinfei.callcenter.platform.util.support.CallcenterSpelExpressionParser;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.util.ArrayList;
@@ -58,7 +58,7 @@ public class IntentionGranter implements NodeGranter<UserIntent.Node.IntentionNo
     private static final String OTHER_CODE = "other";
     private static final String OTHER_DESCRIPTION = "其他意图都不适配的时候输出这个。";
 
-    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
+    private final SpelExpressionParser parser = new CallcenterSpelExpressionParser();
     /** 大模型客户端惰性获取：未配置 API Key 时 Bean 不存在，意图识别走兜底「其他」 */
     private final ObjectProvider<ChatClients> chatClientsProvider;
 
@@ -123,7 +123,7 @@ public class IntentionGranter implements NodeGranter<UserIntent.Node.IntentionNo
             // 请求大模型
             Intention intent = chatClients.client()
                     .prompt()
-                    .options(XfhjChatOptions.builder()
+                    .options(CallcenterChatOptions.builder()
                             .temperature(0.1)
                             .maxTokens(600)
                             .jsonMode()

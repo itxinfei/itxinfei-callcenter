@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.seat.mapper;
 
 import com.itxinfei.callcenter.aster.dbs.entity.seat.CallSeatScheduleDO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.SeatSchedulePageVO;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -16,7 +16,7 @@ import java.util.List;
  * @author 心飞
  */
 @Mapper
-public interface CallSeatScheduleMapper extends XfhjBaseMapper<CallSeatScheduleDO> {
+public interface CallSeatScheduleMapper extends CallcenterBaseMapper<CallSeatScheduleDO> {
 
     /**
      * 区间内的排班计划槽：一次 join 出坐席展示字段与班次时段，供工时报表算「计划时长」。

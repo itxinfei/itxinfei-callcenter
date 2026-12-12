@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -56,8 +56,8 @@ public class ScreenPopService {
         }
         // 归属校验：坐席必须绑定当前登录用户，防同租户水平越权读他人在途通话与客户资料
         Long currentUserId = ShieldUtil.getUserId();
-        XfhjAssert.isTrue(Fc.notNull(currentUserId) && Fc.equalsValue(seat.getUserId(), currentUserId),
-                XfhjError.Auth, "无权查看该坐席的弹屏数据");
+        CallcenterAssert.isTrue(Fc.notNull(currentUserId) && Fc.equalsValue(seat.getUserId(), currentUserId),
+                CallcenterError.Auth, "无权查看该坐席的弹屏数据");
         ScreenPopVO vo = new ScreenPopVO();
         vo.setSeatId(seatId);
         vo.setSeatName(seat.getName());

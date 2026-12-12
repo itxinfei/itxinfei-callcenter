@@ -15,8 +15,8 @@ import org.springframework.core.annotation.AnnotationUtils;
 import com.itxinfei.callcenter.platform.auth.annotation.Function;
 import com.itxinfei.callcenter.platform.auth.properties.AuthProperties;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
-import com.itxinfei.callcenter.platform.deploy.property.XfhjProperties;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.deploy.property.CallcenterProperties;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.util.WebUtil;
 
@@ -36,7 +36,7 @@ import java.util.Arrays;
 @RequiredArgsConstructor
 public class FunctionAuthAspect {
 
-    private final XfhjProperties xfhjProperties;
+    private final CallcenterProperties xfhjProperties;
     private final AuthProperties authProperties;
 
     /**
@@ -56,7 +56,7 @@ public class FunctionAuthAspect {
 
         // 不再由 env=dev 单独豁免（误设生产环境变量即全量放行按钮权限）；
         // 仅当显式打开 function-dev-bypass 时才跳过，便于本地联调
-        if (Fc.equalsValue(xfhjProperties.getEnv(), XfhjConstants.DEV_CODE)
+        if (Fc.equalsValue(xfhjProperties.getEnv(), CallcenterConstants.DEV_CODE)
                 && Boolean.TRUE.equals(authProperties.getFunctionDevBypass())) {
             return;
         }
@@ -76,15 +76,15 @@ public class FunctionAuthAspect {
             return;
         }
 
-        String menuCode = request.getHeader(XfhjConstants.HEADER_MENU);
+        String menuCode = request.getHeader(CallcenterConstants.HEADER_MENU);
         if (Fc.isBlank(menuCode)){
-            log.warn("请求中没有带{}头，判定为非法访问！！！", XfhjConstants.HEADER_MENU);
+            log.warn("请求中没有带{}头，判定为非法访问！！！", CallcenterConstants.HEADER_MENU);
             throw new GeneralSecurityException("非法访问！！！");
         }
 
         boolean is = Arrays.stream(function.menus()).filter(menu -> Fc.equalsValue(menu.client(), ShieldUtil.getClientCodeFromHeader())).anyMatch(menu -> Fc.equalsValue(menuCode,menu.menuCode()));
         if (!is){
-            log.warn("请求头{}值不匹配，判定为非法访问！！！", XfhjConstants.HEADER_MENU);
+            log.warn("请求头{}值不匹配，判定为非法访问！！！", CallcenterConstants.HEADER_MENU);
             throw new GeneralSecurityException("非法访问！！！");
         }
 

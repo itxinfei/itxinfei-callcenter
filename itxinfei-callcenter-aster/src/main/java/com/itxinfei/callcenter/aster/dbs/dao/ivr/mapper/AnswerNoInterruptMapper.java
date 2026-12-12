@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.ivr.mapper;
 
 import com.itxinfei.callcenter.aster.dbs.entity.ivr.AnswerNoInterruptDO;
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 
 /**
  * 不打断词组
@@ -10,5 +10,5 @@ import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
  * @author mr.g
  */
 @Mapper
-public interface AnswerNoInterruptMapper extends XfhjBaseMapper<AnswerNoInterruptDO> {
+public interface AnswerNoInterruptMapper extends CallcenterBaseMapper<AnswerNoInterruptDO> {
 }

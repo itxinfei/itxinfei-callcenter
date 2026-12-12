@@ -23,8 +23,8 @@ import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantContextHolder;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -62,9 +62,9 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
 
     @Override
     public boolean create(SampleSaveVO vo) {
-        XfhjAssert.isTrue(vo.getRatio() >= 1 && vo.getRatio() <= 100, XfhjError.Business,
+        CallcenterAssert.isTrue(vo.getRatio() >= 1 && vo.getRatio() <= 100, CallcenterError.Business,
                 "抽检比例必须在 1-100 之间");
-        XfhjAssert.notTrue(vo.getBeginTime().after(vo.getEndTime()), XfhjError.Business,
+        CallcenterAssert.notTrue(vo.getBeginTime().after(vo.getEndTime()), CallcenterError.Business,
                 "起始时间不能晚于结束时间");
         QualitySampleDO sample = new QualitySampleDO()
                 .setName(StrUtil.trim(vo.getName()))
@@ -85,7 +85,7 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
             return null;
         }
         int ratio = Fc.isNull(setting.getAutoSampleRatio()) ? DEFAULT_AUTO_SAMPLE_RATIO : setting.getAutoSampleRatio();
-        XfhjAssert.isTrue(ratio >= 1 && ratio <= 100, XfhjError.Business,
+        CallcenterAssert.isTrue(ratio >= 1 && ratio <= 100, CallcenterError.Business,
                 "自动抽检比例必须在 1-100 之间");
 
         LocalDate yesterday = LocalDate.now().minusDays(1);
@@ -121,8 +121,8 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
     @Override
     public void run(Long id) {
         QualitySampleDO sample = qualitySampleDao.getById(id);
-        XfhjAssert.notNull(sample, XfhjError.Business, "抽检任务不存在：" + id);
-        XfhjAssert.notTrue(Fc.equalsValue(sample.getStatus(), 1), XfhjError.Business,
+        CallcenterAssert.notNull(sample, CallcenterError.Business, "抽检任务不存在：" + id);
+        CallcenterAssert.notTrue(Fc.equalsValue(sample.getStatus(), 1), CallcenterError.Business,
                 "任务已执行过，不能重复抽检");
 
         String tenantCode = StrUtil.blankToDefault(TenantContextHolder.getTenantCode(), "000000");
@@ -197,11 +197,11 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
     @Override
     public void review(Long itemId, ReviewVO vo) {
         QualitySampleItemDO item = qualitySampleItemDao.getById(itemId);
-        XfhjAssert.notNull(item, XfhjError.Business, "抽检明细不存在：" + itemId);
-        XfhjAssert.notNull(item.getInspectId(), XfhjError.Business,
+        CallcenterAssert.notNull(item, CallcenterError.Business, "抽检明细不存在：" + itemId);
+        CallcenterAssert.notNull(item.getInspectId(), CallcenterError.Business,
                 "该明细尚未生成质检记录，不能复核");
         QualityInspectDO inspect = qualityInspectDao.getById(item.getInspectId());
-        XfhjAssert.notNull(inspect, XfhjError.Business, "质检记录不存在：" + item.getInspectId());
+        CallcenterAssert.notNull(inspect, CallcenterError.Business, "质检记录不存在：" + item.getInspectId());
 
         inspect.setScoreService(scoreOrNull(vo.getScoreService(), inspect.getScoreService()));
         inspect.setScoreBusiness(scoreOrNull(vo.getScoreBusiness(), inspect.getScoreBusiness()));
@@ -223,7 +223,7 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
 
     @Override
     public boolean delete(Long id) {
-        XfhjAssert.notNull(qualitySampleDao.getById(id), XfhjError.Business, "抽检任务不存在：" + id);
+        CallcenterAssert.notNull(qualitySampleDao.getById(id), CallcenterError.Business, "抽检任务不存在：" + id);
         qualitySampleItemDao.remove(Wrappers.getQueryWrapper()
                 .eq(QualitySampleItemDO::getSampleId, id));
         return qualitySampleDao.removeById(id);
@@ -236,7 +236,7 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
         if (input == null) {
             return original;
         }
-        XfhjAssert.isTrue(input >= 0 && input <= 20, XfhjError.Business, "分数需在 0-20 之间");
+        CallcenterAssert.isTrue(input >= 0 && input <= 20, CallcenterError.Business, "分数需在 0-20 之间");
         return input;
     }
 

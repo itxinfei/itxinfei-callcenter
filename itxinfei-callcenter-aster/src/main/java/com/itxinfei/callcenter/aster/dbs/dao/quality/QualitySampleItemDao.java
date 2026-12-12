@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.quality.SampleItemVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
  */
 @Repository
 @RequiredArgsConstructor
-public class QualitySampleItemDao extends XfhjCrudService<QualitySampleItemMapper, QualitySampleItemDO> {
+public class QualitySampleItemDao extends CallcenterCrudService<QualitySampleItemMapper, QualitySampleItemDO> {
 
     private final CallInfoDao callInfoDao;
     private final QualityInspectDao qualityInspectDao;

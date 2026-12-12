@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.log.dbs.dao;
 
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.log.dbs.dao.mapper.LogOperateMapper;
 import com.itxinfei.callcenter.log.dbs.entity.LogOperate;
 
@@ -9,5 +9,5 @@ import com.itxinfei.callcenter.log.dbs.entity.LogOperate;
  * @author mr.g
  */
 @Repository
-public class LogOperateDao extends XfhjCrudService<LogOperateMapper, LogOperate> {
+public class LogOperateDao extends CallcenterCrudService<LogOperateMapper, LogOperate> {
 }

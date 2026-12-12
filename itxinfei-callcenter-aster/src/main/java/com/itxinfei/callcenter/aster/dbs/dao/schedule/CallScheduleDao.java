@@ -5,7 +5,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.schedule.mapper.CallScheduleMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.schedule.CallScheduleDO;
 import com.itxinfei.callcenter.aster.pojo.vo.schedule.ScheduleQueryVO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -19,7 +19,7 @@ import java.util.List;
  * @author 心飞
  */
 @Repository
-public class CallScheduleDao extends XfhjCrudService<CallScheduleMapper, CallScheduleDO> {
+public class CallScheduleDao extends CallcenterCrudService<CallScheduleMapper, CallScheduleDO> {
 
     public Pg<CallScheduleDO> page(ScheduleQueryVO query) {
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()

@@ -215,7 +215,7 @@ itxinfei-callcenter:
     fixed-delay-ms: ${XFHJ_CDR_RECOVERY_FIXED_DELAY_MS:300000}
     initial-delay-ms: ${XFHJ_CDR_RECOVERY_INITIAL_DELAY_MS:90000}
 
-  # 通道看门狗：回收悬挂通道（超过最长存活 / 振铃久未接通），阈值见 XfhjWatchdogProperties
+  # 通道看门狗：回收悬挂通道（超过最长存活 / 振铃久未接通），阈值见 CallcenterWatchdogProperties
   watchdog:
     check-interval-ms: ${XFHJ_WATCHDOG_CHECK_INTERVAL_MS:60000}
     initial-delay-ms: ${XFHJ_WATCHDOG_INITIAL_DELAY_MS:120000}

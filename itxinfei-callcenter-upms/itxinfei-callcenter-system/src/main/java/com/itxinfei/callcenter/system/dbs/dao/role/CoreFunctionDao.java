@@ -14,9 +14,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.common.enums.FunctionTypeEnum;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.util.MapUtil;
@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 import static com.mybatisflex.core.constant.SqlConsts.EQUALS;
 import static com.mybatisflex.core.constant.SqlConsts.NOT_EQUALS;
 import static com.mybatisflex.core.constant.SqlConsts.NOT_LIKE;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.TOP_CODE;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP_CODE;
 import static com.itxinfei.callcenter.system.dbs.entity.function.table.CoreFunctionTableDef.CORE_FUNCTION;
 
 /**
@@ -46,7 +46,7 @@ import static com.itxinfei.callcenter.system.dbs.entity.function.table.CoreFunct
  */
 @Repository
 @RequiredArgsConstructor
-public class CoreFunctionDao extends XfhjCrudService<CoreFunctionMapper, CoreFunction> {
+public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, CoreFunction> {
 
 	private final IDialect dialect;
 
@@ -184,7 +184,7 @@ public class CoreFunctionDao extends XfhjCrudService<CoreFunctionMapper, CoreFun
     public List<Long> queryNoMenuIdByTop() {
         List<Long> functionIds = super.objListAs(Wrappers.getQueryWrapper()
 				.select(CoreFunction::getId)
-                .eq(CoreFunction::getParentId, Fc.toLong(XfhjConstants.TOP_CODE))
+                .eq(CoreFunction::getParentId, Fc.toLong(CallcenterConstants.TOP_CODE))
                 .ne(CoreFunction::getFunctionType, FunctionTypeEnum.MENU.getValue()), Long.class);
 
 

@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.system.dbs.dao.city.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import com.itxinfei.callcenter.system.dbs.entity.city.CoreCity;
 
 /**
@@ -10,5 +10,5 @@ import com.itxinfei.callcenter.system.dbs.entity.city.CoreCity;
  * @author mr.g
  */
 @Mapper
-public interface CoreCityMapper extends XfhjBaseMapper<CoreCity> {
+public interface CoreCityMapper extends CallcenterBaseMapper<CoreCity> {
 }

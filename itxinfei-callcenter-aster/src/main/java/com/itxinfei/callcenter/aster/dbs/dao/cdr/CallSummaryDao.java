@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.summary.SummaryQueryVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
  */
 @Repository
 @RequiredArgsConstructor
-public class CallSummaryDao extends XfhjCrudService<CallSummaryMapper, CallSummaryDO> {
+public class CallSummaryDao extends CallcenterCrudService<CallSummaryMapper, CallSummaryDO> {
 
     /**
      * 号码反查通话ID时的最大条数，防模糊匹配出全表把 IN 撑爆

@@ -13,8 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -48,7 +48,7 @@ public class CallVoiceFileServiceImpl extends BaseServiceImpl<CallVoiceFileMappe
 
     @Override
     public List<CallVoiceFileDO> listEnabled(Integer purpose) {
-        XfhjAssert.isTrue(Fc.isNull(purpose) || purpose >= 0 && purpose <= 3, XfhjError.Business,
+        CallcenterAssert.isTrue(Fc.isNull(purpose) || purpose >= 0 && purpose <= 3, CallcenterError.Business,
                 "语音用途只能是 0-3");
         return callVoiceFileDao.listEnabled(purpose);
     }
@@ -57,7 +57,7 @@ public class CallVoiceFileServiceImpl extends BaseServiceImpl<CallVoiceFileMappe
     @Transactional(rollbackFor = Exception.class)
     public boolean create(CallVoiceFileDO voiceFile) {
         normalize(voiceFile);
-        XfhjAssert.notTrue(callVoiceFileDao.existsName(voiceFile.getName(), null), XfhjError.Business,
+        CallcenterAssert.notTrue(callVoiceFileDao.existsName(voiceFile.getName(), null), CallcenterError.Business,
                 "语音文件名称已存在");
         if (Fc.isNull(voiceFile.getPurpose())) {
             voiceFile.setPurpose(VoicePurposeEnum.GENERAL);
@@ -71,10 +71,10 @@ public class CallVoiceFileServiceImpl extends BaseServiceImpl<CallVoiceFileMappe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateVoiceFile(CallVoiceFileDO voiceFile) {
-        XfhjAssert.notNull(voiceFile.getId(), XfhjError.Business, "语音文件ID不能为空");
-        XfhjAssert.notNull(getById(voiceFile.getId()), XfhjError.Business, "语音文件不存在");
+        CallcenterAssert.notNull(voiceFile.getId(), CallcenterError.Business, "语音文件ID不能为空");
+        CallcenterAssert.notNull(getById(voiceFile.getId()), CallcenterError.Business, "语音文件不存在");
         normalize(voiceFile);
-        XfhjAssert.notTrue(callVoiceFileDao.existsName(voiceFile.getName(), voiceFile.getId()), XfhjError.Business,
+        CallcenterAssert.notTrue(callVoiceFileDao.existsName(voiceFile.getName(), voiceFile.getId()), CallcenterError.Business,
                 "语音文件名称已存在");
         return updateById(voiceFile);
     }
@@ -82,10 +82,10 @@ public class CallVoiceFileServiceImpl extends BaseServiceImpl<CallVoiceFileMappe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "语音文件不存在");
-        XfhjAssert.notTrue(callRouteDao.existsTarget(CallRouteTargetEnum.VOICE, id), XfhjError.Business,
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "语音文件不存在");
+        CallcenterAssert.notTrue(callRouteDao.existsTarget(CallRouteTargetEnum.VOICE, id), CallcenterError.Business,
                 "语音文件仍被路由引用，请先调整路由目标");
-        XfhjAssert.notTrue(callSkillGroupDao.existsVoice(id), XfhjError.Business,
+        CallcenterAssert.notTrue(callSkillGroupDao.existsVoice(id), CallcenterError.Business,
                 "语音文件仍被技能组的排队音或坐席音引用，请先调整技能组");
         return removeById(id);
     }
@@ -93,28 +93,28 @@ public class CallVoiceFileServiceImpl extends BaseServiceImpl<CallVoiceFileMappe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
+        CallcenterAssert.notNull(enabled, CallcenterError.Business, "启用状态不能为空");
         CallVoiceFileDO voiceFile = getById(id);
-        XfhjAssert.notNull(voiceFile, XfhjError.Business, "语音文件不存在");
+        CallcenterAssert.notNull(voiceFile, CallcenterError.Business, "语音文件不存在");
         voiceFile.setEnabled(enabled);
         return updateById(voiceFile);
     }
 
     private void normalize(CallVoiceFileDO voiceFile) {
         voiceFile.setName(Fc.isBlank(voiceFile.getName()) ? null : voiceFile.getName().trim());
-        XfhjAssert.notNull(voiceFile.getName(), XfhjError.Business, "文件名称不能为空");
-        XfhjAssert.notNull(voiceFile.getFileId(), XfhjError.Business, "文件ID不能为空");
-        XfhjAssert.isTrue(voiceFile.getFileId() > 0, XfhjError.Business, "文件ID不合法");
+        CallcenterAssert.notNull(voiceFile.getName(), CallcenterError.Business, "文件名称不能为空");
+        CallcenterAssert.notNull(voiceFile.getFileId(), CallcenterError.Business, "文件ID不能为空");
+        CallcenterAssert.isTrue(voiceFile.getFileId() > 0, CallcenterError.Business, "文件ID不合法");
 
         if (Fc.isNotBlank(voiceFile.getFormat())) {
             String format = voiceFile.getFormat().trim().toLowerCase();
-            XfhjAssert.isTrue(ALLOWED_FORMATS.contains(format), XfhjError.Business,
+            CallcenterAssert.isTrue(ALLOWED_FORMATS.contains(format), CallcenterError.Business,
                     "音频格式仅支持：" + String.join("/", ALLOWED_FORMATS));
             voiceFile.setFormat(format);
         }
         if (!Fc.isNull(voiceFile.getDuration())) {
-            XfhjAssert.isTrue(voiceFile.getDuration() >= 0 && voiceFile.getDuration() <= MAX_DURATION_MS,
-                    XfhjError.Business, "时长需在 0-" + MAX_DURATION_MS + " 毫秒之间");
+            CallcenterAssert.isTrue(voiceFile.getDuration() >= 0 && voiceFile.getDuration() <= MAX_DURATION_MS,
+                    CallcenterError.Business, "时长需在 0-" + MAX_DURATION_MS + " 毫秒之间");
         }
     }
 }

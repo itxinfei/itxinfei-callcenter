@@ -21,7 +21,7 @@ import com.itxinfei.callcenter.aster.internal.ami.AmiEventEmitter;
 import com.itxinfei.callcenter.aster.internal.ami.annotation.AmiListener;
 import com.itxinfei.callcenter.aster.internal.ami.listener.EventAbstractListener;
 import com.itxinfei.callcenter.aster.internal.ami.service.Dto.PJSIPDetailDTO;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.constants.ReturnConstants;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -106,7 +106,7 @@ public class AmiPJSipService extends EventAbstractListener {
                     .doOnError(error -> {
                         // 超时或发生错误
                         if (error instanceof TimeoutException) {
-                            sink.error(new XfhjException(
+                            sink.error(new CallcenterException(
                                     ReturnConstants.RECODE_ERROR,
                                     "查询PJSIP详情超时"
                             ));
@@ -135,7 +135,7 @@ public class AmiPJSipService extends EventAbstractListener {
                 }
             } catch (Exception e) {
                 subscription.dispose();
-                sink.error(new XfhjException(
+                sink.error(new CallcenterException(
                         ReturnConstants.RECODE_ERROR,
                         "发送查询单个端点请求失败: " + e.getMessage()
                 ));
@@ -185,7 +185,7 @@ public class AmiPJSipService extends EventAbstractListener {
                     .doOnError(error -> {
                         // 超时或发生错误
                         if (error instanceof TimeoutException) {
-                            sink.error(new XfhjException(
+                            sink.error(new CallcenterException(
                                     ReturnConstants.RECODE_ERROR,
                                     "查询PJSIP超时"
                             ));
@@ -213,7 +213,7 @@ public class AmiPJSipService extends EventAbstractListener {
                 }
             } catch (Exception e) {
                 subscription.dispose();
-                sink.error(new XfhjException(
+                sink.error(new CallcenterException(
                         ReturnConstants.RECODE_ERROR,
                         "发送查询请求失败: " + e.getMessage()
                 ));

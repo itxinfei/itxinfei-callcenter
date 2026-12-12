@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.system.dbs.dao.dict.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import com.itxinfei.callcenter.system.dbs.entity.dict.CoreDict;
 import com.itxinfei.callcenter.system.vo.DictVO;
 
@@ -13,7 +13,7 @@ import java.util.List;
  * @author mr.g
  */
 @Mapper
-public interface CoreDictMapper extends XfhjBaseMapper<CoreDict> {
+public interface CoreDictMapper extends CallcenterBaseMapper<CoreDict> {
 
     /**
      * 查询字典列表包含是否存在下级列表

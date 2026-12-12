@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.resource.dbs.dao;
 import com.itxinfei.callcenter.resource.dbs.dao.mapper.ResourceSmsMapper;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceSms;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 
 /**
@@ -14,7 +14,7 @@ import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 * @author mr.g
 */
 @Repository
-public class ResourceSmsDao extends XfhjCrudService<ResourceSmsMapper, ResourceSms> {
+public class ResourceSmsDao extends CallcenterCrudService<ResourceSmsMapper, ResourceSms> {
 
     /**
      * 通过编号获取

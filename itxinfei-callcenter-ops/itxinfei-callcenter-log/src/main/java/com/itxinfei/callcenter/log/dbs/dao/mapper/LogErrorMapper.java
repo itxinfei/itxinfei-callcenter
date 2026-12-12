@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.log.dbs.dao.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
 import com.itxinfei.callcenter.platform.dbs.config.annotation.NoSqlLog;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import com.itxinfei.callcenter.log.dbs.entity.LogError;
 
 /**
@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.log.dbs.entity.LogError;
  * @author mr.g
  */
 @Mapper
-public interface LogErrorMapper extends XfhjBaseMapper<LogError> {
+public interface LogErrorMapper extends CallcenterBaseMapper<LogError> {
 
 	/**
 	 * 插入一条记录

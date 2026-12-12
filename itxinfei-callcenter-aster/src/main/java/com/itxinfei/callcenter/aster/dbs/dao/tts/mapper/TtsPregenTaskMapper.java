@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.aster.dbs.dao.tts.mapper;
 
 import com.itxinfei.callcenter.aster.dbs.entity.tts.TtsPregenTaskDO;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
@@ -12,7 +12,7 @@ import org.apache.ibatis.annotations.Update;
  * @author 心飞
  */
 @Mapper
-public interface TtsPregenTaskMapper extends XfhjBaseMapper<TtsPregenTaskDO> {
+public interface TtsPregenTaskMapper extends CallcenterBaseMapper<TtsPregenTaskDO> {
 
     /**
      * 抢占任务：只有仍是「待处理」的批次才能被本执行者接管，防止多实例/重复触发重跑。

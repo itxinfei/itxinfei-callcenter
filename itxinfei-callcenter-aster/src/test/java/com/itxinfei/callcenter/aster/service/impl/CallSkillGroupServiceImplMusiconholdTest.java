@@ -15,7 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantContextHolder;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -81,7 +81,7 @@ class CallSkillGroupServiceImplMusiconholdTest {
             try {
                 CallSkillGroupServiceImpl.validateMusiconhold(value);
                 fail("应当拒绝等待音乐类：" + value);
-            } catch (XfhjException expected) {
+            } catch (CallcenterException expected) {
                 assertTrue(expected.getMessage().contains("等待音乐"), "异常消息应说明原因：" + expected.getMessage());
             }
         }
@@ -94,7 +94,7 @@ class CallSkillGroupServiceImplMusiconholdTest {
         try {
             service.create(group("notExist"));
             fail("非法等待音乐应在保存前被拒绝");
-        } catch (XfhjException expected) {
+        } catch (CallcenterException expected) {
             assertTrue(expected.getMessage().contains("等待音乐"), "异常消息应说明原因：" + expected.getMessage());
         }
         verifyNoInteractions(queueProvisioner);

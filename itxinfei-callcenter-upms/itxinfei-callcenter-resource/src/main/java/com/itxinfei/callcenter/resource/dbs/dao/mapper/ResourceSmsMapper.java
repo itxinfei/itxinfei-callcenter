@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.resource.dbs.dao.mapper;
 
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceSms;
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 
 /**
  * <p>
@@ -12,6 +12,6 @@ import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
  * @author mr.g
  */
 @Mapper
-public interface ResourceSmsMapper extends XfhjBaseMapper<ResourceSms> {
+public interface ResourceSmsMapper extends CallcenterBaseMapper<ResourceSms> {
 
 }

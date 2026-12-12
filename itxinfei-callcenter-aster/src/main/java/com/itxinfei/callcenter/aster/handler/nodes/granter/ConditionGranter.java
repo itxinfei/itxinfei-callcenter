@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
-import com.itxinfei.callcenter.platform.util.support.XfhjSpelExpressionParser;
+import com.itxinfei.callcenter.platform.util.support.CallcenterSpelExpressionParser;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.aster.handler.nodes.NodeContext;
 import com.itxinfei.callcenter.aster.handler.nodes.NodeGranter;
@@ -24,7 +24,7 @@ import java.util.List;
 public class ConditionGranter implements NodeGranter<UserIntent.Node.ConditionNode> {
     public static final String GRANT_TYPE = "condition";
 
-    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
+    private final SpelExpressionParser parser = new CallcenterSpelExpressionParser();
 
     @Override
     public @NotNull NodeResult grant(NodeContext nodeContext, Object lastResult, UserIntent.Node.ConditionNode node) {

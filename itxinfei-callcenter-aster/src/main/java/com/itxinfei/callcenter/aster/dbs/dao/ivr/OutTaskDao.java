@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.aster.constants.TaskStartWayEnum;
 import com.itxinfei.callcenter.aster.constants.TaskStatusEnum;
 import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskCallDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.aster.dbs.dao.ivr.mapper.OutTaskMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskDO;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
@@ -20,7 +20,7 @@ import java.util.List;
  * @author mr.g
  */
 @Repository
-public class OutTaskDao extends XfhjCrudService<OutTaskMapper, OutTaskDO> {
+public class OutTaskDao extends CallcenterCrudService<OutTaskMapper, OutTaskDO> {
 
     public List<OutTaskDO> listIdTime() {
         return getMapper().selectListIdTimes(Wrappers.getQueryWrapper()

@@ -27,7 +27,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Utility class for converting {@link XfhjChatClientRequestSpec} to {@link ChatClientRequest}.
+ * Utility class for converting {@link CallcenterChatClientRequestSpec} to {@link ChatClientRequest}.
  * <p>
  * spring-ai 2.x 适配：工具名不再进入 ChatOptions，改由 {@link ToolCallbackResolver} 在请求构建期解析。
  *
@@ -41,7 +41,7 @@ public class ChatClientRequestBuilder {
 
     private final ToolCallbackResolver toolCallbackResolver;
 
-    public ChatClientRequest builder(XfhjChatClientRequestSpec inputRequest) {
+    public ChatClientRequest builder(CallcenterChatClientRequestSpec inputRequest) {
         Assert.notNull(inputRequest, "inputRequest cannot be null");
 
         /*
@@ -112,8 +112,8 @@ public class ChatClientRequestBuilder {
 
         ChatOptions processedChatOptions = inputRequest.getChatOptions();
 
-        // Convert XfhjChatOptions to model-specific options
-        if (processedChatOptions instanceof XfhjChatOptions xfhjOpts) {
+        // Convert CallcenterChatOptions to model-specific options
+        if (processedChatOptions instanceof CallcenterChatOptions xfhjOpts) {
             processedChatOptions = convertXfhjOptions(xfhjOpts, inputRequest.getChatModel());
         }
 
@@ -179,12 +179,12 @@ public class ChatClientRequestBuilder {
     }
 
     /**
-     * 将 XfhjChatOptions 转换为与当前 ChatModel 匹配的模型特定 ChatOptions
+     * 将 CallcenterChatOptions 转换为与当前 ChatModel 匹配的模型特定 ChatOptions
      * <p>
      * 转换策略（解决 DashScope builder 默认值覆盖配置文件的问题）：
      * <ol>
      *   <li>以模型默认配置（来自 application.yml）为基底，调用 {@code copy()} 创建副本</li>
-     *   <li>仅覆盖用户在 XfhjChatOptions 中显式设置（非 null）的通用字段</li>
+     *   <li>仅覆盖用户在 CallcenterChatOptions 中显式设置（非 null）的通用字段</li>
      *   <li>仅覆盖用户显式设置的模型特有能力字段（enableSearch、enableThinking 等）</li>
      *   <li>处理可移植的 responseType 到模型特定 responseFormat 的转换</li>
      * </ol>
@@ -192,7 +192,7 @@ public class ChatClientRequestBuilder {
      * 这样确保了：未显式设置的参数（如 DashScope 的 multiModel、enableSearch、
      * incrementalOutput、enableThinking）始终继承配置文件中的值，不会被 builder 默认值覆盖。
      */
-    private ChatOptions convertXfhjOptions(XfhjChatOptions xfhjOpts, ChatModel chatModel) {
+    private ChatOptions convertXfhjOptions(CallcenterChatOptions xfhjOpts, ChatModel chatModel) {
         ChatOptions modelDefaults = chatModel.getDefaultOptions();
 
         // No model defaults available, use common fallback options
@@ -212,25 +212,25 @@ public class ChatClientRequestBuilder {
             applyCapabilityOverrides(result, xfhjOpts);
 
             // 4. 处理可移植的 responseType
-            if (xfhjOpts.getResponseType() == XfhjChatOptions.ResponseType.JSON) {
+            if (xfhjOpts.getResponseType() == CallcenterChatOptions.ResponseType.JSON) {
                 setResponseFormat(result, chatModel);
             }
 
             return result;
         } catch (Exception e) {
-            log.warn("XfhjChatOptions 转换为 {} 失败，降级为通用选项: {}",
+            log.warn("CallcenterChatOptions 转换为 {} 失败，降级为通用选项: {}",
                     modelDefaults.getClass().getSimpleName(), e.getMessage());
             return toDefaultToolCallingOptions(xfhjOpts);
         }
     }
 
     /**
-     * 覆盖模型选项中的通用字段（仅覆盖 XfhjChatOptions 中非 null 的字段）
+     * 覆盖模型选项中的通用字段（仅覆盖 CallcenterChatOptions 中非 null 的字段）
      * <p>
      * 通用字段名在不同模型中可能有差异（如 maxTokens vs maxToken），
      * 此方法会尝试多种 setter 名称以兼容各模型实现。
      */
-    private void applyCommonOverrides(ChatOptions target, XfhjChatOptions source) {
+    private void applyCommonOverrides(ChatOptions target, CallcenterChatOptions source) {
         if (source.getModel() != null) {
             invokeSetter(target, "setModel", source.getModel(), String.class);
         }
@@ -263,12 +263,12 @@ public class ChatClientRequestBuilder {
     }
 
     /**
-     * 覆盖模型特有的能力字段（仅覆盖 XfhjChatOptions 中非 null 的字段）
+     * 覆盖模型特有的能力字段（仅覆盖 CallcenterChatOptions 中非 null 的字段）
      * <p>
      * 未设置（null）的能力字段将保持模型默认配置中的值，不会被覆盖。
      * 这解决了 DashScope builder 会将 enableSearch 等字段设为 false 的问题。
      */
-    private void applyCapabilityOverrides(ChatOptions target, XfhjChatOptions source) {
+    private void applyCapabilityOverrides(ChatOptions target, CallcenterChatOptions source) {
         if (source.getEnableSearch() != null) {
             invokeSetter(target, "setEnableSearch", source.getEnableSearch(), Boolean.class);
         }
@@ -500,9 +500,9 @@ public class ChatClientRequestBuilder {
     }
 
     /**
-     * 将 XfhjChatOptions 转换为 DefaultToolCallingChatOptions（降级方案）
+     * 将 CallcenterChatOptions 转换为 DefaultToolCallingChatOptions（降级方案）
      */
-    private ChatOptions toDefaultToolCallingOptions(XfhjChatOptions opts) {
+    private ChatOptions toDefaultToolCallingOptions(CallcenterChatOptions opts) {
         return DefaultToolCallingChatOptions.builder()
                 .temperature(opts.getTemperature())
                 .maxTokens(opts.getMaxTokens())

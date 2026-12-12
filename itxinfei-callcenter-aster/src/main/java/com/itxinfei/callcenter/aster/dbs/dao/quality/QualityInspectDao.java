@@ -5,7 +5,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.quality.QualityInspectDO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityInspectQueryVO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -17,7 +17,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
  * @author 心飞
  */
 @Repository
-public class QualityInspectDao extends XfhjCrudService<QualityInspectMapper, QualityInspectDO>
+public class QualityInspectDao extends CallcenterCrudService<QualityInspectMapper, QualityInspectDO>
         implements BaseDaoWrapper<QualityInspectDO> {
 
     /**

@@ -6,7 +6,7 @@ import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 import com.itxinfei.callcenter.aster.dbs.entity.seat.CallSeatStateLogDO;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,7 +18,7 @@ import java.util.Map;
  * @author 心飞
  */
 @Mapper
-public interface CallSeatStateLogMapper extends XfhjBaseMapper<CallSeatStateLogDO> {
+public interface CallSeatStateLogMapper extends CallcenterBaseMapper<CallSeatStateLogDO> {
 
     /**
      * 按坐席聚合指定区间的工时：在线 / 通话 / 示忙 / 空闲时长。

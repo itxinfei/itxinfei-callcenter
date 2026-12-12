@@ -8,7 +8,7 @@ import com.mybatisflex.core.util.UpdateEntity;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -37,7 +37,7 @@ import static com.itxinfei.callcenter.user.dbs.entity.table.CoreUserTableDef.COR
  * @author mr.g
  */
 @Repository
-public class CoreUserDao extends XfhjCrudService<CoreUserMapper, CoreUser> implements BaseDaoWrapper<CoreUser> {
+public class CoreUserDao extends CallcenterCrudService<CoreUserMapper, CoreUser> implements BaseDaoWrapper<CoreUser> {
 
     public void build(UserVO userVo) {
 		if (Fc.notNull(userVo.getOrgId())) {

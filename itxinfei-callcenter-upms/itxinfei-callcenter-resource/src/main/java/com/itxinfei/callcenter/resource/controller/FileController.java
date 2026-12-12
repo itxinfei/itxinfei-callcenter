@@ -29,8 +29,8 @@ import org.springframework.web.multipart.MultipartFile;
 import com.itxinfei.callcenter.platform.auth.annotation.Function;
 import com.itxinfei.callcenter.platform.auth.annotation.Menu;
 import com.itxinfei.callcenter.platform.controller.BaseController;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
@@ -95,13 +95,13 @@ public class FileController extends BaseController {
         try {
 			id = DesUtil.decrypt(base, DefaultValConstants.FILE_DES_KEY);
 		} catch (Exception e) {
-			XfhjAssert.createException(XfhjError.Arg, FILE_ID_NOT_LEGAL);
+			CallcenterAssert.createException(CallcenterError.Arg, FILE_ID_NOT_LEGAL);
 			return;
 		}
-        XfhjAssert.notEmpty(id,XfhjError.Arg,FILE_ID_NOT_LEGAL);
+        CallcenterAssert.notEmpty(id,CallcenterError.Arg,FILE_ID_NOT_LEGAL);
 
         ResourceFile coreFile = coreFileService.detailFile(id);
-        XfhjAssert.notNull(coreFile,XfhjError.NotFind,NOT_FOUND_FILE_INFO);
+        CallcenterAssert.notNull(coreFile,CallcenterError.NotFind,NOT_FOUND_FILE_INFO);
 
 		operateBuilder.getBuilder(coreFile.getStorageType()).download(coreFile);
     }
@@ -113,13 +113,13 @@ public class FileController extends BaseController {
 		try {
 			id = DesUtil.decrypt(base, DefaultValConstants.FILE_DES_KEY);
 		} catch (Exception e) {
-			XfhjAssert.createException(XfhjError.Arg, FILE_ID_NOT_LEGAL);
+			CallcenterAssert.createException(CallcenterError.Arg, FILE_ID_NOT_LEGAL);
 			throw new IllegalStateException("文件标识解密失败");
 		}
-        XfhjAssert.notEmpty(id,XfhjError.Arg,FILE_ID_NOT_LEGAL);
+        CallcenterAssert.notEmpty(id,CallcenterError.Arg,FILE_ID_NOT_LEGAL);
 
 		ResourceFile coreFile = coreFileService.detailFile(id);
-        XfhjAssert.notNull(coreFile,XfhjError.NotFind, NOT_FOUND_FILE_INFO);
+        CallcenterAssert.notNull(coreFile,CallcenterError.NotFind, NOT_FOUND_FILE_INFO);
 
         return R.data(operateBuilder.getBuilder(coreFile.getStorageType()).getUrl(coreFile));
     }

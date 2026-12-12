@@ -9,8 +9,8 @@ import com.itxinfei.callcenter.common.constants.CacheNames;
 import com.itxinfei.callcenter.common.enums.YN01Enum;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -30,8 +30,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.DELETE_EXIST_CHILD;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.TOP_CODE;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.TOP_CODE_LONG;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP_CODE;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP_CODE_LONG;
 
 /**
  * 角色服务实现
@@ -79,7 +79,7 @@ public class CoreRoleServiceImpl extends BaseServiceImpl<CoreRoleMapper, CoreRol
 	@Transactional(rollbackFor = Exception.class)
 	@Override
 	public boolean removeByIds(List<Long> ids) {
-		XfhjAssert.notTrue(coreRoleDao.existsInField(CoreRole::getParentId, ids), XfhjError.Business, DELETE_EXIST_CHILD);
+		CallcenterAssert.notTrue(coreRoleDao.existsInField(CoreRole::getParentId, ids), CallcenterError.Business, DELETE_EXIST_CHILD);
 
 		List<Long> removableIds = coreRoleDao.listRemovableIds(ids);
 		if (Fc.isEmpty(removableIds)) {

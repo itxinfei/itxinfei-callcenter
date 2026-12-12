@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.quality;
 
 import com.itxinfei.callcenter.aster.dbs.dao.quality.mapper.QualitySampleMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualitySampleDO;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -11,5 +11,5 @@ import org.springframework.stereotype.Repository;
  * @author 心飞
  */
 @Repository
-public class QualitySampleDao extends XfhjCrudService<QualitySampleMapper, QualitySampleDO> {
+public class QualitySampleDao extends CallcenterCrudService<QualitySampleMapper, QualitySampleDO> {
 }

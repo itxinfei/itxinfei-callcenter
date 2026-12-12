@@ -16,7 +16,7 @@ import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.platform.rsp.R;
-import com.itxinfei.callcenter.platform.util.support.XfhjSpelExpressionParser;
+import com.itxinfei.callcenter.platform.util.support.CallcenterSpelExpressionParser;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.util.HashMap;
@@ -31,7 +31,7 @@ import java.util.concurrent.CompletableFuture;
 public class SmsGranter implements NodeGranter<UserIntent.Node.SmsNode> {
 
     public static final String GRANT_TYPE = "sms";
-    private final SpelExpressionParser parser = new XfhjSpelExpressionParser();
+    private final SpelExpressionParser parser = new CallcenterSpelExpressionParser();
     private final ThreadPoolTaskExecutor taskExecutor;
     private final SmsClient smsClient;
 

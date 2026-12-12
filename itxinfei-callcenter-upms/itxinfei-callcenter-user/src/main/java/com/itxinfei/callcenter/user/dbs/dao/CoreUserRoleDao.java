@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.user.dbs.dao;
 
 
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.user.dbs.dao.mapper.CoreUserRoleMapper;
 import com.itxinfei.callcenter.user.dbs.entity.CoreUserRole;
@@ -13,7 +13,7 @@ import java.util.List;
  * @author mr.gmac
  */
 @Repository
-public class CoreUserRoleDao extends XfhjCrudService<CoreUserRoleMapper, CoreUserRole> {
+public class CoreUserRoleDao extends CallcenterCrudService<CoreUserRoleMapper, CoreUserRole> {
 
     /**
      * 批量删除用户的角色关系

@@ -10,8 +10,8 @@ import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
 import com.itxinfei.callcenter.resource.service.file.FileOperate;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.util.*;
 
@@ -39,7 +39,7 @@ public class ServerFileOperate implements FileOperate {
 
 	@Override
 	public ResourceFile upload(byte[] bytes, String name, Long size, Long groupId) {
-		XfhjAssert.notEmpty(resourceOss.getBucketName(), XfhjError.Unknown,FILE_SAVE_PATH_NOT_CONFIG);
+		CallcenterAssert.notEmpty(resourceOss.getBucketName(), CallcenterError.Unknown,FILE_SAVE_PATH_NOT_CONFIG);
 
 		File saveFile = FileUtil.saveFile(bytes, IdUtil.objectId(), resourceOss.getBucketName());
 
@@ -72,13 +72,13 @@ public class ServerFileOperate implements FileOperate {
 		String path = coreFile.getPath();
 		if(StringUtils.isBlank(path)) {
 			WebUtil.getResponse().setHeader("iserror", "true");
-			XfhjAssert.createException(XfhjError.NotFind, FILE_PATH_NOT_EXIST);
+			CallcenterAssert.createException(CallcenterError.NotFind, FILE_PATH_NOT_EXIST);
 		}
 
 		File file = new File(path);
 		if (!file.exists()) {
 			WebUtil.getResponse().setHeader("iserror", "true");
-			XfhjAssert.createException(XfhjError.NotFind, FILE_NOT_EXIST);
+			CallcenterAssert.createException(CallcenterError.NotFind, FILE_NOT_EXIST);
 		}
 		return FileUtil.download(file, WebUtil.getResponse(),coreFile.getName());
 	}
@@ -86,10 +86,10 @@ public class ServerFileOperate implements FileOperate {
 	@Override
 	public byte[] getByte(ResourceFile coreFile) {
 		String path = coreFile.getPath();
-		XfhjAssert.notEmpty(path,XfhjError.Parser,FILE_PATH_NOT_EXIST);
+		CallcenterAssert.notEmpty(path,CallcenterError.Parser,FILE_PATH_NOT_EXIST);
 
 		File file = new File(path);
-		XfhjAssert.isTrue(file.exists(),XfhjError.NotFind,FILE_NOT_EXIST);
+		CallcenterAssert.isTrue(file.exists(),CallcenterError.NotFind,FILE_NOT_EXIST);
 
 		return cn.hutool.core.io.FileUtil.readBytes(file);
 	}

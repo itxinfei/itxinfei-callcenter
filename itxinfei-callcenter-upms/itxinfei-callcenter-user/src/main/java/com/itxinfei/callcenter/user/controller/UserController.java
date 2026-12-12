@@ -26,9 +26,9 @@ import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.argument.RequestSingleBody;
 import com.itxinfei.callcenter.platform.controller.BaseController;
 import com.itxinfei.callcenter.platform.exception.annotation.OperateLog;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.throwable.BusinessException;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.redis.cache.RedisService;
 import com.itxinfei.callcenter.platform.constants.ImportExportConstants;
@@ -58,7 +58,7 @@ import static io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY;
 import static com.itxinfei.callcenter.common.constants.CacheNames.TOKEN_USER_KEY;
 import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.BusinessType.DELETE;
 import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.BusinessType.UPDATE;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.VALIDATE_SMS_CODE;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.VALIDATE_SMS_CODE;
 
 @Slf4j
 @Tag(name = "用户管理")
@@ -76,7 +76,7 @@ public class UserController extends BaseController {
     @GetMapping(value = "/loginInfo")
     public R<LoginUserVO> getLoginInfo() {
         Long id = ShieldUtil.getUserId();
-        XfhjAssert.notNull(id, XfhjError.Auth, NOT_LOGIN);
+        CallcenterAssert.notNull(id, CallcenterError.Auth, NOT_LOGIN);
         LoginUserVO user = coreUserService.userInfo(id);
 		user.setRoles(ShieldUtil.getUserRole());
         return R.data(user);
@@ -204,7 +204,7 @@ public class UserController extends BaseController {
 		BeanExcelUtil<CoreUser> beanExcelUtil = new BeanExcelUtil<>(CoreUser.class, ImportExportConstants.EXPORT_TEMPLATE_PATH);
 		String fileName = beanExcelUtil.template("用户模板");
 
-		XfhjAssert.notEmpty(fileName, XfhjError.Business, fileName + GENERATE_FILE_ERROR);
+		CallcenterAssert.notEmpty(fileName, CallcenterError.Business, fileName + GENERATE_FILE_ERROR);
 
 		File file = new File(beanExcelUtil.getAbsoluteFile(fileName));
 		if (file.exists()) {
@@ -260,7 +260,7 @@ public class UserController extends BaseController {
 	@PutMapping(value = "/updateLogin", produces = "application/json")
 	public R<Boolean> updateLogin(@Valid @RequestBody LoginUserVO userVO) {
 		// 防御性编程
-		XfhjAssert.notNull(ShieldUtil.getUser(), XfhjError.Auth, NOT_LOGIN);
+		CallcenterAssert.notNull(ShieldUtil.getUser(), CallcenterError.Auth, NOT_LOGIN);
 		return R.status(coreUserService.updateUserInfo(userVO));
 	}
 
@@ -275,7 +275,7 @@ public class UserController extends BaseController {
 	@PutMapping(value = "/updatePhone")
 	public R<Boolean> updatePhone(@Parameter(description = "手机号", required = true) @Mobile @RequestSingleBody String phone,
 								  @Parameter(description = "验证码", required = true) @NotBlank(message = "验证码不可为空") @RequestSingleBody String phoneCode) {
-		XfhjAssert.isTrue(smsClient.validate(new ValidateDTO().setCode(VALIDATE_SMS_CODE).setPhone(phone).setPhoneCode(phoneCode)).isStatus(), XfhjError.Business, SMS_CODE_ERROR);
+		CallcenterAssert.isTrue(smsClient.validate(new ValidateDTO().setCode(VALIDATE_SMS_CODE).setPhone(phone).setPhoneCode(phoneCode)).isStatus(), CallcenterError.Business, SMS_CODE_ERROR);
 		return R.status(coreUserService.updatePhone(phone, ShieldUtil.getUserIdThrow()));
 	}
 
@@ -285,7 +285,7 @@ public class UserController extends BaseController {
 								  @Parameter(description = "邮箱消息ID", required = true) @NotBlank(message = "验证ID不可为空") @RequestSingleBody String msgId,
 								  @Parameter(description = "验证码", required = true) @NotBlank(message = "验证码不可为空") @RequestSingleBody String emailCode) {
 		String code = redisService.valueOps(String.class).get("email:" + email + ":" + msgId);
-		XfhjAssert.notTrue(Fc.notEqualsValue(code, emailCode), XfhjError.Business, SMS_CODE_ERROR);
+		CallcenterAssert.notTrue(Fc.notEqualsValue(code, emailCode), CallcenterError.Business, SMS_CODE_ERROR);
 
 		return R.status(coreUserService.updateEmail(email, ShieldUtil.getUserIdThrow()));
 	}

@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
-import com.itxinfei.callcenter.platform.deploy.property.XfhjProperties;
+import com.itxinfei.callcenter.platform.deploy.property.CallcenterProperties;
 import com.itxinfei.callcenter.platform.exception.client.LogClient;
 import com.itxinfei.callcenter.platform.exception.model.ErrorLogDTO;
 import com.itxinfei.callcenter.platform.exception.utils.FieldCompletionUtil;
@@ -20,7 +20,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 @RequiredArgsConstructor
 public class ErrorLogListener {
 
-    private final XfhjProperties properties;
+    private final CallcenterProperties properties;
     private final LogClient logClient;
 
     @Async

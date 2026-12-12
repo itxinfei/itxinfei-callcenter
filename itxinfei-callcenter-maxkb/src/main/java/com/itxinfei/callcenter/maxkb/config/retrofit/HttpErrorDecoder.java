@@ -10,7 +10,7 @@ import com.github.lianjiatech.retrofit.spring.boot.util.RetrofitUtils;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.Request;
 import okhttp3.Response;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.io.IOException;
@@ -35,9 +35,9 @@ public class HttpErrorDecoder extends ErrorDecoder.DefaultErrorDecoder {
                 if (JSONUtil.isTypeJSONObject(responseBody)){
                     JSONObject jsonObject = JSONUtil.parseObj(responseBody);
                     String msg = Fc.toStr(jsonObject.getStr("msg"), jsonObject.getStr("message"));
-                    return new XfhjException(Fc.toInt(jsonObject.getStr("code"), response.code()), Fc.toStr(msg, responseBody));
+                    return new CallcenterException(Fc.toInt(jsonObject.getStr("code"), response.code()), Fc.toStr(msg, responseBody));
                 } else {
-                    return new XfhjException(response.code(), UnicodeUtil.toString(responseBody));
+                    return new CallcenterException(response.code(), UnicodeUtil.toString(responseBody));
                 }
             } catch (ReadResponseBodyException e){
                 throw new RetrofitException(
@@ -59,7 +59,7 @@ public class HttpErrorDecoder extends ErrorDecoder.DefaultErrorDecoder {
     public RuntimeException ioExceptionDecode(Request request, IOException cause) {
 //        return RetrofitException.errorExecuting(request, cause);
         log.warn(cause.getMessage() + ", request=" + request);
-        return new XfhjException(999, cause.getMessage());
+        return new CallcenterException(999, cause.getMessage());
     }
 
     /**
@@ -74,7 +74,7 @@ public class HttpErrorDecoder extends ErrorDecoder.DefaultErrorDecoder {
     public RuntimeException exceptionDecode(Request request, Exception cause) {
 //        return RetrofitException.errorUnknown(request, cause);
         log.warn(cause.getMessage() + ", request=" + request);
-        return new XfhjException(999, cause.getMessage());
+        return new CallcenterException(999, cause.getMessage());
     }
 
 }

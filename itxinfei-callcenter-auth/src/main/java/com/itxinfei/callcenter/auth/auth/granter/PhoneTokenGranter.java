@@ -2,9 +2,9 @@ package com.itxinfei.callcenter.auth.auth.granter;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.throwable.BusinessException;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.auth.auth.AuthUserInfo;
 import com.itxinfei.callcenter.auth.auth.TokenGranter;
@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.resource.api.feign.SmsClient;
 import com.itxinfei.callcenter.user.api.cache.UserCache;
 import com.itxinfei.callcenter.user.api.dto.CoreUserDTO;
 
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.VALIDATE_SMS_CODE;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.VALIDATE_SMS_CODE;
 import static com.itxinfei.callcenter.auth.auth.granter.PhoneTokenGranter.GRANT_TYPE;
 
 
@@ -49,7 +49,7 @@ public class PhoneTokenGranter implements TokenGranter {
                 return authUserInfo.getPhoneUserInfo(tokenParameter);
             }else {
 				CoreUserDTO result = UserCache.getUserByPhone(phone,tenantCode);
-                XfhjAssert.notNull(result, XfhjError.Business, "用户不存在");
+                CallcenterAssert.notNull(result, CallcenterError.Business, "用户不存在");
                 return result;
             }
         }

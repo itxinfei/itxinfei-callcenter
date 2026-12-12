@@ -5,9 +5,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.system.dbs.dao.client.CoreClientDao;
 import com.itxinfei.callcenter.system.dbs.dao.role.CoreFunctionMenuDao;
@@ -69,22 +69,22 @@ public class CoreMenuServiceImpl extends BaseServiceImpl<CoreTopMenuMapper, Core
 
     @Override
     public List<MenuVO> roleMenu() {
-        XfhjAssert.notNull(ShieldUtil.getUserId(), XfhjError.Auth, NOT_LOGIN);
+        CallcenterAssert.notNull(ShieldUtil.getUserId(), CallcenterError.Auth, NOT_LOGIN);
 
 		Optional<Long> clientId = clientDao.queryIdByCode(ShieldUtil.getClientCode());
-		return menuDao.listMenuByClientIdRoleId(clientId.orElseThrow(()->new XfhjException(XfhjError.NotFind.getCode(), NOT_FOUND_CLIENT)), ShieldUtil.isRoot() ? null : ShieldUtil.getUserRole());
+		return menuDao.listMenuByClientIdRoleId(clientId.orElseThrow(()->new CallcenterException(CallcenterError.NotFind.getCode(), NOT_FOUND_CLIENT)), ShieldUtil.isRoot() ? null : ShieldUtil.getUserRole());
     }
 
     @Override
     public List<MenuClientVO> selectList(Long clientId) {
-        XfhjAssert.notNull(ShieldUtil.getUserId(), XfhjError.Auth, NOT_LOGIN);
+        CallcenterAssert.notNull(ShieldUtil.getUserId(), CallcenterError.Auth, NOT_LOGIN);
         return menuDao.selectList(clientId, ShieldUtil.isRoot() ? null : ShieldUtil.getUserRole());
     }
 
 	@Override
 	public Long create(CoreTopMenu topMenu) {
 		topMenu.setId(null);
-		XfhjAssert.notTrue(menuDao.existsByField(CoreTopMenu::getCode,topMenu.getCode()),XfhjError.Business, CODE_EXIST);
+		CallcenterAssert.notTrue(menuDao.existsByField(CoreTopMenu::getCode,topMenu.getCode()),CallcenterError.Business, CODE_EXIST);
 
 		topMenu.setStatus(Fc.toBoolean(topMenu.getStatus(), Boolean.TRUE));
 		topMenu.setSortNum(Fc.toInt(topMenu.getSortNum(), 1));
@@ -94,7 +94,7 @@ public class CoreMenuServiceImpl extends BaseServiceImpl<CoreTopMenuMapper, Core
 
 	@Override
 	public boolean editById(CoreTopMenu topMenu) {
-		XfhjAssert.notTrue(menuDao.existsByCodeNeId(topMenu.getCode(), topMenu.getId()), XfhjError.Business, CODE_EXIST);
+		CallcenterAssert.notTrue(menuDao.existsByCodeNeId(topMenu.getCode(), topMenu.getId()), CallcenterError.Business, CODE_EXIST);
 		return menuDao.updateAllById(topMenu);
 	}
 

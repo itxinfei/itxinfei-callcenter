@@ -37,8 +37,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.itxinfei.callcenter.platform.controller.BaseController;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.R;
 
 import java.util.LinkedHashMap;
@@ -189,7 +189,7 @@ public class LineProviderController extends BaseController {
 
     private LineProvider resolve(String provider) {
         LineProvider selected = lineProviderRegistry.find(provider).orElse(null);
-        XfhjAssert.notNull(selected, XfhjError.Business, "未知线路供应商：" + provider);
+        CallcenterAssert.notNull(selected, CallcenterError.Business, "未知线路供应商：" + provider);
         return selected;
     }
 

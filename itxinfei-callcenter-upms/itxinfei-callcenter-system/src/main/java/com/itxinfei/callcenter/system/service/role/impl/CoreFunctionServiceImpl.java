@@ -26,10 +26,10 @@ import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.ForestNodeMerger;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
-import com.itxinfei.callcenter.platform.deploy.property.XfhjProperties;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.deploy.property.CallcenterProperties;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.nacos.utils.NacosUtil;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.constants.StringPool;
@@ -42,8 +42,8 @@ import java.util.stream.Collectors;
 
 import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.*;
 import static com.itxinfei.callcenter.platform.auth.endpoint.BuiltEndpoint.PATH;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.TOP_CODE;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.TOP_CODE_LONG;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP_CODE;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP_CODE_LONG;
 
 /**
  * 功能服务实现
@@ -59,7 +59,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
     private final CoreRoleFunctionDao coreRoleFunctionDao;
     private final CoreFunctionMenuDao functionMenuDao;
     private final CoreClientDao clientDao;
-    private final XfhjProperties xfhjProperties;
+    private final CallcenterProperties xfhjProperties;
 
     @Override
     public List<Tree<Long>> treeMenuTypeByClientId(List<Long> roleIds, Long clientId) {
@@ -80,7 +80,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 		coreFunction.setParentId(Fc.toLong(coreFunction.getParentId(), TOP_CODE_LONG));
 		coreFunction.setIsHide(Fc.toBoolean(coreFunction.getIsHide(), Boolean.FALSE));
 
-		XfhjAssert.notTrue(coreFunctionDao.existsByField(CoreFunction::getCode, coreFunction.getCode()), XfhjError.Business, CODE_EXIST);
+		CallcenterAssert.notTrue(coreFunctionDao.existsByField(CoreFunction::getCode, coreFunction.getCode()), CallcenterError.Business, CODE_EXIST);
 
         if (Fc.equalsValue(coreFunction.getParentId(), TOP_CODE_LONG)){
             coreFunction.setAncestorId(TOP_CODE);
@@ -96,7 +96,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 
     @Override
     public Boolean delete(List<Long> ids) {
-		XfhjAssert.notTrue(coreFunctionDao.existsInField(CoreFunction::getParentId, ids), XfhjError.Business, DELETE_EXIST_CHILD);
+		CallcenterAssert.notTrue(coreFunctionDao.existsInField(CoreFunction::getParentId, ids), CallcenterError.Business, DELETE_EXIST_CHILD);
 
 		CacheUtil.clear(CacheNames.FUNCTION_KEY);
         coreRoleFunctionDao.removeRealByFunctionId(ids);
@@ -109,7 +109,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 		if (org.apache.commons.lang3.StringUtils.isNotBlank(coreFunction.getCode())){
 			CoreFunction function = coreFunctionDao.getOneByField(CoreFunction::getCode, coreFunction.getCode());
 			if (function != null && !NumberUtil.equals(function.getId(), coreFunction.getId())){
-				XfhjAssert.createException(XfhjError.Business, CODE_EXIST);
+				CallcenterAssert.createException(CallcenterError.Business, CODE_EXIST);
 			}
 		}
 
@@ -212,7 +212,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 
     @Override
     public List<String> getUrlsByRoleIds(List<Long> roleIds, String clientCode) {
-		Long clientId = clientDao.queryIdByCode(clientCode).orElseThrow(()->new XfhjException(XfhjError.NotFind.getCode(), NOT_FOUND_CLIENT));
+		Long clientId = clientDao.queryIdByCode(clientCode).orElseThrow(()->new CallcenterException(CallcenterError.NotFind.getCode(), NOT_FOUND_CLIENT));
         return coreFunctionDao.listUrlByRole(roleIds, clientId);
     }
 
@@ -222,7 +222,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
             return ListUtil.empty();
         }
 
-        List<Tree<Long>> list = coreFunctionDao.treeInfo(roleIds, null, clientDao.queryIdByCode(clientCode).orElseThrow(()->new XfhjException(XfhjError.NotFind.getCode(), NOT_FOUND_CLIENT)), null, FunctionTypeEnum.MENU);
+        List<Tree<Long>> list = coreFunctionDao.treeInfo(roleIds, null, clientDao.queryIdByCode(clientCode).orElseThrow(()->new CallcenterException(CallcenterError.NotFind.getCode(), NOT_FOUND_CLIENT)), null, FunctionTypeEnum.MENU);
 
         //获取顶部菜单关联的左侧菜单
         if (Fc.notNull(topMenuId) && Fc.isNotEmpty(list)){
@@ -271,7 +271,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 
     @Override
     public List<String> listBtnByRoleId(List<Long> roleIds) {
-        Long clientId = clientDao.queryIdByCode(ShieldUtil.getClientCode()).orElseThrow(() -> new XfhjException(XfhjError.NotFind.getCode(), NOT_FOUND_CLIENT));
+        Long clientId = clientDao.queryIdByCode(ShieldUtil.getClientCode()).orElseThrow(() -> new CallcenterException(CallcenterError.NotFind.getCode(), NOT_FOUND_CLIENT));
         return coreFunctionDao.listCodeByRoleIdClientBtn(roleIds, clientId);
     }
 
@@ -286,13 +286,13 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 
     @Override
     public List<Tree<Long>> listTreeByRoleId(List<Long> roleIds) {
-		Long clientId = clientDao.queryIdByCode(ShieldUtil.getClientCode()).orElseThrow(() -> new XfhjException(XfhjError.NotFind.getCode(), NOT_FOUND_CLIENT));
+		Long clientId = clientDao.queryIdByCode(ShieldUtil.getClientCode()).orElseThrow(() -> new CallcenterException(CallcenterError.NotFind.getCode(), NOT_FOUND_CLIENT));
         return coreFunctionDao.treeFunction(roleIds, clientId);
     }
 
     private List<Map> getFunctionList() {
 
-        if (XfhjProperties.Server.BOOT.equals(xfhjProperties.getServer())) {
+        if (CallcenterProperties.Server.BOOT.equals(xfhjProperties.getServer())) {
             return ListUtil.of(FunctionGenerate.functions);
         }
 

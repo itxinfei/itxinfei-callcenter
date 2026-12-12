@@ -7,8 +7,8 @@ import com.itxinfei.callcenter.resource.service.sms.properties.AliSmsProperties;
 import com.itxinfei.callcenter.resource.service.sms.storage.AliSmsTemplate;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.util.BeanUtil;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.util.GuavaCache;
@@ -51,7 +51,7 @@ public class SmsBuilder {
                 cache.put(code, smsTemplate);
                 return smsTemplate;
             default:
-                XfhjAssert.createException(XfhjError.NotFind, NOT_FOUND_SMS_TEMPLATE);
+                CallcenterAssert.createException(CallcenterError.NotFind, NOT_FOUND_SMS_TEMPLATE);
                 return null;
         }
     }

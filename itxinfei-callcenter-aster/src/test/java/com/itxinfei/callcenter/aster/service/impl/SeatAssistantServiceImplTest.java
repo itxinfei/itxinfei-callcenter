@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.aster.realtime.knowledge.retriever.KbRetrieverFac
 import com.itxinfei.callcenter.aster.realtime.knowledge.retriever.KnowledgeRetriever;
 import com.itxinfei.callcenter.aster.realtime.seat.SeatAssistantBroadcaster;
 import com.itxinfei.callcenter.platform.auth.utils.LoginUserContext;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -77,7 +77,7 @@ class SeatAssistantServiceImplTest {
             when(callSeatDao.listByUserId(7L)).thenReturn(List.of(seat("1001")));
             when(callInfoDao.getByLinkedId("17600000000.123")).thenReturn(call("1002"));
 
-            assertThrows(XfhjException.class, () -> service.checkAccess("17600000000.123"));
+            assertThrows(CallcenterException.class, () -> service.checkAccess("17600000000.123"));
         }
     }
 
@@ -88,7 +88,7 @@ class SeatAssistantServiceImplTest {
             when(callSeatDao.listByUserId(7L)).thenReturn(List.of(seat("1001")));
             when(callInfoDao.getByLinkedId("17600000000.123")).thenReturn(call(null));
 
-            assertThrows(XfhjException.class, () -> service.checkAccess("17600000000.123"));
+            assertThrows(CallcenterException.class, () -> service.checkAccess("17600000000.123"));
         }
     }
 
@@ -98,7 +98,7 @@ class SeatAssistantServiceImplTest {
             login.when(LoginUserContext::getUserId).thenReturn(7L);
             when(callSeatDao.listByUserId(7L)).thenReturn(List.of(seat("1001")));
 
-            assertThrows(XfhjException.class, () -> service.checkAccess("17600000000.999"));
+            assertThrows(CallcenterException.class, () -> service.checkAccess("17600000000.999"));
         }
     }
 
@@ -168,7 +168,7 @@ class SeatAssistantServiceImplTest {
             when(callSeatDao.listByUserId(7L)).thenReturn(List.of(seat("1001")));
             when(callInfoDao.getByLinkedId("17600000000.123")).thenReturn(callWithIvr("1002", 5L));
 
-            assertThrows(XfhjException.class,
+            assertThrows(CallcenterException.class,
                     () -> service.suggest("17600000000.123", "你好"));
         }
     }

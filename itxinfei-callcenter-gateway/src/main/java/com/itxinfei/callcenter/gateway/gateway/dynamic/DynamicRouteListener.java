@@ -14,7 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.route.RouteDefinition;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-import com.itxinfei.callcenter.platform.deploy.property.XfhjProperties;
+import com.itxinfei.callcenter.platform.deploy.property.CallcenterProperties;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.util.List;
@@ -35,7 +35,7 @@ public class DynamicRouteListener {
     private final DynamicRouteService dynamicRouteService;
     private final NacosDiscoveryProperties nacosDiscoveryProperties;
     private final NacosConfigProperties nacosConfigProperties;
-	private final XfhjProperties xfhjProperties;
+	private final CallcenterProperties xfhjProperties;
 
     private ConfigService configService;
 

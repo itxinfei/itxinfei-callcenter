@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.asterisk;
 
 import com.mybatisflex.core.query.QueryMethods;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -18,7 +18,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.asterisk.table.QueueMembe
 import static com.itxinfei.callcenter.aster.dbs.entity.asterisk.table.QueuesDOTableDef.QUEUES_DO;
 
 @Repository
-public class QueuesDao extends XfhjCrudService<QueuesMapper, QueuesDO> {
+public class QueuesDao extends CallcenterCrudService<QueuesMapper, QueuesDO> {
 
     public Pg<GroupPageVO> page(GroupQueryVO groupQueryVO) {
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()

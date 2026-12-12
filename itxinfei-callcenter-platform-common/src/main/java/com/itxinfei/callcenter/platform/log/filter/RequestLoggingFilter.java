@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.platform.log.filter;
 
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.date.TimeInterval;
-import com.itxinfei.callcenter.platform.log.property.XfhjLogProperties;
+import com.itxinfei.callcenter.platform.log.property.CallcenterLogProperties;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.util.StringUtil;
 import com.itxinfei.callcenter.platform.util.WebUtil;
@@ -25,16 +25,16 @@ public class RequestLoggingFilter extends HttpFilter {
 
     private static final Logger log = LoggerFactory.getLogger(RequestLoggingFilter.class);
 
-    private final XfhjLogProperties logProperties;
+    private final CallcenterLogProperties logProperties;
 
-    public RequestLoggingFilter(XfhjLogProperties logProperties) {
+    public RequestLoggingFilter(CallcenterLogProperties logProperties) {
         this.logProperties = logProperties;
     }
 
     @Override
     protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, jakarta.servlet.ServletException {
-        XfhjLogProperties.Request requestLog = logProperties.getRequest();
+        CallcenterLogProperties.Request requestLog = logProperties.getRequest();
         if (requestLog.isEnable() && !request.isAsyncStarted()
                 && !excludeUrl(requestLog.getExcludes(), request.getServletPath())) {
             log.info(">>> 请求开始 | {} {} | query={} | ip={}", request.getMethod(), request.getRequestURI(),

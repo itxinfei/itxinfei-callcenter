@@ -4,7 +4,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.dnc.mapper.CallDncMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncDO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncQueryVO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
  * @author 心飞
  */
 @Repository
-public class CallDncDao extends XfhjCrudService<CallDncMapper, CallDncDO> {
+public class CallDncDao extends CallcenterCrudService<CallDncMapper, CallDncDO> {
 
     public Pg<CallDncDO> page(DncQueryVO query) {
         return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()

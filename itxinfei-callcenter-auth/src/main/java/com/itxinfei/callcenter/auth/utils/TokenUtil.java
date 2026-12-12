@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.dbs.datascope.DataScope;
 import com.itxinfei.callcenter.platform.exception.throwable.BusinessException;
 import com.itxinfei.callcenter.platform.redis.cache.RedisService;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.constants.TokenConstant;
 import com.itxinfei.callcenter.platform.util.*;
@@ -210,7 +210,7 @@ public class TokenUtil {
 
         // cookie
         if (AUTH_PROPERTIES.getCookie()){
-            WebUtil.addCookie(WebUtil.getResponse(), XfhjConstants.AUTH_HEADER, authInfo.getAccessToken(), Fc.toInt(authInfo.getExpiresIn(), 0));
+            WebUtil.addCookie(WebUtil.getResponse(), CallcenterConstants.AUTH_HEADER, authInfo.getAccessToken(), Fc.toInt(authInfo.getExpiresIn(), 0));
         }
     }
 }

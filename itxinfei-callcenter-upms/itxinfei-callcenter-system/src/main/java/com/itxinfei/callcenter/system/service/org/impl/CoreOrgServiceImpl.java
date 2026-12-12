@@ -8,10 +8,10 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.common.constants.CacheNames;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
-import com.itxinfei.callcenter.platform.constants.XfhjConstants;
+import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.util.StringUtil;
@@ -40,23 +40,23 @@ public class CoreOrgServiceImpl extends BaseServiceImpl<CoreOrgMapper, CoreOrg> 
 
     @Override
     public List<OrgVO> listLazyByParent(Map<String, Object> map) {
-		map.putIfAbsent("parentId_eq", XfhjConstants.TOP_CODE_LONG);
+		map.putIfAbsent("parentId_eq", CallcenterConstants.TOP_CODE_LONG);
 		return coreOrgDao.listLazy(map);
     }
 
 	@Override
 	public List<OrgVO> pageTop(Map<String, Object> map) {
-		map.put("parentId_eq", XfhjConstants.TOP_CODE_LONG);
+		map.put("parentId_eq", CallcenterConstants.TOP_CODE_LONG);
 		return coreOrgDao.listLazy(map);
 	}
 
     @Override
     public Long create(CoreOrg coreOrg) {
-        XfhjAssert.notTrue(coreOrgDao.existsByField(CoreOrg::getCode,coreOrg.getCode()), XfhjError.Business, CODE_EXIST);
+        CallcenterAssert.notTrue(coreOrgDao.existsByField(CoreOrg::getCode,coreOrg.getCode()), CallcenterError.Business, CODE_EXIST);
 
-        if (Fc.isNull(coreOrg.getParentId()) || Fc.equalsValue(coreOrg.getParentId(), XfhjConstants.TOP_CODE_LONG)){
-            coreOrg.setParentId(Fc.toLong(XfhjConstants.TOP_CODE));
-            coreOrg.setAncestorId(XfhjConstants.TOP_CODE);
+        if (Fc.isNull(coreOrg.getParentId()) || Fc.equalsValue(coreOrg.getParentId(), CallcenterConstants.TOP_CODE_LONG)){
+            coreOrg.setParentId(Fc.toLong(CallcenterConstants.TOP_CODE));
+            coreOrg.setAncestorId(CallcenterConstants.TOP_CODE);
         } else {
             coreOrg.setAncestorId(Fc.toStr(coreOrg.getParentId()).concat(StringPool.COMMA).concat(Fc.toStr(coreOrgDao.getById(coreOrg.getParentId()).getAncestorId())));
         }
@@ -77,7 +77,7 @@ public class CoreOrgServiceImpl extends BaseServiceImpl<CoreOrgMapper, CoreOrg> 
         if (StringUtils.isNotBlank(coreOrg.getCode())){
             CoreOrg tbCoreOrg = coreOrgDao.getOneByField(CoreOrg::getCode, coreOrg.getCode());
             if (tbCoreOrg != null && !NumberUtil.equals(tbCoreOrg.getId(),coreOrg.getId())){
-                XfhjAssert.createException(XfhjError.Business, CODE_EXIST);
+                CallcenterAssert.createException(CallcenterError.Business, CODE_EXIST);
             }
         }
 

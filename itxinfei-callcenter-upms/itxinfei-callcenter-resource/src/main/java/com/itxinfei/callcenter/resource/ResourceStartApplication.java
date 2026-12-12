@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.resource;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import com.itxinfei.callcenter.common.constants.AppConstant;
-import com.itxinfei.callcenter.platform.deploy.XfhjApplication;
+import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 
 /**
  * 资源服务启动类
@@ -18,7 +18,7 @@ import com.itxinfei.callcenter.platform.deploy.XfhjApplication;
 public class ResourceStartApplication {
 
     public static void main(String[] args) {
-        XfhjApplication.run(AppConstant.XFHJ_RESOURCE, ResourceStartApplication.class,args);
+        CallcenterApplication.run(AppConstant.XFHJ_RESOURCE, ResourceStartApplication.class,args);
     }
 
 }

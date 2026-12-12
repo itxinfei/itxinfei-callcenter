@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillQueryVO;
 import com.itxinfei.callcenter.aster.realtime.skill.dto.ActionDTO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.dbs.support.BaseDaoWrapper;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -25,7 +25,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.agent.table.AgentSkillDOT
  * @author mr.g
  */
 @Repository
-public class AgentSkillDao extends XfhjCrudService<AgentSkillMapper, AgentSkillDO> implements BaseDaoWrapper<AgentSkillDO> {
+public class AgentSkillDao extends CallcenterCrudService<AgentSkillMapper, AgentSkillDO> implements BaseDaoWrapper<AgentSkillDO> {
 
     /**
      * 查询启用的智能体技能列表

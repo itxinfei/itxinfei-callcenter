@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.platform.log.config;
 
 import com.itxinfei.callcenter.platform.log.filter.RequestLoggingFilter;
-import com.itxinfei.callcenter.platform.log.property.XfhjLogProperties;
+import com.itxinfei.callcenter.platform.log.property.CallcenterLogProperties;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -14,11 +14,11 @@ import org.springframework.core.Ordered;
  * @author mr.g
  */
 @AutoConfiguration
-@EnableConfigurationProperties(XfhjLogProperties.class)
+@EnableConfigurationProperties(CallcenterLogProperties.class)
 public class RequestLogConfig {
 
     @Bean
-    public FilterRegistrationBean<RequestLoggingFilter> requestLoggingFilter(XfhjLogProperties logProperties) {
+    public FilterRegistrationBean<RequestLoggingFilter> requestLoggingFilter(CallcenterLogProperties logProperties) {
         FilterRegistrationBean<RequestLoggingFilter> registration = new FilterRegistrationBean<>();
         registration.setFilter(new RequestLoggingFilter(logProperties));
         registration.addUrlPatterns("/*");

@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.aster.service.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.itxinfei.callcenter.aster.ai.client.ChatClients;
-import com.itxinfei.callcenter.aster.ai.client.XfhjChatOptions;
+import com.itxinfei.callcenter.aster.ai.client.CallcenterChatOptions;
 import com.itxinfei.callcenter.aster.ai.enums.ChatModelType;
 import com.itxinfei.callcenter.aster.constants.CallMessageTypeEnum;
 import com.itxinfei.callcenter.aster.service.support.CallEventPublisher;
@@ -136,7 +136,7 @@ public class CallSummaryServiceImpl extends BaseServiceImpl<CallSummaryMapper, C
         try {
             SummaryResult result = chatClients.client()
                     .prompt()
-                    .options(XfhjChatOptions.builder()
+                    .options(CallcenterChatOptions.builder()
                             .temperature(0.3)
                             .maxTokens(1000)
                             .jsonMode())

@@ -22,7 +22,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -163,7 +163,7 @@ class CallRouteServiceImplTest {
     void createRejectsBlankName() {
         CallRouteDO form = routeForm().setName("  ");
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.create(form));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.create(form));
 
         assertEquals("路由名称不能为空", exception.getMessage());
         verify(callRouteDao, never()).existsName(any(), isNull());
@@ -176,7 +176,7 @@ class CallRouteServiceImplTest {
         when(callRouteDao.existsName("销售组", null)).thenReturn(true);
         CallRouteDO form = routeForm();
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.create(form));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.create(form));
 
         assertEquals("路由名称已存在", exception.getMessage());
         verify(service, never()).save(any());
@@ -186,7 +186,7 @@ class CallRouteServiceImplTest {
     void createRejectsIllegalRegex() {
         CallRouteDO form = routeForm().setRouteNum("(");
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.create(form));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.create(form));
 
         assertTrue(exception.getMessage().contains("路由号码不是合法正则"), exception.getMessage());
     }
@@ -195,7 +195,7 @@ class CallRouteServiceImplTest {
     void createRejectsLevelOutOfRange() {
         CallRouteDO form = routeForm().setLevel(11);
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.create(form));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.create(form));
 
         assertEquals("优先级需在 0-10 之间", exception.getMessage());
     }
@@ -207,7 +207,7 @@ class CallRouteServiceImplTest {
                 .setRouteType(CallRouteTargetEnum.SEAT)
                 .setRouteValue("8");
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.create(form));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.create(form));
 
         assertEquals("路由目标坐席还没有绑定分机", exception.getMessage());
     }
@@ -219,7 +219,7 @@ class CallRouteServiceImplTest {
                 .setRouteType(CallRouteTargetEnum.OUTBOUND)
                 .setRouteValue("trunk_9");
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.create(form));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.create(form));
 
         assertEquals("外呼中继只能用于呼出路由", exception.getMessage());
     }
@@ -234,7 +234,7 @@ class CallRouteServiceImplTest {
                 .setRouteType(CallRouteTargetEnum.OUTBOUND)
                 .setRouteValue("trunk_9");
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.create(form));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.create(form));
 
         assertEquals("中继「移动线路」已停用，不能作为路由目标", exception.getMessage());
     }
@@ -249,7 +249,7 @@ class CallRouteServiceImplTest {
                 .setRouteType(CallRouteTargetEnum.OUTBOUND)
                 .setRouteValue("trunk_9");
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.create(form));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.create(form));
 
         assertEquals("中继「呼入专线」不支持外呼", exception.getMessage());
     }
@@ -260,7 +260,7 @@ class CallRouteServiceImplTest {
                 .setRouteType(CallRouteTargetEnum.SEAT)
                 .setRouteValue("abc");
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.create(form));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.create(form));
 
         assertEquals("坐席的路由目标值应为数字ID：abc", exception.getMessage());
     }
@@ -282,7 +282,7 @@ class CallRouteServiceImplTest {
     void updateRouteRequiresId() {
         CallRouteDO form = routeForm();
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.updateRoute(form));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.updateRoute(form));
 
         assertEquals("路由ID不能为空", exception.getMessage());
     }
@@ -320,7 +320,7 @@ class CallRouteServiceImplTest {
         doReturn(route(1L, "^027123456$", 5)).when(service).getById(1L);
         when(callDidDao.existsByRoute(1L)).thenReturn(true);
 
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.delete(1L));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.delete(1L));
 
         assertEquals("该路由仍绑定 DID，请先调整或删除相关 DID", exception.getMessage());
         verify(service, never()).removeById(anyLong());
@@ -341,7 +341,7 @@ class CallRouteServiceImplTest {
 
     @Test
     void changeEnabledRejectsNull() {
-        XfhjException exception = assertThrows(XfhjException.class, () -> service.changeEnabled(1L, null));
+        CallcenterException exception = assertThrows(CallcenterException.class, () -> service.changeEnabled(1L, null));
 
         assertEquals("启用状态不能为空", exception.getMessage());
         verify(service, never()).getById(any());

@@ -25,8 +25,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -65,9 +65,9 @@ public class AgentKnowledgeServiceImpl extends BaseServiceImpl<AgentKnowledgeMap
 
     @Override
     public AgentKnowledgeDO detail(Long id) {
-        XfhjAssert.notNull(id, XfhjError.Business, "知识库ID不能为空");
+        CallcenterAssert.notNull(id, CallcenterError.Business, "知识库ID不能为空");
         AgentKnowledgeDO kb = getById(id);
-        XfhjAssert.notNull(kb, XfhjError.Business, "知识库不存在");
+        CallcenterAssert.notNull(kb, CallcenterError.Business, "知识库不存在");
         return kb;
     }
 
@@ -82,8 +82,8 @@ public class AgentKnowledgeServiceImpl extends BaseServiceImpl<AgentKnowledgeMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean update(AgentKnowledgeDO knowledge) {
-        XfhjAssert.notNull(knowledge.getId(), XfhjError.Business, "知识库ID不能为空");
-        XfhjAssert.notNull(getById(knowledge.getId()), XfhjError.Business, "知识库不存在");
+        CallcenterAssert.notNull(knowledge.getId(), CallcenterError.Business, "知识库ID不能为空");
+        CallcenterAssert.notNull(getById(knowledge.getId()), CallcenterError.Business, "知识库不存在");
         normalize(knowledge, knowledge.getId());
         String searchConfig = knowledge.getSearchConfig() == null ? null : JSONUtil.toJsonStr(knowledge.getSearchConfig());
         String triggerConfig = knowledge.getTriggerConfig() == null ? null : JSONUtil.toJsonStr(knowledge.getTriggerConfig());
@@ -93,59 +93,59 @@ public class AgentKnowledgeServiceImpl extends BaseServiceImpl<AgentKnowledgeMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "知识库不存在");
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "知识库不存在");
         return removeById(id);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean changeEnabled(Long id, Boolean enabled) {
-        XfhjAssert.notNull(enabled, XfhjError.Business, "启用状态不能为空");
-        XfhjAssert.notNull(getById(id), XfhjError.Business, "知识库不存在");
+        CallcenterAssert.notNull(enabled, CallcenterError.Business, "启用状态不能为空");
+        CallcenterAssert.notNull(getById(id), CallcenterError.Business, "知识库不存在");
         return agentKnowledgeDao.enable(id, enabled);
     }
 
     private void normalize(AgentKnowledgeDO kb, Long excludeId) {
-        XfhjAssert.notNull(kb.getAgentId(), XfhjError.Business, "请选择所属智能体");
+        CallcenterAssert.notNull(kb.getAgentId(), CallcenterError.Business, "请选择所属智能体");
         AgentDO agent = callAgentDao.getById(kb.getAgentId());
-        XfhjAssert.notNull(agent, XfhjError.Business, "所选智能体不存在，请刷新后重新选择");
+        CallcenterAssert.notNull(agent, CallcenterError.Business, "所选智能体不存在，请刷新后重新选择");
 
         kb.setName(trim(kb.getName()));
-        XfhjAssert.notNull(kb.getName(), XfhjError.Business, "知识库名称不能为空");
-        XfhjAssert.isTrue(kb.getName().length() <= MAX_NAME, XfhjError.Business,
+        CallcenterAssert.notNull(kb.getName(), CallcenterError.Business, "知识库名称不能为空");
+        CallcenterAssert.isTrue(kb.getName().length() <= MAX_NAME, CallcenterError.Business,
                 "知识库名称不能超过 " + MAX_NAME + " 个字符");
 
         kb.setDescription(trim(kb.getDescription()));
-        XfhjAssert.notNull(kb.getDescription(), XfhjError.Business, "知识库描述不能为空");
-        XfhjAssert.isTrue(kb.getDescription().length() <= MAX_DESCRIPTION, XfhjError.Business,
+        CallcenterAssert.notNull(kb.getDescription(), CallcenterError.Business, "知识库描述不能为空");
+        CallcenterAssert.isTrue(kb.getDescription().length() <= MAX_DESCRIPTION, CallcenterError.Business,
                 "知识库描述不能超过 " + MAX_DESCRIPTION + " 个字符");
 
         KbTriggerTypeEnum triggerType = kb.getTriggerType();
-        XfhjAssert.notNull(triggerType, XfhjError.Business, "请选择触发通道");
+        CallcenterAssert.notNull(triggerType, CallcenterError.Business, "请选择触发通道");
         kb.setCode(trim(kb.getCode()));
         if (KbTriggerTypeEnum.FUNCTION == triggerType) {
-            XfhjAssert.notNull(kb.getCode(), XfhjError.Business, "工具调用方式必须填写知识库编码（模型工具路由键）");
+            CallcenterAssert.notNull(kb.getCode(), CallcenterError.Business, "工具调用方式必须填写知识库编码（模型工具路由键）");
         }
         if (kb.getCode() != null) {
-            XfhjAssert.isTrue(kb.getCode().length() <= MAX_CODE, XfhjError.Business,
+            CallcenterAssert.isTrue(kb.getCode().length() <= MAX_CODE, CallcenterError.Business,
                     "知识库编码不能超过 " + MAX_CODE + " 个字符");
-            XfhjAssert.isTrue(CodeRules.isSnake(kb.getCode()), XfhjError.Business,
+            CallcenterAssert.isTrue(CodeRules.isSnake(kb.getCode()), CallcenterError.Business,
                     "知识库编码只能用蛇形命名：小写字母开头，仅含小写字母、数字、下划线，如 kb_refund");
-            XfhjAssert.isTrue(!agentKnowledgeDao.codeExistSameAgent(kb.getAgentId(), kb.getCode(), excludeId),
-                    XfhjError.Business, "同一智能体下知识库编码已存在：" + kb.getCode());
+            CallcenterAssert.isTrue(!agentKnowledgeDao.codeExistSameAgent(kb.getAgentId(), kb.getCode(), excludeId),
+                    CallcenterError.Business, "同一智能体下知识库编码已存在：" + kb.getCode());
         }
 
-        XfhjAssert.notNull(kb.getSource(), XfhjError.Business, "请选择知识库来源");
-        XfhjAssert.notNull(KbSourceEnum.of(kb.getSource()), XfhjError.Business,
+        CallcenterAssert.notNull(kb.getSource(), CallcenterError.Business, "请选择知识库来源");
+        CallcenterAssert.notNull(KbSourceEnum.of(kb.getSource()), CallcenterError.Business,
                 "知识库来源只支持 0 系统、1 MaxKB、99 自定义");
 
-        XfhjAssert.notNull(SearchModeEnum.of(kb.getSearchMode()), XfhjError.Business,
+        CallcenterAssert.notNull(SearchModeEnum.of(kb.getSearchMode()), CallcenterError.Business,
                 "检索方式只支持 embedding、keywords、hybrid");
-        XfhjAssert.notNull(kb.getSimilarity(), XfhjError.Business, "检索阈值不能为空");
-        XfhjAssert.isTrue(kb.getSimilarity() >= 0D && kb.getSimilarity() <= 2D, XfhjError.Business,
+        CallcenterAssert.notNull(kb.getSimilarity(), CallcenterError.Business, "检索阈值不能为空");
+        CallcenterAssert.isTrue(kb.getSimilarity() >= 0D && kb.getSimilarity() <= 2D, CallcenterError.Business,
                 "检索阈值需在 0-2 之间（MaxKB 混合检索综合得分可能大于 1）");
-        XfhjAssert.notNull(kb.getTopNumber(), XfhjError.Business, "检索片段数不能为空");
-        XfhjAssert.isTrue(kb.getTopNumber() >= 1 && kb.getTopNumber() <= 20, XfhjError.Business,
+        CallcenterAssert.notNull(kb.getTopNumber(), CallcenterError.Business, "检索片段数不能为空");
+        CallcenterAssert.isTrue(kb.getTopNumber() >= 1 && kb.getTopNumber() <= 20, CallcenterError.Business,
                 "检索片段数需在 1-20 之间");
 
         normalizeSearchConfig(kb);
@@ -161,22 +161,22 @@ public class AgentKnowledgeServiceImpl extends BaseServiceImpl<AgentKnowledgeMap
     private void normalizeSearchConfig(AgentKnowledgeDO kb) {
         SearchConfig config = kb.getSearchConfig();
         if (KbSourceEnum.MAXKB.getValue().equals(kb.getSource())) {
-            XfhjAssert.notNull(config, XfhjError.Business, "MaxKB 来源需要填写检索配置");
+            CallcenterAssert.notNull(config, CallcenterError.Business, "MaxKB 来源需要填写检索配置");
             config.setWorkspaceId(trimToDefault(config.getWorkspaceId(), "default"));
             config.setKnowledgeId(trim(config.getKnowledgeId()));
-            XfhjAssert.notNull(config.getKnowledgeId(), XfhjError.Business,
+            CallcenterAssert.notNull(config.getKnowledgeId(), CallcenterError.Business,
                     "MaxKB 来源需要填写知识库 UUID（knowledgeId）");
             kb.setSearchConfig(config);
             return;
         }
         if (KbSourceEnum.CUSTOM.getValue().equals(kb.getSource())) {
-            XfhjAssert.notNull(config, XfhjError.Business, "自定义来源需要填写检索配置");
+            CallcenterAssert.notNull(config, CallcenterError.Business, "自定义来源需要填写检索配置");
             config.setUrl(trim(config.getUrl()));
-            XfhjAssert.notNull(config.getUrl(), XfhjError.Business, "自定义来源需要填写检索接口地址");
-            XfhjAssert.isTrue(config.getUrl().matches("^https?://.+"), XfhjError.Business,
+            CallcenterAssert.notNull(config.getUrl(), CallcenterError.Business, "自定义来源需要填写检索接口地址");
+            CallcenterAssert.isTrue(config.getUrl().matches("^https?://.+"), CallcenterError.Business,
                     "检索接口地址必须以 http:// 或 https:// 开头");
             String method = trimToDefault(config.getMethod(), "POST").toUpperCase();
-            XfhjAssert.isTrue("GET".equals(method) || "POST".equals(method), XfhjError.Business,
+            CallcenterAssert.isTrue("GET".equals(method) || "POST".equals(method), CallcenterError.Business,
                     "请求方式只支持 GET 或 POST");
             config.setMethod(method);
             config.setQueryParamName(trimToDefault(config.getQueryParamName(), "query"));
@@ -184,7 +184,7 @@ public class AgentKnowledgeServiceImpl extends BaseServiceImpl<AgentKnowledgeMap
             config.setContentField(trimToDefault(config.getContentField(), "content"));
             config.setScoreField(trimToDefault(config.getScoreField(), "score"));
             if (config.getTimeoutMs() != null) {
-                XfhjAssert.isTrue(config.getTimeoutMs() >= 500 && config.getTimeoutMs() <= 10000, XfhjError.Business,
+                CallcenterAssert.isTrue(config.getTimeoutMs() >= 500 && config.getTimeoutMs() <= 10000, CallcenterError.Business,
                         "检索超时需在 500-10000 毫秒之间");
             }
             kb.setSearchConfig(config);
@@ -202,25 +202,25 @@ public class AgentKnowledgeServiceImpl extends BaseServiceImpl<AgentKnowledgeMap
             return;
         }
         KbTriggerConfig config = kb.getTriggerConfig();
-        XfhjAssert.notNull(config, XfhjError.Business, "拦截器门控方式必须填写门控规则");
-        XfhjAssert.isTrue(Fc.isNotEmpty(config.getKeywords()) || Fc.isNotEmpty(config.getQuestionMarkers()),
-                XfhjError.Business, "门控规则至少要有一条领域关键词或疑问词，否则永远不命中");
+        CallcenterAssert.notNull(config, CallcenterError.Business, "拦截器门控方式必须填写门控规则");
+        CallcenterAssert.isTrue(Fc.isNotEmpty(config.getKeywords()) || Fc.isNotEmpty(config.getQuestionMarkers()),
+                CallcenterError.Business, "门控规则至少要有一条领域关键词或疑问词，否则永远不命中");
         String logic = trimToDefault(config.getLogic(), "OR").toUpperCase();
-        XfhjAssert.isTrue(List.of("OR", "AND", "KEYWORD_ONLY").contains(logic), XfhjError.Business,
+        CallcenterAssert.isTrue(List.of("OR", "AND", "KEYWORD_ONLY").contains(logic), CallcenterError.Business,
                 "门控组合逻辑只支持 OR、AND、KEYWORD_ONLY");
         config.setLogic(logic);
         if (config.getMinLength() != null) {
-            XfhjAssert.isTrue(config.getMinLength() >= 1 && config.getMinLength() <= 50, XfhjError.Business,
+            CallcenterAssert.isTrue(config.getMinLength() >= 1 && config.getMinLength() <= 50, CallcenterError.Business,
                     "最短实质长度需在 1-50 之间");
         }
         if (config.getTurnMin() != null) {
-            XfhjAssert.isTrue(config.getTurnMin() >= 0, XfhjError.Business, "轮次窗口下界不能为负");
+            CallcenterAssert.isTrue(config.getTurnMin() >= 0, CallcenterError.Business, "轮次窗口下界不能为负");
         }
         if (config.getTurnMax() != null) {
-            XfhjAssert.isTrue(config.getTurnMax() >= 0, XfhjError.Business, "轮次窗口上界不能为负");
+            CallcenterAssert.isTrue(config.getTurnMax() >= 0, CallcenterError.Business, "轮次窗口上界不能为负");
         }
         if (config.getTurnMin() != null && config.getTurnMax() != null) {
-            XfhjAssert.isTrue(config.getTurnMin() <= config.getTurnMax(), XfhjError.Business,
+            CallcenterAssert.isTrue(config.getTurnMin() <= config.getTurnMax(), CallcenterError.Business,
                     "轮次窗口下界不能大于上界");
         }
         kb.setTriggerConfig(config);

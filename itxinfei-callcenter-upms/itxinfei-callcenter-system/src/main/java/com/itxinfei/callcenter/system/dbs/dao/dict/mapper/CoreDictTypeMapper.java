@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.system.dbs.dao.dict.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import com.itxinfei.callcenter.system.dbs.entity.dict.CoreDictType;
 
 /**
@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.system.dbs.entity.dict.CoreDictType;
  * @author mr.g
  */
 @Mapper
-public interface CoreDictTypeMapper extends XfhjBaseMapper<CoreDictType> {
+public interface CoreDictTypeMapper extends CallcenterBaseMapper<CoreDictType> {
 
 
 }

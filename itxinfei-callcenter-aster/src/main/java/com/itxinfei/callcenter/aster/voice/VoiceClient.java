@@ -1,8 +1,8 @@
 package com.itxinfei.callcenter.aster.voice;
 
 import com.itxinfei.callcenter.aster.dbs.entity.model.ModelDO;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjException;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 
 import java.util.Collections;
 import java.util.Set;
@@ -31,7 +31,7 @@ public interface VoiceClient {
      * @return 音色标识（voiceId）
      */
     default String cloningVoice(ModelDO modelDO, String audioUrl) {
-        throw new XfhjException(XfhjError.Business.getCode(), "当前模型不支持音色克隆创建方式");
+        throw new CallcenterException(CallcenterError.Business.getCode(), "当前模型不支持音色克隆创建方式");
     }
 
     /**
@@ -44,7 +44,7 @@ public interface VoiceClient {
      * @return 音色标识（voiceId）
      */
     default String designVoice(ModelDO modelDO, String prompt) {
-        throw new XfhjException(XfhjError.Business.getCode(), "当前模型不支持音色设计创建方式");
+        throw new CallcenterException(CallcenterError.Business.getCode(), "当前模型不支持音色设计创建方式");
     }
 
     /**
@@ -56,7 +56,7 @@ public interface VoiceClient {
      * @param voiceId 厂商音色标识
      */
     default void deleteVoice(ModelDO modelDO, String voiceId) {
-        throw new XfhjException(XfhjError.Business.getCode(), "当前模型不支持音色删除");
+        throw new CallcenterException(CallcenterError.Business.getCode(), "当前模型不支持音色删除");
     }
 
     /**

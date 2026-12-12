@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.number;
 import com.itxinfei.callcenter.aster.dbs.dao.number.mapper.CallNumberPoolRelMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.number.CallNumberPoolRelDO;
 import org.springframework.stereotype.Repository;
-import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 
 import java.util.List;
@@ -14,7 +14,7 @@ import java.util.List;
  * @author 心飞
  */
 @Repository
-public class CallNumberPoolRelDao extends XfhjCrudService<CallNumberPoolRelMapper, CallNumberPoolRelDO> {
+public class CallNumberPoolRelDao extends CallcenterCrudService<CallNumberPoolRelMapper, CallNumberPoolRelDO> {
 
     public List<CallNumberPoolRelDO> listByPool(Long poolId) {
         return super.list(Wrappers.getQueryWrapper()

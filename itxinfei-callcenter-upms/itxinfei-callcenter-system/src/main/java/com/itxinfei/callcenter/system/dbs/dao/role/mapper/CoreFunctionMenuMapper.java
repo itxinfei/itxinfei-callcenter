@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.system.dbs.dao.role.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
-import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import com.itxinfei.callcenter.system.dbs.entity.function.CoreFunctionMenu;
 
 /**
@@ -10,5 +10,5 @@ import com.itxinfei.callcenter.system.dbs.entity.function.CoreFunctionMenu;
  * @author mr.g
  */
 @Mapper
-public interface CoreFunctionMenuMapper extends XfhjBaseMapper<CoreFunctionMenu> {
+public interface CoreFunctionMenuMapper extends CallcenterBaseMapper<CoreFunctionMenu> {
 }

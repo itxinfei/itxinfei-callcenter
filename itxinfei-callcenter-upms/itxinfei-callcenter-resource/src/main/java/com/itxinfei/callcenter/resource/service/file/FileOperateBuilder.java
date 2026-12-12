@@ -7,8 +7,8 @@ import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
 import com.itxinfei.callcenter.resource.service.file.storage.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import com.itxinfei.callcenter.platform.exception.XfhjError;
-import com.itxinfei.callcenter.platform.exception.XfhjAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.util.Map;
@@ -47,7 +47,7 @@ public class FileOperateBuilder {
 
         if (Fc.isEmpty(fileUpload)){
             ResourceOss resourceOss = resourceOssDao.getDefaultByCode(storageType);
-            XfhjAssert.notNull(resourceOss, XfhjError.Arg, INVALID_STORAGE_TYPE);
+            CallcenterAssert.notNull(resourceOss, CallcenterError.Arg, INVALID_STORAGE_TYPE);
             switch (OssCategoryEnum.getEnum(resourceOss.getCategory())){
                 case SERVER:
                     fileUpload = new ServerFileOperate(resourceOss, resourceFileDao);
@@ -74,7 +74,7 @@ public class FileOperateBuilder {
             }
         }
 
-        XfhjAssert.notNull(fileUpload, XfhjError.Arg,INVALID_STORAGE_TYPE);
+        CallcenterAssert.notNull(fileUpload, CallcenterError.Arg,INVALID_STORAGE_TYPE);
         return fileUpload;
     }
 

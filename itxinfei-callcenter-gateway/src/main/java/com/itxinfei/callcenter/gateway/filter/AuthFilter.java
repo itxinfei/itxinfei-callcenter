@@ -46,7 +46,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 import static com.itxinfei.callcenter.platform.auth.utils.constant.RoleConstant.*;
-import static com.itxinfei.callcenter.platform.constants.XfhjConstants.HEADER_MENU;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.HEADER_MENU;
 
 /**
  * 鉴权
