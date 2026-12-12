@@ -4,7 +4,7 @@ param(
     [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
     [string]$Container = "asterisk",
     [string]$DbUser = "xf",
-    [string]$DbPassword = $env:XFHJ_DB_PASSWORD,
+    [string]$DbPassword = $(if ($env:XFHJ_DB_PASSWORD) { $env:XFHJ_DB_PASSWORD } else { '123456' }),
     [int]$UasPort = 5080,
     # UAS 槽位（sipp -l）：脚本总把在线实例对齐到该值（不一致才重启）。注意该参数对 uas 场景不构成并发限制（-l 1 打 5 路仍全通），见 docs/54 §2
     [int]$UasLimit = 20,
@@ -34,10 +34,10 @@ function Invoke-Ssh([string]$command) {
     return ($output | Out-String).Trim()
 }
 
-function Invoke-MysqlScript([string]$sql, [string]$Database = "smartaster_asterisk") {
+function Invoke-MysqlScript([string]$sql, [string]$Database = "itxinfei_callcenter_asterisk") {
     # SQL 写文件重定向执行：backtick/保留字/引号全部无感（不走 shell 解析）
     $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($sql))
-    return Invoke-Ssh "echo $b64 | base64 -d > /tmp/q.sql; docker cp /tmp/q.sql mysql:/tmp/q.sql; docker exec -i mysql mysql -uxf -p$DbPassword $Database < /tmp/q.sql"
+    return Invoke-Ssh "echo $b64 | base64 -d > /tmp/q.sql; docker cp /tmp/q.sql mysql:/tmp/q.sql; docker exec -i mysql /usr/bin/mysql -uxf -p$DbPassword $Database < /tmp/q.sql"
 }
 
 function Invoke-ContainerScript([string]$scriptBody) {
@@ -47,7 +47,7 @@ function Invoke-ContainerScript([string]$scriptBody) {
 
 try {
     if ($Cleanup) {
-        $sql = "mysql -uxf -p$DbPassword smartaster -N -B -e `"DELETE FROM call_route WHERE route_num='^027123456$'`" 2>/dev/null; mysql -uxf -p$DbPassword smartaster_asterisk -N -B -e `"DELETE FROM ps_endpoint_id_ips WHERE id LIKE 'simcarrier%' OR endpoint LIKE 'sim-carrier%'; DELETE FROM ps_aors WHERE id LIKE 'simcarrier%' OR id LIKE 'sim-carrier%'; DELETE FROM ps_endpoints WHERE id LIKE 'simcarrier%' OR id LIKE 'sim-carrier%';`" 2>/dev/null"
+        $sql = "/usr/bin/mysql -uxf -p$DbPassword itxinfei_callcenter -N -B -e `"DELETE FROM call_route WHERE route_num='^027123456$'`" 2>/dev/null; /usr/bin/mysql -uxf -p$DbPassword itxinfei_callcenter_asterisk -N -B -e `"DELETE FROM ps_endpoint_id_ips WHERE id LIKE 'simcarrier%' OR endpoint LIKE 'sim-carrier%'; DELETE FROM ps_aors WHERE id LIKE 'simcarrier%' OR id LIKE 'sim-carrier%'; DELETE FROM ps_endpoints WHERE id LIKE 'simcarrier%' OR id LIKE 'sim-carrier%';`" 2>/dev/null"
         Invoke-MysqlScript $sql | Out-Null
         Invoke-ContainerScript "asterisk -rx `"pjsip reload`"" | Out-Null
         Record "清理 sim 路由与端点" $true "route ^027123456$ + simcarrier 已删除"
@@ -102,7 +102,7 @@ pgrep -x sipp | head -1
 
     # 2. 取坐席 ID（按分机号）
     Write-Host "[step 2] 查询坐席 ID"
-    $seatRaw = Invoke-MysqlScript "SELECT id,seat_no FROM call_seat WHERE extension='$SeatExtension' AND tenant_code='000000' LIMIT 1" "smartaster"
+    $seatRaw = Invoke-MysqlScript "SELECT id,seat_no FROM call_seat WHERE extension='$SeatExtension' AND tenant_code='000000' LIMIT 1" "itxinfei_callcenter"
     $seatLine = ($seatRaw -split "`n" | Where-Object { $_ -match '^\d' } | Select-Object -First 1)
     Record "坐席查询（分机 $SeatExtension）" ([bool]$seatLine) $seatLine
     if (-not $seatLine) { throw "分机 $SeatExtension 无坐席记录" }
@@ -113,9 +113,9 @@ pgrep -x sipp | head -1
     # 必须先删后插会产生新自增ID；call_did.route_id 若还指向旧路由，InboundDidGuard 会报
     # DID_ROUTE_NOT_FOUND，呼入直接被拒。因此插入后立刻回写 call_did。
     $sql = "DELETE FROM call_route WHERE route_num='^027123456$'; INSERT INTO call_route (name,route_num,type,level,route_type,route_value,enabled,tenant_code,create_user) VALUES ('inbound-sim','^027123456`$',1,0,1,'$seatId',1,'000000',1); UPDATE call_did SET route_id=(SELECT id FROM call_route WHERE route_num='^027123456$' LIMIT 1) WHERE phone='027123456' AND tenant_code='000000';"
-    Invoke-MysqlScript $sql "smartaster" | Out-Null
+    Invoke-MysqlScript $sql "itxinfei_callcenter" | Out-Null
     Write-Host "[step 3b] 校验路由"
-    $routeCheck = Invoke-MysqlScript "SELECT r.id,r.route_num,r.route_type,r.route_value,d.trunk_id,d.route_id AS did_route_id FROM call_route r JOIN call_did d ON d.phone='027123456' AND d.tenant_code='000000' WHERE r.route_num='^027123456$'" "smartaster"
+    $routeCheck = Invoke-MysqlScript "SELECT r.id,r.route_num,r.route_type,r.route_value,d.trunk_id,d.route_id AS did_route_id FROM call_route r JOIN call_did d ON d.phone='027123456' AND d.tenant_code='000000' WHERE r.route_num='^027123456$'" "itxinfei_callcenter"
     $dataLine = ($routeCheck -split "`n" | Where-Object { $_ -match '^\d' } | Select-Object -First 1)
     # Invoke-MysqlScript 会把 mysql 的密码告警一起带回来，必须先剔除告警行再按列取数
     $didRouteOk = ([bool]$dataLine) -and (($dataLine -split "`t")[0].Trim() -eq ($dataLine -split "`t")[5].Trim())

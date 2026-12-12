@@ -4,7 +4,7 @@ param(
     [string]$VmPassword = $env:XFHJ_VM_PASSWORD,
     [string]$Container = "asterisk",
     [string]$DbUser = "xf",
-    [string]$DbPassword = $env:XFHJ_DB_PASSWORD,
+    [string]$DbPassword = $(if ($env:XFHJ_DB_PASSWORD) { $env:XFHJ_DB_PASSWORD } else { '123456' }),
     [string]$BootBase = "http://127.0.0.1:9999",
     # root 已于 2026-12-11 查库确认不存在，统一改用 admin（见 docs/19 §2.3）
     [string]$LoginId = "admin",
@@ -56,11 +56,11 @@ function Invoke-Ssh([string]$command) {
     return ($output | Out-String).Trim()
 }
 
-function Invoke-MysqlScript([string]$sql, [string]$Database = "smartaster") {
+function Invoke-MysqlScript([string]$sql, [string]$Database = "itxinfei_callcenter") {
     # 直接回原始输出：告警行以 [Warning] 开头，调用方按 ^\d 取数据行即可；
     # 不能在函数里按关键字过滤——Invoke-Ssh 返回的是单个多行字符串，命中关键字会把整块结果滤空
     $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($sql))
-    return Invoke-Ssh "echo $b64 | base64 -d > /tmp/q.sql; docker cp /tmp/q.sql mysql:/tmp/q.sql >/dev/null; docker exec -i mysql mysql -uxf -p$DbPassword $Database < /tmp/q.sql"
+    return Invoke-Ssh "echo $b64 | base64 -d > /tmp/q.sql; docker cp /tmp/q.sql mysql:/tmp/q.sql >/dev/null; docker exec -i mysql /usr/bin/mysql -uxf -p$DbPassword $Database < /tmp/q.sql"
 }
 
 function Invoke-ContainerScript([string]$scriptBody) {
@@ -112,7 +112,7 @@ try {
     # 2. 前置：队列已在 Asterisk 且等待音乐类非空（避免「排队没声音」复现）
     $queueShow = Invoke-ContainerScript "asterisk -rx `"queue show $script:PhysicalQueue`" | head -2"
     Record "Asterisk 队列存在" ($queueShow -match [regex]::Escape($script:PhysicalQueue)) ($queueShow -replace "`n", ' | ')
-    $moh = Invoke-MysqlScript "SELECT IFNULL(musiconhold,'') FROM queues WHERE name='$script:PhysicalQueue' LIMIT 1" "smartaster_asterisk"
+    $moh = Invoke-MysqlScript "SELECT IFNULL(musiconhold,'') FROM queues WHERE name='$script:PhysicalQueue' LIMIT 1" "itxinfei_callcenter_asterisk"
     $mohValue = (($moh -split "`n" | Where-Object { $_ -match '\S' } | Select-Object -Last 1)).Trim()
     Record "队列等待音乐已下发" (-not [string]::IsNullOrWhiteSpace($mohValue)) "musiconhold=$mohValue"
 

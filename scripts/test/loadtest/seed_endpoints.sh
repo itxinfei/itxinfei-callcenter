@@ -3,11 +3,11 @@
 # 用法：seed_endpoints.sh [数量] [起始号] [密码] [--clean]
 set -uo pipefail
 
-D=smartaster_asterisk
+D=itxinfei_callcenter_asterisk
 N=${1:-200}
 BASE=${2:-9000}
 PASS=${3:?usage: seed_endpoints.sh <db> <user> <password>}
-MYSQL="docker exec -i mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N $D"
+MYSQL="docker exec -i mysql /usr/bin/mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N $D"
 
 echo "== aors 现状 =="
 $MYSQL -e "select count(*) as aors_rows from ps_aors; select count(*) as contacts_rows from ps_contacts;" 2>/dev/null
@@ -37,7 +37,7 @@ echo "== 生成 SQL =="
 } > /tmp/seed.sql
 
 echo "== 写入数据库 =="
-docker exec -i mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" "$D" < /tmp/seed.sql 2>/dev/null
+docker exec -i mysql /usr/bin/mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" "$D" < /tmp/seed.sql 2>/dev/null
 echo "写库返回码: $?"
 
 echo "== 结果 =="

@@ -16,7 +16,7 @@
 ```text
 MySQL：/opt/middleware，mysql:8.4.13，0.0.0.0:3306
 Redis：/opt/middleware，redis:8.10.3，0.0.0.0:6379
-库：smartaster（58 表）、smartaster_asterisk（30 表）
+库：itxinfei_callcenter（58 表）、itxinfei_callcenter_asterisk（30 表）
 账号：root / xf，密码 123456；业务统一用 xf
 ```
 
@@ -28,7 +28,7 @@ Redis：/opt/middleware，redis:8.10.3，0.0.0.0:6379
 
 - 停本地后端后做最终导出，`mysqldump --single-transaction --routines --triggers --events --hex-blob`
 - 迁移完成时 58 + 30 张表逐表 `CHECKSUM TABLE` 与本地一致，差异 0
-- 当前复核：`smartaster` 57/58 表一致，唯一差异是 `tb_core_user` 的 `last_login_time/login_count` 被登录更新；`smartaster_asterisk` 30/30 一致
+- 当前复核：`itxinfei_callcenter` 57/58 表一致，唯一差异是 `tb_core_user` 的 `last_login_time/login_count` 被登录更新；`itxinfei_callcenter_asterisk` 30/30 一致
 - 核心数据：用户 10、坐席 7、IVR 路由 18
 - 本地后端已切到虚拟机库启动，登录与 `but/code` 验证通过
 - 临时 3307/6380 中间件容器已删除，只保留 `/opt/middleware`
@@ -61,9 +61,9 @@ docker compose logs -f mysql
 
 MySQL 首次初始化会依次执行：
 
-1. `base/mysql_create_core.sql` → `smartaster`
-2. `base/mysql_smartaster.sql` → `smartaster`
-3. `base/mysql_asterisk.sql` → `smartaster_asterisk`
+1. `base/mysql_create_core.sql` → `itxinfei_callcenter`
+2. `base/mysql_smartaster.sql` → `itxinfei_callcenter`
+3. `base/mysql_asterisk.sql` → `itxinfei_callcenter_asterisk`
 4. `itxinfei-callcenter-db-call-center.sql`
 5. `itxinfei-callcenter-db-outbound-scheduler.sql`
 6. `itxinfei-callcenter-db-tenant-namespace.sql`
@@ -74,7 +74,7 @@ MySQL 首次初始化会依次执行：
 11. `itxinfei-callcenter-tenant-data-audit.sql`（只读审计）
 
 基础 SQL 自身不含 `CREATE DATABASE` / `USE`，因此初始化脚本显式指定 database，避免
-`mysql_asterisk.sql` 被错误导入 `smartaster`。
+`mysql_asterisk.sql` 被错误导入 `itxinfei_callcenter`。
 
 ## 应用连接参数
 
@@ -107,7 +107,7 @@ REDIS_PASSWORD=123456
 ```bash
 docker compose ps
 docker compose logs --tail=100 mysql
-docker compose exec mysql mysql -uroot -p smartaster -e "show tables;"
+docker compose exec mysql /usr/bin/mysql -uroot -p itxinfei_callcenter -e "show tables;"
 docker compose exec redis redis-cli -a "$REDIS_PASSWORD" ping
 docker compose restart
 docker compose down            # 保留 data/

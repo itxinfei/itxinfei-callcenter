@@ -18,7 +18,7 @@ DIR="${DIR:-/data}"
 KEEP_MIN="${KEEP_MIN:-1440}"
 MYSQL_USER="${MYSQL_USER:-root}"
 MYSQL_PWD="${MYSQL_PWD:?need MYSQL_PWD}"
-DB_NAME="${DB_NAME:-smartaster}"
+DB_NAME="${DB_NAME:-itxinfei_callcenter}"
 DB_CONTAINER="${DB_CONTAINER:-mysql}"
 STAMP=$(date +%Y%m%d-%H%M%S)
 MANIFEST="$HOME/itxinfei-callcenter-wav-removed-$STAMP.txt"
@@ -30,7 +30,7 @@ docker exec "$CONTAINER" sh -c "ls -1 $DIR/*.wav 2>/dev/null | wc -l"
 docker exec "$CONTAINER" sh -c "du -sh $DIR 2>/dev/null | tail -1"
 
 # 待补传的 recordId（库里还是 24 位十六进制占位的）
-docker exec -i "$DB_CONTAINER" mysql -u"$MYSQL_USER" -p"$MYSQL_PWD" "$DB_NAME" -N -B \
+docker exec -i "$DB_CONTAINER" /usr/bin/mysql -u"$MYSQL_USER" -p"$MYSQL_PWD" "$DB_NAME" -N -B \
   --default-character-set=utf8mb4 \
   -e "select distinct file_id from call_info where file_id regexp '^[0-9a-f]{24}\$'" 2>/dev/null \
   | tr -d '\r' | grep -E '^[0-9a-f]{24}$' | sort -u > /tmp/itxinfei-callcenter-keep-rids.txt

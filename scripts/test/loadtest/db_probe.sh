@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# 探查 smartaster_asterisk 库的分机配置
-D=smartaster_asterisk
-Q(){ docker exec mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N -e "$1" 2>/dev/null; }
+# 探查 itxinfei_callcenter_asterisk 库的分机配置
+D=itxinfei_callcenter_asterisk
+Q(){ docker exec mysql /usr/bin/mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" -N -e "$1" 2>/dev/null; }
 
 echo "== ps_endpoints 列 =="
 Q "select column_name from information_schema.columns where table_schema='$D' and table_name='ps_endpoints' order by ordinal_position" | tr '\n' ' '
