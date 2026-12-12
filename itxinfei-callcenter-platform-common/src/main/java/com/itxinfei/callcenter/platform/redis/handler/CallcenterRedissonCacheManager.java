@@ -21,9 +21,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CallcenterRedissonCacheManager extends RedissonSpringCacheManager {
 
     @Setter
-    NameMapper nameMapper;
+    private NameMapper nameMapper;
 
-    Map<String, CacheConfig> configMap = new ConcurrentHashMap<>();
+    private Map<String, CacheConfig> configMap = new ConcurrentHashMap<>();
 
     /**
      * Creates CacheManager supplied by RedissonClient instance

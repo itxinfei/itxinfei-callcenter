@@ -17,10 +17,10 @@ public class SmsValidateDTO implements Serializable {
     /**
      * 编码
      **/
-    String code;
+    private String code;
     /**
      * 手机号
      **/
-    String phone;
+    private String phone;
 
 }

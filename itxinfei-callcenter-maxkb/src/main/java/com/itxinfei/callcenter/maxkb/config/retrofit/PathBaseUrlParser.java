@@ -10,8 +10,8 @@ import java.util.Objects;
 
 public class PathBaseUrlParser extends DefaultBaseUrlParser {
 
-    String SUFFIX = "/";
-    String HTTP_PREFIX = "http://";
+    private static final String SUFFIX = "/";
+    private static final String HTTP_PREFIX = "http://";
 
     @Override
     public String parse(RetrofitClient retrofitClient, Environment environment) {

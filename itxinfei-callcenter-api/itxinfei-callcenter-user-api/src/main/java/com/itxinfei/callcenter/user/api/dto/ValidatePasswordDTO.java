@@ -15,14 +15,14 @@ public class ValidatePasswordDTO implements Serializable {
     /**
      * 账号
      **/
-    String account;
+    private String account;
     /**
      * 密码
      **/
-    String password;
+    private String password;
     /**
      * 租户编码
      **/
-    String tenantCode;
+    private String tenantCode;
 
 }
