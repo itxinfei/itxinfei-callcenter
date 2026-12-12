@@ -147,11 +147,15 @@ class AuthControllerTest {
         springStub();
         try (MockedStatic<ParamCache> params = paramStub(true)) {
             when(userClient.queryUserByEmail(anyString(), anyString())).thenReturn(R.notFind("邮箱不存在"));
+            // 频控只读一次 Redis，不因邮箱不存在而炸掉
+            when(redisService.valueOps()).thenReturn(valueOps);
 
             R<?> result = controller.sendForgetPasswordLink("123@163.com", "https://xfhj.example.com", "000000");
 
             assertFalse(result.isStatus());
-            verifyNoInteractions(mailHelper, redisService);
+            // 邮箱不存在：既不发信，也不得写入重置 token / 频控键
+            verifyNoInteractions(mailHelper);
+            verify(valueOps, never()).set(anyString(), any(), anyLong(), any());
         }
     }
 
