@@ -6,11 +6,11 @@ param(
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $serverRoot = $repoRoot
-$webRoot = Join-Path $repoRoot "xfhj-admin-web"
+$webRoot = Join-Path $repoRoot "itxinfei-callcenter-admin-web"
 $releaseRoot = Join-Path $repoRoot "release"
-$jar = Join-Path $serverRoot "xfhj-boot\target\xfhj-boot-exec.jar"
+$jar = Join-Path $serverRoot "itxinfei-callcenter-boot\target\itxinfei-callcenter-boot-exec.jar"
 $webDist = Join-Path $webRoot "dist"
-$appYml = Join-Path $serverRoot "xfhj-boot\src\main\resources\application.yml"
+$appYml = Join-Path $serverRoot "itxinfei-callcenter-boot\src\main\resources\application.yml"
 
 if (-not $SkipBuild) {
     & (Join-Path $PSScriptRoot "build.ps1")
@@ -28,7 +28,7 @@ foreach ($path in @($jar, (Join-Path $webDist "index.html"), $appYml)) {
 if (-not $Version) {
     $Version = Get-Date -Format "yyyyMMdd-HHmm"
 }
-$stage = Join-Path $releaseRoot "xfhj-$Version"
+$stage = Join-Path $releaseRoot "itxinfei-callcenter-$Version"
 if (Test-Path -LiteralPath $stage) {
     Remove-Item -LiteralPath $stage -Recurse -Force
 }
@@ -36,16 +36,16 @@ New-Item -ItemType Directory -Path (Join-Path $stage "app") -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $stage "config") -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $stage "web") -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $stage "sql\base") -Force | Out-Null
-New-Item -ItemType Directory -Path (Join-Path $stage "sql\xfhj") -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $stage "sql\itxinfei-callcenter") -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $stage "docs") -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $stage "bin") -Force | Out-Null
 
-Copy-Item -LiteralPath $jar -Destination (Join-Path $stage "app\xfhj-app.jar")
+Copy-Item -LiteralPath $jar -Destination (Join-Path $stage "app\itxinfei-callcenter-app.jar")
 Copy-Item -LiteralPath $appYml -Destination (Join-Path $stage "config\application.yml")
 Copy-Item -Path (Join-Path $webDist "*") -Destination (Join-Path $stage "web") -Recurse -Force
 Copy-Item -Path (Join-Path $serverRoot "sql\base\*") -Destination (Join-Path $stage "sql\base") -Recurse -Force
 Get-ChildItem -LiteralPath (Join-Path $repoRoot "sql") -File -Filter "*.sql" | ForEach-Object {
-    Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stage "sql\xfhj")
+    Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stage "sql\itxinfei-callcenter")
 }
 Copy-Item -Path (Join-Path $repoRoot "docs\*.md") -Destination (Join-Path $stage "docs")
 Copy-Item -LiteralPath (Join-Path $repoRoot "README.md") -Destination (Join-Path $stage "README.md")
@@ -63,7 +63,7 @@ $java = Join-Path $JavaHome "bin\java.exe"
 if (-not (Test-Path -LiteralPath $java)) { throw "java.exe not found: $java" }
 Push-Location $root
 try {
-    & $java -jar "app\xfhj-app.jar" "--server.port=$Port" "--spring.config.additional-location=optional:file:./config/"
+    & $java -jar "app\itxinfei-callcenter-app.jar" "--server.port=$Port" "--spring.config.additional-location=optional:file:./config/"
 } finally {
     Pop-Location
 }
@@ -78,7 +78,7 @@ if "%JAVA_HOME%"=="" (
   echo Please set JAVA_HOME first.
   exit /b 1
 )
-"%JAVA_HOME%\bin\java.exe" -jar app\xfhj-app.jar --server.port=9999 --spring.config.additional-location=optional:file:./config/
+"%JAVA_HOME%\bin\java.exe" -jar app\itxinfei-callcenter-app.jar --server.port=9999 --spring.config.additional-location=optional:file:./config/
 '@
 Set-Content -LiteralPath (Join-Path $stage "bin\start.bat") -Value $startBat -Encoding ASCII
 
@@ -99,20 +99,20 @@ $deployDoc = @'
 
 ## 目录
 
-- `app/xfhj-app.jar`：后端可执行 JAR
+- `app/itxinfei-callcenter-app.jar`：后端可执行 JAR
 - `config/application.yml`：外部配置，优先级高于 JAR 内配置
 - `web/`：前端静态产物
 - `sql/base/`：底座建库脚本
-- `sql/xfhj/`：呼叫中心业务表与增量迁移
+- `sql/itxinfei-callcenter/`：呼叫中心业务表与增量迁移
 - `bin/start.ps1`、`bin/start.bat`、`bin/stop.ps1`
 
 ## 部署步骤
 
 1. 安装 JDK 25、MySQL 8.4.13、Redis 8.10.3；需要话务时再装 Asterisk 22。
-2. 建库并导入 SQL：先 `sql/base`（底座，必导），再 `sql/xfhj`。
-   - `xfhj-db-call-center*.sql` 是全量建表脚本，**全新环境必导一次**（幂等 `IF NOT EXISTS`）；
-   - 其余 `xfhj-db-*.sql` 是按版本累积的增量迁移，**升级对应版本时才按需执行**，不要全量倒腾；
-   - `xfhj-db-menu-pages-*.sql` 决定侧栏菜单可见性，缺它页面几乎全空，**换环境必导**。
+2. 建库并导入 SQL：先 `sql/base`（底座，必导），再 `sql/itxinfei-callcenter`。
+   - `itxinfei-callcenter-db-call-center*.sql` 是全量建表脚本，**全新环境必导一次**（幂等 `IF NOT EXISTS`）；
+   - 其余 `itxinfei-callcenter-db-*.sql` 是按版本累积的增量迁移，**升级对应版本时才按需执行**，不要全量倒腾；
+   - `itxinfei-callcenter-db-menu-pages-*.sql` 决定侧栏菜单可见性，缺它页面几乎全空，**换环境必导**。
 3. 修改 `config/application.yml` 中的 MySQL、Redis 与外部服务配置。
 4. 设置环境变量（至少数据库密码、AI Key），例如：
 
@@ -133,7 +133,7 @@ $env:DEEPSEEK_API_KEY = "你的 Key"
 
 ```nginx
 location / {
-    root /opt/xfhj/web;
+    root /opt/itxinfei-callcenter/web;
     try_files $uri $uri/ /index.html;
 }
 location /api/ {
@@ -147,7 +147,7 @@ location /api/ {
 
 ## 从旧版升级
 
-本包把 Java 包名从 `com.itxinfei.smart` 迁到了 `com.itxinfei.xfhj`。如果目标环境的 Redis 里还有旧版缓存，首次启动前先清空应用使用的 Redis 库；否则登录会因旧 Kryo 数据无法反序列化而返回 500：
+本包把 Java 包名从 `com.itxinfei.smart` 迁到了 `com.itxinfei.callcenter`。如果目标环境的 Redis 里还有旧版缓存，首次启动前先清空应用使用的 Redis 库；否则登录会因旧 Kryo 数据无法反序列化而返回 500：
 
 ```powershell
 redis-cli -h 127.0.0.1 -p 6379 -a 你的密码 FLUSHDB
@@ -168,7 +168,7 @@ $versionText = @(
 )
 Set-Content -LiteralPath (Join-Path $stage "VERSION.txt") -Value $versionText -Encoding UTF8
 
-$zip = Join-Path $releaseRoot "xfhj-$Version.zip"
+$zip = Join-Path $releaseRoot "itxinfei-callcenter-$Version.zip"
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 Compress-Archive -LiteralPath $stage -DestinationPath $zip -CompressionLevel Optimal
 Write-Host "部署包：$zip" -ForegroundColor Green

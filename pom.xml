@@ -12,11 +12,11 @@
     </parent>
 
     <groupId>com.itxinfei</groupId>
-    <artifactId>xfhj-call</artifactId>
+    <artifactId>itxinfei-callcenter</artifactId>
     <version>1.0.9</version>
     <packaging>pom</packaging>
 
-    <name>xfhj</name>
+    <name>itxinfei-callcenter</name>
     <description>
         心飞呼叫中心
     </description>
@@ -46,22 +46,22 @@
         <amazon.s3.version>2.29.32</amazon.s3.version>
         <deploy.version>3.1.2</deploy.version>
 
-        <docker.image.prefix>xfhj</docker.image.prefix>
+        <docker.image.prefix>itxinfei-callcenter</docker.image.prefix>
         <docker.registry>docker.qidiangk.com</docker.registry>
     </properties>
 
     <modules>
-        <module>xfhj-api</module>
-        <module>xfhj-auth</module>
-        <module>xfhj-gateway</module>
-        <module>xfhj-upms</module>
-        <module>xfhj-ops</module>
-        <module>xfhj-platform-common</module>
-        <module>xfhj-platform-auth</module>
-        <module>xfhj-common</module>
-        <module>xfhj-boot</module>
-        <module>xfhj-aster</module>
-        <module>xfhj-maxkb</module>
+        <module>itxinfei-callcenter-api</module>
+        <module>itxinfei-callcenter-auth</module>
+        <module>itxinfei-callcenter-gateway</module>
+        <module>itxinfei-callcenter-upms</module>
+        <module>itxinfei-callcenter-ops</module>
+        <module>itxinfei-callcenter-platform-common</module>
+        <module>itxinfei-callcenter-platform-auth</module>
+        <module>itxinfei-callcenter-common</module>
+        <module>itxinfei-callcenter-boot</module>
+        <module>itxinfei-callcenter-aster</module>
+        <module>itxinfei-callcenter-maxkb</module>
     </modules>
 
     <dependencies>

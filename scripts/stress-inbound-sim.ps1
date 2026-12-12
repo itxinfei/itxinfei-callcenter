@@ -29,7 +29,7 @@ param(
 
 # L6 容量压测：N 路并发呼入风暴 → 量 SIPp 成功率/建立时延、Asterisk 容器 CPU/内存峰值、
 # 事后通道残留与应用错误增量。只读 + 一次性压测，不新增任何表记录（复用已有 ^SimDid$ 路由）。
-# 前置：先跑 scripts/prepare-inbound-sim.ps1 建好路由与 trunk 识别；本机 xfhj-boot 在 999 运行（可选，缺失则应用侧项 SKIP）。
+# 前置：先跑 scripts/prepare-inbound-sim.ps1 建好路由与 trunk 识别；本机 itxinfei-callcenter-boot 在 999 运行（可选，缺失则应用侧项 SKIP）。
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = "Stop"
 if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
@@ -109,14 +109,14 @@ try {
     $appUp = $false
     try {
         $basic = $ClientBasic
-        $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
+        $headers = @{ "Content-Type" = "application/json"; "itxinfei-callcenter-auth" = "Basic $basic" }
         $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
-        $resp = Invoke-WebRequest -Uri "$BootBase/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 10
+        $resp = Invoke-WebRequest -Uri "$BootBase/itxinfei-callcenter-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 10
         $json = $resp.Content | ConvertFrom-Json
         $appUp = ($resp.StatusCode -eq 200 -and $json.code -eq 200 -and $json.data.accessToken)
     } catch { $appUp = $false }
     $bootLabel = $BootBase -replace '^https?://', '' -replace '/.*$', ''
-    if ($appUp) { Record "xfhj-boot($bootLabel) 在线" $true "token 已获取" }
+    if ($appUp) { Record "itxinfei-callcenter-boot($bootLabel) 在线" $true "token 已获取" }
     else { Skip "应用侧指标" "$bootLabel 未登录成功，本次只出 Asterisk/SIPp 基线" }
 
     # 3. 基线与 Asterisk 重启计数

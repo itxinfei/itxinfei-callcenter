@@ -62,7 +62,7 @@ state_set() { # state_set KEY VALUE
 api() { # api METHOD PATH [JSON_BODY] → stdout 响应体
   local m=$1 p=$2 b=${3-} tok hdr=(-s -H "Content-Type: application/json")
   tok=$(state_get accessToken)
-  [ -n "$tok" ] && hdr+=(-H "xfhj-auth: $(state_get tokenType) $tok")
+  [ -n "$tok" ] && hdr+=(-H "itxinfei-callcenter-auth: $(state_get tokenType) $tok")
   if [ -n "$b" ]; then
     curl "${hdr[@]}" -X "$m" "$BASE$p" -d "$b"
   else

@@ -1,4 +1,4 @@
-# Xinfei Call Center (xfhj)
+# Xinfei Call Center (itxinfei-callcenter)
 
 [中文](README.md) · English
 
@@ -11,7 +11,7 @@ Backend, admin console, SQL, deployment scripts, load-test tools and acceptance 
 - **Asterisk 22 LTS end to end** — PJSIP signalling, AGI control, AudioSocket media, AMI events; inbound, outbound, queueing, recording and CDR all happen in the PBX rather than being simulated in the application.
 - **AI and human agents share one leg** — same trunk, same routing, same recording, same CDR. Escalating from AI to human swaps the answering party, not the system.
 - **Tenant isolation down to physical resources** — queues, extensions, trunks and DIDs are namespaced per tenant; cross-tenant writes return 401, suspended tenants 403, scoped tokens are audited. 21 isolation assertions pass.
-- **One repo, one package** — `build.ps1` builds backend and frontend together, `package.ps1` produces `release/xfhj-*.zip`; a frontend type error stops the build.
+- **One repo, one package** — `build.ps1` builds backend and frontend together, `package.ps1` produces `release/itxinfei-callcenter-*.zip`; a frontend type error stops the build.
 - **Measured capacity** — on one 16 vCPU machine, 200 concurrent AI calls at 20 cps: SIPp 200/200 completed, 0 media failures, 0 session errors; 300 calls exposes the real knee.
 
 ## Tech stack

@@ -1,9 +1,9 @@
-name: xfhj-middleware
+name: itxinfei-callcenter-middleware
 
 services:
   mysql:
     image: mysql:8.4.13
-    container_name: xfhj-mysql
+    container_name: itxinfei-callcenter-mysql
     restart: unless-stopped
     environment:
       TZ: Asia/Shanghai
@@ -30,11 +30,11 @@ services:
       retries: 12
       start_period: 40s
     networks:
-      - xfhj-middleware
+      - itxinfei-callcenter-middleware
 
   redis:
     image: redis:8.10.3-alpine
-    container_name: xfhj-redis
+    container_name: itxinfei-callcenter-redis
     restart: unless-stopped
     environment:
       TZ: Asia/Shanghai
@@ -52,8 +52,8 @@ services:
       retries: 6
       start_period: 10s
     networks:
-      - xfhj-middleware
+      - itxinfei-callcenter-middleware
 
 networks:
-  xfhj-middleware:
-    name: xfhj-middleware
+  itxinfei-callcenter-middleware:
+    name: itxinfei-callcenter-middleware

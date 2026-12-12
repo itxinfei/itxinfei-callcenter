@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    xfhj 业务主线单元测试一键跑。
+    itxinfei-callcenter 业务主线单元测试一键跑。
 
 .DESCRIPTION
     默认跑本轮修的三条业务缺陷对应的用例：
@@ -15,7 +15,7 @@
     主类目录缺文件导致 NoClassDefFoundError），都遇到过，clean 一次换可靠值得。
 
 .PARAMETER All
-    跑整个 xfhj-aster 模块的全部测试，不限于默认三组。
+    跑整个 itxinfei-callcenter-aster 模块的全部测试，不限于默认三组。
 
 .PARAMETER Tests
     指定测试类名，逗号分隔。默认是上面三组。
@@ -40,7 +40,7 @@ param(
     [string[]]$Tests,
     [switch]$Fast,
     [switch]$Online,
-    [string]$Module = "xfhj-aster"
+    [string]$Module = "itxinfei-callcenter-aster"
 )
 
 $ErrorActionPreference = "Stop"

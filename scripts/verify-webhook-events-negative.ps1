@@ -5,7 +5,7 @@ param(
     [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
     [string]$TenantCode = "000000",
     [int]$ReceiverPort = 8899,
-    [string]$Secret = "xfhj-webhook-test",
+    [string]$Secret = "itxinfei-callcenter-webhook-test",
     # 未接通通话：摘要服务应提前 return，不发 call.summary.ready
     [long]$SummaryCallId = 2037581317971955713,
     # 占位录音（hex recordId、无明细、无转写行）：回传静音 wav 触发 ASR
@@ -53,9 +53,9 @@ function RecordReach([string]$name, [bool]$ok, [string]$detail, [bool]$unreachab
 
 function Login {
     $basic = $ClientBasic
-    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
+    $headers = @{ "Content-Type" = "application/json"; "itxinfei-callcenter-auth" = "Basic $basic" }
     $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
-    $response = Invoke-WebRequest -Uri "$BootBase/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
+    $response = Invoke-WebRequest -Uri "$BootBase/itxinfei-callcenter-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
     $json = $response.Content | ConvertFrom-Json
     if ($response.StatusCode -ne 200 -or $json.code -ne 200 -or -not $json.data.accessToken) {
         throw "登录失败: status=$($response.StatusCode), body=$($response.Content)"
@@ -64,7 +64,7 @@ function Login {
 }
 
 function Api([string]$method, [string]$path, $body = $null) {
-    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "xfhj $script:token" }
+    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "itxinfei-callcenter $script:token" }
     $params = @{ Uri = "$BootBase$path"; Method = $method; Headers = $headers; SkipHttpErrorCheck = $true; TimeoutSec = 60 }
     if ($body) { $params.Body = ($body | ConvertTo-Json -Depth 5) }
     $response = Invoke-WebRequest @params
@@ -114,23 +114,23 @@ try {
     Record "接收端就绪" $true "http://127.0.0.1:$ReceiverPort log=$receiverLog"
 
     for ($round = 0; $round -lt 10; $round++) {
-        $oldPage = Api "Get" "/xfhj-aster/webhook/page?pageNum=1&pageSize=50"
+        $oldPage = Api "Get" "/itxinfei-callcenter-aster/webhook/page?pageNum=1&pageSize=50"
         $old = @($oldPage.data.list | Where-Object { $_.name -like "验收-新事件负路径-*" })
         if ($old.Count -eq 0) { break }
-        foreach ($item in $old) { Api "Delete" "/xfhj-aster/webhook/$($item.id)" | Out-Null }
+        foreach ($item in $old) { Api "Delete" "/itxinfei-callcenter-aster/webhook/$($item.id)" | Out-Null }
     }
-    $save = Api "Post" "/xfhj-aster/webhook/save" (@{
+    $save = Api "Post" "/itxinfei-callcenter-aster/webhook/save" (@{
         name = "验收-新事件负路径-$stamp"; url = "http://127.0.0.1:$ReceiverPort/hook"; secret = $Secret
         events = @("call.summary.ready", "call.transcript.ready"); enabled = 1
     })
-    $page = Api "Get" "/xfhj-aster/webhook/page?pageNum=1&pageSize=5"
+    $page = Api "Get" "/itxinfei-callcenter-aster/webhook/page?pageNum=1&pageSize=5"
     $record = $page.data.list | Where-Object { $_.name -eq "验收-新事件负路径-$stamp" } | Select-Object -First 1
     $script:webhookId = $record.id
     Record "保存订阅（call.summary.ready + call.transcript.ready）" ($save.code -eq 200 -and $null -ne $script:webhookId) "id=$script:webhookId"
 
     # 1. 摘要负路径：未接通 → 不发布
     $before = @(HookLines).Count
-    $regen = Api "Post" "/xfhj-aster/summary/regenerate/$SummaryCallId"
+    $regen = Api "Post" "/itxinfei-callcenter-aster/summary/regenerate/$SummaryCallId"
     Record "对未接通通话触发 regenerate（接口应返回 200）" ($regen.code -eq 200) "code=$($regen.code) callId=$SummaryCallId"
     Start-Sleep -Seconds 30
     $negSummary = Count-Event 'call.summary.ready'
@@ -143,8 +143,8 @@ try {
         RecordReach "静音录音回传（/record/upload）" $false "缺 -WavPath 前置" $true
         RecordReach "静音不发布 call.transcript.ready" $false "缺 -WavPath 前置" $true
     } else {
-        $upload = Invoke-WebRequest -Uri "$BootBase/xfhj-aster/record/upload?recordId=$TranscriptRecordId" `
-            -Method Post -Headers @{ "Authorization" = "xfhj $script:token" } `
+        $upload = Invoke-WebRequest -Uri "$BootBase/itxinfei-callcenter-aster/record/upload?recordId=$TranscriptRecordId" `
+            -Method Post -Headers @{ "Authorization" = "itxinfei-callcenter $script:token" } `
             -Form @{ file = Get-Item $WavPath } -SkipHttpErrorCheck -TimeoutSec 120
         $uploadJson = $upload.Content | ConvertFrom-Json
         Record "静音录音回传（/record/upload）" ($upload.StatusCode -eq 200 -and $uploadJson.code -eq 200) (
@@ -155,11 +155,11 @@ try {
     }
 
     $total = @(HookLines).Count - $before
-    $logPage = Api "Get" "/xfhj-aster/webhook/log/page?webhookId=$script:webhookId&pageNum=1&pageSize=20"
+    $logPage = Api "Get" "/itxinfei-callcenter-aster/webhook/log/page?webhookId=$script:webhookId&pageNum=1&pageSize=20"
     Record "负路径全程零投递" ($logPage.data.total -eq 0 -and $total -eq 0) (
         "订阅日志 total=$($logPage.data.total) 实收 hook=$total")
 
-    $delete = Api "Delete" "/xfhj-aster/webhook/$script:webhookId"
+    $delete = Api "Delete" "/itxinfei-callcenter-aster/webhook/$script:webhookId"
     Record "删除测试订阅" ($delete.code -eq 200) "id=$script:webhookId"
 }
 catch {

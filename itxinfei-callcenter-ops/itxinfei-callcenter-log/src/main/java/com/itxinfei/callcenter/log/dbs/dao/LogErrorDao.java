@@ -1,0 +1,13 @@
+package com.itxinfei.callcenter.log.dbs.dao;
+
+import org.springframework.stereotype.Repository;
+import com.itxinfei.callcenter.platform.dbs.service.XfhjCrudService;
+import com.itxinfei.callcenter.log.dbs.dao.mapper.LogErrorMapper;
+import com.itxinfei.callcenter.log.dbs.entity.LogError;
+
+/**
+ * @author mr.g
+ */
+@Repository
+public class LogErrorDao extends XfhjCrudService<LogErrorMapper, LogError> {
+}

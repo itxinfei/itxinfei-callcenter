@@ -21,9 +21,9 @@ MYSQL_PWD="${MYSQL_PWD:?need MYSQL_PWD}"
 DB_NAME="${DB_NAME:-smartaster}"
 DB_CONTAINER="${DB_CONTAINER:-mysql}"
 STAMP=$(date +%Y%m%d-%H%M%S)
-MANIFEST="$HOME/xfhj-wav-removed-$STAMP.txt"
-LIST_HOST="/tmp/xfhj-wav-del-$STAMP.txt"
-LIST_CTR="/tmp/xfhj-wav-del-list.txt"
+MANIFEST="$HOME/itxinfei-callcenter-wav-removed-$STAMP.txt"
+LIST_HOST="/tmp/itxinfei-callcenter-wav-del-$STAMP.txt"
+LIST_CTR="/tmp/itxinfei-callcenter-wav-del-list.txt"
 
 echo "== 删前 =="
 docker exec "$CONTAINER" sh -c "ls -1 $DIR/*.wav 2>/dev/null | wc -l"
@@ -33,8 +33,8 @@ docker exec "$CONTAINER" sh -c "du -sh $DIR 2>/dev/null | tail -1"
 docker exec -i "$DB_CONTAINER" mysql -u"$MYSQL_USER" -p"$MYSQL_PWD" "$DB_NAME" -N -B \
   --default-character-set=utf8mb4 \
   -e "select distinct file_id from call_info where file_id regexp '^[0-9a-f]{24}\$'" 2>/dev/null \
-  | tr -d '\r' | grep -E '^[0-9a-f]{24}$' | sort -u > /tmp/xfhj-keep-rids.txt
-echo "库里待补传: $(wc -l < /tmp/xfhj-keep-rids.txt) 个"
+  | tr -d '\r' | grep -E '^[0-9a-f]{24}$' | sort -u > /tmp/itxinfei-callcenter-keep-rids.txt
+echo "库里待补传: $(wc -l < /tmp/itxinfei-callcenter-keep-rids.txt) 个"
 
 # 清单
 docker exec "$CONTAINER" sh -c "cd $DIR && ls -l --time-style=long-iso *.wav 2>/dev/null" > "$MANIFEST"
@@ -48,7 +48,7 @@ docker exec "$CONTAINER" find "$DIR" -maxdepth 1 -type f -name '*.wav' -mmin +"$
     name="${f%.wav}"
     rid="${name#file}"
     # 保留 1：库里待补传
-    if grep -qx "$rid" /tmp/xfhj-keep-rids.txt; then
+    if grep -qx "$rid" /tmp/itxinfei-callcenter-keep-rids.txt; then
       continue
     fi
     echo "$f" >> "$LIST_HOST"

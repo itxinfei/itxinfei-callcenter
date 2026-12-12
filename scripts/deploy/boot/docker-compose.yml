@@ -1,7 +1,7 @@
 services:
-  xfhj-boot:
-    image: docker.qidiangk.com/xfhj/xfhj-boot:1.0.9
-    container_name: xfhj-boot
+  itxinfei-callcenter-boot:
+    image: docker.qidiangk.com/itxinfei-callcenter/itxinfei-callcenter-boot:1.0.9
+    container_name: itxinfei-callcenter-boot
     restart: always
     ulimits:
       nofile:
@@ -12,7 +12,7 @@ services:
     volumes:
       - ./logs/:/app/springboot/logs/
       - ./file/:/data/file/
-      - xfhj_voice_data:/data/
+      - itxinfei-callcenter_voice_data:/data/
     environment:
       - REDIS_HOST=192.168.20.88
       - REDIS_PASSWORD=${REDIS_PASSWORD:?need REDIS_PASSWORD}
@@ -40,5 +40,5 @@ services:
       - "18091:18091"
 
 volumes:
-  xfhj_voice_data:
-    name: xfhj_voice_data
+  itxinfei-callcenter_voice_data:
+    name: itxinfei-callcenter_voice_data

@@ -1,4 +1,4 @@
-# 外呼任务域接口契约抽验（真实 HTTP，BOOT 模式 /xfhj-aster/outbound/**）。
+# 外呼任务域接口契约抽验（真实 HTTP，BOOT 模式 /itxinfei-callcenter-aster/outbound/**）。
 # 覆盖：分页/模板/线路三个只读口 + 详情/统计/号码，写用例（增改删）在无启用外呼线路时按前置 SKIP。
 # 运行：pwsh -NoProfile -File scripts/verify-api-contract-outbound.ps1 [-BaseUrl http://127.0.0.1:9999]
 param(
@@ -25,12 +25,12 @@ function Skip([string]$name, [string]$reason) {
 
 $script:checks = 0; $script:failures = 0; $script:skips = 0
 
-# 平台客户端固定密钥（xfhj-auth 头），与 verify-api-contract.ps1 口径一致
+# 平台客户端固定密钥（itxinfei-callcenter-auth 头），与 verify-api-contract.ps1 口径一致
 $script:ClientBasic = $ClientBasic
 
 function Call($method, $path, $token, $body = $null) {
-    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $script:ClientBasic" }
-    if ($null -ne $token) { $headers.Authorization = "xfhj $token" }
+    $headers = @{ "Content-Type" = "application/json"; "itxinfei-callcenter-auth" = "Basic $script:ClientBasic" }
+    if ($null -ne $token) { $headers.Authorization = "itxinfei-callcenter $token" }
     $params = @{ Uri = "$BaseUrl$path"; Method = $method; Headers = $headers; UseBasicParsing = $true }
     if ($null -ne $body) {
         $params.Body = $body | ConvertTo-Json -Depth 8
@@ -50,7 +50,7 @@ function Call($method, $path, $token, $body = $null) {
 try {
     # ---- 登录 ----
     $loginBody = @{ loginId = $LoginId; passWord = $Password; tenantCode = $TenantCode; grantType = "password" }
-    $login = Call POST "/xfhj-auth/auth/login" $null $loginBody
+    $login = Call POST "/itxinfei-callcenter-auth/auth/login" $null $loginBody
     if ($login.Status -ne 200 -or $login.Json.code -ne 200) {
         throw "登录失败: HTTP $($login.Status), body=$($login.Json | ConvertTo-Json -Compress)"
     }
@@ -62,16 +62,16 @@ try {
     $createdTaskId = $null
 
     # ---- 分页列表 ----
-    $page = Call GET "/xfhj-aster/outbound/page?pageNum=1&pageSize=10" $script:token
+    $page = Call GET "/itxinfei-callcenter-aster/outbound/page?pageNum=1&pageSize=10" $script:token
     $listOk = $page.Status -eq 200 -and $page.Json.code -eq 200 -and $null -ne $page.Json.data.list
     Record "外呼任务分页" $listOk "status=$($page.Status), code=$($page.Json.code), total=$($page.Json.data.total)"
 
     # ---- 可选模板与线路 ----
-    $routes = Call GET "/xfhj-aster/outbound/route/list" $script:token
+    $routes = Call GET "/itxinfei-callcenter-aster/outbound/route/list" $script:token
     $routeCount = @($routes.Json.data).Count
     Record "可选呼出模板" ($routes.Status -eq 200 -and $routes.Json.code -eq 200) "count=$routeCount"
 
-    $trunks = Call GET "/xfhj-aster/outbound/trunk/list" $script:token
+    $trunks = Call GET "/itxinfei-callcenter-aster/outbound/trunk/list" $script:token
     $trunkList = @($trunks.Json.data)
     $trunkCount = $trunkList.Count
     Record "可选外呼线路" ($trunks.Status -eq 200 -and $trunks.Json.code -eq 200) "count=$trunkCount"
@@ -86,13 +86,13 @@ try {
             times = @("09:00-18:00"); weeks = @(1, 2, 3, 4, 5); isWeekend = $false
             robotNum = 1; agentRouteId = $routeId; lineId = $lineId
         }
-        $add = Call POST "/xfhj-aster/outbound" $script:token $createBody
+        $add = Call POST "/itxinfei-callcenter-aster/outbound" $script:token $createBody
         Record "新增任务" ($add.Status -eq 200 -and $add.Json.code -eq 200 -and $add.Json.status -eq $true) `
             "status=$($add.Status), code=$($add.Json.code), msg=$($add.Json.message)"
 
         # 新增返回 data=null，用名字模糊查回 id
         if ($add.Status -eq 200 -and $add.Json.code -eq 200) {
-            $found = Call GET "/xfhj-aster/outbound/page?name=$taskName&pageNum=1&pageSize=10" $script:token
+            $found = Call GET "/itxinfei-callcenter-aster/outbound/page?name=$taskName&pageNum=1&pageSize=10" $script:token
             $hit = @($found.Json.data.list) | Where-Object { $_.name -eq $taskName } | Select-Object -First 1
             if ($hit) { $createdTaskId = $hit.id }
             Record "按名反查任务" ($null -ne $createdTaskId) "id=$createdTaskId"
@@ -100,7 +100,7 @@ try {
 
         if ($createdTaskId) {
             # ---- 详情回读 ----
-            $detail = Call GET "/xfhj-aster/outbound/$createdTaskId" $script:token
+            $detail = Call GET "/itxinfei-callcenter-aster/outbound/$createdTaskId" $script:token
             Record "任务详情回读一致" ($detail.Status -eq 200 -and $detail.Json.code -eq 200 `
                     -and $detail.Json.data.name -eq $taskName -and $detail.Json.data.priorities -eq 50) `
                 "name=$($detail.Json.data.name), priorities=$($detail.Json.data.priorities)"
@@ -112,20 +112,20 @@ try {
                 times = @("10:00-17:00"); weeks = @(1, 2, 3, 4, 5); isWeekend = $false
                 robotNum = 1; agentRouteId = $routeId; lineId = $lineId
             }
-            $upd = Call PUT "/xfhj-aster/outbound" $script:token $updateBody
+            $upd = Call PUT "/itxinfei-callcenter-aster/outbound" $script:token $updateBody
             Record "编辑任务" ($upd.Status -eq 200 -and $upd.Json.code -eq 200 -and $upd.Json.status -eq $true) `
                 "msg=$($upd.Json.message)"
 
-            $afterUpd = Call GET "/xfhj-aster/outbound/$createdTaskId" $script:token
+            $afterUpd = Call GET "/itxinfei-callcenter-aster/outbound/$createdTaskId" $script:token
             Record "编辑后回读一致" ($afterUpd.Json.data.name -eq $updName -and $afterUpd.Json.data.priorities -eq 60) `
                 "name=$($afterUpd.Json.data.name), priorities=$($afterUpd.Json.data.priorities)"
 
             # ---- 删除任务 ----
-            $del = Call DELETE "/xfhj-aster/outbound/$createdTaskId" $script:token
+            $del = Call DELETE "/itxinfei-callcenter-aster/outbound/$createdTaskId" $script:token
             Record "删除任务" ($del.Status -eq 200 -and $del.Json.code -eq 200 -and $del.Json.status -eq $true) `
                 "msg=$($del.Json.message)"
 
-            $afterDel = Call GET "/xfhj-aster/outbound/$createdTaskId" $script:token
+            $afterDel = Call GET "/itxinfei-callcenter-aster/outbound/$createdTaskId" $script:token
             Record "删除后不可读" ($afterDel.Status -eq 200 -and $afterDel.Json.code -ne 200) `
                 "code=$($afterDel.Json.code)"
         } else {
@@ -136,21 +136,21 @@ try {
     }
 
     # ---- 错误语义 ----
-    $empty = Call POST "/xfhj-aster/outbound" $script:token @{}
+    $empty = Call POST "/itxinfei-callcenter-aster/outbound" $script:token @{}
     Record "缺名称新建被拒" ($empty.Status -eq 200 -and $empty.Json.code -ne 200) `
         "code=$($empty.Json.code), msg=$($empty.Json.message)"
 
-    $missing = Call GET "/xfhj-aster/outbound/999999999" $script:token
+    $missing = Call GET "/itxinfei-callcenter-aster/outbound/999999999" $script:token
     Record "不存在任务返回业务码" ($missing.Status -eq 200 -and $missing.Json.code -ne 200) `
         "code=$($missing.Json.code), msg=$($missing.Json.message)"
 
     # ---- 无 token 受保护接口 ----
-    $noAuth = Call GET "/xfhj-aster/outbound/page?pageNum=1&pageSize=10" $null
+    $noAuth = Call GET "/itxinfei-callcenter-aster/outbound/page?pageNum=1&pageSize=10" $null
     Record "缺令牌拒绝" ($noAuth.Status -eq 401) "status=$($noAuth.Status), code=$($noAuth.Json.code)"
 }
 finally {
     if ($createdTaskId) {
-        $cleanup = Call DELETE "/xfhj-aster/outbound/$createdTaskId" $script:token
+        $cleanup = Call DELETE "/itxinfei-callcenter-aster/outbound/$createdTaskId" $script:token
         Write-Host "[INFO] 清理任务 $createdTaskId → HTTP $($cleanup.Status)" -ForegroundColor Cyan
     }
 }

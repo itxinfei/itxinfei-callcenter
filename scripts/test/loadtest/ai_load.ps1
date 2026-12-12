@@ -7,7 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Continue'
 $sshpass = 'C:\Users\itxinfei\scoop\shims\sshpass.exe'
-$log = 'D:\MyCode\xfhj\logs\log\log.log'
+$log = 'D:\MyCode\itxinfei-callcenter\logs\log\log.log'
 if ($Rate -le 0) { $Rate = $N }
 
 $remote = "cd /home/itxinfei/loadtest/scenarios && sipp -sf uac_trunk.xml -s 8000 -l $N -m $N -r $Rate -d 12000 -au test -ap 123test -i 192.168.20.88 -p $Port 192.168.20.88:5060 > /tmp/ai_$N.log 2>&1"

@@ -1,15 +1,15 @@
 # aot-cache.ps1 —— JDK 25 AOT Cache 生成与启动耗时基准
 # 依据：Spring Boot 4 官方 AOT Cache 文档（JDK 25+ 用 AOT Cache，JDK 24 及以下才用 CDS）
 # 用法：
-#   .\scripts\aot-cache.ps1 -Modules xfhj-gateway
-#   .\scripts\aot-cache.ps1 -Modules xfhj-gateway,xfhj-boot,xfhj-aster
-#   .\scripts\aot-cache.ps1 -Modules xfhj-boot -SkipBuild
+#   .\scripts\aot-cache.ps1 -Modules itxinfei-callcenter-gateway
+#   .\scripts\aot-cache.ps1 -Modules itxinfei-callcenter-gateway,itxinfei-callcenter-boot,itxinfei-callcenter-aster
+#   .\scripts\aot-cache.ps1 -Modules itxinfei-callcenter-boot -SkipBuild
 #
 # 前置：应用必须能在本机正常启动（能连上 192.168.20.88 的 MySQL / Redis / Nacos），
 #       否则训练运行刷不到 context，脚本会如实报"基线超时"而不是假装成功。
 
 param(
-    [string[]]$Modules = @("xfhj-gateway"),
+    [string[]]$Modules = @("itxinfei-callcenter-gateway"),
     [string]$JdkHome = "",
     [string]$MavenHome = "D:\devops\apache-maven-3.9.16",
     [int]$StartupTimeoutSec = 180,

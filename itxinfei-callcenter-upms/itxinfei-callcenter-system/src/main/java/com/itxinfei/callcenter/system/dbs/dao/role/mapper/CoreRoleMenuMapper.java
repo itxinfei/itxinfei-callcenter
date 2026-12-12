@@ -1,0 +1,14 @@
+package com.itxinfei.callcenter.system.dbs.dao.role.mapper;
+
+import org.apache.ibatis.annotations.Mapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+import com.itxinfei.callcenter.system.dbs.entity.role.CoreRoleMenu;
+
+/**
+ * 角色菜单数据访问映射器
+ * 
+ * @author mr.g
+ */
+@Mapper
+public interface CoreRoleMenuMapper extends XfhjBaseMapper<CoreRoleMenu> {
+}

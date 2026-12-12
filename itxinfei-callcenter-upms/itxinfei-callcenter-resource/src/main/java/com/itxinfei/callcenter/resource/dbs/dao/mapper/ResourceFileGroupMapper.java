@@ -1,0 +1,15 @@
+package com.itxinfei.callcenter.resource.dbs.dao.mapper;
+
+import com.itxinfei.callcenter.resource.dbs.entity.ResourceFileGroupDO;
+import org.apache.ibatis.annotations.Mapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+
+/**
+ * 文件分组管理
+ *
+ * @author mr.g
+ */
+@Mapper
+public interface ResourceFileGroupMapper extends XfhjBaseMapper<ResourceFileGroupDO> {
+
+}

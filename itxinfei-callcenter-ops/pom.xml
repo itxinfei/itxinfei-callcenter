@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>itxinfei-callcenter</artifactId>
+        <groupId>com.itxinfei</groupId>
+        <version>1.0.9</version>
+    </parent>
+
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>itxinfei-callcenter-ops</artifactId>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>itxinfei-callcenter-admin</module>
+        <module>itxinfei-callcenter-doc</module>
+        <module>itxinfei-callcenter-log</module>
+    </modules>
+
+    <dependencies>
+
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>itxinfei-callcenter-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- 原 jpower-core-dbs 已内化删除；dbs 能力由 itxinfei-callcenter-platform-common 传递 -->
+    </dependencies>
+
+    <build>
+        <resources>
+            <!-- 编译 src/main/java 目录下的 mapper 文件 -->
+            <resource>
+                <directory>src/main/java</directory>
+                <includes>
+                    <include>**/*.xml</include>
+                </includes>
+                <!-- ......用于扫描 dao 文件下的mapper 文件................. end -->
+                <filtering>false</filtering>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+        </resources>
+    </build>
+
+</project>

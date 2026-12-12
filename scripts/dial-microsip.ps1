@@ -1,5 +1,5 @@
 # 网页点击拨号桥：把号码交给本机 MicroSIP（唯一基线见 docs/17 §2.8）
-# 用法一（自定义协议）：注册 xfhj-dial:// 后，页面点 xfhj-dial:13800138000
+# 用法一（自定义协议）：注册 itxinfei-callcenter-dial:// 后，页面点 itxinfei-callcenter-dial:13800138000
 # 用法二（命令行/调试）：.\dial-microsip.ps1 -Uri 13800138000
 param(
     [Parameter(Mandatory = $true, Position = 0)]
@@ -9,9 +9,9 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # 换 MicroSIP 路径只改这一处，别指向别的副本
-$MicroSipExe = 'D:\MyCode\xfhj\docs\MicroSIP-3.23.6\MicroSIP.exe'
+$MicroSipExe = 'D:\MyCode\itxinfei-callcenter\docs\MicroSIP-3.23.6\MicroSIP.exe'
 
-$raw = $Uri -replace '^(xfhj-dial|microsip):(//)?', ''
+$raw = $Uri -replace '^(itxinfei-callcenter-dial|microsip):(//)?', ''
 $raw = [System.Uri]::UnescapeDataString($raw).Trim('/')
 
 # 只允许号码本体 + 可选 DTMF 序列，挡掉引号、分号、空格等命令行注入字符

@@ -9,7 +9,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$webRoot = Join-Path $repoRoot "xfhj-admin-web"
+$webRoot = Join-Path $repoRoot "itxinfei-callcenter-admin-web"
 if (-not $BackendPath) {
     $BackendPath = $repoRoot
 }
@@ -22,7 +22,7 @@ function Assert-Exists([string]$Path, [string]$Label) {
 
 Assert-Exists $BackendPath "后端工程"
 Assert-Exists (Join-Path $BackendPath "pom.xml") "后端根 pom.xml"
-Assert-Exists (Join-Path $BackendPath "xfhj-boot\pom.xml") "xfhj-boot/pom.xml"
+Assert-Exists (Join-Path $BackendPath "itxinfei-callcenter-boot\pom.xml") "itxinfei-callcenter-boot/pom.xml"
 
 if (-not $SkipBackend) {
     Assert-Exists $JdkHome "JDK"
@@ -32,13 +32,13 @@ if (-not $SkipBackend) {
         # 运行中的 java -jar 会独占 jar 句柄（实测 FileShare.None 打不开），
         # 此时 mvn package 覆写 target jar 会让在跑的实例后续类加载损坏，直接拦停。
         # 只看文件占用，不按端口猜（9999/19999 可能被其它项目进程占用）。
-        $jarPath = Join-Path $BackendPath "xfhj-boot\target\xfhj-boot-exec.jar"
+        $jarPath = Join-Path $BackendPath "itxinfei-callcenter-boot\target\itxinfei-callcenter-boot-exec.jar"
         if (Test-Path -LiteralPath $jarPath) {
             try {
                 $fs = [System.IO.File]::Open($jarPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
                 $fs.Dispose()
             } catch {
-                throw "xfhj-boot-exec.jar 正被进程占用，无法安全覆写：$jarPath。请先停止服务再构建（或加 -AllowRunning 跳过本检查）。"
+                throw "itxinfei-callcenter-boot-exec.jar 正被进程占用，无法安全覆写：$jarPath。请先停止服务再构建（或加 -AllowRunning 跳过本检查）。"
             }
         }
     }
@@ -48,8 +48,8 @@ if (-not $SkipBackend) {
 
     Push-Location $BackendPath
     try {
-        Write-Host "后端构建：mvn -B -o -pl xfhj-boot -am -DskipTests package" -ForegroundColor Cyan
-        & "$MavenHome\bin\mvn.cmd" -B -o -pl xfhj-boot -am -DskipTests package
+        Write-Host "后端构建：mvn -B -o -pl itxinfei-callcenter-boot -am -DskipTests package" -ForegroundColor Cyan
+        & "$MavenHome\bin\mvn.cmd" -B -o -pl itxinfei-callcenter-boot -am -DskipTests package
         if ($LASTEXITCODE -ne 0) {
             throw "后端构建失败，退出码 $LASTEXITCODE"
         }
@@ -57,7 +57,7 @@ if (-not $SkipBackend) {
         Pop-Location
     }
 
-    $jar = Join-Path $BackendPath "xfhj-boot\target\xfhj-boot-exec.jar"
+    $jar = Join-Path $BackendPath "itxinfei-callcenter-boot\target\itxinfei-callcenter-boot-exec.jar"
     Assert-Exists $jar "后端产物"
     Write-Host "后端产物：$jar" -ForegroundColor Green
 }

@@ -66,12 +66,12 @@ Get-ChildItem -Path $repoRoot -Recurse -Filter pom.xml -File |
 $jsonBuilder = { param($m) $m.Groups[1].Value + $Version + $m.Groups[2].Value }
 $jsonPattern = '("version"\s*:\s*")\d+\.\d+\.\d+(")'
 
-$pkgPath = Join-Path $repoRoot "xfhj-admin-web\package.json"
+$pkgPath = Join-Path $repoRoot "itxinfei-callcenter-admin-web\package.json"
 $pkg = Read-Text $pkgPath
 $pkgNew = Replace-Limited $pkg $jsonPattern $jsonBuilder 1
 if ($pkgNew -ne $pkg) { Write-Text $pkgPath $pkgNew; $changed++ }
 
-$lockPath = Join-Path $repoRoot "xfhj-admin-web\package-lock.json"
+$lockPath = Join-Path $repoRoot "itxinfei-callcenter-admin-web\package-lock.json"
 $lock = Read-Text $lockPath
 $lockNew = Replace-Limited $lock $jsonPattern $jsonBuilder 2
 if ($lockNew -ne $lock) { Write-Text $lockPath $lockNew; $changed++ }
