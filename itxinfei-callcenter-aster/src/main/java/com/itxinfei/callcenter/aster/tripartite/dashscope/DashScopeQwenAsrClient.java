@@ -9,6 +9,7 @@ import com.google.gson.JsonObject;
 import com.itxinfei.callcenter.aster.tripartite.property.DashScopeProperty;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import com.itxinfei.callcenter.aster.constants.AsrAudioConstants;
 import com.itxinfei.callcenter.aster.internal.audio.AsrClient;
 import com.itxinfei.callcenter.aster.internal.audio.AsrResult;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -286,7 +287,7 @@ public class DashScopeQwenAsrClient implements AsrClient {
                 CompletableFuture<Void> futureSend = CompletableFuture.runAsync(() -> {
                     log.info("[DashScope-ASR] 开始发送音频帧");
                     try {
-                        byte[] buffer = new byte[3200];
+                        byte[] buffer = new byte[AsrAudioConstants.UPLINK_CHUNK_BYTES];
                         int len;
                         Base64.Encoder encoder = Base64.getEncoder();
                         while ((len = pipedInput.read(buffer)) >= 0 && !main.isInterrupted() && !userClosed) {

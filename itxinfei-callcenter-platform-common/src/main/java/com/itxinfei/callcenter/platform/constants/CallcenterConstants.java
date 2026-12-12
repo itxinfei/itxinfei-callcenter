@@ -50,6 +50,8 @@ public class CallcenterConstants {
     public static final String I18N_KEY = "Accept-Language";
     /** token请求头 **/
     public static final String AUTH_HEADER = "Authorization";
+    /** 客户端识别码请求头（登录时携带 Basic base64(clientCode:clientSecret)） **/
+    public static final String CLIENT_HEADER = "itxinfei-callcenter-auth";
     /** 租户编码请求头 **/
     public static final String HEADER_TENANT = "Tenant-Code";
     /** 菜单编码请求头 **/

@@ -84,10 +84,11 @@ public class AuthController extends BaseController {
 
     private static final String VALIDATE_SMS_CODE = "validate";
 
-    @Operation(summary = "用户登录",description = "Authorization（客户端识别码）：由clientCode+\":\"+clientSecret组成字符串后用base64编码后获得值，再由Basic +base64编码后的值组成客户端识别码； <br/>" +
+    @Operation(summary = "用户登录",description = "客户端识别码头：itxinfei-callcenter-auth，值为 Basic + base64(clientCode+\":\"+clientSecret)；<br/>" +
             "&nbsp;&nbsp;&nbsp;clientCode和clientSecret的值由后端统一提供，不同的登录客户端值也不一样。<br/>" +
-            "token如何使用：tokenType+\" \"+token组成的值要放到header；header头是itxinfei-callcenter-auth；具体写法如下；<br/>" +
-            "&nbsp;&nbsp;&nbsp;itxinfei-callcenter-auth=tokenType+\" \"+token")
+            "token如何使用：业务请求把 tokenType+\" \"+token 放到 Authorization 头；具体写法如下；<br/>" +
+            "&nbsp;&nbsp;&nbsp;Authorization=itxinfei-callcenter+\" \"+token（tokenType 即 itxinfei-callcenter）。<br/>" +
+            "注意：itxinfei-callcenter-auth-pass / data-scope 为服务端内部信任头，不接受入站传入。")
     @PostMapping(value = "/login",produces="application/json")
     public R<AuthInfo> login(@Valid @RequestBody TokenParameter parameter) {
 

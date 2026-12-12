@@ -1,6 +1,5 @@
 package com.itxinfei.callcenter.aster.tripartite.dashscope;
 
-import cn.hutool.core.bean.copier.CopyOptions;
 import com.itxinfei.callcenter.aster.tripartite.property.DashScopeProperty;
 import com.itxinfei.callcenter.aster.tripartite.property.DashScopeTtsOption;
 import lombok.extern.slf4j.Slf4j;
@@ -49,13 +48,9 @@ public class DashScopeTtsClient implements TtsClient {
                 SpringUtil.getBean(DashScopeProperty.class).getTtsOption(), DashScopeProperty.TtsOption.class));
 
         // 顶层字段覆盖（apiKey、websocketUrl），忽略 null、空字符串及纯空白字符串
-        BeanUtil.copyProperties(ttsOption, target, CopyOptions.create()
-                .ignoreNullValue()
-                .setPropertiesFilter((field, value) -> !(value instanceof String) || StringUtil.isNotBlank((String) value)));
+        BeanUtil.copyProperties(ttsOption, target, DashScopeOptionCopies.IGNORE_BLANK_STRING);
         // 嵌套 ttsOption 字段覆盖（model、voice、format、sampleRate 等），忽略 null、空字符串及纯空白字符串
-        BeanUtil.copyProperties(ttsOption, target.getTtsOption(), CopyOptions.create()
-                .ignoreNullValue()
-                .setPropertiesFilter((field, value) -> !(value instanceof String) || StringUtil.isNotBlank((String) value)));
+        BeanUtil.copyProperties(ttsOption, target.getTtsOption(), DashScopeOptionCopies.IGNORE_BLANK_STRING);
 
         // 检查音色并给默认值
         target.getTtsOption().setVoice(defaultVoice(target.getTtsOption()));

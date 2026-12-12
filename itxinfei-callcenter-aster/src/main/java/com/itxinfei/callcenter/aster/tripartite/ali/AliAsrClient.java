@@ -11,6 +11,7 @@ import com.alibaba.nls.client.protocol.asr.SpeechTranscriberResponse;
 import com.itxinfei.callcenter.aster.tripartite.property.AliAsrOption;
 import com.itxinfei.callcenter.aster.tripartite.property.AliProperty;
 import lombok.extern.slf4j.Slf4j;
+import com.itxinfei.callcenter.aster.constants.AsrAudioConstants;
 import com.itxinfei.callcenter.aster.internal.audio.AsrClient;
 import com.itxinfei.callcenter.aster.internal.audio.AsrResult;
 import com.itxinfei.callcenter.platform.util.BeanUtil;
@@ -229,7 +230,7 @@ public class AliAsrClient extends AliToken implements AsrClient {
                 // 发送数据
                 CompletableFuture<Void> futureSend = CompletableFuture.runAsync(()->{
                     try {
-                        byte[] buffer = new byte[3200];
+                        byte[] buffer = new byte[AsrAudioConstants.UPLINK_CHUNK_BYTES];
                         int len = 0;
 
                         while (len >= 0 && !main.isInterrupted()) {

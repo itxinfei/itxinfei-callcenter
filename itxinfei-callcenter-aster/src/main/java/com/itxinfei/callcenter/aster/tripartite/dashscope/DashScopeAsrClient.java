@@ -1,6 +1,5 @@
 package com.itxinfei.callcenter.aster.tripartite.dashscope;
 
-import cn.hutool.core.bean.copier.CopyOptions;
 import com.itxinfei.callcenter.aster.tripartite.property.DashScopeAsrOption;
 import com.itxinfei.callcenter.aster.tripartite.property.DashScopeProperty;
 import lombok.extern.slf4j.Slf4j;
@@ -46,13 +45,9 @@ public class DashScopeAsrClient implements AsrClient {
                 SpringUtil.getBean(DashScopeProperty.class).getAsrOption(), DashScopeProperty.AsrOption.class));
 
         // 顶层字段覆盖（apiKey、websocketUrl），忽略 null、空字符串及纯空白字符串
-        BeanUtil.copyProperties(asrOption, target, CopyOptions.create()
-                .ignoreNullValue()
-                .setPropertiesFilter((field, value) -> !(value instanceof String) || StringUtil.isNotBlank((String) value)));
+        BeanUtil.copyProperties(asrOption, target, DashScopeOptionCopies.IGNORE_BLANK_STRING);
         // 嵌套 asrOption 字段覆盖（model、language、VAD 等），忽略 null、空字符串及纯空白字符串
-        BeanUtil.copyProperties(asrOption, target.getAsrOption(), CopyOptions.create()
-                .ignoreNullValue()
-                .setPropertiesFilter((field, value) -> !(value instanceof String) || StringUtil.isNotBlank((String) value)));
+        BeanUtil.copyProperties(asrOption, target.getAsrOption(), DashScopeOptionCopies.IGNORE_BLANK_STRING);
         return target;
     }
 

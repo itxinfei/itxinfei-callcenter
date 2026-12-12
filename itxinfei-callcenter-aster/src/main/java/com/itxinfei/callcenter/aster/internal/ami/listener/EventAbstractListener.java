@@ -8,6 +8,7 @@ import org.asteriskjava.manager.event.ManagerEvent;
 import com.itxinfei.callcenter.aster.internal.ami.annotation.AmiEvent;
 import com.itxinfei.callcenter.platform.util.Fc;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -60,8 +61,13 @@ public abstract class EventAbstractListener implements ManagerEventListener {
     private void invokeMethod(Method method, ManagerEvent event) {
         try {
             method.invoke(this, event);
+        } catch (InvocationTargetException e) {
+            Throwable target = e.getTargetException();
+            log.error("AMI事件处理异常=====>>method={}, event={}", method.getName(),
+                    event.getClass().getSimpleName(), target);
         } catch (Exception e) {
-            log.error("AMI事件处理异常=====>>", e);
+            log.error("AMI事件处理异常=====>>method={}, event={}", method.getName(),
+                    event.getClass().getSimpleName(), e);
         }
     }
 

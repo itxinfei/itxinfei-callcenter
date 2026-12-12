@@ -6,7 +6,6 @@ import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.http.HttpHeaders;
 
 import java.util.List;
 import java.util.Map;
@@ -22,7 +21,8 @@ import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.XFH
 @ConfigurationProperties(prefix = "itxinfei-callcenter.swagger")
 public class SwaggerProperties {
 
-    public static final String CLIENT = HttpHeaders.AUTHORIZATION;
+    /** 客户端识别码请求头名，与 SecureConstant.BASIC_HEADER_KEY / AuthController 注释保持同一口径 */
+    public static final String CLIENT = CallcenterConstants.CLIENT_HEADER;
     public static final String XFHJ_AUTH = CallcenterConstants.AUTH_HEADER;
     public static final String MENU_CODE = CallcenterConstants.HEADER_MENU;
 
@@ -70,9 +70,9 @@ public class SwaggerProperties {
                             .description("请输入TOKEN"),
                     new SecurityScheme()
                             .name(CLIENT)
-                            .type(SecurityScheme.Type.HTTP)
-                            .scheme("basic")
-                            .description("请输入客户端"),
+                            .type(SecurityScheme.Type.APIKEY)
+                            .in(SecurityScheme.In.HEADER)
+                            .description("请输入客户端识别码，形如：Basic base64(clientCode:clientSecret)"),
                     new SecurityScheme()
                             .name(MENU_CODE)
                             .type(SecurityScheme.Type.APIKEY)
