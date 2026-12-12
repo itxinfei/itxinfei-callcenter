@@ -1,0 +1,203 @@
+package com.itxinfei.callcenter.boot.config;
+
+import com.itxinfei.callcenter.platform.auth.dto.UserInfo;
+import com.itxinfei.callcenter.platform.auth.properties.AuthProperties;
+import com.itxinfei.callcenter.platform.auth.utils.JwtUtil;
+import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
+import com.itxinfei.callcenter.platform.auth.utils.constant.RoleConstant;
+import com.itxinfei.callcenter.platform.deploy.property.XfhjProperties;
+import com.itxinfei.callcenter.platform.redis.cache.RedisService;
+import com.itxinfei.callcenter.platform.rsp.R;
+import com.itxinfei.callcenter.platform.util.WebUtil;
+import com.itxinfei.callcenter.system.service.role.CoreDataScopeService;
+import com.itxinfei.callcenter.system.service.role.CoreFunctionService;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.MockedStatic;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.List;
+
+import static com.itxinfei.callcenter.common.constants.CacheNames.TOKEN_DATA_SCOPE_KEY;
+import static com.itxinfei.callcenter.common.constants.CacheNames.TOKEN_URL_KEY;
+import static com.itxinfei.callcenter.platform.constants.XfhjConstants.DEV_CODE;
+import static com.itxinfei.callcenter.platform.constants.XfhjConstants.HEADER_MENU;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * {@link AuthFilter} 的鉴权分支口径（BOOT 单体模式）：
+ * <ul>
+ *   <li>dev-bypass 显式开启且环境为 dev 时直接放行</li>
+ *   <li>白名单 URL 放行</li>
+ *   <li>令牌在 Redis 已失效 → 401 不放行</li>
+ *   <li>超管令牌放行，且请求被包装带上数据权限头</li>
+ *   <li>无令牌：IP 白名单放行 / 匿名角色命中放行 / 其余 401</li>
+ * </ul>
+ */
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class AuthFilterTest {
+
+    @Mock
+    private RedisService redisUtil;
+    @Mock
+    private AuthProperties authProperties;
+    @Mock
+    private XfhjProperties xfhjProperties;
+    @Mock
+    private CoreDataScopeService dataScopeService;
+    @Mock
+    private CoreFunctionService coreFunctionService;
+    @Mock
+    private HttpServletRequest request;
+    @Mock
+    private HttpServletResponse response;
+    @Mock
+    private FilterChain chain;
+    @Mock
+    private org.springframework.data.redis.core.ValueOperations<String, Object> valueOps;
+
+    private AuthFilter filter;
+
+    @BeforeEach
+    void setUp() {
+        filter = new AuthFilter(redisUtil, authProperties, xfhjProperties, dataScopeService, coreFunctionService);
+        when(request.getServletPath()).thenReturn("/calling/seat");
+    }
+
+    @Test
+    void devBypassInDevEnvPassesDirectly() throws Exception {
+        ReflectionTestUtils.setField(filter, "devBypass", true);
+        ReflectionTestUtils.setField(filter, "isLogin", false);
+        when(xfhjProperties.getEnv()).thenReturn(DEV_CODE);
+
+        filter.doFilter(request, response, chain);
+
+        // 直接放行且请求不被包装
+        verify(chain).doFilter(request, response);
+        verify(response, never()).setStatus(any(Integer.class));
+    }
+
+    @Test
+    void skipUrlPassesWithoutToken() throws Exception {
+        when(request.getServletPath()).thenReturn("/custom/open");
+        when(authProperties.getSkipUrl()).thenReturn(List.of("/custom/**"));
+
+        try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class)) {
+            jwt.when(() -> JwtUtil.getToken(request)).thenReturn(null);
+
+            filter.doFilter(request, response, chain);
+        }
+
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    void expiredTokenReturns401AndStops() throws Exception {
+        when(redisUtil.exist(TOKEN_URL_KEY + "t1")).thenReturn(false);
+
+        try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
+             MockedStatic<WebUtil> web = mockStatic(WebUtil.class)) {
+            jwt.when(() -> JwtUtil.getToken(request)).thenReturn("t1");
+
+            filter.doFilter(request, response, chain);
+        }
+
+        verify(response).setStatus(HttpStatus.UNAUTHORIZED.value());
+        verify(chain, never()).doFilter(any(), any());
+    }
+
+    @Test
+    void rootRoleTokenPassesWithDataScopeHeader() throws Exception {
+        when(redisUtil.exist(TOKEN_URL_KEY + "t1")).thenReturn(true);
+        when(redisUtil.valueOps()).thenReturn(valueOps);
+        when(valueOps.get(TOKEN_URL_KEY + "t1")).thenReturn(List.of("/**"));
+        when(valueOps.get(TOKEN_DATA_SCOPE_KEY + "t1")).thenReturn(null);
+        UserInfo user = mock(UserInfo.class);
+
+        try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
+             MockedStatic<ShieldUtil> shield = mockStatic(ShieldUtil.class)) {
+            jwt.when(() -> JwtUtil.getToken(request)).thenReturn("t1");
+            shield.when(() -> ShieldUtil.getUser(request)).thenReturn(user);
+            shield.when(ShieldUtil::getUserRole).thenReturn(List.of(RoleConstant.ROOT_ID));
+
+            filter.doFilter(request, response, chain);
+        }
+
+        // 放行时请求必须被 MutableHttpServletRequest 包装（带 pass / data-scope 头）
+        verify(chain).doFilter(argThat(r -> r instanceof MutableHttpServletRequest), eq(response));
+    }
+
+    @Test
+    void ipWhitelistPassesWithoutToken() throws Exception {
+        when(authProperties.getWhileIp()).thenReturn(List.of("10.1.1.1"));
+
+        try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
+             MockedStatic<WebUtil> web = mockStatic(WebUtil.class)) {
+            jwt.when(() -> JwtUtil.getToken(request)).thenReturn(null);
+            web.when(() -> WebUtil.getIp(request)).thenReturn("10.1.1.1");
+
+            filter.doFilter(request, response, chain);
+        }
+
+        verify(chain).doFilter(argThat(r -> r instanceof MutableHttpServletRequest), eq(response));
+    }
+
+    @Test
+    void anonymousUrlPassesForAnonymousRole() throws Exception {
+        // 不能走 /auth/**（内置排除清单会提前放行，测不到匿名角色逻辑）
+        when(request.getServletPath()).thenReturn("/open/notify");
+        when(authProperties.getWhileIp()).thenReturn(List.of());
+        when(coreFunctionService.getUrlsByRoleIds(eq(List.of(RoleConstant.ANONYMOUS_ID)), eq("c1")))
+                .thenReturn(List.of("/open/**"));
+        when(request.getHeader(HEADER_MENU)).thenReturn(null);
+
+        try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
+             MockedStatic<ShieldUtil> shield = mockStatic(ShieldUtil.class)) {
+            jwt.when(() -> JwtUtil.getToken(request)).thenReturn(null);
+            shield.when(ShieldUtil::getClientCodeFromHeader).thenReturn("c1");
+            shield.when(ShieldUtil::getUserRole).thenReturn(List.of(999L));
+
+            filter.doFilter(request, response, chain);
+        }
+
+        verify(chain).doFilter(argThat(r -> r instanceof MutableHttpServletRequest), eq(response));
+    }
+
+    @Test
+    void noTokenAndNoMatchReturns401() throws Exception {
+        when(authProperties.getWhileIp()).thenReturn(List.of());
+        when(coreFunctionService.getUrlsByRoleIds(eq(List.of(RoleConstant.ANONYMOUS_ID)), eq("c1")))
+                .thenReturn(List.of("/other/**"));
+
+        try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
+             MockedStatic<ShieldUtil> shield = mockStatic(ShieldUtil.class);
+             MockedStatic<WebUtil> web = mockStatic(WebUtil.class)) {
+            jwt.when(() -> JwtUtil.getToken(request)).thenReturn(null);
+            shield.when(ShieldUtil::getClientCodeFromHeader).thenReturn("c1");
+            shield.when(ShieldUtil::getUserRole).thenReturn(List.of(999L));
+
+            filter.doFilter(request, response, chain);
+        }
+
+        verify(response).setStatus(HttpStatus.UNAUTHORIZED.value());
+        verify(chain, never()).doFilter(any(), any());
+    }
+}

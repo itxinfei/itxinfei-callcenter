@@ -8,7 +8,7 @@
 # 使用前提：在本机注册 self-hosted runner（标签包含 self-hosted），并保持 boot 9999 与 88 在线。
 # 触发：GitHub 仓库页 Actions → Verify 真机验收 → Run workflow。
 #
-# 脚本里写死的登录凭据统一为 admin/123456/000000 + xfhj-auth: Basic base64(admin:SCewmm)，
+# 脚本里写死的登录凭据统一为 admin/123456/000000 + itxinfei-callcenter-auth: Basic base64(admin:SCewmm)，
 # 口径与实测见 docs/19 §2.3「自动化脚本的凭据口径」（账号以库为准，root 已不存在）。
 name: Verify 真机验收
 
@@ -26,7 +26,7 @@ jobs:
         shell: pwsh
         run: |
           $boot = Test-NetConnection -ComputerName 127.0.0.1 -Port 9999 -InformationLevel Quiet -WarningAction SilentlyContinue
-          if (-not $boot) { throw "本机 boot 实例 127.0.0.1:9999 不可达，请先启动 xfhj-boot" }
+          if (-not $boot) { throw "本机 boot 实例 127.0.0.1:9999 不可达，请先启动 itxinfei-callcenter-boot" }
           Write-Host "[OK] boot 9999 可达"
 
       - name: Feign 契约静态对拍（无前置依赖，纯源码）

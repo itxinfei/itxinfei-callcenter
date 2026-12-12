@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration debug="false" scan="true" scanPeriod="60 seconds" >
+
+    <statusListener class="ch.qos.logback.core.status.NopStatusListener" />
+
+    <contextListener class="com.itxinfei.callcenter.platform.log.listener.LoggerStartupListener"/>
+
+    <include resource="itxinfei-callcenter-log/property.xml" />
+
+    <!-- 彩色日志 -->
+    <!-- 彩色日志依赖的渲染类 -->
+    <conversionRule conversionWord="clr" class="com.itxinfei.callcenter.platform.log.color.ColorConverter" />
+    <conversionRule conversionWord="wex" class="org.springframework.boot.logging.logback.WhitespaceThrowableProxyConverter" />
+    <conversionRule conversionWord="wEx" class="org.springframework.boot.logging.logback.ExtendedWhitespaceThrowableProxyConverter" />
+    <!-- 彩色日志格式 -->
+    <property name="CONSOLE_LOG_PATTERN" value="${CONSOLE_LOG_PATTERN:-%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){blue} %clr(%5level) %clr(${appName:- }:${version:- }){bright_yellow} %clr(%traceId){red} %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%logger){cyan}%clr(%(){bright_cyan}%clr(%clr(%line){bright_cyan}){bold}%clr(%)){bright_cyan} %clr(:){faint} %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}}"/>
+
+    <!--控制台日志， 控制台输出 -->
+    <appender name="stdout" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+            <layout class="com.itxinfei.callcenter.platform.log.trace.TraceIdLayout">
+                <!--格式化输出：%d表示日期，%thread表示线程名，%-5level：级别从左显示5个字符宽度%msg：日志消息，%n是换行符-->
+                <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+            </layout>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+
+    <logger name="org.apache" level="info"/>
+    <logger name="org.hibernate" level="info"/>
+    <logger name="com.mybatisflex" level="info" />
+    <logger name="org.mybatis.spring" level="info"/>
+    <logger name="org.springframework.beans" level="info"/>
+    <logger name="org.springframework.boot" level="info"/>
+    <logger name="org.springframework.context" level="info"/>
+    <logger name="org.springframework.data" level="info"/>
+    <logger name="org.springframework.core.env" level="info"/>
+    <logger name="org.springframework.web" level="info"/>
+    <logger name="druid.sql" level="info"/>
+	<logger name="org.redisson" level="info"/>
+    <logger name="com.springboot" level="info"/>
+    <logger name="com.alibaba" level="info"/>
+    <logger name="_org.springframework.web.servlet.HandlerMapping.Mappings" level="info" />
+    <logger name="_org.springframework.web.reactive.HandlerMapping.Mappings" level="info" />
+
+
+    <condition class="com.itxinfei.callcenter.platform.log.boolex.PropertyContainsCondition">
+        <key>mode</key>
+        <value>file</value>
+    </condition>
+    <if>
+        <then>
+            <include resource="itxinfei-callcenter-log/logback-file.xml" />
+            <root level="${level}">
+                <appender-ref ref="log_file"/>
+                <appender-ref ref="error_file"/>
+            </root>
+        </then>
+    </if>
+
+    <condition class="com.itxinfei.callcenter.platform.log.boolex.PropertyContainsCondition">
+        <key>mode</key>
+        <value>skywalking</value>
+    </condition>
+    <if>
+        <then>
+            <include resource="itxinfei-callcenter-log/logback-skywalking.xml" />
+            <root level="${level}">
+                <appender-ref ref="log_skywalking"/>
+            </root>
+        </then>
+    </if>
+
+    <condition class="com.itxinfei.callcenter.platform.log.boolex.PropertyContainsCondition">
+        <key>mode</key>
+        <value>elk</value>
+    </condition>
+    <if>
+        <then>
+            <include resource="itxinfei-callcenter-log/logback-elk.xml" />
+            <root level="${level}">
+                <appender-ref ref="log_logstash"/>
+            </root>
+        </then>
+    </if>
+
+    <springProfile name="dev">
+        <root level="${level}">
+            <appender-ref ref="stdout" />
+        </root>
+    </springProfile>
+</configuration>

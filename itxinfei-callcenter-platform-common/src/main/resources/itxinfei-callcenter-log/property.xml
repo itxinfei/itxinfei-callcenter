@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<included>
+    <springProperty scope="context" name="mode" source="itxinfei-callcenter.log.mode" defaultValue="file"/>
+    <springProperty scope="context" name="log.file.info" source="itxinfei-callcenter.log.file.info" defaultValue="warn"/>
+    <springProperty scope="context" name="log.file.base" source="itxinfei-callcenter.log.file.base" defaultValue="./logs"/>
+    <springProperty scope="context" name="log.file.historyDay" source="itxinfei-callcenter.log.file.historyDay" defaultValue="30"/>
+    <springProperty scope="context" name="log.file.pattern" source="itxinfei-callcenter.log.file.pattern" defaultValue="%d{yyyy-MM-dd HH:mm:ss.SSS} %5level [${appName}:${version}] [%traceId] [%thread] [%logger{39}.%M:%L] - %msg%n"/>
+    <springProperty scope="context" name="log.skywalking.pattern" source="itxinfei-callcenter.log.skywalking.pattern" defaultValue="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [${appName}:${version}] [%tid] [%thread] [%logger{39}.%M:%L] - %msg%n"/>
+    <springProperty scope="context" name="log.elk.destination" source="itxinfei-callcenter.log.elk.destination"/>
+    <springProfile name="dev">
+        <property scope="context" name="level" value="DEBUG" />
+    </springProfile>
+    <springProfile name="!dev">
+        <property scope="context" name="level" value="INFO" />
+    </springProfile>
+</included>

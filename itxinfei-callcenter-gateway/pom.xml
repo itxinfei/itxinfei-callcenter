@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>itxinfei-callcenter</artifactId>
+        <groupId>com.itxinfei</groupId>
+        <version>1.0.9</version>
+    </parent>
+
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>itxinfei-callcenter-gateway</artifactId>
+
+    <dependencies>
+<!-- 原 jpower-core-redis 已内化删除；Redis/Redisson 能力改为显式声明 -->
+<dependency>
+<groupId>org.springframework.boot</groupId>
+<artifactId>spring-boot-starter-data-redis</artifactId>
+</dependency>
+<dependency>
+<groupId>org.redisson</groupId>
+<artifactId>redisson-spring-boot-starter</artifactId>
+<version>4.8.0</version>
+<exclusions>
+<!-- redisson 4.8 引用 byte-buddy 的只有 6 个类（RedissonLiveObjectService 等
+     Live Object 功能），网关不用把 Redis 对象映射成本地对象，整包 8.6MB 剔除 -->
+<exclusion>
+<groupId>net.bytebuddy</groupId>
+<artifactId>byte-buddy</artifactId>
+</exclusion>
+</exclusions>
+</dependency>
+
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>itxinfei-callcenter-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+		<!--应用监控和管理-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+        </dependency>
+
+        <!--替换loadbalancer默认缓存实现-->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+
+        <!-- SC 2025.1 起 starter-gateway 更名为 gateway-server-webflux -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-gateway-server-webflux</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
+            <exclusions>
+                <!-- reactor-netty 会带 netty-codec-http3，后者再带 5 个平台的
+                     netty-codec-native-quic（linux/osx/windows × arch，约 12.6MB）。
+                     网关不走 HTTP/3，部署只跑 linux，整棵 h3 子树剔除 -->
+                <exclusion>
+                    <groupId>io.netty</groupId>
+                    <artifactId>netty-codec-http3</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- Boot 4 把 WebClient 抽成独立模块，starter-webflux 不再传递；
+             WebClientCustomizer 在 org.springframework.boot.webclient 包下 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-webclient</artifactId>
+        </dependency>
+
+        <!-- Boot 4 把 HttpMessageConverters 迁到 org.springframework.boot.http.converter.autoconfigure，
+             原 spring-boot-autoconfigure 中的类已移除 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-http-converter</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <finalName>itxinfei-callcenter-gateway</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <skip>false</skip>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>com.google.cloud.tools</groupId>
+                <artifactId>jib-maven-plugin</artifactId>
+                <configuration>
+                    <container>
+                        <workingDirectory>/smart/gateway</workingDirectory>
+                        <ports>
+                            <port>9000</port>
+                        </ports>
+                    </container>
+                    <skip>false</skip>
+                </configuration>
+            </plugin>
+
+        </plugins>
+
+        <resources>
+            <!-- 编译 src/main/java 目录下的 mapper 文件 -->
+            <resource>
+                <directory>src/main/java</directory>
+                <includes>
+                    <include>**/*.xml</include>
+                </includes>
+                <!-- ......用于扫描 dao 文件下的mapper 文件................. end -->
+                <filtering>false</filtering>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+        </resources>
+    </build>
+</project>

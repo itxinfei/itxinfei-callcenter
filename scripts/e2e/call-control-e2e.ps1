@@ -1,4 +1,4 @@
-# 呼叫控制端到端自测（无人工）：UAS(3002) 作坐席腿+被叫腿+第三方，boot /xfhj-aster/call-control/**。
+# 呼叫控制端到端自测（无人工）：UAS(3002) 作坐席腿+被叫腿+第三方，boot /itxinfei-callcenter-aster/call-control/**。
 # 覆盖 docs/58 的 C2 互拨 / C3 保持恢复 / C4 盲转+咨询转 / C5 三方会议 / C1 注册在线佐证 / C7 事件链取证。
 #
 # 运行（仓库根目录）：
@@ -18,7 +18,7 @@ param(
     [string]$TenantCode = "000001",
     [long]$SeatId = 115001224538000151,   # MT0004 / 3002
     [string]$Target = "3002",
-    [string]$ArtifactDir = (Join-Path $env:TEMP "xfhj-e2e-artifacts"),
+    [string]$ArtifactDir = (Join-Path $env:TEMP "itxinfei-callcenter-e2e-artifacts"),
     # ---- UAS 前置自愈参数（默认值即本机测试环境实测配置，一般不用改）----
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
@@ -59,8 +59,8 @@ function Skip([string]$name, [string]$reason) {
 function Info([string]$msg) { Write-Host "[INFO] $msg" -ForegroundColor Cyan }
 
 function Call($method, $path, $body = $null) {
-    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $script:ClientBasic" }
-    if ($script:token) { $headers.Authorization = "xfhj $script:token" }
+    $headers = @{ "Content-Type" = "application/json"; "itxinfei-callcenter-auth" = "Basic $script:ClientBasic" }
+    if ($script:token) { $headers.Authorization = "itxinfei-callcenter $script:token" }
     $params = @{ Uri = "$BaseUrl$path"; Method = $method; Headers = $headers; UseBasicParsing = $true; TimeoutSec = 20 }
     if ($null -ne $body) { $params.Body = ($body | ConvertTo-Json -Depth 8) }
     try {
@@ -108,8 +108,8 @@ function Get-UasContact {
 
 function Start-Uas {
     if (-not (Test-Path -LiteralPath $UasScript)) { throw "找不到 UAS 脚本: $UasScript" }
-    $log = Join-Path $env:TEMP ("xfhj-uas-" + $UasUser + ".out.log")
-    $err = Join-Path $env:TEMP ("xfhj-uas-" + $UasUser + ".err.log")
+    $log = Join-Path $env:TEMP ("itxinfei-callcenter-uas-" + $UasUser + ".out.log")
+    $err = Join-Path $env:TEMP ("itxinfei-callcenter-uas-" + $UasUser + ".err.log")
     $proc = Start-Process -FilePath $Python `
         -ArgumentList @($UasScript, $VmHost, "5060", $UasUser, $UasPassword, $UasUser, "5080", "5082") `
         -WorkingDirectory (Split-Path -Parent $UasScript) `
@@ -141,7 +141,7 @@ function Ensure-UasOnline {
 # ---------------------------- 事件与状态辅助 ----------------------------
 
 function Drain-Events {
-    $res = Call GET "/xfhj-aster/call-control/events?afterId=$script:lastEventId&limit=200"
+    $res = Call GET "/itxinfei-callcenter-aster/call-control/events?afterId=$script:lastEventId&limit=200"
     if ($res.Status -eq 200 -and $res.Json.code -eq 200 -and $res.Json.data.events) {
         foreach ($e in $res.Json.data.events) {
             [void]$script:allEvents.Add($e)
@@ -154,7 +154,7 @@ function Wait-Status([string]$callId, [string[]]$expected, [int]$timeoutSec = 40
     $deadline = (Get-Date).AddSeconds($timeoutSec)
     $last = $null
     while ((Get-Date) -lt $deadline) {
-        $res = Call GET "/xfhj-aster/call-control/calls/$callId"
+        $res = Call GET "/itxinfei-callcenter-aster/call-control/calls/$callId"
         if ($res.Status -eq 200 -and $res.Json.code -eq 200 -and $null -ne $res.Json.data) {
             $last = $res.Json.data
             if ($expected -contains $last.status) { return $last }
@@ -179,7 +179,7 @@ function Wait-Event([string]$callId, [string]$type, [int]$timeoutSec = 40) {
 function New-Call {
     param([string]$caseName)
     $body = @{ seatId = $SeatId; target = $Target; device = "udp"; timeout = 30 }
-    $res = Call POST "/xfhj-aster/call-control/originate" $body
+    $res = Call POST "/itxinfei-callcenter-aster/call-control/originate" $body
     if ($res.Status -ne 200 -or $res.Json.code -ne 200) {
         Record "$caseName originate" $false "HTTP $($res.Status) body=$($res.Error)"
         return $null
@@ -195,7 +195,7 @@ function New-Call {
 }
 
 function Stop-Call([string]$callId, [string]$caseName) {
-    $res = Call POST "/xfhj-aster/call-control/$callId/hangup"
+    $res = Call POST "/itxinfei-callcenter-aster/call-control/$callId/hangup"
     Save-Artifact "$caseName.hangup.json" $res.Json
     $ev = Wait-Event $callId "HUNGUP" 15
     Record "$caseName 挂断(HUNGUP)" ($null -ne $ev) ("channel=" + $ev.channel + ", cause=" + $ev.causeTxt)
@@ -211,7 +211,7 @@ try {
 
     # ---------- 登录 ----------
     $loginBody = @{ loginId = $LoginId; passWord = $Password; tenantCode = $TenantCode; grantType = "password" }
-    $login = Call POST "/xfhj-auth/auth/login" $loginBody
+    $login = Call POST "/itxinfei-callcenter-auth/auth/login" $loginBody
     if ($login.Status -ne 200 -or $login.Json.code -ne 200) {
         throw "登录失败: HTTP $($login.Status), body=$($login.Error)"
     }
@@ -223,7 +223,7 @@ try {
     $c2 = New-Call "C2"
     if ($c2) {
         Start-Sleep -Seconds 6
-        $mid = Call GET "/xfhj-aster/call-control/calls/$($c2.callId)"
+        $mid = Call GET "/itxinfei-callcenter-aster/call-control/calls/$($c2.callId)"
         Save-Artifact "C2.mid-call.json" $mid.Json
         Record "C2 通话中状态保持" ($mid.Json.data.status -eq "ANSWERED") "status=$($mid.Json.data.status)"
         Stop-Call $c2.callId "C2"
@@ -233,14 +233,14 @@ try {
     $c3 = New-Call "C3"
     if ($c3) {
         Start-Sleep -Seconds 2
-        $hold = Call POST "/xfhj-aster/call-control/$($c3.callId)/hold"
+        $hold = Call POST "/itxinfei-callcenter-aster/call-control/$($c3.callId)/hold"
         Save-Artifact "C3.hold.json" $hold.Json
         $holdEv = Wait-Event $c3.callId "HOLD" 15
         Record "C3 保持(HOLD)" ($null -ne $holdEv) ("detail=" + $holdEv.detail)
         Start-Sleep -Seconds 3
         $cur = Wait-Status $c3.callId @("HOLD", "ANSWERED") 5
         Record "C3 保持态持续" ($cur.status -eq "HOLD") "status=$($cur.status)"
-        $unhold = Call POST "/xfhj-aster/call-control/$($c3.callId)/unhold"
+        $unhold = Call POST "/itxinfei-callcenter-aster/call-control/$($c3.callId)/unhold"
         Save-Artifact "C3.unhold.json" $unhold.Json
         $unholdEv = Wait-Event $c3.callId "UNHOLD" 20
         Record "C3 恢复(UNHOLD)" ($null -ne $unholdEv) ("detail=" + $unholdEv.detail)
@@ -254,7 +254,7 @@ try {
     $c4a = New-Call "C4a"
     if ($c4a) {
         Start-Sleep -Seconds 2
-        $tr = Call POST "/xfhj-aster/call-control/$($c4a.callId)/transfer" @{ target = $Target }
+        $tr = Call POST "/itxinfei-callcenter-aster/call-control/$($c4a.callId)/transfer" @{ target = $Target }
         Save-Artifact "C4a.transfer.json" $tr.Json
         $trEv = Wait-Event $c4a.callId "TRANSFERRED" 20
         Record "C4a 盲转(TRANSFERRED)" ($null -ne $trEv) ("detail=" + $trEv.detail)
@@ -266,14 +266,14 @@ try {
     $c4b = New-Call "C4b"
     if ($c4b) {
         Start-Sleep -Seconds 2
-        $cs = Call POST "/xfhj-aster/call-control/$($c4b.callId)/consult" @{ target = $Target }
+        $cs = Call POST "/itxinfei-callcenter-aster/call-control/$($c4b.callId)/consult" @{ target = $Target }
         Save-Artifact "C4b.consult.json" $cs.Json
         $csEv = Wait-Event $c4b.callId "CONSULT" 20
         Record "C4b 发起咨询(CONSULT)" ($null -ne $csEv) ("detail=" + $csEv.detail + ", third=" + $csEv.thirdChannel)
         $joined = Wait-Event $c4b.callId "THIRD_JOINED" 40
         Record "C4b 第三方入房(THIRD_JOINED)" ($null -ne $joined) ("detail=" + $joined.detail)
         if ($joined) {
-            $cc = Call POST "/xfhj-aster/call-control/$($c4b.callId)/consult/complete"
+            $cc = Call POST "/itxinfei-callcenter-aster/call-control/$($c4b.callId)/consult/complete"
             Save-Artifact "C4b.complete.json" $cc.Json
             $doneEv = Wait-Event $c4b.callId "TRANSFERRED" 20
             Record "C4b 完成咨询(TRANSFERRED)" ($null -ne $doneEv) ("detail=" + $doneEv.detail)
@@ -286,11 +286,11 @@ try {
     $c4c = New-Call "C4c"
     if ($c4c) {
         Start-Sleep -Seconds 2
-        $cs = Call POST "/xfhj-aster/call-control/$($c4c.callId)/consult" @{ target = $Target }
+        $cs = Call POST "/itxinfei-callcenter-aster/call-control/$($c4c.callId)/consult" @{ target = $Target }
         $joined = Wait-Event $c4c.callId "THIRD_JOINED" 40
         Record "C4c 第三方入房" ($null -ne $joined) ("detail=" + $joined.detail)
         if ($joined) {
-            $cancel = Call POST "/xfhj-aster/call-control/$($c4c.callId)/consult/cancel"
+            $cancel = Call POST "/itxinfei-callcenter-aster/call-control/$($c4c.callId)/consult/cancel"
             Save-Artifact "C4c.cancel.json" $cancel.Json
             $rsEv = Wait-Event $c4c.callId "RESTORED" 20
             Record "C4c 取消咨询(RESTORED)" ($null -ne $rsEv) ("detail=" + $rsEv.detail)
@@ -303,7 +303,7 @@ try {
     $c5 = New-Call "C5"
     if ($c5) {
         Start-Sleep -Seconds 2
-        $cf = Call POST "/xfhj-aster/call-control/$($c5.callId)/conference" @{ target = $Target }
+        $cf = Call POST "/itxinfei-callcenter-aster/call-control/$($c5.callId)/conference" @{ target = $Target }
         Save-Artifact "C5.conference.json" $cf.Json
         $cfEv = Wait-Event $c5.callId "CONFERENCE" 20
         Record "C5 发起会议(CONFERENCE)" ($null -ne $cfEv) ("detail=" + $cfEv.detail + ", room=" + $cfEv.detail)
@@ -311,7 +311,7 @@ try {
         Record "C5 第三方入会(THIRD_JOINED)" ($null -ne $joined) ("detail=" + $joined.detail)
         if ($joined) {
             Start-Sleep -Seconds 3
-            $end = Call POST "/xfhj-aster/call-control/$($c5.callId)/conference/end"
+            $end = Call POST "/itxinfei-callcenter-aster/call-control/$($c5.callId)/conference/end"
             Save-Artifact "C5.end.json" $end.Json
             $rsEv = Wait-Event $c5.callId "RESTORED" 20
             Record "C5 结束会议(RESTORED)" ($null -ne $rsEv) ("detail=" + $rsEv.detail)
@@ -321,7 +321,7 @@ try {
     }
 
     # ---------- C1 注册在线佐证（只读） ----------
-    $live = Call GET "/xfhj-aster/call-control/live?seatId=$SeatId"
+    $live = Call GET "/itxinfei-callcenter-aster/call-control/live?seatId=$SeatId"
     Save-Artifact "C1.live.json" $live.Json
     Drain-Events | Out-Null
     Save-Artifact "events-all.json" $script:allEvents

@@ -19,7 +19,7 @@ $script:checks = 0
 $script:failures = 0
 $script:callId = $null
 $script:sseProcess = $null
-$script:sseLog = Join-Path $env:TEMP ("xfhj-sse-" + [guid]::NewGuid().ToString("N") + ".log")
+$script:sseLog = Join-Path $env:TEMP ("itxinfei-callcenter-sse-" + [guid]::NewGuid().ToString("N") + ".log")
 $script:sseErr = "$script:sseLog.err"
 
 function Record([string]$name, [bool]$ok, [string]$detail) {
@@ -34,9 +34,9 @@ function Record([string]$name, [bool]$ok, [string]$detail) {
 
 function Login {
     $basic = $ClientBasic
-    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
+    $headers = @{ "Content-Type" = "application/json"; "itxinfei-callcenter-auth" = "Basic $basic" }
     $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
-    $response = Invoke-WebRequest -Uri "$BaseUrl/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
+    $response = Invoke-WebRequest -Uri "$BaseUrl/itxinfei-callcenter-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
     $json = $response.Content | ConvertFrom-Json
     if ($response.StatusCode -ne 200 -or $json.code -ne 200 -or -not $json.data.accessToken) {
         throw "登录失败: status=$($response.StatusCode), body=$($response.Content)"
@@ -45,7 +45,7 @@ function Login {
 }
 
 function Api([string]$method, [string]$path, $body = $null) {
-    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "xfhj $script:token" }
+    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "itxinfei-callcenter $script:token" }
     $params = @{
         Uri = "$BaseUrl$path"
         Method = $method
@@ -69,7 +69,7 @@ function Wait-Call([string]$expectedStatus, [scriptblock]$condition = $null, [in
     $deadline = (Get-Date).AddSeconds($seconds)
     $last = $null
     while ((Get-Date) -lt $deadline) {
-        $last = Api "GET" "/xfhj-aster/call-control/calls/$script:callId"
+        $last = Api "GET" "/itxinfei-callcenter-aster/call-control/calls/$script:callId"
         if ($last.status -eq $expectedStatus -and ($null -eq $condition -or (& $condition $last))) {
             return $last
         }
@@ -80,7 +80,7 @@ function Wait-Call([string]$expectedStatus, [scriptblock]$condition = $null, [in
 }
 
 function Assert-Call([string]$name, [string]$expectedStatus, [scriptblock]$condition = $null) {
-    $call = Api "GET" "/xfhj-aster/call-control/calls/$script:callId"
+    $call = Api "GET" "/itxinfei-callcenter-aster/call-control/calls/$script:callId"
     $ok = $call.status -eq $expectedStatus -and ($null -eq $condition -or (& $condition $call))
     Record $name $ok "status=$($call.status), endedAt=$($call.endedAt), detail=$($call.detail)"
     if (-not $ok) { throw "$name 断言失败" }
@@ -136,13 +136,13 @@ try {
 
     $maxSeconds = $SseWaitSeconds + 60
     # Start-Process 的 -ArgumentList 数组不会自动给含空格的参数补引号，这里拼成一条命令行。
-    $curlArgs = "-N -sS --max-time $maxSeconds -H `"Accept: text/event-stream`" -H `"Authorization: xfhj $($script:token)`" `"$BaseUrl/xfhj-aster/call-control/stream`""
+    $curlArgs = "-N -sS --max-time $maxSeconds -H `"Accept: text/event-stream`" -H `"Authorization: itxinfei-callcenter $($script:token)`" `"$BaseUrl/itxinfei-callcenter-aster/call-control/stream`""
     $script:sseProcess = Start-Process -FilePath $curl -ArgumentList $curlArgs `
         -RedirectStandardOutput $script:sseLog -RedirectStandardError $script:sseErr -PassThru -NoNewWindow
     Wait-SseReady
     Record "SSE 已建立" $true "收到 ready，pid=$($script:sseProcess.Id)"
 
-    $originate = Api "POST" "/xfhj-aster/call-control/originate" @{
+    $originate = Api "POST" "/itxinfei-callcenter-aster/call-control/originate" @{
         seatId = $SeatId; target = $Target; device = "auto"; timeout = $CallTimeoutSeconds
     }
     $script:callId = $originate.callId
@@ -152,14 +152,14 @@ try {
     $null = Wait-Call "ANSWERED" { param($c) $c.targetChannel } 20
     $null = Assert-Call "外呼接通" "ANSWERED" { param($c) $c.targetChannel }
 
-    $null = Api "POST" "/xfhj-aster/call-control/$($script:callId)/consult" @{ target = $ConsultTarget }
+    $null = Api "POST" "/itxinfei-callcenter-aster/call-control/$($script:callId)/consult" @{ target = $ConsultTarget }
     $consulted = Wait-Call "CONSULTING" { param($c) [bool]$c.thirdChannel } 20
     Record "咨询已发起" $true "third=$($consulted.thirdTarget), channel=$($consulted.thirdChannel)"
 
     $joined = Wait-Call "CONSULTING" { param($c) [bool]$c.thirdJoined } 20
     Record "第三方向咨询接通" $true "thirdJoined=$($joined.thirdJoined)"
 
-    $cancel = Api "POST" "/xfhj-aster/call-control/$($script:callId)/consult/cancel"
+    $cancel = Api "POST" "/itxinfei-callcenter-aster/call-control/$($script:callId)/consult/cancel"
     $okCancel = $cancel.status -eq "ANSWERED" -and $null -eq $cancel.endedAt
     Record "取消咨询恢复双方" $okCancel "status=$($cancel.status), endedAt=$($cancel.endedAt)"
     if (-not $okCancel) { throw "取消咨询后状态不正确" }
@@ -167,12 +167,12 @@ try {
     Start-Sleep -Seconds 2
     $null = Assert-Call "取消咨询后仍保持通话" "ANSWERED" { param($c) $null -eq $c.endedAt }
 
-    $null = Api "POST" "/xfhj-aster/call-control/$($script:callId)/conference" @{ target = $ConsultTarget }
+    $null = Api "POST" "/itxinfei-callcenter-aster/call-control/$($script:callId)/conference" @{ target = $ConsultTarget }
     $null = Wait-Call "CONFERENCE" { param($c) [bool]$c.thirdChannel } 20
     $conferenced = Wait-Call "CONFERENCE" { param($c) [bool]$c.thirdJoined } 20
     Record "三方会议已建立" $true "room=$($conferenced.room), thirdJoined=$($conferenced.thirdJoined)"
 
-    $end = Api "POST" "/xfhj-aster/call-control/$($script:callId)/conference/end"
+    $end = Api "POST" "/itxinfei-callcenter-aster/call-control/$($script:callId)/conference/end"
     $okEnd = $end.status -eq "ANSWERED" -and $null -eq $end.endedAt
     Record "结束会议恢复双方" $okEnd "status=$($end.status), endedAt=$($end.endedAt)"
     if (-not $okEnd) { throw "结束会议后状态不正确" }
@@ -180,7 +180,7 @@ try {
     Start-Sleep -Seconds 2
     $null = Assert-Call "结束会议后仍保持通话" "ANSWERED" { param($c) $null -eq $c.endedAt }
 
-    $hung = Api "POST" "/xfhj-aster/call-control/$($script:callId)/hangup"
+    $hung = Api "POST" "/itxinfei-callcenter-aster/call-control/$($script:callId)/hangup"
     $okHung = $hung.status -eq "HUNGUP" -and $null -ne $hung.endedAt
     Record "最终挂断" $okHung "status=$($hung.status), endedAt=$($hung.endedAt)"
     if (-not $okHung) { throw "最终挂断状态不正确" }
@@ -208,7 +208,7 @@ try {
     # 第二通：咨询完成后坐席退出，客户与第三方留在会议；再按 callId 结束残留会议。
     $firstCallId = $script:callId
     $script:callId = $null
-    $transferOriginate = Api "POST" "/xfhj-aster/call-control/originate" @{
+    $transferOriginate = Api "POST" "/itxinfei-callcenter-aster/call-control/originate" @{
         seatId = $SeatId; target = $Target; device = "auto"; timeout = $CallTimeoutSeconds
     }
     $script:callId = $transferOriginate.callId
@@ -216,11 +216,11 @@ try {
     Record "咨询完成场景外呼" $true "callId=$($script:callId)"
 
     $null = Wait-Call "ANSWERED" { param($c) $c.targetChannel } 20
-    $null = Api "POST" "/xfhj-aster/call-control/$($script:callId)/consult" @{ target = $ConsultTarget }
+    $null = Api "POST" "/itxinfei-callcenter-aster/call-control/$($script:callId)/consult" @{ target = $ConsultTarget }
     $null = Wait-Call "CONSULTING" { param($c) [bool]$c.thirdChannel } 20
     $null = Wait-Call "CONSULTING" { param($c) [bool]$c.thirdJoined } 20
 
-    $transferred = Api "POST" "/xfhj-aster/call-control/$($script:callId)/consult/complete"
+    $transferred = Api "POST" "/itxinfei-callcenter-aster/call-control/$($script:callId)/consult/complete"
     $okTransferred = $transferred.status -eq "TRANSFERRED"
     Record "咨询完成转接" $okTransferred "status=$($transferred.status), detail=$($transferred.detail)"
     if (-not $okTransferred) { throw "咨询完成后状态不是 TRANSFERRED" }
@@ -228,7 +228,7 @@ try {
     Start-Sleep -Seconds 2
     $null = Assert-Call "转接后客户与第三方仍在会议" "TRANSFERRED"
 
-    $hungTransfer = Api "POST" "/xfhj-aster/call-control/$($script:callId)/hangup"
+    $hungTransfer = Api "POST" "/itxinfei-callcenter-aster/call-control/$($script:callId)/hangup"
     $okHungTransfer = $hungTransfer.status -eq "HUNGUP" -and $null -ne $hungTransfer.endedAt
     Record "结束转接残留会议" $okHungTransfer "status=$($hungTransfer.status), endedAt=$($hungTransfer.endedAt)"
     if (-not $okHungTransfer) { throw "转接后无法结束残留会议" }
@@ -249,7 +249,7 @@ catch {
     Record "验收中断" $false $_.Exception.Message
     if ($script:callId) {
         try {
-            $null = Api "POST" "/xfhj-aster/call-control/$($script:callId)/hangup"
+            $null = Api "POST" "/itxinfei-callcenter-aster/call-control/$($script:callId)/hangup"
             Write-Host "[CLEAN] 已补挂断 callId=$($script:callId)" -ForegroundColor Yellow
         } catch {
             Write-Host "[CLEAN] 补挂断失败: $($_.Exception.Message)" -ForegroundColor Yellow

@@ -1,0 +1,355 @@
+package com.itxinfei.callcenter.aster.service.support;
+
+import cn.hutool.core.util.StrUtil;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import com.itxinfei.callcenter.aster.dbs.dao.webhook.WebhookDao;
+import com.itxinfei.callcenter.aster.dbs.dao.webhook.WebhookLogDao;
+import com.itxinfei.callcenter.aster.dbs.entity.webhook.WebhookDO;
+import com.itxinfei.callcenter.aster.dbs.entity.webhook.WebhookLogDO;
+import com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionHandler;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Webhook 投递器：把事件 POST 到业务系统，并留下投递记录。
+ *
+ * <p>三条硬约束：</p>
+ * <ul>
+ *     <li>异步执行，AMI/AGI 线程只负责入队，不被外网慢响应拖住；</li>
+ *     <li>签名密钥只在服务端用，报文带 {@code X-XFHJ-Signature}，业务方按需校验；</li>
+ *     <li>投递失败只记日志，不重试、不抛异常——重试由 {@code POST /webhook/retry/{logId}} 显式触发。</li>
+ * </ul>
+ *
+ * @author 心飞
+ */
+@Slf4j
+@Component
+public class WebhookDispatcher {
+
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
+    private static final int MAX_RESPONSE_CHARS = 1000;
+    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final String HMAC_ALGORITHM = "HmacSHA256";
+
+    private final WebhookDao webhookDao;
+    private final WebhookLogDao webhookLogDao;
+    /** 全局 ObjectMapper 开了 INDENT_OUTPUT（HTTP 响应要美化），webhook 报文单独用紧凑副本，避免多行报文影响按行解析与业务方日志 */
+    private final ObjectMapper webhookMapper;
+
+    public WebhookDispatcher(WebhookDao webhookDao, WebhookLogDao webhookLogDao, ObjectMapper objectMapper) {
+        this.webhookDao = webhookDao;
+        this.webhookLogDao = webhookLogDao;
+        // Jackson 3 的 ObjectMapper 不可变：rebuild() 拿 builder 关缩进后再 build() 出新实例
+        this.webhookMapper = objectMapper.rebuild()
+                .disable(SerializationFeature.INDENT_OUTPUT)
+                .build();
+    }
+
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(CONNECT_TIMEOUT)
+            .build();
+
+    /** 单实例部署足够；队列满了丢最旧的待投递任务并告警，绝不阻塞呼叫链路 */
+    private final ExecutorService executor = new ThreadPoolExecutor(
+            2, 2, 60L, TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(100),
+            runnable -> {
+                Thread thread = new Thread(runnable, "itxinfei-callcenter-webhook");
+                thread.setDaemon(true);
+                return thread;
+            },
+            // 与 JDK DiscardOldestPolicy 同语义（丢队首、重投新任务），但丢的同时回写那条记录失败，避免永远停在 pending
+            new RejectedExecutionHandler() {
+                @Override
+                public void rejectedExecution(Runnable runnable, ThreadPoolExecutor e) {
+                    if (e.isShutdown()) {
+                        return;
+                    }
+                    Runnable oldest = e.getQueue().poll();
+                    if (oldest instanceof DeliveryTask dropped) {
+                        log.warn("[Webhook] 队列已满丢弃最旧待投递任务 log={} event={} webhook={}",
+                                dropped.logId, dropped.eventType, dropped.subscriberId());
+                        long start = System.currentTimeMillis();
+                        TenantBroker.runAs(StrUtil.blankToDefault(dropped.tenantCode, "000000"),
+                                tenant -> finishLog(dropped.logId,
+                                        new Result(false, null, "discarded: webhook queue full"), start));
+                    }
+                    e.execute(runnable);
+                }
+            });
+
+    /**
+     * 提交一个事件：落 PENDING 投递记录后异步推送。
+     *
+     * @param tenantCode 事件所属租户，异步线程里用它还原上下文
+     */
+    public void submit(String eventType, String tenantCode, Object data) {
+        // AMI 队列事件跑在 AMI 线程上，没有租户上下文；不包 runAs 会让 listEnabled 命中「租户为空不过滤」，
+        // 把事件广播给所有租户的订阅。这里显式按事件租户过滤，与后面 createPendingLog/deliver 的口径一致。
+        List<WebhookDO> subscribers = TenantBroker.applyAs(
+                StrUtil.blankToDefault(tenantCode, "000000"),
+                tenant -> webhookDao.listEnabled(eventType));
+        if (subscribers.isEmpty()) {
+            return;
+        }
+        String payload;
+        try {
+            payload = buildPayload(eventType, tenantCode, data);
+        } catch (Exception exception) {
+            log.warn("[Webhook] 报文序列化失败 event={}: {}", eventType, exception.getMessage());
+            return;
+        }
+        for (WebhookDO subscriber : subscribers) {
+            String deliveryId = UUID.randomUUID().toString().replace("-", "");
+            Long logId = createPendingLog(subscriber.getId(), eventType, deliveryId, payload, tenantCode);
+            if (logId == null) {
+                continue;
+            }
+            try {
+                executor.execute(new DeliveryTask(logId, tenantCode, subscriber, eventType, deliveryId, payload));
+            } catch (Exception exception) {
+                log.warn("[Webhook] 投递任务提交失败 webhook={} event={}: {}",
+                        subscriber.getId(), eventType, exception.getMessage());
+            }
+        }
+    }
+
+    /**
+     * 手动重投一条历史投递记录（订阅仍存在才允许）。
+     *
+     * @return 是否重投成功
+     */
+    public boolean retry(Long logId) {
+        WebhookLogDO history = webhookLogDao.getById(logId);
+        if (history == null || StrUtil.isBlank(history.getPayload())) {
+            return false;
+        }
+        WebhookDO subscriber = webhookDao.getById(history.getWebhookId());
+        if (subscriber == null || !Integer.valueOf(1).equals(subscriber.getEnabled())) {
+            return false;
+        }
+        String tenantCode = history.getTenantCode();
+        String deliveryId = StrUtil.blankToDefault(history.getDeliveryId(),
+                UUID.randomUUID().toString().replace("-", ""));
+        Long newLogId = createPendingLog(subscriber.getId(), history.getEventType(),
+                deliveryId, history.getPayload(), tenantCode);
+        long start = System.currentTimeMillis();
+        Result result = call(subscriber, history.getEventType(), deliveryId, history.getPayload());
+        if (newLogId != null) {
+            finishLog(newLogId, result, start);
+        }
+        return result.success;
+    }
+
+    private String buildPayload(String eventType, String tenantCode, Object data) throws Exception {
+        StringBuilder builder = new StringBuilder(256);
+        builder.append('{');
+        field(builder, "event", eventType, true);
+        field(builder, "tenantCode", StrUtil.nullToEmpty(tenantCode), false);
+        // field() 结尾不带逗号，time 前必须显式补逗号，否则拼出 "000000""time" 这种非法 JSON
+        builder.append(",\"time\":\"").append(LocalDateTime.now().format(TIME_FORMAT)).append("\",");
+        builder.append("\"data\":").append(webhookMapper.writeValueAsString(data));
+        builder.append('}');
+        return builder.toString();
+    }
+
+    private void field(StringBuilder builder, String name, String value, boolean first) {
+        if (!first) {
+            builder.append(',');
+        }
+        builder.append('"').append(name).append("\":\"")
+                .append(value.replace("\\", "\\\\").replace("\"", "\\\"")).append('"');
+    }
+
+    private Long createPendingLog(Long webhookId, String eventType, String deliveryId,
+                                   String payload, String tenantCode) {
+        try {
+            WebhookLogDO item = new WebhookLogDO()
+                    .setWebhookId(webhookId)
+                    .setEventType(eventType)
+                    .setDeliveryId(deliveryId)
+                    .setPayload(payload)
+                    .setSuccess(Boolean.FALSE)
+                    .setResponseText("pending");
+            TenantBroker.runAs(StrUtil.blankToDefault(tenantCode, "000000"), tenant -> webhookLogDao.save(item));
+            return item.getId();
+        } catch (Exception exception) {
+            log.warn("[Webhook] 投递记录写入失败 webhook={} event={}: {}",
+                    webhookId, eventType, exception.getMessage());
+            return null;
+        }
+    }
+
+    private void deliver(String tenantCode, WebhookDO subscriber, String eventType,
+                         String deliveryId, String payload, Long logId) {
+        long start = System.currentTimeMillis();
+        Result result;
+        try {
+            result = TenantBroker.applyAs(StrUtil.blankToDefault(tenantCode, "000000"),
+                    tenant -> call(subscriber, eventType, deliveryId, payload));
+        } catch (Exception exception) {
+            result = new Result(false, null, exception.getMessage());
+        }
+        final Result delivered = result;
+        try {
+            TenantBroker.runAs(StrUtil.blankToDefault(tenantCode, "000000"),
+                    tenant -> finishLog(logId, delivered, start));
+        } catch (Exception exception) {
+            log.warn("[Webhook] 投递结果回写失败 log={}: {}", logId, exception.getMessage());
+        }
+    }
+
+    private void finishLog(Long logId, Result result, long start) {
+        if (logId == null) {
+            return;
+        }
+        WebhookLogDO item = new WebhookLogDO()
+                .setId(logId)
+                .setStatusCode(result.statusCode)
+                .setSuccess(result.success)
+                .setResponseText(truncate(result.message))
+                .setCostMs((int) Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - start));
+        webhookLogDao.updateById(item);
+    }
+
+    /**
+     * 发起一次 HTTP POST。
+     */
+    private Result call(WebhookDO subscriber, String eventType, String deliveryId, String payload) {
+        try {
+            HttpRequest.Builder request = HttpRequest.newBuilder()
+                    .uri(URI.create(subscriber.getUrl()))
+                    .timeout(REQUEST_TIMEOUT)
+                    .header("Content-Type", "application/json; charset=utf-8")
+                    .header("X-XFHJ-Event", eventType)
+                    .header("X-XFHJ-Delivery", deliveryId)
+                    .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8));
+            if (StrUtil.isNotBlank(subscriber.getSecret())) {
+                request.header("X-XFHJ-Signature", "sha256=" + sign(payload, subscriber.getSecret()));
+            }
+            HttpResponse<String> response = httpClient.send(request.build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            boolean success = response.statusCode() >= 200 && response.statusCode() < 300;
+            return new Result(success, response.statusCode(), truncate(response.body()));
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            return new Result(false, null, "interrupted: " + exception.getMessage());
+        } catch (Exception exception) {
+            return new Result(false, null, exception.getClass().getSimpleName() + ": " + exception.getMessage());
+        }
+    }
+
+    /** 一次投递的结果，供测试推送与管理层使用 */
+    public record DeliveryOutcome(boolean success, Integer statusCode, String message, int costMs) {
+    }
+
+    /**
+     * 试推一条测试事件到指定地址，不落订阅表，仅用于配置自检。
+     */
+    public DeliveryOutcome testDelivery(String url, String secret, String eventType) {
+        long start = System.currentTimeMillis();
+        try {
+            // 报文和签名必须基于同一份 body：各生成一次时 time 跨秒会让签名对不上，接收端验签必然失败
+            String payload = buildTestPayload(eventType);
+            HttpRequest.Builder request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(REQUEST_TIMEOUT)
+                    .header("Content-Type", "application/json; charset=utf-8")
+                    .header("X-XFHJ-Event", StrUtil.blankToDefault(eventType, "test"))
+                    .header("X-XFHJ-Delivery", UUID.randomUUID().toString().replace("-", ""))
+                    .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8));
+            if (StrUtil.isNotBlank(secret)) {
+                request.header("X-XFHJ-Signature", "sha256=" + sign(payload, secret));
+            }
+            HttpResponse<String> response = httpClient.send(request.build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            boolean success = response.statusCode() >= 200 && response.statusCode() < 300;
+            return new DeliveryOutcome(success, response.statusCode(), truncate(response.body()),
+                    (int) Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - start));
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            return new DeliveryOutcome(false, null, "interrupted: " + exception.getMessage(),
+                    (int) Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - start));
+        } catch (Exception exception) {
+            return new DeliveryOutcome(false, null,
+                    exception.getClass().getSimpleName() + ": " + exception.getMessage(),
+                    (int) Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - start));
+        }
+    }
+
+    private String buildTestPayload(String eventType) {
+        return "{\"event\":\"" + StrUtil.blankToDefault(eventType, "test")
+                + "\",\"data\":{\"test\":true},\"time\":\""
+                + LocalDateTime.now().format(TIME_FORMAT) + "\"}";
+    }
+
+    /**
+     * HmacSHA256(body, secret) 的十六进制串。
+     */
+    private String sign(String body, String secret) throws Exception {
+        Mac mac = Mac.getInstance(HMAC_ALGORITHM);
+        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), HMAC_ALGORITHM));
+        return HexFormat.of().formatHex(mac.doFinal(body.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    private String truncate(String text) {
+        if (text == null) {
+            return null;
+        }
+        String trimmed = text.replaceAll("\\s+", " ").trim();
+        return trimmed.length() <= MAX_RESPONSE_CHARS ? trimmed : trimmed.substring(0, MAX_RESPONSE_CHARS);
+    }
+
+    private record Result(boolean success, Integer statusCode, String message) {
+    }
+
+    /** 待投递任务：携带上下文与投递记录 ID，队列丢弃时可精确回写失败 */
+    private final class DeliveryTask implements Runnable {
+        private final Long logId;
+        private final String tenantCode;
+        private final WebhookDO subscriber;
+        private final String eventType;
+        private final String deliveryId;
+        private final String payload;
+
+        DeliveryTask(Long logId, String tenantCode, WebhookDO subscriber, String eventType,
+                     String deliveryId, String payload) {
+            this.logId = logId;
+            this.tenantCode = tenantCode;
+            this.subscriber = subscriber;
+            this.eventType = eventType;
+            this.deliveryId = deliveryId;
+            this.payload = payload;
+        }
+
+        @Override
+        public void run() {
+            deliver(tenantCode, subscriber, eventType, deliveryId, payload, logId);
+        }
+
+        Long subscriberId() {
+            return subscriber.getId();
+        }
+    }
+}

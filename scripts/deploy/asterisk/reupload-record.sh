@@ -27,8 +27,8 @@
 #                port 取 server.port，不是 stream.port
 #   CONTAINER    Asterisk 容器名，默认 asterisk
 #   DIR          容器内录音目录，默认 /data
-#   STATE        已传记录目录，默认 /var/lib/xfhj-record
-#   PATH_PREFIX  后端 context-path，默认 /xfhj-aster
+#   STATE        已传记录目录，默认 /var/lib/itxinfei-callcenter-record
+#   PATH_PREFIX  后端 context-path，默认 /itxinfei-callcenter-aster
 #   DB_ONLY      1 = 只补库里有占位的
 #   MYSQL_USER/MYSQL_PWD/DB_NAME/DB_CONTAINER  库连接（MYSQL_PWD 无默认，必填）；容器 mysql
 # =============================================================================
@@ -37,8 +37,8 @@ set -uo pipefail
 BACKEND="${BACKEND:-http://192.168.20.1:9999}"
 CONTAINER="${CONTAINER:-asterisk}"
 DIR="${DIR:-/data}"
-STATE="${STATE:-/var/lib/xfhj-record}"
-PATH_PREFIX="${PATH_PREFIX:-/xfhj-aster}"
+STATE="${STATE:-/var/lib/itxinfei-callcenter-record}"
+PATH_PREFIX="${PATH_PREFIX:-/itxinfei-callcenter-aster}"
 DB_ONLY="${DB_ONLY:-0}"
 MYSQL_USER="${MYSQL_USER:-root}"
 MYSQL_PWD="${MYSQL_PWD:?need MYSQL_PWD}"
@@ -70,8 +70,8 @@ if [ "$DRY_RUN" != "1" ]; then
   fi
 fi
 
-LIST="/tmp/xfhj-reupload-list.$$"
-RIDS="/tmp/xfhj-reupload-rids.$$"
+LIST="/tmp/itxinfei-callcenter-reupload-list.$$"
+RIDS="/tmp/itxinfei-callcenter-reupload-rids.$$"
 trap 'rm -f "$LIST" "$RIDS"' EXIT
 : > "$LIST"
 

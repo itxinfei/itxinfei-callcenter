@@ -3,8 +3,8 @@ services:
     # 本地构建，基础镜像 andrius/asterisk:22.11.0_debian-trixie
     build:
       context: ./image
-    image: xfhj/asterisk:22
-    hostname: "xfhj-asterisk"
+    image: itxinfei-callcenter/asterisk:22
+    hostname: "itxinfei-callcenter-asterisk"
     container_name: "asterisk"
     network_mode: "host"
 #    extra_hosts:

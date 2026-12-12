@@ -11,8 +11,8 @@ jobs:
     name: 后端编译与单测
     runs-on: ubuntu-latest
     # 覆盖面：根 pom 12 个自研模块（api/auth/gateway/upms/ops/platform-*/common/boot/aster/maxkb）。
-    # 明确不写单测的两处（决策见 docs/08）：xfhj-ops/xfhj-admin 只有启动类+Security 配置；
-    # xfhj-ops/xfhj-doc 是 vendored 的 Knife4j 聚合源码。两者仍随 mvn install/test 编译，后续要加测试无需改这里。
+    # 明确不写单测的两处（决策见 docs/08）：itxinfei-callcenter-ops/itxinfei-callcenter-admin 只有启动类+Security 配置；
+    # itxinfei-callcenter-ops/itxinfei-callcenter-doc 是 vendored 的 Knife4j 聚合源码。两者仍随 mvn install/test 编译，后续要加测试无需改这里。
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -32,14 +32,14 @@ jobs:
     # 需要本机 boot(9999) 与内网 88 Asterisk 的真机验收不在这里，见 .github/workflows/verify.yml（self-hosted，手动触发）。
     defaults:
       run:
-        working-directory: xfhj-admin-web
+        working-directory: itxinfei-callcenter-admin-web
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24.16.0'
           cache: npm
-          cache-dependency-path: xfhj-admin-web/package-lock.json
+          cache-dependency-path: itxinfei-callcenter-admin-web/package-lock.json
       - run: npm ci
       - run: npm run type-check
       - run: npx playwright install --with-deps chromium

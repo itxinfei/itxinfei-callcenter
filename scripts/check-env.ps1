@@ -52,28 +52,28 @@ Write-Host ""
 Test-PathRequired (Join-Path $JdkHome "bin\java.exe") "JDK 25"
 Test-PathRequired (Join-Path $MavenHome "bin\mvn.cmd") "Maven 3.9.x"
 Test-PathRequired (Join-Path $BackendPath "pom.xml") "后端根 pom.xml"
-Test-PathRequired (Join-Path $BackendPath "xfhj-boot\pom.xml") "xfhj-boot/pom.xml"
-Test-PathRequired (Join-Path $BackendPath "xfhj-aster\pom.xml") "xfhj-aster/pom.xml"
-Test-PathRequired (Join-Path $BackendPath "xfhj-auth\pom.xml") "xfhj-auth/pom.xml"
-Test-PathRequired (Join-Path $BackendPath "xfhj-upms\pom.xml") "xfhj-upms/pom.xml"
-Test-PathRequired (Join-Path $BackendPath "xfhj-aster\src\main\java\com\qidiangk\xfhj\aster\handler\AgiHandler.java") "AgiHandler"
+Test-PathRequired (Join-Path $BackendPath "itxinfei-callcenter-boot\pom.xml") "itxinfei-callcenter-boot/pom.xml"
+Test-PathRequired (Join-Path $BackendPath "itxinfei-callcenter-aster\pom.xml") "itxinfei-callcenter-aster/pom.xml"
+Test-PathRequired (Join-Path $BackendPath "itxinfei-callcenter-auth\pom.xml") "itxinfei-callcenter-auth/pom.xml"
+Test-PathRequired (Join-Path $BackendPath "itxinfei-callcenter-upms\pom.xml") "itxinfei-callcenter-upms/pom.xml"
+Test-PathRequired (Join-Path $BackendPath "itxinfei-callcenter-aster\src\main\java\com\qidiangk\itxinfei-callcenter\aster\handler\AgiHandler.java") "AgiHandler"
 
-$javaRoot = Join-Path $BackendPath "xfhj-aster\src\main\java"
+$javaRoot = Join-Path $BackendPath "itxinfei-callcenter-aster\src\main\java"
 if (Test-Path -LiteralPath $javaRoot) {
     $javaCount = (Get-ChildItem -LiteralPath $javaRoot -Recurse -File -Filter "*.java").Count
     if ($javaCount -ge 300) {
-        Add-Result "PASS" "xfhj-aster Java 文件数" "$javaCount 个"
+        Add-Result "PASS" "itxinfei-callcenter-aster Java 文件数" "$javaCount 个"
     } else {
-        Add-Result "WARN" "xfhj-aster Java 文件数" "只有 $javaCount 个，确认后端源码完整"
+        Add-Result "WARN" "itxinfei-callcenter-aster Java 文件数" "只有 $javaCount 个，确认后端源码完整"
     }
 } else {
-    Add-Result "FAIL" "xfhj-aster 源码目录" "缺少：$javaRoot"
+    Add-Result "FAIL" "itxinfei-callcenter-aster 源码目录" "缺少：$javaRoot"
 }
 
-$webRoot = Join-Path $repoRoot "xfhj-admin-web"
+$webRoot = Join-Path $repoRoot "itxinfei-callcenter-admin-web"
 Test-PathRequired (Join-Path $webRoot "package.json") "管理端 package.json"
 
-$appYml = Join-Path $BackendPath "xfhj-boot\src\main\resources\application.yml"
+$appYml = Join-Path $BackendPath "itxinfei-callcenter-boot\src\main\resources\application.yml"
 if (Test-Path -LiteralPath $appYml) {
     $yml = Get-Content -LiteralPath $appYml -Raw
     if ($yml -match 'port:\s*\$\{ASTERISK_MEDIA_HOST:') {

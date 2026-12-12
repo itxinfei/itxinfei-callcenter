@@ -1,0 +1,14 @@
+package com.itxinfei.callcenter.aster.dbs.dao.eval.mapper;
+
+import com.itxinfei.callcenter.aster.dbs.entity.eval.ServiceEvalSettingDO;
+import org.apache.ibatis.annotations.Mapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+
+/**
+ * 服务评价设置 Mapper
+ *
+ * @author 心飞
+ */
+@Mapper
+public interface ServiceEvalSettingMapper extends XfhjBaseMapper<ServiceEvalSettingDO> {
+}

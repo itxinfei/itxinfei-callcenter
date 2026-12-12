@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     半自动验收。H5 仍由人工在页面拨号，脚本负责：
-      1. 检查 confbridge.conf 的 xfhj_user / xfhj_admin / xfhj_bridge 段；
+      1. 检查 confbridge.conf 的 itxinfei-callcenter_user / itxinfei-callcenter_admin / itxinfei-callcenter_bridge 段；
       2. 检查 _7XXXX 拨号规则；
       3. 等 H5 进入会议后，用 MicroSIP.exe 拨同一会议号；
       4. 断言两名成员、同一 softmix 桥、ulaw、0 丢包、录音文件持续增长；
@@ -30,7 +30,7 @@ param(
     [string]$DbPass = $env:XFHJ_DB_PASSWORD,
     [string]$Tenant = '000000',
     [string]$Room = '70001',
-    [string]$MicroSipExe = 'D:\MyCode\xfhj\docs\MicroSIP-3.23.6\MicroSIP.exe',
+    [string]$MicroSipExe = 'D:\MyCode\itxinfei-callcenter\docs\MicroSIP-3.23.6\MicroSIP.exe',
     [switch]$StartMicroSip,
     [switch]$H5Ready,
     [switch]$HangupMicroSip,
@@ -39,7 +39,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Bridge = "xfhj_${Tenant}_${Room}"
+$Bridge = "itxinfei-callcenter_${Tenant}_${Room}"
 $Remote = "$SshUser@$SshHost"
 
 function Invoke-Remote {
@@ -119,13 +119,13 @@ $version = (Invoke-Asterisk 'core show version').Trim()
 if ($version -notmatch 'Asterisk 22\.') { throw "Asterisk 版本不符合预期：$version" }
 Write-Host "[OK] $version"
 
-$profiles = Invoke-Remote "docker exec $Container grep -E '^\[xfhj_(user|admin|bridge)\]' /etc/asterisk/confbridge.conf"
-$profileCount = @($profiles -split "`n" | Where-Object { $_ -match '^\[xfhj_' }).Count
-if ($profileCount -lt 3) { throw "confbridge.conf 缺少 xfhj_user / xfhj_admin / xfhj_bridge 段" }
+$profiles = Invoke-Remote "docker exec $Container grep -E '^\[itxinfei-callcenter_(user|admin|bridge)\]' /etc/asterisk/confbridge.conf"
+$profileCount = @($profiles -split "`n" | Where-Object { $_ -match '^\[itxinfei-callcenter_' }).Count
+if ($profileCount -lt 3) { throw "confbridge.conf 缺少 itxinfei-callcenter_user / itxinfei-callcenter_admin / itxinfei-callcenter_bridge 段" }
 Write-Host "[OK] confbridge.conf 三个自定义段已存在"
 
 $dialplan = Invoke-Asterisk "dialplan show $Room@from-internal"
-if ($dialplan -notmatch 'ConfBridge' -or $dialplan -notmatch 'xfhj_bridge' -or $dialplan -notmatch 'xfhj_user') {
+if ($dialplan -notmatch 'ConfBridge' -or $dialplan -notmatch 'itxinfei-callcenter_bridge' -or $dialplan -notmatch 'itxinfei-callcenter_user') {
     throw "$Room@from-internal 未加载 ConfBridge 拨号规则"
 }
 Write-Host "[OK] _7XXXX 拨号规则已加载"
@@ -161,12 +161,12 @@ $memberText = Invoke-Asterisk "confbridge list $Bridge"
 if (($memberText -notmatch 'PJSIP/3001web-') -or ($memberText -notmatch 'PJSIP/2002-')) {
     throw "会议成员不是预期的 3001web + 2002：`n$memberText"
 }
-$userProfileHits = ([regex]::Matches($memberText, 'xfhj_user')).Count
-$bridgeProfileHits = ([regex]::Matches($memberText, 'xfhj_bridge')).Count
+$userProfileHits = ([regex]::Matches($memberText, 'itxinfei-callcenter_user')).Count
+$bridgeProfileHits = ([regex]::Matches($memberText, 'itxinfei-callcenter_bridge')).Count
 if ($userProfileHits -lt 2 -or $bridgeProfileHits -lt 2) {
-    throw "成员未同时使用 xfhj_user/xfhj_bridge：`n$memberText"
+    throw "成员未同时使用 itxinfei-callcenter_user/itxinfei-callcenter_bridge：`n$memberText"
 }
-Write-Host "[OK] 两名成员均使用 xfhj_user + xfhj_bridge"
+Write-Host "[OK] 两名成员均使用 itxinfei-callcenter_user + itxinfei-callcenter_bridge"
 
 # 5. 同一 softmix 桥、编码与丢包
 $stats = Invoke-Asterisk 'pjsip show channelstats'

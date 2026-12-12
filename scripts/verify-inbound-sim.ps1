@@ -46,9 +46,9 @@ function Invoke-ContainerScript([string]$scriptBody) {
 
 function Login {
     $basic = $ClientBasic
-    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
+    $headers = @{ "Content-Type" = "application/json"; "itxinfei-callcenter-auth" = "Basic $basic" }
     $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
-    $response = Invoke-WebRequest -Uri "$BootBase/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
+    $response = Invoke-WebRequest -Uri "$BootBase/itxinfei-callcenter-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
     $json = $response.Content | ConvertFrom-Json
     if ($response.StatusCode -ne 200 -or $json.code -ne 200 -or -not $json.data.accessToken) {
         throw "登录失败: status=$($response.StatusCode), body=$($response.Content)"
@@ -57,7 +57,7 @@ function Login {
 }
 
 function Api([string]$method, [string]$path, $body = $null) {
-    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "xfhj $script:token" }
+    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "itxinfei-callcenter $script:token" }
     $params = @{ Uri = "$BootBase$path"; Method = $method; Headers = $headers; SkipHttpErrorCheck = $true; TimeoutSec = 30 }
     if ($body) { $params.Body = ($body | ConvertTo-Json -Depth 5) }
     $response = Invoke-WebRequest @params
@@ -68,7 +68,7 @@ try {
     # 1. 登录 + 坐席签入
     $script:token = Login
     Record "登录" $true "token 已获取"
-    $checkIn = Api "Post" "/xfhj-aster/seat/workbench/$SeatId/check-in"
+    $checkIn = Api "Post" "/itxinfei-callcenter-aster/seat/workbench/$SeatId/check-in"
     $alreadyIn = $checkIn.message -match "无需|空闲|已签入"
     Record "坐席签入（$SeatId）" (($checkIn.code -eq 200) -or $alreadyIn) ($checkIn.message)
 
@@ -150,7 +150,7 @@ pgrep -x sipp | tail -1
     # 坐席回收要经过 AMI 事件 + channel-scan(4s) + 话后处理(acw 30s)，轮询至可签出（最多 30 次 × 5s）
     $checkOut = $null
     for ($i = 0; $i -lt 30; $i++) {
-        $checkOut = Api "Post" "/xfhj-aster/seat/workbench/$SeatId/check-out"
+        $checkOut = Api "Post" "/itxinfei-callcenter-aster/seat/workbench/$SeatId/check-out"
         if ($checkOut.code -eq 200) { break }
         Start-Sleep -Seconds 5
     }

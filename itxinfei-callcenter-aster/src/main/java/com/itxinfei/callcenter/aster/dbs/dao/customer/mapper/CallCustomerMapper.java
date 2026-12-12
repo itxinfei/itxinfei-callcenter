@@ -1,0 +1,14 @@
+package com.itxinfei.callcenter.aster.dbs.dao.customer.mapper;
+
+import com.itxinfei.callcenter.aster.dbs.entity.customer.CallCustomerDO;
+import org.apache.ibatis.annotations.Mapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+
+/**
+ * 客户档案 Mapper
+ *
+ * @author 心飞
+ */
+@Mapper
+public interface CallCustomerMapper extends XfhjBaseMapper<CallCustomerDO> {
+}

@@ -1,0 +1,89 @@
+package com.itxinfei.callcenter.aster.config;
+
+import lombok.Data;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.stereotype.Component;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * 线路供应商配置。
+ * <p>
+ * 没有真实线路时保持 {@code provider=mock}；接运营商 SIP 中继用 {@code sip-trunk}；
+ * 接运营商 HTTP API 用 {@code api}，真实密钥通过环境变量或 Nacos 注入，不写进仓库。
+ *
+ * @author 心飞
+ */
+@Data
+@Component
+@ConfigurationProperties(prefix = "itxinfei-callcenter.line")
+public class LineProviderProperties {
+
+    /**
+     * 当前激活供应商标识，默认 mock，保证没有外线时不会误发真实呼叫。
+     */
+    private String provider = "mock";
+
+    /**
+     * 是否装配 mock 供应商；生产可以关掉，避免测试入口误用。
+     */
+    private Boolean mockEnabled = Boolean.TRUE;
+
+    private Mock mock = new Mock();
+
+    private Api api = new Api();
+
+    @Data
+    public static class Mock {
+
+        /**
+         * 模拟检查耗时，仅用于让前端展示非零延迟，不会真的 sleep。
+         */
+        private Long latencyMs = 30L;
+
+        /**
+         * 模拟 DID 前缀。
+         */
+        private String didPrefix = "400";
+
+        /**
+         * 默认测试被叫号码。
+         */
+        private String testNumber = "13800138000";
+    }
+
+    @Data
+    public static class Api {
+
+        /**
+         * 运营商 API 根地址，例如 https://carrier.example.com/openapi。
+         */
+        private String baseUrl;
+
+        /**
+         * 运营商分配的应用ID。
+         */
+        private String appId;
+
+        /**
+         * 运营商分配的应用密钥，只从环境变量/Nacos 注入。
+         */
+        private String appSecret;
+
+        /**
+         * 回调验签密钥，只从环境变量/Nacos 注入。
+         */
+        private String callbackSecret;
+
+        /**
+         * HTTP 超时，毫秒。
+         */
+        private Long timeoutMs = 5000L;
+
+        /**
+         * 供应商私有扩展参数，后续按真实契约解释。
+         */
+        private Map<String, Object> extras = new LinkedHashMap<>();
+    }
+}

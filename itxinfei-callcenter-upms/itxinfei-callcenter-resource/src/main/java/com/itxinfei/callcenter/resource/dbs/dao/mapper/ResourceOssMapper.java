@@ -1,0 +1,14 @@
+package com.itxinfei.callcenter.resource.dbs.dao.mapper;
+
+import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
+import org.apache.ibatis.annotations.Mapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+
+/**
+ * OSS对象存储
+ *
+ * @author mr.g
+ */
+@Mapper
+public interface ResourceOssMapper extends XfhjBaseMapper<ResourceOss> {
+}

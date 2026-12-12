@@ -1,0 +1,14 @@
+package com.itxinfei.callcenter.aster.dbs.dao.model.mapper;
+
+import com.itxinfei.callcenter.aster.dbs.entity.model.ModelVoiceDO;
+import org.apache.ibatis.annotations.Mapper;
+import com.itxinfei.callcenter.platform.dbs.mapper.XfhjBaseMapper;
+
+/**
+ * 音色 Mapper
+ *
+ * @author mr.g
+ */
+@Mapper
+public interface ModelVoiceMapper extends XfhjBaseMapper<ModelVoiceDO> {
+}

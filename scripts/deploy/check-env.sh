@@ -34,7 +34,7 @@ code=$(curl -s -m 4 -o /dev/null -w '%{http_code}' http://127.0.0.1:9000/minio/h
 
 echo "== Asterisk 容器到后端 =="
 code=$(docker exec asterisk curl -s -m 5 -o /dev/null -w '%{http_code}' \
-        -X POST "$BACKEND/xfhj-aster/record/upload" 2>/dev/null || echo 000)
+        -X POST "$BACKEND/itxinfei-callcenter-aster/record/upload" 2>/dev/null || echo 000)
 [ "$code" = "200" ] && ok "容器 -> $BACKEND 200" || bad "容器 -> $BACKEND 返回 $code"
 
 echo "== 录音与回写 =="

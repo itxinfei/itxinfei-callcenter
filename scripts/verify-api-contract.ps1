@@ -27,10 +27,10 @@ function Record([string]$name, [bool]$ok, [string]$detail) {
 $script:ClientBasic = $ClientBasic
 
 function Login {
-    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $script:ClientBasic" }
+    $headers = @{ "Content-Type" = "application/json"; "itxinfei-callcenter-auth" = "Basic $script:ClientBasic" }
     $body = @{ loginId = $LoginId; passWord = $Password; tenantCode = $TenantCode; grantType = "password" } |
         ConvertTo-Json
-    $response = Invoke-RestMethod -Uri "$BaseUrl/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body
+    $response = Invoke-RestMethod -Uri "$BaseUrl/itxinfei-callcenter-auth/auth/login" -Method Post -Headers $headers -Body $body
     if ($response.code -ne 200 -or -not $response.data.accessToken) {
         throw "登录失败：$LoginId / $TenantCode"
     }
@@ -38,9 +38,9 @@ function Login {
 }
 
 function Call($method, $path, $token, $body = $null) {
-    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $script:ClientBasic" }
+    $headers = @{ "Content-Type" = "application/json"; "itxinfei-callcenter-auth" = "Basic $script:ClientBasic" }
     # token 为 $null 时不带 Authorization 头，用于验证缺令牌拒绝
-    if ($null -ne $token) { $headers.Authorization = "xfhj $token" }
+    if ($null -ne $token) { $headers.Authorization = "itxinfei-callcenter $token" }
     $params = @{
         Uri = "$BaseUrl$path"
         Method = $method
@@ -77,12 +77,12 @@ $createdDictIds = @()
 
 try {
     # ---- 只读面 ----
-    $tree = Call GET "/xfhj-system/core/dict/dictTypeTree" $script:token
+    $tree = Call GET "/itxinfei-callcenter-system/core/dict/dictTypeTree" $script:token
     Record "字典类型树" ($tree.Status -eq 200 -and $tree.Json.code -eq 200 -and @($tree.Json.data).Count -gt 0) `
         "status=$($tree.Status), count=$(@($tree.Json.data).Count)"
 
     # ---- 类型 CRUD 闭环 ----
-    $add = Call POST "/xfhj-system/core/dict/add" $script:token @{
+    $add = Call POST "/itxinfei-callcenter-system/core/dict/add" $script:token @{
         dictTypeCode = $typeCode
         dictTypeName = "E2E 契约测试类型"
         note = "接口契约抽验自动创建，跑完即删"
@@ -95,11 +95,11 @@ try {
     Record "新建字典类型" ($add.Status -eq 200 -and $add.Json.code -eq 200 -and $createdTypeId) `
         "id=$createdTypeId, code=$typeCode"
 
-    $detail = Call GET "/xfhj-system/core/dict/getDictType/$createdTypeId" $script:token
+    $detail = Call GET "/itxinfei-callcenter-system/core/dict/getDictType/$createdTypeId" $script:token
     Record "类型详情回读一致" ($detail.Status -eq 200 -and $detail.Json.data.dictTypeCode -eq $typeCode) `
         "code=$($detail.Json.data.dictTypeCode)"
 
-    $update = Call PUT "/xfhj-system/core/dict/update" $script:token @{
+    $update = Call PUT "/itxinfei-callcenter-system/core/dict/update" $script:token @{
         id = $createdTypeId
         dictTypeCode = $typeCode
         dictTypeName = "E2E 契约测试类型(改)"
@@ -115,7 +115,7 @@ try {
 
     # ---- 字典项挂在自建类型下 ----
     for ($i = 1; $i -le 2; $i++) {
-        $save = Call POST "/xfhj-system/core/dict/saveDict" $script:token @{
+        $save = Call POST "/itxinfei-callcenter-system/core/dict/saveDict" $script:token @{
             dictTypeCode = $typeCode
             code = "item_$i"
             name = "测试项$i"
@@ -130,41 +130,41 @@ try {
     }
     Record "新建字典项 x2" ($createdDictIds.Count -eq 2) "ids=$($createdDictIds -join ',')"
 
-    $list = Call GET "/xfhj-system/core/dict/listByType?dictTypeCode_eq=$typeCode&pageNum=1&pageSize=10" $script:token
+    $list = Call GET "/itxinfei-callcenter-system/core/dict/listByType?dictTypeCode_eq=$typeCode&pageNum=1&pageSize=10" $script:token
     $listCodes = @($list.Json.data.list | ForEach-Object { $_.code })
     Record "按类型列出字典项" ($list.Status -eq 200 -and (@($listCodes | Where-Object { $_ -in @('item_1','item_2') }).Count -eq 2)) `
         "codes=$($listCodes -join ',')"
 
     if ($createdDictIds.Count -gt 0) {
-        $delDict = Call DELETE "/xfhj-system/core/dict/deleteDict?ids=$($createdDictIds -join ',')" $script:token
+        $delDict = Call DELETE "/itxinfei-callcenter-system/core/dict/deleteDict?ids=$($createdDictIds -join ',')" $script:token
         Record "删除字典项" ($delDict.Status -eq 200 -and $delDict.Json.code -eq 200 -and $delDict.Json.status -eq $true) `
             "ids=$($createdDictIds -join ','), msg=$($delDict.Json.message)"
 
-        $afterDel = Call GET "/xfhj-system/core/dict/listByType?dictTypeCode_eq=$typeCode&pageNum=1&pageSize=10" $script:token
+        $afterDel = Call GET "/itxinfei-callcenter-system/core/dict/listByType?dictTypeCode_eq=$typeCode&pageNum=1&pageSize=10" $script:token
         Record "删除后列表不含测试项" (-not (@($afterDel.Json.data.list | ForEach-Object { $_.code }) -contains 'item_1')) `
             "remaining=$(@($afterDel.Json.data.list).Count)"
     }
 
     # ---- 错误语义 ----
     # 不存在主键：现状返回 200 + data=null（可解析、不抛 500）
-    $missing = Call GET "/xfhj-system/core/dict/getDictType/999999999" $script:token
+    $missing = Call GET "/itxinfei-callcenter-system/core/dict/getDictType/999999999" $script:token
     Record "不存在主键返回可解析结构" ($missing.Status -eq 200 -and $missing.Json.code -eq 200 -and $null -eq $missing.Json.data) `
         "status=$($missing.Status), code=$($missing.Json.code), data=$($missing.Json.data)"
 
     # 缺必填参数：应返回可解析的错误结构而不是 500
-    $badArg = Call GET "/xfhj-system/core/dict/listByType?pageNum=1&pageSize=10" $script:token
+    $badArg = Call GET "/itxinfei-callcenter-system/core/dict/listByType?pageNum=1&pageSize=10" $script:token
     Record "缺必填参数返回错误结构" ($badArg.Status -eq 200 -and $badArg.Json.code -ne 200) `
         "status=$($badArg.Status), code=$($badArg.Json.code), msg=$($badArg.Json.msg)"
 
     # ---- 无 token 受保护接口 ----
-    $noAuth = Call GET "/xfhj-system/core/dict/dictTypeTree" $null
+    $noAuth = Call GET "/itxinfei-callcenter-system/core/dict/dictTypeTree" $null
     Record "缺令牌拒绝" ($noAuth.Status -eq 401) `
         "status=$($noAuth.Status), code=$($noAuth.Json.code)"
 }
 finally {
     # 清理自建类型（连带其下字典项）
     if ($createdTypeId) {
-        $cleanup = Call DELETE "/xfhj-system/core/dict/deleteDictType?ids=$createdTypeId" $script:token
+        $cleanup = Call DELETE "/itxinfei-callcenter-system/core/dict/deleteDictType?ids=$createdTypeId" $script:token
         Write-Host "[INFO] 清理类型 $typeCode(id=$createdTypeId) → $($cleanup.Json.code)" -ForegroundColor Cyan
     }
 }

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <artifactId>itxinfei-callcenter</artifactId>
+        <groupId>com.itxinfei</groupId>
+        <version>1.0.9</version>
+    </parent>
+
+    <artifactId>itxinfei-callcenter-common</artifactId>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>itxinfei-callcenter-platform-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>itxinfei-callcenter-platform-auth</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- 原 jpower-core-nacos 已内化删除；Nacos 注册/发现与配置能力改由 SCA starter 显式提供，
+             版本由根 pom 的 spring-cloud-alibaba-dependencies 统一管理 -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+        </dependency>
+
+        <!-- 原 jpower-core-exception 已内化删除；全局异常与操作日志能力由 itxinfei-callcenter-platform-common 传递 -->
+
+        <!-- Jackson：Boot 4 HTTP JSON 统一走 Jackson 3（tools.jackson），由 starter-jackson 提供；
+             Jackson 2 仅在 maxkb retrofit converter 链路保留（其 starter 自行传递） -->
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+    </dependencies>
+</project>

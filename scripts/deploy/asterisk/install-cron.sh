@@ -15,8 +15,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SYNC="${SCRIPT_DIR}/sync-voice.sh"
 API="${API:-http://192.168.20.1:8080}"
 INTERVAL="${INTERVAL:-5}"
-LOG_FILE="${LOG_FILE:-/var/log/xfhj-sync-voice.log}"
-MARK="# xfhj-sync-voice"
+LOG_FILE="${LOG_FILE:-/var/log/itxinfei-callcenter-sync-voice.log}"
+MARK="# itxinfei-callcenter-sync-voice"
 
 if [ "${1:-}" = "--remove" ]; then
     crontab -l 2>/dev/null | grep -v "${MARK}" | crontab -

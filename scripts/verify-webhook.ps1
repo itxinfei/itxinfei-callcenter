@@ -11,7 +11,7 @@ param(
     [string]$Password = $env:XFHJ_LOGIN_PASSWORD,
     [string]$TenantCode = "000000",
     [int]$ReceiverPort = 8899,
-    [string]$Secret = "xfhj-webhook-test"
+    [string]$Secret = "itxinfei-callcenter-webhook-test"
 )
 
 # Webhook 事件订阅真机验收：
@@ -53,12 +53,12 @@ function Invoke-MysqlScript([string]$sql) {
 }
 
 function Login {
-    # 认证客户端头：按当前工作区/新构建 jar 的口径用 xfhj-auth
-    # （master 旧 jar 曾认 jpower-auth，20:31 重编后已统一到 xfhj-auth）
+    # 认证客户端头：按当前工作区/新构建 jar 的口径用 itxinfei-callcenter-auth
+    # （master 旧 jar 曾认 jpower-auth，20:31 重编后已统一到 itxinfei-callcenter-auth）
     $basic = $ClientBasic
-    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
+    $headers = @{ "Content-Type" = "application/json"; "itxinfei-callcenter-auth" = "Basic $basic" }
     $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
-    $response = Invoke-WebRequest -Uri "$BootBase/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
+    $response = Invoke-WebRequest -Uri "$BootBase/itxinfei-callcenter-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
     $json = $response.Content | ConvertFrom-Json
     if ($response.StatusCode -ne 200 -or $json.code -ne 200 -or -not $json.data.accessToken) {
         throw "登录失败: status=$($response.StatusCode), body=$($response.Content)"
@@ -67,7 +67,7 @@ function Login {
 }
 
 function Api([string]$method, [string]$path, $body = $null) {
-    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "xfhj $script:token" }
+    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "itxinfei-callcenter $script:token" }
     $params = @{ Uri = "$BootBase$path"; Method = $method; Headers = $headers; SkipHttpErrorCheck = $true; TimeoutSec = 30 }
     if ($body) { $params.Body = ($body | ConvertTo-Json -Depth 5) }
     $response = Invoke-WebRequest @params
@@ -154,7 +154,7 @@ try {
     Record "接收端就绪" $true "http://127.0.0.1:$ReceiverPort log=$receiverLog"
 
     # A. 测试推送：不依赖订阅，直接推一条
-    $test = Api "Post" "/xfhj-aster/webhook/test" (@{
+    $test = Api "Post" "/itxinfei-callcenter-aster/webhook/test" (@{
         url = "http://127.0.0.1:$ReceiverPort/test"; secret = $Secret; event = "test"
     })
     Start-Sleep -Seconds 2
@@ -169,23 +169,23 @@ try {
     # 先清掉历次中断残留的验收订阅（按名字前缀），保证可重复运行
     $cleaned = 0
     for ($round = 0; $round -lt 10; $round++) {
-        $oldPage = Api "Get" "/xfhj-aster/webhook/page?pageNum=1&pageSize=50"
+        $oldPage = Api "Get" "/itxinfei-callcenter-aster/webhook/page?pageNum=1&pageSize=50"
         $old = @($oldPage.data.list | Where-Object { $_.name -like "验收-回调-*" })
         if ($old.Count -eq 0) { break }
-        foreach ($item in $old) { Api "Delete" "/xfhj-aster/webhook/$($item.id)" | Out-Null; $cleaned++ }
+        foreach ($item in $old) { Api "Delete" "/itxinfei-callcenter-aster/webhook/$($item.id)" | Out-Null; $cleaned++ }
     }
     Record "清理历史验收订阅" $true "删除 $cleaned 条"
 
-    $save = Api "Post" "/xfhj-aster/webhook/save" (@{
+    $save = Api "Post" "/itxinfei-callcenter-aster/webhook/save" (@{
         name = "验收-回调-$stamp"; url = "http://127.0.0.1:$ReceiverPort/hook"; secret = $Secret
         events = @("queue.join", "queue.leave", "call.begin", "call.hangup"); enabled = 1
     })
-    $page = Api "Get" "/xfhj-aster/webhook/page?pageNum=1&pageSize=5"
+    $page = Api "Get" "/itxinfei-callcenter-aster/webhook/page?pageNum=1&pageSize=5"
     $record = $page.data.list | Where-Object { $_.name -eq "验收-回调-$stamp" } | Select-Object -First 1
     $script:webhookId = $record.id
     Record "保存订阅" ($save.code -eq 200 -and $null -ne $script:webhookId) "id=$script:webhookId"
 
-    $checkIn = Api "Post" "/xfhj-aster/seat/workbench/$SeatId/check-in"
+    $checkIn = Api "Post" "/itxinfei-callcenter-aster/seat/workbench/$SeatId/check-in"
     Record "坐席签入（$SeatId）" (($checkIn.code -eq 200) -or ($checkIn.message -match "无需|空闲|已签入")) ($checkIn.message)
 
     # 上一通话后处理回收（acw 30s），否则坐席不空闲会导致本次呼入无人接
@@ -219,13 +219,13 @@ $badLocal = @($eventsSeen.Values | Where-Object { !(Verify-Sign $_.Body $_.Signa
 Record "真实事件签名全部通过（接收端对原始报文验签）" ($eventsSeen.Count -gt 0 -and $noTag.Count -eq 0 -and $badPeer.Count -eq 0) ("共 $($eventsSeen.Count) 条；接收端验签失败 $($badPeer.Count) 条（本地复算差异 $($badLocal.Count) 条系日志转义还原伪影，不作判据）")
 
     # 日志页：条数与收到的一致，且全部成功
-    $logPage = Api "Get" "/xfhj-aster/webhook/log/page?webhookId=$script:webhookId&pageNum=1&pageSize=20"
+    $logPage = Api "Get" "/itxinfei-callcenter-aster/webhook/log/page?webhookId=$script:webhookId&pageNum=1&pageSize=20"
     $successCount = @($logPage.data.list | Where-Object { $_.success -eq 1 }).Count
     Record "投递记录落库且成功" ($logPage.data.total -eq $eventsSeen.Count -and $successCount -eq $logPage.data.total) (
         "total=$($logPage.data.total) success=$successCount 实收=$($eventsSeen.Count)")
 
     # C. 对端不可达 → 失败也要留痕
-    $update = Api "Put" "/xfhj-aster/webhook/update" (@{
+    $update = Api "Put" "/itxinfei-callcenter-aster/webhook/update" (@{
         id = $script:webhookId; name = "验收-回调-$stamp"; url = "http://127.0.0.1:9/unreachable"
         secret = $Secret; events = @("call.begin", "call.hangup"); enabled = 1
     })
@@ -237,7 +237,7 @@ Record "真实事件签名全部通过（接收端对原始报文验签）" ($ev
     $diagDone = $false
     while ((Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 5
-        $logPage = Api "Get" "/xfhj-aster/webhook/log/page?webhookId=$script:webhookId&pageNum=1&pageSize=20"
+        $logPage = Api "Get" "/itxinfei-callcenter-aster/webhook/log/page?webhookId=$script:webhookId&pageNum=1&pageSize=20"
         $failTotal = @($logPage.data.list | Where-Object { $_.success -eq 0 }).Count
         if ($failTotal -ge 1) { break }
         # 不可达地址却仍收到报文，说明 url 更新没生效，及时打印诊断
@@ -250,10 +250,10 @@ Record "真实事件签名全部通过（接收端对原始报文验签）" ($ev
         "success=0 记录 $failTotal 条, total=$($logPage.data.total), 接收端新增=$(@(ReceiverLines '/hook').Count - $linesBeforeC)")
 
     # D. 清理：删除订阅 + 签出坐席 + 杀 sipp
-    $delete = Api "Delete" "/xfhj-aster/webhook/$script:webhookId"
+    $delete = Api "Delete" "/itxinfei-callcenter-aster/webhook/$script:webhookId"
     Record "删除测试订阅" ($delete.code -eq 200) "id=$script:webhookId"
     for ($i = 0; $i -lt 12; $i++) {
-        $checkOut = Api "Post" "/xfhj-aster/seat/workbench/$SeatId/check-out"
+        $checkOut = Api "Post" "/itxinfei-callcenter-aster/seat/workbench/$SeatId/check-out"
         if ($checkOut.code -eq 200) { break }
         Start-Sleep -Seconds 5
     }

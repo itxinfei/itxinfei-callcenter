@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://gitee.com/itxinfei/xfhj">
+  <a href="https://gitee.com/itxinfei/callcenter">
     <img src="docs/brand/banner.png" alt="心飞呼叫 · XINFEI CALL CENTER" width="100%" />
   </a>
 
@@ -7,7 +7,7 @@
   <p><strong>Asterisk 22 内核 · AI 与人工同一条通话链 · 多租户运营台 · 单仓单包交付</strong></p>
 
   <p>
-    <a href="https://gitee.com/itxinfei/xfhj"><img src="https://img.shields.io/badge/Gitee-xfhj-c71d23?style=flat-square&logo=gitee&logoColor=white" alt="Gitee"></a>
+    <a href="https://gitee.com/itxinfei/callcenter"><img src="https://img.shields.io/badge/Gitee-itxinfei-callcenter-c71d23?style=flat-square&logo=gitee&logoColor=white" alt="Gitee"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2563eb?style=flat-square" alt="License"></a>
     <img src="https://img.shields.io/badge/JDK-25-f97316?style=flat-square" alt="JDK 25">
     <img src="https://img.shields.io/badge/Spring%20Boot-4.0.10-6db33f?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot">
@@ -18,14 +18,14 @@
 
   <p>
     <b>GitHub Pages</b>
-    <a href="https://itxinfei.github.io/xfhj/"><b>🌐 官网</b></a> ·
-    <a href="https://itxinfei.github.io/xfhj/demo/admin/"><b>🖥 后台演示</b></a> ·
-    <a href="https://itxinfei.github.io/xfhj/demo/admin/softphone"><b>📞 H5 软电话</b></a>
+    <a href="https://itxinfei.github.io/itxinfei-callcenter/"><b>🌐 官网</b></a> ·
+    <a href="https://itxinfei.github.io/itxinfei-callcenter/demo/admin/"><b>🖥 后台演示</b></a> ·
+    <a href="https://itxinfei.github.io/itxinfei-callcenter/demo/admin/softphone"><b>📞 H5 软电话</b></a>
     <br>
     <b>Cloudflare</b>
-    <a href="https://itxinfei-xfhj.pages.dev/xfhj/"><b>🌐 官网</b></a> ·
-    <a href="https://itxinfei-xfhj.pages.dev/xfhj/demo/admin/"><b>🖥 后台演示</b></a> ·
-    <a href="https://itxinfei-xfhj.pages.dev/xfhj/demo/admin/softphone"><b>📞 H5 软电话</b></a>
+    <a href="https://itxinfei-xfhj.pages.dev/itxinfei-callcenter/"><b>🌐 官网</b></a> ·
+    <a href="https://itxinfei-xfhj.pages.dev/itxinfei-callcenter/demo/admin/"><b>🖥 后台演示</b></a> ·
+    <a href="https://itxinfei-xfhj.pages.dev/itxinfei-callcenter/demo/admin/softphone"><b>📞 H5 软电话</b></a>
   </p>
 
   <p>
@@ -88,7 +88,7 @@
 
 **三、多租户做到物理资源级。** 队列、分机、中继、DID 全部带租户命名空间，跨租户写 401、停用租户 403、作用域令牌带审计，21 项隔离断言全部通过。
 
-**四、单仓单包，一条命令出交付物。** `build.ps1` 后端 + 前端一起构建，`package.ps1` 直接产出 `release/xfhj-*.zip`；前端类型不过不产包。
+**四、单仓单包，一条命令出交付物。** `build.ps1` 后端 + 前端一起构建，`package.ps1` 直接产出 `release/itxinfei-callcenter-*.zip`；前端类型不过不产包。
 
 **五、技术栈不将就。** JDK 25、Spring Boot 4.0.10、MyBatis-Flex 1.11.8、Vue 3.5、Vite 8、Ant Design Vue 4。不为了兼容旧环境把版本压回去。
 
@@ -106,7 +106,7 @@
 
 ## 五、坐席怎么用
 
-坐席不用装插件、不用学 PBX：一个 13MB 的 MicroSIP 便携版，填四个字段，底部变绿就能拨号。仓库自带免安装副本 `docs/MicroSIP-3.23.6/`，账号凭据由 `POST /xfhj-aster/seat/{seatId}/client-profile` 现取现用。
+坐席不用装插件、不用学 PBX：一个 13MB 的 MicroSIP 便携版，填四个字段，底部变绿就能拨号。仓库自带免安装副本 `docs/MicroSIP-3.23.6/`，账号凭据由 `POST /itxinfei-callcenter-aster/seat/{seatId}/client-profile` 现取现用。
 
 <table>
   <tr>
@@ -159,7 +159,7 @@ Stop-Process -Name MicroSIP
 
 只做呼入呼出和盲转的坐席选单通话；要做咨询转、会议、多路同时接听，保留 Call Manager。多出来的那个窗口是 MicroSIP 自带的通话管理器，不是第三方插件。
 
-坐席侧无软电话也能用：浏览器打开 `xfhj-admin-web/softphone`，拉取接入配置、点注册，麦克风授权后直接在网页里接听，凭据与桌面软电话是两套、互不冲突。
+坐席侧无软电话也能用：浏览器打开 `itxinfei-callcenter-admin-web/softphone`，拉取接入配置、点注册，麦克风授权后直接在网页里接听，凭据与桌面软电话是两套、互不冲突。
 
 ## 六、适合这些场景
 
@@ -180,19 +180,19 @@ Stop-Process -Name MicroSIP
 | 3 | **SIP 硬话机** | 同软电话，物理端点独立凭据 | 🟢 协议兼容 |
 | 4 | **浏览器 WebRTC** | `ws://:8092/ws`、`wss://:8093/ws` | 🟢 H5 实测 |
 | 5 | **AI 智能体直连** | AGI + AudioSocket，`8888` 直连号 | 🟢 实测 |
-| 6 | **REST 呼叫控制** | `/xfhj-aster/call-control/*` | 🟢 实测 |
+| 6 | **REST 呼叫控制** | `/itxinfei-callcenter-aster/call-control/*` | 🟢 实测 |
 | 7 | **坐席配置下发** | `POST /seat/{id}/client-profile` | 🟢 实测 |
 | 8 | **事件与话单** | AMI 事件 JSON 增量 + `cdr` 表 | 🟢 实测 |
 
 **方式 6 · REST 呼叫控制**——业务系统控制通话的四个动作：
 
 ```http
-POST /xfhj-aster/call-control/originate
+POST /itxinfei-callcenter-aster/call-control/originate
 {"seatId": 114999725355000111, "target": "3001", "device": "auto"}
 
-POST /xfhj-aster/call-control/{callId}/hangup
-POST /xfhj-aster/call-control/{callId}/transfer   {"target": "3002"}
-GET  /xfhj-aster/call-control/events?afterId=0&limit=50
+POST /itxinfei-callcenter-aster/call-control/{callId}/hangup
+POST /itxinfei-callcenter-aster/call-control/{callId}/transfer   {"target": "3002"}
+GET  /itxinfei-callcenter-aster/call-control/events?afterId=0&limit=50
 ```
 
 `device` 支持 `web`（走浏览器坐席）、`udp`（走话机）、`auto`（先找已注册的 WebRTC 再找物理端点）。点击外呼的真实时序：坐席先振铃 → 接听 → 自动呼被叫 → 桥接，AMI 事件按 `ORIGINATE_SENT → RINGING → ANSWERED → HUNGUP` 增量返回。详见内部文档 `docs/39-呼叫控制API-2026-11-25.md`。
@@ -206,7 +206,7 @@ GET  /xfhj-aster/call-control/events?afterId=0&limit=50
 <img src="docs/images/readme-architecture.jpg" alt="心飞呼叫架构图" width="100%" />
 
 - **Asterisk 管通话**：信令、媒体、排队、录音、CDR。
-- **xfhj-aster 管链路**：AGI、AudioSocket、AMI、AI 会话、业务规则。
+- **itxinfei-callcenter-aster 管链路**：AGI、AudioSocket、AMI、AI 会话、业务规则。
 - **管理端管运营**：坐席、技能组、号码、路由、中继、外呼、话单、智能体。
 
 ## 九、技术栈
@@ -223,8 +223,8 @@ GET  /xfhj-aster/call-control/events?afterId=0&limit=50
 前置：JDK 25、Maven 3.9.x、Node 24.16.0、MySQL 8.4.13、Redis 8.10.3；联调再准备 Asterisk 22。
 
 ```powershell
-git clone https://gitee.com/itxinfei/xfhj.git
-cd xfhj
+git clone https://gitee.com/itxinfei/callcenter.git
+cd itxinfei-callcenter
 ```
 
 ### 1. 建库
@@ -237,22 +237,22 @@ cd xfhj
 mysql -uroot -p smartaster < sql/base/mysql_create_core.sql
 mysql -uroot -p smartaster < sql/base/mysql_smartaster.sql
 mysql -uroot -p smartaster_asterisk < sql/base/mysql_asterisk.sql
-mysql -uroot -p smartaster_asterisk < sql/xfhj-db-cdr-time-columns.sql
-mysql -uroot -p smartaster < sql/xfhj-db-call-center.sql
-mysql -uroot -p smartaster < sql/xfhj-db-outbound-scheduler.sql
-mysql -uroot -p smartaster < sql/xfhj-db-menu-pages-20261207.sql
+mysql -uroot -p smartaster_asterisk < sql/itxinfei-callcenter-db-cdr-time-columns.sql
+mysql -uroot -p smartaster < sql/itxinfei-callcenter-db-call-center.sql
+mysql -uroot -p smartaster < sql/itxinfei-callcenter-db-outbound-scheduler.sql
+mysql -uroot -p smartaster < sql/itxinfei-callcenter-db-menu-pages-20261207.sql
 ```
 
-两个库各喂各的：`smartaster` 收 `mysql_create_core`（平台表：用户/角色/菜单/机构/客户端）、`mysql_smartaster` 与业务增量脚本；`smartaster_asterisk` 收 `mysql_asterisk`（Asterisk realtime 表）与 `xfhj-db-cdr-time-columns`。增量脚本按文件名前的日期先后执行。
+两个库各喂各的：`smartaster` 收 `mysql_create_core`（平台表：用户/角色/菜单/机构/客户端）、`mysql_smartaster` 与业务增量脚本；`smartaster_asterisk` 收 `mysql_asterisk`（Asterisk realtime 表）与 `itxinfei-callcenter-db-cdr-time-columns`。增量脚本按文件名前的日期先后执行。
 
-**最后一条别漏：** `xfhj-db-menu-pages-20261207.sql` 建的是页面级权限功能码（`XFHJ_PAGE_*`）。前端菜单叶都按这套编码做显示判据，缺了它管理端侧栏会静默地几乎全空（只剩旧编码的系统页），页面本身却仍能直接 URL 打开。脚本幂等，重复执行会重建该段并重算角色授权；启动日志里的 `页面权限功能码自检` 会明确报缺失。
+**最后一条别漏：** `itxinfei-callcenter-db-menu-pages-20261207.sql` 建的是页面级权限功能码（`XFHJ_PAGE_*`）。前端菜单叶都按这套编码做显示判据，缺了它管理端侧栏会静默地几乎全空（只剩旧编码的系统页），页面本身却仍能直接 URL 打开。脚本幂等，重复执行会重建该段并重算角色授权；启动日志里的 `页面权限功能码自检` 会明确报缺失。
 
 ### 2. 后端
 
 ```powershell
 .\scripts\check-env.ps1
-mvn -B -pl xfhj-boot -am -DskipTests package
-java -jar .\xfhj-boot\target\xfhj-boot-exec.jar
+mvn -B -pl itxinfei-callcenter-boot -am -DskipTests package
+java -jar .\itxinfei-callcenter-boot\target\itxinfei-callcenter-boot-exec.jar
 # http://127.0.0.1:9999
 ```
 
@@ -265,7 +265,7 @@ DASHSCOPE_COMPLETIONS_PATH=       # /compatible-mode/v1/chat/completions
 DASHSCOPE_WS_URL=                 # 实时语音 WebSocket，留空走官方，专属网关填 wss://<域名>/api-ws/v1/realtime
 ```
 
-**为什么 base-url 和 completions-path 要拆开写：** 百炼「默认业务空间」下发的专属网关会丢掉 base-url 里的路径段，只保留域名。全写进 base-url 会 404，报错还是空 body，很难查。拆开配之后两种拼接语义下都能落到同一个 URL。配好可以用 `GET /xfhj-aster/model/ai-status?probe=true` 真实调一次模型，返回耗时和回答首句。
+**为什么 base-url 和 completions-path 要拆开写：** 百炼「默认业务空间」下发的专属网关会丢掉 base-url 里的路径段，只保留域名。全写进 base-url 会 404，报错还是空 body，很难查。拆开配之后两种拼接语义下都能落到同一个 URL。配好可以用 `GET /itxinfei-callcenter-aster/model/ai-status?probe=true` 真实调一次模型，返回耗时和回答首句。
 
 **实时语音只认 `/api-ws/v1/realtime`。** 专属网关同样支持，但路径必须和官方一致；有人会照着兼容模式写成 `/compatible-mode/v1/realtime`，那是 404。8 kHz PCM（电话采样率）实测可直通识别，不必先升采样。
 
@@ -280,7 +280,7 @@ DASHSCOPE_WS_URL=                 # 实时语音 WebSocket，留空走官方，�
 ### 3. 管理端
 
 ```powershell
-cd xfhj-admin-web
+cd itxinfei-callcenter-admin-web
 npm ci
 npm run dev
 # http://localhost:3008
@@ -290,7 +290,7 @@ npm run dev
 
 ```powershell
 .\scripts\build.ps1
-.\scripts\package.ps1   # release/xfhj-*.zip
+.\scripts\package.ps1   # release/itxinfei-callcenter-*.zip
 ```
 
 中间件版本：MySQL 8.4.13、Redis 8.10.3、Asterisk 22 LTS。端口：MySQL 3306、Redis 6379、Asterisk AMI 5038 / AGI 4573 / ARI 8092 / 媒体流 18091、SIP 5060 UDP；后端单体 9999、网关 9000、管理端 3008。环境变量清单见 [`.env.example`](.env.example)。
@@ -363,7 +363,7 @@ npm run dev
 
 ## 参与贡献
 
-- **报 Bug / 提需求**：[Gitee Issues](https://gitee.com/itxinfei/xfhj/issues)，附版本、日志、复现步骤。
+- **报 Bug / 提需求**：[Gitee Issues](https://gitee.com/itxinfei/callcenter/issues)，附版本、日志、复现步骤。
 - **提 PR**：一个 PR 只做一件事，先跑通构建再提交。
 - **改协议 / 表结构**：先开 Issue 对齐兼容、迁移与回滚。
 

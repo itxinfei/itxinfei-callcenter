@@ -8,7 +8,7 @@ param(
 )
 $ErrorActionPreference = 'Continue'
 $sshpass = 'C:\Users\itxinfei\scoop\shims\sshpass.exe'
-$log = 'D:\MyCode\xfhj\logs\log\log.log'
+$log = 'D:\MyCode\itxinfei-callcenter\logs\log\log.log'
 if ($Rate -le 0) { $Rate = $N }
 $startStamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
 

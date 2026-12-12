@@ -13,7 +13,7 @@ param(
     [string]$SecondPassword = $env:XFHJ_SECOND_PASSWORD,
     [string]$SecondTenantCode = "000001",
     [int]$ReceiverPort = 8899,
-    [string]$Secret = "xfhj-webhook-test"
+    [string]$Secret = "itxinfei-callcenter-webhook-test"
 )
 
 # Webhook 边界验证（与 verify-webhook.ps1 互补）：
@@ -51,9 +51,9 @@ function Invoke-Ssh([string]$command) {
 
 function Login([string]$loginId, [string]$password, [string]$tenantCode) {
     $basic = $ClientBasic
-    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
+    $headers = @{ "Content-Type" = "application/json"; "itxinfei-callcenter-auth" = "Basic $basic" }
     $body = @{ loginId = $loginId; passWord = $password; grantType = "password"; tenantCode = $tenantCode } | ConvertTo-Json
-    $response = Invoke-WebRequest -Uri "$BootBase/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
+    $response = Invoke-WebRequest -Uri "$BootBase/itxinfei-callcenter-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
     $json = $response.Content | ConvertFrom-Json
     if ($response.StatusCode -ne 200 -or $json.code -ne 200 -or -not $json.data.accessToken) {
         throw "登录失败($loginId): status=$($response.StatusCode), body=$($response.Content)"
@@ -63,7 +63,7 @@ function Login([string]$loginId, [string]$password, [string]$tenantCode) {
 
 function Api([string]$method, [string]$path, $body = $null, [switch]$AsSecond) {
     $token = if ($AsSecond) { $script:token2 } else { $script:token }
-    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "xfhj $token" }
+    $headers = @{ "Content-Type" = "application/json"; "Authorization" = "itxinfei-callcenter $token" }
     $params = @{ Uri = "$BootBase$path"; Method = $method; Headers = $headers; SkipHttpErrorCheck = $true; TimeoutSec = 30 }
     if ($body) { $params.Body = ($body | ConvertTo-Json -Depth 5) }
     $response = Invoke-WebRequest @params
@@ -120,22 +120,22 @@ try {
     Record "接收端就绪" $true "http://127.0.0.1:$ReceiverPort log=$receiverLog"
 
     # E1. 非法事件编码必须被拒（不能静默忽略，也不能落库）
-    $bad = Api "Post" "/xfhj-aster/webhook/save" (@{
+    $bad = Api "Post" "/itxinfei-callcenter-aster/webhook/save" (@{
         name = "验收-边界-非法-$stamp"; url = "http://127.0.0.1:9/unreachable"; secret = $Secret
         events = @("call.begin", "bogus.event"); enabled = 1
     })
-    $pageAfterBad = Api "Get" "/xfhj-aster/webhook/page?pageNum=1&pageSize=50"
+    $pageAfterBad = Api "Get" "/itxinfei-callcenter-aster/webhook/page?pageNum=1&pageSize=50"
     $leaked = @($pageAfterBad.data.list | Where-Object { $_.name -eq "验收-边界-非法-$stamp" }).Count
     Record "非法事件编码保存被拒" (($bad.code -ne 200) -and ($bad.message -match "不合法")) (
         "code=$($bad.code) msg=$($bad.message)")
 
     # E2 目标订阅（先建成启用状态，E3 拿它做跨租户越权目标，随后 E2 复用它做停用验证）
     $targetName = "验收-边界-$stamp"
-    $save = Api "Post" "/xfhj-aster/webhook/save" (@{
+    $save = Api "Post" "/itxinfei-callcenter-aster/webhook/save" (@{
         name = $targetName; url = "http://127.0.0.1:$ReceiverPort/hook_edge"; secret = $Secret
         events = @("call.begin", "call.hangup"); enabled = 1
     })
-    $page = Api "Get" "/xfhj-aster/webhook/page?pageNum=1&pageSize=5"
+    $page = Api "Get" "/itxinfei-callcenter-aster/webhook/page?pageNum=1&pageSize=5"
     $record = $page.data.list | Where-Object { $_.name -eq $targetName } | Select-Object -First 1
     $script:targetId = $record.id
     Record "建立边界目标订阅" ($save.code -eq 200 -and $null -ne $script:targetId) "id=$script:targetId"
@@ -143,19 +143,19 @@ try {
     # E3. 跨租户隔离：另一租户看不到、读不到、改不了主租户订阅
     $script:token2 = Login $SecondLoginId $SecondPassword $SecondTenantCode
     Record "登录第二租户（$SecondTenantCode/$SecondLoginId）" $true "token 已获取"
-    $secondPage = Api "Get" "/xfhj-aster/webhook/page?pageNum=1&pageSize=50" -AsSecond
+    $secondPage = Api "Get" "/itxinfei-callcenter-aster/webhook/page?pageNum=1&pageSize=50" -AsSecond
     $visible = @($secondPage.data.list | Where-Object { $_.name -eq $targetName }).Count
     Record "跨租户列表隔离（第二租户看不到主租户订阅）" ($visible -eq 0) "第二租户命中 $visible 条"
-    $secondDetail = Api "Get" "/xfhj-aster/webhook/$script:targetId" -AsSecond
+    $secondDetail = Api "Get" "/itxinfei-callcenter-aster/webhook/$script:targetId" -AsSecond
     Record "跨租户详情隔离（读不到）" ($secondDetail.code -ne 200) "code=$($secondDetail.code) msg=$($secondDetail.message)"
-    $secondUpdate = Api "Put" "/xfhj-aster/webhook/update" (@{
+    $secondUpdate = Api "Put" "/itxinfei-callcenter-aster/webhook/update" (@{
         id = $script:targetId; name = $targetName; url = "http://127.0.0.1:9/hack"
         secret = $Secret; events = @("call.begin"); enabled = 1
     }) -AsSecond
     Record "跨租户修改隔离（改不了）" ($secondUpdate.code -ne 200) "code=$($secondUpdate.code) msg=$($secondUpdate.message)"
 
     # E2a. 启用状态：真实呼入应投递到 /hook_edge
-    $checkIn = Api "Post" "/xfhj-aster/seat/workbench/$SeatId/check-in"
+    $checkIn = Api "Post" "/itxinfei-callcenter-aster/seat/workbench/$SeatId/check-in"
     Record "坐席签入（$SeatId）" (($checkIn.code -eq 200) -or ($checkIn.message -match "无需|空闲|已签入")) ($checkIn.message)
     Write-Host "等待坐席话后处理回收（35 秒）..."
     Start-Sleep -Seconds 35
@@ -172,7 +172,7 @@ try {
     Record "启用订阅收到真实事件" ($firstCount -ge 2) "收到 $firstCount 条"
 
     # E2b. 停用后：再触发一次不应有新增
-    $disable = Api "Put" "/xfhj-aster/webhook/update" (@{
+    $disable = Api "Put" "/itxinfei-callcenter-aster/webhook/update" (@{
         id = $script:targetId; name = $targetName; url = "http://127.0.0.1:$ReceiverPort/hook_edge"
         secret = $Secret; events = @("call.begin", "call.hangup"); enabled = 0
     })
@@ -185,9 +185,9 @@ try {
     Record "停用订阅不再推送" ($secondCount -eq $firstCount) "停用前 $firstCount 条，停用后 $secondCount 条"
 
     # D. 清理
-    $delete = Api "Delete" "/xfhj-aster/webhook/$script:targetId"
+    $delete = Api "Delete" "/itxinfei-callcenter-aster/webhook/$script:targetId"
     Record "删除边界订阅" ($delete.code -eq 200) "id=$script:targetId"
-    $checkOut = Api "Post" "/xfhj-aster/seat/workbench/$SeatId/check-out"
+    $checkOut = Api "Post" "/itxinfei-callcenter-aster/seat/workbench/$SeatId/check-out"
     Record "坐席签出" ($checkOut.code -eq 200) ($checkOut.message)
     Invoke-Ssh "pkill -x sipp 2>/dev/null; echo done" | Out-Null
 }

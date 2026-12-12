@@ -154,7 +154,7 @@ Content-Length: [len]
 
 v=0
 o=user 0 0 IN IP4 [local_ip]
-s=xfhj inbound sim
+s=itxinfei-callcenter inbound sim
 c=IN IP4 [local_ip]
 t=0 0
 m=audio [media_port] RTP/AVP 0 8 101

@@ -59,7 +59,7 @@ fi
 if [ -f /etc/asterisk/extensions.conf ]; then
     # 注意：/etc/asterisk 通常是命名卷，mountpoint 对卷内文件也会判定为"已挂载"，
     # 用它做跳过条件会导致 {{AGI_HOST}} 永远不被渲染、AGI 解析不到主机（实测 200 路全 603）。
-    export AGI_HOST_VALUE="${AGI_HOST:-xfhj-boot}"
+    export AGI_HOST_VALUE="${AGI_HOST:-itxinfei-callcenter-boot}"
     if grep -q '{{AGI_HOST}}' /etc/asterisk/extensions.conf 2>/dev/null; then
         perl -pi -e 's/\{\{AGI_HOST\}\}/$ENV{AGI_HOST_VALUE}/g' /etc/asterisk/extensions.conf
         echo "extensions.conf: AGI host set to ${AGI_HOST_VALUE}"
@@ -88,7 +88,7 @@ fi
 KEYS_DIR=/etc/asterisk/keys
 if [ ! -s "$KEYS_DIR/asterisk.pem" ] || [ ! -s "$KEYS_DIR/asterisk.key" ]; then
     mkdir -p "$KEYS_DIR"
-    CERT_CN="${WSS_CERT_CN:-xfhj.local}"
+    CERT_CN="${WSS_CERT_CN:-itxinfei-callcenter.local}"
     CERT_IP="${WSS_CERT_IP:-192.168.20.88}"
     openssl req -x509 -newkey rsa:2048 -nodes -days 825 \
         -keyout "$KEYS_DIR/asterisk.key" \

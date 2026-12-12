@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
 $docPath = Join-Path $root 'docs\19-账号与密码总表.md'
-$ymlPath = Join-Path $root 'xfhj-boot\src\main\resources\application.yml'
+$ymlPath = Join-Path $root 'itxinfei-callcenter-boot\src\main\resources\application.yml'
 $envPath = Join-Path $root '.env.vm'
 
 if (-not (Test-Path -LiteralPath $docPath)) { throw "缺少 $docPath" }

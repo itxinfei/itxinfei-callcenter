@@ -19,7 +19,7 @@ param(
     [string]$SimDid = "027123456",
     [int]$Calls = 2,
     [int]$HoldSeconds = 30,
-    # 是否要求「此刻排队」实时采集可用（--xfhj.monitor.queue-status.enabled=true）
+    # 是否要求「此刻排队」实时采集可用（--itxinfei-callcenter.monitor.queue-status.enabled=true）
     [switch]$ExpectLive = $true,
     # 跨租户拒绝场景：路由目标属于其他租户时，应明确拒绝且不进队列（原因码 CROSS_TENANT）
     [switch]$ExpectReject = $false
@@ -70,9 +70,9 @@ function Invoke-ContainerScript([string]$scriptBody) {
 
 function Login {
     $basic = $ClientBasic
-    $headers = @{ "Content-Type" = "application/json"; "xfhj-auth" = "Basic $basic" }
+    $headers = @{ "Content-Type" = "application/json"; "itxinfei-callcenter-auth" = "Basic $basic" }
     $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json
-    $response = Invoke-WebRequest -Uri "$BootBase/xfhj-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
+    $response = Invoke-WebRequest -Uri "$BootBase/itxinfei-callcenter-auth/auth/login" -Method Post -Headers $headers -Body $body -SkipHttpErrorCheck -TimeoutSec 20
     $json = $response.Content | ConvertFrom-Json
     if ($response.StatusCode -ne 200 -or $json.code -ne 200 -or -not $json.data.accessToken) {
         throw "登录失败: status=$($response.StatusCode), body=$($response.Content)"
@@ -81,8 +81,8 @@ function Login {
 }
 
 function Wallboard([string]$token) {
-    $headers = @{ "Authorization" = "xfhj $token" }
-    $response = Invoke-WebRequest -Uri "$BootBase/xfhj-aster/monitor/wallboard" -Headers $headers -SkipHttpErrorCheck -TimeoutSec 20
+    $headers = @{ "Authorization" = "itxinfei-callcenter $token" }
+    $response = Invoke-WebRequest -Uri "$BootBase/itxinfei-callcenter-aster/monitor/wallboard" -Headers $headers -SkipHttpErrorCheck -TimeoutSec 20
     return ($response.Content | ConvertFrom-Json)
 }
 
@@ -162,7 +162,7 @@ Content-Length: [len]
 
 v=0
 o=user 0 0 IN IP4 [local_ip]
-s=xfhj queue hold sim
+s=itxinfei-callcenter queue hold sim
 c=IN IP4 [local_ip]
 t=0 0
 m=audio [media_port] RTP/AVP 0 8 101
@@ -255,7 +255,7 @@ pgrep -x sipp | tail -1
             Skip "大屏实时排队（waiting）" "未指定 -ExpectLive，仅核对今日累计口径"
         }
         elseif ($null -eq $row.waiting) {
-            Record "大屏实时排队（waiting）" $false ("collected=$($row.collected)；实时采集未开启。启用：启动参数 --xfhj.monitor.queue-status.enabled=true 或环境变量 XFHJ_MONITOR_QUEUESTATUS_ENABLED=true 后重启 xfhj-boot")
+            Record "大屏实时排队（waiting）" $false ("collected=$($row.collected)；实时采集未开启。启用：启动参数 --itxinfei-callcenter.monitor.queue-status.enabled=true 或环境变量 XFHJ_MONITOR_QUEUESTATUS_ENABLED=true 后重启 itxinfei-callcenter-boot")
         }
         else {
             Record "大屏实时排队（waiting）" ([int]$row.waiting -ge $Calls) "waiting=$($row.waiting) >= $Calls"

@@ -1,7 +1,7 @@
 # 心飞呼叫 · 设计规范
 
-> 本文件是唯一视觉依据。改样式先看这里，与代码冲突时以本文件为准；改规范同时改 `xfhj-admin-web/src/styles/main.less` 的变量。
-> Token 定义处：`xfhj-admin-web/src/styles/main.less`（`:root` 段）。守卫：`xfhj-admin-web/stylelint.config.mjs`。
+> 本文件是唯一视觉依据。改样式先看这里，与代码冲突时以本文件为准；改规范同时改 `itxinfei-callcenter-admin-web/src/styles/main.less` 的变量。
+> Token 定义处：`itxinfei-callcenter-admin-web/src/styles/main.less`（`:root` 段）。守卫：`itxinfei-callcenter-admin-web/stylelint.config.mjs`。
 
 ## 1. Colors · 色彩
 
@@ -116,7 +116,7 @@
 
 **空单元格写「—」**：列取不到值一律显示「—」，有明确含义的写具体（DID 未绑路由写「未绑定（按号码匹配）」），不许留空白。两个坑：页面一旦写了 `#bodyCell` 模板，antd 会绕开列上的 `render`，兜底要写在模板分支里；模板分支的条件要和列的写法对得上——列只写 `dataIndex` 时必须判 `column.dataIndex`，判 `column.key` 永远不会命中（antd 不会替列补 key，这种分支是死代码，连带里面的兜底也一起失效）；`LocalDateTime` 字段后端常序列化成 `[2026,8,14,11,22,19]`，`dataIndex` 直接取到数组就不渲染，统一走 `utils/time.ts` 的 `formatListTime`（列表 `MM-DD HH:mm`）/ `formatFullTime`（详情带秒）。
 
-**能力缺失也是态**：依赖外部服务（大模型、SIP、短信）未配置时，页面必须给可执行的配置引导，不能显示空列表让用户以为坏了。AI 相关页统一读 `GET /xfhj-aster/model/ai-status`，`configured=false` 时提示填哪个变量、重启即生效，并明确说明哪些功能不受影响。
+**能力缺失也是态**：依赖外部服务（大模型、SIP、短信）未配置时，页面必须给可执行的配置引导，不能显示空列表让用户以为坏了。AI 相关页统一读 `GET /itxinfei-callcenter-aster/model/ai-status`，`configured=false` 时提示填哪个变量、重启即生效，并明确说明哪些功能不受影响。
 
 ## 7. 布局
 
@@ -136,7 +136,7 @@
 ## 9. 校验
 
 ```powershell
-cd D:\MyCode\xfhj\xfhj-admin-web
+cd D:\MyCode\itxinfei-callcenter\itxinfei-callcenter-admin-web
 npx stylelint "src/**/*.{vue,less}"
 npx vue-tsc --noEmit
 ```
@@ -173,7 +173,7 @@ npx vue-tsc --noEmit
 | `components/SideNav.vue` | 页面项 button → `RouterLink`；品牌图 20→24px；`:active` 按下反馈；减少动效分支 | 已修 |
 | `views/calling/*` `views/ivr/*` | 12 个新建弹窗的必填校验从「顶部 toast」改行内标红 + 自动滚动（`composables/useFieldErrors.ts`） | 已修 |
 | `consts/menu.ts` | 菜单从三层（分组/分区/页面）压成两级：呼叫域拆成 坐席与技能 / 线路与号码 / 外呼与触达 / 记录与报表 / 质量与服务 等一级分组，面包屑去掉分区段 | 已修 |
-| `consts/menu.ts` + `tb_core_function` | 页面叶子化：34 个呼叫页 + 系统域页面注册 `type=1` 叶子（`XFHJ_PAGE_*` / `SYSTEM_*`），前端逐叶挂 `perm`，后台可按页授权与隐藏；IVR 8 项拆成 IVR 编排 4 + 智能体与 AI 4，系统管理 9 项拆成组织与账号 4 + 系统配置 5；新增「线路供应商」入口；SQL 见 `sql/xfhj-db-menu-pages-20261207.sql` | 已修 |
+| `consts/menu.ts` + `tb_core_function` | 页面叶子化：34 个呼叫页 + 系统域页面注册 `type=1` 叶子（`XFHJ_PAGE_*` / `SYSTEM_*`），前端逐叶挂 `perm`，后台可按页授权与隐藏；IVR 8 项拆成 IVR 编排 4 + 智能体与 AI 4，系统管理 9 项拆成组织与账号 4 + 系统配置 5；新增「线路供应商」入口；SQL 见 `sql/itxinfei-callcenter-db-menu-pages-20261207.sql` | 已修 |
 | `components/BrandMark.vue` | 品牌标识抽成唯一实现（28/44 方块 + 6/7 图形），侧栏、抽屉、登录三处尺寸与居中统一；抽屉头部原左对齐 18px 改为整体居中 | 已修 |
 | `components/NavDrawer.vue` | 面板右分隔线由 `border-right` 改 `::after`（原来内容盒 239px，头部偏 0.5px）；关闭按钮改绝对定位不挤占品牌块 | 已修 |
 | `views/login/index.vue` | 左栏品牌+文案原来贴顶堆叠（1920×1080 下方空 470px），改内层 `.login__inner` 用 `margin-block:auto` 整体垂直居中；矮屏内容超高时 auto 归零回落顶部，不裁切 | 已修 |

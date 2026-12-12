@@ -78,11 +78,11 @@ App 图标是满幅方形，圆角交给系统裁切；`readme-banner.jpg` 和 `
 
 ## 前端接入
 
-管理端已经把本目录用到的资源复制到 `xfhj-admin-web/public/brand/`，运行时不依赖 `docs/`。统一通过 `src/consts/brand.ts` 的 `brandAsset()` 和 `moduleIcon()` 拼接 `BASE_URL`，部署到子路径也能取到图。
+管理端已经把本目录用到的资源复制到 `itxinfei-callcenter-admin-web/public/brand/`，运行时不依赖 `docs/`。统一通过 `src/consts/brand.ts` 的 `brandAsset()` 和 `moduleIcon()` 拼接 `BASE_URL`，部署到子路径也能取到图。
 
 | 位置 | 使用的资产 |
 | --- | --- |
-| `xfhj-admin-web/index.html` | `favicon.ico`、`favicon-32.png`、`favicon-192.png` |
+| `itxinfei-callcenter-admin-web/index.html` | `favicon.ico`、`favicon-32.png`、`favicon-192.png` |
 | `src/App.vue` | 全局 `colorPrimary=#2F6BFF`、`EmptyState` 兜底 |
 | 登录页 `src/views/login/index.vue` | `logo-mark-white.png`、`login-visual.png` |
 | 侧边栏与顶栏 `src/layouts/BasicLayout.vue` | `logo-mark-white.png`、顶层菜单线性图标、`avatar-default.png` 用户占位头像 |
