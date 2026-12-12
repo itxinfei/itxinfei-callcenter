@@ -102,6 +102,11 @@ public abstract class AgiSupport {
      */
     private static final String MONITOR_ID_VAR_PREFIX = "monitorId";
 
+    /**
+     * 单通累积 PCM 上限：16k/16bit 单声道约 32KB/s，8MB 约 4 分钟；超出后丢弃后续数据并告警，避免异常长通话撑爆内存
+     */
+    private static final int MAX_PCM_BUFFER_BYTES = 8 * 1024 * 1024;
+
     public AgiSupport(AgiChannel channel, AgiRequest request, Thread thread) {
         this.channel = channel;
         this.request = request;
@@ -601,9 +606,18 @@ public abstract class AgiSupport {
      * @return 识别内容
      */
     private String streamRadio(MediaStreamSession session, String say, AsrIdle asrIdle, List<AsrNoInterrupt> asrNoInterrupts) {
-        // 累积用户语音 PCM，识别完成后随结果一并输出（与 ASR 投喂监听器并存）
+        // 累积用户语音 PCM，识别完成后随结果一并输出（与 ASR 投喂监听器并存）；设总量上限防长通话内存无界增长
         ByteArrayOutputStream pcmBuffer = new ByteArrayOutputStream();
-        Consumer<byte[]> pcmListener = pcm -> pcmBuffer.write(pcm, 0, pcm.length);
+        AtomicBoolean pcmOverflow = new AtomicBoolean(false);
+        Consumer<byte[]> pcmListener = pcm -> {
+            if (pcmBuffer.size() >= MAX_PCM_BUFFER_BYTES) {
+                if (pcmOverflow.compareAndSet(false, true)) {
+                    log.warn("用户语音PCM缓冲已达上限{}字节，后续数据丢弃", MAX_PCM_BUFFER_BYTES);
+                }
+                return;
+            }
+            pcmBuffer.write(pcm, 0, pcm.length);
+        };
         session.addRawAudioListener(pcmListener);
         try {
             // 打断判定回调必须在 ASR 启动之前注入：否则首段语音会因句柄未挂上而按「未配置」处理恒置 RUN，造成误打断
