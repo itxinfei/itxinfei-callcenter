@@ -7,11 +7,11 @@ import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpConnection;
 import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson2.JSON;
-import com.itxinfei.callcenter.common.constants.DefaultValConstants;
 import com.itxinfei.callcenter.resource.dbs.dao.ResourceFileDao;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFile;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
 import com.itxinfei.callcenter.resource.service.file.FileOperate;
+import com.itxinfei.callcenter.resource.service.file.properties.FileProperties;
 import com.qiniu.common.QiniuException;
 import com.qiniu.http.Response;
 import com.qiniu.storage.BucketManager;
@@ -51,14 +51,16 @@ public class OssQnFileOperate implements FileOperate {
 
     private final ResourceOss resourceOss;
     private final ResourceFileDao fileDao;
+    private final FileProperties fileProperties;
 
-    public OssQnFileOperate(ResourceOss resourceOss, ResourceFileDao fileDao){
+    public OssQnFileOperate(ResourceOss resourceOss, ResourceFileDao fileDao, FileProperties fileProperties){
         // 指定分片上传版本
         cfg.resumableUploadAPIVersion = Configuration.ResumableUploadAPIVersion.V2;
         this.auth = Auth.create(resourceOss.getAccessKey(), resourceOss.getSecretKey());
 
         this.resourceOss = resourceOss;
         this.fileDao = fileDao;
+        this.fileProperties = fileProperties;
     }
 
     /**
@@ -90,7 +92,7 @@ public class OssQnFileOperate implements FileOperate {
         coreFile.setFileType(type);
         coreFile.setFileSize(size);
         coreFile.setId(Fc.randomSnowFlakeId());
-        coreFile.setMark(DesUtil.encrypt(Fc.toStr(coreFile.getId()), DefaultValConstants.FILE_DES_KEY));
+        coreFile.setMark(DesUtil.encrypt(Fc.toStr(coreFile.getId()), fileProperties.getDesKey()));
         coreFile.setStorageType(resourceOss.getCode());
         coreFile.setPath(resourceOss.getBucketName() + File.separator + putRet.key);
         coreFile.setName(name);

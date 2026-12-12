@@ -291,6 +291,8 @@ itxinfei-callcenter:
   ai:
     primary: ${XFHJ_AI_PRIMARY:dashscope}
   file:
+    # 文件下载链接加密密钥：必须经环境变量注入，无默认值——缺失时启动失败，防止带内置密钥上线后被伪造任意文件下载链接
+    des-key: ${XFHJ_FILE_DES_KEY:}
     server:
       path: ${XFHJ_FILE_SERVER_PATH:}
       domain: ${XFHJ_FILE_SERVER_DOMAIN:}

@@ -2,12 +2,12 @@ package com.itxinfei.callcenter.resource.service.file.storage;
 
 import cn.hutool.core.io.FileTypeUtil;
 import cn.hutool.core.io.IoUtil;
-import com.itxinfei.callcenter.common.constants.DefaultValConstants;
 import com.itxinfei.callcenter.common.enums.OssCategoryEnum;
 import com.itxinfei.callcenter.resource.dbs.dao.ResourceFileDao;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFile;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
 import com.itxinfei.callcenter.resource.service.file.FileOperate;
+import com.itxinfei.callcenter.resource.service.file.properties.FileProperties;
 import com.itxinfei.callcenter.resource.utils.FileDfsUtil;
 import lombok.RequiredArgsConstructor;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
@@ -33,6 +33,7 @@ public class FastDfsFileOperate implements FileOperate {
 
 	private final ResourceOss resourceOss;
 	private final ResourceFileDao resourceFileDao;
+	private final FileProperties fileProperties;
 
 
 	@Override
@@ -44,7 +45,7 @@ public class FastDfsFileOperate implements FileOperate {
 		file.setFileType(type);
 		file.setFileSize(size);
 		file.setId(Fc.randomSnowFlakeId());
-		file.setMark(DesUtil.encrypt(Fc.toStr(file.getId()), DefaultValConstants.FILE_DES_KEY));
+		file.setMark(DesUtil.encrypt(Fc.toStr(file.getId()), fileProperties.getDesKey()));
 		file.setStorageType(OssCategoryEnum.FASTDFS.name());
 		file.setPath(dfsPath);
 		file.setName(name);

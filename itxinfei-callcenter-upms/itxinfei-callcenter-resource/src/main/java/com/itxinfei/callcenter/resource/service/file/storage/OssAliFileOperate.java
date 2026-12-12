@@ -12,11 +12,11 @@ import com.aliyun.oss.common.auth.CredentialsProviderFactory;
 import com.aliyun.oss.model.OSSObject;
 import com.aliyun.oss.model.PutObjectRequest;
 import com.aliyun.oss.model.PutObjectResult;
-import com.itxinfei.callcenter.common.constants.DefaultValConstants;
 import com.itxinfei.callcenter.resource.dbs.dao.ResourceFileDao;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFile;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
 import com.itxinfei.callcenter.resource.service.file.FileOperate;
+import com.itxinfei.callcenter.resource.service.file.properties.FileProperties;
 import lombok.Cleanup;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -41,11 +41,13 @@ public class OssAliFileOperate implements FileOperate {
     private final OSS ossClient;
     private final ResourceOss resourceOss;
     private final ResourceFileDao fileDao;
+    private final FileProperties fileProperties;
 
-    public OssAliFileOperate(ResourceOss resourceOss, ResourceFileDao fileDao){
+    public OssAliFileOperate(ResourceOss resourceOss, ResourceFileDao fileDao, FileProperties fileProperties){
         ossClient = new OSSClientBuilder().build(resourceOss.getInternalAddress(), CredentialsProviderFactory.newDefaultCredentialProvider(resourceOss.getAccessKey(),resourceOss.getSecretKey()));
         this.resourceOss = resourceOss;
         this.fileDao = fileDao;
+        this.fileProperties = fileProperties;
     }
 
     /**
@@ -75,7 +77,7 @@ public class OssAliFileOperate implements FileOperate {
         coreFile.setFileType(type);
         coreFile.setFileSize(size);
         coreFile.setId(Fc.randomSnowFlakeId());
-        coreFile.setMark(DesUtil.encrypt(Fc.toStr(coreFile.getId()), DefaultValConstants.FILE_DES_KEY));
+        coreFile.setMark(DesUtil.encrypt(Fc.toStr(coreFile.getId()), fileProperties.getDesKey()));
         coreFile.setStorageType(resourceOss.getCode());
         coreFile.setPath(resourceOss.getBucketName() + File.separator + objectName);
         coreFile.setName(name);

@@ -12,33 +12,6 @@ import cn.hutool.crypto.symmetric.DES;
 public class DesUtil {
 
     /**
-     * 默认的密钥
-     **/
-    private static final String KEY = "XFHJ_DES_DEFAULT_KEY";
-
-    /**
-     * 对数据进行DES加密
-     *
-     * @author mr.g
-     * @param data 要加密的数据
-     * @return java.lang.String
-     **/
-    public static String encrypt(final String data) {
-        return encrypt(data,KEY);
-    }
-
-    /**
-     * 对数据进行DES解密
-     *
-     * @author mr.g
-     * @param data 要解密的数据
-     * @return java.lang.String
-     **/
-    public static String decrypt(final String data) {
-        return decrypt(data,KEY);
-    }
-
-    /**
      * 对数据进行DES加密
      *
      * @author mr.g

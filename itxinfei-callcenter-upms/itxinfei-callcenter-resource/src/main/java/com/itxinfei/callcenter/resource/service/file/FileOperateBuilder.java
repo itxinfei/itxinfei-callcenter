@@ -4,6 +4,7 @@ import com.itxinfei.callcenter.common.enums.OssCategoryEnum;
 import com.itxinfei.callcenter.resource.dbs.dao.ResourceFileDao;
 import com.itxinfei.callcenter.resource.dbs.dao.ResourceOssDao;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
+import com.itxinfei.callcenter.resource.service.file.properties.FileProperties;
 import com.itxinfei.callcenter.resource.service.file.storage.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,7 @@ public class FileOperateBuilder {
     private final Map<String, FileOperate> uploadPool;
     private final ResourceFileDao resourceFileDao;
     private final ResourceOssDao resourceOssDao;
+    private final FileProperties fileProperties;
 
     /**
      * 获取文件操作实现类
@@ -50,23 +52,23 @@ public class FileOperateBuilder {
             CallcenterAssert.notNull(resourceOss, CallcenterError.Arg, INVALID_STORAGE_TYPE);
             switch (OssCategoryEnum.getEnum(resourceOss.getCategory())){
                 case SERVER:
-                    fileUpload = new ServerFileOperate(resourceOss, resourceFileDao);
+                    fileUpload = new ServerFileOperate(resourceOss, resourceFileDao, fileProperties);
                     uploadPool.put(resourceOss.getCode(), fileUpload);
                     break;
                 case FASTDFS:
-                    fileUpload = new FastDfsFileOperate(resourceOss, resourceFileDao);
+                    fileUpload = new FastDfsFileOperate(resourceOss, resourceFileDao, fileProperties);
                     uploadPool.put(resourceOss.getCode(), fileUpload);
                     break;
                 case ALI:
-                    fileUpload = new OssAliFileOperate(resourceOss, resourceFileDao);
+                    fileUpload = new OssAliFileOperate(resourceOss, resourceFileDao, fileProperties);
                     uploadPool.put(resourceOss.getCode(), fileUpload);
                     break;
                 case QN:
-                    fileUpload = new OssQnFileOperate(resourceOss, resourceFileDao);
+                    fileUpload = new OssQnFileOperate(resourceOss, resourceFileDao, fileProperties);
                     uploadPool.put(resourceOss.getCode(), fileUpload);
                     break;
                 case AWS:
-                    fileUpload = new OssAwsFileOperate(resourceOss, resourceFileDao);
+                    fileUpload = new OssAwsFileOperate(resourceOss, resourceFileDao, fileProperties);
                     uploadPool.put(resourceOss.getCode(), fileUpload);
                     break;
                 default:
