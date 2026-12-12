@@ -16,6 +16,7 @@ import org.springframework.stereotype.Repository;
 import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 import com.itxinfei.xfhj.aster.internal.ami.AmiEventEmitter;
 import com.itxinfei.xfhj.aster.internal.ami.annotation.AmiListener;
 import com.itxinfei.xfhj.aster.internal.ami.listener.EventAbstractListener;
@@ -57,14 +58,18 @@ public class AmiPJSipService extends EventAbstractListener {
         eventEmitter.emit(event);
     }
 
+    /** AMI 单次请求上限，与事件流等待超时对齐，避免同步 sendAction 无限阻塞 */
+    private static final long AMI_QUERY_TIMEOUT_MS = 5000L;
+
     /**
-     * 获取PJSIP端点状态
+     * 获取PJSIP端点详情
      */
     public Mono<PJSIPDetailDTO> getEndpoint(String endpointId) {
 
         String actionId = IdUtil.nanoId();
 
-        return Mono.create(sink -> {
+        // 方法内含同步阻塞的 AMI 调用，放到弹性线程池，不占用 WebFlux 事件循环线程
+        return Mono.<PJSIPDetailDTO>create(sink -> {
             // 1. 创建事件收集器
             PJSIPDetailDTO pjsipDetailDTO = new PJSIPDetailDTO();
 
@@ -122,7 +127,7 @@ public class AmiPJSipService extends EventAbstractListener {
                 action.setEndpoint(endpointId);
 
                 log.debug("Sending PJSIP query detail with actionId: {}", actionId);
-                ManagerResponse response = managerConnection.sendAction(action);
+                ManagerResponse response = managerConnection.sendAction(action, AMI_QUERY_TIMEOUT_MS);
                 if (Fc.notEqualsValue(response.getResponse(), SUCCESS)){
                     log.error("端点列表查询失败===>>{}", JSON.toJSONString(response));
                     // 接口查询失败返回空列表
@@ -135,7 +140,7 @@ public class AmiPJSipService extends EventAbstractListener {
                         "发送查询单个端点请求失败: " + e.getMessage()
                 ));
             }
-        });
+        }).subscribeOn(Schedulers.boundedElastic());
     }
 
     /**
@@ -155,7 +160,8 @@ public class AmiPJSipService extends EventAbstractListener {
     public Mono<List<EndpointList>> queryEndpointList() {
         String actionId = IdUtil.nanoId();
 
-        return Mono.create(sink -> {
+        // 同上：同步 AMI 调用放弹性线程池
+        return Mono.<List<EndpointList>>create(sink -> {
             // 1. 创建事件收集器
             List<EndpointList> collectedEvents = Collections.synchronizedList(new ArrayList<>());
 
@@ -199,7 +205,7 @@ public class AmiPJSipService extends EventAbstractListener {
                 action.setActionId(actionId);
 
                 log.debug("Sending PJSIP query with actionId: {}", actionId);
-                ManagerResponse response = managerConnection.sendAction(action);
+                ManagerResponse response = managerConnection.sendAction(action, AMI_QUERY_TIMEOUT_MS);
                 if (Fc.notEqualsValue(response.getResponse(), SUCCESS)){
                     log.error("端点列表查询失败===>>{}", JSON.toJSONString(response));
                     // 接口查询失败返回空列表
@@ -212,7 +218,7 @@ public class AmiPJSipService extends EventAbstractListener {
                         "发送查询请求失败: " + e.getMessage()
                 ));
             }
-        });
+        }).subscribeOn(Schedulers.boundedElastic());
     }
 }
 

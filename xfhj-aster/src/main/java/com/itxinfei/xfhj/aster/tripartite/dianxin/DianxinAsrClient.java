@@ -245,6 +245,11 @@ public class DianxinAsrClient extends Endpoint implements AsrClient {
                             log.error("当前这个请求出错了，取消发送");
                             break;
                         }
+                        if (RES_STATUS >= 4) {
+                            // 服务端已关闭会话（4=未连接/关闭）：停止读取并退出，避免空转烧 CPU 和调用线程永久挂起
+                            log.info("电信ASR会话已结束，停止发送音频流");
+                            break;
+                        }
                         if (RES_STATUS < 4){
                             if ((len = pipedInput.read(buffer)) > 0) {
                                 JSONObject audioSend = new JSONObject();

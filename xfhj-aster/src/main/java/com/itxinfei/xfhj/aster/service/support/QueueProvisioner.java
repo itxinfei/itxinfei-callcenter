@@ -13,6 +13,7 @@ import org.asteriskjava.live.AsteriskServer;
 import org.asteriskjava.manager.action.CommandAction;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
+import cn.hutool.core.thread.ThreadUtil;
 import com.itxinfei.xfhj.platform.dbs.support.Wrappers;
 import com.itxinfei.xfhj.platform.util.Fc;
 
@@ -251,6 +252,9 @@ public class QueueProvisioner {
 
     /**
      * 让 Asterisk 重新读取队列配置。没有可用的 AMI 连接时只告警，不抛出。
+     * <p>
+     * 队列配置变更后必须让 PBX 重新加载，否则排队策略形同未生效；PBX 可能正在重启或连接抖动，
+     * 因此失败时做有限次短重试，重试仍失败才放弃（配置已落库，下次变更会再次触发）。
      */
     public void reloadQueues() {
         AsteriskServer server = asteriskServerProvider.getIfAvailable();
@@ -258,10 +262,20 @@ public class QueueProvisioner {
             log.debug("AsteriskServer 未就绪，跳过 AMI queue reload");
             return;
         }
-        try {
-            server.getManagerConnection().sendAction(new CommandAction("queue reload all"));
-        } catch (Exception exception) {
-            log.warn("AMI queue reload 失败，队列配置已落库，待 PBX 就绪后重推：{}", exception.getMessage());
+        int maxAttempts = 3;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                server.getManagerConnection().sendAction(new CommandAction("queue reload all"));
+                return;
+            } catch (Exception exception) {
+                if (attempt >= maxAttempts) {
+                    log.warn("AMI queue reload 连续 {} 次失败，队列配置已落库，待 PBX 就绪后重新触发：{}",
+                            maxAttempts, exception.getMessage());
+                    return;
+                }
+                // 短退避后重试，避开连接抖动窗口
+                ThreadUtil.sleep(500L);
+            }
         }
     }
 }
