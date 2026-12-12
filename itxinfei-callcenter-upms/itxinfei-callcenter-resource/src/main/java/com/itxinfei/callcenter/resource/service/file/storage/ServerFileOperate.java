@@ -2,12 +2,12 @@ package com.itxinfei.callcenter.resource.service.file.storage;
 
 import cn.hutool.core.io.FileTypeUtil;
 import cn.hutool.core.util.IdUtil;
-import com.itxinfei.callcenter.common.constants.DefaultValConstants;
 import com.itxinfei.callcenter.common.enums.OssCategoryEnum;
 import com.itxinfei.callcenter.resource.dbs.dao.ResourceFileDao;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFile;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
 import com.itxinfei.callcenter.resource.service.file.FileOperate;
+import com.itxinfei.callcenter.resource.service.file.properties.FileProperties;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
@@ -36,6 +36,7 @@ public class ServerFileOperate implements FileOperate {
 
 	private final ResourceOss resourceOss;
 	private final ResourceFileDao resourceFileDao;
+	private final FileProperties fileProperties;
 
 	@Override
 	public ResourceFile upload(byte[] bytes, String name, Long size, Long groupId) {
@@ -50,7 +51,7 @@ public class ServerFileOperate implements FileOperate {
 		coreFile.setFileType(FileTypeUtil.getType(saveFile));
 		coreFile.setFileSize(size);
 		coreFile.setId(Fc.randomSnowFlakeId());
-		coreFile.setMark(DesUtil.encrypt(Fc.toStr(coreFile.getId()), DefaultValConstants.FILE_DES_KEY));
+		coreFile.setMark(DesUtil.encrypt(Fc.toStr(coreFile.getId()), fileProperties.getDesKey()));
 		coreFile.setGroupId(groupId);
 
 		try {

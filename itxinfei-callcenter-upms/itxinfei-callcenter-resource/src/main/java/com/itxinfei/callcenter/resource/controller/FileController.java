@@ -2,7 +2,6 @@ package com.itxinfei.callcenter.resource.controller;
 
 import com.github.xiaoymin.knife4j.annotations.Ignore;
 import com.itxinfei.callcenter.common.constants.CacheNames;
-import com.itxinfei.callcenter.common.constants.DefaultValConstants;
 import com.itxinfei.callcenter.common.validated.group.Validation;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFile;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFileGroupDO;
@@ -11,6 +10,7 @@ import com.itxinfei.callcenter.resource.service.ResourceFileService;
 import com.itxinfei.callcenter.resource.service.ResourceOssService;
 import com.itxinfei.callcenter.resource.service.file.FileOperateBuilder;
 import com.itxinfei.callcenter.resource.service.file.FileUploadChecker;
+import com.itxinfei.callcenter.resource.service.file.properties.FileProperties;
 import com.itxinfei.callcenter.system.api.dto.SelectDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -65,6 +65,7 @@ public class FileController extends BaseController {
     private final FileOperateBuilder operateBuilder;
     private final FileUploadChecker uploadChecker;
     private final ResourceOssService ossService;
+    private final FileProperties fileProperties;
 
     @Operation(summary = "上传文件")
     @PostMapping(value = "/upload", produces = APPLICATION_JSON_VALUE)
@@ -81,7 +82,7 @@ public class FileController extends BaseController {
 	 * 下载文件。
 	 * <p>
 	 * 客户端需将上传接口返回的文件 ID 使用 DES 密钥加密后作为参数传递，
-	 * 加密密钥为 {@link DefaultValConstants#FILE_DES_KEY}。
+	 * 加密密钥来自配置项 {@code itxinfei-callcenter.file.des-key}（环境变量 {@code XFHJ_FILE_DES_KEY}）。
 	 * </p>
 	 *
      * @param base 加密后的文件标识（由原始文件 ID 经 DES 加密得到），不能为 {@code null} 或空字符串。
@@ -93,7 +94,7 @@ public class FileController extends BaseController {
     public void download(@Parameter(description = "文件标识",required = true) @NotBlank(message = "文件标识不可为空") @PathVariable("base") String base) throws IOException {
 		String id;
         try {
-			id = DesUtil.decrypt(base, DefaultValConstants.FILE_DES_KEY);
+			id = DesUtil.decrypt(base, fileProperties.getDesKey());
 		} catch (Exception e) {
 			CallcenterAssert.createException(CallcenterError.Arg, FILE_ID_NOT_LEGAL);
 			return;
@@ -111,7 +112,7 @@ public class FileController extends BaseController {
     public R<String> url(@Parameter(description = "文件标识",required = true) @NotBlank(message = "文件标识不可为空") @PathVariable("base") String base){
 		String id;
 		try {
-			id = DesUtil.decrypt(base, DefaultValConstants.FILE_DES_KEY);
+			id = DesUtil.decrypt(base, fileProperties.getDesKey());
 		} catch (Exception e) {
 			CallcenterAssert.createException(CallcenterError.Arg, FILE_ID_NOT_LEGAL);
 			throw new IllegalStateException("文件标识解密失败");

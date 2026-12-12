@@ -6,11 +6,11 @@ import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
-import com.itxinfei.callcenter.common.constants.DefaultValConstants;
 import com.itxinfei.callcenter.resource.dbs.dao.ResourceFileDao;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFile;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
 import com.itxinfei.callcenter.resource.service.file.FileOperate;
+import com.itxinfei.callcenter.resource.service.file.properties.FileProperties;
 import lombok.Cleanup;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -50,8 +50,9 @@ public class OssAwsFileOperate implements FileOperate {
     private final S3Presigner presigner;
     private final ResourceOss resourceOss;
     private final ResourceFileDao fileDao;
+    private final FileProperties fileProperties;
 
-    public OssAwsFileOperate(ResourceOss resourceOss, ResourceFileDao fileDao){
+    public OssAwsFileOperate(ResourceOss resourceOss, ResourceFileDao fileDao, FileProperties fileProperties){
         // S3 兼容存储（RustFS / MinIO）必须走自建端点 + path-style；
         // 端点取后台配置的内网地址优先、回落外网地址，两者都空才按官方 AWS 处理
         String endpoint = Fc.isNotBlank(resourceOss.getInternalAddress())
@@ -86,6 +87,7 @@ public class OssAwsFileOperate implements FileOperate {
 
         this.resourceOss = resourceOss;
         this.fileDao = fileDao;
+        this.fileProperties = fileProperties;
     }
 
     @Override
@@ -105,7 +107,7 @@ public class OssAwsFileOperate implements FileOperate {
         coreFile.setFileType(type);
         coreFile.setFileSize(size);
         coreFile.setId(Fc.randomSnowFlakeId());
-        coreFile.setMark(DesUtil.encrypt(Fc.toStr(coreFile.getId()), DefaultValConstants.FILE_DES_KEY));
+        coreFile.setMark(DesUtil.encrypt(Fc.toStr(coreFile.getId()), fileProperties.getDesKey()));
         coreFile.setStorageType(resourceOss.getCode());
         coreFile.setPath(key);
         coreFile.setName(name);

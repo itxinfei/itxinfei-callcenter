@@ -2,11 +2,11 @@ package com.itxinfei.callcenter.resource.service.file.storage;
 
 import cn.hutool.core.io.FileTypeUtil;
 import cn.hutool.core.io.IoUtil;
-import com.itxinfei.callcenter.common.constants.DefaultValConstants;
 import com.itxinfei.callcenter.common.enums.OssCategoryEnum;
 import com.itxinfei.callcenter.resource.dbs.dao.ResourceFileDao;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFile;
 import com.itxinfei.callcenter.resource.service.file.FileOperate;
+import com.itxinfei.callcenter.resource.service.file.properties.FileProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.platform.util.*;
@@ -28,6 +28,7 @@ public class DatabaseFileOperate implements FileOperate {
 
 	public static final String STORAGE_TYPE = "DATABASE";
 	private final ResourceFileDao coreFileDao;
+	private final FileProperties fileProperties;
 
 	@Override
 	public ResourceFile upload(byte[] bytes, String name, Long size, Long groupId) {
@@ -36,7 +37,7 @@ public class DatabaseFileOperate implements FileOperate {
 		coreFile.setFileType(FileTypeUtil.getType(IoUtil.toStream(bytes),name));
 		coreFile.setFileSize(size);
 		coreFile.setId(Fc.randomSnowFlakeId());
-		coreFile.setMark(DesUtil.encrypt(Fc.toStr(coreFile.getId()), DefaultValConstants.FILE_DES_KEY));
+		coreFile.setMark(DesUtil.encrypt(Fc.toStr(coreFile.getId()), fileProperties.getDesKey()));
 		coreFile.setStorageType(OssCategoryEnum.DATABASE.name());
 		coreFile.setContent(bytes);
 		coreFile.setName(name);
