@@ -56,6 +56,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import static com.itxinfei.callcenter.common.constants.CacheNames.TOKEN_REFRESH_KEY;
 import static com.itxinfei.callcenter.common.constants.CacheNames.TOKEN_USER_KEY;
 import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.*;
 import static com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant.DEFAULT_TENANT_CODE;
@@ -207,6 +208,8 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
     @Override
     public boolean resetPassword(List<Long> ids) {
         String pass = DigestUtil.pwdEncrypt(ParamCache.getString(ParamsConstants.USER_DEFAULT_PASSWORD, DefaultValConstants.DEFAULT_USER_PASSWORD));
+        // 批量重置密码后，这些用户的旧 refresh 登记一并失效
+        ids.forEach(id -> redisService.delete(TOKEN_REFRESH_KEY + id));
         return coreUserDao.updatePassword(pass, ids);
     }
 
@@ -515,6 +518,8 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
             CallcenterAssert.createException(CallcenterError.Business, "原"+PASSWORD_ERROR);
         }
         CacheUtil.clear(CacheNames.USER_KEY);
+        // 改密后旧 refresh 登记失效，防止旧凭证继续续期
+        redisService.delete(TOKEN_REFRESH_KEY + user.getId());
         return coreUserDao.updatePassword(DigestUtil.pwdEncrypt(newPw), Collections.singletonList(user.getId()));
     }
 
@@ -555,6 +560,8 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 	@Override
 	public boolean updatePasswordById(Long userId, String password) {
 		CallcenterAssert.isTrue(coreUserDao.existsByField(CoreUser::getId, userId), CallcenterError.NotFind, NOT_FOUND_USER);
+		// 后台重置密码同样让该用户旧 refresh 登记失效
+		redisService.delete(TOKEN_REFRESH_KEY + userId);
 		return coreUserDao.updatePassword(DigestUtil.pwdEncrypt(password), Collections.singletonList(userId));
 	}
 

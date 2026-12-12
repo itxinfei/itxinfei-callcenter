@@ -37,6 +37,8 @@ public interface CacheNames {
     String TOKEN_DATA_SCOPE_KEY = AUTH_KEY+"dataScope:";
     /** 登录用户在线信息 */
     String TOKEN_USER_KEY = AUTH_KEY+"user:";
+    /** 刷新令牌服务端登记：按用户维度存最新 refreshToken，退出/改密即删，防止旧令牌无限续期 */
+    String TOKEN_REFRESH_KEY = AUTH_KEY+"refresh:";
 
 
 

@@ -156,6 +156,8 @@ public class AuthController extends BaseController {
             redisService.delete(CacheNames.TOKEN_URL_KEY+ JwtUtil.getToken(getRequest()));
             redisService.delete(CacheNames.TOKEN_DATA_SCOPE_KEY+JwtUtil.getToken(getRequest()));
             redisService.delete(TOKEN_USER_KEY+userId+ StringPool.COLON +JwtUtil.getToken(getRequest()));
+            // 一并删除该用户的 refresh token 登记：退出后旧 refresh 立即失效，不能无限续期（按用户维度，各端登录凭证同时失效）
+            redisService.delete(CacheNames.TOKEN_REFRESH_KEY + userId);
             String cookieToken = WebUtil.getCookieVal(CallcenterConstants.AUTH_HEADER);
             if (Fc.isNotBlank(cookieToken)){
                 WebUtil.removeCookie(WebUtil.getResponse(), CallcenterConstants.AUTH_HEADER);
