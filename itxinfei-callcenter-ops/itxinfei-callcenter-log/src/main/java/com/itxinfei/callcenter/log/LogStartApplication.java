@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 public class LogStartApplication {
 
     public static void main(String[] args) {
-        CallcenterApplication.run(AppConstant.XFHJ_LOG, LogStartApplication.class,args);
+        CallcenterApplication.run(AppConstant.ITXINFEI_CALLCENTER_LOG, LogStartApplication.class,args);
     }
 
 }

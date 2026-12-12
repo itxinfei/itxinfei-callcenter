@@ -4,13 +4,13 @@
 # 运行：pwsh -NoProfile -File scripts/verify-api-contract-readonly.ps1 [-BaseUrl http://127.0.0.1:9999]
 param(
     [string]$BaseUrl = "http://127.0.0.1:9999",
-    [string]$ClientBasic = $(if ($env:XFHJ_ADMIN_BASIC) { $env:XFHJ_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
-    [string]$Password = $(if ($env:XFHJ_LOGIN_PASSWORD) { $env:XFHJ_LOGIN_PASSWORD } else { '123456' }),
+    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
+    [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '123456' }),
     [string]$TenantCode = "000000"
 )
 
 $ErrorActionPreference = "Stop"
-if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
+if (-not $ClientBasic) { throw "缺少环境变量 ITXINFEI_CALLCENTER_ADMIN_BASIC（客户端 Basic 凭据）" }
 
 function Record([string]$name, [bool]$ok, [string]$detail) {
     $script:checks++

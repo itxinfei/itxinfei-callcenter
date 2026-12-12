@@ -1,4 +1,8 @@
 # 轻量 HTTP 接口压测：已登录态查询并发（临时脚本，跑完即删）
+#
+# 实现说明：请求统一走 System.Net.Http.HttpClient 单例（每个线程一个、全程复用连接）。
+# 不要用 Invoke-RestMethod 改回本脚本——PS7 的 Invoke-RestMethod 每次调用新建连接，
+# 并发一高（实测 50 线程）就会把 Windows 临时端口打进 TIME_WAIT，报出大量假失败。
 param(
   [string]$BaseUrl = 'http://127.0.0.1:9999',
   [int]$Threads = 20,
@@ -15,12 +19,15 @@ try {
 } catch { Write-Output "登录预检异常: $($_.Exception.Message)"; exit 1 }
 
 $scriptBlock = {
-  param($BaseUrl, $Threads, $DurationSec, $loginBody, $authB64)
-  $authHeader = @{ 'itxinfei-callcenter-auth' = ('Basic ' + $authB64) }
-  $login = Invoke-RestMethod -Uri "$BaseUrl/itxinfei-callcenter-auth/auth/login" -Method Post -ContentType 'application/json' -Headers $authHeader -Body $loginBody -TimeoutSec 15
-  if ($login.code -ne 200) { return @{ ok = $false; errs = 1 } }
-  $token = $login.data.accessToken
-  $headers = @{ 'Authorization' = "itxinfei-callcenter $token" }
+  param($BaseUrl, $DurationSec, $loginBody, $authB64)
+  $client = New-Object System.Net.Http.HttpClient
+  $client.Timeout = [TimeSpan]::FromSeconds(15)
+  $loginReq = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Post, "$BaseUrl/itxinfei-callcenter-auth/auth/login")
+  $loginReq.Content = New-Object System.Net.Http.StringContent($loginBody, [System.Text.Encoding]::UTF8, 'application/json')
+  $loginReq.Headers.Add('itxinfei-callcenter-auth', ('Basic ' + $authB64))
+  $loginText = $client.SendAsync($loginReq).GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult()
+  $token = ([regex]::Match($loginText, '"accessToken"\s*:\s*"([^"]+)"')).Groups[1].Value
+  if (-not $token) { return @{ Ok = 0; Err = 1; Times = (New-Object System.Collections.Generic.List[double]) } }
   $urls = @(
     "$BaseUrl/itxinfei-callcenter-aster/cdr/page?pageNum=1&pageSize=20",
     "$BaseUrl/itxinfei-callcenter-aster/seat/page?pageNum=1&pageSize=10"
@@ -29,16 +36,19 @@ $scriptBlock = {
   $sw = [System.Diagnostics.Stopwatch]::StartNew()
   while ($sw.Elapsed.TotalSeconds -lt $DurationSec) {
     foreach ($u in $urls) {
+      $req = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Get, $u)
+      $req.Headers.Add('Authorization', "itxinfei-callcenter $token")
       $t = [System.Diagnostics.Stopwatch]::StartNew()
       try {
-        $resp = Invoke-RestMethod -Uri $u -Headers $headers -TimeoutSec 10
-        $t.Stop()
-        if ($resp.code -eq 200) { $script:ok++; $times.Add($t.Elapsed.TotalMilliseconds) }
-        else { $script:err++ }
-      } catch { $t.Stop(); $script:err++ }
+        $resp = $client.SendAsync($req).GetAwaiter().GetResult()
+        $txt = $resp.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+        $t.Stop(); $times.Add($t.Elapsed.TotalMilliseconds)
+        if ($resp.StatusCode -eq [System.Net.HttpStatusCode]::OK -and $txt -match '"code"\s*:\s*200') { $ok++ } else { $err++ }
+      } catch { $t.Stop(); $err++ }
     }
   }
   $sw.Stop()
+  $client.Dispose()
   return @{ Ok = $ok; Err = $err; Times = $times }
 }
 
@@ -47,7 +57,7 @@ $pool = [runspacefactory]::CreateRunspacePool(1, $Threads)
 $pool.Open()
 $runspaces = @()
 1..$Threads | ForEach-Object {
-  $ps = [powershell]::Create().AddScript($scriptBlock).AddArgument($BaseUrl).AddArgument($Threads).AddArgument($DurationSec).AddArgument($loginBody).AddArgument($authB64)
+  $ps = [powershell]::Create().AddScript($scriptBlock).AddArgument($BaseUrl).AddArgument($DurationSec).AddArgument($loginBody).AddArgument($authB64)
   $ps.RunspacePool = $pool
   $runspaces += [pscustomobject]@{ Ps = $ps; Handle = $ps.BeginInvoke() }
 }

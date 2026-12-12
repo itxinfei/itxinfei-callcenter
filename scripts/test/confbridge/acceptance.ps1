@@ -23,11 +23,11 @@
 param(
     [string]$SshHost = '192.168.20.88',
     [string]$SshUser = 'itxinfei',
-    [string]$SshPass = $env:XFHJ_VM_PASSWORD,
+    [string]$SshPass = $env:ITXINFEI_CALLCENTER_VM_PASSWORD,
     [string]$Container = 'asterisk',
     [string]$DbContainer = 'mysql',
     [string]$DbUser = 'root',
-    [string]$DbPass = $(if ($env:XFHJ_DB_PASSWORD) { $env:XFHJ_DB_PASSWORD } else { '123456' }),
+    [string]$DbPass = $(if ($env:ITXINFEI_CALLCENTER_DB_PASSWORD) { $env:ITXINFEI_CALLCENTER_DB_PASSWORD } else { '123456' }),
     [string]$Tenant = '000000',
     [string]$Room = '70001',
     [string]$MicroSipExe = 'D:\MyCode\itxinfei-callcenter\docs\MicroSIP-3.23.6\MicroSIP.exe',

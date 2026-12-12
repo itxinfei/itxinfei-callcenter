@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
  *
  * @author mr.g
  */
-@FeignClient(value = AppConstant.XFHJ_RESOURCE, fallbackFactory = SmsClientFallback.class, path = "/feign/resource/sms")
+@FeignClient(value = AppConstant.ITXINFEI_CALLCENTER_RESOURCE, fallbackFactory = SmsClientFallback.class, path = "/feign/resource/sms")
 public interface SmsClient {
 
     /**

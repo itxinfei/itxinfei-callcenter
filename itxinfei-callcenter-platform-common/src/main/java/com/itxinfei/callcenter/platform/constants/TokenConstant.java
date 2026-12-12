@@ -27,5 +27,5 @@ public interface TokenConstant {
     /** 数据权限的HEADER **/
     String DATA_SCOPE_NAME = "data-scope";
 
-    // JWT 签名密钥已移至 JwtSecrets，由 itxinfei-callcenter.jwt.secret / XFHJ_JWT_SECRET 注入，不再硬编码
+    // JWT 签名密钥已移至 JwtSecrets，由 itxinfei-callcenter.jwt.secret / ITXINFEI_CALLCENTER_JWT_SECRET 注入，不再硬编码
 }

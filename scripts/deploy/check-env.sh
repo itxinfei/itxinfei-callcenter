@@ -3,11 +3,13 @@
 # 88 测试环境自检：容器、端口、对象存储、录音回写链路
 # 用途：机器重启后先跑一遍，别等业务报错了才发现某个容器没起来。
 # 用法： bash check-env.sh
-#        BACKEND=http://192.168.20.1:9999 bash check-env.sh   # 顺带验后端可达
+#        BACKEND=http://192.168.20.180:9999 bash check-env.sh   # 顺带验后端可达（默认即开发机）
+#        MYSQL_ROOT_PASSWORD=xxx bash check-env.sh             # 顺带查录音占位（缺则跳过该项）
 # =============================================================================
 set -uo pipefail
-BACKEND="${BACKEND:-http://192.168.20.1:9999}"
-CORE_CONTAINERS="mysql redis nacos minio asterisk seata seata-namingserver"
+BACKEND="${BACKEND:-http://192.168.20.180:9999}"
+# 对象存储实际容器名是 rustfs（不是 minio）；旧名单会恒报一项 FAIL
+CORE_CONTAINERS="mysql redis nacos rustfs asterisk seata seata-namingserver"
 FAIL=0
 
 ok()   { printf '  OK   %s\n' "$*"; }
@@ -39,17 +41,21 @@ code=$(docker exec asterisk curl -s -m 5 -o /dev/null -w '%{http_code}' \
 
 echo "== 录音与回写 =="
 wav=$(docker exec asterisk sh -c 'ls -1 /data/*.wav 2>/dev/null | wc -l')
-echo "  INFO /data wav 数: $wav"
-docker exec -i mysql /usr/bin/mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" itxinfei_callcenter --default-character-set=utf8mb4 -t -e "
+echo "  INFO /data wav 数: $wav（仅 /data 根，不含 /data/file 已回传目录）"
+if [ -z "${MYSQL_ROOT_PASSWORD:-}" ]; then
+  echo "  INFO 未提供 MYSQL_ROOT_PASSWORD，跳过 call_info 占位检查"
+else
+  docker exec -i mysql /usr/bin/mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" itxinfei_callcenter --default-character-set=utf8mb4 -t -e "
 select
   sum(file_id is null or file_id='') as empty_cnt,
   sum(file_id regexp '^[0-9]{15,}\$') as numeric_id,
   sum(file_id regexp '^[0-9a-f]{24}\$') as object_placeholder
 from call_info;" 2>/dev/null | grep -v Warning
-ph=$(docker exec -i mysql /usr/bin/mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" itxinfei_callcenter -N -B -e \
-  "select count(*) from call_info where file_id regexp '^[0-9a-f]{24}\$'" 2>/dev/null)
-[ "${ph:-0}" -gt 0 ] && bad "有 $ph 条录音仍是 objectId 占位，跑 DB_ONLY=1 reupload-record.sh" \
-                     || ok "无 objectId 占位"
+  ph=$(docker exec -i mysql /usr/bin/mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" itxinfei_callcenter -N -B -e \
+    "select count(*) from call_info where file_id regexp '^[0-9a-f]{24}\$'" 2>/dev/null)
+  [ "${ph:-0}" -gt 0 ] && bad "有 $ph 条录音仍是 objectId 占位，跑 DB_ONLY=1 reupload-record.sh" \
+                       || ok "无 objectId 占位"
+fi
 
 echo "== 结果 =="
 [ "$FAIL" = 0 ] && echo "全部通过" || echo "有 $FAIL 项失败"

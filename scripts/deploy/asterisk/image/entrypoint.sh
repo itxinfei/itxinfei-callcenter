@@ -73,12 +73,12 @@ fi
 # -------------------------------------------------------
 if [ -f /etc/asterisk/extensions.conf ]; then
     # URL 含 http:// 斜杠，必须用 s{}...{} 形式，否则 perl 把替换串里的 / 当分隔符报错
-    export XFHJ_RECORD_URL_VALUE="${XFHJ_RECORD_URL:-}"
-    if grep -q '{{XFHJ_RECORD_URL}}' /etc/asterisk/extensions.conf 2>/dev/null; then
-        perl -pi -e 's{\{\{XFHJ_RECORD_URL\}\}}{$ENV{XFHJ_RECORD_URL_VALUE}}g' /etc/asterisk/extensions.conf
-        echo "extensions.conf: record upload url set to '${XFHJ_RECORD_URL_VALUE}'"
+    export ITXINFEI_CALLCENTER_RECORD_URL_VALUE="${ITXINFEI_CALLCENTER_RECORD_URL:-}"
+    if grep -q '{{ITXINFEI_CALLCENTER_RECORD_URL}}' /etc/asterisk/extensions.conf 2>/dev/null; then
+        perl -pi -e 's{\{\{ITXINFEI_CALLCENTER_RECORD_URL\}\}}{$ENV{ITXINFEI_CALLCENTER_RECORD_URL_VALUE}}g' /etc/asterisk/extensions.conf
+        echo "extensions.conf: record upload url set to '${ITXINFEI_CALLCENTER_RECORD_URL_VALUE}'"
     else
-        echo "WARN: extensions.conf 内已无 {{XFHJ_RECORD_URL}} 占位符，跳过渲染"
+        echo "WARN: extensions.conf 内已无 {{ITXINFEI_CALLCENTER_RECORD_URL}} 占位符，跳过渲染"
     fi
 fi
 

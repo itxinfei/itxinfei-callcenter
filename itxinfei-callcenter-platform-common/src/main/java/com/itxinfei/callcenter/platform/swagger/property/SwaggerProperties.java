@@ -10,7 +10,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import java.util.List;
 import java.util.Map;
 
-import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.XFHJ;
+import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.ITXINFEI_CALLCENTER;
 
 /**
  * swagger配置参数
@@ -23,7 +23,7 @@ public class SwaggerProperties {
 
     /** 客户端识别码请求头名，与 SecureConstant.BASIC_HEADER_KEY / AuthController 注释保持同一口径 */
     public static final String CLIENT = CallcenterConstants.CLIENT_HEADER;
-    public static final String XFHJ_AUTH = CallcenterConstants.AUTH_HEADER;
+    public static final String ITXINFEI_CALLCENTER_AUTH = CallcenterConstants.AUTH_HEADER;
     public static final String MENU_CODE = CallcenterConstants.HEADER_MENU;
 
     /**
@@ -49,7 +49,7 @@ public class SwaggerProperties {
     /**
      * 服务版本
      **/
-    private String version = CallcenterConstants.XFHJ_VESION;
+    private String version = CallcenterConstants.ITXINFEI_CALLCENTER_VERSION;
     /**
      * 摘要
      **/
@@ -63,9 +63,9 @@ public class SwaggerProperties {
      **/
     private List<SecurityScheme> authorization = ListUtil.of
             (new SecurityScheme()
-                            .name(XFHJ_AUTH)
+                            .name(ITXINFEI_CALLCENTER_AUTH)
                             .type(SecurityScheme.Type.HTTP)
-                            .scheme(XFHJ)
+                            .scheme(ITXINFEI_CALLCENTER)
                             .bearerFormat("JWT")
                             .description("请输入TOKEN"),
                     new SecurityScheme()

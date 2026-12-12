@@ -135,7 +135,7 @@ knife4j:
   basic:
     enable: false
     username: itxinfei-callcenter
-    password: ${XFHJ_BASIC_PASSWORD:}
+    password: ${ITXINFEI_CALLCENTER_BASIC_PASSWORD:}
   #增强配置
   setting:
     enableSwaggerModels: true
@@ -154,10 +154,10 @@ knife4j:
 itxinfei-callcenter:
   # JWT 签名密钥：必须经环境变量注入，无默认值——缺失时启动失败，防止带内置密钥上线
   jwt:
-    secret: ${XFHJ_JWT_SECRET:}
+    secret: ${ITXINFEI_CALLCENTER_JWT_SECRET:}
   # 跨域允许来源，逗号分隔；生产由部署环境按实际域名配置，禁止再用通配
   cors:
-    origins: ${XFHJ_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+    origins: ${ITXINFEI_CALLCENTER_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   line:
     provider: ${XFJ_LINE_PROVIDER:mock}
     mock-enabled: ${XFJ_LINE_MOCK_ENABLED:true}
@@ -176,8 +176,8 @@ itxinfei-callcenter:
   # 否则一个慢接口会挂住整条呼叫流程线程
   voice:
     service-node:
-      connect-timeout-ms: ${XFHJ_SERVICE_NODE_CONNECT_TIMEOUT_MS:5000}
-      read-timeout-ms: ${XFHJ_SERVICE_NODE_READ_TIMEOUT_MS:30000}
+      connect-timeout-ms: ${ITXINFEI_CALLCENTER_SERVICE_NODE_CONNECT_TIMEOUT_MS:5000}
+      read-timeout-ms: ${ITXINFEI_CALLCENTER_SERVICE_NODE_READ_TIMEOUT_MS:30000}
 
   # 免费额度护栏：型号命中额度耗尽/欠费错误码后，进程内标记并自动切备用型号（TTL 到期自愈）
   realtime:
@@ -193,47 +193,47 @@ itxinfei-callcenter:
 
   # 语音留言（外呼 AMD 判机器应答）转写完成后自动建单；默认关，有真实 AMD/转写数据再开
   voicemail:
-    auto-ticket-enabled: ${XFHJ_VOICEMAIL_AUTO_TICKET:false}
-    scan-interval-ms: ${XFHJ_VOICEMAIL_SCAN_INTERVAL_MS:300000}
-    scan-initial-ms: ${XFHJ_VOICEMAIL_SCAN_INITIAL_MS:120000}
-    scan-hours: ${XFHJ_VOICEMAIL_SCAN_HOURS:24}
-    scan-limit: ${XFHJ_VOICEMAIL_SCAN_LIMIT:50}
+    auto-ticket-enabled: ${ITXINFEI_CALLCENTER_VOICEMAIL_AUTO_TICKET:false}
+    scan-interval-ms: ${ITXINFEI_CALLCENTER_VOICEMAIL_SCAN_INTERVAL_MS:300000}
+    scan-initial-ms: ${ITXINFEI_CALLCENTER_VOICEMAIL_SCAN_INITIAL_MS:120000}
+    scan-hours: ${ITXINFEI_CALLCENTER_VOICEMAIL_SCAN_HOURS:24}
+    scan-limit: ${ITXINFEI_CALLCENTER_VOICEMAIL_SCAN_LIMIT:50}
 
   # 实时大屏「此刻排队人数/最长等待」采集：定时向 Asterisk 发 AMI QueueStatus
   # 默认关——本机没有真实 Asterisk 时不该空转；接了真实中继再开
   monitor:
     queue-status:
-      enabled: ${XFHJ_QUEUE_STATUS_ENABLED:false}
-      interval-ms: ${XFHJ_QUEUE_STATUS_INTERVAL_MS:10000}
-      initial-ms: ${XFHJ_QUEUE_STATUS_INITIAL_MS:15000}
+      enabled: ${ITXINFEI_CALLCENTER_QUEUE_STATUS_ENABLED:false}
+      interval-ms: ${ITXINFEI_CALLCENTER_QUEUE_STATUS_INTERVAL_MS:10000}
+      initial-ms: ${ITXINFEI_CALLCENTER_QUEUE_STATUS_INITIAL_MS:15000}
 
   # CDR 回捞：AGI 链路漏落库的通话（进程重启、流程绕开 AGI）按 Asterisk cdr 滚动窗口补
   # call_info 主段与 call_transfer_info 转接段；判重键保证幂等，历史数据不追
   cdr-recovery:
-    enabled: ${XFHJ_CDR_RECOVERY_ENABLED:true}
-    window-minutes: ${XFHJ_CDR_RECOVERY_WINDOW_MINUTES:10}
-    fixed-delay-ms: ${XFHJ_CDR_RECOVERY_FIXED_DELAY_MS:300000}
-    initial-delay-ms: ${XFHJ_CDR_RECOVERY_INITIAL_DELAY_MS:90000}
+    enabled: ${ITXINFEI_CALLCENTER_CDR_RECOVERY_ENABLED:true}
+    window-minutes: ${ITXINFEI_CALLCENTER_CDR_RECOVERY_WINDOW_MINUTES:10}
+    fixed-delay-ms: ${ITXINFEI_CALLCENTER_CDR_RECOVERY_FIXED_DELAY_MS:300000}
+    initial-delay-ms: ${ITXINFEI_CALLCENTER_CDR_RECOVERY_INITIAL_DELAY_MS:90000}
 
   # 通道看门狗：回收悬挂通道（超过最长存活 / 振铃久未接通），阈值见 CallcenterWatchdogProperties
   watchdog:
-    check-interval-ms: ${XFHJ_WATCHDOG_CHECK_INTERVAL_MS:60000}
-    initial-delay-ms: ${XFHJ_WATCHDOG_INITIAL_DELAY_MS:120000}
-    max-lifetime-minutes: ${XFHJ_WATCHDOG_MAX_LIFETIME_MINUTES:240}
-    unanswered-timeout-seconds: ${XFHJ_WATCHDOG_UNANSWERED_TIMEOUT_SECONDS:120}
-    batch-limit: ${XFHJ_WATCHDOG_BATCH_LIMIT:20}
+    check-interval-ms: ${ITXINFEI_CALLCENTER_WATCHDOG_CHECK_INTERVAL_MS:60000}
+    initial-delay-ms: ${ITXINFEI_CALLCENTER_WATCHDOG_INITIAL_DELAY_MS:120000}
+    max-lifetime-minutes: ${ITXINFEI_CALLCENTER_WATCHDOG_MAX_LIFETIME_MINUTES:240}
+    unanswered-timeout-seconds: ${ITXINFEI_CALLCENTER_WATCHDOG_UNANSWERED_TIMEOUT_SECONDS:120}
+    batch-limit: ${ITXINFEI_CALLCENTER_WATCHDOG_BATCH_LIMIT:20}
 
   # 录音保留治理：当前只输出过期台账（对象存储无删除接口，物理删除待 resource 服务补 delete）
   record-retention:
-    retention-days: ${XFHJ_RECORD_RETENTION_DAYS:180}
-    cron: "${XFHJ_RECORD_RETENTION_CRON:0 20 3 * * ?}"
-    sample-limit: ${XFHJ_RECORD_RETENTION_SAMPLE_LIMIT:50}
+    retention-days: ${ITXINFEI_CALLCENTER_RECORD_RETENTION_DAYS:180}
+    cron: "${ITXINFEI_CALLCENTER_RECORD_RETENTION_CRON:0 20 3 * * ?}"
+    sample-limit: ${ITXINFEI_CALLCENTER_RECORD_RETENTION_SAMPLE_LIMIT:50}
 
   server: BOOT
   # 实际 env 由 active profile 推导；是否跳过鉴权由 itxinfei-callcenter.auth.dev-bypass 决定
-  env: ${XFHJ_ENV:test}
+  env: ${ITXINFEI_CALLCENTER_ENV:test}
   demo:
-    enable: ${XFHJ_DEMO_ENABLE:false}
+    enable: ${ITXINFEI_CALLCENTER_DEMO_ENABLE:false}
   #swagger公共信息
   swagger:
     title: 心飞呼叫中心接口文档
@@ -274,10 +274,10 @@ itxinfei-callcenter:
 #      destination: localhost:9000
   test:
     # 是否需要权限认证
-    is-login: ${XFHJ_TEST_IS_LOGIN:true}
+    is-login: ${ITXINFEI_CALLCENTER_TEST_IS_LOGIN:true}
   tenant:
     # 是否启用多租户
-    enable: ${XFHJ_TENANT_ENABLE:true}
+    enable: ${ITXINFEI_CALLCENTER_TENANT_ENABLE:true}
 ##   不进行多租户过滤的表
 #    excludeTables:
 #      - tb_core_table
@@ -289,13 +289,13 @@ itxinfei-callcenter:
     pass: xxxxxxxxxxxxxxx
     ssl-enable: true
   ai:
-    primary: ${XFHJ_AI_PRIMARY:dashscope}
+    primary: ${ITXINFEI_CALLCENTER_AI_PRIMARY:dashscope}
   file:
     # 文件下载链接加密密钥：必须经环境变量注入，无默认值——缺失时启动失败，防止带内置密钥上线后被伪造任意文件下载链接
-    des-key: ${XFHJ_FILE_DES_KEY:}
+    des-key: ${ITXINFEI_CALLCENTER_FILE_DES_KEY:}
     server:
-      path: ${XFHJ_FILE_SERVER_PATH:}
-      domain: ${XFHJ_FILE_SERVER_DOMAIN:}
+      path: ${ITXINFEI_CALLCENTER_FILE_SERVER_PATH:}
+      domain: ${ITXINFEI_CALLCENTER_FILE_SERVER_DOMAIN:}
 ##  是否开启数据权限
 #  datascope:
 #    enable: true
@@ -312,9 +312,9 @@ itxinfei-callcenter:
 #      print: false
   auth:
     # 开发/测试环境是否允许跳过鉴权；默认 false，安全策略不再由环境标识单独决定
-    dev-bypass: ${XFHJ_AUTH_DEV_BYPASS:false}
+    dev-bypass: ${ITXINFEI_CALLCENTER_AUTH_DEV_BYPASS:false}
     # @Function 按钮权限的开发豁免开关：默认 false。仅本地联调显式打开，生产禁止
-    function-dev-bypass: ${XFHJ_FUNCTION_DEV_BYPASS:false}
+    function-dev-bypass: ${ITXINFEI_CALLCENTER_FUNCTION_DEV_BYPASS:false}
     skipUrl:
       - /home/**
       # Asterisk 挂机后由 dialplan 直接 curl 回传录音，没有令牌，必须放行

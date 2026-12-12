@@ -1,16 +1,16 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = $(if ($env:XFHJ_VM_PASSWORD) { $env:XFHJ_VM_PASSWORD } else { '123456' }),
+    [string]$VmPassword = $(if ($env:ITXINFEI_CALLCENTER_VM_PASSWORD) { $env:ITXINFEI_CALLCENTER_VM_PASSWORD } else { '123456' }),
     [string]$BootBase = "http://127.0.0.1:9999",
     [long]$SeatId = 115000465890000105,
     [string]$LoginId = "admin",
-    [string]$ClientBasic = $(if ($env:XFHJ_ADMIN_BASIC) { $env:XFHJ_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
-    [string]$Password = $(if ($env:XFHJ_LOGIN_PASSWORD) { $env:XFHJ_LOGIN_PASSWORD } else { '123456' }),
+    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
+    [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '123456' }),
     [string]$TenantCode = "000000",
     # 第二个租户账号，用于跨租户隔离验证（库中需存在该租户下的启用用户）
     [string]$SecondLoginId = "root_t1",
-    [string]$SecondPassword = $env:XFHJ_SECOND_PASSWORD,
+    [string]$SecondPassword = $env:ITXINFEI_CALLCENTER_SECOND_PASSWORD,
     [string]$SecondTenantCode = "000001",
     [int]$ReceiverPort = 8899,
     [string]$Secret = "itxinfei-callcenter-webhook-test"
@@ -22,7 +22,7 @@ param(
 #   E3. 跨租户隔离：另一租户登录后看不到、也改不了本租户的订阅。
 # 命令一律走 base64 脚本传输，绕开 Windows ssh 的嵌套引号剥除。
 $ErrorActionPreference = "Stop"
-if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
+if (-not $ClientBasic) { throw "缺少环境变量 ITXINFEI_CALLCENTER_ADMIN_BASIC（客户端 Basic 凭据）" }
 $script:checks = 0
 $script:failures = 0
 $script:token = $null

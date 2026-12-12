@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * JWT 签名密钥持有者。
  *
- * <p>密钥不再硬编码在常量里，由 {@code itxinfei-callcenter.jwt.secret}（推荐环境变量 {@code XFHJ_JWT_SECRET}）
+ * <p>密钥不再硬编码在常量里，由 {@code itxinfei-callcenter.jwt.secret}（推荐环境变量 {@code ITXINFEI_CALLCENTER_JWT_SECRET}）
  * 在启动时注入；未配置直接阻止启动，避免带默认密钥上线。</p>
  *
  * @author 心飞
@@ -25,7 +25,7 @@ public final class JwtSecrets {
     public static void init(String secret) {
         if (Fc.isBlank(secret)) {
             throw new IllegalStateException(
-                    "缺少 JWT 签名密钥：请配置环境变量 XFHJ_JWT_SECRET（itxinfei-callcenter.jwt.secret），长度建议 >= 32 位随机串");
+                    "缺少 JWT 签名密钥：请配置环境变量 ITXINFEI_CALLCENTER_JWT_SECRET（itxinfei-callcenter.jwt.secret），长度建议 >= 32 位随机串");
         }
         KEY = secret.trim().getBytes(StandardCharsets.UTF_8);
     }

@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 public class GatewayApplication {
 
     public static void main(String[] args) {
-        CallcenterApplication.run(AppConstant.XFHJ_GATEWAY, GatewayApplication.class, args);
+        CallcenterApplication.run(AppConstant.ITXINFEI_CALLCENTER_GATEWAY, GatewayApplication.class, args);
     }
 
 }

@@ -45,10 +45,10 @@ if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Forc
 $csv = Join-Path $OutDir ("soak-" + (Get-Date -Format 'yyyyMMdd-HHmm') + ".csv")
 
 $sshpass = (Get-Command sshpass.exe -ErrorAction SilentlyContinue).Source
-# 凭据缺省与同目录其他脚本一致（admin 应用账号）；也可用 XFHJ_VM_PASSWORD / XFHJ_DB_PASSWORD 覆盖
-$vmPass = $env:XFHJ_VM_PASSWORD
+# 凭据缺省与同目录其他脚本一致（admin 应用账号）；也可用 ITXINFEI_CALLCENTER_VM_PASSWORD / ITXINFEI_CALLCENTER_DB_PASSWORD 覆盖
+$vmPass = $env:ITXINFEI_CALLCENTER_VM_PASSWORD
 if ([string]::IsNullOrWhiteSpace($vmPass)) { $vmPass = '123456' }
-$dbPass = $env:XFHJ_DB_PASSWORD
+$dbPass = $env:ITXINFEI_CALLCENTER_DB_PASSWORD
 if ([string]::IsNullOrWhiteSpace($dbPass)) { $dbPass = $DbPassword }
 
 function Get-BootProc {

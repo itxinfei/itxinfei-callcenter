@@ -22,7 +22,7 @@ import com.itxinfei.callcenter.platform.log.config.SkywalkingConfig;
 public class AdminStartApplication {
 
     public static void main(String[] args) {
-        CallcenterApplication.run(AppConstant.XFHJ_ADMIN, AdminStartApplication.class, args);
+        CallcenterApplication.run(AppConstant.ITXINFEI_CALLCENTER_ADMIN, AdminStartApplication.class, args);
     }
 
 }

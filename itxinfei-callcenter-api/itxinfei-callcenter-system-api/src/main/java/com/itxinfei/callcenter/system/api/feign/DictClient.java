@@ -14,7 +14,7 @@ import java.util.List;
  *
  * @author mr.g
  */
-@FeignClient(value = AppConstant.XFHJ_SYSTEM, fallbackFactory = DictClientFallback.class, path = "feign/core/dict")
+@FeignClient(value = AppConstant.ITXINFEI_CALLCENTER_SYSTEM, fallbackFactory = DictClientFallback.class, path = "feign/core/dict")
 public interface DictClient {
 
     /**

@@ -504,7 +504,7 @@ onMounted(() => {
         >
           <a-input v-model:value="checkForm.endpointId" placeholder="如 trunk_114946631672000173" />
         </a-form-item>
-        <a-form-item label="通道变量 XFHJ_TENANT">
+        <a-form-item label="通道变量 ITXINFEI_CALLCENTER_TENANT">
           <a-input v-model:value="checkForm.channelTenant" placeholder="可选；填写后校验是否与端点租户冲突" />
         </a-form-item>
       </a-form>

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-# 测试话机口令（不再写死）：export XFHJ_SIP_PASSWORD=... 后使用
-: "${XFHJ_SIP_PASSWORD:?need XFHJ_SIP_PASSWORD}"
+# 测试话机口令（不再写死）：export ITXINFEI_CALLCENTER_SIP_PASSWORD=... 后使用
+: "${ITXINFEI_CALLCENTER_SIP_PASSWORD:?need ITXINFEI_CALLCENTER_SIP_PASSWORD}"
 
 # SIPp 并发呼叫压测（带 digest 认证，打到 Asterisk 的 Echo 测试号 4000）
 # 用法：uac_load2.sh [host] [被叫] [总数] [并发] [速率cps]
@@ -16,7 +16,7 @@ echo "== 参数 =="
 echo "host=$HOST target=$TARGET total=$TOTAL concurrency=$CONC rate=$RATE cps"
 
 t0=$(date +%s)
-sipp "$HOST:5060" -sf "$SC" -s "$TARGET" -au 9000 -ap ${XFHJ_SIP_PASSWORD} \
+sipp "$HOST:5060" -sf "$SC" -s "$TARGET" -au 9000 -ap ${ITXINFEI_CALLCENTER_SIP_PASSWORD} \
   -m "$TOTAL" -l "$CONC" -r "$RATE" > /tmp/uac_load.log 2>&1 &
 SPID=$!
 

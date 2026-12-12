@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-# 测试话机口令我（不再写死）：export XFHJ_SIP_PASSWORD=... 后使用
-: "${XFHJ_SIP_PASSWORD:?need XFHJ_SIP_PASSWORD}"
+# 测试话机口令我（不再写死）：export ITXINFEI_CALLCENTER_SIP_PASSWORD=... 后使用
+: "${ITXINFEI_CALLCENTER_SIP_PASSWORD:?need ITXINFEI_CALLCENTER_SIP_PASSWORD}"
 
 # 阶梯压测 v2：瞬时发起，压测期间循环采样通道峰值与 CPU 峰值
 HOST=192.168.20.88
@@ -15,7 +15,7 @@ A() { docker exec asterisk asterisk -rx "$1" 2>&1; }
 
 for N in $LEVELS; do
   echo "===== level $N ====="
-  sipp "$HOST:5060" -sf "$SC" -s "$TARGET" -au 9000 -ap ${XFHJ_SIP_PASSWORD} \
+  sipp "$HOST:5060" -sf "$SC" -s "$TARGET" -au 9000 -ap ${ITXINFEI_CALLCENTER_SIP_PASSWORD} \
     -m "$N" -l "$N" -r "$N" > "/tmp/ladder_${N}.log" 2>&1 &
   PID=$!
 

@@ -17,7 +17,7 @@ import java.util.Set;
  */
 public interface LogConstant {
 
-    String XFHJ_LOG = "itxinfei-callcenter-log";
+    String ITXINFEI_CALLCENTER_LOG = "itxinfei-callcenter-log";
 
     static LogConstant getInstance(){
         Set<Class<?>> set = ClassUtil.scanPackageBySuper(StringPool.EMPTY, LogConstant.class);
@@ -35,6 +35,6 @@ public interface LogConstant {
     }
 
     default String getXfhjLog() {
-        return XFHJ_LOG;
+        return ITXINFEI_CALLCENTER_LOG;
     }
 }

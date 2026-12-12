@@ -31,7 +31,7 @@ services:
       # 会导致 Asterisk 连不上 AGI（Q.850 cause=16、call_info 零增量）。换环境时用 AGI_HOST 覆盖。
       - AGI_HOST=${AGI_HOST:-192.168.20.180}
       # 录音回传地址（渲染进 extensions.conf [globals]）；留空 = Asterisk 只把录音落本地 monitor 目录
-      - XFHJ_RECORD_URL=${XFHJ_RECORD_URL:-}
+      - ITXINFEI_CALLCENTER_RECORD_URL=${ITXINFEI_CALLCENTER_RECORD_URL:-}
     # 200 路以上放开文件句柄，避免 SIP/RTP socket 耗尽
     ulimits:
       nofile:

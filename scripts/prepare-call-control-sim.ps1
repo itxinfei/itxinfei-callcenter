@@ -1,11 +1,11 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = $(if ($env:XFHJ_VM_PASSWORD) { $env:XFHJ_VM_PASSWORD } else { '123456' }),
+    [string]$VmPassword = $(if ($env:ITXINFEI_CALLCENTER_VM_PASSWORD) { $env:ITXINFEI_CALLCENTER_VM_PASSWORD } else { '123456' }),
     [string]$Container = "asterisk",
     [string]$MySql = "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe",
     [string]$DbUser = "xf",
-    [string]$DbPassword = $(if ($env:XFHJ_DB_PASSWORD) { $env:XFHJ_DB_PASSWORD } else { '123456' }),
+    [string]$DbPassword = $(if ($env:ITXINFEI_CALLCENTER_DB_PASSWORD) { $env:ITXINFEI_CALLCENTER_DB_PASSWORD } else { '123456' }),
     [string]$Database = "itxinfei_callcenter_asterisk",
     [string[]]$Endpoints = @("2002", "3001"),
     [int]$UasPort = 5080,

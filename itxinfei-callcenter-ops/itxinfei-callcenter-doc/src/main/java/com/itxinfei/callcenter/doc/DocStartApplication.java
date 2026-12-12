@@ -16,7 +16,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 public class DocStartApplication {
 
     public static void main(String[] args) {
-        CallcenterApplication.run(AppConstant.XFHJ_DOC, DocStartApplication.class,args);
+        CallcenterApplication.run(AppConstant.ITXINFEI_CALLCENTER_DOC, DocStartApplication.class,args);
     }
 
 }

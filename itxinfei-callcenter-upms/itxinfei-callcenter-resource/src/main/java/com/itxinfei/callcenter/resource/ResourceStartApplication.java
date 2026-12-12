@@ -18,7 +18,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 public class ResourceStartApplication {
 
     public static void main(String[] args) {
-        CallcenterApplication.run(AppConstant.XFHJ_RESOURCE, ResourceStartApplication.class,args);
+        CallcenterApplication.run(AppConstant.ITXINFEI_CALLCENTER_RESOURCE, ResourceStartApplication.class,args);
     }
 
 }
