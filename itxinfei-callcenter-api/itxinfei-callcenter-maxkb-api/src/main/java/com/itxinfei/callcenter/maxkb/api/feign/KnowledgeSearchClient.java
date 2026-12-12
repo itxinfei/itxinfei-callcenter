@@ -17,7 +17,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
  *
  * @author mr.g
  */
-@FeignClient(value = AppConstant.XFHJ_SMART_MAXKB, path = "/feign/knowledge")
+@FeignClient(value = AppConstant.ITXINFEI_CALLCENTER_SMART_MAXKB, path = "/feign/knowledge")
 public interface KnowledgeSearchClient {
 
     /**

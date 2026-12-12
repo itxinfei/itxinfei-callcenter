@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-# 测试话机口令我（不再写死）：export XFHJ_SIP_PASSWORD=... 后使用
-: "${XFHJ_SIP_PASSWORD:?need XFHJ_SIP_PASSWORD}"
+# 测试话机口令我（不再写死）：export ITXINFEI_CALLCENTER_SIP_PASSWORD=... 后使用
+: "${ITXINFEI_CALLCENTER_SIP_PASSWORD:?need ITXINFEI_CALLCENTER_SIP_PASSWORD}"
 
 D=itxinfei_callcenter_asterisk
 echo "== 单条 insert 试错 =="
@@ -13,7 +13,7 @@ echo "rc=$?"
 
 echo "== auth =="
 docker exec -i mysql /usr/bin/mysql -uroot -p"${MYSQL_ROOT_PASSWORD:?need MYSQL_ROOT_PASSWORD}" $D <<'SQL'
-INSERT INTO ps_auths (id,auth_type,username,password,create_user,update_user) VALUES ('9000','userpass','9000','${XFHJ_SIP_PASSWORD}',1,1);
+INSERT INTO ps_auths (id,auth_type,username,password,create_user,update_user) VALUES ('9000','userpass','9000','${ITXINFEI_CALLCENTER_SIP_PASSWORD}',1,1);
 SQL
 echo "rc=$?"
 

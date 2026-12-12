@@ -14,6 +14,6 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 @EnableFeignClients(basePackages = {"com.itxinfei.callcenter.*.api"})
 public class AuthStartApplication {
     public static void main(String[] args) {
-        CallcenterApplication.run(AppConstant.XFHJ_AUTH,AuthStartApplication.class,args);
+        CallcenterApplication.run(AppConstant.ITXINFEI_CALLCENTER_AUTH,AuthStartApplication.class,args);
     }
 }

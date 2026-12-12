@@ -14,7 +14,7 @@ $remote = "cd /home/itxinfei/loadtest/scenarios && sipp -sf uac_trunk.xml -s 800
 $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($remote))
 $cmd = "echo $b64 | base64 -d | bash"
 
-Start-Process -FilePath $sshpass -ArgumentList @('-p',$env:XFHJ_VM_PASSWORD,'ssh','-o','StrictHostKeyChecking=no','-o','NumberOfPasswordPrompts=1','itxinfei@192.168.20.88',$cmd) -WindowStyle Hidden | Out-Null
+Start-Process -FilePath $sshpass -ArgumentList @('-p',$env:ITXINFEI_CALLCENTER_VM_PASSWORD,'ssh','-o','StrictHostKeyChecking=no','-o','NumberOfPasswordPrompts=1','itxinfei@192.168.20.88',$cmd) -WindowStyle Hidden | Out-Null
 Start-Sleep -Milliseconds 600
 
 $p = Get-Process -Id $JavaPid -ErrorAction SilentlyContinue
@@ -54,4 +54,4 @@ $errs = Select-String -Path $log -Pattern '端对端实时对话结束.*错误=t
 "realtimeDoneTotal=$($done.Count)  errTotal=$($errs.Count)"
 
 "=== sipp stats ==="
-& $sshpass -p $env:XFHJ_VM_PASSWORD ssh -o StrictHostKeyChecking=no -o NumberOfPasswordPrompts=1 itxinfei@192.168.20.88 "tail -14 /tmp/ai_$N.log"
+& $sshpass -p $env:ITXINFEI_CALLCENTER_VM_PASSWORD ssh -o StrictHostKeyChecking=no -o NumberOfPasswordPrompts=1 itxinfei@192.168.20.88 "tail -14 /tmp/ai_$N.log"

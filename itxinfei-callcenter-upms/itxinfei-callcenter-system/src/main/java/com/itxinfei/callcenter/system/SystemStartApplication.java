@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 public class SystemStartApplication {
 
     public static void main(String[] args) {
-        CallcenterApplication.run(AppConstant.XFHJ_SYSTEM,SystemStartApplication.class,args);
+        CallcenterApplication.run(AppConstant.ITXINFEI_CALLCENTER_SYSTEM,SystemStartApplication.class,args);
     }
 
 }

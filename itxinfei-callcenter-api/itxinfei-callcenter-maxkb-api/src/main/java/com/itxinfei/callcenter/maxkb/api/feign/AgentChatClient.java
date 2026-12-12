@@ -13,7 +13,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
  * 
  * @author mr.g
  **/
-@FeignClient(value = AppConstant.XFHJ_SMART_MAXKB, path = "/feign/chat")
+@FeignClient(value = AppConstant.ITXINFEI_CALLCENTER_SMART_MAXKB, path = "/feign/chat")
 public interface AgentChatClient {
 
     /**

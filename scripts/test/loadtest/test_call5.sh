@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
-# 测试话机口令我（不再写死）：export XFHJ_SIP_PASSWORD=... 后使用
-: "${XFHJ_SIP_PASSWORD:?need XFHJ_SIP_PASSWORD}"
+# 测试话机口令我（不再写死）：export ITXINFEI_CALLCENTER_SIP_PASSWORD=... 后使用
+: "${ITXINFEI_CALLCENTER_SIP_PASSWORD:?need ITXINFEI_CALLCENTER_SIP_PASSWORD}"
 
 SC=$HOME/loadtest/scenarios/uac_auth.xml
-sipp 192.168.20.88:5060 -sf "$SC" -s 4000 -au 9000 -ap ${XFHJ_SIP_PASSWORD} -m 1 > /tmp/c5.log 2>&1
+sipp 192.168.20.88:5060 -sf "$SC" -s 4000 -au 9000 -ap ${ITXINFEI_CALLCENTER_SIP_PASSWORD} -m 1 > /tmp/c5.log 2>&1
 echo "sipp-rc=$?"
 grep -E 'Successful|Failed|Call Length|Test Terminated' /tmp/c5.log | head -4
 echo "== 末尾 =="

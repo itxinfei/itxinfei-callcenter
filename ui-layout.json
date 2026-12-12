@@ -275,13 +275,13 @@
       "url": "http://127.0.0.1:9999/itxinfei-callcenter-auth/auth/login",
       "method": "POST",
       "headers": {
-        "itxinfei-callcenter-auth": "${XFHJ_AUTH_HEADER}"
+        "itxinfei-callcenter-auth": "${ITXINFEI_CALLCENTER_AUTH_HEADER}"
       },
       "body": {
-        "loginId": "${XFHJ_LOGIN_ID}",
-        "passWord": "${XFHJ_LOGIN_PW}",
+        "loginId": "${ITXINFEI_CALLCENTER_LOGIN_ID}",
+        "passWord": "${ITXINFEI_CALLCENTER_LOGIN_PW}",
         "grantType": "password",
-        "tenantCode": "${XFHJ_TENANT_CODE}"
+        "tenantCode": "${ITXINFEI_CALLCENTER_TENANT_CODE}"
       },
       "tokenPath": "data.accessToken",
       "storageKey": "itxinfei-callcenter-token",
@@ -292,7 +292,7 @@
     "localStorage": [
       {
         "key": "itxinfei-callcenter-user",
-        "value": "{\"loginId\":\"${XFHJ_LOGIN_ID}\",\"tenantCode\":\"${XFHJ_TENANT_CODE}\",\"userName\":\"布局门禁探测\"}"
+        "value": "{\"loginId\":\"${ITXINFEI_CALLCENTER_LOGIN_ID}\",\"tenantCode\":\"${ITXINFEI_CALLCENTER_TENANT_CODE}\",\"userName\":\"布局门禁探测\"}"
       }
     ]
   },

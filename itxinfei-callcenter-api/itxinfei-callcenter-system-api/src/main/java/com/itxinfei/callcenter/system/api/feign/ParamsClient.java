@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
  *
  * @author mr.g
  */
-@FeignClient(name = AppConstant.XFHJ_SYSTEM, fallback = ParamsClientFallback.class, path = "/feign/core/param")
+@FeignClient(name = AppConstant.ITXINFEI_CALLCENTER_SYSTEM, fallback = ParamsClientFallback.class, path = "/feign/core/param")
 public interface ParamsClient {
 
     /**

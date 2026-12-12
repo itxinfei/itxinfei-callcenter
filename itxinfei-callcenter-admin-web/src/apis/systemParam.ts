@@ -4,7 +4,7 @@ import type { Id, Pg } from './types'
 /** 系统参数，对应 tb_core_param */
 export interface SystemParam {
   id?: Id
-  /** 参数编码，代码里按它读取（如 XFHJ_IS_REGISTER） */
+  /** 参数编码，代码里按它读取（如 ITXINFEI_CALLCENTER_IS_REGISTER） */
   code: string
   /** 参数名称 */
   name: string

@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 import static com.itxinfei.callcenter.platform.feign.config.DynamicFeignConfig.SERVICE_PARAM_NAME;
 
 @FeignClient(
-        name = LogConstant.XFHJ_LOG,
+        name = LogConstant.ITXINFEI_CALLCENTER_LOG,
         contextId = "logTraceClient",
         configuration = DynamicFeignConfig.class,
         path = "/log"

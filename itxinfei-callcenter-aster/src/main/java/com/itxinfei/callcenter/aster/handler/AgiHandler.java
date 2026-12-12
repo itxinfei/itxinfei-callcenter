@@ -105,12 +105,12 @@ public class AgiHandler extends AgiAbstractScript {
             if (CallRouteProcessEnum.INTEND.getValue().equals(type)) {
                 // 先做入站租户与 DID 判定，拒绝时不录音、不应答，避免先接通再挂断
                 String called = calledNumber(agiSupport);
-                String channelTenant = agiSupport.getVariable("XFHJ_TENANT");
+                String channelTenant = agiSupport.getVariable("ITXINFEI_CALLCENTER_TENANT");
                 didResult = inboundDidGuard.resolve(called, endpointName,
                         endpoint.getTenantid(), channelTenant);
-                agiSupport.setVariable("XFHJ_DID_RESULT", didResult.reason());
+                agiSupport.setVariable("ITXINFEI_CALLCENTER_DID_RESULT", didResult.reason());
                 if (didResult.did() != null) {
-                    agiSupport.setVariable("XFHJ_DID_ID", String.valueOf(didResult.did().getId()));
+                    agiSupport.setVariable("ITXINFEI_CALLCENTER_DID_ID", String.valueOf(didResult.did().getId()));
                 }
                 if (!didResult.allowed()) {
                     log.warn("呼入 DID 判定拒绝：uniqueid={}, channel={}, endpoint={}, called={}, caller={}, tenant={}, reason={}",
@@ -120,7 +120,7 @@ public class AgiHandler extends AgiAbstractScript {
                     return;
                 }
                 if (Fc.isBlank(channelTenant)) {
-                    agiSupport.setVariable("XFHJ_TENANT", didResult.tenant());
+                    agiSupport.setVariable("ITXINFEI_CALLCENTER_TENANT", didResult.tenant());
                 }
                 log.info("呼入 DID 判定通过：uniqueid={}, endpoint={}, called={}, tenant={}, didId={}, routeId={}, reason={}",
                         agiSupport.getUniqueId(), endpointName, called, didResult.tenant(),
@@ -237,8 +237,8 @@ public class AgiHandler extends AgiAbstractScript {
         String targetType = route.getRouteType() == null ? "UNKNOWN" : route.getRouteType().name();
         AgiContext.cache(agiSupport.channel()).put("xfhjRouteId", route.getId());
         AgiContext.cache(agiSupport.channel()).put("xfhjRouteTarget", targetType);
-        agiSupport.setVariable("XFHJ_ROUTE_ID", String.valueOf(route.getId()));
-        agiSupport.setVariable("XFHJ_ROUTE_TARGET", targetType);
+        agiSupport.setVariable("ITXINFEI_CALLCENTER_ROUTE_ID", String.valueOf(route.getId()));
+        agiSupport.setVariable("ITXINFEI_CALLCENTER_ROUTE_TARGET", targetType);
 
         InboundRouteDispatcher.DispatchResult result;
         try {
@@ -247,12 +247,12 @@ public class AgiHandler extends AgiAbstractScript {
             log.error("呼入路由分派异常，挂断：uniqueid={}, routeId={}, target={}, error={}",
                     agiSupport.getUniqueId(), route.getId(), route.getRouteValue(), exception.getMessage(), exception);
             AgiContext.cache(agiSupport.channel()).put("xfhjRouteResult", "DISPATCH_ERROR");
-            agiSupport.setVariable("XFHJ_ROUTE_RESULT", "DISPATCH_ERROR");
+            agiSupport.setVariable("ITXINFEI_CALLCENTER_ROUTE_RESULT", "DISPATCH_ERROR");
             agiSupport.hangup();
             return;
         }
         AgiContext.cache(agiSupport.channel()).put("xfhjRouteResult", result.reason());
-        agiSupport.setVariable("XFHJ_ROUTE_RESULT", result.reason());
+        agiSupport.setVariable("ITXINFEI_CALLCENTER_ROUTE_RESULT", result.reason());
         log.info("呼入路由命中记录：uniqueid={}, linkedid={}, caller={}, called={}, routeId={}, routeName={}, " +
                         "targetType={}, targetValue={}, action={}, target={}, handled={}, reason={}",
                 agiSupport.getUniqueId(), agiSupport.getVariable("LINKEDID"), agiSupport.getPhone(), called,

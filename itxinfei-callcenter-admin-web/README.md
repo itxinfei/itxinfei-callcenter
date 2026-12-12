@@ -46,7 +46,7 @@ SmartCall 单体启动后，控制器实际前缀不是根路径：
 
 认证头有两个，不能混：
 
-- 登录客户端识别码：`itxinfei-callcenter-auth: Basic base64(clientCode:clientSecret)`，管理端默认 `admin:SCewmm`，来自 `tb_core_client`；生产通过 `VITE_XFHJ_CLIENT_CODE` / `VITE_XFHJ_CLIENT_SECRET` 覆盖，不要依赖默认值；
+- 登录客户端识别码：`itxinfei-callcenter-auth: Basic base64(clientCode:clientSecret)`，管理端默认 `admin:SCewmm`，来自 `tb_core_client`；生产通过 `VITE_ITXINFEI_CALLCENTER_CLIENT_CODE` / `VITE_ITXINFEI_CALLCENTER_CLIENT_SECRET` 覆盖，不要依赖默认值；
 - 业务 Token：`Authorization: itxinfei-callcenter <accessToken>`，`itxinfei-callcenter` 是响应里的 `tokenType`；
 - 原 `Authorization: Bearer <token>` 写法在 itxinfei-callcenter 鉴权下不生效，会全部 401。
 

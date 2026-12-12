@@ -35,7 +35,7 @@ public class AuthProperties {
 
     /**
      * 开发环境下是否豁免 @function 校验（本地联调用）。
-     * 必须显式开启；不再由 XFHJ_ENV=dev 单独决定，避免生产误设环境变量导致按钮权限全量放行。
+     * 必须显式开启；不再由 ITXINFEI_CALLCENTER_ENV=dev 单独决定，避免生产误设环境变量导致按钮权限全量放行。
      */
     private Boolean functionDevBypass = Boolean.FALSE;
 

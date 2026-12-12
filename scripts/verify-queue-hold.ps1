@@ -1,15 +1,15 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = $(if ($env:XFHJ_VM_PASSWORD) { $env:XFHJ_VM_PASSWORD } else { '123456' }),
+    [string]$VmPassword = $(if ($env:ITXINFEI_CALLCENTER_VM_PASSWORD) { $env:ITXINFEI_CALLCENTER_VM_PASSWORD } else { '123456' }),
     [string]$Container = "asterisk",
     [string]$DbUser = "xf",
-    [string]$DbPassword = $(if ($env:XFHJ_DB_PASSWORD) { $env:XFHJ_DB_PASSWORD } else { '123456' }),
+    [string]$DbPassword = $(if ($env:ITXINFEI_CALLCENTER_DB_PASSWORD) { $env:ITXINFEI_CALLCENTER_DB_PASSWORD } else { '123456' }),
     [string]$BootBase = "http://127.0.0.1:9999",
     # root 已于 2026-12-11 查库确认不存在，统一改用 admin（见 docs/19 §2.3）
     [string]$LoginId = "admin",
-    [string]$ClientBasic = $(if ($env:XFHJ_ADMIN_BASIC) { $env:XFHJ_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
-    [string]$Password = $(if ($env:XFHJ_LOGIN_PASSWORD) { $env:XFHJ_LOGIN_PASSWORD } else { '123456' }),
+    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
+    [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '123456' }),
     [string]$TenantCode = "000000",
     # 被测队列：默认租户物理队列名，需与 call_skill_group.queue_name 对应
     [string]$QueueName = "supporttest01",
@@ -34,7 +34,7 @@ param(
 # 复用上已有的 027123456 路由，只把 route_type/route_value 临时改成技能组，
 # 结束后按备份还原——不新增任何表记录，可逆、幂等。
 $ErrorActionPreference = "Stop"
-if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
+if (-not $ClientBasic) { throw "缺少环境变量 ITXINFEI_CALLCENTER_ADMIN_BASIC（客户端 Basic 凭据）" }
 $script:checks = 0
 $script:failures = 0
 $script:backup = ""
@@ -233,14 +233,14 @@ pgrep -x sipp | tail -1
     # 6b. 从 Asterisk 控制台抓 AGI 稳定原因码：拒绝模式必须明确报 CROSS_TENANT，不能静默挂断
     $agiResult = ""
     $agiLog = Invoke-Ssh "docker logs --tail 400 asterisk"
-    $agiHits = @($agiLog -split "`n" | Where-Object { $_ -match 'XFHJ_ROUTE_RESULT' })
-    if ($agiHits.Count -gt 0 -and $agiHits[-1] -match 'XFHJ_ROUTE_RESULT"\s+"([^"]+)"') {
+    $agiHits = @($agiLog -split "`n" | Where-Object { $_ -match 'ITXINFEI_CALLCENTER_ROUTE_RESULT' })
+    if ($agiHits.Count -gt 0 -and $agiHits[-1] -match 'ITXINFEI_CALLCENTER_ROUTE_RESULT"\s+"([^"]+)"') {
         $agiResult = $Matches[1]
     }
     if ($ExpectReject) {
-        Record "跨租户拒绝原因码" ($agiResult -match 'CROSS_TENANT') "XFHJ_ROUTE_RESULT=$agiResult"
+        Record "跨租户拒绝原因码" ($agiResult -match 'CROSS_TENANT') "ITXINFEI_CALLCENTER_ROUTE_RESULT=$agiResult"
     } else {
-        Skip "AGI 路由原因码（参考）" "XFHJ_ROUTE_RESULT=$agiResult"
+        Skip "AGI 路由原因码（参考）" "ITXINFEI_CALLCENTER_ROUTE_RESULT=$agiResult"
     }
 
     # 7. 「此刻排队」实时断言：仅普通模式有意义，拒绝模式根本不该进队列
@@ -255,7 +255,7 @@ pgrep -x sipp | tail -1
             Skip "大屏实时排队（waiting）" "未指定 -ExpectLive，仅核对今日累计口径"
         }
         elseif ($null -eq $row.waiting) {
-            Record "大屏实时排队（waiting）" $false ("collected=$($row.collected)；实时采集未开启。启用：启动参数 --itxinfei-callcenter.monitor.queue-status.enabled=true 或环境变量 XFHJ_MONITOR_QUEUESTATUS_ENABLED=true 后重启 itxinfei-callcenter-boot")
+            Record "大屏实时排队（waiting）" $false ("collected=$($row.collected)；实时采集未开启。启用：启动参数 --itxinfei-callcenter.monitor.queue-status.enabled=true 或环境变量 ITXINFEI_CALLCENTER_MONITOR_QUEUESTATUS_ENABLED=true 后重启 itxinfei-callcenter-boot")
         }
         else {
             Record "大屏实时排队（waiting）" ([int]$row.waiting -ge $Calls) "waiting=$($row.waiting) >= $Calls"

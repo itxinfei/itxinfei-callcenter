@@ -19,7 +19,7 @@ import java.util.Objects;
 /**
  * 入站租户判定：先确认呼入端点租户，再确认 DID 全局归属、中继归属和绑定路由。
  * <p>
- * 判定顺序：通道变量 {@code XFHJ_TENANT} → 中继端点 {@code tenantid} → {@code call_did}。
+ * 判定顺序：通道变量 {@code ITXINFEI_CALLCENTER_TENANT} → 中继端点 {@code tenantid} → {@code call_did}。
  * 三者不能互相冲突；冲突直接拒绝，不猜租户。
  * 非默认租户没有配置 DID 时也拒绝，避免仅凭号码正则落进错误租户；默认租户保留历史路由兼容。
  *
@@ -31,7 +31,7 @@ import java.util.Objects;
 public class InboundDidGuard {
 
     private static final String DEFAULT_TENANT = "000000";
-    private static final String TENANT_VARIABLE = "XFHJ_TENANT";
+    private static final String TENANT_VARIABLE = "ITXINFEI_CALLCENTER_TENANT";
 
     private final CallDidDao callDidDao;
     private final CallTrunkDao callTrunkDao;
@@ -40,7 +40,7 @@ public class InboundDidGuard {
 
     /**
      * @param allowed  是否允许继续呼叫
-     * @param reason   稳定原因码，写入日志和 XFHJ_DID_RESULT
+     * @param reason   稳定原因码，写入日志和 ITXINFEI_CALLCENTER_DID_RESULT
      * @param tenant   最终使用的租户编码
      * @param did      命中的 DID，默认租户历史兼容时为 null
      * @param route    DID 绑定的呼入路由，未绑定或历史兼容时为 null

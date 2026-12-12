@@ -24,7 +24,7 @@ public class FileProperties implements Serializable, InitializingBean {
     private static final long serialVersionUID = -6380298514488155175L;
 
     /**
-     * 文件下载链接加密密钥：必须经环境变量 {@code XFHJ_FILE_DES_KEY} 注入，缺失时启动失败。
+     * 文件下载链接加密密钥：必须经环境变量 {@code ITXINFEI_CALLCENTER_FILE_DES_KEY} 注入，缺失时启动失败。
      * <p>历史链接使用 {@code COREFILEENCRYPTKEY20200720}，升级时先配成该值即可平滑兼容。</p>
      */
     private String desKey;
@@ -35,7 +35,7 @@ public class FileProperties implements Serializable, InitializingBean {
     @Override
     public void afterPropertiesSet() {
         if (StrUtil.isBlank(desKey)) {
-            throw new IllegalStateException("缺少文件下载加密密钥：请配置环境变量 XFHJ_FILE_DES_KEY"
+            throw new IllegalStateException("缺少文件下载加密密钥：请配置环境变量 ITXINFEI_CALLCENTER_FILE_DES_KEY"
                     + "（itxinfei-callcenter.file.des-key）；沿用历史值可保持既有下载链接可用");
         }
     }

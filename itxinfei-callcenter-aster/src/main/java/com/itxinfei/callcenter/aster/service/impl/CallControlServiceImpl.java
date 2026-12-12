@@ -227,9 +227,9 @@ public class CallControlServiceImpl implements ICallControlService {
         action.setTimeout((long) timeout * 1000L);
         action.setAsync(Boolean.TRUE);
         action.setAccount(actionId);
-        // 通道变量：dialplan 用 RECORD_ID 命名录音，用 XFHJ_RECORD_URL 决定回传目标（空则只落本地）
+        // 通道变量：dialplan 用 RECORD_ID 命名录音，用 ITXINFEI_CALLCENTER_RECORD_URL 决定回传目标（空则只落本地）
         action.setVariable("RECORD_ID", recordId);
-        action.setVariable("XFHJ_RECORD_URL", recordUrl == null ? "" : recordUrl);
+        action.setVariable("ITXINFEI_CALLCENTER_RECORD_URL", recordUrl == null ? "" : recordUrl);
 
         ManagerConnection connection = managerConnectionProvider.getIfAvailable();
         if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {

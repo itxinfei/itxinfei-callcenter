@@ -42,7 +42,7 @@ public class RecordUtil {
     public String getServerRecord() {
         String prefix = "";
         if (Fc.equalsValue(xfhjProperties.getServer(), CallcenterProperties.Server.BOOT)) {
-            prefix = "/" + AppConstant.XFHJ_SMART_ASTER;
+            prefix = "/" + AppConstant.ITXINFEI_CALLCENTER_SMART_ASTER;
         }
         return getServerAddress() + prefix + "/record/upload";
     }

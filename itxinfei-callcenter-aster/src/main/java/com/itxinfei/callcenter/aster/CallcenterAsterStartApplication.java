@@ -33,7 +33,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 public class CallcenterAsterStartApplication {
 
     public static void main(String[] args) {
-        CallcenterApplication.run(AppConstant.XFHJ_SMART_ASTER, CallcenterAsterStartApplication.class,args);
+        CallcenterApplication.run(AppConstant.ITXINFEI_CALLCENTER_SMART_ASTER, CallcenterAsterStartApplication.class,args);
     }
 
 }

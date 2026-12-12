@@ -1,7 +1,7 @@
 // 批量量溢出：每个列表页在多档宽度下，页面有没有横向溢出、表格内部有没有横向滚动
 //
 // 前置：前端 dev 起在 3008，无头 Chrome 起在 9336，且拿到有效 accessToken：
-//   $env:XFHJ_TOKEN = '<accessToken>'; node scripts/ui-audit/overflow-audit.cjs
+//   $env:ITXINFEI_CALLCENTER_TOKEN = '<accessToken>'; node scripts/ui-audit/overflow-audit.cjs
 //   node scripts/ui-audit/overflow-audit.cjs '/calling/cdr,/calling/seat'   # 只跑几个页面
 //   $env:WIDTHS = '390,1280,1920'; node scripts/ui-audit/overflow-audit.cjs   # 换档宽
 // 结果一行一个 JSON，看 bodyOver（页面级溢出）与 tableOver（表格内部溢出，数组非空即不合格）
@@ -11,9 +11,9 @@ const path = require('path')
 const CDP = process.env.CDP || 'http://127.0.0.1:9336'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 // token 两小时就过期，一批页面跑完常常掉登录（结果是 path=/login、tableCount=0，看着像"全清零"其实是没量到）。
-// 所以默认直接找本机后端要一个新的：后端没起时才退回 XFHJ_TOKEN / token.txt。
+// 所以默认直接找本机后端要一个新的：后端没起时才退回 ITXINFEI_CALLCENTER_TOKEN / token.txt。
 async function resolveToken() {
-  if (process.env.XFHJ_TOKEN && process.env.XFHJ_NO_LOGIN !== '1') return process.env.XFHJ_TOKEN
+  if (process.env.ITXINFEI_CALLCENTER_TOKEN && process.env.ITXINFEI_CALLCENTER_NO_LOGIN !== '1') return process.env.ITXINFEI_CALLCENTER_TOKEN
   try {
     const res = await fetch('http://127.0.0.1:9999/itxinfei-callcenter-auth/auth/login', {
       method: 'POST',
@@ -69,7 +69,7 @@ async function main() {
   await send('Page.navigate', { url: 'http://127.0.0.1:3008/login' }, s)
   await sleep(2500)
   // 路由守卫除了 token 还要读用户信息，缺 xfjh-user 会被踢回登录页（页面里连表格都没有，量出来全是 0）
-  const USER = process.env.XFHJ_USER || JSON.stringify({ userId: 1, userName: '心飞', loginId: 'root', tenantCode: '000000' })
+  const USER = process.env.ITXINFEI_CALLCENTER_USER || JSON.stringify({ userId: 1, userName: '心飞', loginId: 'root', tenantCode: '000000' })
   await ev(`localStorage.setItem('itxinfei-callcenter-token',${JSON.stringify(TOKEN)}); localStorage.setItem('itxinfei-callcenter-user',${JSON.stringify(USER)}); 'ok'`)
   await sleep(300)
 

@@ -1,14 +1,14 @@
 param(
-    [string]$ClientBasic = $(if ($env:XFHJ_ADMIN_BASIC) { $env:XFHJ_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
+    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
     [string]$BaseUrl = "http://127.0.0.1:9999",
     [string]$RootLogin = "admin",
-    [string]$RootPassword = $env:XFHJ_ROOT_PASSWORD,
+    [string]$RootPassword = $env:ITXINFEI_CALLCENTER_ROOT_PASSWORD,
     [string]$TenantLogin = "root_t1",
-    [string]$TenantPassword = $env:XFHJ_TENANT_PASSWORD
+    [string]$TenantPassword = $env:ITXINFEI_CALLCENTER_TENANT_PASSWORD
 )
 
 $ErrorActionPreference = "Stop"
-if (-not $ClientBasic) { throw "缺少环境变量 XFHJ_ADMIN_BASIC（客户端 Basic 凭据）" }
+if (-not $ClientBasic) { throw "缺少环境变量 ITXINFEI_CALLCENTER_ADMIN_BASIC（客户端 Basic 凭据）" }
 $script:failures = 0
 $script:checks = 0
 

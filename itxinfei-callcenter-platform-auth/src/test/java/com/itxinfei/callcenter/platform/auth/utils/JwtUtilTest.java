@@ -27,7 +27,7 @@ class JwtUtilTest {
 
     @BeforeAll
     static void initJwtSecret() {
-        // 生产由环境变量 XFHJ_JWT_SECRET 注入；单测自带一次性的本地密钥，不依赖外部环境
+        // 生产由环境变量 ITXINFEI_CALLCENTER_JWT_SECRET 注入；单测自带一次性的本地密钥，不依赖外部环境
         JwtSecrets.init("itxinfei-callcenter-unit-test-jwt-secret-0123456789");
     }
 

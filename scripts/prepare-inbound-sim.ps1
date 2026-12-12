@@ -1,10 +1,10 @@
 param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = $(if ($env:XFHJ_VM_PASSWORD) { $env:XFHJ_VM_PASSWORD } else { '123456' }),
+    [string]$VmPassword = $(if ($env:ITXINFEI_CALLCENTER_VM_PASSWORD) { $env:ITXINFEI_CALLCENTER_VM_PASSWORD } else { '123456' }),
     [string]$Container = "asterisk",
     [string]$DbUser = "xf",
-    [string]$DbPassword = $(if ($env:XFHJ_DB_PASSWORD) { $env:XFHJ_DB_PASSWORD } else { '123456' }),
+    [string]$DbPassword = $(if ($env:ITXINFEI_CALLCENTER_DB_PASSWORD) { $env:ITXINFEI_CALLCENTER_DB_PASSWORD } else { '123456' }),
     [int]$UasPort = 5080,
     # UAS 槽位（sipp -l）：脚本总把在线实例对齐到该值（不一致才重启）。注意该参数对 uas 场景不构成并发限制（-l 1 打 5 路仍全通），见 docs/54 §2
     [int]$UasLimit = 20,

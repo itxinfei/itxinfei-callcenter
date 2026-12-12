@@ -33,7 +33,7 @@ public class CallcenterConstants {
     public static final String COUNTRY_CODE = "CHN";
 
     /** 框架版本 **/
-    public static final String XFHJ_VESION = "3.0.7";
+    public static final String ITXINFEI_CALLCENTER_VERSION = "3.0.7";
 
     /**
      * 测试环境验证码
@@ -45,7 +45,7 @@ public class CallcenterConstants {
      **/
     public static final String VALIDATE_SMS_CODE = "validate";
 
-    public static final String XFHJ = "itxinfei-callcenter";
+    public static final String ITXINFEI_CALLCENTER = "itxinfei-callcenter";
     /** 国际化语言HEADER **/
     public static final String I18N_KEY = "Accept-Language";
     /** token请求头 **/

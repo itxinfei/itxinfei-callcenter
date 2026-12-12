@@ -82,7 +82,7 @@ public class FileController extends BaseController {
 	 * 下载文件。
 	 * <p>
 	 * 客户端需将上传接口返回的文件 ID 使用 DES 密钥加密后作为参数传递，
-	 * 加密密钥来自配置项 {@code itxinfei-callcenter.file.des-key}（环境变量 {@code XFHJ_FILE_DES_KEY}）。
+	 * 加密密钥来自配置项 {@code itxinfei-callcenter.file.des-key}（环境变量 {@code ITXINFEI_CALLCENTER_FILE_DES_KEY}）。
 	 * </p>
 	 *
      * @param base 加密后的文件标识（由原始文件 ID 经 DES 加密得到），不能为 {@code null} 或空字符串。

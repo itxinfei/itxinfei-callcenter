@@ -336,7 +336,7 @@ onMounted(() => {
           <a-input
             v-model:value="form.code"
             :disabled="editingId !== null"
-            placeholder="如 XFHJ_IS_REGISTER"
+            placeholder="如 ITXINFEI_CALLCENTER_IS_REGISTER"
             allow-clear
           />
           <div class="form-hint">代码按编码读取，改名等于换了个参数，建议只新增不改名。</div>

@@ -17,41 +17,41 @@ import java.util.Map;
 public class AppConstant implements LogConstant, ClientNameConstant {
 
     /** 项目名称 **/
-    public static final String XFHJ = "itxinfei-callcenter";
+    public static final String ITXINFEI_CALLCENTER = "itxinfei-callcenter";
 
     /** spring boot admin **/
-    public static final String XFHJ_ADMIN = XFHJ + "-admin";
+    public static final String ITXINFEI_CALLCENTER_ADMIN = ITXINFEI_CALLCENTER + "-admin";
 
     /** swagger聚合文档 **/
-    public static final String XFHJ_DOC = XFHJ + "-doc";
+    public static final String ITXINFEI_CALLCENTER_DOC = ITXINFEI_CALLCENTER + "-doc";
 
     /** 日志服务 **/
-    public static final String XFHJ_LOG = XFHJ + "-log";
+    public static final String ITXINFEI_CALLCENTER_LOG = ITXINFEI_CALLCENTER + "-log";
 
     /** 网关模块名称 **/
-    public static final String XFHJ_GATEWAY = XFHJ + "-gateway";
+    public static final String ITXINFEI_CALLCENTER_GATEWAY = ITXINFEI_CALLCENTER + "-gateway";
 
     /** 系统模块名称 **/
-    public static final String XFHJ_SYSTEM = XFHJ + "-system";
+    public static final String ITXINFEI_CALLCENTER_SYSTEM = ITXINFEI_CALLCENTER + "-system";
 
     /** 鉴权模块 **/
-    public static final String XFHJ_AUTH = XFHJ + "-auth";
+    public static final String ITXINFEI_CALLCENTER_AUTH = ITXINFEI_CALLCENTER + "-auth";
 
     /** 用户模块 **/
-    public static final String XFHJ_USER = XFHJ + "-user";
+    public static final String ITXINFEI_CALLCENTER_USER = ITXINFEI_CALLCENTER + "-user";
 
     /** 文件模块名称 **/
-    public static final String XFHJ_RESOURCE = XFHJ + "-resource";
+    public static final String ITXINFEI_CALLCENTER_RESOURCE = ITXINFEI_CALLCENTER + "-resource";
 
     /** 呼叫中心模块名称 **/
-    public static final String XFHJ_SMART_ASTER = XFHJ+"-aster";
+    public static final String ITXINFEI_CALLCENTER_SMART_ASTER = ITXINFEI_CALLCENTER+"-aster";
     /** MAXKB模块名称 **/
-    public static final String XFHJ_SMART_MAXKB = XFHJ+"-maxkb";
+    public static final String ITXINFEI_CALLCENTER_SMART_MAXKB = ITXINFEI_CALLCENTER+"-maxkb";
 
     /**
      * 单体模块
      **/
-    public static final String XFHJ_BOOT = XFHJ + "-boot";
+    public static final String ITXINFEI_CALLCENTER_BOOT = ITXINFEI_CALLCENTER + "-boot";
 
     /**
      * BOOT模式下服务前缀与包名的映射关系。
@@ -62,13 +62,13 @@ public class AppConstant implements LogConstant, ClientNameConstant {
 
     static {
         Map<String, String> map = new LinkedHashMap<>();
-        map.put("com.itxinfei.callcenter.system", XFHJ_SYSTEM);
-        map.put("com.itxinfei.callcenter.user", XFHJ_USER);
-        map.put("com.itxinfei.callcenter.resource", XFHJ_RESOURCE);
-        map.put("com.itxinfei.callcenter.log", XFHJ_LOG);
-        map.put("com.itxinfei.callcenter.auth", XFHJ_AUTH);
-        map.put("com.itxinfei.callcenter.aster", XFHJ_SMART_ASTER);
-        map.put("com.itxinfei.callcenter.maxkb", XFHJ_SMART_MAXKB);
+        map.put("com.itxinfei.callcenter.system", ITXINFEI_CALLCENTER_SYSTEM);
+        map.put("com.itxinfei.callcenter.user", ITXINFEI_CALLCENTER_USER);
+        map.put("com.itxinfei.callcenter.resource", ITXINFEI_CALLCENTER_RESOURCE);
+        map.put("com.itxinfei.callcenter.log", ITXINFEI_CALLCENTER_LOG);
+        map.put("com.itxinfei.callcenter.auth", ITXINFEI_CALLCENTER_AUTH);
+        map.put("com.itxinfei.callcenter.aster", ITXINFEI_CALLCENTER_SMART_ASTER);
+        map.put("com.itxinfei.callcenter.maxkb", ITXINFEI_CALLCENTER_SMART_MAXKB);
         SERVICE_PREFIX_MAP = Collections.unmodifiableMap(map);
     }
 
@@ -96,11 +96,11 @@ public class AppConstant implements LogConstant, ClientNameConstant {
 
     @Override
     public String getXfhjLog() {
-        return XFHJ_LOG;
+        return ITXINFEI_CALLCENTER_LOG;
     }
 
     @Override
     public String getXfhjSystem() {
-        return XFHJ_SYSTEM;
+        return ITXINFEI_CALLCENTER_SYSTEM;
     }
 }

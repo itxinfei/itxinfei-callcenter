@@ -18,7 +18,7 @@ import java.util.Set;
  */
 public interface ClientNameConstant {
 
-    String XFHJ_SYSTEM = "itxinfei-callcenter-system";
+    String ITXINFEI_CALLCENTER_SYSTEM = "itxinfei-callcenter-system";
 
     static ClientNameConstant getInstance(){
         Set<Class<?>> set = ClassUtil.scanPackageBySuper(StringPool.EMPTY, ClientNameConstant.class);
@@ -36,7 +36,7 @@ public interface ClientNameConstant {
     }
 
     default String getXfhjSystem() {
-        return XFHJ_SYSTEM;
+        return ITXINFEI_CALLCENTER_SYSTEM;
     }
 
 }

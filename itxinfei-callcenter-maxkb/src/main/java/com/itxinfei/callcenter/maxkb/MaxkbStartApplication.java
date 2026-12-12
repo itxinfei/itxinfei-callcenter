@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 public class MaxkbStartApplication {
 
     public static void main(String[] args) {
-        CallcenterApplication.run(AppConstant.XFHJ_SMART_MAXKB, MaxkbStartApplication.class,args);
+        CallcenterApplication.run(AppConstant.ITXINFEI_CALLCENTER_SMART_MAXKB, MaxkbStartApplication.class,args);
     }
 
 }

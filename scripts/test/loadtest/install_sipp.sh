@@ -6,7 +6,7 @@
 #   3) codeload 的 tarball 里 include/version.h 是带 #error 的 stub，必须覆写
 set -uo pipefail
 
-s() { : "${XFHJ_SUDO_PASSWORD:?need XFHJ_SUDO_PASSWORD}"; echo "$XFHJ_SUDO_PASSWORD" | sudo -S "$@" 2>&1 | grep -v '^\[sudo\]'; }
+s() { : "${ITXINFEI_CALLCENTER_SUDO_PASSWORD:?need ITXINFEI_CALLCENTER_SUDO_PASSWORD}"; echo "$ITXINFEI_CALLCENTER_SUDO_PASSWORD" | sudo -S "$@" 2>&1 | grep -v '^\[sudo\]'; }
 
 echo "== 1. 编译依赖 =="
 s env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

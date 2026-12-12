@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 public class UserStartApplication {
 
     public static void main(String[] args) {
-        CallcenterApplication.run(AppConstant.XFHJ_USER,UserStartApplication.class,args);
+        CallcenterApplication.run(AppConstant.ITXINFEI_CALLCENTER_USER,UserStartApplication.class,args);
     }
 
 }
