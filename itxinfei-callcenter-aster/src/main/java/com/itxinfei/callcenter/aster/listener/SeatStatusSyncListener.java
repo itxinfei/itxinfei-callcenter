@@ -37,6 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 坐席通话状态同步（BUSY / AFTER_CALL）。
@@ -52,6 +53,8 @@ import java.util.concurrent.TimeUnit;
  *     <li>话后处理超过 {@code call.seat.acw-seconds} 秒自动回空闲（默认 30 秒，配 0 表示不自动回收，靠坐席手动恢复）；</li>
  *     <li>没签入的坐席（离线）不参与，避免把散打的话机状态写进系统；</li>
  *     <li>{@code Bridge} / {@code Hangup} 事件的处理方法保留，事件能到就实时置态，到不了由上面的扫描兜底。</li>
+ *     <li>快照连续不可用（AMI 断连/命令超时/输出为空）达到阈值后进入兜底模式：BUSY 超过
+ *         {@code call.seat.busy-ttl-seconds} 仍未拿到通道确认的坐席强制转话后处理，避免永久卡死（CC-P2-02）。</li>
  * </ul>
  * 会议（ConfBridge）里的坐席通道同样是 Up，会被记为通话中。</p>
  *
@@ -108,6 +111,25 @@ public class SeatStatusSyncListener {
      */
     private final Map<Long, Long> afterCallSince = new ConcurrentHashMap<>();
 
+    /** 进入 BUSY 的时刻，key 为坐席 ID；用于快照长期不可用时的超时兜底 */
+    private final Map<Long, Long> busySince = new ConcurrentHashMap<>();
+
+    /** BUSY 超时兜底阈值（秒）：快照持续不可用时，超过该时长未获通道确认的 BUSY 强制转话后处理 */
+    @Value("${call.seat.busy-ttl-seconds:900}")
+    private int busyTtlSeconds;
+
+    /** 连续多少轮快照不可用后启用 BUSY 超时兜底 */
+    @Value("${call.seat.scan-fail-threshold:3}")
+    private int scanFailThreshold;
+
+    /** 快照失败告警间隔（轮），避免每 4s 刷一条 */
+    @Value("${call.seat.scan-fail-log-interval:10}")
+    private int failLogInterval;
+
+    private final AtomicInteger scanFailCount = new AtomicInteger();
+
+    private volatile boolean fallbackNotified = false;
+
     /** 话后处理时长，0 表示不自动回收 */
     @Value("${call.seat.acw-seconds:30}")
     private int acwSeconds;
@@ -154,6 +176,7 @@ public class SeatStatusSyncListener {
     private void syncByChannels() {
         ManagerConnection connection = managerConnectionProvider.getIfAvailable();
         if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
+            onSnapshotUnavailable("AMI 未连接");
             return;
         }
         String snapshot;
@@ -162,20 +185,80 @@ public class SeatStatusSyncListener {
             // CLI 输出在 output 字段；getResponse() 只有 "Success" 状态字，不是通道快照
             snapshot = response == null ? null : response.getOutput();
         } catch (Exception exception) {
-            // AMI 偶发超时不影响下一轮，按 debug 打，避免刷日志
-            log.debug("[SeatStatus] 读取通道快照失败: {}", exception.getMessage());
+            onSnapshotUnavailable("读取超时/异常: " + exception.getMessage());
             return;
         }
+        if (Fc.isBlank(snapshot)) {
+            // 空闲系统实测返回 `Output: \r\n`（无通道即空），这是合法的"零通道"，不是故障；
+            // 但也不能拿它去清状态——万一是输出丢失，会把通话中的坐席误刷成话后处理。
+            // 所以：不计入失败轮次、不动任何坐席，本轮直接跳过。
+            log.debug("[SeatStatus] 通道快照为空（当前无通话或输出缺失），本轮跳过");
+            return;
+        }
+        onSnapshotAvailable();
         Set<String> talking = talkingEndpoints(snapshot);
         for (String endpoint : talking) {
             markBusy(endpoint, "PJSIP/" + endpoint);
         }
-        // 快照为空可能是输出丢失/线路异常，不能当成“零通道”：否则会把通话中的坐席全刷成话后处理。
-        // 真正的挂断由 Hangup 事件先置话后处理，扫描清除只是兼底，跳一轮不会卡死。
-        if (Fc.isNotBlank(snapshot)) {
-            markAfterCallByChannels(talking);
-        } else {
-            log.debug("[SeatStatus] 通道快照为空，本轮跳过状态清除");
+        // 快照里确实没有该坐席的通道，说明通话结束；快照为空时不走这里（见 onSnapshotUnavailable）
+        markAfterCallByChannels(talking);
+    }
+
+    /** 快照可用：清失败计数；从兜底模式恢复时留一条 info，避免长期静默 */
+    private void onSnapshotAvailable() {
+        int failed = scanFailCount.get();
+        if (failed > 0) {
+            log.info("[SeatStatus] 通道快照恢复，此前连续不可用 {} 轮", failed);
+            scanFailCount.set(0);
+            fallbackNotified = false;
+        }
+    }
+
+    /**
+     * 快照不可用（AMI 未连接 / 命令超时 / 输出为空）：累计失败轮次并告警。
+     *
+     * <p>为什么必须管：回收链路的唯一驱动就是这个扫描，旧代码只在 debug 打一条然后静默跳过；
+     * AMI 泵被 listener 拖住时（CC-P2-03）扫描会持续失败，BUSY 因此永久卡死（CC-P2-02）。
+     * 连续失败到阈值后转入兜底模式，用 BUSY 超时把卡死的坐席放掉。</p>
+     */
+    private void onSnapshotUnavailable(String reason) {
+        int failed = scanFailCount.incrementAndGet();
+        if (failed == 1 || failed % Math.max(1, failLogInterval) == 0) {
+            log.warn("[SeatStatus] 通道快照不可用（第 {} 轮）==>>{}；连续 {} 轮后按 BUSY 超时兜底回收",
+                    failed, reason, scanFailThreshold);
+        }
+        if (failed >= scanFailThreshold && !fallbackNotified) {
+            fallbackNotified = true;
+            log.warn("[SeatStatus] 通道快照连续 {} 轮不可用，进入 BUSY 超时兜底模式（阈值 {}s）", failed, busyTtlSeconds);
+            forceReleaseStaleBusy();
+        }
+    }
+
+    /**
+     * BUSY 超时兜底：仅在快照持续不可用时生效，超过 {@code call.seat.busy-ttl-seconds}
+     * 仍没拿到通道确认的 BUSY 坐席强制转话后处理，交给既有话后处理回收回空闲。
+     */
+    private void forceReleaseStaleBusy() {
+        long deadline = System.currentTimeMillis() - busyTtlSeconds * 1000L;
+        List<CallSeatDO> seats = TenantManager.withoutTenantCondition(() -> callSeatDao.list(
+                Wrappers.getQueryWrapper().eq(CallSeatDO::getStatus, SeatStatusEnum.BUSY.getValue())));
+        if (seats == null || seats.isEmpty()) {
+            return;
+        }
+        for (CallSeatDO seat : seats) {
+            Long since = busySince.get(seat.getId());
+            if (since == null || since > deadline) {
+                continue;
+            }
+            Integer from = seat.getStatus().getValue();
+            seat.setStatus(SeatStatusEnum.AFTER_CALL);
+            TenantManager.withoutTenantCondition(() -> callSeatDao.updateById(seat));
+            seatStateLogRecorder.record(seat, from);
+            afterCallSince.put(seat.getId(), System.currentTimeMillis());
+            busySince.remove(seat.getId());
+            seatQueueAvailability.sync(seat);
+            log.warn("[SeatStatus] 坐席 {}（分机 {}）BUSY 超过 {}s 未获通道确认，强制转话后处理",
+                    seat.getSeatNo(), seat.getExtension(), busyTtlSeconds);
         }
     }
 
@@ -225,6 +308,7 @@ public class SeatStatusSyncListener {
             TenantManager.withoutTenantCondition(() -> callSeatDao.updateById(seat));
             seatStateLogRecorder.record(seat, from);
             afterCallSince.put(seat.getId(), System.currentTimeMillis());
+            busySince.remove(seat.getId());
             // 话后处理期间暂停队列派单，否则客户会在坐席刚挂机时被立刻派进来
             seatQueueAvailability.sync(seat);
             log.info("[SeatStatus] 坐席 {}（分机 {}）进入话后处理==>>通道已消失", seat.getSeatNo(), seat.getExtension());
@@ -250,6 +334,7 @@ public class SeatStatusSyncListener {
                     seatStateLogRecorder.record(seat, from);
                     // 话后处理结束，重新接队列来电
                     seatQueueAvailability.sync(seat);
+                    busySince.remove(seatId);
                     log.info("[SeatStatus] 坐席 {}（分机 {}）话后处理超时，自动恢复空闲", seat.getSeatNo(), seat.getExtension());
                 }
                 afterCallSince.remove(seatId);
@@ -267,6 +352,15 @@ public class SeatStatusSyncListener {
     @EventListener(ApplicationReadyEvent.class)
     public void resetAfterCallOnStartup() {
         try {
+            // 重启前遗留的 BUSY：无从判断是否真在通话，从启动时刻起算超时窗口；
+            // 快照正常时下一轮扫描会被真实通道确认，不会误放
+            List<CallSeatDO> busySeats = TenantManager.withoutTenantCondition(() -> callSeatDao.list(
+                    Wrappers.getQueryWrapper().eq(CallSeatDO::getStatus, SeatStatusEnum.BUSY.getValue())));
+            if (busySeats != null) {
+                for (CallSeatDO seat : busySeats) {
+                    busySince.put(seat.getId(), System.currentTimeMillis());
+                }
+            }
             List<CallSeatDO> seats = TenantManager.withoutTenantCondition(() -> callSeatDao.list(
                     Wrappers.getQueryWrapper().eq(CallSeatDO::getStatus, SeatStatusEnum.AFTER_CALL.getValue())));
             if (seats == null || seats.isEmpty()) {
@@ -311,6 +405,7 @@ public class SeatStatusSyncListener {
             TenantManager.withoutTenantCondition(() -> callSeatDao.updateById(seat));
             seatStateLogRecorder.record(seat, from);
             afterCallSince.remove(seat.getId());
+            busySince.put(seat.getId(), System.currentTimeMillis());
             log.info("[SeatStatus] 坐席 {}（分机 {}）通话中==>>channel={}", seat.getSeatNo(), seat.getExtension(), channel);
         }
     }
@@ -329,6 +424,7 @@ public class SeatStatusSyncListener {
             TenantManager.withoutTenantCondition(() -> callSeatDao.updateById(seat));
             seatStateLogRecorder.record(seat, from);
             afterCallSince.put(seat.getId(), System.currentTimeMillis());
+            busySince.remove(seat.getId());
             // 话后处理期间暂停队列派单，否则客户会在坐席刚挂机时被立刻派进来
             seatQueueAvailability.sync(seat);
             log.info("[SeatStatus] 坐席 {}（分机 {}）进入话后处理==>>channel={}", seat.getSeatNo(), seat.getExtension(), channel);
