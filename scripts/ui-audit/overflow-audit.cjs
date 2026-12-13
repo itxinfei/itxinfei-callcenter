@@ -15,7 +15,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 async function resolveToken() {
   if (process.env.ITXINFEI_CALLCENTER_TOKEN && process.env.ITXINFEI_CALLCENTER_NO_LOGIN !== '1') return process.env.ITXINFEI_CALLCENTER_TOKEN
   try {
-    const res = await fetch('http://127.0.0.1:9999/itxinfei-callcenter-auth/auth/login', {
+    const res = await fetch('http://127.0.0.1:9010/itxinfei-callcenter-auth/auth/login', {
       method: 'POST',
       headers: { 'itxinfei-callcenter-auth': 'Basic YWRtaW46U0Nld21t', 'content-type': 'application/json' },
       body: JSON.stringify({ loginId: 'root', passWord: '123456', grantType: 'password', tenantCode: '000000' })
@@ -26,7 +26,7 @@ async function resolveToken() {
   } catch (e) { /* 后端没起就走本地 token */ }
   const file = path.join(__dirname, 'token.txt')
   if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8').trim()
-  throw new Error('没拿到 accessToken：后端 9999 不通，且本目录没有 token.txt')
+  throw new Error('没拿到 accessToken：后端 9010 不通，且本目录没有 token.txt')
 }
 
 const PAGES = (process.argv[2] ? process.argv[2].split(',') : [

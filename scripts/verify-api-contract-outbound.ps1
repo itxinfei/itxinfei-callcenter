@@ -1,8 +1,8 @@
 # 外呼任务域接口契约抽验（真实 HTTP，BOOT 模式 /itxinfei-callcenter-aster/outbound/**）。
 # 覆盖：分页/模板/线路三个只读口 + 详情/统计/号码，写用例（增改删）在无启用外呼线路时按前置 SKIP。
-# 运行：pwsh -NoProfile -File scripts/verify-api-contract-outbound.ps1 [-BaseUrl http://127.0.0.1:9999]
+# 运行：pwsh -NoProfile -File scripts/verify-api-contract-outbound.ps1 [-BaseUrl http://127.0.0.1:9010]
 param(
-    [string]$BaseUrl = "http://127.0.0.1:9999",
+    [string]$BaseUrl = "http://127.0.0.1:9010",
     [string]$LoginId = "admin",
     [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '123456' }),
     [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),

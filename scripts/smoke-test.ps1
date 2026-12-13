@@ -1,5 +1,5 @@
 param(
-    [string]$BaseUrl = "http://127.0.0.1:9999",
+    [string]$BaseUrl = "http://127.0.0.1:9010",
     [string]$GatewayUrl = "http://127.0.0.1:9000",
     [string]$AdminUrl = "http://127.0.0.1:3008",
     [string]$LoginId = "admin",
@@ -80,7 +80,7 @@ function Check([string]$name, [string]$method, [string]$path, [string]$token, $b
 $login = Login $BaseUrl $LoginId $Password $TenantCode
 $token = $null
 if ($login.Json -and $login.Json.data) { $token = $login.Json.data.accessToken }
-Record "登录（单体 9999）" ($login.Status -eq 200 -and $login.Json.code -eq 200 -and $token) "status=$($login.Status), code=$($login.Json.code)"
+Record "登录（单体 9010）" ($login.Status -eq 200 -and $login.Json.code -eq 200 -and $token) "status=$($login.Status), code=$($login.Json.code)"
 
 $null = Check "按钮权限码" "GET" "/itxinfei-callcenter-system/core/function/but/code" $token
 $null = Check "坐席分页" "GET" "/itxinfei-callcenter-aster/seat/page?pageNum=1&pageSize=5" $token

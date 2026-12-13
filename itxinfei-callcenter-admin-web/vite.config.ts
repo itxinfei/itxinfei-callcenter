@@ -29,8 +29,8 @@ function demoBoot(isDemo: boolean): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  // 单体模式默认指向 itxinfei-callcenter-boot 9999，微服务模式指向网关 9000
-  const target = env.VITE_PROXY_TARGET || 'http://127.0.0.1:9999'
+  // 单体模式默认指向 itxinfei-callcenter-boot 9010，微服务模式指向网关 9000
+  const target = env.VITE_PROXY_TARGET || 'http://127.0.0.1:9010'
 
   // demo 构建：base 走子路径（两站同 URL），产物落 dist-demo，不与 dist 混用
   const isDemo = env.VITE_DEMO === 'true'

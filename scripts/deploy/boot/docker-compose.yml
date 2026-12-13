@@ -35,7 +35,7 @@ services:
       - MAXKB_EXTERNAL_BASE_URL=https://maxkb.xxxx.com/
       - ITXINFEI_CALLCENTER_FILE_SERVER_PATH=/data/file/
     ports:
-      - "9999:9999"
+      - "9010:9010"
       - "4573:4573"
       - "18091:18091"
 
