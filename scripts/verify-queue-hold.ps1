@@ -5,7 +5,7 @@ param(
     [string]$Container = "asterisk",
     [string]$DbUser = "xf",
     [string]$DbPassword = $(if ($env:ITXINFEI_CALLCENTER_DB_PASSWORD) { $env:ITXINFEI_CALLCENTER_DB_PASSWORD } else { '123456' }),
-    [string]$BootBase = "http://127.0.0.1:9010",
+    [string]$BootBase = "http://127.0.0.1:8099",
     # root 已于 2026-12-11 查库确认不存在，统一改用 admin（见 docs/19 §2.3）
     [string]$LoginId = "admin",
     [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),

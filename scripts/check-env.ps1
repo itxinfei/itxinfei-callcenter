@@ -121,9 +121,9 @@ $ports = @(
     @{ Port = 3306; Name = "MySQL" },
     @{ Port = 6379; Name = "Redis" },
     @{ Port = 5038; Name = "AMI" },
-    @{ Port = 4573; Name = "AGI" },
-    @{ Port = 18091; Name = "AudioSocket" },
-    @{ Port = 9010; Name = "后端" }
+    @{ Port = 4574; Name = "AGI" },
+    @{ Port = 18092; Name = "AudioSocket" },
+    @{ Port = 8099; Name = "后端" }
 )
 foreach ($item in $ports) {
     if (Test-TcpPort $item.Port) {

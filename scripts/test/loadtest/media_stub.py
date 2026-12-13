@@ -10,7 +10,7 @@ Asterisk 侧 channel driver 会在接通后连到本服务，本服务按帧接�
 用法：
     python3 media_stub.py                 # 监听 0.0.0.0:8091，只统计不回环
     python3 media_stub.py --echo          # 回环，模拟回声，便于验证双向音频
-    python3 media_stub.py --port 18091    # 换端口（Asterisk 侧 MediaHost/端口要同步改）
+    python3 media_stub.py --port 18092    # 换端口（Asterisk 侧 MediaHost/端口要同步改）
 """
 import argparse
 import asyncio
