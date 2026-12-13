@@ -125,6 +125,8 @@ public class CallControlServiceImpl implements ICallControlService {
      */
     private static final String CONF_ENTER_CONTEXT = "itxinfei-callcenter-conf-enter";
     private static final String THIRD_ACTION_PREFIX = "itxinfei-callcenter-third-";
+    /** 监听腿 Originate 的 actionId 前缀：OriginateResponse 据此把通道回填到 call.spyChannel */
+    private static final String SPY_ACTION_PREFIX = "itxinfei-callcenter-spy-";
     private static final String THIRD_CALLER_PREFIX = "咨询方";
     private static final String SPY_MODE_LISTEN = "bq";
     private static final String SPY_MODE_WHISPER = "bwq";
@@ -327,6 +329,8 @@ public class CallControlServiceImpl implements ICallControlService {
                             callId, item, exception.getMessage());
                 }
             }
+            // 监听腿不属于 agent/target，挂断时必须单独回收，否则 ChanSpy 通道一直占线
+            closeMonitorLeg(call);
             call.setStatus(STATUS_HUNGUP);
             // 座席在工作台点的挂断，挂断方口径与 call_info 历史数据一致
             call.setClosedBy("agent");
@@ -794,8 +798,14 @@ public class CallControlServiceImpl implements ICallControlService {
         CallcenterAssert.notNull(supervisor, CallcenterError.Business, "主管坐席不存在");
         String endpoint = resolveAgentEndpoint(supervisor, "auto");
 
+        // 同一通话重复监听（例如从 listen 切 whisper）时先收旧监听腿，避免多条 ChanSpy 并存占线
+        synchronized (call) {
+            closeMonitorLeg(call);
+        }
+
         // 先振铃主管终端，接听后进入监听上下文；监听是主管侧的动作，坐席与客户都不需要协商。
         OriginateAction action = new OriginateAction();
+        action.setActionId(SPY_ACTION_PREFIX + callId);
         action.setChannel("PJSIP/" + endpoint);
         action.setContext(SPY_CONTEXT);
         action.setExten("s");
@@ -1136,6 +1146,20 @@ public class CallControlServiceImpl implements ICallControlService {
         return "itxinfei-callcenter_c_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
     }
 
+    /**
+     * 挂断监听腿：ChanSpy 通道不会随目标通话结束自动退出（实测源腿销毁后仍长期 Up），
+     * 必须由会话生命周期显式回收，否则监听方一直占线。幂等，需在 call 锁内调用。
+     */
+    private void closeMonitorLeg(CallControlCallVO call) {
+        if (call == null || Fc.isBlank(call.getSpyChannel())) {
+            return;
+        }
+        String spyChannel = call.getSpyChannel();
+        call.setSpyChannel(null);
+        sendHangupQuietly(spyChannel);
+        log.info("[CallControl] 监听腿已回收, call={}, channel={}", call.getCallId(), spyChannel);
+    }
+
     private void sendHangupQuietly(String channel) {
         if (Fc.isBlank(channel)) {
             return;
@@ -1309,6 +1333,11 @@ public class CallControlServiceImpl implements ICallControlService {
                     success, channel, uniqueId, reason, detail);
             return;
         }
+        if (actionId.startsWith(SPY_ACTION_PREFIX)) {
+            onSpyOriginateResponse(actionId.substring(SPY_ACTION_PREFIX.length()),
+                    success, channel, reason, detail);
+            return;
+        }
         if (!actionId.startsWith(ACTION_ID_PREFIX)) {
             return;
         }
@@ -1392,6 +1421,35 @@ public class CallControlServiceImpl implements ICallControlService {
                 // 这里的 Success 只代表 Local 腿已被拉起，不代表第三方话机已接听；
                 // 真正的 THIRD_ANSWERED 交给 DialEnd=ANSWER，避免前端收到两条重复事件。
                 call.setConsultDetail("第三方呼叫中: " + call.getThirdTarget());
+            }
+        }
+    }
+
+    /**
+     * 监听腿发起结果：异步 OriginateResponse 带回真实通道后记录，供通话收尾/换模式时回收。
+     * <p>
+     * 监听腿不是客户/坐席腿，刻意不进 bindChannel，避免它的挂断事件把整通通话误判为结束。
+     */
+    private void onSpyOriginateResponse(String callId, boolean success, String channel,
+                                        Integer reason, String detail) {
+        CallControlCallVO call = calls.get(callId);
+        if (call == null) {
+            return;
+        }
+        synchronized (call) {
+            if (!success) {
+                log.warn("[CallControl] 监听腿发起失败, call={}, reason={}, {}", callId, reason, Fc.toStr(detail, ""));
+                call.setDetail("监听腿发起失败: " + Fc.toStr(detail, ""));
+                return;
+            }
+            if (Fc.isBlank(channel)) {
+                return;
+            }
+            call.setSpyChannel(channel);
+            log.info("[CallControl] 监听腿已建立, call={}, channel={}", callId, channel);
+            if (isTerminal(call.getStatus())) {
+                // 挂断先于 OriginateResponse 到达：立即回收，防止监听腿残留占线
+                closeMonitorLeg(call);
             }
         }
     }
@@ -1550,6 +1608,7 @@ public class CallControlServiceImpl implements ICallControlService {
                     }
                     call.setStatus(STATUS_HUNGUP);
                     // 客户腿或第三方腿挂断，都算用户侧挂机
+                    closeMonitorLeg(call);
                     call.setClosedBy("user");
                     call.setHangupCauseText(formatHangupCause(cause, causeTxt));
                     call.setEndedAt(now());
@@ -1562,6 +1621,7 @@ public class CallControlServiceImpl implements ICallControlService {
             if (isTerminal(call.getStatus())) {
                 // 已收尾（多为 API 主动挂断）：迟到的 HangupEvent 仍带回 Asterisk 挂断原因，
                 // 交给落库组件补字段；不改状态、不重复推事件、不重判挂断方（事件到达顺序不稳定）。
+                closeMonitorLeg(call);
                 call.setHangupCauseText(formatHangupCause(cause, causeTxt));
                 recordRecorder.refreshClosingInfo(call);
                 return;
@@ -1586,6 +1646,7 @@ public class CallControlServiceImpl implements ICallControlService {
             if (!STATUS_FAILED.equals(call.getStatus())) {
                 call.setStatus(STATUS_HUNGUP);
             }
+            closeMonitorLeg(call);
             call.setClosedBy(Fc.isNotBlank(call.getAgentChannel()) && call.getAgentChannel().equals(channel)
                     ? "agent" : "user");
             call.setHangupCauseText(formatHangupCause(cause, causeTxt));
@@ -1793,6 +1854,7 @@ public class CallControlServiceImpl implements ICallControlService {
 
     private void failLocked(CallControlCallVO call, String detail) {
         call.setStatus(STATUS_FAILED);
+        closeMonitorLeg(call);
         call.setDetail(detail);
         call.setEndedAt(now());
         emit(call, "FAILED", detail);

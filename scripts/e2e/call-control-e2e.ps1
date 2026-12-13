@@ -1,18 +1,21 @@
 # 呼叫控制端到端自测（无人工）：UAS(3002) 作坐席腿+被叫腿+第三方，boot /itxinfei-callcenter-aster/call-control/**。
-# 覆盖 docs/58 的 C2 互拨 / C3 保持恢复 / C4 盲转+咨询转 / C5 三方会议 / C1 注册在线佐证 / C7 事件链取证。
+# 覆盖 docs/58 的 C2 互拨 / C3 保持恢复 / C4 盲转+咨询转 / C5 三方会议 / C6 监听(listen/whisper/barge)+回收 / C1 注册在线佐证 / C7 事件链取证。
 #
 # 运行（仓库根目录）：
-#   pwsh -NoProfile -File scripts/e2e/call-control-e2e.ps1 [-BaseUrl http://127.0.0.1:9010]
+#   pwsh -NoProfile -File scripts/e2e/call-control-e2e.ps1 [-BaseUrl http://127.0.0.1:8099]
 #
 # 前置与自愈：
 #   - boot 已在 BaseUrl 运行；登录账号需已绑定坐席（call_seat.user_id），否则 originate 会因监听类校验失败。
 #   - 本机 python UAS(t000001_3002) 掉线时，脚本经 sshpass 查 88 Asterisk 的 pjsip contacts；
 #     非 Avail 会自动 Start-Process 拉起同目录 uas.py 并轮询至 Avail（-UasReadyTimeoutSec 秒内）。
+#   - C6 监听另需主管分机 UAS(t000001_3001) 在线，且主管坐席与目标坐席在 call_seat_skill 同技能组；
+#     ChanSpy 通道断言经 SSH 查 Asterisk `core show channels concise`（模式后缀 bq/bwq/bBq）。
 #   - 需要 sshpass.exe 在 PATH；只有内网测试环境会用 SSH，公网环境请用 -SkipUasCheck 并自行保证话机在线。
 # 凭据不再写死在仓库：话机口令/SSH 口令/客户端密钥均需经环境变量传入
-#   $env:ITXINFEI_CALLCENTER_UAS_PASSWORD / ITXINFEI_CALLCENTER_VM_PASSWORD / ITXINFEI_CALLCENTER_ADMIN_BASIC
+#   $env:ITXINFEI_CALLCENTER_UAS_PASSWORD / ITXINFEI_CALLCENTER_SUPERVISOR_UAS_PASSWORD
+#   / ITXINFEI_CALLCENTER_VM_PASSWORD / ITXINFEI_CALLCENTER_ADMIN_BASIC
 param(
-    [string]$BaseUrl = "http://127.0.0.1:9010",
+    [string]$BaseUrl = "http://127.0.0.1:8099",   # 现行联调口径：boot 8099 / AGI 4574 / 媒体流 18092
     [string]$LoginId = "root_t1",
     [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '123456' }),
     [string]$TenantCode = "000001",
@@ -28,6 +31,11 @@ param(
     [string]$Python = "python",
     [string]$UasUser = "t000001_3002",
     [string]$UasPassword = $env:ITXINFEI_CALLCENTER_UAS_PASSWORD,
+    # ---- C6 监听用例前置：主管分机 + 主管坐席（需与目标坐席同技能组，同租户）----
+    [long]$SupervisorSeatId = 114999798196000101,   # MT0002 / t000001_3001
+    [long]$MonitorOperator = 116569890002000166,     # MT0002 绑定的系统用户(call_seat.user_id)
+    [string]$SupervisorUasUser = "t000001_3001",
+    [string]$SupervisorUasPassword = $env:ITXINFEI_CALLCENTER_SUPERVISOR_UAS_PASSWORD,
     [int]$UasReadyTimeoutSec = 90,
     [switch]$SkipUasCheck,
     # Basic 客户端凭据（admin:xxx 的 base64），经 ITXINFEI_CALLCENTER_ADMIN_BASIC 传入
@@ -38,6 +46,7 @@ $ErrorActionPreference = "Stop"
 if (-not $SkipUasCheck) {
     if (-not $VmPassword) { throw "缺少环境变量 ITXINFEI_CALLCENTER_VM_PASSWORD（88 SSH 口令）" }
     if (-not $UasPassword) { throw "缺少环境变量 ITXINFEI_CALLCENTER_UAS_PASSWORD（UAS 话机口令）" }
+    if (-not $SupervisorUasPassword) { throw "缺少环境变量 ITXINFEI_CALLCENTER_SUPERVISOR_UAS_PASSWORD（主管话机口令）" }
 }
 if (-not $ClientBasic) { throw "缺少环境变量 ITXINFEI_CALLCENTER_ADMIN_BASIC（客户端 Basic 凭据）" }
 New-Item -ItemType Directory -Force -Path $ArtifactDir | Out-Null
@@ -88,21 +97,25 @@ function Save-Artifact([string]$name, $obj) {
 
 function Invoke-Ssh([string]$command) {
     $sshpass = (Get-Command sshpass.exe -ErrorAction SilentlyContinue).Source
+    # pwsh -> native(ssh) 会把命令里的引号吃掉（Windows OpenSSH），带引号的 Asterisk CLI 传过去就语法错乱；
+    # 统一 base64 编码后由远端 `base64 -d | bash` 还原执行，保证命令逐字节一致。
+    $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($command))
+    $remote = "echo $b64 | base64 -d | bash"
     if ($sshpass) {
-        $out = & $sshpass -p $VmPassword ssh -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 "$VmUser@$VmHost" $command 2>&1
+        $out = & $sshpass -p $VmPassword ssh -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 "$VmUser@$VmHost" $remote 2>&1
     } else {
         # 本机开发机到内网已配免密：没有 sshpass.exe 时直接走 ssh，避免因工具缺失整条回归跑不起来
-        $out = ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 "$VmUser@$VmHost" $command 2>&1
+        $out = ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 "$VmUser@$VmHost" $remote 2>&1
     }
     if ($LASTEXITCODE -ne 0) { throw "SSH($LASTEXITCODE): $command`n$out" }
     return ($out | Out-String)
 }
 
 # 返回 Avail / NonQual / Missing 三者之一
-function Get-UasContact {
+function Get-UasContact([string]$user) {
     $raw = Invoke-Ssh "docker exec $Container asterisk -rx 'pjsip show contacts'"
     foreach ($line in ($raw -split "`n")) {
-        if ($line -match ("Contact:\s+" + [regex]::Escape($UasUser) + "/sip:")) {
+        if ($line -match ("Contact:\s+" + [regex]::Escape($user) + "/sip:")) {
             if ($line -match "\b(Avail|NonQual|Unavail)\b") { return $Matches[1] }
             return "Unknown"
         }
@@ -110,36 +123,36 @@ function Get-UasContact {
     return "Missing"
 }
 
-function Start-Uas {
+function Start-Uas([string]$user, [string]$password, [string]$localPort, [string]$rtpBase) {
     if (-not (Test-Path -LiteralPath $UasScript)) { throw "找不到 UAS 脚本: $UasScript" }
-    $log = Join-Path $env:TEMP ("itxinfei-callcenter-uas-" + $UasUser + ".out.log")
-    $err = Join-Path $env:TEMP ("itxinfei-callcenter-uas-" + $UasUser + ".err.log")
+    $log = Join-Path $env:TEMP ("itxinfei-callcenter-uas-" + $user + ".out.log")
+    $err = Join-Path $env:TEMP ("itxinfei-callcenter-uas-" + $user + ".err.log")
     $proc = Start-Process -FilePath $Python `
-        -ArgumentList @($UasScript, $VmHost, "5060", $UasUser, $UasPassword, $UasUser, "5080", "5082") `
+        -ArgumentList @($UasScript, $VmHost, "5060", $user, $password, $user, $localPort, $rtpBase) `
         -WorkingDirectory (Split-Path -Parent $UasScript) `
         -RedirectStandardOutput $log -RedirectStandardError $err -WindowStyle Hidden -PassThru
-    Info "UAS 未在线，已拉起 pid=$($proc.Id)，日志 $log"
+    Info "UAS 未在线($user)，已拉起 pid=$($proc.Id)，日志 $log"
     # 秒退快速失败：端口被占/密码错/依赖缺失时进程立即退出，不能让轮询空等满超时
     Start-Sleep -Seconds 2
     if ($proc.HasExited) {
         $tail = ""
         if (Test-Path -LiteralPath $err) { $tail = ((Get-Content -LiteralPath $err -Tail 5 -ErrorAction SilentlyContinue) -join " | ") }
-        throw "UAS 启动即退出(pid=$($proc.Id), exit=$($proc.ExitCode)): $tail"
+        throw "UAS 启动即退出($user, pid=$($proc.Id), exit=$($proc.ExitCode)): $tail"
     }
 }
 
-function Ensure-UasOnline {
-    $state = Get-UasContact
-    if ($state -eq "Avail") { Info "UAS $UasUser 已在线(Avail)"; return }
-    Info "UAS contact=$state，触发自愈"
-    Start-Uas | Out-Null
+function Ensure-UasOnline([string]$user, [string]$password, [string]$localPort, [string]$rtpBase) {
+    $state = Get-UasContact $user
+    if ($state -eq "Avail") { Info "UAS $user 已在线(Avail)"; return }
+    Info "UAS $user contact=$state，触发自愈"
+    Start-Uas $user $password $localPort $rtpBase | Out-Null
     $deadline = (Get-Date).AddSeconds($UasReadyTimeoutSec)
     while ((Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 3
-        $state = Get-UasContact
-        if ($state -eq "Avail") { Info "UAS 自愈成功(Avail)"; return }
+        $state = Get-UasContact $user
+        if ($state -eq "Avail") { Info "UAS $user 自愈成功(Avail)"; return }
     }
-    throw "UAS $UasUser 自愈超时(${UasReadyTimeoutSec}s)仍不可用(contact=$state)"
+    throw "UAS $user 自愈超时(${UasReadyTimeoutSec}s)仍不可用(contact=$state)"
 }
 
 # ---------------------------- 事件与状态辅助 ----------------------------
@@ -205,10 +218,23 @@ function Stop-Call([string]$callId, [string]$caseName) {
     Record "$caseName 挂断(HUNGUP)" ($null -ne $ev) ("channel=" + $ev.channel + ", cause=" + $ev.causeTxt)
 }
 
+# ChanSpy 通道断言：按「被监听腿 + 模式后缀」精确匹配，避开共享机上其他会话的监听腿干扰
+function Assert-ChanSpy([string]$caseName, [bool]$expect, [string]$agentChannel, [string]$suffix) {
+    if ($SkipUasCheck) { Skip $caseName "需 SSH 查 Asterisk（-SkipUasCheck）"; return }
+    if ([string]::IsNullOrWhiteSpace($agentChannel)) { Record $caseName $false "取不到 agentChannel"; return }
+    $pattern = "ChanSpy!" + [regex]::Escape($agentChannel) + "," + $suffix
+    $hit = $false
+    foreach ($line in ((Invoke-Ssh "docker exec $Container asterisk -rx 'core show channels concise'") -split "`n")) {
+        if ($line -match $pattern) { $hit = $true; break }
+    }
+    Record $caseName ($hit -eq $expect) ("期望=" + $expect + ", agent=" + $agentChannel + ", 后缀=" + $suffix)
+}
+
 try {
     # ---------- UAS 前置自愈 ----------
     if (-not $SkipUasCheck) {
-        Ensure-UasOnline
+        Ensure-UasOnline $UasUser $UasPassword "5080" "5082"
+        Ensure-UasOnline $SupervisorUasUser $SupervisorUasPassword "5180" "5182"
     } else {
         Info "跳过 UAS 前置检查(-SkipUasCheck)"
     }
@@ -322,6 +348,41 @@ try {
             Start-Sleep -Seconds 2
             Stop-Call $c5.callId "C5"
         }
+    }
+
+    # ---------- C6 监听：listen / whisper / barge（同一通话依次切换），并验证监听腿回收 ----------
+    # 前置：主管分机已在线（上方自愈）；主管坐席与目标坐席同技能组由测试数据保证。
+    $c6 = New-Call "C6"
+    if ($c6) {
+        Start-Sleep -Seconds 2
+        $agentChannel = $c6.agentChannel
+        $prevSuffix = $null
+        foreach ($m in @(@{ n = "listen"; s = "bq" }, @{ n = "whisper"; s = "bwq" }, @{ n = "barge"; s = "bBq" })) {
+            $name = $m.n
+            $tk = Call POST "/itxinfei-callcenter-aster/call-control/monitor/ticket" @{
+                callId = $c6.callId; mode = $name; supervisorSeat = $SupervisorSeatId; operator = $MonitorOperator
+            }
+            Save-Artifact "C6-$name.ticket.json" $tk.Json
+            Record "C6 监听票据($name)" ($tk.Status -eq 200 -and $tk.Json.code -eq 200) ("code=" + $tk.Json.code)
+            if ($tk.Status -ne 200 -or $tk.Json.code -ne 200) { break }
+            $mon = Call POST "/itxinfei-callcenter-aster/call-control/$($c6.callId)/monitor?mode=$name&supervisorSeat=$SupervisorSeatId&ticket=$($tk.Json.data.code)"
+            Save-Artifact "C6-$name.monitor.json" $mon.Json
+            Record "C6 下发监听($name)" ($mon.Status -eq 200 -and $mon.Json.code -eq 200) ("code=" + $mon.Json.code)
+            $monEv = Wait-Event $c6.callId "MONITOR" 20
+            Record "C6 监听事件(MONITOR,$name)" ($null -ne $monEv) ("detail=" + $monEv.detail)
+            Start-Sleep -Seconds 2
+            Assert-ChanSpy "C6 ChanSpy 通道($name,$($m.s))" $true $agentChannel $m.s
+            if ($prevSuffix) {
+                # 换模式时服务端先收旧腿再起新腿，旧模式通道不应残留
+                Assert-ChanSpy "C6 旧监听腿已回收($prevSuffix)" $false $agentChannel $prevSuffix
+            }
+            $prevSuffix = $m.s
+        }
+        Start-Sleep -Seconds 2
+        Stop-Call $c6.callId "C6"
+        Start-Sleep -Seconds 3
+        # 挂断后监听腿必须被服务端回收；漏回收会让 ChanSpy 通道长期占线（本次修复点）
+        Assert-ChanSpy "C6 挂断后无残留监听腿($prevSuffix)" $false $agentChannel $prevSuffix
     }
 
     # ---------- C1 注册在线佐证（只读） ----------
