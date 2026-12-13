@@ -102,6 +102,14 @@ export function unbindSeatUser(id: Id) {
   return request.post<boolean>(`/seat/${id}/status`, undefined, { params: { status } })
 }
 
+/**
+ * 强制复位：POST /seat/{id}/force-reset?status=
+ * 仅用于坐席卡在「通话中」、实际已无通话的场景；后端仍会按 Asterisk 通道快照对账，有真实通话时拒绝。
+ */
+export function forceResetSeat(id: Id, status: number) {
+  return request.post<boolean>(`/seat/${id}/force-reset`, undefined, { params: { status } })
+}
+
 /** 绑定分机：POST /seat/{id}/bind-extension?extension= ，同时下发 Asterisk 端点 */
 export function bindSeatExtension(id: Id, extension: string) {
   // 分机号走 params 编码，避免 +、& 之类的字符破坏查询串

@@ -85,6 +85,15 @@ public class SeatController extends BaseController {
         return R.status(callSeatService.changeStatus(id, SeatStatusEnum.valueOf(status)));
     }
 
+    @Operation(summary = "强制复位坐席",
+            description = "仅用于坐席卡在「通话中」且实际已无通话的场景；快照确认仍有真实通道时拒绝。目标只能到离线 / 空闲 / 话后处理")
+    @PostMapping("/{id}/force-reset")
+    public R<Boolean> forceReset(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id,
+                                 @Parameter(description = "目标状态 0:离线 1:空闲 4:话后处理")
+                                 @RequestParam("status") @NotNull Integer status) {
+        return R.status(callSeatService.forceReset(id, SeatStatusEnum.valueOf(status)));
+    }
+
     @Operation(summary = "坐席工作台看板", description = "坐席在岗状态、今日话务量、技能组队列人数，前端轮询")
     @GetMapping("/workbench/board")
     public R<SeatWorkbenchVO> board() {
