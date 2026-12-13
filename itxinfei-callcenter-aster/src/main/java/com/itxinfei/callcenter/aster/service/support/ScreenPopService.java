@@ -114,7 +114,16 @@ public class ScreenPopService {
      */
     public CallInfoDO currentCallBySeat(Long seatId) {
         CallSeatDO seat = seatId == null ? null : callSeatDao.getById(seatId);
-        return seat == null ? null : findCurrent(seat.getExtension());
+        if (seat == null) {
+            return null;
+        }
+        // 归属校验：与 popup 同口径，坐席必须绑定当前登录用户。
+        // 否则任意同租户登录用户传他人 seatId 就能拿到他人在途通话的真实号码，
+        // 再经 /customer/save-from-seat、/ticket/create-from-seat 落库（D-T6-02）。
+        Long currentUserId = ShieldUtil.getUserId();
+        CallcenterAssert.isTrue(Fc.notNull(currentUserId) && Fc.equalsValue(seat.getUserId(), currentUserId),
+                CallcenterError.Auth, "无权查看该坐席的通话");
+        return findCurrent(seat.getExtension());
     }
 
     /**
