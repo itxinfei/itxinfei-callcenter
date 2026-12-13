@@ -84,6 +84,8 @@ class CallSeatServiceImplTest {
     private SeatQueueAvailability seatQueueAvailability;
     @Mock
     private com.itxinfei.callcenter.aster.service.support.SeatStateLogRecorder seatStateLogRecorder;
+    @Mock
+    private com.itxinfei.callcenter.aster.listener.SeatStatusSyncListener seatStatusSyncListener;
 
     private CallSeatServiceImpl service;
 
@@ -92,7 +94,76 @@ class CallSeatServiceImplTest {
         service = Mockito.spy(new CallSeatServiceImpl(callSeatDao, callSeatSkillDao, callRouteDao,
                 extensionProvisioner, physicalNameResolver, callSkillGroupService, callSkillGroupDao,
                 queueMembersDao, contactsDao, cdrDao, sipClientProperties, seatQueueAvailability,
-                seatStateLogRecorder));
+                seatStateLogRecorder, seatStatusSyncListener));
+    }
+
+    // ---------------- forceReset（CC-P2-02 卡死坐席的人工出口） ----------------
+
+    @Test
+    void forceResetRejectsIllegalTarget() {
+        CallcenterException exception = assertThrows(CallcenterException.class,
+                () -> service.forceReset(1L, SeatStatusEnum.BUSY));
+
+        assertTrue(exception.getMessage().contains("不合法"));
+        verify(service, never()).getById(any());
+        verifyNoInteractions(seatQueueAvailability);
+    }
+
+    /** 非 BUSY 状态本来就有正常接口可走，强制复位不允许越过程序状态机 */
+    @Test
+    void forceResetOnlyAcceptsBusySeat() {
+        stubSeat(seat(1L, SeatStatusEnum.IDLE));
+
+        CallcenterException exception = assertThrows(CallcenterException.class,
+                () -> service.forceReset(1L, SeatStatusEnum.OFFLINE));
+
+        assertTrue(exception.getMessage().contains("不是「通话中」"));
+        verify(service, never()).updateById(any());
+        verifyNoInteractions(seatQueueAvailability, seatStatusSyncListener);
+    }
+
+    /** 快照说该分机仍有 Up 通道：这是真实通话，必须拒绝 */
+    @Test
+    void forceResetRefusesWhenRealChannelStillExists() {
+        CallSeatDO seat = stubSeat(seat(1L, SeatStatusEnum.BUSY));
+        seat.setEndpointId("3001");
+        when(seatStatusSyncListener.endpointTalkingNow("3001")).thenReturn(true);
+
+        CallcenterException exception = assertThrows(CallcenterException.class,
+                () -> service.forceReset(1L, SeatStatusEnum.AFTER_CALL));
+
+        assertTrue(exception.getMessage().contains("仍有进行中的通话通道"));
+        verify(service, never()).updateById(any());
+        verifyNoInteractions(seatQueueAvailability);
+    }
+
+    @Test
+    void forceResetToAfterCallMovesMarkersAndSyncsQueue() {
+        CallSeatDO seat = stubSeat(seat(1L, SeatStatusEnum.BUSY));
+        seat.setEndpointId("3001");
+        when(seatStatusSyncListener.endpointTalkingNow("3001")).thenReturn(false);
+        doReturn(true).when(service).updateById(seat);
+
+        assertTrue(service.forceReset(1L, SeatStatusEnum.AFTER_CALL));
+
+        assertEquals(SeatStatusEnum.AFTER_CALL, seat.getStatus());
+        verify(seatStatusSyncListener).onForceReset(seat, SeatStatusEnum.AFTER_CALL);
+        verify(seatQueueAvailability).sync(seat);
+    }
+
+    /** AMI 拿不到快照（对账失败）时不许堵死人工出口——这正是 CC-P2-02 要放掉卡死坐席的场景 */
+    @Test
+    void forceResetPassesWhenReconciliationUnavailable() {
+        CallSeatDO seat = stubSeat(seat(1L, SeatStatusEnum.BUSY));
+        seat.setEndpointId("3001");
+        when(seatStatusSyncListener.endpointTalkingNow("3001")).thenReturn(false);
+        doReturn(true).when(service).updateById(seat);
+
+        assertTrue(service.forceReset(1L, SeatStatusEnum.IDLE));
+
+        assertEquals(SeatStatusEnum.IDLE, seat.getStatus());
+        verify(seatStatusSyncListener).onForceReset(seat, SeatStatusEnum.IDLE);
+        verify(seatQueueAvailability).sync(seat);
     }
 
     // ---------------- changeStatus ----------------

@@ -40,6 +40,12 @@ public interface ICallSeatService extends BaseService<CallSeatDO> {
     boolean changeStatus(Long id, SeatStatusEnum status);
 
     /**
+     * 强制复位：仅用于坐席卡在「通话中」且实际已无通话的场景（CC-P2-02）。
+     * 快照确认仍有真实通道时拒绝；目标只允许离线 / 空闲 / 话后处理。
+     */
+    boolean forceReset(Long id, SeatStatusEnum target);
+
+    /**
      * 绑定分机并下发到 Asterisk，返回注册凭据
      */
     ExtensionCredentialVO bindExtension(Long id, String extension);

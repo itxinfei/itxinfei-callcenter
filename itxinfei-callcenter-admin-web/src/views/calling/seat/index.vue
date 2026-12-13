@@ -8,6 +8,7 @@ import {
   bindSeatUser,
   changeSeatStatus,
   createSeat,
+  forceResetSeat,
   getSeatExtension,
   pageSeats,
   removeSeat,
@@ -518,6 +519,47 @@ async function submitStatus() {
   }
 }
 
+/* ---------------------------- 强制复位 ----------------------------
+ * 坐席卡在「通话中」时，改状态和签出都会被后端拒绝（BUSY 保护），兜底回收又要等满 TTL；
+ * 这里给管理员一个即时出口。仅对话机状态为「通话中」的行出现，避免误用。
+ */
+const FORCE_RESET_OPTIONS = [
+  { label: '话后处理', value: 4 },
+  { label: '空闲', value: 1 },
+  { label: '离线', value: 0 }
+]
+const forceVisible = ref(false)
+const forceLoading = ref(false)
+const forceSeat = ref<Seat | null>(null)
+const forceValue = ref<number>(4)
+
+function openForceReset(record: Seat) {
+  forceSeat.value = record
+  forceValue.value = 4
+  forceVisible.value = true
+}
+
+async function submitForceReset() {
+  const seat = forceSeat.value
+  if (!seat?.id) return
+  forceLoading.value = true
+  try {
+    const res = await forceResetSeat(seat.id, forceValue.value)
+    if (res.data === false) {
+      message.warning('强制复位未生效')
+      return
+    }
+    // 后端按 Asterisk 通道快照对账，真有通话会返回业务错误，这里统一走 error 提示
+    message.success(`已将坐席 ${seat.seatNo} 强制复位为${FORCE_RESET_OPTIONS.find((item) => item.value === forceValue.value)?.label ?? '新状态'}`)
+    forceVisible.value = false
+    fetchList()
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    forceLoading.value = false
+  }
+}
+
 /* ---------------------------- 绑定系统用户 ----------------------------
  * 换绑/解绑走独立接口：编辑表单虽然也能带 userId，但它会把分机、并发等字段
  * 一起提交，管理员只想换个账号时容易被顺带改掉。
@@ -689,6 +731,9 @@ onMounted(() => {
                       查看凭据
                     </a-menu-item>
                     <a-menu-item key="status" @click="openChangeStatus(record)">改状态</a-menu-item>
+                    <a-menu-item v-if="record.status === 2" key="forceReset" @click="openForceReset(record)">
+                      强制复位
+                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
@@ -755,6 +800,9 @@ onMounted(() => {
                     <a-menu-item key="skill" @click="openSkills(item)">技能组</a-menu-item>
                     <a-menu-item v-if="item.extension" key="cred" @click="openCredential(item)">查看凭据</a-menu-item>
                     <a-menu-item key="status" @click="openChangeStatus(item)">改状态</a-menu-item>
+                    <a-menu-item v-if="item.status === 2" key="forceReset" @click="openForceReset(item)">
+                      强制复位
+                    </a-menu-item>
                   </a-menu>
                 </template>
               </a-dropdown>
@@ -898,6 +946,23 @@ onMounted(() => {
     >
       <p class="tip">坐席：{{ statusSeat?.seatNo }} {{ statusSeat?.name }}</p>
       <a-select class="xf-w-full" v-model:value="statusValue" :options="SEAT_STATUS_OPTIONS" />
+    </a-modal>
+
+    <a-modal
+      width="480px"
+      v-model:open="forceVisible"
+      title="强制复位坐席"
+      :confirm-loading="forceLoading"
+      ok-text="确认复位"
+      @ok="submitForceReset"
+    >
+      <p class="tip">仅用于坐席卡在「通话中」、实际已无通话的场景。后端会按 Asterisk 通道快照对账，仍有真实通话时会被拒绝。</p>
+      <p class="tip">坐席：{{ forceSeat?.seatNo }} {{ forceSeat?.name }}</p>
+      <a-form layout="vertical">
+        <a-form-item label="复位到">
+          <a-select class="xf-w-full" v-model:value="forceValue" :options="FORCE_RESET_OPTIONS" />
+        </a-form-item>
+      </a-form>
     </a-modal>
 
     <a-modal

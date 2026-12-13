@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -219,6 +220,27 @@ class SeatStatusSyncListenerTest {
 
         assertEquals(SeatStatusEnum.AFTER_CALL, seat.getStatus());
         verify(callSeatDao).updateById(seat);
+    }
+
+    /** 强制复位对账：快照里该端点确实有 Up 通道时，必须判定为"仍在通话" */
+    @Test
+    void endpointTalkingNowMatchesLiveSnapshot() throws Exception {
+        ManagerConnection connection = connectedConnection(
+                "PJSIP/3001-00000012!inbound-dialer!s!1!Up!Wait!15");
+        when(managerConnectionProvider.getIfAvailable()).thenReturn(connection);
+
+        assertTrue(listener.endpointTalkingNow("3001"));
+    }
+
+    /** AMI 空快照 / 未连接都属"对账不可用"，不能误判成还在通话堵死人工出口 */
+    @Test
+    void endpointTalkingNowIsFalseWithoutUsableSnapshot() throws Exception {
+        ManagerConnection blank = connectedConnection("");
+        when(managerConnectionProvider.getIfAvailable()).thenReturn(blank);
+        assertFalse(listener.endpointTalkingNow("3001"));
+
+        when(managerConnectionProvider.getIfAvailable()).thenReturn(null);
+        assertFalse(listener.endpointTalkingNow("3001"));
     }
 
     private ManagerConnection connectedConnection(String output) throws Exception {

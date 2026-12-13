@@ -53,7 +53,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *     <li>话后处理超过 {@code call.seat.acw-seconds} 秒自动回空闲（默认 30 秒，配 0 表示不自动回收，靠坐席手动恢复）；</li>
  *     <li>没签入的坐席（离线）不参与，避免把散打的话机状态写进系统；</li>
  *     <li>{@code Bridge} / {@code Hangup} 事件的处理方法保留，事件能到就实时置态，到不了由上面的扫描兜底。</li>
- *     <li>快照连续不可用（AMI 断连/命令超时/输出为空）达到阈值后进入兜底模式：BUSY 超过
+     *     <li>快照连续不可用（AMI 断连/命令超时；无通话时的空输出属正常，不计入）达到阈值后进入兜底模式：BUSY 超过
  *         {@code call.seat.busy-ttl-seconds} 仍未拿到通道确认的坐席强制转话后处理，避免永久卡死（CC-P2-02）。</li>
  * </ul>
  * 会议（ConfBridge）里的坐席通道同样是 Up，会被记为通话中。</p>
@@ -200,7 +200,7 @@ public class SeatStatusSyncListener {
         for (String endpoint : talking) {
             markBusy(endpoint, "PJSIP/" + endpoint);
         }
-        // 快照里确实没有该坐席的通道，说明通话结束；快照为空时不走这里（见 onSnapshotUnavailable）
+        // 快照里确实没有该坐席的通道，说明通话结束；快照为空时上面已跳过，不会走到这里
         markAfterCallByChannels(talking);
     }
 
@@ -290,6 +290,49 @@ public class SeatStatusSyncListener {
             }
         }
         return endpoints;
+    }
+
+    /**
+     * 强制复位前的对账：快照可用且该端点仍有 Up 通道，说明确实存在真实通话，不允许复位。
+     *
+     * <p>AMI 拿不到快照（未连接/超时/空输出）时返回 false —— 这正是 CC-P2-02 要放掉卡死坐席的场景，
+     * 不能因为对账失败把唯一的人工出口也堵死。</p>
+     *
+     * <p>public：服务层（不同包）强制复位前要做这道对账；判断口径与 {@link #talkingEndpoints(String)} 一致，单独由单测钉住。</p>
+     */
+    public boolean endpointTalkingNow(String endpointId) {
+        if (Fc.isBlank(endpointId)) {
+            return false;
+        }
+        ManagerConnection connection = managerConnectionProvider.getIfAvailable();
+        if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
+            return false;
+        }
+        try {
+            ManagerResponse response = connection.sendAction(new CommandAction("core show channels concise"), 5000L);
+            String snapshot = response == null ? null : response.getOutput();
+            if (Fc.isBlank(snapshot)) {
+                return false;
+            }
+            return talkingEndpoints(snapshot).contains(endpointId);
+        } catch (Exception exception) {
+            log.warn("[SeatStatus] 强制复位对账读取通道快照失败，按无真实通话处理: {}", exception.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * 强制复位后同步进程内计时标记：清掉 BUSY 起点；
+     * 目标是话后处理时放入 ACW 回收窗口，否则这个坐席会永远停在话后处理。
+     */
+    public void onForceReset(CallSeatDO seat, SeatStatusEnum target) {
+        Long seatId = seat.getId();
+        busySince.remove(seatId);
+        if (target == SeatStatusEnum.AFTER_CALL) {
+            afterCallSince.put(seatId, System.currentTimeMillis());
+        } else {
+            afterCallSince.remove(seatId);
+        }
     }
 
     /** 库里的"通话中"坐席在通道快照里已经找不到通道，说明通话结束 */

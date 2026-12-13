@@ -84,6 +84,15 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     private final SipClientProperties sipClientProperties;
     private final SeatQueueAvailability seatQueueAvailability;
     private final SeatStateLogRecorder seatStateLogRecorder;
+    /**
+     * 强制复位要复用它的通道对账与进程内计时标记（busySince / afterCallSince），
+     * 不注入的话这两个 Map 在服务层无法同步，复位后坐席会卡在话后处理。
+     */
+    private final com.itxinfei.callcenter.aster.listener.SeatStatusSyncListener seatStatusSyncListener;
+
+    /** 强制复位允许的目标状态：离线 / 空闲 / 话后处理（不允许直接置成"通话中"自欺欺人） */
+    private static final java.util.Set<SeatStatusEnum> FORCE_RESET_TARGETS =
+            java.util.EnumSet.of(SeatStatusEnum.OFFLINE, SeatStatusEnum.IDLE, SeatStatusEnum.AFTER_CALL);
 
     @Override
     public Pg<CallSeatDO> page(SeatQueryVO query) {
@@ -258,6 +267,34 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
         boolean updated = applyStatus(seat, status);
         if (updated) {
             // 小休/离线等状态要同步到队列暂停标记，否则客户还会被派到不接单的坐席
+            seatQueueAvailability.sync(seat);
+        }
+        return updated;
+    }
+
+    /**
+     * 强制复位：仅用于"坐席卡在通话中、实际已无通话"的场景（CC-P2-02）。
+     *
+     * <p>为什么不能复用 {@link #changeStatus}：那里对 BUSY 一律拒绝，卡死时管理员没有任何出口；
+     * 但也不能无条件放行——快照能拿到且该分机仍有 Up 通道时必须拒绝，否则会把真实通话强行置没。
+     * AMI 拿不到快照时不阻拦（这正是要放掉卡死坐席的场景），由后续扫描/兜底继续兜。</p>
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean forceReset(Long id, SeatStatusEnum target) {
+        CallcenterAssert.notNull(target, CallcenterError.Business, "目标状态不能为空");
+        CallcenterAssert.isTrue(FORCE_RESET_TARGETS.contains(target), CallcenterError.Business,
+                "强制复位只能到离线 / 空闲 / 话后处理，当前目标状态不合法");
+        CallSeatDO seat = getById(id);
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
+        CallcenterAssert.isTrue(seat.getStatus() == SeatStatusEnum.BUSY, CallcenterError.Business,
+                "坐席当前不是「通话中」，不需要强制复位");
+        CallcenterAssert.notTrue(seatStatusSyncListener.endpointTalkingNow(seat.getEndpointId()), CallcenterError.Business,
+                "坐席在 Asterisk 仍有进行中的通话通道，不允许强制复位；请先在话机或工作台挂断");
+        boolean updated = applyStatus(seat, target);
+        if (updated) {
+            seatStatusSyncListener.onForceReset(seat, target);
+            // 复位后必须同步队列可用性：转离线/话后处理要停派单，回空闲要重新开派单
             seatQueueAvailability.sync(seat);
         }
         return updated;
