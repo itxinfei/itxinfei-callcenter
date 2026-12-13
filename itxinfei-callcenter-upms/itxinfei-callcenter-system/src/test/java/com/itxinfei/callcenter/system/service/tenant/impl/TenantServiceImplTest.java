@@ -128,7 +128,8 @@ class TenantServiceImplTest {
     void removeByIds_remoteSuccessThenLocalDataRemovedInTransaction() {
         when(tenantDao.getById(4L)).thenReturn(tenant(4L, "t_demo", 0));
         when(tenantDeleteGuard.getIfAvailable()).thenReturn(null);
-        R<Boolean> remoteOk = R.<Boolean>builder().status(true).code(200).message("操作成功").data(Boolean.TRUE).build();
+        // 真实远端契约：removeTenantAll 返回 R.status(boolean)，成功时 data=null、status=true
+        R<Boolean> remoteOk = R.<Boolean>status(Boolean.TRUE);
         when(userClient.removeTenantAll(List.of("t_demo"))).thenReturn(remoteOk);
         when(localDataRemover.remove(List.of(4L), List.of("t_demo"))).thenReturn(true);
 

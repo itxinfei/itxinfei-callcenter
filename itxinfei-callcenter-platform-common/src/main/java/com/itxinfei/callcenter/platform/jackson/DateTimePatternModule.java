@@ -33,7 +33,7 @@ public final class DateTimePatternModule {
     }
 
     public static SimpleModule create() {
-        SimpleModule module = new SimpleModule("xfhjDateTimePattern");
+        SimpleModule module = new SimpleModule("callcenterDateTimePattern");
 
         module.addSerializer(LocalDateTime.class, new ValueSerializer<>() {
             @Override

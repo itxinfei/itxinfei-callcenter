@@ -1,6 +1,6 @@
 """Starlette 应用装配：WebSocket 端点、健康检查、并发闸门与进程级共享资源。
 
-对外表现为一个**阿里云百炼 Omni Realtime 语音识别兼容端点**，因此 xfhj-aster 的
+对外表现为一个**阿里云百炼 Omni Realtime 语音识别兼容端点**，因此 itxinfei-callcenter-aster 的
 ``DashScopeQwenAsrClient`` 只需把 ``ivr.dashscope.websocket-url`` 指向本服务即可零改动接入：
 
 * 握手：``ws://<host>:<port>/api-ws/v1/realtime?model=<model>``（定位可信内网、免鉴权；

@@ -28,7 +28,7 @@ class CallcenterJacksonConfigTest {
         CallcenterJacksonConfig config = new CallcenterJacksonConfig();
         DateJacksonConverter dateConverter = config.dateJacksonConverter();
         JsonMapperBuilderCustomizer customizer =
-                config.xfhjJackson3Customizer(dateConverter, config.long2StringJacksonConverter());
+                config.callcenterJackson3Customizer(dateConverter, config.long2StringJacksonConverter());
         JsonMapper.Builder builder = JsonMapper.builder();
         customizer.customize(builder);
         return builder.build();

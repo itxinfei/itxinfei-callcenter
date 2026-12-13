@@ -109,7 +109,7 @@ public class AiAutoConfigGuard implements EnvironmentPostProcessor, Ordered {
         // 必须是逗号分隔的字符串：写成 List 时 getProperty 会返回 "[a, b]"，
         // Boot 按逗号切分后每项都带方括号，排除匹配不上任何类名（等于没排除）
         guarded.put(EXCLUDE_KEY, String.join(",", excludes));
-        environment.getPropertySources().addFirst(new MapPropertySource("xfhjAiAutoConfigGuard", guarded));
+        environment.getPropertySources().addFirst(new MapPropertySource("callcenterAiAutoConfigGuard", guarded));
 
         log.info("[itxinfei-callcenter] skipped {} AI auto-configuration(s) whose provider has no api-key{}",
                 excludes.size(),

@@ -50,7 +50,7 @@ class RefreshTokenGranterTest {
 
     @BeforeAll
     static void initJwtSecret() {
-        JwtSecrets.init("xfhj-unit-test-jwt-secret-0123456789");
+        JwtSecrets.init("itxinfei-callcenter-unit-test-jwt-secret-0123456789");
     }
 
     @BeforeEach

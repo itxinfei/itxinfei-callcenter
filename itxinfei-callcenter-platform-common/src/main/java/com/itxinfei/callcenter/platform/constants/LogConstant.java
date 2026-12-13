@@ -34,7 +34,7 @@ public interface LogConstant {
         }).filter(Fc::notNull).findFirst().get();
     }
 
-    default String getXfhjLog() {
+    default String getCallcenterLog() {
         return ITXINFEI_CALLCENTER_LOG;
     }
 }

@@ -20,7 +20,7 @@ import static com.itxinfei.callcenter.common.constants.CacheNames.RECORD_ID_KEY;
 @UtilityClass
 public class RecordUtil {
 
-    private final CallcenterProperties xfhjProperties;
+    private final CallcenterProperties callcenterProperties;
     private final AsteriskMediaProperties mediaProperties;
     private final RedissonClient redissonClient;
 
@@ -30,18 +30,18 @@ public class RecordUtil {
     private static final long RECORD_ID_WAIT_MS = 60_000L;
 
     static {
-        xfhjProperties = SpringUtil.getBean(CallcenterProperties.class);
+        callcenterProperties = SpringUtil.getBean(CallcenterProperties.class);
         mediaProperties = SpringUtil.getBean(AsteriskMediaProperties.class);
         redissonClient = SpringUtil.getBean(RedissonClient.class);
     }
 
     public String getServerAddress() {
-        return "http://"+mediaProperties.getStream().getHost()+":"+xfhjProperties.getPort();
+        return "http://"+mediaProperties.getStream().getHost()+":"+callcenterProperties.getPort();
     }
 
     public String getServerRecord() {
         String prefix = "";
-        if (Fc.equalsValue(xfhjProperties.getServer(), CallcenterProperties.Server.BOOT)) {
+        if (Fc.equalsValue(callcenterProperties.getServer(), CallcenterProperties.Server.BOOT)) {
             prefix = "/" + AppConstant.ITXINFEI_CALLCENTER_SMART_ASTER;
         }
         return getServerAddress() + prefix + "/record/upload";

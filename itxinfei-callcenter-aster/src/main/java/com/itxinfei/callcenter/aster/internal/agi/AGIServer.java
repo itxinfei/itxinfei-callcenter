@@ -5,10 +5,12 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import org.asteriskjava.fastagi.AgiScript;
 import org.asteriskjava.fastagi.DefaultAgiServer;
+import org.asteriskjava.util.ServerSocketFacade;
 import com.itxinfei.callcenter.aster.internal.agi.annotation.Agi;
 import com.itxinfei.callcenter.aster.internal.agi.strategy.CallcenterMappingStrategy;
 import com.itxinfei.callcenter.aster.internal.properties.AsteriskAgiProperties;
 
+import java.io.IOException;
 import java.util.*;
 
 /**
@@ -36,6 +38,16 @@ public class AGIServer  extends DefaultAgiServer implements Runnable {
 
     public void start(){
         new Thread(this, "AGIServer:" + this.getPort()).start();
+    }
+
+    /**
+     * asterisk-java 3.42.2 的 AGI 服务端连接硬编码按 LF 切行，与 Asterisk 的 CRLF 请求头不兼容：
+     * 空行被读成 {@code "\r"}，{@code FastAgiReader.readRequest()} 永不结束，Asterisk 2s 超时挂断。
+     * 这里包一层去掉行尾 {@code \r}，保证 CRLF / LF 两种客户端都能正常解析。
+     */
+    @Override
+    protected ServerSocketFacade createServerSocket() throws IOException {
+        return new CrLfSafeServerSocketFacade(super.createServerSocket());
     }
 
     private Map<String, AgiScript> loadAgiScript(List<? extends AgiScript> scripts) {

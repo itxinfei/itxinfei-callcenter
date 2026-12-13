@@ -35,7 +35,7 @@ public class DynamicRouteListener {
     private final DynamicRouteService dynamicRouteService;
     private final NacosDiscoveryProperties nacosDiscoveryProperties;
     private final NacosConfigProperties nacosConfigProperties;
-	private final CallcenterProperties xfhjProperties;
+	private final CallcenterProperties callcenterProperties;
 
     private ConfigService configService;
 
@@ -111,9 +111,9 @@ public class DynamicRouteListener {
     }
 
 	public String getRouteDataId() {
-		return xfhjProperties.getApplicationName() +
+		return callcenterProperties.getApplicationName() +
 				"-" +
-				xfhjProperties.getEnv() +
+				callcenterProperties.getEnv() +
 				".json";
 	}
 

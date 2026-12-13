@@ -95,12 +95,12 @@ public class AppConstant implements LogConstant, ClientNameConstant {
     }
 
     @Override
-    public String getXfhjLog() {
+    public String getCallcenterLog() {
         return ITXINFEI_CALLCENTER_LOG;
     }
 
     @Override
-    public String getXfhjSystem() {
+    public String getCallcenterSystem() {
         return ITXINFEI_CALLCENTER_SYSTEM;
     }
 }

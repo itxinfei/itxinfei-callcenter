@@ -46,7 +46,7 @@ public class CallcenterChatClient extends DefaultChatClient {
     public ChatClient.ChatClientRequestSpec prompt() {
         // 通过 super.prompt() 获取带有 Builder 配置默认值的 DefaultChatClientRequestSpec 副本
         DefaultChatClientRequestSpec defaultSpec = (DefaultChatClientRequestSpec) super.prompt();
-        return toXfhjSpec(defaultSpec);
+        return toCallcenterSpec(defaultSpec);
     }
 
     @Override
@@ -60,7 +60,7 @@ public class CallcenterChatClient extends DefaultChatClient {
         Assert.notNull(prompt, "prompt cannot be null");
         // 通过 super.prompt(prompt) 获取已应用 Prompt 内容的 DefaultChatClientRequestSpec
         DefaultChatClientRequestSpec defaultSpec = (DefaultChatClientRequestSpec) super.prompt(prompt);
-        return toXfhjSpec(defaultSpec);
+        return toCallcenterSpec(defaultSpec);
     }
 
     /**
@@ -69,7 +69,7 @@ public class CallcenterChatClient extends DefaultChatClient {
      * spring-ai 2.x 起父类 Spec 不再暴露 toolNames 与 ChatOptions，
      * 工具名与选项由 CallcenterChatClientRequestSpec 通过自身 options()/toolNames() 记录。
      */
-    private CallcenterChatClientRequestSpec toXfhjSpec(DefaultChatClientRequestSpec spec) {
+    private CallcenterChatClientRequestSpec toCallcenterSpec(DefaultChatClientRequestSpec spec) {
         return new CallcenterChatClientRequestSpec(
                 chatModel,
                 spec.getUserText(),

@@ -41,8 +41,11 @@ public class TenantScopeFilter implements HandlerInterceptor {
             throws Exception {
         String path = AppConstant.stripServicePrefix(request.getServletPath());
         // 平台接口与租户自身信息接口保留全局查询能力（平台身份由各 Controller 自行校验）；
+        // /core/tenant/** 为租户管理端点，必须放行：删除要求目标租户已停用，若这里也拦，
+        // 删除请求自身会被 403 挡住形成死锁（D-T9-05），权限由 TenantController 的 isRoot 兜底；
         // 其余路径一律关闭 tenantSkip，让带 skip 的令牌（根/平台）也按令牌租户过滤，防跨租户读全量。
-        if (path.startsWith("/platform/") || path.equals("/tenant") || path.startsWith("/tenant/")) {
+        if (path.startsWith("/platform/") || path.equals("/tenant") || path.startsWith("/tenant/")
+                || path.startsWith("/core/tenant")) {
             return true;
         }
         TenantContextHolder.unsetTenantSkip();

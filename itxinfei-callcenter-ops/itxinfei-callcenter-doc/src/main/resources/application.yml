@@ -4,7 +4,7 @@ server:
 spring:
   config:
     import:
-      - optional:nacos:smart.yml
+      - optional:nacos:itxinfei-callcenter.yml
       - optional:nacos:itxinfei-callcenter-dev.yml
       - optional:nacos:itxinfei-callcenter-doc.yml
       - optional:nacos:itxinfei-callcenter-doc-dev.yml

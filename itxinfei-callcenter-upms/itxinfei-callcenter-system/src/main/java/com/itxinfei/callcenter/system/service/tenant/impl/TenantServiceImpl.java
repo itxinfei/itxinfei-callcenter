@@ -118,9 +118,10 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
         if (Fc.isNotEmpty(tenantCodes)) {
             // 先删远端不可回滚的用户/岗位数据：失败则本地保持原样可安全重试；成功后再删本地，本地失败残留可由重试收敛
             R<Boolean> removedUsers = userClient.removeTenantAll(tenantCodes);
-            // Rpc 错误模板为「rpc异常[retcode:%s,retmsg:%s]」，须传 code、message 两个参数
-            CallcenterAssert.isTrue(!Fc.isNull(removedUsers) && removedUsers.isStatus()
-                            && Boolean.TRUE.equals(removedUsers.getData()),
+            // Rpc 错误模板为「rpc异常[retcode:%s,retmsg:%s]」，须传 code、message 两个参数。
+            // 成功语义只看 status/code：removeTenantAll 远端返回 R.status(boolean)，data 恒为 null，不能拿 data 判成功（D-T9-06）
+            CallcenterAssert.isTrue(!Fc.isNull(removedUsers)
+                            && removedUsers.isStatus(),
                     CallcenterError.Rpc, Fc.isNull(removedUsers) ? null : removedUsers.getCode(),
                     Fc.isNull(removedUsers) ? null : removedUsers.getMessage());
         }
