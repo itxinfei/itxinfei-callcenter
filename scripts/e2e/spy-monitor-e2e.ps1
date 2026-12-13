@@ -23,6 +23,8 @@ param(
     [string]$Target = "3002",
     [long]$SupervisorSeat = 114999798196000101, # MT0002 / t000001_3001（主管，同技能组）
     [long]$Operator = 116569890002000166,        # 申请人用户ID（root_t1），仅用于审计
+    # 监听模式：listen 用 bq，whisper 用 bwq，barge 用 bBq
+    [string]$Mode = "listen",
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
     [string]$VmPassword = $(if ($env:ITXINFEI_CALLCENTER_VM_PASSWORD) { $env:ITXINFEI_CALLCENTER_VM_PASSWORD } else { '123456' }),
@@ -109,25 +111,27 @@ try {
     Record "坐席腿接通(ANSWERED)" $answered "callId=$callId"
 
     # 2. 申请监听票据
-    $ticket = Api "Post" "/itxinfei-callcenter-aster/call-control/monitor/ticket" @{ callId = $callId; mode = "listen"; supervisorSeat = $SupervisorSeat; operator = $Operator }
+    $ticket = Api "Post" "/itxinfei-callcenter-aster/call-control/monitor/ticket" @{ callId = $callId; mode = $Mode; supervisorSeat = $SupervisorSeat; operator = $Operator }
     $ticketCode = $ticket.data.code
     Record "申请监听票据" (($ticket.code -eq 200) -and $ticketCode) ("code=$($ticket.code), ticket=$ticketCode, expire=$($ticket.data.expireTime)")
 
     # 3. 发起监听（Originate 振铃主管终端，UAS 自动接听后进入 spy context）
     # spyChannel 由 OriginateResponse 事件异步回填，同步响应里必为空，不能作为判据
     # （见 CallControlServiceImpl 的 actionId 前缀注释）；以 code=200 + message=成功为准。
-    $mon = Api "Post" "/itxinfei-callcenter-aster/call-control/$callId/monitor?mode=listen&supervisorSeat=$SupervisorSeat&ticket=$ticketCode"
+    $mon = Api "Post" "/itxinfei-callcenter-aster/call-control/$callId/monitor?mode=$Mode&supervisorSeat=$SupervisorSeat&ticket=$ticketCode"
     $spyChannel = $mon.data.spyChannel
-    Record "发起监听" (($mon.code -eq 200) -and ($mon.message -match "成功")) ("code=$($mon.code), msg=$($mon.message), spyChannel(异步)=$spyChannel")
+    Record "发起监听($Mode)" (($mon.code -eq 200) -and ($mon.message -match "成功")) ("code=$($mon.code), msg=$($mon.message), spyChannel(异步)=$spyChannel")
 
-    # 4. ChanSpy 通道出现（等主管终端接听并进入 spy context）
+    # 4. ChanSpy 通道出现（等主管终端接听并进入 spy context），并核对模式选项
+    #    CallControlServiceImpl: listen→bq / whisper→bwq / barge→bBq
+    $spyOpt = switch ($Mode) { "whisper" { "bwq" } "barge" { "bBq" } default { "bq" } }
     $chanSpy = $null
     for ($i = 0; $i -lt 12; $i++) {
         Start-Sleep -Seconds 3
         $ch = Invoke-ContainerScript "asterisk -rx `"core show channels concise`" | grep -a 'ChanSpy' | head -2"
         if ($ch) { $chanSpy = $ch; break }
     }
-    Record "ChanSpy 通道建立" ([bool]$chanSpy) ($chanSpy -replace "`n", ' | ')
+    Record "ChanSpy 通道建立($Mode/$spyOpt)" (([bool]$chanSpy) -and ($chanSpy -match [regex]::Escape(",$spyOpt!"))) ($chanSpy -replace "`n", ' | ')
 
     # 5. 票据核销（status=1 且 use_time 非空）
     $used = Invoke-MysqlScript "/usr/bin/mysql -uxf -p$DbPassword itxinfei_callcenter -N -B -e `"SELECT status,IF(use_time IS NULL,'NULL','SET') FROM call_monitor_ticket WHERE code='$ticketCode'`" 2>/dev/null"
