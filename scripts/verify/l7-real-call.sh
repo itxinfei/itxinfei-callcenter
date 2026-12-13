@@ -11,7 +11,7 @@
 #   report    重新打印上次 collect 的报告
 #
 # 预留参数（环境变量）：
-#   L7_BASE        后端地址，默认 http://127.0.0.1:9010
+#   L7_BASE        后端地址，默认 http://127.0.0.1:8099
 #   L7_USER        登录账号，默认 admin
 #   L7_PWD         登录密码（必填）
 #   L7_TRUNK_NAME  中继名，默认 l7-real-<yyyymmdd>
@@ -34,7 +34,7 @@
 # =============================================================================
 set -uo pipefail
 
-BASE=${L7_BASE:-http://127.0.0.1:9010}
+BASE=${L7_BASE:-http://127.0.0.1:8099}
 STATE=${L7_STATE:-${TMPDIR:-/tmp}/l7-real-call.state.json}
 SUCCESS_CODE=200
 

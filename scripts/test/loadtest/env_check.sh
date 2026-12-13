@@ -27,4 +27,4 @@ echo "== 容器 =="
 docker ps --format '{{.Names}}' | grep -Ei 'asterisk|mysql|redis|nacos' | head -8
 
 echo "== 端口 =="
-ss -lnt 2>/dev/null | grep -E ':(5038|5060|8091|4573)' | head -8
+ss -lnt 2>/dev/null | grep -E ':(5038|5060|8091|4574)' | head -8

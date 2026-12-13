@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     按固定间隔采样并追加一行 CSV，覆盖三类证据：
-      1) 本机 boot 进程：监听 9010 的 PID、RSS、线程数（PID 变化即视为重启事件）；
+      1) 本机 boot 进程：监听 8099 的 PID、RSS、线程数（PID 变化即视为重启事件）；
       2) 应用面：登录 + `/cdr/page` 可用性、CDR 总数（看门狗/定时任务是否在持续落单）；
       3) 服务端：88 mw-health 最后一行（disk/mem_avail/load/swap/unhealthy）、
          Asterisk `core show channels count`（累计呼叫数只能单调增）。
@@ -29,7 +29,7 @@ param(
     [double]$DurationHours = 4,
     [int]$IntervalSec = 60,
     [string]$OutDir = "",
-    [string]$BaseUrl = "http://127.0.0.1:9010",
+    [string]$BaseUrl = "http://127.0.0.1:8099",
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
     [string]$DbPassword = "123456",

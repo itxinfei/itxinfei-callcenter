@@ -1,5 +1,5 @@
 param(
-    [string]$BaseUrl = "http://127.0.0.1:9010",
+    [string]$BaseUrl = "http://127.0.0.1:8099",
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
     [string]$Container = "asterisk",
@@ -22,7 +22,7 @@ param(
 #
 # 三种模式对应的 Asterisk ChanSpy 选项（CallControlServiceImpl 服务端映射）：
 #   listen → bq / whisper → bwq / barge → bBq；下方断言会核对通道描述里的实际选项。
-# 用法：pwsh -NoProfile -File scripts\verify-monitor-sim.ps1 -BaseUrl http://127.0.0.1:9010 [-Mode whisper]
+# 用法：pwsh -NoProfile -File scripts\verify-monitor-sim.ps1 -BaseUrl http://127.0.0.1:8099 [-Mode whisper]
 $ErrorActionPreference = "Stop"
 if (-not $ClientBasic) { throw "缺少 ITXINFEI_CALLCENTER_ADMIN_BASIC" }
 $script:checks = 0
