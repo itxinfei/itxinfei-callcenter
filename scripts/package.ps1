@@ -53,7 +53,7 @@ Copy-Item -LiteralPath (Join-Path $repoRoot "README.md") -Destination (Join-Path
 $startPs1 = @'
 param(
     [string]$JavaHome = "",
-    [int]$Port = 8099
+    [int]$Port = 9010
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -78,12 +78,12 @@ if "%JAVA_HOME%"=="" (
   echo Please set JAVA_HOME first.
   exit /b 1
 )
-"%JAVA_HOME%\bin\java.exe" -jar app\itxinfei-callcenter-app.jar --server.port=8099 --spring.config.additional-location=optional:file:./config/
+"%JAVA_HOME%\bin\java.exe" -jar app\itxinfei-callcenter-app.jar --server.port=9010 --spring.config.additional-location=optional:file:./config/
 '@
 Set-Content -LiteralPath (Join-Path $stage "bin\start.bat") -Value $startBat -Encoding ASCII
 
 $stopPs1 = @'
-param([int]$Port = 8099)
+param([int]$Port = 9010)
 $conn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
 if (-not $conn) { Write-Host "port $Port is not listening"; exit 0 }
 $pidList = @($conn | Select-Object -ExpandProperty OwningProcess -Unique)
@@ -129,7 +129,7 @@ $env:DEEPSEEK_API_KEY = "你的 Key"
 .\bin\start.ps1 -JavaHome "C:\Program Files\Java\jdk-25"
 ```
 
-6. 用 Nginx 或其他静态服务发布 `web/`，并把 `/api` 反向代理到 `http://127.0.0.1:8099`。
+6. 用 Nginx 或其他静态服务发布 `web/`，并把 `/api` 反向代理到 `http://127.0.0.1:9010`。
 
 ```nginx
 location / {
@@ -137,13 +137,13 @@ location / {
     try_files $uri $uri/ /index.html;
 }
 location /api/ {
-    proxy_pass http://127.0.0.1:8099/;
+    proxy_pass http://127.0.0.1:9010/;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
 }
 ```
 
-默认后端地址 `http://127.0.0.1:8099`。生产环境不要把数据库密码、AI Key 写进仓库。
+默认后端地址 `http://127.0.0.1:9010`。生产环境不要把数据库密码、AI Key 写进仓库。
 
 ## 从旧版升级
 

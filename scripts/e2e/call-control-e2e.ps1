@@ -2,7 +2,7 @@
 # 覆盖 docs/58 的 C2 互拨 / C3 保持恢复 / C4 盲转+咨询转 / C5 三方会议 / C6 监听(listen/whisper/barge)+回收 / C1 注册在线佐证 / C7 事件链取证。
 #
 # 运行（仓库根目录）：
-#   pwsh -NoProfile -File scripts/e2e/call-control-e2e.ps1 [-BaseUrl http://127.0.0.1:8099]
+#   pwsh -NoProfile -File scripts/e2e/call-control-e2e.ps1 [-BaseUrl http://127.0.0.1:9010]
 #
 # 前置与自愈：
 #   - boot 已在 BaseUrl 运行；登录账号需已绑定坐席（call_seat.user_id），否则 originate 会因监听类校验失败。
@@ -15,7 +15,7 @@
 #   $env:ITXINFEI_CALLCENTER_UAS_PASSWORD / ITXINFEI_CALLCENTER_SUPERVISOR_UAS_PASSWORD
 #   / ITXINFEI_CALLCENTER_VM_PASSWORD / ITXINFEI_CALLCENTER_ADMIN_BASIC
 param(
-    [string]$BaseUrl = "http://127.0.0.1:8099",   # 现行联调口径：boot 8099 / AGI 4574 / 媒体流 18092
+    [string]$BaseUrl = "http://127.0.0.1:9010",   # 现行联调口径：boot 9010 / AGI 4573 / 媒体流 18091
     [string]$LoginId = "root_t1",
     [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '123456' }),
     [string]$TenantCode = "000001",

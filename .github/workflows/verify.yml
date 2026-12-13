@@ -2,10 +2,10 @@
 # 主页：https://gitee.com/itxinfei
 #
 # 真机验收（workflow_dispatch 手动触发，不随 push 跑）：
-# 这些脚本需要「本机 boot 实例(8099) + 内网 88 Asterisk + 本机 MySQL/Redis」，
+# 这些脚本需要「本机 boot 实例(9010) + 内网 88 Asterisk + 本机 MySQL/Redis」，
 # GitHub hosted runner 全部不可达，放进 ci.yml 只会常红，因此独立成 self-hosted 专用 workflow。
 #
-# 使用前提：在本机注册 self-hosted runner（标签包含 self-hosted），并保持 boot 8099 与 88 在线。
+# 使用前提：在本机注册 self-hosted runner（标签包含 self-hosted），并保持 boot 9010 与 88 在线。
 # 触发：GitHub 仓库页 Actions → Verify 真机验收 → Run workflow。
 #
 # 脚本里写死的登录凭据统一为 admin/123456/000000 + itxinfei-callcenter-auth: Basic base64(admin:SCewmm)，
@@ -22,12 +22,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 前置探活（本机 8099 与 88）
+      - name: 前置探活（本机 9010 与 88）
         shell: pwsh
         run: |
-          $boot = Test-NetConnection -ComputerName 127.0.0.1 -Port 8099 -InformationLevel Quiet -WarningAction SilentlyContinue
-          if (-not $boot) { throw "本机 boot 实例 127.0.0.1:8099 不可达，请先启动 itxinfei-callcenter-boot" }
-          Write-Host "[OK] boot 8099 可达"
+          $boot = Test-NetConnection -ComputerName 127.0.0.1 -Port 9010 -InformationLevel Quiet -WarningAction SilentlyContinue
+          if (-not $boot) { throw "本机 boot 实例 127.0.0.1:9010 不可达，请先启动 itxinfei-callcenter-boot" }
+          Write-Host "[OK] boot 9010 可达"
 
       - name: Feign 契约静态对拍（无前置依赖，纯源码）
         shell: pwsh

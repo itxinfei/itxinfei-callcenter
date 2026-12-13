@@ -2,7 +2,7 @@ param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
     [string]$VmPassword = $(if ($env:ITXINFEI_CALLCENTER_VM_PASSWORD) { $env:ITXINFEI_CALLCENTER_VM_PASSWORD } else { '123456' }),
-    [string]$BootBase = "http://127.0.0.1:8099",
+    [string]$BootBase = "http://127.0.0.1:9010",
     [long]$SeatId = 115000465890000105,
     [string]$LoginId = "admin",
     [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),

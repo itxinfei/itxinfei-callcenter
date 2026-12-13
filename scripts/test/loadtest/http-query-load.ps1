@@ -4,7 +4,7 @@
 # 不要用 Invoke-RestMethod 改回本脚本——PS7 的 Invoke-RestMethod 每次调用新建连接，
 # 并发一高（实测 50 线程）就会把 Windows 临时端口打进 TIME_WAIT，报出大量假失败。
 param(
-  [string]$BaseUrl = 'http://127.0.0.1:8099',
+  [string]$BaseUrl = 'http://127.0.0.1:9010',
   [int]$Threads = 20,
   [int]$DurationSec = 30
 )

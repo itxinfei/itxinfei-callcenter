@@ -25,9 +25,9 @@ services:
       - DB_ASTERISK_ADDRESS=192.168.20.88:3306
       - DB_ASTERISK_PASSWORD=${DB_ASTERISK_PASSWORD:?need DB_ASTERISK_PASSWORD}
       - ASTERISK_AMI_HOST=192.168.20.88
-      # 与 Asterisk 同机部署：Asterisk 经宿主 IP 访问容器映射的 18092（8091 被同机 Seata 占用）
+      # 与 Asterisk 同机部署：Asterisk 经宿主 IP 访问容器映射的 18091（8091 被同机 Seata 占用）
       - ASTERISK_MEDIA_HOST=${ASTERISK_MEDIA_HOST:-192.168.20.88}
-      - ASTERISK_MEDIA_PORT=${ASTERISK_MEDIA_PORT:-18092}
+      - ASTERISK_MEDIA_PORT=${ASTERISK_MEDIA_PORT:-18091}
       - ASTERISK_MEDIA_CAPTURE=${ASTERISK_MEDIA_CAPTURE:-true}
       # 200 路基线：堆 2G、栈 512K，按实测再调
       - JAVA_TOOL_OPTIONS=-Xmx2g -Xss512k -XX:+UseG1GC
@@ -35,9 +35,9 @@ services:
       - MAXKB_EXTERNAL_BASE_URL=https://maxkb.xxxx.com/
       - ITXINFEI_CALLCENTER_FILE_SERVER_PATH=/data/file/
     ports:
-      - "8099:8099"
-      - "4574:4574"
-      - "18092:18092"
+      - "9010:9010"
+      - "4573:4573"
+      - "18091:18091"
 
 volumes:
   itxinfei-callcenter_voice_data:
