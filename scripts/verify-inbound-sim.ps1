@@ -29,8 +29,13 @@ function Record([string]$name, [bool]$ok, [string]$detail) {
 }
 
 function Invoke-Ssh([string]$command) {
+    # 本机开发机到内网已配免密：没有 sshpass.exe 时直接走 ssh，避免因工具缺失整条回归跑不起来
     $sshpass = (Get-Command sshpass.exe -ErrorAction SilentlyContinue).Source
-    $output = & $sshpass -p $VmPassword ssh -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 "$VmUser@$VmHost" $command 2>&1
+    if ($sshpass) {
+        $output = & $sshpass -p $VmPassword ssh -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 "$VmUser@$VmHost" $command 2>&1
+    } else {
+        $output = ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 "$VmUser@$VmHost" $command 2>&1
+    }
     return ($output | Out-String).Trim()
 }
 
