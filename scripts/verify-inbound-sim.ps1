@@ -29,12 +29,17 @@ function Record([string]$name, [bool]$ok, [string]$detail) {
 }
 
 function Invoke-Ssh([string]$command) {
-    # 本机开发机到内网已配免密：没有 sshpass.exe 时直接走 ssh，避免因工具缺失整条回归跑不起来
+    # 一律把命令体 base64 落盘再执行：PowerShell 传参给原生 ssh.exe 时会剥掉/拆散
+    # grep -aE 'A|B|C' 这类带管道与引号的命令，远端会把它当成多个词执行
+    # （实测 `bash: line 1: inbound-dialer: command not found`，AGI/统计项假 FAIL）。
+    # base64 通道只传一个无元字符的字符串，两种通道都稳定。
+    $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($command))
+    $remote = "echo $b64 | base64 -d > /tmp/itxinfei-ssh-cmd.sh && sh /tmp/itxinfei-ssh-cmd.sh"
     $sshpass = (Get-Command sshpass.exe -ErrorAction SilentlyContinue).Source
     if ($sshpass) {
-        $output = & $sshpass -p $VmPassword ssh -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 "$VmUser@$VmHost" $command 2>&1
+        $output = & $sshpass -p $VmPassword ssh -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 "$VmUser@$VmHost" $remote 2>&1
     } else {
-        $output = ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 "$VmUser@$VmHost" $command 2>&1
+        $output = ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 "$VmUser@$VmHost" $remote 2>&1
     }
     return ($output | Out-String).Trim()
 }
