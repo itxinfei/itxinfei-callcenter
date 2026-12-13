@@ -183,7 +183,7 @@ public class CallcenterExceptionHandler {
     }
 
 	@ExceptionHandler(CallcenterException.class)
-	public ErrorReturnJson xfhjException(HttpServletResponse response, CallcenterException e) {
+	public ErrorReturnJson callcenterException(HttpServletResponse response, CallcenterException e) {
 		ErrorReturnJson r = new ErrorReturnJson();
 		r.setMessage(ExceptionUtil.unwrap(e).getMessage());
 		r.setCode(e.getCode());

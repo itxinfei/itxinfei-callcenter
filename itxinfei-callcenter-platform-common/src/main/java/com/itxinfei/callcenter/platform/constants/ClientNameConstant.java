@@ -35,7 +35,7 @@ public interface ClientNameConstant {
         }).filter(Fc::notNull).findFirst().get();
     }
 
-    default String getXfhjSystem() {
+    default String getCallcenterSystem() {
         return ITXINFEI_CALLCENTER_SYSTEM;
     }
 

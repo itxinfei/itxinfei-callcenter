@@ -51,17 +51,17 @@ public class CallcenterJacksonConfig {
      * 长整型（flexId 等 18 位 ID）达阈值转字符串下发，避免前端 JSON.parse 丢精度导致删除/详情带错 ID。
      */
     @Bean
-    public JsonMapperBuilderCustomizer xfhjJackson3Customizer(DateJacksonConverter dateConverter,
+    public JsonMapperBuilderCustomizer callcenterJackson3Customizer(DateJacksonConverter dateConverter,
                                                                Long2StringJacksonConverter long2StringConverter) {
         return builder -> builder
                 .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
                 .enable(SerializationFeature.INDENT_OUTPUT)
                 .addModule(DateTimePatternModule.create())
-                .addModule(new SimpleModule("xfhjLongToString")
+                .addModule(new SimpleModule("callcenterLongToString")
                         .addSerializer(Long.class, long2StringConverter)
                         .addSerializer(long.class, long2StringConverter))
-                .addModule(new SimpleModule("xfhjDateDeserialize")
+                .addModule(new SimpleModule("callcenterDateDeserialize")
                         .addDeserializer(Date.class, dateConverter));
     }
 }

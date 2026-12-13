@@ -56,7 +56,7 @@ public class RetrofitConfiguration {
                 }
             }
         };
-        SimpleModule longModule = new SimpleModule("xfhjRetrofitLongToString");
+        SimpleModule longModule = new SimpleModule("callcenterRetrofitLongToString");
         longModule.addSerializer(Long.class, longToString);
         longModule.addSerializer(Long.TYPE, longToString);
         ob.registerModule(longModule);

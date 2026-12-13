@@ -1,7 +1,7 @@
 """Qwen3-ASR WebSocket 适配层（asr）
 
 把内网私有化部署的 **Qwen3-ASR**（https://modelscope.cn/models/Qwen/Qwen3-ASR-1.7B）
-包装成 **阿里云百炼 Omni Realtime 语音识别 WebSocket 协议**服务端，使 xfhj-aster 的
+包装成 **阿里云百炼 Omni Realtime 语音识别 WebSocket 协议**服务端，使 itxinfei-callcenter-aster 的
 ``DashScopeQwenAsrClient``（基于 DashScope SDK ``OmniRealtimeConversation``）仅需把
 ``ivr.dashscope.websocket-url`` 指向本服务即可零改动接入，行为与直连百炼一致。
 

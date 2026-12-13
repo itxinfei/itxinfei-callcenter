@@ -113,8 +113,8 @@ public class ChatClientRequestBuilder {
         ChatOptions processedChatOptions = inputRequest.getChatOptions();
 
         // Convert CallcenterChatOptions to model-specific options
-        if (processedChatOptions instanceof CallcenterChatOptions xfhjOpts) {
-            processedChatOptions = convertXfhjOptions(xfhjOpts, inputRequest.getChatModel());
+        if (processedChatOptions instanceof CallcenterChatOptions callcenterOpts) {
+            processedChatOptions = convertCallcenterOptions(callcenterOpts, inputRequest.getChatModel());
         }
 
         // 汇集运行时工具：显式 ToolCallback + Provider 展开 + toolNames 经 resolver 解析
@@ -192,12 +192,12 @@ public class ChatClientRequestBuilder {
      * 这样确保了：未显式设置的参数（如 DashScope 的 multiModel、enableSearch、
      * incrementalOutput、enableThinking）始终继承配置文件中的值，不会被 builder 默认值覆盖。
      */
-    private ChatOptions convertXfhjOptions(CallcenterChatOptions xfhjOpts, ChatModel chatModel) {
+    private ChatOptions convertCallcenterOptions(CallcenterChatOptions callcenterOpts, ChatModel chatModel) {
         ChatOptions modelDefaults = chatModel.getDefaultOptions();
 
         // No model defaults available, use common fallback options
         if (modelDefaults == null) {
-            return toDefaultToolCallingOptions(xfhjOpts);
+            return toDefaultToolCallingOptions(callcenterOpts);
         }
 
         try {
@@ -206,13 +206,13 @@ public class ChatClientRequestBuilder {
             ChatOptions result = modelDefaults.mutate().build();
 
             // 2. 仅覆盖用户显式设置的通用字段
-            applyCommonOverrides(result, xfhjOpts);
+            applyCommonOverrides(result, callcenterOpts);
 
             // 3. 覆盖用户显式设置的模型特有能力字段
-            applyCapabilityOverrides(result, xfhjOpts);
+            applyCapabilityOverrides(result, callcenterOpts);
 
             // 4. 处理可移植的 responseType
-            if (xfhjOpts.getResponseType() == CallcenterChatOptions.ResponseType.JSON) {
+            if (callcenterOpts.getResponseType() == CallcenterChatOptions.ResponseType.JSON) {
                 setResponseFormat(result, chatModel);
             }
 
@@ -220,7 +220,7 @@ public class ChatClientRequestBuilder {
         } catch (Exception e) {
             log.warn("CallcenterChatOptions 转换为 {} 失败，降级为通用选项: {}",
                     modelDefaults.getClass().getSimpleName(), e.getMessage());
-            return toDefaultToolCallingOptions(xfhjOpts);
+            return toDefaultToolCallingOptions(callcenterOpts);
         }
     }
 

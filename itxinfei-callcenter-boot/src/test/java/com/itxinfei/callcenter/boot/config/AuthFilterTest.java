@@ -62,7 +62,7 @@ class AuthFilterTest {
     @Mock
     private AuthProperties authProperties;
     @Mock
-    private CallcenterProperties xfhjProperties;
+    private CallcenterProperties callcenterProperties;
     @Mock
     private CoreDataScopeService dataScopeService;
     @Mock
@@ -80,7 +80,7 @@ class AuthFilterTest {
 
     @BeforeEach
     void setUp() {
-        filter = new AuthFilter(redisUtil, authProperties, xfhjProperties, dataScopeService, coreFunctionService);
+        filter = new AuthFilter(redisUtil, authProperties, callcenterProperties, dataScopeService, coreFunctionService);
         when(request.getServletPath()).thenReturn("/calling/seat");
     }
 
@@ -88,7 +88,7 @@ class AuthFilterTest {
     void devBypassInDevEnvPassesDirectly() throws Exception {
         ReflectionTestUtils.setField(filter, "devBypass", true);
         ReflectionTestUtils.setField(filter, "isLogin", false);
-        when(xfhjProperties.getEnv()).thenReturn(DEV_CODE);
+        when(callcenterProperties.getEnv()).thenReturn(DEV_CODE);
 
         filter.doFilter(request, response, chain);
 

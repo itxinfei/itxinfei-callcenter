@@ -49,7 +49,7 @@ public class CallcenterServiceImpl implements DeployService {
         Map<String, Object> map = BeanUtil.beanToMap(properties, ChainMap.<String, Object>create().map(), true, keyEditor);
         map.put("spring.application.name", appName);
         map.put("spring.profiles.active", profile);
-        environment.getPropertySources().addFirst(new MapPropertySource("xfhjService", map));
+        environment.getPropertySources().addFirst(new MapPropertySource("callcenterService", map));
     }
 
     /**

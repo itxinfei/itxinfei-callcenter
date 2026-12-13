@@ -41,7 +41,7 @@ public class RedisTemplateConfig {
 
     @Bean
     @Primary
-    public RedisTemplate<String, Object> xfhjRedisTemplate(RedisConnectionFactory connectionFactory,
+    public RedisTemplate<String, Object> callcenterRedisTemplate(RedisConnectionFactory connectionFactory,
                                                            CodecRedisSerializer codecRedisSerializer,
                                                            RedisProperties redisProperties,
                                                            RedisPrefixHandler redisPrefixHandler) {

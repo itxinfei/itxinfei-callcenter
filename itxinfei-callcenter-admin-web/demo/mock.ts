@@ -1454,13 +1454,13 @@ export function resolveDemo(
   }
   if (path === '/core/org/listLazy' && m === 'get') {
     return ok([
-      { id: 'o1', parentId: 0, code: 'XFHJ', name: '心飞呼叫科技有限公司', ancestorId: '0', type: 1, sort: 1, headName: '王演示', hasChildren: true },
+      { id: 'o1', parentId: 0, code: 'ITXINFEI', name: '心飞呼叫科技有限公司', ancestorId: '0', type: 1, sort: 1, headName: '王演示', hasChildren: true },
     ])
   }
   if (path === '/core/org/listLazyByParent' && m === 'get') {
     const all = [
-      { id: 'o11', parentId: 'o1', code: 'XFHJ-SEAT', name: '坐席中心', ancestorId: '0,o1', type: 2, sort: 1, headName: '李体验' },
-      { id: 'o12', parentId: 'o1', code: 'XFHJ-QA', name: '质检组', ancestorId: '0,o1', type: 2, sort: 2, headName: '张接听' },
+      { id: 'o11', parentId: 'o1', code: 'ITXINFEI-SEAT', name: '坐席中心', ancestorId: '0,o1', type: 2, sort: 1, headName: '李体验' },
+      { id: 'o12', parentId: 'o1', code: 'ITXINFEI-QA', name: '质检组', ancestorId: '0,o1', type: 2, sort: 2, headName: '张接听' },
     ]
     return ok(all.filter((row) => row.parentId === String(query.parentId_eq ?? '')))
   }

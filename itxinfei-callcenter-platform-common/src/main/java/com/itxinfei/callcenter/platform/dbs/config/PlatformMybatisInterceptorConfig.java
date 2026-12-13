@@ -23,9 +23,9 @@ public class PlatformMybatisInterceptorConfig {
     /**
      * 聚合 platform 拦截器链。bean 名带前缀，避免与 jpower 同名 bean 冲突。
      */
-    @Bean("xfhjMybatisInterceptor")
-    @ConditionalOnMissingBean(name = "xfhjMybatisInterceptor")
-    public CallcenterMybatisInterceptor xfhjMybatisInterceptor(ObjectProvider<MybatisInterceptor> mybatisInterceptors) {
+    @Bean("callcenterMybatisInterceptor")
+    @ConditionalOnMissingBean(name = "callcenterMybatisInterceptor")
+    public CallcenterMybatisInterceptor callcenterMybatisInterceptor(ObjectProvider<MybatisInterceptor> mybatisInterceptors) {
         return new CallcenterMybatisInterceptor(mybatisInterceptors.orderedStream().collect(Collectors.toList()));
     }
 }

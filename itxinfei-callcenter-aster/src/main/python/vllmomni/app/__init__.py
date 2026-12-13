@@ -2,7 +2,7 @@
 
 把内网自部署的 Qwen3-Omni 推理服务（vLLM-Omni / 任意 OpenAI 兼容音频输出端点）
 包装成阿里云百炼 Omni Realtime V3 WebSocket 协议服务端，
-使 xfhj-aster 的 ``BailianRealtimeOmniV3Adapter`` / ``BailianRealtimeOmniV3Session``
+使 itxinfei-callcenter-aster 的 ``BailianRealtimeOmniV3Adapter`` / ``BailianRealtimeOmniV3Session``
 仅通过修改智能体的 ``url`` 配置即可零改动接入。
 
 模块划分::

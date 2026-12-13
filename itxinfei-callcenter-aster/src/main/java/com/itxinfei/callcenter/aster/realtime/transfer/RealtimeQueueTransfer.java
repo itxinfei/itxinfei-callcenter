@@ -54,7 +54,7 @@ public class RealtimeQueueTransfer {
     /** 排队过程 AMI 事件跟踪器 */
     private final QueueTransferListener tracker;
 
-    private final CallcenterProperties xfhjProperties;
+    private final CallcenterProperties callcenterProperties;
     private final AsteriskMediaProperties mediaProperties;
 
     /** 会话记录服务：转人工留痕，对齐同步拨号计划 {@code TransferGranter} 的 saveMessage 语义 */

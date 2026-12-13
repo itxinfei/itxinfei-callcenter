@@ -62,7 +62,7 @@ public class AuthFilter implements Filter {
 
     private final RedisService redisUtil;
     private final AuthProperties authProperties;
-    private final CallcenterProperties xfhjProperties;
+    private final CallcenterProperties callcenterProperties;
     private final CoreDataScopeService dataScopeService;
     private final CoreFunctionService coreFunctionService;
 
@@ -82,7 +82,7 @@ public class AuthFilter implements Filter {
         // 信任头（pass/data-scope）客户端可伪造：进入鉴权前先剥掉，只能由本过滤器按令牌结果写入
         httpRequest = stripTrustedHeaders(httpRequest);
 //        仅在显式开启 dev-bypass 时，开发/测试环境才跳过鉴权；默认强制走令牌校验
-        if (devBypass && (Fc.equals(xfhjProperties.getEnv(), CallcenterConstants.DEV_CODE) || (Fc.equals(xfhjProperties.getEnv(), CallcenterConstants.TEST_CODE) && Fc.equals(isLogin,false)))){
+        if (devBypass && (Fc.equals(callcenterProperties.getEnv(), CallcenterConstants.DEV_CODE) || (Fc.equals(callcenterProperties.getEnv(), CallcenterConstants.TEST_CODE) && Fc.equals(isLogin,false)))){
             chain.doFilter(httpRequest, response);
             return;
         }

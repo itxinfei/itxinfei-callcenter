@@ -8,7 +8,7 @@ spring:
       request-timeout: -1
   config:
     import:
-      - optional:nacos:smart.yml
+      - optional:nacos:itxinfei-callcenter.yml
       - optional:nacos:itxinfei-callcenter-dev.yml
       - optional:nacos:itxinfei-callcenter-maxkb.yml
       - optional:nacos:itxinfei-callcenter-maxkb-dev.yml

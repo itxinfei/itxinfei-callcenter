@@ -36,7 +36,7 @@ import java.util.Arrays;
 @RequiredArgsConstructor
 public class FunctionAuthAspect {
 
-    private final CallcenterProperties xfhjProperties;
+    private final CallcenterProperties callcenterProperties;
     private final AuthProperties authProperties;
 
     /**
@@ -56,7 +56,7 @@ public class FunctionAuthAspect {
 
         // 不再由 env=dev 单独豁免（误设生产环境变量即全量放行按钮权限）；
         // 仅当显式打开 function-dev-bypass 时才跳过，便于本地联调
-        if (Fc.equalsValue(xfhjProperties.getEnv(), CallcenterConstants.DEV_CODE)
+        if (Fc.equalsValue(callcenterProperties.getEnv(), CallcenterConstants.DEV_CODE)
                 && Boolean.TRUE.equals(authProperties.getFunctionDevBypass())) {
             return;
         }

@@ -42,7 +42,7 @@ public class OutAgiHandler extends AgiAbstractScript {
     private final IProcessService processService;
     private final RedissonClient redissonClient;
     private final EndpointsDao endpointsDao;
-    private final CallcenterProperties xfhjProperties;
+    private final CallcenterProperties callcenterProperties;
     private final AsteriskMediaProperties mediaProperties;
     private final CallRecordRecorder callRecordRecorder;
 
