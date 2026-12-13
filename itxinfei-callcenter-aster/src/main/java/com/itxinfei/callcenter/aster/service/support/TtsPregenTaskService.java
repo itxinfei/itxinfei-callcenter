@@ -71,12 +71,17 @@ public class TtsPregenTaskService {
             throw new IllegalStateException("一次最多批量合成 " + MAX_BATCH_SIZE + " 条");
         }
 
+        // 租户必须显式写入：mybatis-flex 仅在实体字段为空时自动填充，历史批次（tenant_code 为 NULL）
+        // 已被证明会在查询侧被租户条件过滤掉，导致批次不可见（D-T5-02）
+        String tenantCode = TenantScope.current();
+
         TtsPregenTaskDO task = new TtsPregenTaskDO();
         task.setTotalCount(items.size());
         task.setSuccessCount(0);
         task.setFailedCount(0);
         task.setStatus(0);
         task.setOperator(operator);
+        task.setTenantCode(tenantCode);
         taskMapper.insert(task);
 
         for (int i = 0; i < items.size(); i++) {
@@ -92,6 +97,7 @@ public class TtsPregenTaskService {
             item.setSampleRate(vo.getSampleRate() == null ? 8000 : vo.getSampleRate());
             item.setStatus(0);
             item.setRetryCount(0);
+            item.setTenantCode(tenantCode);
             itemMapper.insert(item);
         }
         log.info("[TTS预生成] 批次已创建：taskId={}, count={}, operator={}", task.getId(), items.size(), operator);
@@ -207,7 +213,7 @@ public class TtsPregenTaskService {
             vo.setModel(item.getModel());
             vo.setVoice(item.getVoice());
             vo.setSampleRate(item.getSampleRate());
-            CallVoiceFileDO voiceFile = ttsPregenService.pregenerate(vo, operator);
+            CallVoiceFileDO voiceFile = ttsPregenService.pregenerate(vo, operator, item.getSeq());
             item.setStatus(2);
             item.setVoiceFileId(voiceFile.getId());
             item.setVoiceName(voiceFile.getName());
