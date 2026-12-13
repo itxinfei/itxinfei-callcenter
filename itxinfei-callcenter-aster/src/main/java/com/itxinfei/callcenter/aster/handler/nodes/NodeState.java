@@ -48,7 +48,8 @@ public class NodeState {
             initContext.forEach(nodeContext::put);
         }
 
-        while (currentNode != null && !Thread.currentThread().isInterrupted()) {
+        // 对端挂断后立即停止调度，不再进入下一节点（D-T2-01）
+        while (currentNode != null && !Thread.currentThread().isInterrupted() && !support.isHangup()) {
             NodeGranter<UserIntent.Node> granter = nodeGranterFactory.getGranter(currentNode.getType());
             result = granter.grant(nodeContext, result.result(), currentNode);
 

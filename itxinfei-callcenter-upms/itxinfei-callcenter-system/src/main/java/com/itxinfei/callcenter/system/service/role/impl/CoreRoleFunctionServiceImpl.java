@@ -46,7 +46,8 @@ public class CoreRoleFunctionServiceImpl extends BaseServiceImpl<CoreRoleFunctio
     @Override
     public boolean addRoleFunctions(RoleFunctionSaveVO roleFunctionSaveVO) {
 
-		CallcenterAssert.notNull(coreRoleService.existsByField(CoreRole::getId, roleFunctionSaveVO.getRoleId()), CallcenterError.NotFind, NOT_FOUND_DATA);
+		// existsByField 返回 Boolean，不存在时是 FALSE 而非 null——用 notNull 判存在永不触发（D-T8-01）
+		CallcenterAssert.isTrue(Boolean.TRUE.equals(coreRoleService.existsByField(CoreRole::getId, roleFunctionSaveVO.getRoleId())), CallcenterError.NotFind, NOT_FOUND_DATA);
 
 		//先删除角色原有权限
         coreRoleFunctionDao.removeRealByRoleId(roleFunctionSaveVO.getRoleId());

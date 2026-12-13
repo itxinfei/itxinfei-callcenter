@@ -198,6 +198,8 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
     public void review(Long itemId, ReviewVO vo) {
         QualitySampleItemDO item = qualitySampleItemDao.getById(itemId);
         CallcenterAssert.notNull(item, CallcenterError.Business, "抽检明细不存在：" + itemId);
+        // 已复核明细不允许二次复核覆盖分数与复核时间（D-T3-01）
+        CallcenterAssert.notTrue(Fc.equalsValue(1, item.getStatus()), CallcenterError.Business, "该明细已复核，不能重复复核");
         CallcenterAssert.notNull(item.getInspectId(), CallcenterError.Business,
                 "该明细尚未生成质检记录，不能复核");
         QualityInspectDO inspect = qualityInspectDao.getById(item.getInspectId());
