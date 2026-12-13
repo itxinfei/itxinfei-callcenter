@@ -70,6 +70,14 @@ public class CallControlCallVO {
     @JsonIgnore
     private String spyChannel;
 
+    /**
+     * 盲转后产生的新通道（客户腿 Redirect 进 from-internal 后由 dialplan Dial 出来的对端腿）。
+     * 它既不是 agent 腿也不是 target 腿，不登记就会在转接完成后长期在线。
+     * 仅内部回收使用，不参与 API/SSE 序列化。
+     */
+    @JsonIgnore
+    private String transferredChannel;
+
     @Schema(description = "咨询转或三方会议的第三方号码")
     private String thirdTarget;
 
