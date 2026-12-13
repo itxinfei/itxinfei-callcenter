@@ -14,7 +14,6 @@ import {
   type Customer
 } from '@/apis/customer'
 import { pageSeats, type Seat } from '@/apis/seat'
-import { getUser } from '@/utils/auth'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
@@ -29,7 +28,6 @@ const { isMobile } = useViewport()
 /** 1320 以下内容区不足 1080：收掉「公司/标签/备注」，都留在编辑弹窗里；实测 1280 宽列超容器 32px */
 const { isMobile: isNarrowTable } = useViewport(1320)
 
-const operator = getUser()?.userId
 const loading = ref(false)
 /** 接口失败不当作"还没有客户档案" */
 const loadError = ref(false)
@@ -186,10 +184,10 @@ async function submitForm() {
   }
   try {
     if (editingId.value) {
-      await updateCustomer({ id: editingId.value, ...payload }, operator)
+      await updateCustomer({ id: editingId.value, ...payload })
       message.success('客户档案已保存')
     } else {
-      await saveCustomer(payload, operator)
+      await saveCustomer(payload)
       message.success('客户档案已创建')
     }
     formVisible.value = false

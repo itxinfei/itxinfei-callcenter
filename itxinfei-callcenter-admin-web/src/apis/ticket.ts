@@ -87,25 +87,26 @@ export function pageTicket(params: {
   return request.get<Pg<Ticket>>('/ticket/page', params)
 }
 
-export function createTicket(data: Partial<Ticket>, operator?: number) {
-  return request.post<Ticket>('/ticket/create', data, { params: { operator } })
+export function createTicket(data: Partial<Ticket>) {
+  // 操作人由后端从登录态解析，前端不再传 operator（避免伪造 creator）
+  return request.post<Ticket>('/ticket/create', data)
 }
 
-export function assignTicket(id: Id, assignee: number, operator?: number) {
-  return request.post<boolean>('/ticket/assign', null, { params: { id, assignee, operator } })
+export function assignTicket(id: Id, assignee: number) {
+  return request.post<boolean>('/ticket/assign', null, { params: { id, assignee } })
 }
 
-/** 派给处理组：单子挂在组下，组内谁都能用"处理"认领 */
-export function assignGroupTicket(id: Id, groupId: number, operator?: number) {
-  return request.post<boolean>('/ticket/assign-group', null, { params: { id, groupId, operator } })
+/** 派给处理组：单子挂在组下，组内谁都能用“处理”认领 */
+export function assignGroupTicket(id: Id, groupId: number) {
+  return request.post<boolean>('/ticket/assign-group', null, { params: { id, groupId } })
 }
 
-export function handleTicket(id: Id, remark: string, operator?: number) {
-  return request.post<boolean>('/ticket/handle', null, { params: { id, remark, operator } })
+export function handleTicket(id: Id, remark: string) {
+  return request.post<boolean>('/ticket/handle', null, { params: { id, remark } })
 }
 
-export function closeTicket(id: Id, remark: string, operator?: number) {
-  return request.post<boolean>('/ticket/close', null, { params: { id, remark, operator } })
+export function closeTicket(id: Id, remark: string) {
+  return request.post<boolean>('/ticket/close', null, { params: { id, remark } })
 }
 
 export function getTicketDetail(id: Id) {
@@ -113,6 +114,6 @@ export function getTicketDetail(id: Id) {
 }
 
 /** 从坐席在途通话建单：号码与 LinkedID 由后端补齐，前端不传脱敏号码 */
-export function createTicketFromSeat(seatId: Id, title: string, operator?: number) {
-  return request.post<Ticket>('/ticket/create-from-seat', null, { params: { seatId, title, operator } })
+export function createTicketFromSeat(seatId: Id, title: string) {
+  return request.post<Ticket>('/ticket/create-from-seat', null, { params: { seatId, title } })
 }

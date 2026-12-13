@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -44,14 +45,13 @@ public class CallCustomerController {
     @Operation(summary = "在弹屏里就地建档：号码由后端从在途通话补齐")
     @PostMapping("/save-from-seat")
     public R<CustomerVO> saveFromSeat(@RequestParam Long seatId,
-                                      @Validated @RequestBody CallCustomerDO form,
-                                      @RequestParam(required = false) Long operator) {
+                                      @Validated @RequestBody CallCustomerDO form) {
         CallInfoDO call = screenPopService.currentCallBySeat(seatId);
         if (call == null || Fc.isBlank(call.getPhone())) {
             throw new IllegalStateException("该坐席当前没有在途通话，无法建档");
         }
         form.setPhone(call.getPhone());
-        return R.data(customerService.save(form, operator));
+        return R.data(customerService.save(form, currentOperator()));
     }
 
     @Operation(summary = "分页查询")
@@ -63,16 +63,14 @@ public class CallCustomerController {
 
     @Operation(summary = "建档，同号重复提交视为更新")
     @PostMapping("/save")
-    public R<CustomerVO> save(@Validated(Validation.Create.class) @RequestBody CallCustomerDO form,
-                              @RequestParam(required = false) Long operator) {
-        return R.data(customerService.save(form, operator));
+    public R<CustomerVO> save(@Validated(Validation.Create.class) @RequestBody CallCustomerDO form) {
+        return R.data(customerService.save(form, currentOperator()));
     }
 
     @Operation(summary = "更新档案")
     @PostMapping("/update")
-    public R<CustomerVO> update(@Validated(Validation.Update.class) @RequestBody CallCustomerDO form,
-                                @RequestParam(required = false) Long operator) {
-        return R.data(customerService.update(form, operator));
+    public R<CustomerVO> update(@Validated(Validation.Update.class) @RequestBody CallCustomerDO form) {
+        return R.data(customerService.update(form, currentOperator()));
     }
 
     @Operation(summary = "删除档案")
@@ -103,5 +101,16 @@ public class CallCustomerController {
             request.setDevice(device);
         }
         return R.data(callControlService.originate(request));
+    }
+
+    /**
+     * 当前登录用户 ID；未登录直接拒绝，避免 createUser/updateUser 被参数伪造。
+     */
+    private Long currentOperator() {
+        Long userId = ShieldUtil.getUserId();
+        if (Fc.isNull(userId)) {
+            throw new IllegalStateException("用户未登录");
+        }
+        return userId;
     }
 }

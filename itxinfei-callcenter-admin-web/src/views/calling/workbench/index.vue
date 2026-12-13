@@ -16,7 +16,6 @@ import { fetchLiveCalls, hangupCall, holdCall, transferCall as transferCallApi, 
 import { fetchScreenPop, type ScreenPop } from '@/apis/screenPop'
 import { CUSTOMER_LEVEL_COLORS, CUSTOMER_LEVEL_LABELS, saveCustomerFromSeat } from '@/apis/customer'
 import { createTicketFromSeat } from '@/apis/ticket'
-import { getUser } from '@/utils/auth'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import SeatAssistantPanel from '@/components/SeatAssistantPanel.vue'
@@ -255,7 +254,7 @@ async function createTicketForPop() {
   const pop = screenPop.value
   if (!pop) return
   try {
-    await createTicketFromSeat(pop.seatId, '', getUser()?.userId)
+    await createTicketFromSeat(pop.seatId, '')
     message.success('已建单，可到"工单"里跟进')
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -298,8 +297,7 @@ async function submitCustomer() {
         tags: custForm.tags.trim(),
         level: custForm.level,
         remark: custForm.remark.trim()
-      },
-      getUser()?.userId
+      }
     )
     message.success('已建档，弹屏会显示客户姓名')
     custVisible.value = false

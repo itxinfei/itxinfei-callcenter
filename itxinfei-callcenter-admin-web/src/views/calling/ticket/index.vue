@@ -178,8 +178,7 @@ async function submitCreate() {
         priority: createForm.priority,
         assignee: createForm.assignee,
         source: 2
-      },
-      operator
+      }
     )
     message.success('工单已创建')
     createVisible.value = false
@@ -265,16 +264,16 @@ async function submitAction() {
     if (actionMode.value === 'assign') {
       if (assignMode.value === 'user') {
         if (!actionAssignee.value) return fail('assignee', '请选择处理人')
-        await assignTicket(id, actionAssignee.value, operator)
+        await assignTicket(id, actionAssignee.value)
       } else {
         if (!actionGroup.value) return fail('group', '请选择处理组')
-        await assignGroupTicket(id, actionGroup.value, operator)
+        await assignGroupTicket(id, actionGroup.value)
       }
     } else if (actionMode.value === 'close') {
       if (!actionRemark.value.trim()) return fail('remark', '关闭必须写处理结果')
-      await closeTicket(id, actionRemark.value.trim(), operator)
+      await closeTicket(id, actionRemark.value.trim())
     } else {
-      await handleTicket(id, actionRemark.value.trim(), operator)
+      await handleTicket(id, actionRemark.value.trim())
     }
     message.success(
       actionMode.value === 'assign'

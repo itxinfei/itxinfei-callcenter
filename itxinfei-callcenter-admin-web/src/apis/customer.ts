@@ -43,13 +43,13 @@ export function pageCustomer(params: {
   return request.get<Pg<Customer>>('/customer/page', params)
 }
 
-/** 建档：同一号码重复提交，后端按更新处理 */
-export function saveCustomer(data: Partial<Customer> & { phone: string }, operator?: number) {
-  return request.post<Customer>('/customer/save', data, { params: { operator } })
+/** 建档：同一号码重复提交，后端按更新处理；操作人取登录态 */
+export function saveCustomer(data: Partial<Customer> & { phone: string }) {
+  return request.post<Customer>('/customer/save', data)
 }
 
-export function updateCustomer(data: Partial<Customer> & { id: Id }, operator?: number) {
-  return request.post<Customer>('/customer/update', data, { params: { operator } })
+export function updateCustomer(data: Partial<Customer> & { id: Id }) {
+  return request.post<Customer>('/customer/update', data)
 }
 
 export function removeCustomer(id: Id) {
@@ -59,10 +59,9 @@ export function removeCustomer(id: Id) {
 /** 弹屏里就地建档：只传姓名/公司/标签/等级/备注，号码由后端从在途通话补齐 */
 export function saveCustomerFromSeat(
   seatId: Id,
-  data: { name?: string; company?: string; tags?: string; level?: number; remark?: string },
-  operator?: number
+  data: { name?: string; company?: string; tags?: string; level?: number; remark?: string }
 ) {
-  return request.post<Customer>('/customer/save-from-seat', data, { params: { seatId, operator } })
+  return request.post<Customer>('/customer/save-from-seat', data, { params: { seatId } })
 }
 
 /** 按档案回拨：全号只在服务端取，前端只传客户 id 和坐席，号码不进浏览器 */

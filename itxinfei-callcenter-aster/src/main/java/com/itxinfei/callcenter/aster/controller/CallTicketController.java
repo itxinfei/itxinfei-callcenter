@@ -14,14 +14,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
+import com.itxinfei.callcenter.platform.util.Fc;
 
 /**
  * 轻量工单接口。
  *
- * <p>{@code operator} 目前由调用方传入用户 ID。等权限收紧时需要改成从登录态解析，
- * 这里先显式保留参数位，避免以后改动波及前端各处调用。</p>
+ * <p>操作人一律取登录态（{@link ShieldUtil#getUserId()}），不再接受请求参数：
+ * 否则任意登录用户可伪造 {@code creator/createUser/updateUser} 与流转日志的操作人。</p>
  *
  * @author 心飞
  */
@@ -35,49 +37,43 @@ public class CallTicketController {
 
     @Operation(summary = "建单")
     @PostMapping("/create")
-    public R<CallTicketDO> create(@Validated @RequestBody CallTicketDO form,
-                                 @RequestParam(required = false) Long operator) {
-        return R.data(ticketService.create(form, operator));
+    public R<CallTicketDO> create(@Validated @RequestBody CallTicketDO form) {
+        return R.data(ticketService.create(form, currentOperator()));
     }
 
     @Operation(summary = "从坐席在途通话建单")
     @PostMapping("/create-from-seat")
     public R<CallTicketDO> createFromSeat(@RequestParam Long seatId,
-                                          @RequestParam(required = false) String title,
-                                          @RequestParam(required = false) Long operator) {
-        return R.data(ticketService.createFromSeat(seatId, title, operator));
+                                          @RequestParam(required = false) String title) {
+        return R.data(ticketService.createFromSeat(seatId, title, currentOperator()));
     }
 
     @Operation(summary = "派单")
     @PostMapping("/assign")
     public R<Boolean> assign(@RequestParam Long id,
-                             @RequestParam Long assignee,
-                             @RequestParam(required = false) Long operator) {
-        return R.status(ticketService.assign(id, assignee, operator));
+                             @RequestParam Long assignee) {
+        return R.status(ticketService.assign(id, assignee, currentOperator()));
     }
 
     @Operation(summary = "派给处理组")
     @PostMapping("/assign-group")
     public R<Boolean> assignGroup(@RequestParam Long id,
-                                  @RequestParam Long groupId,
-                                  @RequestParam(required = false) Long operator) {
-        return R.status(ticketService.assignGroup(id, groupId, operator));
+                                  @RequestParam Long groupId) {
+        return R.status(ticketService.assignGroup(id, groupId, currentOperator()));
     }
 
     @Operation(summary = "登记处理")
     @PostMapping("/handle")
     public R<Boolean> handle(@RequestParam Long id,
-                             @RequestParam(required = false) String remark,
-                             @RequestParam(required = false) Long operator) {
-        return R.status(ticketService.handle(id, remark, operator));
+                             @RequestParam(required = false) String remark) {
+        return R.status(ticketService.handle(id, remark, currentOperator()));
     }
 
     @Operation(summary = "关闭工单")
     @PostMapping("/close")
     public R<Boolean> close(@RequestParam Long id,
-                            @RequestParam String remark,
-                            @RequestParam(required = false) Long operator) {
-        return R.status(ticketService.close(id, remark, operator));
+                            @RequestParam String remark) {
+        return R.status(ticketService.close(id, remark, currentOperator()));
     }
 
     @Operation(summary = "工单分页")
@@ -90,5 +86,16 @@ public class CallTicketController {
     @GetMapping("/detail")
     public R<TicketDetailVO> detail(@RequestParam Long id) {
         return R.data(ticketService.detail(id));
+    }
+
+    /**
+     * 当前登录用户 ID；未登录直接拒绝，避免操作人落空或被参数伪造。
+     */
+    private Long currentOperator() {
+        Long userId = ShieldUtil.getUserId();
+        if (Fc.isNull(userId)) {
+            throw new IllegalStateException("用户未登录");
+        }
+        return userId;
     }
 }
