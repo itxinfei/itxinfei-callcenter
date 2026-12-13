@@ -9,6 +9,7 @@ param(
     # 主管：MT0004(租户一 3002)，绑定用户 root_t1
     [long]$SupervisorSeat = 115001224538000151,
     [long]$Operator = 202611230000000002,
+    # 监听模式：listen(ChanSpy bq) / whisper(bwq) / barge(bBq)，由服务端映射为 Asterisk ChanSpy 选项
     [string]$Mode = "listen",
     [string]$LoginId = "root_t1",
     [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
@@ -18,11 +19,17 @@ param(
 
 # 监听（spy）端到端：建两方通话 -> 取一次性票据 -> 主管进入监听 -> 断言 ChanSpy 通道真实存在
 # -> 挂断 -> 断言监听腿被回收。只调 API + Asterisk 只读探测，不改配置。
+#
+# 三种模式对应的 Asterisk ChanSpy 选项（CallControlServiceImpl 服务端映射）：
+#   listen → bq / whisper → bwq / barge → bBq；下方断言会核对通道描述里的实际选项。
+# 用法：pwsh -NoProfile -File scripts\verify-monitor-sim.ps1 -BaseUrl http://127.0.0.1:9010 [-Mode whisper]
 $ErrorActionPreference = "Stop"
 if (-not $ClientBasic) { throw "缺少 ITXINFEI_CALLCENTER_ADMIN_BASIC" }
 $script:checks = 0
 $script:failures = 0
 $script:callId = $null
+# ChanSpy 选项期望值，与 -Mode 对应；非法 Mode 直接失败，避免拿错选项误判
+$spyOpt = switch ($Mode) { "whisper" { "bwq" } "barge" { "bBq" } "listen" { "bq" } default { throw "不支持的 -Mode: $Mode（仅 listen/whisper/barge）" } }
 
 function Record([string]$name, [bool]$ok, [string]$detail) {
     $script:checks++
@@ -83,8 +90,9 @@ try {
     Record "监听下发" ($mon.monitorMode -eq $Mode) "monitorMode=$($mon.monitorMode), detail=$($mon.detail)"
 
     Start-Sleep -Seconds 4
-    $chans = Invoke-Ssh "docker exec $Container asterisk -rx 'core show channels' | grep -ai chanspy | head -3"
-    Record "ChanSpy 通道存在" ($chans -match '(?i)chanspy') ($chans -replace "`n", ' | ')
+    # concise 输出里 ChanSpy 目标形如 PJSIP/...,<选项>!<ext>，据此校验模式真的生效
+    $chans = Invoke-Ssh "docker exec $Container asterisk -rx 'core show channels concise' | grep -ai chanspy | head -3"
+    Record "ChanSpy 通道存在($Mode/$spyOpt)" (([bool]$chans) -and ($chans -match [regex]::Escape(",$spyOpt!"))) ($chans -replace "`n", ' | ')
     $log = Invoke-Ssh "docker logs $Container 2>&1 | grep -a 'ChanSpy' | tail -2"
     Record "ChanSpy 日志" ([bool]$log) ($log -replace "`n", ' | ')
 
