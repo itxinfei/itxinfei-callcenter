@@ -5,10 +5,11 @@ import com.itxinfei.callcenter.aster.pojo.vo.tts.TtsPregenTaskVO;
 import com.itxinfei.callcenter.aster.pojo.vo.tts.TtsPregenVO;
 import com.itxinfei.callcenter.aster.service.support.TtsPregenService;
 import com.itxinfei.callcenter.aster.service.support.TtsPregenTaskService;
+import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.controller.BaseController;
 import com.itxinfei.callcenter.platform.rsp.R;
+import com.itxinfei.callcenter.platform.util.Fc;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +19,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -42,17 +42,15 @@ public class TtsController extends BaseController {
 
     @Operation(summary = "预生成一条语音文件", description = "文本经离线合成后封 wav 入库，返回语音库记录；流程节点可填 voice:<返回的ID> 引用")
     @PostMapping("/pregen")
-    public R<CallVoiceFileDO> pregen(@Valid @RequestBody TtsPregenVO vo,
-                                     @Parameter(description = "操作人用户ID") @RequestParam(required = false) Long operator) {
-        return R.data(ttsPregenService.pregenerate(vo, operator));
+    public R<CallVoiceFileDO> pregen(@Valid @RequestBody TtsPregenVO vo) {
+        return R.data(ttsPregenService.pregenerate(vo, currentOperator()));
     }
 
     @Operation(summary = "批量预生成语音文件", description = "提交后立即返回批次ID，合成在后台线程池执行；一次最多 20 条。进度用 /pregen/task/{id} 查询")
     @PostMapping("/pregen/batch")
     public R<Long> pregenBatch(
-            @Valid @RequestBody List<@Valid TtsPregenVO> items,
-            @Parameter(description = "操作人用户ID") @RequestParam(required = false) Long operator) {
-        return R.data(ttsPregenTaskService.submit(items, operator));
+            @Valid @RequestBody List<@Valid TtsPregenVO> items) {
+        return R.data(ttsPregenTaskService.submit(items, currentOperator()));
     }
 
     @Operation(summary = "查询批量预生成进度", description = "批次头计数 + 每条明细的状态/结果/失败原因")
@@ -63,9 +61,19 @@ public class TtsController extends BaseController {
 
     @Operation(summary = "重试批次内失败条目", description = "只重跑失败项，已成功的不动；重试后按批次状态机继续推进")
     @PostMapping("/pregen/task/{id}/retry-failed")
-    public R<Boolean> retryFailed(@PathVariable("id") Long id,
-                                  @Parameter(description = "操作人用户ID") @RequestParam(required = false) Long operator) {
-        ttsPregenTaskService.retryFailed(id, operator);
+    public R<Boolean> retryFailed(@PathVariable("id") Long id) {
+        ttsPregenTaskService.retryFailed(id, currentOperator());
         return R.data(Boolean.TRUE);
+    }
+
+    /**
+     * 当前登录用户 ID；未登录直接拒绝，避免任务/明细的 operator 被参数伪造。
+     */
+    private Long currentOperator() {
+        Long userId = ShieldUtil.getUserId();
+        if (Fc.isNull(userId)) {
+            throw new IllegalStateException("用户未登录");
+        }
+        return userId;
     }
 }
