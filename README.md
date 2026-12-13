@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://gitee.com/itxinfei/callcenter">
+  <a href="https://gitee.com/itxinfei/itxinfei-callcenter">
     <img src="docs/brand/banner.png" alt="心飞呼叫 · XINFEI CALL CENTER" width="100%" />
   </a>
 
@@ -7,7 +7,7 @@
   <p><strong>Asterisk 22 内核 · AI 与人工同一条通话链 · 多租户运营台 · 单仓单包交付</strong></p>
 
   <p>
-    <a href="https://gitee.com/itxinfei/callcenter"><img src="https://img.shields.io/badge/Gitee-itxinfei-callcenter-c71d23?style=flat-square&logo=gitee&logoColor=white" alt="Gitee"></a>
+    <a href="https://gitee.com/itxinfei/itxinfei-callcenter"><img src="https://img.shields.io/badge/Gitee-itxinfei-callcenter-c71d23?style=flat-square&logo=gitee&logoColor=white" alt="Gitee"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2563eb?style=flat-square" alt="License"></a>
     <img src="https://img.shields.io/badge/JDK-25-f97316?style=flat-square" alt="JDK 25">
     <img src="https://img.shields.io/badge/Spring%20Boot-4.0.10-6db33f?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot">
@@ -223,7 +223,7 @@ GET  /itxinfei-callcenter-aster/call-control/events?afterId=0&limit=50
 前置：JDK 25、Maven 3.9.x、Node 24.16.0、MySQL 8.4.13、Redis 8.10.3；联调再准备 Asterisk 22。
 
 ```powershell
-git clone https://gitee.com/itxinfei/callcenter.git
+git clone https://gitee.com/itxinfei/itxinfei-callcenter.git
 cd itxinfei-callcenter
 ```
 
@@ -235,7 +235,7 @@ cd itxinfei-callcenter
 
 ```powershell
 mysql -uroot -p itxinfei_callcenter < sql/base/mysql_create_core.sql
-mysql -uroot -p itxinfei_callcenter < sql/base/mysql_smartaster.sql
+mysql -uroot -p itxinfei_callcenter < sql/base/mysql_callcenter_agent.sql
 mysql -uroot -p itxinfei_callcenter_asterisk < sql/base/mysql_asterisk.sql
 mysql -uroot -p itxinfei_callcenter_asterisk < sql/itxinfei-callcenter-db-cdr-time-columns.sql
 mysql -uroot -p itxinfei_callcenter < sql/itxinfei-callcenter-db-call-center.sql
@@ -243,7 +243,7 @@ mysql -uroot -p itxinfei_callcenter < sql/itxinfei-callcenter-db-outbound-schedu
 mysql -uroot -p itxinfei_callcenter < sql/itxinfei-callcenter-db-menu-pages-20261207.sql
 ```
 
-两个库各喂各的：`itxinfei_callcenter` 收 `mysql_create_core`（平台表：用户/角色/菜单/机构/客户端）、`mysql_smartaster` 与业务增量脚本；`itxinfei_callcenter_asterisk` 收 `mysql_asterisk`（Asterisk realtime 表）与 `itxinfei-callcenter-db-cdr-time-columns`。增量脚本按文件名前的日期先后执行。
+两个库各喂各的：`itxinfei_callcenter` 收 `mysql_create_core`（平台表：用户/角色/菜单/机构/客户端）、`mysql_callcenter_agent`（AI 智能体业务表）与业务增量脚本；`itxinfei_callcenter_asterisk` 收 `mysql_asterisk`（Asterisk realtime 表）与 `itxinfei-callcenter-db-cdr-time-columns`。增量脚本按文件名前的日期先后执行。
 
 **最后一条别漏：** `itxinfei-callcenter-db-menu-pages-20261207.sql` 建的是页面级权限功能码（`ITXINFEI_CALLCENTER_PAGE_*`）。前端菜单叶都按这套编码做显示判据，缺了它管理端侧栏会静默地几乎全空（只剩旧编码的系统页），页面本身却仍能直接 URL 打开。脚本幂等，重复执行会重建该段并重算角色授权；启动日志里的 `页面权限功能码自检` 会明确报缺失。
 
@@ -363,7 +363,7 @@ npm run dev
 
 ## 参与贡献
 
-- **报 Bug / 提需求**：[Gitee Issues](https://gitee.com/itxinfei/callcenter/issues)，附版本、日志、复现步骤。
+- **报 Bug / 提需求**：[Gitee Issues](https://gitee.com/itxinfei/itxinfei-callcenter/issues)，附版本、日志、复现步骤。
 - **提 PR**：一个 PR 只做一件事，先跑通构建再提交。
 - **改协议 / 表结构**：先开 Issue 对齐兼容、迁移与回滚。
 

@@ -262,7 +262,7 @@ itxinfei-callcenter:
       auth:
         packages-to-scan:
           - com.itxinfei.callcenter.auth
-      smartaster:
+      aster:
         packages-to-scan:
           - com.itxinfei.callcenter.aster
       maxkb:
