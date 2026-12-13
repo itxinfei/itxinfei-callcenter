@@ -31,6 +31,7 @@ public class HangupGranter implements NodeGranter<UserIntent.Node.HangupNode> {
             nodeContext.getSupport().playback(voicePathResolver.resolve(node.getMessage()));
         }
         nodeContext.getSupport().hangup();
-        return NodeResult.builder().nextId(node.getNextNode()).build();
+        // 挂断即终态：不再返回 nextNode，否则会按配置继续执行后续节点（实测 hangup 后仍 playback，D-T2-01）
+        return NodeResult.builder().build();
     }
 }

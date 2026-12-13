@@ -126,7 +126,8 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
                     Fc.isNull(removedUsers) ? null : removedUsers.getMessage());
         }
 		// 本地多表删除在同一事务内完成，任一步失败整体回滚，避免孤儿数据
-		return localDataRemover.remove(ids, tenantCodes);
+		// 幂等：本次 id 全部已不存在（重复删除 / 已逻辑删）视为成功，不再抛 505（D-T9-07）
+		return localDataRemover.remove(ids, tenantCodes) || tenants.isEmpty();
 	}
 
     @Override

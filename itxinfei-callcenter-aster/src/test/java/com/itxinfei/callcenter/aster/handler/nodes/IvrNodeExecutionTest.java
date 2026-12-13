@@ -394,7 +394,7 @@ class IvrNodeExecutionTest {
     }
 
     @Test
-    void serviceException_shouldNotThrowAndShouldSkipConfiguredNextNode() {
+    void serviceException_shouldFallbackToConfiguredNextNode() {
         Fx f = newFx();
 
         UserIntent.Node.ServiceNode n1 = new UserIntent.Node.ServiceNode();
@@ -407,9 +407,9 @@ class IvrNodeExecutionTest {
         n1.setNextNode("fallback");
 
         Object result = run(f, start("svcBad"), n1, say("fallback", "'FB'", "'FB-DONE'"));
-        // 代码事实：异常分支固定 nextId="end"，配置的下跳被丢弃（见报告 D-T2-02）
-        assertNull(result);
-        assertFalse(f.actions.contains("playback:FB"));
+        // 异常时回落节点配置的兜底跳转（D-T2-02 修复后）
+        assertEquals("FB-DONE", result);
+        assertTrue(f.actions.contains("playback:FB"));
     }
 
     @Test
@@ -466,7 +466,7 @@ class IvrNodeExecutionTest {
     }
 
     @Test
-    void hangupWithRealNextNode_shouldKeepScheduling_defect() {
+    void hangupWithRealNextNode_shouldStopScheduling() {
         Fx f = newFx();
 
         UserIntent.Node.HangupNode n1 = new UserIntent.Node.HangupNode();
@@ -477,9 +477,9 @@ class IvrNodeExecutionTest {
         n1.setNextNode("after");
 
         Object result = run(f, start("hp2"), n1, say("after", "'AFTER'", "'AFTER-DONE'"));
-        // 代码事实：hangup 后 NodeState 未停止调度，继续执行了 after 节点（见报告 D-T2-01）
-        assertEquals("AFTER-DONE", result);
-        assertTrue(f.actions.indexOf("hangup") < f.actions.indexOf("playback:AFTER"));
+        // 挂断即终态，不再执行后续节点（D-T2-01 修复后）
+        assertNull(result);
+        assertFalse(f.actions.contains("playback:AFTER"));
     }
 
     // ==================================================================

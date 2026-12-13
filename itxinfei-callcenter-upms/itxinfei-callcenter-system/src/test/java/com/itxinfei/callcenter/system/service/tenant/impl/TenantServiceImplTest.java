@@ -139,6 +139,17 @@ class TenantServiceImplTest {
     }
 
     @Test
+    void removeByIds_idempotentWhenAllAlreadyGone() {
+        when(tenantDao.getById(6L)).thenReturn(null);
+        when(localDataRemover.remove(List.of(6L), List.of())).thenReturn(false);
+
+        // 重复删除 / 已逻辑删：幂等成功，不再抛 505（D-T9-07）
+        assertTrue(service.removeByIds(List.of(6L)));
+
+        verify(userClient, never()).removeTenantAll(anyList());
+    }
+
+    @Test
     void removeByIds_blankTenantCodeSkipsRemoteButStillRemovesLocal() {
         when(tenantDao.getById(5L)).thenReturn(tenant(5L, " ", 0));
         when(tenantDeleteGuard.getIfAvailable()).thenReturn(null);

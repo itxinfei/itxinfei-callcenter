@@ -1,5 +1,6 @@
 package com.itxinfei.callcenter.platform.dbs.tenant;
 
+import cn.hutool.core.util.RandomUtil;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.constants.TokenConstant;
 import com.itxinfei.callcenter.platform.util.DateUtil;
@@ -22,11 +23,11 @@ public interface TenantConstant {
 
     /**
      * @author 郭丁志
-     * @Description // 创建一个租户Code
+     * @Description // 创建一个租户Code（平台后台校验为 6 位数字，生成口径与之对齐，D-T9-01）
      * @date 22:18 2020/10/24 0024
      */
     static String tenantCode(List<String> list){
-        String tenantCode = Fc.random(6).toUpperCase();
+        String tenantCode = RandomUtil.randomNumbers(6);
         if (list.contains(tenantCode)){
             return tenantCode(list);
         }

@@ -106,7 +106,8 @@ public class ServiceGranter implements NodeGranter<UserIntent.Node.ServiceNode> 
                     .build();
         } catch (Exception e){
             log.error("接口请求异常=={}", ExceptionUtil.stacktraceToString(e));
-            return NodeResult.builder().nextId("end").build();
+            // 异常优先走节点配置的兜底跳转，没配才结束；不再固定 end 把配置吞掉（D-T2-02）
+            return NodeResult.builder().nextId(node.getNextNode()).build();
         }
     }
 

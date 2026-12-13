@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.itxinfei.callcenter.aster.pojo.vo.eval.ServiceEvalQueryVO;
+import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
+import com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -83,7 +85,9 @@ public class ServiceEvalController {
     public R<Map<String, Object>> summary() {
         LocalDateTime from = LocalDate.now().withDayOfMonth(1).atStartOfDay();
         // 走聚合查询而不是整月 list：记录量增长后概览接口的内存占用与记录数成正比
-        Map<String, Object> stat = recordDao.getMapper().summaryOfMonth(from);
+        // 手写聚合 SQL 不经 MP 拦截器，租户码必须显式传入（D-T4-01）
+        String tenantCode = Fc.toStr(ShieldUtil.getTenantCode(), TenantConstant.DEFAULT_TENANT_CODE);
+        Map<String, Object> stat = recordDao.getMapper().summaryOfMonth(from, tenantCode);
         long total = toLong(stat.get("total"));
         long evaluated = toLong(stat.get("evaluated"));
         long satisfied = toLong(stat.get("satisfied"));

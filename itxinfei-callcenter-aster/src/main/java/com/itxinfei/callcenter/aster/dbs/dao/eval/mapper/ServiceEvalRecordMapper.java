@@ -24,7 +24,7 @@ public interface ServiceEvalRecordMapper extends CallcenterBaseMapper<ServiceEva
      * 统计口径与前端展示保持一致：参评率 = 已评价 / 有效记录；均分只算已评价记录；满意率 = 分值 4-5 / 已评价。
      * 一次查询取回四个指标，避免把整月记录加载进内存。
      * </p>
-     * 逻辑删除与租户条件由框架统一追加。
+     * <p>手写 SQL 不走 MP 拦截器，软删与租户条件必须显式声明，否则会把已删/跨租户记录计入（D-T4-01）。</p>
      *
      * @param from 本月起始时间
      * @return total/evaluated/satisfied/avgScore
@@ -36,7 +36,10 @@ public interface ServiceEvalRecordMapper extends CallcenterBaseMapper<ServiceEva
                    AVG(score) AS avgScore
             FROM call_satisfaction
             WHERE create_time >= #{from}
+              AND delete_time = 0
+              AND (#{tenantCode} IS NULL OR tenant_code = #{tenantCode})
             """)
     @NoSqlLog
-    Map<String, Object> summaryOfMonth(@Param("from") LocalDateTime from);
+    Map<String, Object> summaryOfMonth(@Param("from") LocalDateTime from,
+                                       @Param("tenantCode") String tenantCode);
 }

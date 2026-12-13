@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -136,6 +137,17 @@ class QualitySampleServiceImplTest {
         assertEquals(1, reviewed.getStatus());
         assertEquals("张三", reviewed.getReviewer());
         assertNotNull(reviewed.getReviewTime());
+    }
+
+    @Test
+    void reviewRejectsAlreadyReviewedItem() {
+        when(qualitySampleItemDao.getById(7L)).thenReturn(item(7L, 9L).setStatus(1));
+
+        CallcenterException ex = assertThrows(CallcenterException.class,
+                () -> service.review(7L, new ReviewVO()));
+        assertEquals(true, ex.getMessage().contains("已复核"));
+        // 拒绝发生在写库之前，避免二次复核覆盖分数与复核时间（D-T3-01）
+        verify(qualityInspectDao, never()).updateById(any());
     }
 
     private SampleSaveVO vo(int ratio, Date begin, Date end) {

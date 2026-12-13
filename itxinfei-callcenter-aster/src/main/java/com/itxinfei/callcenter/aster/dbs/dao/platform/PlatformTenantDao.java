@@ -90,11 +90,13 @@ public class PlatformTenantDao {
         return list.isEmpty() ? null : list.get(0);
     }
 
-    public int updateStatus(String tenantCode, boolean enabled, Long operatorId) {        return jdbc.update("""
+    public int updateStatus(String tenantCode, boolean enabled, Long operatorId) {
+        // 加 enabled <> ?：值未变化时命中 0 行，上层的「状态未变化」断言才真正生效（D-T9-02）
+        return jdbc.update("""
                 UPDATE tb_core_tenant
                 SET enabled = ?, update_user = ?, update_time = NOW()
-                WHERE tenant_code = ? AND delete_time = 0
-                """, enabled ? 1 : 0, operatorId, tenantCode);
+                WHERE tenant_code = ? AND delete_time = 0 AND enabled <> ?
+                """, enabled ? 1 : 0, operatorId, tenantCode, enabled ? 1 : 0);
     }
 
     public int updateQuota(String tenantCode, Integer accountNumber, Date expireTime, Long operatorId) {
