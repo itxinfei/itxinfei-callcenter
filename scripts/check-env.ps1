@@ -122,7 +122,7 @@ $ports = @(
     @{ Port = 6379; Name = "Redis" },
     @{ Port = 5038; Name = "AMI" },
     @{ Port = 4573; Name = "AGI" },
-    @{ Port = 8091; Name = "AudioSocket" },
+    @{ Port = 18091; Name = "AudioSocket" },
     @{ Port = 9010; Name = "后端" }
 )
 foreach ($item in $ports) {

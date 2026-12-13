@@ -293,7 +293,7 @@ npm run dev
 .\scripts\package.ps1   # release/itxinfei-callcenter-*.zip
 ```
 
-中间件版本：MySQL 8.4.13、Redis 8.10.3、Asterisk 22 LTS。端口：MySQL 3306、Redis 6379、Asterisk AMI 5038 / AGI 4573 / ARI 8092 / 媒体流 18091、SIP 5060 UDP；后端单体 9999、网关 9000、管理端 3008。环境变量清单见 [`.env.example`](.env.example)。
+中间件版本：MySQL 8.4.13、Redis 8.10.3、Asterisk 22 LTS。端口：MySQL 3306、Redis 6379、Asterisk AMI 5038 / AGI 4573 / ARI 8092 / 媒体流 18091、SIP 5060 UDP；后端单体 9010、网关 9000、管理端 3008。环境变量清单见 [`.env.example`](.env.example)。
 
 ## 十一、当前进度
 
