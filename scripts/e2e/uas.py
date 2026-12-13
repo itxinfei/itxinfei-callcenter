@@ -149,7 +149,7 @@ class Uas(object):
             ("Contact", contact),
             ("Max-Forwards", "70"),
             ("Expires", "3600"),
-            ("User-Agent", "xfhj-uas/1.0"),
+            ("User-Agent", "itxinfei-callcenter-uas/1.0"),
         ]
         if auth:
             hdrs.append(("Authorization", auth))
