@@ -235,3 +235,5 @@ dist-demo/
 # 首屏真实截图 / 品牌图入库（2026-12-08）
 !/docs/*-workbench.png
 !/docs/*-hero.png
+# 站点根 robots.txt 必须入库（Actions 从 git 取产物，未入库会线上 404）
+!/docs/robots.txt
