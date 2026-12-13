@@ -63,6 +63,13 @@ public class CallControlCallVO {
     @Schema(description = "当前监听模式：listen/whisper/barge，未监听为空")
     private String monitorMode;
 
+    /**
+     * 监听腿通道名：ChanSpy 腿不会随目标通话结束自动退出（实测源腿销毁后仍长期 Up），
+     * 由服务端在通话收尾/换模式时显式回收。仅内部使用，不参与 API/SSE 序列化。
+     */
+    @JsonIgnore
+    private String spyChannel;
+
     @Schema(description = "咨询转或三方会议的第三方号码")
     private String thirdTarget;
 
