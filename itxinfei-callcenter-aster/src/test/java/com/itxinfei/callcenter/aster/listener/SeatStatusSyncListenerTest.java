@@ -195,16 +195,20 @@ class SeatStatusSyncListenerTest {
     }
 
     /**
-     * 空快照不得当成“零通道”：否则输出丢失时会把通话中的坐席全刷成话后处理。
+     * 空快照是合法零通道：库里 BUSY 的坐席必须被回收为话后处理。
+     * 实测（呼入挂断后）：AMI 无通话时输出为空，若因此跳过对账，MT0003 会永久卡在 BUSY。
      */
     @Test
-    void blankSnapshotDoesNotClearBusySeats() throws Exception {
+    void blankSnapshotReleasesBusySeatWithoutChannel() throws Exception {
         ManagerConnection connection = connectedConnection("");
         when(managerConnectionProvider.getIfAvailable()).thenReturn(connection);
+        CallSeatDO seat = busySeat(11L, "3001");
+        when(callSeatDao.list(any(com.mybatisflex.core.query.QueryWrapper.class))).thenReturn(List.of(seat));
 
         ReflectionTestUtils.invokeMethod(listener, "syncByChannels");
 
-        verifyNoInteractions(callSeatDao);
+        assertEquals(SeatStatusEnum.AFTER_CALL, seat.getStatus());
+        verify(callSeatDao).updateById(seat);
     }
 
     /** 快照里确实没有该坐席的通道时，仍要按老口径清成话后处理 */
@@ -337,23 +341,26 @@ class SeatStatusSyncListenerTest {
     }
 
     /**
- * 空快照（无通话时 AMI 实测返回 `Output: \r\n`）是合法状态，不得计入失败轮次去触发兜底：
- * 否则空闲系统会周期性进入"兜底模式"，而万一是输出丢失，清空 BUSY 又会误伤真实通话。
- */
-@Test
-void blankSnapshotRepeatedlyDoesNotArmFallback() throws Exception {
-    ManagerConnection connection = connectedConnection("");
-    when(managerConnectionProvider.getIfAvailable()).thenReturn(connection);
+     * 空快照（无通话时 AMI 实测返回 `Output: \r\n`）是合法状态，不得计入失败轮次去触发兜底：
+     * 否则空闲系统会周期性进入“兜底模式”。回收走的是零通道对账，与失败兜底无关。
+     */
+    @Test
+    void blankSnapshotRepeatedlyDoesNotArmFallback() throws Exception {
+        ManagerConnection connection = connectedConnection("");
+        when(managerConnectionProvider.getIfAvailable()).thenReturn(connection);
 
-    setFallback(3, 60, 10);
-    putBusySince(13L, System.currentTimeMillis() - 3_600_000L);
+        setFallback(3, 60, 10);
+        putBusySince(13L, System.currentTimeMillis() - 3_600_000L);
 
-    for (int i = 0; i < 5; i++) {
-        ReflectionTestUtils.invokeMethod(listener, "syncByChannels");
+        for (int i = 0; i < 5; i++) {
+            ReflectionTestUtils.invokeMethod(listener, "syncByChannels");
+        }
+
+        // 零通道回收不写失败计数，更不能进兜底模式
+        assertEquals(0, ((java.util.concurrent.atomic.AtomicInteger)
+                ReflectionTestUtils.getField(listener, "scanFailCount")).get());
+        assertFalse((Boolean) ReflectionTestUtils.getField(listener, "fallbackNotified"));
     }
-
-    verify(callSeatDao, never()).updateById(any());
-}
 
 private void setFallback(int threshold, int ttlSeconds, int logInterval) {
         ReflectionTestUtils.setField(listener, "scanFailThreshold", threshold);

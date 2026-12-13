@@ -55,6 +55,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  *     <li>{@code Bridge} / {@code Hangup} 事件的处理方法保留，事件能到就实时置态，到不了由上面的扫描兜底。</li>
      *     <li>快照连续不可用（AMI 断连/命令超时；无通话时的空输出属正常，不计入）达到阈值后进入兜底模式：BUSY 超过
  *         {@code call.seat.busy-ttl-seconds} 仍未拿到通道确认的坐席强制转话后处理，避免永久卡死（CC-P2-02）。</li>
+ *     <li>空快照（当前无任何通道）本身是有效对账结果：库里的 BUSY 一律视为幽灵态回收为话后处理，
+ *         否则一次 AMI 空输出就会让卡死坐席永远无法自愈。</li>
  * </ul>
  * 会议（ConfBridge）里的坐席通道同样是 Up，会被记为通话中。</p>
  *
@@ -188,19 +190,15 @@ public class SeatStatusSyncListener {
             onSnapshotUnavailable("读取超时/异常: " + exception.getMessage());
             return;
         }
-        if (Fc.isBlank(snapshot)) {
-            // 空闲系统实测返回 `Output: \r\n`（无通道即空），这是合法的"零通道"，不是故障；
-            // 但也不能拿它去清状态——万一是输出丢失，会把通话中的坐席误刷成话后处理。
-            // 所以：不计入失败轮次、不动任何坐席，本轮直接跳过。
-            log.debug("[SeatStatus] 通道快照为空（当前无通话或输出缺失），本轮跳过");
-            return;
-        }
         onSnapshotAvailable();
         Set<String> talking = talkingEndpoints(snapshot);
         for (String endpoint : talking) {
             markBusy(endpoint, "PJSIP/" + endpoint);
         }
-        // 快照里确实没有该坐席的通道，说明通话结束；快照为空时上面已跳过，不会走到这里
+        // 快照里没有该坐席的通道即视为通话结束。空快照（无通话时 AMI 实测返回 `Output: \r\n`）
+        // 是合法的零通道，必须照样对账：库里的 BUSY 在零通道下必然是幽灵态，不回收就永久卡死
+        // （实测：呼入挂断后 MT0003 BUSY 无人回收）。若个别场景真是输出丢失，代价也只是
+        // 坐席被短暂置话后处理并在 ACW 后自动回空闲，远小于卡死。
         markAfterCallByChannels(talking);
     }
 

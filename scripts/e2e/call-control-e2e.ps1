@@ -88,8 +88,12 @@ function Save-Artifact([string]$name, $obj) {
 
 function Invoke-Ssh([string]$command) {
     $sshpass = (Get-Command sshpass.exe -ErrorAction SilentlyContinue).Source
-    if (-not $sshpass) { throw "找不到 sshpass.exe，无法自动管理 UAS；可安装 sshpass 或用 -SkipUasCheck 跳过" }
-    $out = & $sshpass -p $VmPassword ssh -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 "$VmUser@$VmHost" $command 2>&1
+    if ($sshpass) {
+        $out = & $sshpass -p $VmPassword ssh -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 "$VmUser@$VmHost" $command 2>&1
+    } else {
+        # 本机开发机到内网已配免密：没有 sshpass.exe 时直接走 ssh，避免因工具缺失整条回归跑不起来
+        $out = ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 "$VmUser@$VmHost" $command 2>&1
+    }
     if ($LASTEXITCODE -ne 0) { throw "SSH($LASTEXITCODE): $command`n$out" }
     return ($out | Out-String)
 }
