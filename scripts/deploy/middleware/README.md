@@ -62,7 +62,7 @@ docker compose logs -f mysql
 MySQL 首次初始化会依次执行：
 
 1. `base/mysql_create_core.sql` → `itxinfei_callcenter`
-2. `base/mysql_smartaster.sql` → `itxinfei_callcenter`
+2. `base/mysql_callcenter_agent.sql` → `itxinfei_callcenter`
 3. `base/mysql_asterisk.sql` → `itxinfei_callcenter_asterisk`
 4. `itxinfei-callcenter-db-call-center.sql`
 5. `itxinfei-callcenter-db-outbound-scheduler.sql`

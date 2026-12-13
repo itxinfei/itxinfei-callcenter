@@ -18,9 +18,9 @@ run_sql() {
   "${MYSQL_CLI[@]}" "${database}" < "${file}"
 }
 
-# 底座：核心权限表 + SmartCall 业务表
+# 底座：核心权限表 + AI 智能体业务表
 run_sql itxinfei_callcenter /sql/base/mysql_create_core.sql
-run_sql itxinfei_callcenter /sql/base/mysql_smartaster.sql
+run_sql itxinfei_callcenter /sql/base/mysql_callcenter_agent.sql
 # Asterisk 实时库必须单独指定 database，脚本自身不含 USE
 run_sql itxinfei_callcenter_asterisk /sql/base/mysql_asterisk.sql
 run_sql itxinfei_callcenter_asterisk /sql/itxinfei-callcenter-db-cdr-time-columns.sql
