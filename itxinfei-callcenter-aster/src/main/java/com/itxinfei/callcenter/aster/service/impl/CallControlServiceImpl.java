@@ -306,6 +306,11 @@ public class CallControlServiceImpl implements ICallControlService {
                 if (Fc.isNotBlank(call.getThirdChannel()) && !channels.contains(call.getThirdChannel())) {
                     channels.add(call.getThirdChannel());
                 }
+                // 转接后新目标腿不在 target/third 里，漏挂就是长期残留
+                if (Fc.isNotBlank(call.getTransferredChannel())
+                        && !channels.contains(call.getTransferredChannel())) {
+                    channels.add(call.getTransferredChannel());
+                }
             } else {
                 if (Fc.isNotBlank(call.getAgentChannel())) {
                     channels.add(call.getAgentChannel());
@@ -1563,6 +1568,10 @@ public class CallControlServiceImpl implements ICallControlService {
             if (STATUS_ANSWERED.equals(call.getStatus())) {
                 return;
             }
+            // 终态（TRANSFERRED/HUNGUP/FAILED）下到来的新桥是「转接后客户与新目标」的桥：
+            // 只登记通道用于回收，绝不能把状态拉回 ANSWERED——否则随后到达的坐席腿 HangupEvent
+            // 会把会话改成 HUNGUP，API 挂断因此短路，两条通道永久残留（C4a 实测复现）。
+            boolean closing = isTerminal(call.getStatus());
             if (Fc.isNotBlank(channel1)) {
                 bindChannel(call.getCallId(), channel1, call);
                 if (Fc.isBlank(call.getAgentChannel())) {
@@ -1574,6 +1583,16 @@ public class CallControlServiceImpl implements ICallControlService {
                 if (Fc.isBlank(call.getTargetChannel())) {
                     call.setTargetChannel(channel2);
                 }
+            }
+            if (closing) {
+                String newcomer = pickNewcomer(channel1, channel2, call);
+                if (Fc.isNotBlank(newcomer)) {
+                    call.setTransferredChannel(newcomer);
+                }
+                log.info("[CallControl] 转接后新桥已登记, call={}, transferred={}, target={}, third={}",
+                        call.getCallId(), call.getTransferredChannel(),
+                        call.getTargetChannel(), call.getThirdChannel());
+                return;
             }
             if (call.getAnsweredAt() == null) {
                 call.setAnsweredAt(now());
@@ -1844,6 +1863,28 @@ public class CallControlServiceImpl implements ICallControlService {
             base = channel.substring(0, dash);
             callIdByChannelKey.put(base, callId);
         }
+    }
+
+    /**
+     * 新桥事件里不属于 agent/target/third 的那条腿，即转接后 dialplan 新 Dial 出来的对端腿；
+     * 两条腿都已登记（例如客户腿与第三方腿）时返回空，避免把已知腿误记成转接腿。
+     */
+    private String pickNewcomer(String channel1, String channel2, CallControlCallVO call) {
+        boolean firstKnown = isKnownLeg(channel1, call);
+        if (firstKnown) {
+            return isKnownLeg(channel2, call) ? null : channel2;
+        }
+        return Fc.isNotBlank(channel1) ? channel1 : channel2;
+    }
+
+    private boolean isKnownLeg(String channel, CallControlCallVO call) {
+        if (Fc.isBlank(channel)) {
+            return false;
+        }
+        return channel.equals(call.getAgentChannel())
+                || channel.equals(call.getTargetChannel())
+                || channel.equals(call.getThirdChannel())
+                || channel.equals(call.getTransferredChannel());
     }
 
     private void fail(CallControlCallVO call, String detail) {
