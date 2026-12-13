@@ -5,7 +5,7 @@ param(
     [string]$Container = "asterisk",
     [string]$DbUser = "xf",
     [string]$DbPassword = $(if ($env:ITXINFEI_CALLCENTER_DB_PASSWORD) { $env:ITXINFEI_CALLCENTER_DB_PASSWORD } else { '123456' }),
-    [string]$BootBase = "http://127.0.0.1:8099",
+    [string]$BootBase = "http://127.0.0.1:9010",
     [long]$SeatId = 115000465890000105,
     [string]$SimDid = "027123456",
     [string]$LoginId = "admin",

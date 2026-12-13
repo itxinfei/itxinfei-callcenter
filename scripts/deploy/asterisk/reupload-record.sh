@@ -19,10 +19,10 @@
 #   DB_ONLY=1 bash reupload-record.sh --dry-run    # 先看要补几个
 #   DB_ONLY=1 bash reupload-record.sh --limit 5    # 只补 5 个验链路
 #   bash reupload-record.sh                        # 全量扫 /data
-#   BACKEND=http://192.168.20.88:8099 bash reupload-record.sh
+#   BACKEND=http://192.168.20.88:9010 bash reupload-record.sh
 #
 # 环境变量：
-#   BACKEND      后端地址，默认 http://192.168.20.1:8099
+#   BACKEND      后端地址，默认 http://192.168.20.1:9010
 #                host 取 asterisk.media.stream.host（本机 VMware VMnet8 地址，容器可直达）
 #                port 取 server.port，不是 stream.port
 #   CONTAINER    Asterisk 容器名，默认 asterisk
@@ -34,7 +34,7 @@
 # =============================================================================
 set -uo pipefail
 
-BACKEND="${BACKEND:-http://192.168.20.1:8099}"
+BACKEND="${BACKEND:-http://192.168.20.1:9010}"
 CONTAINER="${CONTAINER:-asterisk}"
 DIR="${DIR:-/data}"
 STATE="${STATE:-/var/lib/itxinfei-callcenter-record}"

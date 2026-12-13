@@ -1,9 +1,9 @@
 # 坐席 / 通话记录 只读接口契约抽验（真实 HTTP，BOOT 模式 /itxinfei-callcenter-aster/**）。
 # 只做 GET（外加无副作用的 client-profile）：坐席与话单均为敏感/流水数据，不新建、不编辑、不改状态、不触发转写重试。
 # 列表为空时对应详情链按前置 SKIP。
-# 运行：pwsh -NoProfile -File scripts/verify-api-contract-readonly.ps1 [-BaseUrl http://127.0.0.1:8099]
+# 运行：pwsh -NoProfile -File scripts/verify-api-contract-readonly.ps1 [-BaseUrl http://127.0.0.1:9010]
 param(
-    [string]$BaseUrl = "http://127.0.0.1:8099",
+    [string]$BaseUrl = "http://127.0.0.1:9010",
     [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
     [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '123456' }),
     [string]$TenantCode = "000000"

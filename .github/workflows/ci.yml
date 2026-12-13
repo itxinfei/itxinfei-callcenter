@@ -29,7 +29,7 @@ jobs:
     name: 前端类型检查与 E2E
     runs-on: ubuntu-latest
     # E2E 走 demo/mock，不依赖后端与数据库，因此可以跑在 hosted runner。
-    # 需要本机 boot(8099) 与内网 88 Asterisk 的真机验收不在这里，见 .github/workflows/verify.yml（self-hosted，手动触发）。
+    # 需要本机 boot(9010) 与内网 88 Asterisk 的真机验收不在这里，见 .github/workflows/verify.yml（self-hosted，手动触发）。
     defaults:
       run:
         working-directory: itxinfei-callcenter-admin-web

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 SC=$HOME/loadtest/scenarios/uac_auth.xml
-echo "== 88 -> 20.1:4574 连通性 =="
-nc -zv -w 3 192.168.20.1 4574 2>&1 | head -2
+echo "== 88 -> 20.1:4573 连通性 =="
+nc -zv -w 3 192.168.20.1 4573 2>&1 | head -2
 echo "== 88 -> 20.1:8091 连通性 =="
 nc -zv -w 3 192.168.20.1 8091 2>&1 | head -2
 
