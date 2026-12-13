@@ -3,11 +3,11 @@
 # 88 测试环境自检：容器、端口、对象存储、录音回写链路
 # 用途：机器重启后先跑一遍，别等业务报错了才发现某个容器没起来。
 # 用法： bash check-env.sh
-#        BACKEND=http://192.168.20.180:9999 bash check-env.sh   # 顺带验后端可达（默认即开发机）
+#        BACKEND=http://192.168.20.180:9010 bash check-env.sh   # 顺带验后端可达（默认即开发机）
 #        MYSQL_ROOT_PASSWORD=xxx bash check-env.sh             # 顺带查录音占位（缺则跳过该项）
 # =============================================================================
 set -uo pipefail
-BACKEND="${BACKEND:-http://192.168.20.180:9999}"
+BACKEND="${BACKEND:-http://192.168.20.180:9010}"
 # 对象存储实际容器名是 rustfs（不是 minio）；旧名单会恒报一项 FAIL
 CORE_CONTAINERS="mysql redis nacos rustfs asterisk seata seata-namingserver"
 FAIL=0

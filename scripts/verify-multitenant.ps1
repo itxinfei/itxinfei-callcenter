@@ -1,6 +1,6 @@
 param(
     [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
-    [string]$BaseUrl = "http://127.0.0.1:9999",
+    [string]$BaseUrl = "http://127.0.0.1:9010",
     [string]$RootLogin = "admin",
     [string]$RootPassword = $env:ITXINFEI_CALLCENTER_ROOT_PASSWORD,
     [string]$TenantLogin = "root_t1",

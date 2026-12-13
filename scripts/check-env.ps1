@@ -123,7 +123,7 @@ $ports = @(
     @{ Port = 5038; Name = "AMI" },
     @{ Port = 4573; Name = "AGI" },
     @{ Port = 8091; Name = "AudioSocket" },
-    @{ Port = 9999; Name = "后端" }
+    @{ Port = 9010; Name = "后端" }
 )
 foreach ($item in $ports) {
     if (Test-TcpPort $item.Port) {

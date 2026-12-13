@@ -12,7 +12,7 @@ WORKDIR /smart/boot
 ADD ./target/itxinfei-callcenter-boot-exec.jar ./app.jar
 
 # 暴露端口
-EXPOSE 9999
+EXPOSE 9010
 
 ENTRYPOINT ["java", "-Djava.security.egd=file:/dev/./urandom", "-jar", "app.jar"]
 

@@ -1,6 +1,6 @@
 #通用配置
 server:
-  port: 9999
+  port: 9010
   undertow:
     # 设置IO线程数, 它主要执行非阻塞的任务,它们会负责多个连接, 默认设置每个CPU核心一个线程
     threads:
@@ -387,7 +387,7 @@ asterisk:
     allow-ips: ${ASTERISK_RECORD_ALLOW_IPS:127.0.0.1,0:0:0:0:0:0:0:1,192.168.20.88,192.168.20.180}
     # 单个录音文件最大字节数，默认 64MB；超限直接拒绝，不写对象存储
     max-file-size: ${ASTERISK_RECORD_MAX_FILE_SIZE:67108864}
-    # 录音回传地址（Asterisk dialplan 里 curl 的目标，需带协议与端口，如 http://192.168.20.180:9999）。
+    # 录音回传地址（Asterisk dialplan 里 curl 的目标，需带协议与端口，如 http://192.168.20.180:9010）。
     # 留空 = Asterisk 只把录音落本地 monitor 目录，不上传对象存储（联调/单机部署可留空）
     url: ${ASTERISK_RECORD_URL:}
   realtime:
