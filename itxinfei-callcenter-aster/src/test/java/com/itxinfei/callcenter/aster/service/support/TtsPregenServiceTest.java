@@ -136,6 +136,41 @@ class TtsPregenServiceTest {
         assertThat(WavUtil.durationMs(ONE_SECOND_PCM, 16000)).isEqualTo(500);
     }
 
+    /** 批量条目未命名时必须带批次序号，否则同秒生成的名字相同、第二条起撞语音库唯一校验 */
+    @Test
+    void autoNameCarriesBatchIndexToAvoidDuplicate() {
+        when(fileClient.uploadByte(any(byte[].class), anyString())).thenReturn(R.ok("ok", 43L));
+        when(callVoiceFileService.create(any(CallVoiceFileDO.class))).thenReturn(true);
+        TtsPregenService service = newService((text, model, voice, sampleRate) -> new byte[ONE_SECOND_PCM]);
+
+        TtsPregenVO first = new TtsPregenVO();
+        first.setText("第一条");
+        CallVoiceFileDO firstSaved = service.pregenerate(first, 7L, 0);
+
+        TtsPregenVO second = new TtsPregenVO();
+        second.setText("第二条");
+        CallVoiceFileDO secondSaved = service.pregenerate(second, 7L, 1);
+
+        assertThat(firstSaved.getName()).startsWith("TTS合成-").doesNotEndWith("-1");
+        assertThat(secondSaved.getName()).startsWith("TTS合成-").endsWith("-1");
+        assertThat(firstSaved.getName()).isNotEqualTo(secondSaved.getName());
+    }
+
+    /** 显式命名不受批次序号影响，避免同名场景被画蛇添足 */
+    @Test
+    void explicitNameIgnoresBatchIndex() {
+        when(fileClient.uploadByte(any(byte[].class), anyString())).thenReturn(R.ok("ok", 44L));
+        when(callVoiceFileService.create(any(CallVoiceFileDO.class))).thenReturn(true);
+        TtsPregenService service = newService((text, model, voice, sampleRate) -> new byte[ONE_SECOND_PCM]);
+
+        TtsPregenVO vo = new TtsPregenVO();
+        vo.setText("欢迎词");
+        vo.setName("  欢迎词  ");
+        CallVoiceFileDO saved = service.pregenerate(vo, 7L, 5);
+
+        assertThat(saved.getName()).isEqualTo("欢迎词");
+    }
+
     private TtsPregenService newService(TtsPregenService.PcmTtsEngine engine) {
         return new TtsPregenService(dashScopeProperty, fileClient, callVoiceFileService, engine);
     }

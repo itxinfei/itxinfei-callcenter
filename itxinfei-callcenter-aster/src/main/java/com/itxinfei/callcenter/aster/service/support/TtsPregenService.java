@@ -79,13 +79,25 @@ public class TtsPregenService {
     }
 
     /**
-     * 预生成一条语音文件。
+     * 单次预生成一条语音文件（非批量场景，自动名不带序号）。
      *
      * @param vo       合成参数
      * @param operator 操作人（可空，语音库由平台侧补创建人）
      * @return 入库后的语音文件
      */
     public CallVoiceFileDO pregenerate(TtsPregenVO vo, Long operator) {
+        return pregenerate(vo, operator, 0);
+    }
+
+    /**
+     * 预生成语音文件。
+     *
+     * @param vo       合成参数
+     * @param operator 操作人（可空，语音库由平台侧补创建人）
+     * @param index    批次内序号，仅用于未命名条目的自动名去重；单次调用固定传 0
+     * @return 入库后的语音文件
+     */
+    public CallVoiceFileDO pregenerate(TtsPregenVO vo, Long operator, int index) {
         String text = requireText(vo.getText());
         int sampleRate = normalizeSampleRate(vo.getSampleRate());
         VoicePurposeEnum purpose = normalizePurpose(vo.getPurpose());
@@ -102,7 +114,7 @@ public class TtsPregenService {
         }
         byte[] wav = WavUtil.pcmToWav(pcm, sampleRate);
 
-        String name = resolveName(vo.getName(), 0);
+        String name = resolveName(vo.getName(), index);
         Long fileId = upload(name, wav);
 
         CallVoiceFileDO voiceFile = new CallVoiceFileDO();
