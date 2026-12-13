@@ -70,7 +70,7 @@ class SipUa:
                 "CSeq: %d REGISTER" % cseq,
                 "Contact: %s;expires=%d" % (contact, expires),
                 "Expires: %d" % expires,
-                "User-Agent: xfhj-sipua",
+                "User-Agent: itxinfei-callcenter-sipua",
             ]
             if auth:
                 lines.append("Authorization: " + auth)
@@ -173,7 +173,7 @@ class SipUa:
             reply(180, "Ringing")
             if self.ring:
                 time.sleep(self.ring)
-            sdp = ("v=0\r\no=- 1 1 IN IP4 %s\r\ns=xfhj\r\nc=IN IP4 %s\r\nt=0 0\r\n"
+            sdp = ("v=0\r\no=- 1 1 IN IP4 %s\r\ns=itxinfei-callcenter\r\nc=IN IP4 %s\r\nt=0 0\r\n"
                    "m=audio %d RTP/AVP 0\r\na=rtpmap:0 PCMU/8000\r\n"
                    % (self.local_ip, self.local_ip, self.port + 2))
             reply(200, "OK", "Allow: INVITE, ACK, BYE, CANCEL, OPTIONS", sdp)
