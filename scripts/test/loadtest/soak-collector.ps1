@@ -33,7 +33,9 @@ param(
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
     [string]$DbPassword = "123456",
-    [string]$AsterDb = "itxinfei_callcenter_asterisk"
+    [string]$AsterDb = "itxinfei_callcenter_asterisk",
+    # boot HTTP 端口，同时用于定位本机 boot 进程（PID/RSS/线程）；2026-12-13 口径为 9010
+    [int]$BootPort = 9010
 )
 
 $ErrorActionPreference = "Continue"
@@ -52,7 +54,7 @@ $dbPass = $env:ITXINFEI_CALLCENTER_DB_PASSWORD
 if ([string]::IsNullOrWhiteSpace($dbPass)) { $dbPass = $DbPassword }
 
 function Get-BootProc {
-    $conn = Get-NetTCPConnection -State Listen -LocalPort 9999 -ErrorAction SilentlyContinue
+    $conn = Get-NetTCPConnection -State Listen -LocalPort $BootPort -ErrorAction SilentlyContinue
     if (-not $conn) { return $null }
     $procId = ($conn | Select-Object -First 1).OwningProcess
     $p = Get-Process -Id $procId -ErrorAction SilentlyContinue
