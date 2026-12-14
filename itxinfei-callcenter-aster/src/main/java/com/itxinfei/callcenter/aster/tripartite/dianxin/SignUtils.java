@@ -45,7 +45,7 @@ public class SignUtils {
             // 生成签名密钥
             signingKey = generateHmacSHA256Hex(signPrefix, appKey);
         } catch (Exception e) {
-            log.error("{signPrefix}/{X-APP-ID}/{region}/{timestamp}/{expirationPeriodInSeconds}签名错误", e);
+            log.error("签名密钥生成失败（签名串格式 teleai-cloud-auth-v1/appId/region/timestamp/expire）", e);
             throw new RuntimeException(e);
         }
         log.debug("签名密钥已生成（不打印明文凭据）");
@@ -195,8 +195,9 @@ public class SignUtils {
         return hexString.toString();
     }
 
-    public static String get(String appId, String appKey, String path) {
-        return SIGN_CACHE.get(StrUtil.concat(true, appId, appKey, path), () -> {
+    public static String get(String appId, String appKey, String region, String path) {
+        // region 参与签名串，必须进缓存 key，否则不同 region 会复用同一个签名
+        return SIGN_CACHE.get(StrUtil.concat(true, appId, appKey, region, path), () -> {
             //特此声明里边的值需要根据需求进行替换
             //时间戳
             long l = System.currentTimeMillis() / 1000L;
@@ -206,8 +207,7 @@ public class SignUtils {
             String signedheaders = "x-app-id";
             //如果signedheaders  有多个那么这里需要都塞进去  同样的 当你使用request的请求的时候 你的signedheaders里的key在header都需要具备
             headerMap.put("X-APP-ID", appId);
-            //根据文档进行替换,所请求服务资源所在的区域，可使用所在省份缩写（见本文后面的省份列表）
-            String region="NM";
+            //所请求服务资源所在的区域，由调用方按账号归属传入省份缩写（见电信文档省份列表）
             String basic = "teleai-cloud-auth-v1/"+appId+"/"+region+"/"+l+"/180000";
             //这里是接口的param  param指的是 路径后缀 使用?后面的参数 同样的如果使用request的话 使用了url拼接？key=value 那么加密必须使用
             //这里模拟的是不具备？的情况所以塞了一个空的map

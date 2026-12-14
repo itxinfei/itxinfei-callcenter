@@ -26,6 +26,10 @@ public class DianxinProperty {
      */
     private String appKey;
     /**
+     * 签名 region（电信要求的省份缩写，如 NM=内蒙古）；默认 NM 保持既有行为，可用 ivr.dianxin.region / IVR_DIANXIN_REGION 覆盖
+     */
+    private String region = "NM";
+    /**
      * ttsUrl
      */
     private String ttsUrl;
