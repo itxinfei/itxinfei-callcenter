@@ -332,7 +332,10 @@ itxinfei-callcenter:
     whileIp: []
 #      - 192.168.1.2
 #      - 0:0:0:0:0:0:0:1
-#    enable-function: false
+    # 按钮级 @Function 校验：admin-web 从不发送 Menu-Code 头，强校验会让 upms 全域接口报「非法访问」。
+    # 按钮权限目前仅由前端 permission.ts 控制可见性，故显式关闭后端强校验，接口面回归 URL 鉴权口径。
+    # 详见 docs/64 D-T12-03；若日后前端实现 Menu-Code 注入，再改回 true。
+    enable-function: false
 
 
 logging:
@@ -504,6 +507,8 @@ ivr:
     tts-url: wss://openapi.teleagi.cn:443/aipaas/voice/v1/tts/supernaturalrt
     appId: ${IVR_DIANXIN_APP_ID:}
     appKey: ${IVR_DIANXIN_APP_KEY:}
+    # 签名 region（电信要求的省份缩写，NM=内蒙古）；默认 NM 与原硬编码一致，可用 IVR_DIANXIN_REGION 覆盖
+    region: ${IVR_DIANXIN_REGION:NM}
     tts-option:
       voice: kefunv2
       sample-rate: 8000
