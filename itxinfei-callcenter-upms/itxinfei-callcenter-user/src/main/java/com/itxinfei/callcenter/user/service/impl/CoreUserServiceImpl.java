@@ -95,6 +95,11 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
     }
 
     @Override
+    public List<UserVO> list(Map<String, Object> map, int limit) {
+        return coreUserDao.listVO(map, limit);
+    }
+
+    @Override
     public boolean save(CoreUser coreUser) {
         setActivationStatus(coreUser);
 		if (Fc.isBlank(coreUser.getPassword())) {

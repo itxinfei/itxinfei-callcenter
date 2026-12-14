@@ -187,7 +187,10 @@ public class UserController extends BaseController {
 	})
 	@GetMapping(value = "/exportUser")
 	public void exportUser(@Ignore @RequestParam(required = false) Map<String, Object> map) throws IOException {
-		List<UserVO> list = coreUserService.list(map);
+		// 按上限+1 探针：命中超过统一上限即拒绝，避免全量导出拖库（口径同 CDR/监控导出）
+		List<UserVO> list = coreUserService.list(map, ImportExportConstants.MAX_EXPORT_ROWS + 1);
+		CallcenterAssert.isTrue(list.size() <= ImportExportConstants.MAX_EXPORT_ROWS, CallcenterError.Business,
+				ImportExportConstants.exceedMessage());
 
 		BeanExcelUtil<UserVO> beanExcelUtil = new BeanExcelUtil<>(UserVO.class, ImportExportConstants.EXPORT_PATH);
 		String str = beanExcelUtil.exportExcel(list, "用户列表");

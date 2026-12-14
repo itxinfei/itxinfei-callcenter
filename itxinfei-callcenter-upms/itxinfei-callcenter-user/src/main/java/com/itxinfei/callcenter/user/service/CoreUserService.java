@@ -130,6 +130,15 @@ public interface CoreUserService extends BaseService<CoreUser> {
     List<UserVO> list(Map<String, Object> map);
 
     /**
+     * 带行数上限的用户列表查询，供导出场景使用；limit<=0 表示不限
+     *
+     * @param map   查询条件
+     * @param limit 最大行数
+     * @return 用户列表
+     */
+    List<UserVO> list(Map<String, Object> map, int limit);
+
+    /**
      * @author 郭丁志
      * @Description 通过第三方验证码查询用户
      * @date 0:08 2020/10/21 0021

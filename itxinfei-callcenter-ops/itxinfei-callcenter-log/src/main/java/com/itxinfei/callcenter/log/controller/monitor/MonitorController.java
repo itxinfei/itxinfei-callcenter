@@ -18,6 +18,8 @@ import com.itxinfei.callcenter.platform.controller.BaseController;
 import com.itxinfei.callcenter.platform.dbs.support.WrapperKeyword;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.constants.ImportExportConstants;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.support.excel.BeanExcelUtil;
@@ -86,7 +88,12 @@ public class MonitorController extends BaseController {
     })
     @GetMapping(value = "/export")
     public void export(@Ignore @RequestParam(required = false) Map<String,Object> map) throws IOException {
-        List<LogMonitorResult> list = monitorResultService.list(Wrappers.getQueryWrapper(initMap(map)).orderBy(LogMonitorResult::getCreateTime).desc());
+        // 按上限+1 探针：命中超过统一上限即拒绝，避免全量导出拖库（口径同 CDR/用户导出）
+        List<LogMonitorResult> list = monitorResultService.list(Wrappers.getQueryWrapper(initMap(map))
+                .orderBy(LogMonitorResult::getCreateTime).desc()
+                .limit(ImportExportConstants.MAX_EXPORT_ROWS + 1));
+        CallcenterAssert.isTrue(list.size() <= ImportExportConstants.MAX_EXPORT_ROWS, CallcenterError.Business,
+                ImportExportConstants.exceedMessage());
 
         BeanExcelUtil<LogMonitorResult> beanExcelUtil = new BeanExcelUtil<>(LogMonitorResult.class, ImportExportConstants.EXPORT_PATH);
 		String str = beanExcelUtil.exportExcel(list, "监控结果");
