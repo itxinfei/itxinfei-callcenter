@@ -95,16 +95,20 @@ public class OutboundTaskCallListener extends EventAbstractListener {
         if (actionId == null || !actionId.startsWith(ACTION_ID_PREFIX)) {
             return;
         }
-        String[] parts = actionId.split("-");
-        if (parts.length != 4) {
+        // 前缀自带连字符（itxinfei-callcenter-out-），整串 split 会得到 5 段而非 4 段，
+        // 事件会被误判为「无法识别」直接丢弃，导致话单永远停在拨打中、失败也无法恢复。
+        // 先剥前缀，再从右找分隔符，兼容 callId / previous 任意长度。
+        String body = actionId.substring(ACTION_ID_PREFIX.length());
+        int splitAt = body.lastIndexOf('-');
+        if (splitAt <= 0 || splitAt == body.length() - 1) {
             log.warn("[OutboundScheduler] 无法识别的 Originate ActionID: {}", actionId);
             return;
         }
         Long callId;
         int previous;
         try {
-            callId = Long.valueOf(parts[2]);
-            previous = Integer.parseInt(parts[3]);
+            callId = Long.valueOf(body.substring(0, splitAt));
+            previous = Integer.parseInt(body.substring(splitAt + 1));
         } catch (NumberFormatException exception) {
             log.warn("[OutboundScheduler] 无法解析 Originate ActionID: {}", actionId);
             return;
