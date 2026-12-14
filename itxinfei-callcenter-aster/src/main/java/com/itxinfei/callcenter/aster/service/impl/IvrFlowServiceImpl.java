@@ -24,8 +24,10 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -198,6 +200,7 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
                 "流程节点不能超过 " + MAX_NODE_COUNT + " 个");
         Set<String> codes = new HashSet<>();
         List<String> refs = new ArrayList<>();
+        Map<String, List<String>> edges = new HashMap<>();
         int startCount = 0;
         for (JsonNode node : flow) {
             String code = text(node, "code");
@@ -216,13 +219,108 @@ public class IvrFlowServiceImpl implements IIvrFlowService {
                         "开始节点必须指定下一节点");
             }
             collectRefs(node, refs);
+            edges.put(code, collectTargets(node));
         }
         CallcenterAssert.isTrue(startCount == 1, CallcenterError.Business, "流程必须且只能有一个开始节点");
         for (String ref : refs) {
             CallcenterAssert.isTrue(END_NODE.equals(ref) || codes.contains(ref), CallcenterError.Business,
                     "节点指向了不存在的下一节点：" + ref);
         }
+        assertNoCycle(edges);
         return flow.toString();
+    }
+
+    /**
+     * 校验流程有向图不成环。
+     * <p>
+     * 运行期 {@code NodeState.proceed} 是 while 循环且没有步数上限，一旦流程成环（且环内不触发挂断）
+     * 就会无限调度、持续占用 AGI 通道，因此必须在配置保存阶段拦住（2026-12-14 D-T14-01）。
+     *
+     * @param edges 节点编码 -> 该节点所有出口目标（含各分支内的 nextNode）
+     */
+    private void assertNoCycle(Map<String, List<String>> edges) {
+        Set<String> done = new HashSet<>();
+        List<String> path = new ArrayList<>();
+        for (String code : edges.keySet()) {
+            if (done.contains(code)) {
+                continue;
+            }
+            String cycle = dfsCycle(code, edges, done, path);
+            CallcenterAssert.isTrue(cycle == null, CallcenterError.Business, "流程存在环路：" + cycle);
+        }
+    }
+
+    /**
+     * 深度优先判环，命中环时返回形如 {@code a -> b -> a} 的描述，无环返回 null。
+     *
+     * @param code  当前节点编码
+     * @param edges 出口图
+     * @param done  已确认无环的节点
+     * @param path  当前递归路径（回溯用）
+     * @return 环描述或 null
+     */
+    private String dfsCycle(String code, Map<String, List<String>> edges, Set<String> done, List<String> path) {
+        int index = path.indexOf(code);
+        if (index >= 0) {
+            List<String> cycle = new ArrayList<>(path.subList(index, path.size()));
+            cycle.add(code);
+            return String.join(" -> ", cycle);
+        }
+        if (done.contains(code)) {
+            return null;
+        }
+        path.add(code);
+        for (String target : edges.getOrDefault(code, List.of())) {
+            String cycle = dfsCycle(target, edges, done, path);
+            if (cycle != null) {
+                return cycle;
+            }
+        }
+        path.remove(path.size() - 1);
+        done.add(code);
+        return null;
+    }
+
+    /**
+     * 收集单个节点的全部出口目标，用于建图判环（与 {@link #collectRefs} 覆盖同一批字段）
+     *
+     * @param node 节点
+     * @return 出口目标编码列表，结束哨兵 end 不计入
+     */
+    private List<String> collectTargets(JsonNode node) {
+        List<String> targets = new ArrayList<>();
+        addTarget(targets, text(node, "nextNode"));
+        collectArrayTargets(node, "conditions", targets);
+        collectArrayTargets(node, "intents", targets);
+        collectObjectTarget(node, "through", targets);
+        collectObjectTarget(node, "unThrough", targets);
+        collectObjectTarget(node, "front", targets);
+        collectObjectTarget(node, "negative", targets);
+        collectObjectTarget(node, "neuter", targets);
+        return targets;
+    }
+
+    private void collectArrayTargets(JsonNode node, String field, List<String> targets) {
+        JsonNode array = node.get(field);
+        if (array == null || !array.isArray()) {
+            return;
+        }
+        for (JsonNode child : array) {
+            addTarget(targets, text(child, "nextNode"));
+        }
+    }
+
+    private void collectObjectTarget(JsonNode node, String field, List<String> targets) {
+        JsonNode child = node.get(field);
+        if (child != null && child.isObject()) {
+            addTarget(targets, text(child, "nextNode"));
+        }
+    }
+
+    private void addTarget(List<String> targets, String ref) {
+        if (StrUtil.isNotBlank(ref) && !END_NODE.equals(ref)) {
+            targets.add(ref.trim());
+        }
     }
 
     /**
