@@ -38,7 +38,9 @@ public class CallMonitorController extends BaseController {
     @PostMapping("/session/hangup")
     public R<Boolean> hangupSession(@Parameter(description = "Asterisk 通道名", required = true)
                                     @RequestParam("channel") String channel) {
-        return R.status(callMonitorService.hangupSession(channel));
+        // 用 R.data 而非 R.status：后者把 false 映射成系统码 505「操作失败」，
+        // 与注释约定的「会话不存在时返回 false」不符，前端按 data===false 判定会落空
+        return R.data(callMonitorService.hangupSession(channel));
     }
 
     @Operation(summary = "实时快照", description = "坐席/队列状态 + 进程内 AI 实时会话；只读快照，前端 10-20 秒轮询")
