@@ -207,6 +207,18 @@
                 <version>${nacos.version}</version>
             </dependency>
 
+            <!-- commons-io 锁回部署手册 §2 定版 2.22.0（POI 6.0.0 运行期需要 ≥2.15.1 的
+                 UnsynchronizedByteArrayOutputStream 等类）。
+                 不锁的后果（2026-12-14 实测）：fastdfs-client:1.27.2 直接声明 commons-io:2.4，
+                 其在 resource 模块依赖链更短，Maven 最近优先使 2.4 胜出，
+                 fat jar 打进 commons-io-2.4.jar，导出接口运行期抛
+                 NoClassDefFoundError: org/apache/commons/io/output/UnsynchronizedByteArrayOutputStream -->
+            <dependency>
+                <groupId>commons-io</groupId>
+                <artifactId>commons-io</artifactId>
+                <version>2.22.0</version>
+            </dependency>
+
             <!-- jpower BOM 管理着 MyBatis-Flex 的版本，这里直接声明覆盖 -->
             <dependency>
                 <groupId>com.mybatis-flex</groupId>
@@ -452,8 +464,8 @@
                                         <requireUpperBoundDeps>
                                             <message>依赖被传递依赖降版，请在 dependencyManagement 里显式锁版。</message>
                                             <excludes>
-                                                <!-- 已知历史坑，先在审计报告里跟踪，修完再移出 -->
-                                                <exclude>commons-io:commons-io</exclude>
+                                                <!-- commons-io 已于 2026-12-14 在 dependencyManagement 锁定 2.22.0（部署手册 §2 定版），移出跟踪；
+                                                     dom4j 仍是已知历史坑，先在此跟踪 -->
                                                 <exclude>org.dom4j:dom4j</exclude>
                                             </excludes>
                                         </requireUpperBoundDeps>
