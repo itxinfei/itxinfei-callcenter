@@ -135,34 +135,23 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.ca
         return allSuccess;
     }
 
+    /**
+     * 只负责查出待补偿记录，逐条触发交给调用方（定时任务）——见接口注释里的自调用说明。
+     */
     @Override
-    public int compensate() {
+    public List<CallRecordTranscriptDO> listCompensable() {
         if (!compensateEnabled) {
-            return 0;
+            return List.of();
         }
         // update_time 即最后一次尝试时间（成功/失败都会刷新），用它做最小重试间隔
         LocalDateTime threshold = LocalDateTime.now().minusMinutes(minIntervalMinutes);
-        List<CallRecordTranscriptDO> rows = TenantBroker.noneAs(() ->
+        return TenantBroker.noneAs(() ->
                 transcriptDao.list(QueryWrapper.create()
                         .in(CallRecordTranscriptDO::getStatus, STATUS_WAIT, STATUS_FAIL)
                         .lt(CallRecordTranscriptDO::getRetryCount, maxRetry)
                         .lt(CallRecordTranscriptDO::getUpdateTime, threshold)
                         .orderBy(CallRecordTranscriptDO::getCreateTime, true)
                         .limit(batchLimit)));
-        if (rows.isEmpty()) {
-            return 0;
-        }
-        int triggered = 0;
-        for (CallRecordTranscriptDO row : rows) {
-            try {
-                trigger(Long.valueOf(row.getCallId()), Long.valueOf(row.getFileId()));
-                triggered++;
-            } catch (Exception e) {
-                log.warn("[Transcript] 补偿触发单条失败==>>callId={}, error={}", row.getCallId(), e.getMessage());
-            }
-        }
-        log.info("[Transcript] 补偿扫描==>>命中={}, 触发={}", rows.size(), triggered);
-        return triggered;
     }
 
     /**
