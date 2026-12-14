@@ -127,8 +127,9 @@ public class OssQnFileOperate implements FileOperate {
      */
     @Override
     public Boolean download(ResourceFile coreFile) throws IOException {
-        HttpConnection connection = HttpConnection.create(getUrl(coreFile), Proxy.NO_PROXY);
-        return FileUtil.download(connection.connect().getInputStream(), WebUtil.getResponse(), coreFile.getName());
+        HttpConnection connection = HttpConnection.create(getUrl(coreFile), Proxy.NO_PROXY).connect();
+        long contentLength = connection.getHttpURLConnection().getContentLengthLong();
+        return FileUtil.download(connection.getInputStream(), contentLength, WebUtil.getResponse(), coreFile.getName());
     }
 
     /**

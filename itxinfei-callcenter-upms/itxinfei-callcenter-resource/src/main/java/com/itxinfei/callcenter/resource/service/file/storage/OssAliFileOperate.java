@@ -116,7 +116,8 @@ public class OssAliFileOperate implements FileOperate {
         // ossObject包含文件所在的存储空间名称、文件名称、文件元数据以及一个输入流。
         @Cleanup OSSObject ossObject = ossClient.getObject(bucketName, objectName);
         @Cleanup InputStream inputStream = ossObject.getObjectContent();
-        return FileUtil.download(inputStream, WebUtil.getResponse(), coreFile.getName());
+        long contentLength = ossObject.getObjectMetadata().getContentLength();
+        return FileUtil.download(inputStream, contentLength, WebUtil.getResponse(), coreFile.getName());
     }
 
     /**
