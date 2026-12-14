@@ -1,10 +1,13 @@
 package com.itxinfei.callcenter.aster.service.support;
 
+import com.itxinfei.callcenter.aster.dbs.entity.realtime.CallRecordTranscriptDO;
 import com.itxinfei.callcenter.aster.service.IRecordTranscriptService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 /**
  * 录音转写补偿定时任务。
@@ -30,7 +33,22 @@ public class RecordTranscriptCompensateScheduler {
             initialDelayString = "${itxinfei-callcenter.transcript.compensate.initial-delay-ms:60000}")
     public void compensate() {
         try {
-            recordTranscriptService.compensate();
+            // 只查不发：逐条调 trigger 必须跨 bean，Spring 代理才会让 @Async 生效；
+            // 若把触发写回 Service 内部（自调用），转写会退回本调度线程同步执行，阻塞外呼调度。
+            List<CallRecordTranscriptDO> rows = recordTranscriptService.listCompensable();
+            if (rows.isEmpty()) {
+                return;
+            }
+            int triggered = 0;
+            for (CallRecordTranscriptDO row : rows) {
+                try {
+                    recordTranscriptService.trigger(Long.valueOf(row.getCallId()), Long.valueOf(row.getFileId()));
+                    triggered++;
+                } catch (Exception e) {
+                    log.warn("[Transcript] 补偿触发单条失败==>>callId={}, error={}", row.getCallId(), e.getMessage());
+                }
+            }
+            log.info("[Transcript] 补偿扫描==>>命中={}, 触发={}", rows.size(), triggered);
         } catch (Exception e) {
             log.error("[Transcript] 补偿扫描异常", e);
         }

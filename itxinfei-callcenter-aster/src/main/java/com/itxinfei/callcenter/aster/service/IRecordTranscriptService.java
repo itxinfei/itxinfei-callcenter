@@ -40,12 +40,15 @@ public interface IRecordTranscriptService {
     boolean retry(Long callId);
 
     /**
-     * 补偿扫描：把失败或待转写的记录重新送一次 ASR，兜住实时触发漏掉（进程重启、线程池拒绝、临时故障）的通话。
+     * 补偿扫描：查出失败或待转写的记录（兜住实时触发漏掉的通话），由调用方逐条调 {@link #trigger} 触发重试。
      *
-     * <p>只处理 {@code retryCount < maxRetry} 且距上次尝试超过最小间隔的记录，单次限量，避免集中重试打爆 ASR 配额。
-     * 转写耗时约等于音频时长，逐条触发为异步执行，本方法立即返回。</p>
+     * <p>只处理 {@code retryCount < maxRetry} 且距上次尝试超过最小间隔的记录，单次限量，避免集中重试打爆 ASR 配额。</p>
      *
-     * @return 本次触发的转写条数
+     * <p><b>为什么只返回列表而不在本方法内触发：</b>{@code trigger} 上的 {@code @Async} 依赖 Spring AOP 代理，
+     * 同一个 bean 内部直接调用会绕过代理退化为同步执行（原实现即因此让整批转写在唯一的调度线程上跑完，
+     * 阻塞外呼调度）。跨 bean 调用（定时任务）才能确保异步生效。</p>
+     *
+     * @return 本次待补偿的转写记录列表，无待补偿返回空列表
      */
-    int compensate();
+    List<CallRecordTranscriptDO> listCompensable();
 }
