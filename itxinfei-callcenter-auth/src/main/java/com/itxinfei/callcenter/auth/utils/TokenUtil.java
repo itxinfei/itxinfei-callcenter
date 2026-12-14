@@ -38,6 +38,8 @@ public class TokenUtil {
     public final static String CAPTCHA_HEADER_CODE = "Captcha-Code";
     public final static String CAPTCHA_NOT_CORRECT = "验证码不正确";
     public final static String PHONE_NOT_CORRECT = "短信验证码不正确";
+    /** 失败次数过多，需改用验证码登录（前端据此切换 grant_type=captcha） */
+    public final static String LOGIN_RETRY_LIMIT = "登录失败次数过多，请使用验证码登录";
     public final static String USER_TYPE_HEADER_KEY = "User-Type";
     public final static String DEFAULT_USER_TYPE = "web";
     public final static String USER_NOT_FOUND = "用户名或密码错误";
