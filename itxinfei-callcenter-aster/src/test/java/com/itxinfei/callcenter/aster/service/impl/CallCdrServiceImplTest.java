@@ -457,8 +457,9 @@ class CallCdrServiceImplTest {
 
         CallcenterException ex = assertThrows(CallcenterException.class, () -> service.exportCsv(new CdrQueryVO()));
 
-        assertTrue(ex.getMessage().contains("20001"));
+        // 文案为全仓统一口径 ImportExportConstants.exceedMessage()，不含具体条数，只校验上限值与关键词
         assertTrue(ex.getMessage().contains("20000"));
+        assertTrue(ex.getMessage().contains("单次导出上限"));
         verify(cdrDao).countForExport(any(), any(), any());
     }
 
