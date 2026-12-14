@@ -299,10 +299,9 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
         if (Fc.isNotEmpty(bytes)){
             // 设置 header 和 contentType
             final String contentType = ObjectUtil.defaultIfNull(cn.hutool.core.io.FileUtil.getMimeType(fileName), "application/octet-stream");
-            // 针对 video 的特殊处理，解决视频地址在移动端播放的兼容性问题
+            // 针对 video/audio 的特殊处理：声明支持分段，但不截断长度（原先 -1 会导致实下字节数少于真实文件）
             if (StrUtil.containsAnyIgnoreCase(contentType, "video", "audio")) {
-                response.setHeader("Content-Length", String.valueOf(bytes.length - 1));
-                response.setHeader("Content-Range", String.valueOf(bytes.length - 1));
+                response.setHeader("Content-Length", String.valueOf(bytes.length));
                 response.setHeader("Accept-Ranges", "bytes");
             }
             // 输出附件
@@ -326,10 +325,9 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
             // 如果文件存在，则进行下载
             if (file.exists()) {
                 final String contentType = ObjectUtil.defaultIfNull(cn.hutool.core.io.FileUtil.getMimeType(fileName), "application/octet-stream");
-                // 针对 video 的特殊处理，解决视频地址在移动端播放的兼容性问题
+                // 针对 video/audio 的特殊处理：声明支持分段，但不截断长度（原先 -1 会导致实下字节数少于真实文件）
                 if (StrUtil.containsAnyIgnoreCase(contentType, "video", "audio")) {
-                    response.setHeader("Content-Length", String.valueOf(file.length() - 1));
-                    response.setHeader("Content-Range", String.valueOf(file.length() - 1));
+                    response.setHeader("Content-Length", String.valueOf(file.length()));
                     response.setHeader("Accept-Ranges", "bytes");
                 }
                 JakartaServletUtil.write(response, getInputStream(file), contentType, fileName);
@@ -349,15 +347,30 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
      * @return 是否下载成功
      **/
     public static boolean download(InputStream inputStream, HttpServletResponse response,String fileName) throws IOException {
+        return download(inputStream, -1L, response, fileName);
+    }
+
+    /**
+     * 文件下载
+     *
+     * @author mr.g
+     * @param inputStream 流
+     * @param contentLength 文件真实长度；未知时传 -1（不预设 Content-Length，由容器按实际写出决定）
+     * @param response HttpServletResponse
+     * @param fileName 下载后的文件名
+     * @return 是否下载成功
+     **/
+    public static boolean download(InputStream inputStream, long contentLength, HttpServletResponse response,String fileName) throws IOException {
         if (fileName != null) {
             // 如果文件存在，则进行下载
             if (Fc.isNotEmpty(inputStream)) {
                 final String contentType = ObjectUtil.defaultIfNull(cn.hutool.core.io.FileUtil.getMimeType(fileName), "application/octet-stream");
 
-                // 针对 video 的特殊处理，解决视频地址在移动端播放的兼容性问题
+                // 针对 video/audio 的特殊处理：声明支持分段，但不截断长度（原先 available()-1 会按缓冲块大小截断流）
                 if (StrUtil.containsAnyIgnoreCase(contentType, "video", "audio")) {
-                    response.setHeader("Content-Length", String.valueOf(inputStream.available() - 1));
-                    response.setHeader("Content-Range", String.valueOf(inputStream.available() - 1));
+                    if (contentLength > 0) {
+                        response.setHeader("Content-Length", String.valueOf(contentLength));
+                    }
                     response.setHeader("Accept-Ranges", "bytes");
                 }
 

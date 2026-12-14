@@ -126,7 +126,9 @@ public class OssAwsFileOperate implements FileOperate {
         @Cleanup ResponseInputStream<GetObjectResponse> responseInputStream = s3Client.getObject(builder -> builder
                 .bucket(resourceOss.getBucketName())
                 .key(coreFile.getPath()));
-        return FileUtil.download(responseInputStream, WebUtil.getResponse(), coreFile.getName());
+        // S3/MinIO 的 ResponseInputStream.available() 只反映当前缓冲块，必须用响应里的真实长度，否则音频/视频下载被截断
+        long contentLength = responseInputStream.response().contentLength();
+        return FileUtil.download(responseInputStream, contentLength, WebUtil.getResponse(), coreFile.getName());
     }
 
     @Override
