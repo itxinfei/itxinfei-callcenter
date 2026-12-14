@@ -336,6 +336,10 @@ itxinfei-callcenter:
     # 按钮权限目前仅由前端 permission.ts 控制可见性，故显式关闭后端强校验，接口面回归 URL 鉴权口径。
     # 详见 docs/64 D-T12-03；若日后前端实现 Menu-Code 注入，再改回 true。
     enable-function: false
+    # 密码登录失败次数阈值：同账号在窗口内失败达到该值后，要求改用验证码登录（<=0 关闭）
+    login-fail-threshold: ${ITXINFEI_CALLCENTER_LOGIN_FAIL_THRESHOLD:5}
+    # 失败计数统计窗口（分钟），到期自动清零
+    login-fail-window-minutes: ${ITXINFEI_CALLCENTER_LOGIN_FAIL_WINDOW_MINUTES:15}
 
 
 logging:
