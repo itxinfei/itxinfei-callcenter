@@ -19,7 +19,8 @@ public class HeaderAuthConfigurator extends ClientEndpointConfig.Configurator {
     @Override
     public void beforeRequest(Map<String, List<String>> headers) {
 
-        String auth = SignUtils.get(dianxinProperty.getAppId(), dianxinProperty.getAppKey(), uri.getPath());
+        String auth = SignUtils.get(dianxinProperty.getAppId(), dianxinProperty.getAppKey(),
+                dianxinProperty.getRegion(), uri.getPath());
 
         // 设置自定义请求头
         headers.put("Content-Type", Collections.singletonList("application/json"));
