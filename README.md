@@ -372,7 +372,7 @@ npm run dev
 ## 致谢
 
 - [SmartCall](https://gitee.com/gdzWork/SmartCall)：Asterisk AI 语音内核。
-- [openCallHub](https://gitee.com/itxinfei/openCallHub-master)：坐席、技能组、号码池、路由等运营模型。
+- openCallHub：坐席、技能组、号码池、路由等运营模型（开源呼叫中心运营模型参考）。
 - [MicroSIP](https://www.microsip.org/)：开源 Windows SIP 软电话，仓库内置便携版。
 - [Asterisk](https://www.asterisk.org/)：开源 PBX 与媒体能力。
 
