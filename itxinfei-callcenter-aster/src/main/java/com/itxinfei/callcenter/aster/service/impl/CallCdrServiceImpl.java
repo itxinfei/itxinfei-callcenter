@@ -34,6 +34,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.constants.ImportExportConstants;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -77,11 +78,11 @@ public class CallCdrServiceImpl implements ICallCdrService {
     /** 报表最多返回的维度行数，坐席/线路/队列通常远小于这个量 */
     private static final int MAX_REPORT_ROWS = 200;
     /**
-     * 单次导出行数上限，默认 20000 行（约 6MB）。现场可通过 itxinfei-callcenter.cdr.export-max-rows 调低或调高，
-     * 调高时注意前端内存与服务端 CSV 拼接的内存占用。
+     * 单次导出行数上限，默认与 {@link ImportExportConstants#MAX_EXPORT_ROWS} 对齐（20000 行，约 6MB），
+     * 保持现场可通过 itxinfei-callcenter.cdr.export-max-rows 调低或调高的能力；调高时注意服务端 CSV 拼接的内存占用
      */
     @Value("${itxinfei-callcenter.cdr.export-max-rows:20000}")
-    private int maxExportRows = 20000;
+    private int maxExportRows = ImportExportConstants.MAX_EXPORT_ROWS;
 
     private final CdrDao cdrDao;
     private final CallAgentDao callAgentDao;
@@ -479,8 +480,9 @@ public class CallCdrServiceImpl implements ICallCdrService {
                 "结束时间必须晚于开始时间");
 
         long total = cdrDao.countForExport(query, start, end);
+        // 上限与文案全仓统一（用户/监控/CDR 同一口径，见 ImportExportConstants）
         CallcenterAssert.isTrue(total <= maxExportRows, CallcenterError.Business,
-                "当前筛选共 " + total + " 条，超过单次导出上限 " + maxExportRows + " 条，请缩小时间范围或补充筛选条件");
+                ImportExportConstants.exceedMessage());
 
         List<CallInfoDO> rows = cdrDao.listForExport(query, start, end, maxExportRows);
         return buildCsv(rows);
@@ -536,12 +538,19 @@ public class CallCdrServiceImpl implements ICallCdrService {
         return Math.max(0L, seconds);
     }
 
-    /** CSV 统一加双引号转义，避免号码、挂断原因里出现逗号把列错开 */
+    /** CSV 统一加双引号转义，避免号码、挂断原因里出现逗号把列错开；同时中和 Excel 公式注入 */
+    private static final String FORMULA_PREFIXES = "=+-@\t\r";
+
     private String csv(String value) {
         if (value == null) {
             return "\"\"";
         }
-        return "\"" + value.replace("\"", "\"\"") + "\"";
+        String escaped = value.replace("\"", "\"\"");
+        // 号码/挂断人/流程等字段以 = + - @ 或制表符开头时，表格软件会按公式执行（CSV 注入），加单引号前缀中和
+        if (!escaped.isEmpty() && FORMULA_PREFIXES.indexOf(escaped.charAt(0)) >= 0) {
+            escaped = "'" + escaped;
+        }
+        return "\"" + escaped + "\"";
     }
 
     private String typeName(CallTypeEnum type) {

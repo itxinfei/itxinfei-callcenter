@@ -11,6 +11,7 @@ import com.itxinfei.callcenter.platform.dbs.support.BaseDaoWrapper;
 import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
+import com.itxinfei.callcenter.platform.constants.ImportExportConstants;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.system.api.cache.SystemCache;
@@ -76,14 +77,30 @@ public class CoreUserDao extends CallcenterCrudService<CoreUserMapper, CoreUser>
     }
 
     public List<UserVO> listVO(Map<String, Object> map) {
-        List<UserVO> list = super.listAs(Wrappers.getQueryWrapper(map, "t")
-						.from(CoreUser.class).as("t")
-						.select(CORE_USER.DEFAULT_COLUMNS)
-						.select(groupConcat(CORE_USER_ROLE.ROLE_ID).as(UserVO::getRoleIds))
-						.select(CORE_POST.NAME.as(UserVO::getPostName))
-						.leftJoin(CoreUserRole.class).on(CoreUserRole::getUserId, CoreUser::getId)
-						.leftJoin(CorePost.class).on(CoreUser::getPostId, CorePost::getId)
-						.groupBy(CoreUser::getId), UserVO.class);
+        return listVO(map, 0);
+    }
+
+    /**
+     * 带行数上限的导出查询：limit<=0 不限；导出场景传 {@link ImportExportConstants#MAX_EXPORT_ROWS}+1 做超限探针，
+     * 避免全量导出拖库（用户表/监控结果表增长后的内存与磁盘隐患）
+     *
+     * @param map   查询条件
+     * @param limit 最大行数，<=0 表示不限
+     * @return 用户列表
+     */
+    public List<UserVO> listVO(Map<String, Object> map, int limit) {
+        QueryWrapper wrapper = Wrappers.getQueryWrapper(map, "t")
+                .from(CoreUser.class).as("t")
+                .select(CORE_USER.DEFAULT_COLUMNS)
+                .select(groupConcat(CORE_USER_ROLE.ROLE_ID).as(UserVO::getRoleIds))
+                .select(CORE_POST.NAME.as(UserVO::getPostName))
+                .leftJoin(CoreUserRole.class).on(CoreUserRole::getUserId, CoreUser::getId)
+                .leftJoin(CorePost.class).on(CoreUser::getPostId, CorePost::getId)
+                .groupBy(CoreUser::getId);
+        if (limit > 0) {
+            wrapper.limit(limit);
+        }
+        List<UserVO> list = super.listAs(wrapper, UserVO.class);
         return listConvert(list, this::build);
     }
 
