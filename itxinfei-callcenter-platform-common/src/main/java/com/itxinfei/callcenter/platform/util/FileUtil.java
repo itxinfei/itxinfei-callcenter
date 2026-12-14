@@ -127,18 +127,59 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
         } catch (UnsupportedEncodingException e) {
             throw new RuntimeException(e);
         }
-        if (path.startsWith("file:")) {
-            int i = path.indexOf(".jar!");
-            if(i<=0){
-                // 如果未找到jar包则尝试找war包
-                i = path.indexOf(".war!");
+        // 统一取出归档文件（jar/war）的绝对路径，再在下方取父目录；
+        // 三种来源：
+        //   Spring Boot 4 fat jar  nested:/D:/x/exec.jar/!BOOT-INF/classes!/
+        //   旧版 fat jar         file:/D:/x/exec.jar!/BOOT-INF/classes/
+        //   开发态               file:/D:/x/target/classes/
+        String prefix = null;
+        if (path.startsWith("nested:")) {
+            prefix = "nested:";
+            // 直接拿整段当文件路径会写出 "nested:\...\exec.jar/!config\download\x.xlsx"（2026-12-14 实测），
+            // FileOutputStream 报「文件名、目录名或卷标语法不正确」
+        } else if (path.startsWith("file:")) {
+            prefix = "file:";
+        }
+
+        if (prefix != null) {
+            String p = path.substring(prefix.length());
+            int i = indexOfArchiveSeparator(p);
+            if (i > 0) {
+                // 归档内：返回 jar/war 所在目录（与开发态的 target/classes 同级，落盘可写）
+                p = p.substring(0, i);
+                p = stripLeadingSlashBeforeWindowsDrive(p);
+                return new File(p).getParentFile().getAbsolutePath();
             }
-            path = path.substring(0, i);
-            path = path.replaceFirst("file:", "");
-            path = new File(path).getParentFile().getAbsolutePath();
+            // 开发态（target/classes）
+            p = stripLeadingSlashBeforeWindowsDrive(p);
+            return new File(p).getAbsolutePath();
         }
         // 项目所在的目录
         return new File(path).getAbsolutePath();
+    }
+
+    /**
+     * 返回归档内部分隔符（.jar/! 或 .jar!，war 同理）的起始下标，找不到返回 -1
+     */
+    private static int indexOfArchiveSeparator(String path) {
+        for (String suffix : new String[]{".jar/!", ".jar!", ".war/!", ".war!"}) {
+            int i = path.indexOf(suffix);
+            if (i > 0) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * URL 解码后 Windows 盘符路径形如 /D:/x，去掉前导斜杠再交给 File，避免被解析成 D:\D:\x
+     */
+    private static String stripLeadingSlashBeforeWindowsDrive(String path) {
+        if (path != null && path.startsWith("/") && path.length() > 2
+                && Character.isLetter(path.charAt(1)) && path.charAt(2) == ':') {
+            return path.substring(1);
+        }
+        return path;
     }
 
     /**
