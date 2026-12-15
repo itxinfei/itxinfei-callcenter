@@ -9,16 +9,20 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.MissingPathVariableException;
-import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.listener.ErrorLogEvent;
 import com.itxinfei.callcenter.platform.exception.model.ErrorLogDTO;
@@ -112,8 +116,8 @@ public class CallcenterExceptionHandler {
      * @return
      */
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    @ExceptionHandler(NoHandlerFoundException.class)
-    public ErrorReturnJson handlerNotFoundException(NoHandlerFoundException e) {
+    @ExceptionHandler({NoHandlerFoundException.class, NoResourceFoundException.class})
+    public ErrorReturnJson handlerNotFoundException(Exception e) {
         String currentPath = WebUtil.getRequest().getServletPath();
         ErrorReturnJson r = new ErrorReturnJson();
         r.setMessage(e.getMessage());
@@ -171,16 +175,20 @@ public class CallcenterExceptionHandler {
     }
 
     /**
-     * 请求参数缺失/类型不匹配/请求体无法解析。
+     * 客户端请求本身不合法：参数/请求头/Cookie 缺失或不满足、类型不匹配、请求体无法解析、
+     * 请求方法不支持、媒体类型不支持、multipart 缺 part。
      * <p>
-     * 缺少必填 {@code @RequestParam}（如 /ticket/close 漏 remark）、路径变量缺失、数字参数传了非数字、
-     * JSON 请求体格式错乱，都属于客户端传参问题，统一按「参数错误」返回；否则会落到兜底 Exception 分支变成系统码 500，
-     * 让前端与集成方误判为服务故障（D-T21-01）。
+     * 这些都由客户端使用方式导致，统一按「参数错误」码返回（{@link CallcenterError#Arg}）；否则会落到兜底
+     * Exception 分支变成系统码 500 + 「系统繁忙」，让前端与集成方既看不出真因、也拿不到可自助修正的提示
+     * （D-T21-01 首修，O-T22-02 补齐方法与媒体类型）。{@code ServletRequestBindingException}
+     * 作为父类一次覆盖 {@code MissingServletRequestParameter}/{@code MissingPathVariable}/
+     * {@code MissingRequestHeader}/{@code MissingRequestCookie}/{@code UnsatisfiedServletRequestParameter} 等子类。
      */
-    @ExceptionHandler(value = {MissingServletRequestParameterException.class,
-            MissingPathVariableException.class, MethodArgumentTypeMismatchException.class,
-            HttpMessageNotReadableException.class})
-    public ErrorReturnJson parameterBindHandler(Exception e) {
+    @ExceptionHandler(value = {ServletRequestBindingException.class,
+            HttpRequestMethodNotSupportedException.class, HttpMediaTypeNotSupportedException.class,
+            HttpMediaTypeNotAcceptableException.class, MissingServletRequestPartException.class,
+            MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class})
+    public ErrorReturnJson requestBindHandler(Exception e) {
         return buildArgError(e.getMessage());
     }
 
