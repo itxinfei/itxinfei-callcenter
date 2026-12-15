@@ -24,9 +24,9 @@
     <a href="https://itxinfei.github.io/itxinfei-callcenter/demo/admin/softphone"><b>📞 H5 软电话</b></a>
     <br>
     <b>Cloudflare</b>
-    <a href="https://itxinfei-callcenter.pages.dev/itxinfei-callcenter/"><b>🌐 官网</b></a> ·
-    <a href="https://itxinfei-callcenter.pages.dev/itxinfei-callcenter/demo/admin/"><b>🖥 后台演示</b></a> ·
-    <a href="https://itxinfei-callcenter.pages.dev/itxinfei-callcenter/demo/admin/softphone"><b>📞 H5 软电话</b></a>
+    <a href="https://itxinfei-callcenter.pages.dev/"><b>🌐 官网</b></a> ·
+    <a href="https://itxinfei-callcenter.pages.dev/demo/admin/"><b>🖥 后台演示</b></a> ·
+    <a href="https://itxinfei-callcenter.pages.dev/demo/admin/softphone"><b>📞 H5 软电话</b></a>
   </p>
 
   <p>
