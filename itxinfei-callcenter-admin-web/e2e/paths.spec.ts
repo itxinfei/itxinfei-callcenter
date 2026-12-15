@@ -24,6 +24,9 @@ async function freshLogin(page: import('@playwright/test').Page) {
   await page.getByPlaceholder('请输入账号').fill('admin')
   await page.getByPlaceholder('请输入密码').fill('123456')
   await page.getByPlaceholder('请输入租户编码，如 000000').fill('DEMO')
+  // 演示模式强制图形验证码，读页面暴露的当前码再回填（见 smoke.spec.ts 同口径）
+  const code = await page.evaluate(() => (window as any).__DEMO_CAPTCHA_CODE__?.() ?? '')
+  await page.getByPlaceholder('输入右图字符').fill(code)
   await page.locator('button.login__submit').click()
   await expect(page).toHaveURL(/#\/dashboard/)
 }
