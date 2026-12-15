@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.platform.exception.handler;
 
 import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,7 @@ import com.itxinfei.callcenter.platform.exception.throwable.BusinessException;
 import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.exception.utils.FieldCompletionUtil;
 import com.itxinfei.callcenter.platform.exception.vo.ErrorReturnJson;
+import com.itxinfei.callcenter.platform.log.trace.TraceIdPatternConverter;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.util.user.UserConfig;
 import com.itxinfei.callcenter.platform.util.*;
@@ -51,6 +53,11 @@ public class CallcenterExceptionHandler {
      * Tomcat 客户端断连异常类名，用字符串判断避免强依赖 Tomcat（当前容器为 Undertow）
      */
     private static final String CLIENT_ABORT_EXCEPTION = "org.apache.catalina.connector.ClientAbortException";
+
+    /**
+     * 系统异常对外统一文案：原始异常消息可能含 SQL 片段、表结构或内部类路径，只进日志与错误表。
+     */
+    private static final String SYSTEM_ERROR_MESSAGE = "系统繁忙，请稍后重试";
 
     /**
      * 客户端主动断开连接（Broken pipe）时可能出现的异常消息关键字，兼容中英文及不同 JDK/容器环境
@@ -227,18 +234,29 @@ public class CallcenterExceptionHandler {
             return null;
         }
 
-        ErrorReturnJson r = new ErrorReturnJson();
-        r.setMessage(ExceptionUtil.unwrap(e).getMessage());
-        if (e instanceof BusinessException) {
-            r.setCode(HttpStatus.NOT_IMPLEMENTED.value());
-        } else {
-            r.setMessage(ExceptionUtil.getMessage(ExceptionUtil.unwrap(e)));
-            r.setCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            createLog(request, e);
-            log.error("运行异常,异常信息===>>{}{}", StringPool.NEWLINE, ExceptionUtil.getStackTraceAsString(e));
+        // 生成 traceId：随响应返回给调用方，同时写入 MDC，使本次请求的日志行可直接被检索（O-T22-01）
+        String traceId = Fc.randomUUID();
+        MDC.put(TraceIdPatternConverter.TRACE_ID, traceId);
+        try {
+            ErrorReturnJson r = new ErrorReturnJson();
+            r.setTraceId(traceId);
+            if (e instanceof BusinessException) {
+                // 业务异常的 message 本身就是给用户看的提示，保留原文
+                r.setMessage(ExceptionUtil.unwrap(e).getMessage());
+                r.setCode(HttpStatus.NOT_IMPLEMENTED.value());
+            } else {
+                // 非业务异常一律不回显原始消息（可能带 SQL/表结构），完整堆栈只进日志与错误表
+                r.setMessage(SYSTEM_ERROR_MESSAGE);
+                r.setCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
+                createLog(request, e);
+                log.error("运行异常,traceId={},异常信息===>>{}{}", traceId, StringPool.NEWLINE, ExceptionUtil.getStackTraceAsString(e));
+            }
+            r.setStatus(false);
+            return r;
+        } finally {
+            // 线程会归还容器复用，必须清理，避免下一个请求的日志串用本次 traceId
+            MDC.remove(TraceIdPatternConverter.TRACE_ID);
         }
-        r.setStatus(false);
-        return r;
     }
 
     /**

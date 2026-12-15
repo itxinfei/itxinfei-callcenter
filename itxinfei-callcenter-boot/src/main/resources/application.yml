@@ -102,10 +102,13 @@ spring:
 #            multiModel: true
     deepseek:
       api-key: ${DEEPSEEK_API_KEY:}
-      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      # DeepSeek 官方 OpenAI 兼容网关（starter 默认即此域名）；请求路径由 completions-path 拼装，
+      # 未配置时为 /chat/completions（另拼 beta 前缀）。不要沿用上面 dashscope 的 compatible-mode 地址，
+      # 两者拼出的最终路径不同，混用会 404（O-AI-02）。
+      base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
       chat:
         options:
-          model: ${DEEPSEEK_MODEL:deepseek-v4-pro}
+          model: ${DEEPSEEK_MODEL:deepseek-chat}
 
 
 #feign配置
