@@ -30,6 +30,12 @@ public class DianxinProperty {
      */
     private String region = "NM";
     /**
+     * WebSocket 会话空闲上限秒数：超过该时长没有任何消息即由容器关闭会话，兜住服务端不回消息时客户端无限挂起。
+     * <br/>
+     * 取值需大于业务最长正常间隔（ASR 句尾静音、TTS 合成），默认 120s；&lt;=0 视为不限。
+     */
+    private Integer sessionIdleTimeoutSeconds = 120;
+    /**
      * ttsUrl
      */
     private String ttsUrl;
