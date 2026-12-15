@@ -64,8 +64,12 @@ public class SettingController {
     public R<JSONArray> tags(@Parameter(description = "服务名称",required = true) @RequestParam String name){
         CallcenterAssert.notEmpty(name, CallcenterError.Arg, "服务名称不可为空");
 
-        MonitorRestfulProperties.Route routes = properties.getRoutes().stream().filter(route -> Fc.equals(route.getName(),name)).findFirst().get();
-        JSONArray list = taskService.tagList(routes);
+        // 原写法 findFirst().get() 在 routes 未配置/服务名不存在时抛 NoSuchElementException -> 系统码 500（D-T26-01）
+        MonitorRestfulProperties.Route route = properties.getRoutes().stream()
+                .filter(item -> Fc.equals(item.getName(), name))
+                .findFirst().orElse(null);
+        CallcenterAssert.notNull(route, CallcenterError.Arg, "未配置该服务：" + name);
+        JSONArray list = taskService.tagList(route);
         return R.data(list);
     }
 

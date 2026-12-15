@@ -343,6 +343,16 @@ itxinfei-callcenter:
     login-fail-threshold: ${ITXINFEI_CALLCENTER_LOGIN_FAIL_THRESHOLD:5}
     # 失败计数统计窗口（分钟），到期自动清零
     login-fail-window-minutes: ${ITXINFEI_CALLCENTER_LOGIN_FAIL_WINDOW_MINUTES:15}
+    # 接口监控（MonitorRestfulProperties）：默认不接入，此时 /monitor/setting/servers、/monitors 返回空列表，
+    # /tags 对未配置的服务名会明确报「未配置该服务」（不再 500，见 docs/64 D-T26-01）。
+    # 如需接入，按被监控系统实际情况填写后启用（name 不可重复，否则启动校验失败）：
+    # monitor-restful:
+    #   enable: true
+    #   cron: 0 0 1 * * ?
+    #   routes:
+    #     - name: itxinfei-callcenter
+    #       location: http://127.0.0.1:9010
+    #       url: /v3/api-docs
 
 
 logging:
