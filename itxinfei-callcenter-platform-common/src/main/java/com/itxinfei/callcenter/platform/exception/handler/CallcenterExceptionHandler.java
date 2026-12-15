@@ -5,14 +5,18 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingPathVariableException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.listener.ErrorLogEvent;
@@ -157,6 +161,20 @@ public class CallcenterExceptionHandler {
                 .findFirst()
                 .orElse(e.getMessage());
         return buildArgError(message);
+    }
+
+    /**
+     * 请求参数缺失/类型不匹配/请求体无法解析。
+     * <p>
+     * 缺少必填 {@code @RequestParam}（如 /ticket/close 漏 remark）、路径变量缺失、数字参数传了非数字、
+     * JSON 请求体格式错乱，都属于客户端传参问题，统一按「参数错误」返回；否则会落到兜底 Exception 分支变成系统码 500，
+     * 让前端与集成方误判为服务故障（D-T21-01）。
+     */
+    @ExceptionHandler(value = {MissingServletRequestParameterException.class,
+            MissingPathVariableException.class, MethodArgumentTypeMismatchException.class,
+            HttpMessageNotReadableException.class})
+    public ErrorReturnJson parameterBindHandler(Exception e) {
+        return buildArgError(e.getMessage());
     }
 
     /**
