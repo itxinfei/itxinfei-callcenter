@@ -387,6 +387,34 @@ npm run dev
 - [MicroSIP](https://www.microsip.org/)：开源 Windows SIP 软电话，仓库内置便携版。
 - [Asterisk](https://www.asterisk.org/)：开源 PBX 与媒体能力。
 
+## 界面截图
+
+> 以下截图取自仓库 `docs/screenshots/`，为演示环境实际运行界面（1440 宽）。
+
+<div align="center">
+<img src="docs/screenshots/outbound-task-1440.png" alt="外呼任务 · 任务列表与进度" width="100%">
+</div>
+
+<p align="center"><sub>外呼任务 · 任务列表与进度</sub></p>
+
+<div align="center">
+<img src="docs/screenshots/cdr-turns-1440.png" alt="话单详情 · 通话轮次" width="100%">
+</div>
+
+<p align="center"><sub>话单详情 · 通话轮次</sub></p>
+
+<div align="center">
+<img src="docs/screenshots/sla-report-1440.png" alt="SLA 报表" width="100%">
+</div>
+
+<p align="center"><sub>SLA 报表</sub></p>
+
+<div align="center">
+<img src="docs/screenshots/webhook-list-1440.png" alt="Webhook 订阅列表" width="100%">
+</div>
+
+<p align="center"><sub>Webhook 订阅列表</sub></p>
+
 ## 联系
 
 技术问题、bug 反馈、合作与闭源商用授权，都可以直接找我：
