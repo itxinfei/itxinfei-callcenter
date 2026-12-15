@@ -235,7 +235,21 @@ public class OpenAIAsrClient implements AsrClient {
 
                 // ④ 主监控循环：等待识别结果或发送完成
                 String str = "";
+                // 音频仍在发送而服务端始终不给结果时，循环没有其它退出条件会一直空转，用时长上限兜底
+                int maxRecognizeSeconds = 60;
+                var asrOption = property.getAsrOption();
+                if (asrOption != null && asrOption.getMaxRecognizeSeconds() != null) {
+                    maxRecognizeSeconds = asrOption.getMaxRecognizeSeconds();
+                }
+                long recognizeStartMs = System.currentTimeMillis();
                 while (Fc.isBlank(str) && !futureSend.isDone()) {
+
+                    if (maxRecognizeSeconds > 0
+                            && System.currentTimeMillis() - recognizeStartMs > maxRecognizeSeconds * 1000L) {
+                        log.warn("[Whisper-ASR] 等待识别结果超过 {}s，按超时结束本轮（不抛错，避免打断通话）",
+                                maxRecognizeSeconds);
+                        break;
+                    }
 
                     if (currentSession.statusReference.get() == Status.RUN) {
                         started.set(true);

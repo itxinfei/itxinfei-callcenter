@@ -75,5 +75,13 @@ public class OpenAiProperty implements Serializable {
          * 仅在 useVad=true 时生效，取值范围 [0, 1]，默认 0.5
          */
         private Float vadOnset = 0.5f;
+
+        /**
+         * 单次识别的最长等待秒数（仅 whisper 实时链路生效）。
+         * <br/>
+         * 音频仍在发送而服务端迟迟不给结果时，主循环没有其它退出条件会一直空转；
+         * 超过该时长即结束本轮，取已累积文本返回。&lt;=0 视为不限（不推荐）。
+         */
+        private Integer maxRecognizeSeconds = 60;
     }
 }

@@ -112,6 +112,11 @@ public class DianxinAsrClient extends Endpoint implements AsrClient {
         URI uri = URI.create(dianxinProperty.getAsrUrl());
 
         WebSocketContainer container = ContainerProvider.getWebSocketContainer();
+        // 服务端长时间不回消息时按空闲上限关闭会话，避免 connect 之后无限挂起（<=0 视为不限）
+        Integer idleTimeoutSeconds = dianxinProperty.getSessionIdleTimeoutSeconds();
+        if (Fc.notNull(idleTimeoutSeconds) && idleTimeoutSeconds > 0) {
+            container.setDefaultMaxSessionIdleTimeout(idleTimeoutSeconds * 1000L);
+        }
         ClientEndpointConfig config = ClientEndpointConfig.Builder.create()
                 .configurator(new HeaderAuthConfigurator(dianxinProperty, uri))
                 .decoders(Collections.singletonList(MessageDTODecoder.class))
