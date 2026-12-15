@@ -13,6 +13,9 @@ async function login(page: import('@playwright/test').Page) {
   await page.getByPlaceholder('请输入账号').fill('admin')
   await page.getByPlaceholder('请输入密码').fill('123456')
   await page.getByPlaceholder('请输入租户编码，如 000000').fill('DEMO')
+  // 演示模式强制图形验证码，读页面暴露的当前码再回填（见 smoke.spec.ts 同口径）
+  const code = await page.evaluate(() => (window as any).__DEMO_CAPTCHA_CODE__?.() ?? '')
+  await page.getByPlaceholder('输入右图字符').fill(code)
   await page.locator('button.login__submit').click()
   await expect(page).toHaveURL(/#\/dashboard/)
 }
@@ -39,10 +42,11 @@ test('租户后台对租户账号展示平台管理员门禁', async ({ page }) 
   await login(page)
   await page.goto('/#/platform/tenant')
 
-  // 演示登录的是租户账号 admin（非平台根角色），只能看到门禁页而不是租户列表
-  const main = page.locator('main')
-  await expect(main.locator('h2')).toHaveText('仅平台管理员可访问')
-  await expect(main).toContainText('租户账号可以查看自己的租户信息，但不能管理其他租户')
+  // 演示登录的是租户账号（/tenant/current 返回 platform=false）。
+  // 门禁在路由层（router/index.ts platformOnly：拒绝时落 404）——URL 级先拦，
+  // 租户页内的「仅平台管理员可访问」卡片是纵深防御，正常链路走不到。
+  await expect(page).toHaveURL(/#\/404/)
+  await expect(page.locator('.not-found__code')).toHaveText('404')
 })
 
 test('操作日志：筛选区可输入可重置，空态提示正确', async ({ page }) => {

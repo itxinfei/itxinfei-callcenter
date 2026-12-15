@@ -10,6 +10,10 @@ async function login(page: import('@playwright/test').Page) {
   await page.getByPlaceholder('请输入账号').fill('admin')
   await page.getByPlaceholder('请输入密码').fill('123456')
   await page.getByPlaceholder('请输入租户编码，如 000000').fill('DEMO')
+  // 演示模式强制图形验证码：页面把当前码暴露在 window.__DEMO_CAPTCHA_CODE__（仅 localhost），
+  // 用例必须读它再回填，否则 onSubmit 会被 isDemo 分支直接拦下、停在登录页（O-T29-01）
+  const code = await page.evaluate(() => (window as any).__DEMO_CAPTCHA_CODE__?.() ?? '')
+  await page.getByPlaceholder('输入右图字符').fill(code)
   // Ant Design Vue 会自动在两个汉字间插空格，accessible name 是「登 录」，按 class 定位最稳
   await page.locator('button.login__submit').click()
   await expect(page).toHaveURL(/#\/dashboard/)
