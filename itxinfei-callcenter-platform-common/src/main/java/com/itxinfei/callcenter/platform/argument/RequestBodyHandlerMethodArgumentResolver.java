@@ -149,23 +149,44 @@ public class RequestBodyHandlerMethodArgumentResolver extends RequestResponseBod
                     throw new HttpMessageNotReadableException("Required request body["+name+"] is missing: " +
                             parameter.getExecutable().toGenericString(), new ServletServerHttpRequest(request));
                 }
-                return jsonObject.getObject(name, parameter.getNestedGenericParameterType());
+                Object value = jsonObject.getObject(name, parameter.getNestedGenericParameterType());
+                return Fc.isNull(value) ? defaultValueOr(singleBody, parameter) : value;
             } else {
                  UrlQuery query = UrlQuery.of(body, CharsetKit.CHARSET_UTF_8);
                 if (!query.getQueryMap().containsKey(name) && checkRequired(parameter)) {
                     throw new HttpMessageNotReadableException("Required request body["+name+"] is missing: " +
                             parameter.getExecutable().toGenericString(), new ServletServerHttpRequest(request));
                 }
-                return Convert.convert(parameter.getNestedGenericParameterType(), query.get(name));
+                Object value = Convert.convert(parameter.getNestedGenericParameterType(), query.get(name));
+                return Fc.isNull(value) ? defaultValueOr(singleBody, parameter) : value;
             }
         }
-        return arg;
+        // 请求体整体缺失：非必填且有默认值时回落（O-T8-02），否则维持原行为返回 null
+        return defaultValueOr(singleBody, parameter);
+    }
+
+    /**
+     * 参数未传或非必填时的缺省值回落：{@code @RequestSingleBody(defaultValue=...)} 声明了缺省值，
+     * 且未显式要求必填时，用缺省值代替 null（Spring 注解约定：给了 defaultValue 即隐含非必填）。
+     */
+    private Object defaultValueOr(RequestSingleBody singleBody, MethodParameter parameter) {
+        if (singleBody == null || singleBody.required() || !StringUtils.hasLength(singleBody.defaultValue())) {
+            return null;
+        }
+        return Convert.convert(parameter.getNestedGenericParameterType(), singleBody.defaultValue());
     }
 
     @Override
     protected boolean checkRequired(MethodParameter parameter) {
         RequestSingleBody requestSingleBody = parameter.getParameterAnnotation(RequestSingleBody.class);
-        return (requestSingleBody != null && requestSingleBody.required() && !parameter.isOptional());
+        if (requestSingleBody == null) {
+            return false;
+        }
+        // 给了 defaultValue 即隐含非必填，避免「不传就用默认值」的接口反而报缺参
+        if (StringUtils.hasLength(requestSingleBody.defaultValue())) {
+            return false;
+        }
+        return requestSingleBody.required() && !parameter.isOptional();
     }
 
 
