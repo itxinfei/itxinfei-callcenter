@@ -8,6 +8,7 @@
 
   <p>
     <a href="https://gitee.com/itxinfei/itxinfei-callcenter"><img src="https://img.shields.io/badge/Gitee-itxinfei-callcenter-c71d23?style=flat-square&logo=gitee&logoColor=white" alt="Gitee"></a>
+    <a href="https://gitee.com/itxinfei/itxinfei-callcenter/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-callcenter/badge/star.svg?theme=gvp" alt="star" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2563eb?style=flat-square" alt="License"></a>
     <img src="https://img.shields.io/badge/JDK-25-f97316?style=flat-square" alt="JDK 25">
     <img src="https://img.shields.io/badge/Spring%20Boot-4.0.10-6db33f?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot">
@@ -43,6 +44,16 @@
 电话进来，交给 AI 或人工，记好账、分好租户——全在一套能编译、能打包、能继续演进的工程里。
 
 后端、管理端、部署脚本、压测工具、验收文档同仓维护（SQL 脚本除外，见第十节）。**17 个 Maven 模块、110 条接口路由、13 个真实页面、21 项多租户隔离断言。**
+
+### 痛点与解法
+
+| 你关心的 | 这套怎么解 |
+|---|---|
+| AI 客服和人工坐席两套系统，转接就断线 | AI 与人工走同一条通话链，转接不换系统 |
+| 多租户共用一套，数据和话单串味 | 21 项多租户隔离断言兜底，话务、工单、话单按租户隔离 |
+| 没配大模型 Key 就起不来 | 启动早期按厂商判断，缺 Key 自动排除自动配置，退化为规则匹配 |
+| 呼叫中心版本老旧，Asterisk 停在旧版 | Asterisk 22 LTS 内核，全仓单包交付能编译能打包 |
+| 界面东拼西凑、窄屏没法看 | 全套设计 token 写死在 DESIGN.md，390px 窄屏表格转卡片 |
 
 ## 二、界面
 
