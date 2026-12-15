@@ -478,7 +478,7 @@ async function onSubmit() {
 
 .login__captcha {
   display: flex;
-  gap: 10px;
+  gap: var(--xf-gap);
   align-items: center;
   width: 100%;
 
@@ -493,20 +493,20 @@ async function onSubmit() {
   width: 118px;
   height: 40px;
   border: 1px solid var(--xf-border, #d1d5db);
-  border-radius: var(--xf-radius-sm, 6px);
+  border-radius: var(--xf-radius-sm);
   cursor: pointer;
-  background: #f1f5f9;
+  background: var(--xf-bg);
   display: block;
 }
 
 .login__captcha-msg {
-  margin: 6px 0 0;
-  font-size: 12px;
+  margin-top: var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
   line-height: 1.4;
-  color: #dc2626;
+  color: var(--xf-danger);
 
   &.is-ok {
-    color: #16a34a;
+    color: var(--xf-success);
   }
 }
 
