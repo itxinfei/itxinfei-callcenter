@@ -237,3 +237,10 @@ dist-demo/
 !/docs/*-hero.png
 # 站点根 robots.txt 必须入库（Actions 从 git 取产物，未入库会线上 404）
 !/docs/robots.txt
+
+# --- 需求与约束文档入库（2026-12-16）---
+# /docs/**/*.md 是全量排除，必须用「目录 + 通配」两级例外才能让子目录 md 生效
+!/docs/需求/
+!/docs/需求/**/*.md
+!/docs/约束/
+!/docs/约束/**/*.md
