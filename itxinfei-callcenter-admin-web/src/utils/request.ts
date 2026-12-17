@@ -1,5 +1,5 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios'
-import { clearToken, exitTenantScope, getToken, isTenantScope } from './auth'
+import { clearToken, exitTenantScope, getAuthorization, getToken, isTenantScope } from './auth'
 
 /** 401 时：作用域令牌失效就恢复平台身份，普通令牌失效才退出登录 */
 function handleUnauthorized() {
@@ -75,8 +75,7 @@ export class Request {
     this.instance.interceptors.request.use((config) => {
       const token = getToken()
       if (token && !config.headers.Authorization) {
-        // itxinfei-callcenter 的 JwtUtil 只认 Authorization 里 "itxinfei-callcenter " 前缀
-        config.headers.Authorization = `itxinfei-callcenter ${token}`
+        config.headers.Authorization = getAuthorization(token)
       }
       return config
     })

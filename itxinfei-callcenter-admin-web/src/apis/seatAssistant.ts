@@ -6,7 +6,7 @@
  * 与 callControl.streamCallEvents 同口径；内部做有限次退避重连，close() 可终止。
  */
 import request from '@/utils/request'
-import { getToken } from '@/utils/auth'
+import { getAuthorization, getToken } from '@/utils/auth'
 
 export type SeatAssistantEventType = 'USER_TEXT' | 'BOT_TEXT' | 'TURN_DONE' | 'ALERT'
 export type SeatAssistantAlertType = 'BARGE_IN' | 'SILENCE' | 'SILENCE_HANGUP'
@@ -79,7 +79,7 @@ export function openAssistantStream(
         `/api/itxinfei-callcenter-aster/seat-assistant/stream?linkedId=${encodeURIComponent(linkedId)}`,
         {
           method: 'GET',
-          headers: { Authorization: `xfjh ${token}`, Accept: 'text/event-stream' },
+          headers: { Authorization: getAuthorization(token), Accept: 'text/event-stream' },
           cache: 'no-store',
           signal: controller.signal
         }

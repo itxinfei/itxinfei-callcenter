@@ -116,7 +116,9 @@ public interface OutTaskCallMapper extends CallcenterBaseMapper<OutTaskCallDO> {
     /**
      * 回收长时间停留在「拨打中」的记录：进程崩溃、AMI 事件丢失或通道未正常挂机时，
      * 号码会一直占着并发位。超过阈值仍未回写，按异常结束处理，释放并发位。
-     * <p>只改数据库状态，不主动挂断仍然存活的通道；阈值默认 60 分钟，避免误伤正常长通话。
+     * <p>占用动作（{@code markPlaying}）会在同一句 UPDATE 里同时写 status=2 和 call_time，
+     * 所以 status=2 且 call_time 为空的记录不可能是正在发起的呼叫，而是历史遗留或写库异常，
+     * 必须一并回收，否则这些号码永远不会释放并发位。call_time 有值时仍按阈值判断，避免误伤长通话。
      */
     @NoSqlLog
     @Update("""
@@ -124,8 +126,7 @@ public interface OutTaskCallMapper extends CallcenterBaseMapper<OutTaskCallDO> {
                SET status = 1,
                    call_result = 9999
              WHERE status = 2
-               AND call_time IS NOT NULL
-               AND call_time < #{threshold}
+               AND (call_time IS NULL OR call_time < #{threshold})
             """)
     int recoverStalePlaying(@Param("threshold") LocalDateTime threshold);
 

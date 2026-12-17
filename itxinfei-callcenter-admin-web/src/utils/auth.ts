@@ -3,8 +3,16 @@ const USER_KEY = 'itxinfei-callcenter-user'
 const PLATFORM_TOKEN_KEY = 'itxinfei-callcenter-platform-token'
 const PLATFORM_USER_KEY = 'itxinfei-callcenter-platform-user'
 
+/** 后端 JwtUtil 只认 Authorization 里这个前缀，axios 拦截器与 SSE 的 fetch 都必须复用 */
+export const TOKEN_PREFIX = 'itxinfei-callcenter'
+
 export function getToken(): string {
   return localStorage.getItem(TOKEN_KEY) || ''
+}
+
+/** 统一的 Authorization 头；token 为空时返回空串，由调用方决定是否发起请求 */
+export function getAuthorization(token: string = getToken()): string {
+  return token ? `${TOKEN_PREFIX} ${token}` : ''
 }
 
 export function setToken(token: string) {
