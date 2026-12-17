@@ -244,3 +244,12 @@ dist-demo/
 !/docs/需求/**/*.md
 !/docs/约束/
 !/docs/约束/**/*.md
+
+# --- AI 工具适配文件入库（2026-12-17）---
+# .cursor/ 与 .trae/ 在第 120-121 行被整体排除，需逐级解禁父目录后才能让规则文件生效
+!.cursor/
+!.cursor/rules/
+!.cursor/rules/*.mdc
+!.trae/
+!.trae/rules/
+!.trae/rules/*.md
