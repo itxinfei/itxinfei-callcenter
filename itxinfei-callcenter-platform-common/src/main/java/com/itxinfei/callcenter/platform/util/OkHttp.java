@@ -442,8 +442,7 @@ public class OkHttp {
         try {
             return response.body().string();
         } catch (Exception e) {
-            e.printStackTrace();
-            log.error("OkHttp3 getBody error >> ex = {}", e.getMessage());
+            log.error("OkHttp3 getBody error >> ex = {}", e.getMessage(), e);
         }finally {
             close();
         }
