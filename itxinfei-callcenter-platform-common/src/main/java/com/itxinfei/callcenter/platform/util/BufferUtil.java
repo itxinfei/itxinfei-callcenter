@@ -16,6 +16,7 @@ import java.util.Collection;
  * @author mr.g
  */
 public class BufferUtil extends cn.hutool.core.io.BufferUtil {
+private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BufferUtil.class);
 
     /**
      * 判断okio的Buffer是否可读
@@ -34,7 +35,7 @@ public class BufferUtil extends cn.hutool.core.io.BufferUtil {
             }
             return true;
         } catch (EOFException e) {
-            e.printStackTrace();
+            log.error("okio Buffer读取EOF异常", e);
             return false;
         }
     }

@@ -27,6 +27,7 @@ import java.io.IOException;
 @Order(10)
 @RequiredArgsConstructor
 public class PageFilter implements Filter {
+private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PageFilter.class);
 
     private final MybatisProperties.Page page;
 
@@ -65,7 +66,7 @@ public class PageFilter implements Filter {
                 pageNum = Integer.parseInt(pageNums);
             }
         } catch (NumberFormatException e) {
-            e.printStackTrace();
+            log.error("分页参数解析失败，回落默认值", e);
         }
         return pageNum;
     }
@@ -87,7 +88,7 @@ public class PageFilter implements Filter {
                 pageSize = parsed <= 0 ? 10 : Math.min(parsed, MAX_PAGE_SIZE);
             }
         } catch (NumberFormatException e) {
-            e.printStackTrace();
+            log.error("分页参数解析失败，回落默认值", e);
         }
         return pageSize;
     }

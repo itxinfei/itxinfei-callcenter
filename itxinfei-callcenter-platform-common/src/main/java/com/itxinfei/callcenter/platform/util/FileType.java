@@ -70,7 +70,7 @@ public class FileType {
             FileInputStream is = new FileInputStream(filePath);
             getFileType(is);
         } catch (FileNotFoundException e) {
-            e.printStackTrace();
+            log.error("获取文件类型失败，文件不存在: {}", filePath, e);
         }
         return res;
     }
