@@ -253,3 +253,8 @@ dist-demo/
 !.trae/
 !.trae/rules/
 !.trae/rules/*.md
+
+# --- 问题台账入库（2026-12-17）---
+!/docs/问题/
+!/docs/问题/**/*.md
+!/docs/问题/**/*.json
