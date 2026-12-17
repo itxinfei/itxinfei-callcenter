@@ -1,0 +1,53 @@
+﻿id,src,module,level,status,symptom,evidence,root,fix,accept,dep,effort,owner,kind,files
+ISS-001,OPT-01,AGT,P0,未实现,工作台无「接听」动作,itxinfei-callcenter-admin-web/src/views/calling/workbench/index.vue:355,actCall 仅 hold/unhold/hangup，缺 answer 分支,增加接听分支，复用 call-control answer，振铃态可点,来电时出现接听按钮，点击后坐席腿接通,ISS-003,M,前端,ready,itxinfei-callcenter-admin-web/src/views/calling/workbench/index.vue
+ISS-002,OPT-02,AGT,P1,未实现,工作台无示忙/小休,itxinfei-callcenter-admin-web/src/views/calling/workbench/index.vue:355,状态切换只存在于坐席管理页,顶栏加状态切换并联动队列派单,切换后坐席状态值变化且停止派单,ISS-003,S,前端,ready,itxinfei-callcenter-admin-web/src/views/calling/workbench/index.vue
+ISS-003,OPT-03,AGT,P1,部分,通话动作入口分散,itxinfei-callcenter-admin-web/src/views/calling/workbench/index.vue:15,保持/转接/咨询/会议已接 API 但布局分散,统一通话操作区，禁用态给理由,四类动作同区可达，禁用有 tooltip,—,M,前端,decide,itxinfei-callcenter-admin-web/src/views/calling/workbench/index.vue
+ISS-004,OPT-04,AGT,P1,needs-decision,H5 软电话能力边界未定,itxinfei-callcenter-admin-web/softphone.html,仅确认页面存在，转接/保持/会议未核,先核 sip.js 能力再决定补齐或声明不支持,结论入文档并给验收,ISS-008,M,架构,verify,
+ISS-005,OPT-05,AGT,P2,needs-decision,桌面软电话物料缺失,—,README 称自带 MicroSIP，仓库未见目录,改部署侧下载指引或补物料,指引可照做成功,—,S,文档,verify,
+ISS-006,OPT-06,UI,P1,needs-decision,列表空态三话术不统一,—,失败/无结果/无数据未区分,统一三话术各带下一步,三场景文案与按钮不同,—,M,前端,verify,
+ISS-007,OPT-07,CDR,P0,文档不符,导出话单含明文手机号,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/service/impl/CallCdrServiceImpl.java:502,csv(row.getPhone()) 未脱敏,加脱敏开关，默认 138****0000,导出无完整号码，关闭需二次确认,—,S,后端,ready,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/service/impl/CallCdrServiceImpl.java
+ISS-008,OPT-08,AI,P0,未实现,AI 转写面板 401,itxinfei-callcenter-admin-web/src/apis/seatAssistant.ts:82,SSE 头写 xfjh，后端只认 itxinfei-callcenter,改用 utils/request.ts:79 的同一前缀,面板 200 有流，全仓 xfjh 为 0,—,S,前端,ready,itxinfei-callcenter-admin-web/src/apis/seatAssistant.ts
+ISS-009,OPT-09,RPT,P2,needs-decision,监控缺强挂未确认,itxinfei-callcenter-admin-web/src/views/calling/monitor/index.vue:215,已有监听/耳语/强插，强挂未核,确认后补齐或声明不做,四类动作对真实通道生效,—,S,前端,verify,itxinfei-callcenter-admin-web/src/views/calling/monitor/index.vue
+ISS-010,OPT-10,RPT,P2,needs-decision,大屏刷新成本未测,—,轮询间隔与聚合成本未知,实测后定轮询或 SSE,给出实测值入文档,—,M,前端,verify,
+ISS-011,OPT-11,UI,P2,已实现,placeholder 疑为死代码,itxinfei-callcenter-admin-web/src/router/index.ts,路由中 placeholder 0 命中,删除目录并回归构建,grep 0 命中且 build 通过,—,S,前端,ready,itxinfei-callcenter-admin-web/src/router/index.ts
+ISS-012,OPT-12,UI,P2,needs-decision,表格长文本处理未核,—,是否省略+tooltip 未核,统一 ellipsis+tooltip,超长文本不撑破列宽,—,S,前端,verify,
+ISS-013,OPT-13,CDR,P2,needs-decision,时间格式是否统一未核,—,列表/详情格式未核,统一 formatListTime/formatFullTime,列表到分钟、详情到秒,—,S,前端,verify,
+ISS-014,OPT-14,UI,P2,needs-decision,弹窗宽度档位未核,—,宽度是否统一未核,统一 480/640/720,抽查 10 个在档位内,—,S,前端,verify,
+ISS-015,OPT-15,TNT,P0,未实现,单建用户配额校验不可达,itxinfei-callcenter-upms/itxinfei-callcenter-user/src/main/java/com/itxinfei/callcenter/user/service/impl/CoreUserServiceImpl.java:516,配额块位于 createException 之后且嵌在 isNull(tenant) 内,移出条件并在抛异常前判断,超额建第 N+1 个用户被拒,ISS-018,S,后端,ready,itxinfei-callcenter-upms/itxinfei-callcenter-user/src/main/java/com/itxinfei/callcenter/user/service/impl/CoreUserServiceImpl.java
+ISS-016,OPT-16,RES,P0,文档不符,未配 provider 静默走 mock,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/service/line/LineProviderRegistry.java:47,空值即 setProvider(mock)，生产不报错,生产 profile 为空即启动失败,生产清空 provider 启动失败并提示,—,S,后端,decide,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/service/line/LineProviderRegistry.java
+ISS-017,OPT-17,TNT,P1,文档不符,跨租户返回语义混乱,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/config/TenantScopeFilter.java:35,默认租户 000000，与 README 401 不一致,统一 401 令牌/403 租户/空集读,README 与实现一致,ISS-041,M,架构,decide,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/config/TenantScopeFilter.java
+ISS-018,OPT-18,TNT,P2,部分,租户不存在用通用 NotFind,itxinfei-callcenter-upms/itxinfei-callcenter-user/src/main/java/com/itxinfei/callcenter/user/service/impl/CoreUserServiceImpl.java:517,错误码语义过宽,改用专用业务错误码,前端可区分处理,—,S,后端,ready,itxinfei-callcenter-upms/itxinfei-callcenter-user/src/main/java/com/itxinfei/callcenter/user/service/impl/CoreUserServiceImpl.java
+ISS-019,OPT-19,INT,P1,部分,Webhook 失败不重试,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/service/support/WebhookDispatcher.java:40,注释明确只记日志不重试,补 3 次指数退避并告警,500 时自动重试 3 次,ISS-045,M,后端,decide,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/service/support/WebhookDispatcher.java
+ISS-020,OPT-20,AI,P2,needs-decision,模型未配置时无引导,—,页面提示缺失未核,给未接入引导,无 Key 时页面有引导,—,S,前端,verify,
+ISS-021,OPT-21,TNT,P1,needs-decision,登录失败策略未定,—,是否硬锁未定,先定策略（验证码/锁定）,策略与实现一致有用例,—,S,架构,verify,
+ISS-022,OPT-22,OBS,P2,needs-decision,异常响应 traceId 未核,—,错误体是否带 traceId 未核,统一错误体含 traceId,500 可用 traceId 检索,—,S,后端,verify,
+ISS-023,OPT-23,OUT,P0,未实现,外呼号码回收漏空 call_time,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/dbs/dao/ivr/mapper/OutTaskCallMapper.java:127,WHERE 带 call_time IS NOT NULL，未写 call_time 的记录永不回收,按 Bug 包 FIX-01 已测 patch 执行，本包不给第二套 SQL,空 call_time 的 status=2 在阈值后被回收,—,S,后端,ready,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/dbs/dao/ivr/mapper/OutTaskCallMapper.java
+ISS-024,OPT-24,OUT,P2,部分,禁呼命中无明细,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/service/support/OutboundTaskScheduler.java:261,仅计数不记录明细,输出脱敏明细日志,可按任务追到跳过数量,—,S,后端,ready,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/service/support/OutboundTaskScheduler.java
+ISS-025,OPT-25,AVAIL,P1,部分,13 个定时任务仅 1 个加锁,—,多实例下写库类任务会重复执行,逐项判定，写库类必须加锁,双实例 24h 无重复,ISS-033,L,后端,decide,
+ISS-026,OPT-26,OBS,P2,needs-decision,访问日志默认值未核,—,开关默认值未核,生产默认开启并轮转,每请求一条可检索,—,S,运维,verify,
+ISS-027,OPT-27,COMP,P1,文档不符,日志/导出可能含完整手机号,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/service/impl/CallCdrServiceImpl.java:502,缺统一脱敏工具,统一脱敏并在日志层过滤,日志与导出均无完整号码,ISS-007,M,后端,ready,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/service/impl/CallCdrServiceImpl.java
+ISS-028,OPT-28,AI,P2,needs-decision,AI 会话日志级别未定,—,级别与留存未核,INFO 摘要/DEBUG 全文,日志量可估算,—,S,后端,verify,
+ISS-029,OPT-29,TNT,P1,部分,用户列表 N+1 扫描,itxinfei-callcenter-upms/itxinfei-callcenter-user/src/main/java/com/itxinfei/callcenter/user/service/impl/CoreUserServiceImpl.java:88,逐用户 redisService.keys,改 scan 或 pipeline,100 用户 P95≤500ms,—,M,后端,ready,itxinfei-callcenter-upms/itxinfei-callcenter-user/src/main/java/com/itxinfei/callcenter/user/service/impl/CoreUserServiceImpl.java
+ISS-030,OPT-30,RPT,P2,needs-decision,大屏跨实例聚合成本未测,—,聚合粒度未定,测后定快照缓存,8s 刷新延迟可接受,—,M,后端,verify,
+ISS-031,OPT-31,CDR,P2,needs-decision,导出全量驻内存,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/service/impl/CallCdrServiceImpl.java:496,逐行 StringBuilder 无上限,改流式输出并限上限,1 万行≤10s 内存平稳,ISS-007,M,后端,verify,itxinfei-callcenter-aster/src/main/java/com/itxinfei/callcenter/aster/service/impl/CallCdrServiceImpl.java
+ISS-032,OPT-32,AI,P2,needs-decision,模型探活是否串行未核,—,探活并发与超时未核,加超时与并发上限,探活不影响通话,—,S,后端,verify,
+ISS-033,OPT-33,AVAIL,P1,未实现,AudioSocket 端口单实例独占,itxinfei-callcenter-boot/src/main/resources/application.yml:418,18091 固定端口，无法同机双实例,端口分配或前置分流,同机双实例可启动或声明不支持,ISS-025,L,架构,decide,itxinfei-callcenter-boot/src/main/resources/application.yml
+ISS-034,OPT-34,CDR,P2,needs-decision,话单查询性能未核,—,分页与索引情况未核,先取慢查询样本再优化,30 天区间≤1s,—,M,后端,verify,
+ISS-035,OPT-35,UI,P2,needs-decision,首屏骨架屏未核,—,加载态是否占位未核,统一骨架屏,加载无布局跳动,—,S,前端,verify,
+ISS-036,OPT-36,UI,P2,needs-decision,路由是否全量静态引入未核,itxinfei-callcenter-admin-web/src/router/index.ts,懒加载情况未核,改动态 import,首屏 JS 体积下降,—,M,前端,verify,itxinfei-callcenter-admin-web/src/router/index.ts
+ISS-037,OPT-37,DOC,P0,文档不符,README 写 17 个 Maven 模块,README.md:46,与实测 11 个根模块不符,改为 11 根/21 声明/22 pom,grep -c <module> pom.xml = 11,—,S,文档,ready,README.md
+ISS-038,OPT-38,DOC,P0,文档不符,README 写 110 路由/13 页面,README.md:46,实测 523 端点/48 路由/52 vue,改为 523/48/52,三条 grep 计数一致,—,S,文档,ready,README.md
+ISS-039,OPT-39,DOC,P0,文档不符,README 端口写 9999,README.md:267,yml 实际 9010,改为 9010,按 README 启动可访问,—,S,文档,ready,README.md
+ISS-040,OPT-40,DOC,P1,文档不符,README 写 21 项断言,README.md:53,脚本实测 26 条 Record,改为 26,脚本计数=26,—,S,文档,ready,README.md
+ISS-041,OPT-41,DOC,P1,文档不符,README 称跨租户写 401,README.md:100,与实现语义不符,改 401/403/空集三段,与 ISS-017 一致,ISS-017,S,文档,ready,README.md
+ISS-042,OPT-42,DOC,P0,文档不符,.env.example 缺 3 项,`.env.example` 48 行,无 JWT/DES/MaxKB 变量,补齐并注明必填,照示例可启动,—,S,运维,ready,
+ISS-043,OPT-43,DOC,P2,文档不符,CHANGELOG 仅 1 行,CHANGELOG.md:1,无发布记录,按版本补条目,最新版本有记录,—,S,文档,ready,CHANGELOG.md
+ISS-044,OPT-44,DOC,P2,needs-decision,占位页清单疑过期,—,未核对,核对后更正,清单与路由一致,—,S,文档,verify,
+ISS-045,OPT-45,DOC,P1,needs-decision,README 引用缺失文档,README.md:362,多篇编号文档不存在,逐篇核对，删引用或补写,引用均可打开,ISS-019,M,文档,verify,README.md
+ISS-046,OPT-46,DOC,P1,部分,口径基线未被 README 引用,docs/约束/04-文档口径基线.md,存在基线但入口未指向,README 顶部加口径说明,新人不会读到旧数字,—,S,文档,ready,
+ISS-047,OPT-47,TNT,P0,文档不符,匿名租户配置接口外泄,itxinfei-callcenter-upms/itxinfei-callcenter-system/src/main/java/com/itxinfei/callcenter/system/controller/tenant/TenantController.java:149,configure 被双白名单放行且返回 config,匿名仅返回 title/domain/tenantCode,匿名响应无 config,—,S,架构,decide,itxinfei-callcenter-upms/itxinfei-callcenter-system/src/main/java/com/itxinfei/callcenter/system/controller/tenant/TenantController.java
+ISS-048,OPT-48,INT,P1,文档不符,网关与单体白名单漂移,itxinfei-callcenter-gateway/src/main/java/com/itxinfei/callcenter/gateway/gateway/utils/ExculdesUrl.java:18,两处独立维护，网关多放行,收敛为单一来源,两形态逐条一致,—,M,架构,decide,itxinfei-callcenter-gateway/src/main/java/com/itxinfei/callcenter/gateway/gateway/utils/ExculdesUrl.java
+ISS-049,OPT-49,TNT,P0,部分,按钮级权限未生效,itxinfei-callcenter-boot/src/main/resources/application.yml:341,enable-function: false，@Function 失效,前端补菜单码后开启或声明不做,无权限写接口 403,—,L,架构,decide,itxinfei-callcenter-boot/src/main/resources/application.yml
+ISS-050,OPT-50,SEC,P0,文档不符,JWT 密钥缺失即失败但未入示例,itxinfei-callcenter-platform-auth/src/main/java/com/itxinfei/callcenter/platform/auth/utils/JwtSecrets.java:26,启动强校验，.env.example 未列,与 ISS-042 同步补齐,报错信息含变量名,ISS-042,S,运维,ready,itxinfei-callcenter-platform-auth/src/main/java/com/itxinfei/callcenter/platform/auth/utils/JwtSecrets.java
+ISS-051,OPT-51,AVAIL,P1,未实现,无 actuator 健康检查,itxinfei-callcenter-boot/pom.xml,无 actuator 依赖,引入并暴露 health,GET /actuator/health 可用,—,S,运维,decide,itxinfei-callcenter-boot/pom.xml
+ISS-052,OPT-52,AVAIL,P1,未实现,建库脚本不在仓库,—,全仓 *.sql 计数 0,补建库/升级脚本并给版本号,空库可一键建起,—,M,运维,decide,
