@@ -8,6 +8,8 @@ import com.mybatisflex.core.util.UpdateEntity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import com.itxinfei.callcenter.common.constants.CacheNames;
@@ -84,8 +86,25 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
     @Override
     public Pg<UserVO> listPage(Map<String, Object> map) {
         Pg<UserVO> userVo = coreUserDao.pageVO(map);
-        //查询用户在线信息
-        userVo.getList().forEach(user-> user.setOnLine(redisService.keys(TOKEN_USER_KEY+user.getId() + StringPool.COLON + StringPool.ASTERISK).size()));
+        // 查询用户在线信息：一次 SCAN 取回全部 user token 并按 userId 分组计数，替代逐用户 KEYS 的 N+1 全库扫描
+        Map<Long, Integer> onlineCounts = new HashMap<>();
+        try (Cursor<String> cursor = redisService.scan(ScanOptions.scanOptions()
+                .match(TOKEN_USER_KEY + "*").count(1000).build())) {
+            while (cursor.hasNext()) {
+                String key = cursor.next();
+                if (!key.startsWith(TOKEN_USER_KEY)) continue;
+                String rest = key.substring(TOKEN_USER_KEY.length());
+                int idx = rest.indexOf(StringPool.COLON);
+                if (idx <= 0) continue;
+                try {
+                    Long uid = Long.valueOf(rest.substring(0, idx));
+                    onlineCounts.merge(uid, 1, Integer::sum);
+                } catch (NumberFormatException e) {
+                    log.warn("[用户列表] 忽略无法解析的 token key: {}", key);
+                }
+            }
+        }
+        userVo.getList().forEach(user -> user.setOnLine(onlineCounts.getOrDefault(user.getId(), 0)));
         return userVo;
     }
 
@@ -514,13 +533,17 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
             }
             TenantDTO tenant = SystemCache.getTenantByCode(tenantCode);
             if (Fc.isNull(tenant)) {
-                CallcenterAssert.createException(CallcenterError.NotFind, TENANT_NOT_EXIST);
-                long accountNumber = getAccountNumber(tenant.getLicenseKey());
-                if (!Fc.equalsValue(accountNumber, TENANT_ACCOUNT_NUMBER)) {
-                    long count = coreUserDao.countByTenant(tenantCode);
-                    if (count >= accountNumber) {
-                        CallcenterAssert.createException(CallcenterError.NotFind, ACCOUNT_LIMIT);
-                    }
+                // 业务拒绝用 Business(300)：与 insertBatch 的 BusinessException 同口径，便于前端按统一业务码处理；
+                // 不用 NotFind(404) 与“数据未找到”混淆
+                CallcenterAssert.createException(CallcenterError.Business, TENANT_NOT_EXIST);
+            }
+            // 配额与「租户是否存在」无关：上面的 createException 已保证走到这里租户有效，
+            // 因此配额块必须在 if 外，否则单建用户永不校验（原位置是死代码，口径同 insertBatch）
+            long accountNumber = getAccountNumber(tenant.getLicenseKey());
+            if (!Fc.equalsValue(accountNumber, TENANT_ACCOUNT_NUMBER)) {
+                long count = coreUserDao.countByTenant(tenantCode);
+                if (count >= accountNumber) {
+                    CallcenterAssert.createException(CallcenterError.Business, ACCOUNT_LIMIT);
                 }
             }
 

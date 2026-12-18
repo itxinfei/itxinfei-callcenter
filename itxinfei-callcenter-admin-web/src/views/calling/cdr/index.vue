@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import dayjs, { type Dayjs } from 'dayjs'
-import { message } from 'ant-design-vue'
+import { message, Modal } from 'ant-design-vue'
 import { DownloadOutlined, FilterOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import {
   CALL_OUT_TYPE_OPTIONS,
@@ -25,7 +25,8 @@ import {
   type CdrTranscript,
   type CdrTurn,
   type CdrRecording,
-  type CdrStats
+  type CdrStats,
+  type CdrQuery
 } from '@/apis/cdr'
 import { getErrorMessage } from '@/utils/error'
 import { resourceRequest } from '@/utils/request'
@@ -187,10 +188,26 @@ function isRepeated(record: CdrRecord) {
 }
 
 const exporting = ref(false)
+/** 勾选后才导出完整号码：默认脱敏；导出前弹风险确认，后端同时记审计日志 */
+const exportPlain = ref(false)
 async function exportCsv() {
+  const params = buildParams() as CdrQuery
+  if (exportPlain.value) {
+    try {
+      await Modal.confirm({
+        title: '确认导出完整号码？',
+        content: '本次导出的 CSV 将包含未脱敏的完整手机号，存在泄露风险；请确认已获授权并妥善保管文件。',
+        okText: '继续导出',
+        cancelText: '取消'
+      })
+    } catch {
+      return
+    }
+    params.mask = false
+  }
   exporting.value = true
   try {
-    await exportCdrCsv(buildParams())
+    await exportCdrCsv(params)
     message.success('已开始下载导出文件')
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -530,6 +547,12 @@ onMounted(() => {
           {{ showMore ? '收起筛选' : '更多筛选' }}
         </a-button>
         <div class="toolbar__actions">
+          <a-checkbox v-model:checked="exportPlain">
+            完整号码
+            <a-tooltip title="勾选后导出未脱敏的完整手机号，点击导出需二次确认">
+              <QuestionCircleOutlined />
+            </a-tooltip>
+          </a-checkbox>
           <a-button :loading="exporting" :aria-label="isMobile ? '导出' : undefined" @click="exportCsv">
             <DownloadOutlined />
             <span v-if="!isMobile">导出</span>

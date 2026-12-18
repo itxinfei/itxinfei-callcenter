@@ -4,6 +4,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.realtime.CallRecordTranscriptDO;
 import com.itxinfei.callcenter.aster.service.IRecordTranscriptService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +32,7 @@ public class RecordTranscriptCompensateScheduler {
      */
     @Scheduled(fixedDelayString = "${itxinfei-callcenter.transcript.compensate.fixed-delay-ms:300000}",
             initialDelayString = "${itxinfei-callcenter.transcript.compensate.initial-delay-ms:60000}")
+    @SchedulerLock(name = "RecordTranscriptCompensateScheduler#compensate")
     public void compensate() {
         try {
             // 只查不发：逐条调 trigger 必须跨 bean，Spring 代理才会让 @Async 生效；

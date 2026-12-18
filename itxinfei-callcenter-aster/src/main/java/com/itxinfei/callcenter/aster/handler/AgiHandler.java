@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.handler;
 
 import cn.hutool.core.date.DateUtil;
+import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.constants.CallRouteProcessEnum;
 import com.itxinfei.callcenter.aster.constants.VariableNameEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.EndpointsDao;
@@ -189,7 +190,7 @@ public class AgiHandler extends AgiAbstractScript {
                     return;
                 }
 
-                log.warn("[{}]{}未命中呼入路由：reason={}", agiSupport.getPhone(), agiSupport.channel().getName(), plan.reason());
+                log.warn("[{}]{}未命中呼入路由：reason={}", PhoneMasker.mask(agiSupport.getPhone()), agiSupport.channel().getName(), plan.reason());
                 agiSupport.hangup();
             } finally {
                 callRecordRecorder.finish(callRecord, false, null);
@@ -222,9 +223,9 @@ public class AgiHandler extends AgiAbstractScript {
 
     private void executeIvr(AgiSupport agiSupport, Integer type, Long routeId) {
         CallRouteProcessEnum processEnum = CallRouteProcessEnum.valueOf(type);
-        log.info("执行 IVR 流程：phone={}, type={}, routeId={}", agiSupport.getPhone(), processEnum.getName(), routeId);
+        log.info("执行 IVR 流程：phone={}, type={}, routeId={}", PhoneMasker.mask(agiSupport.getPhone()), processEnum.getName(), routeId);
         if (!processService.existsFlowById(routeId, processEnum)) {
-            log.warn("[{}]未查找到流程，电话直接挂断.......", agiSupport.getPhone());
+            log.warn("[{}]未查找到流程，电话直接挂断.......", PhoneMasker.mask(agiSupport.getPhone()));
             agiSupport.hangup();
             return;
         }

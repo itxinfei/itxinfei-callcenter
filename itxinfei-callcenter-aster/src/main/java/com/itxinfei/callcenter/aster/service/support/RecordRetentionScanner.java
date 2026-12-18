@@ -9,6 +9,7 @@ import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.tenant.TenantManager;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -48,6 +49,7 @@ public class RecordRetentionScanner {
      * 每天 03:20 触发（可用 itxinfei-callcenter.record-retention.cron 覆盖）。
      */
     @Scheduled(cron = "${itxinfei-callcenter.record-retention.cron:0 20 3 * * ?}")
+    @SchedulerLock(name = "RecordRetentionScanner#scan")
     public void scan() {
         LocalDate cutoff = LocalDate.now().minusDays(properties.getRetentionDays());
         Date cutoffTime = Date.from(cutoff.atStartOfDay(ZoneId.systemDefault()).toInstant());

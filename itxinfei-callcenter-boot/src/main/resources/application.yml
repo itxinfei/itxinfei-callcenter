@@ -162,6 +162,8 @@ itxinfei-callcenter:
   cors:
     origins: ${ITXINFEI_CALLCENTER_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   line:
+    # 生产收口：置 true 后 provider 为空即启动失败，禁止静默回落 mock（Boot 实际仍以 dev profile 启动，profile 判据不可靠）
+    provider-required: ${XFJ_LINE_PROVIDER_REQUIRED:false}
     provider: ${XFJ_LINE_PROVIDER:mock}
     mock-enabled: ${XFJ_LINE_MOCK_ENABLED:true}
     mock:
@@ -415,7 +417,10 @@ asterisk:
   media:
     stream:
       host: ${ASTERISK_MEDIA_HOST:192.168.20.1}    # Asterisk 可访问的本服务地址；VM 同机部署设 192.168.20.88
-      port: ${ASTERISK_MEDIA_PORT:18091}            # 监听端口；8091 已被 VM 上的 Seata 与 ASR 占用，统一用 18091
+      port: ${ASTERISK_MEDIA_PORT:18091}            # 监听端口（实例 0 基端口）；8091 已被 VM 上的 Seata 与 ASR 占用，统一用 18091
+      # 同机多实例：实例 N 设 ASTERISK_MEDIA_PORT_OFFSET=N*步长（如 100），实际监听 port+offset；
+      # Asterisk 侧 AudioSocket(uuid, host:port) 的地址必须同步改成该实例的 host:listenPort，否则媒体流连不进来
+      port-offset: ${ASTERISK_MEDIA_PORT_OFFSET:0}
       connect-timeout: 5000  # 会话建立超时(ms)
     capture:
       enabled: ${ASTERISK_MEDIA_CAPTURE:true}       # 音频留档开关；容量压测置 false，生产按质检需求保持 true

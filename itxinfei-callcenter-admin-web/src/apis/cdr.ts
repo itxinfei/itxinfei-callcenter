@@ -272,6 +272,8 @@ export interface CdrQuery {
   endTime?: string
   pageNum?: number
   pageSize?: number
+  /** 导出专用：号码是否脱敏，默认 true；仅显式传 false 才导出完整手机号 */
+  mask?: boolean
 }
 
 export function pageCdrRecords(params: CdrQuery) {

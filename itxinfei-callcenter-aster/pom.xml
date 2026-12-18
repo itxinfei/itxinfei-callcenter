@@ -23,6 +23,7 @@
         <dashscope.version>1.1.2.3</dashscope.version>
         <!-- AI 客户端已从 jpower-core-ai 内化到 aster.ai，这里显式锁定 spring-ai 版本 -->
         <spring-ai.version>2.1.0</spring-ai.version>
+        <!-- ShedLock 版本统一在根 pom 管理（覆盖 SCA BOM 的 5.10.0） -->
     </properties>
 
     <dependencies>
@@ -201,6 +202,18 @@
             <groupId>org.openjdk.nashorn</groupId>
             <artifactId>nashorn-core</artifactId>
             <version>${nashorn.version}</version>
+        </dependency>
+
+        <!-- 定时任务分布式锁（OPT-25）：多实例只让一个节点执行 @Scheduled -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+            <version>${shedlock.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
+            <version>${shedlock.version}</version>
         </dependency>
 
         <dependency>

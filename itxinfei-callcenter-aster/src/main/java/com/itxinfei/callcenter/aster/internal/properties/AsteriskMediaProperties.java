@@ -32,9 +32,22 @@ public class AsteriskMediaProperties {
          */
         private String bindAddress = "0.0.0.0";
         /**
-         * AudioSocket 服务监听端口
+         * AudioSocket 服务监听端口（实例 0 的基端口）
          */
         private int port = 8091;
+        /**
+         * 监听端口偏移量：同机多实例部署时按实例序号错开（实例 N 用 port + N*portOffset）。
+         * <p>默认 0 = 单实例；Asterisk 侧 AudioSocket 地址也要同步改成对应的 host:listenPort，否则媒体流连不进来。</p>
+         */
+        private int portOffset = 0;
+
+        /**
+         * 实际监听端口 = {@code port + portOffset}；Asterisk 侧 AudioSocket 地址必须与此一致。
+         */
+        public int getListenPort() {
+            return port + portOffset;
+        }
+
         /**
          * 执行 AudioSocket 应用后，等待 Asterisk 反向连接建立会话的超时时间（毫秒）
          */
@@ -58,7 +71,7 @@ public class AsteriskMediaProperties {
      */
     public String getStreamAddress() {
         String host = StrUtil.isBlank(stream.getHost()) ? NetUtil.getLocalhostStr() : stream.getHost();
-        return host + StrPool.COLON + stream.getPort();
+        return host + StrPool.COLON + stream.getListenPort();
     }
 
 }

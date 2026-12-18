@@ -12,6 +12,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 import com.mybatisflex.core.query.QueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -90,6 +91,7 @@ public class VoicemailTicketService {
      */
     @Scheduled(fixedDelayString = "${itxinfei-callcenter.voicemail.scan-interval-ms:300000}",
             initialDelayString = "${itxinfei-callcenter.voicemail.scan-initial-ms:120000}")
+    @SchedulerLock(name = "VoicemailTicketService#scanPending")
     public void scanPending() {
         if (!autoTicketEnabled) {
             return;

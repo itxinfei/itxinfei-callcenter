@@ -4,6 +4,7 @@ import cn.hutool.core.util.PhoneUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpUtil;
 import cn.hutool.json.JSONObject;
+import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.constants.SkillActionTypeEnum;
 import com.itxinfei.callcenter.aster.constants.SkillHookPointEnum;
 import com.itxinfei.callcenter.aster.realtime.intercept.RealtimeCallControl;
@@ -433,7 +434,7 @@ public class SkillActionExecutor {
             phone = Fc.toStr(context.attr("phone"));
         }
         if (Fc.isBlank(phone) || !PhoneUtil.isMobile(phone)) {
-            log.warn("[Skill] SMS 动作手机号无效, 已跳过, phone={}", phone);
+            log.warn("[Skill] SMS 动作手机号无效, 已跳过, phone={}", PhoneMasker.mask(phone));
             return smsOutput(false, "用户手机号无效或缺失，短信未发送，请先向用户核实手机号");
         }
 
@@ -458,10 +459,10 @@ public class SkillActionExecutor {
         }
         R<Boolean> result = smsClient.sendSingle(dto);
         if (Fc.isNull(result) || !result.isStatus() || !Boolean.TRUE.equals(result.getData())) {
-            log.warn("[Skill] SMS 动作发送失败, smsCode={}, phone={}", sms.getSmsCode(), phone);
+            log.warn("[Skill] SMS 动作发送失败, smsCode={}, phone={}", sms.getSmsCode(), PhoneMasker.mask(phone));
             return smsOutput(false, "短信发送失败，请向用户说明情况并致歉");
         }
-        log.info("[Skill] SMS 动作发送成功, smsCode={}, phone={}", sms.getSmsCode(), phone);
+        log.info("[Skill] SMS 动作发送成功, smsCode={}, phone={}", sms.getSmsCode(), PhoneMasker.mask(phone));
         return smsOutput(true, "短信已成功发送至用户手机，请告知用户注意查收");
     }
 

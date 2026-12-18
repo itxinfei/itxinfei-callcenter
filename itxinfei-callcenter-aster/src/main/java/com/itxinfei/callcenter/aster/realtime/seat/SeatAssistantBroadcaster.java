@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.realtime.seat;
 
 import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.callcenter.platform.util.Fc;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import jakarta.annotation.PostConstruct;
 import jakarta.servlet.AsyncContext;
 import jakarta.servlet.http.HttpServletRequest;
@@ -130,6 +131,7 @@ public class SeatAssistantBroadcaster {
 
     /** 心跳只发注释行，避免中间代理掐掉空闲长连接 */
     @Scheduled(fixedDelay = 20000L)
+    @SchedulerLock(name = "SeatAssistantBroadcaster#heartbeat")
     public void heartbeat() {
         for (SseClient client : clients) {
             client.comment("ping");

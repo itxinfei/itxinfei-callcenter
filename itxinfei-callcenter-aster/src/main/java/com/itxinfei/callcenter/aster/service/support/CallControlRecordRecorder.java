@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.service.support;
 
 import cn.hutool.core.date.DateUtil;
+import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.constants.CallHangStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallOutTypeEnum;
 import com.itxinfei.callcenter.aster.constants.CallStateEnum;
@@ -195,7 +196,7 @@ public class CallControlRecordRecorder {
                 .setFileId(Fc.isBlank(call.getFileId()) ? null : call.getFileId());
         callInfoDao.save(record);
         log.info("[Cdr][CallControl] 网页外呼开始落库==>>uniqueid={}, phone={}, seat={}, ext={}",
-                record.getLinkedId(), record.getPhone(), call.getSeatNo(), record.getExtension());
+                record.getLinkedId(), PhoneMasker.mask(record.getPhone()), call.getSeatNo(), record.getExtension());
         callEventPublisher.publish("call.begin", call.getTenantCode(), record);
         return record;
     }

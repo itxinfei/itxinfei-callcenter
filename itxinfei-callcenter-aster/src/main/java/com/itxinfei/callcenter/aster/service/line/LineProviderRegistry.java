@@ -44,7 +44,14 @@ public class LineProviderRegistry {
             throw new IllegalStateException("没有可用的线路供应商实现");
         }
         if (properties.getProvider() == null || properties.getProvider().isBlank()) {
+            // 生产收口：显式要求配置时不允许静默走 mock（Boot 实际仍是 dev profile，profile 判据不可靠）
+            if (Boolean.TRUE.equals(properties.getProviderRequired())) {
+                throw new IllegalStateException("线路供应商未配置且已开启 provider-required，拒绝以 mock 静默兜底；可用: "
+                        + String.join(", ", providerMap.keySet()));
+            }
             properties.setProvider("mock");
+            log.warn("[LineProvider] provider 未配置，按开发环境口径回落 mock；生产请设置 itxinfei-callcenter.line.provider 或将 provider-required 置 true。可用: {}",
+                    String.join(", ", providerMap.keySet()));
         }
         if (!providerMap.containsKey(properties.getProvider())) {
             throw new IllegalStateException("配置的线路供应商不存在: " + properties.getProvider()

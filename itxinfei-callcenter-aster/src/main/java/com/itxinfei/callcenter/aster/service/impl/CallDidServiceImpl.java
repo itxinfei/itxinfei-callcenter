@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.constants.CallRouteDirectionEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.number.CallDidDao;
 import com.itxinfei.callcenter.aster.dbs.dao.number.mapper.CallDidMapper;
@@ -72,7 +73,7 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
         try {
             return save(did);
         } catch (DataIntegrityViolationException exception) {
-            log.warn("DID 唯一键冲突：phone={}, tenant={}", phone, tenantCode);
+            log.warn("DID 唯一键冲突：phone={}, tenant={}", PhoneMasker.mask(phone), tenantCode);
             CallcenterAssert.isTrue(Boolean.FALSE, CallcenterError.Business, "DID 已存在，不能重复配置");
             return false;
         }

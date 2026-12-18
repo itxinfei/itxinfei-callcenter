@@ -37,6 +37,7 @@ import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.constants.ImportExportConstants;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
+import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -485,10 +486,18 @@ public class CallCdrServiceImpl implements ICallCdrService {
                 ImportExportConstants.exceedMessage());
 
         List<CallInfoDO> rows = cdrDao.listForExport(query, start, end, maxExportRows);
-        return buildCsv(rows);
+        // 号码默认脱敏（口径同坐席侧 PhoneMasker）；仅显式传 false 才出完整号码，并留审计痕迹
+        boolean plain = Boolean.FALSE.equals(query.getMask());
+        if (plain) {
+            log.warn("[CDR] 导出明文号码：rows={}, type={}, outType={}, phone={}, extension={}, begin={}, end={}",
+                    rows.size(), query.getType(), query.getOutType(),
+                    PhoneMasker.mask(query.getPhone()), query.getExtension(),
+                    query.getBeginTime(), query.getEndTime());
+        }
+        return buildCsv(rows, plain);
     }
 
-    private byte[] buildCsv(List<CallInfoDO> rows) {
+    private byte[] buildCsv(List<CallInfoDO> rows, boolean plain) {
         StringBuilder sb = new StringBuilder("\uFEFF");
         sb.append("拨打时间,响铃时间,接听时间,挂断时间,呼叫类型,呼出类型,号码,分机,中继线路,通话状态,挂断状态,挂断原因,挂断方,是否转人工,通话时长(秒),链路ID,流程\r\n");
         SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
@@ -499,7 +508,7 @@ public class CallCdrServiceImpl implements ICallCdrService {
                     .append(csv(formatDate(row.getHangupTime(), formatter))).append(',')
                     .append(csv(typeName(row.getType()))).append(',')
                     .append(csv(outTypeName(row.getOutType()))).append(',')
-                    .append(csv(row.getPhone())).append(',')
+                    .append(csv(plain ? row.getPhone() : PhoneMasker.mask(row.getPhone()))).append(',')
                     .append(csv(row.getExtension())).append(',')
                     .append(csv(row.getChannelLine())).append(',')
                     .append(csv(stateName(row.getState()))).append(',')

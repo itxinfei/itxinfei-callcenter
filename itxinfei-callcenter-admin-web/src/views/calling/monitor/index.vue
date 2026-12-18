@@ -9,7 +9,7 @@ import {
   type RealtimeMonitor,
   type RealtimeSession
 } from '@/apis/monitor'
-import { fetchLiveCalls, monitorCall, applyMonitorTicket, streamCallEvents, type CallControlCall } from '@/apis/callControl'
+import { fetchLiveCalls, monitorCall, applyMonitorTicket, streamCallEvents, hangupCall, type CallControlCall } from '@/apis/callControl'
 import type { WorkbenchSeat } from '@/apis/seatWorkbench'
 import { getErrorMessage } from '@/utils/error'
 import { getUser, isTenantScope } from '@/utils/auth'
@@ -32,6 +32,8 @@ const supervisorSeatId = ref<string | undefined>(readSupervisorSeat())
 // 用户手动改过/清空后，不再用登录用户自动覆盖；本轮刷新仍保留选择
 const supervisorTouched = ref(false)
 const monitorActing = ref('')
+/** 强挂进行中的 callId：只让该行转圈，不影响其它行 */
+const hangupActingId = ref('')
 let timer: number | undefined
 let streamAbort: AbortController | undefined
 let streamTimer: number | undefined
@@ -87,7 +89,7 @@ const liveColumns = computed(() =>
         { title: '客户号码', key: 'target', width: 110 },
         { title: '状态', key: 'callStatus', width: 80 },
         { title: '开始', key: 'startedAt', width: 100 },
-        { title: '操作', key: 'action', width: 190 }
+        { title: '操作', key: 'action', width: 240 }
       ]
     : [
         { title: '坐席', key: 'seat', width: 150 },
@@ -95,7 +97,7 @@ const liveColumns = computed(() =>
         { title: '客户号码', key: 'target' },
         { title: '状态', key: 'callStatus', width: 90 },
         { title: '开始', key: 'startedAt', width: 120 },
-        { title: '操作', key: 'action', width: 190 }
+        { title: '操作', key: 'action', width: 240 }
       ]
 )
 
@@ -298,6 +300,29 @@ async function fetchSnapshot(showError = true, silent = false) {
   } finally {
     if (!silent) loading.value = false
   }
+}
+
+/** 强挂：按 callId 同时挂断坐席腿与被叫腿，属于危险动作，必须二次确认 */
+function forceHangupLive(call: CallControlCall) {
+  const target = call.target || call.extension || call.callId
+  confirmAction({
+    title: '强制挂断通话',
+    content: `确认挂断坐席 ${seatLabel(call)} 与客户 ${target} 的通话？对方会立即断开，无法恢复。`,
+    okText: '挂断',
+    okType: 'danger',
+    async onOk() {
+      hangupActingId.value = call.callId
+      try {
+        await hangupCall(call.callId)
+        message.success(`已强制挂断 ${target}`)
+        await fetchSnapshot(false)
+      } catch (e) {
+        message.error(getErrorMessage(e))
+      } finally {
+        hangupActingId.value = ''
+      }
+    }
+  })
 }
 
 function seatQueues(seat: WorkbenchSeat) {
@@ -514,6 +539,15 @@ onBeforeUnmount(() => {
               >
                 强插
               </a-button>
+              <a-button
+                type="link"
+                size="small"
+                danger
+                :loading="hangupActingId === record.callId"
+                @click="forceHangupLive(record)"
+              >
+                强挂
+              </a-button>
             </template>
             <span v-else class="muted">咨询/会议中不监听</span>
           </template>
@@ -553,6 +587,9 @@ onBeforeUnmount(() => {
                 <a-button size="small" @click="monitorLiveCall(item, 'listen')">监听</a-button>
                 <a-button size="small" @click="monitorLiveCall(item, 'whisper')">耳语</a-button>
                 <a-button size="small" danger @click="monitorLiveCall(item, 'barge')">强插</a-button>
+                <a-button size="small" danger :loading="hangupActingId === item.callId" @click="forceHangupLive(item)">
+                  强挂
+                </a-button>
               </template>
               <span v-else class="muted">咨询/会议中不监听</span>
             </div>

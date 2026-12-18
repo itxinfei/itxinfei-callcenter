@@ -46,4 +46,7 @@ public class CdrQueryVO {
 
     @Schema(description = "结束时间，支持 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss")
     private String endTime;
+
+    @Schema(description = "导出号码是否脱敏：默认 true；false 导出完整手机号，服务端记审计日志")
+    private Boolean mask = Boolean.TRUE;
 }

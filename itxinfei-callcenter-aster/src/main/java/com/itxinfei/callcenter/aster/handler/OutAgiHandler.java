@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.handler;
 
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
+import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.constants.VariableNameEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.EndpointsDao;
 import com.itxinfei.callcenter.aster.dbs.entity.asterisk.EndpointsDO;
@@ -79,7 +80,7 @@ public class OutAgiHandler extends AgiAbstractScript {
                 }
 
                 // 外呼号码设置
-                log.info("外呼号码=={}, 处理后的号码: {}, 外呼显示号码=={}", agiSupport.getPhone(), phone, endpointsDO.getCallerid());
+                log.info("外呼号码=={}, 处理后的号码: {}, 外呼显示号码=={}", PhoneMasker.mask(agiSupport.getPhone()), PhoneMasker.mask(phone), PhoneMasker.mask(endpointsDO.getCallerid()));
 
                 // 实现外呼
                 agiSupport.channel().dial("PJSIP/" + phone + "@" + endpointsDO.getId(), Fc.toInt(endpointsDO.getWaitAnswerSeconds(), 60), "g");

@@ -292,8 +292,9 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
 
 		if (tenantOptional.isPresent()){
 			CoreTenant tenant = tenantOptional.get();
+			// 本接口在匿名白名单内（按域名识别租户），只暴露登录页需要的 title/domain/tenantCode；
+			// config 由 root 可写，不匿名下发，避免配置项经匿名接口外泄
 			return new TenantInfoVO()
-					.setConfig(tenantDao.config(tenant.getId()))
 					.setTitle(tenant.getTenantName())
 					.setDomain(tenant.getDomain())
 					.setTenantCode(tenant.getTenantCode());
