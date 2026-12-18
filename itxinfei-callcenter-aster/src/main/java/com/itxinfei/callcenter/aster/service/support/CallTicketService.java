@@ -21,6 +21,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.ticket.TicketQueryVO;
 import com.itxinfei.callcenter.aster.service.INotifyService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
@@ -401,6 +402,7 @@ public class CallTicketService {
      */
     @Scheduled(fixedDelayString = "${itxinfei-callcenter.ticket.overdue-scan-ms:1800000}",
             initialDelayString = "${itxinfei-callcenter.ticket.overdue-initial-ms:60000}")
+    @SchedulerLock(name = "CallTicketService#scanOverdue")
     public void scanOverdue() {
         try {
             List<CallTicketDO> overdue = TenantManager.withoutTenantCondition(() ->

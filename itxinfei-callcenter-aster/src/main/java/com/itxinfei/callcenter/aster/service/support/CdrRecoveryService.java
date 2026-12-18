@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service.support;
 
 import cn.hutool.core.date.DateUtil;
 import com.mybatisflex.core.tenant.TenantManager;
+import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.constants.CallHangStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallOutTypeEnum;
 import com.itxinfei.callcenter.aster.constants.CallStateEnum;
@@ -132,7 +133,7 @@ public class CdrRecoveryService {
                 callInfoDao.save(callInfo);
                 recovered++;
                 log.info("[CdrRecovery] 补主段==>>linkedid={}, tenant={}, type={}, phone={}, disposition={}",
-                        callInfo.getLinkedId(), tenant, callInfo.getType(), callInfo.getPhone(), callInfo.getHangupCause());
+                        callInfo.getLinkedId(), tenant, callInfo.getType(), PhoneMasker.mask(callInfo.getPhone()), callInfo.getHangupCause());
             }
             for (AsteriskCdrDO leg : legs) {
                 if (leg.getUniqueId().equals(main.getUniqueId())) {

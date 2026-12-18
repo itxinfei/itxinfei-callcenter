@@ -11,6 +11,8 @@ import {
   type WorkbenchQueue,
   type WorkbenchSeat
 } from '@/apis/seatWorkbench'
+import { changeSeatStatus } from '@/apis/seat'
+import { getUser } from '@/utils/auth'
 import { getErrorMessage } from '@/utils/error'
 import { fetchLiveCalls, hangupCall, holdCall, transferCall as transferCallApi, unholdCall, consultCall, completeConsultCall, cancelConsultCall, conferenceCall, endConferenceCall, originateCall, streamCallEvents, type CallControlCall } from '@/apis/callControl'
 import { fetchScreenPop, type ScreenPop } from '@/apis/screenPop'
@@ -26,6 +28,24 @@ import { SEAT_STATUS_COLOR, XF_STATUS_COLOR } from '@/consts/status'
 const { isMobile } = useViewport()
 const loading = ref(false)
 const actingId = ref<string | number | null>(null)
+/** 顶栏「我的状态」提交中：与表格行的 actingId 分开，避免误让某一行也转圈 */
+const myStatusSubmitting = ref(false)
+/** 当前登录账号绑定的坐席，顶栏状态切换只切自己 */
+const mySeat = computed<WorkbenchSeat | null>(() => {
+  const userId = getUser()?.userId
+  if (userId == null) return null
+  return board.value.seats.find((seat) => seat.userId != null && String(seat.userId) === String(userId)) ?? null
+})
+/** 离线要先签入、通话中由 Asterisk 事件驱动，两者后端都会拒绝，直接禁用并说明原因 */
+const canSwitchMyStatus = computed(
+  () => !!mySeat.value && mySeat.value.status !== 0 && mySeat.value.status !== 2
+)
+const mySeatStatusHint = computed(() => {
+  if (!mySeat.value) return '当前账号未绑定坐席，先在「坐席与技能」绑定坐席后再切换状态'
+  if (mySeat.value.status === 0) return '坐席离线，先签入再切换状态'
+  if (mySeat.value.status === 2) return '通话中由 Asterisk 事件驱动，挂断后自动转话后处理，不能手动改'
+  return '切到小休或话后处理后，技能组队列暂停派单'
+})
 const board = ref<WorkbenchBoard>({ summary: emptySummary(), seats: [], queues: [] })
 /** 通话中坐席的在途通话，按坐席 ID 缓存，用于区分"保持中"还是"通话中" */
 const liveCalls = ref<Record<string, CallControlCall | undefined>>({})
@@ -499,6 +519,24 @@ async function act(seat: WorkbenchSeat, action: 'in' | 'out' | 'resume') {
   }
 }
 
+/** 顶栏状态切换：切到小休/话后处理后由后端同步队列暂停派单，切回空闲恢复派单 */
+async function onMyStatusChange(event: { target: { value: unknown } }) {
+  const seat = mySeat.value
+  const target = Number(event?.target?.value)
+  if (!seat || (target !== 1 && target !== 3 && target !== 4) || target === seat.status) return
+  myStatusSubmitting.value = true
+  try {
+    await changeSeatStatus(seat.id, target)
+    const label = target === 1 ? '空闲' : target === 3 ? '小休' : '话后处理'
+    message.success(`已切换为${label}`)
+    await fetchBoard(false, true)
+  } catch (e) {
+    message.error(getErrorMessage(e))
+  } finally {
+    myStatusSubmitting.value = false
+  }
+}
+
 let streamRefreshTimer: number | undefined
 
 /** SSE 事件到达后合并刷新，AMI 一串事件只打一次接口 */
@@ -697,12 +735,27 @@ onBeforeUnmount(() => {
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <div class="toolbar__title">坐席在岗与今日话务</div>
-        <a-button :loading="loading" @click="fetchBoard()">
-          <ReloadOutlined />
-          刷新
-        </a-button>
+        <div class="toolbar__right toolbar__actions">
+          <span class="xf-field__label">我的状态</span>
+          <a-tooltip :title="mySeatStatusHint">
+            <a-radio-group
+              :value="mySeat?.status"
+              :disabled="!canSwitchMyStatus || myStatusSubmitting"
+              size="small"
+              @change="onMyStatusChange"
+            >
+              <a-radio-button :value="1">空闲</a-radio-button>
+              <a-radio-button :value="3">小休</a-radio-button>
+              <a-radio-button :value="4">话后处理</a-radio-button>
+            </a-radio-group>
+          </a-tooltip>
+          <a-button :loading="loading" @click="fetchBoard()">
+            <ReloadOutlined />
+            刷新
+          </a-button>
+        </div>
       </div>
-      <div class="hint">每 8 秒自动刷新。签入要求坐席已启用并绑定分机；通话中不允许签出；小休或话后处理可恢复空闲。</div>
+      <div class="hint">每 8 秒自动刷新。签入要求坐席已启用并绑定分机；通话中不允许签出；顶栏「我的状态」可切换空闲 / 小休 / 话后处理，切到小休或话后队列暂停派单。</div>
 
       <a-table
         v-if="!isMobile"

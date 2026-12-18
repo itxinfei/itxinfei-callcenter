@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service.support;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -30,6 +31,7 @@ public class CdrRecoveryScheduler {
      */
     @Scheduled(fixedDelayString = "${itxinfei-callcenter.cdr-recovery.fixed-delay-ms:300000}",
             initialDelayString = "${itxinfei-callcenter.cdr-recovery.initial-delay-ms:90000}")
+    @SchedulerLock(name = "CdrRecoveryScheduler#recover")
     public void recover() {
         if (!enabled) {
             return;

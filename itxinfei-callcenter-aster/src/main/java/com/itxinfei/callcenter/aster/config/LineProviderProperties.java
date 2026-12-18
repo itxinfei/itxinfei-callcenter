@@ -30,6 +30,15 @@ public class LineProviderProperties {
      */
     private Boolean mockEnabled = Boolean.TRUE;
 
+    /**
+     * 是否强制显式指定激活供应商；为 true 时 provider 为空即启动失败，禁止静默回落 mock。
+     * <p>
+     * 之所以不用 spring.profiles.active 判定：当前 Boot 实际仍以 dev profile 启动，prod profile 尚未切
+     * （见《部署手册-中间件与数据》鉴权收口条目），按 profile 判断会让生产部署继续走兜底。
+     * 与 {@code jpower.auth.dev-bypass} 同口径：显式开关，而非依赖 profile。
+     */
+    private Boolean providerRequired = Boolean.FALSE;
+
     private Mock mock = new Mock();
 
     private Api api = new Api();

@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.support;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.asteriskjava.manager.ManagerConnection;
 import org.asteriskjava.manager.ManagerConnectionState;
 import org.asteriskjava.manager.action.QueueStatusAction;
@@ -35,6 +36,7 @@ public class QueueStatusPoller {
 
     @Scheduled(fixedDelayString = "${itxinfei-callcenter.monitor.queue-status.interval-ms:10000}",
             initialDelayString = "${itxinfei-callcenter.monitor.queue-status.initial-ms:15000}")
+    @SchedulerLock(name = "QueueStatusPoller#poll")
     public void poll() {
         if (!enabled) {
             return;

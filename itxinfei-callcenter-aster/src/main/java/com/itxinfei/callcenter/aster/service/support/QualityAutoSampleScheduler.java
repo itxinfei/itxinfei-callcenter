@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.aster.service.support;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualitySampleDO;
 import com.itxinfei.callcenter.aster.service.IQualitySampleService;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -36,6 +37,7 @@ public class QualityAutoSampleScheduler {
      * 每天 02:30 触发（可用 itxinfei-callcenter.quality.auto-sample.cron 覆盖）；首次部署不会立刻补跑历史。
      */
     @Scheduled(cron = "${itxinfei-callcenter.quality.auto-sample.cron:0 30 2 * * ?}")
+    @SchedulerLock(name = "QualityAutoSampleScheduler#autoSample")
     public void autoSample() {
         try {
             QualitySampleDO sample = qualitySampleService.autoSampleDaily();

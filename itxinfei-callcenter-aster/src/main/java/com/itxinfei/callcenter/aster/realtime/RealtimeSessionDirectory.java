@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.aster.realtime;
 import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.callcenter.aster.internal.properties.AsteriskInstanceProperties;
 import com.itxinfei.callcenter.platform.util.Fc;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import jakarta.annotation.PostConstruct;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -148,6 +149,7 @@ public class RealtimeSessionDirectory {
 
     /** 心跳：以本机注册表为准刷新通道映射，并给自身实例条目续期 */
     @Scheduled(fixedDelay = 15_000L)
+    @SchedulerLock(name = "RealtimeSessionDirectory#heartbeat")
     public void heartbeat() {
         try {
             RMapCache<String, String> sessionMap = sessions();

@@ -4,6 +4,7 @@ import com.itxinfei.callcenter.aster.config.CallcenterWatchdogProperties;
 import com.itxinfei.callcenter.aster.pojo.vo.call.CallControlCallVO;
 import com.itxinfei.callcenter.aster.service.ICallControlService;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -42,6 +43,7 @@ public class ChannelWatchdogScheduler {
      */
     @Scheduled(fixedDelayString = "${itxinfei-callcenter.watchdog.check-interval-ms:60000}",
             initialDelayString = "${itxinfei-callcenter.watchdog.initial-delay-ms:120000}")
+    @SchedulerLock(name = "ChannelWatchdogScheduler#sweep")
     public void sweep() {
         try {
             List<CallControlCallVO> calls = callControlService.calls(false);

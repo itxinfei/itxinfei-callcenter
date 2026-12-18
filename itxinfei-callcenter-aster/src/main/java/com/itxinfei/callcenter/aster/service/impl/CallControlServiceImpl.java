@@ -26,6 +26,7 @@ import com.itxinfei.callcenter.aster.internal.ari.AriClient;
 import com.itxinfei.callcenter.aster.internal.properties.AsteriskAriProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.asteriskjava.manager.EventTimeoutException;
 import org.asteriskjava.manager.ManagerConnection;
 import org.asteriskjava.manager.ManagerConnectionState;
@@ -536,6 +537,7 @@ public class CallControlServiceImpl implements ICallControlService {
      * 心跳只发注释行，不占用事件 ID；20 秒一次避免中间代理把空闲长连接掐掉。
      */
     @Scheduled(fixedDelay = 20000L)
+    @SchedulerLock(name = "CallControlServiceImpl#streamHeartbeat")
     public void streamHeartbeat() {
         log.debug("[CallControl] SSE 心跳 clients={}", sseClients.size());
         for (SseClient client : sseClients) {

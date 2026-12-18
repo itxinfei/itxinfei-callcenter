@@ -62,21 +62,55 @@ npm run format     # Prettier 格式化 src/
 
 ## 页面
 
-| 路由 | 页面 | 状态 |
-| --- | --- | --- |
-| `/dashboard` | 工作台 | 骨架，统计位待接 |
-| `/calling/seat` | 坐席管理：列表、表单、分机绑定、状态切换 | 已接后端 |
-| `/calling/skill` | 技能组：列表、排队策略、坐席分配、重推队列 | 已接后端 |
-| `/calling/trunk` | 线路中继：IP/账号对接、端点下发与重推 | 已接后端 |
-| `/calling/number` | 号码与号码池：双 Tab、池成员分配、测试取号 | 已接后端 |
-| `/calling/voice` | 语音文件：列表、表单、启停 | 已接后端 |
-| `/calling/schedule` | 日程：日期区间、每日时段、周几 | 已接后端 |
-| `/calling/route` | 路由：正则号码、目标选择、匹配试算 | 已接后端 |
-| `/calling/cdr` | 通话记录：统计卡片、筛选、详情抽屉、对话与转接 | 已接后端 |
-| `/calling/outbound` | 外呼任务：任务表单、启停结束、号码池、批量导入 | 已接后端 |
-| `/ivr/agent` | AI 智能体：模型/音色、提示词、VAD/静默参数、详情 | 已接后端 |
-| `/ivr/flow`、`/ivr/model`、`/ivr/knowledge` | IVR 流程、模型、知识库 | 占位页 |
-| `/system/*` | 用户、角色、菜单、组织、日志 | 占位页 |
+下表与 `src/router/index.ts` 逐条一致（2026-12-17 核对），页面均已接后端；仅 `views/placeholder` 为保留空壳。
+
+| 路由 | 页面 |
+| --- | --- |
+| `/dashboard` | 工作台（今日话务/坐席/告警聚合） |
+| `/platform/tenant` | 租户后台 |
+| `/calling/seat` | 坐席管理 |
+| `/calling/workbench` | 坐席工作台（含顶栏状态切换） |
+| `/calling/skill` | 技能组 |
+| `/calling/trunk` | 线路管理 |
+| `/calling/line-provider` | 线路供应商 |
+| `/calling/number` | 号码管理 |
+| `/calling/did` | DID 归属 |
+| `/calling/voice` | 语音文件 |
+| `/calling/schedule` | 日程管理 |
+| `/calling/seat-schedule` | 坐席排班 |
+| `/calling/route` | 路由管理 |
+| `/calling/cdr` | 通话记录 |
+| `/calling/monitor` | 实时监控 |
+| `/calling/monitor-wallboard` | 实时大屏 |
+| `/calling/outbound` | 外呼任务 |
+| `/calling/dnc` | 禁呼名单 |
+| `/calling/report` | 通话报表 |
+| `/calling/sla` | 服务水平报表 |
+| `/calling/worktime` | 坐席工时 |
+| `/calling/summary` | 通话摘要 |
+| `/calling/quality` | 录音质检 |
+| `/calling/quality-sample` | 质检抽检 |
+| `/calling/eval` | 服务评价 |
+| `/calling/ticket` | 工单 |
+| `/calling/notify` | 站内通知 |
+| `/calling/customer` | 客户档案 |
+| `/ivr/agent` | 智能体管理 |
+| `/ivr/flow` | 流程管理 |
+| `/ivr/skill` | 智能体技能 |
+| `/ivr/model` | 模型配置 |
+| `/ivr/knowledge` | 知识库 |
+| `/ivr/variable` | 智能体变量 |
+| `/ivr/profile` | 用户画像 |
+| `/ivr/prompt` | AI 提示词 |
+| `/system/user` | 用户管理 |
+| `/system/role` | 角色管理 |
+| `/system/menu` | 菜单权限 |
+| `/system/org` | 组织机构 |
+| `/system/dict` | 字典管理 |
+| `/system/param` | 系统参数 |
+| `/system/log` | 操作日志 |
+| `/system/webhook` | 事件订阅 |
+| `/system/monitor-setting` | 监控设置 |
 
 菜单目前是 `src/consts/menu.ts` 的本地静态树，后续接 `/core/menu` 后改后端下发，结构不变。
 

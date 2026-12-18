@@ -482,13 +482,32 @@ class CallCdrServiceImplTest {
 
         assertTrue(csv.startsWith("\uFEFF拨打时间"));
         assertTrue(csv.contains("挂断原因,挂断方,是否转人工"));
-        assertTrue(csv.contains("\"138,0000\"\"1111\""));
+        // 号码默认脱敏：该用例数据（含逗号/引号的 13 位）-> 138****1111；明文分支见下一用例
+        assertTrue(csv.contains("\"138****1111\""));
         // CSV 每个文本列统一加双引号转义，分机与是否转人工也带引号
         assertTrue(csv.contains("\"3001\""));
         assertTrue(csv.contains("\"是\""));
         // 通话时长是纯数字列，不带引号
         assertTrue(csv.contains(",90,"));
         assertTrue(csv.endsWith("\r\n"));
+    }
+
+    @Test
+    void exportCsvKeepsFullPhoneWhenMaskExplicitlyDisabled() throws Exception {
+        when(cdrDao.countForExport(any(), any(), any())).thenReturn(1L);
+        CallInfoDO row = call(6L);
+        row.setPhone("13800001111");
+        row.setExtension("3001");
+        row.setType(com.itxinfei.callcenter.aster.constants.CallTypeEnum.IN);
+        row.setState(com.itxinfei.callcenter.aster.constants.CallStateEnum.HANG);
+        row.setHangupState(com.itxinfei.callcenter.aster.constants.CallHangStateEnum.NORMALLY);
+        when(cdrDao.listForExport(any(), any(), any(), anyInt())).thenReturn(List.of(row));
+
+        CdrQueryVO query = new CdrQueryVO();
+        query.setMask(false);
+        String csv = new String(service.exportCsv(query), StandardCharsets.UTF_8);
+
+        assertTrue(csv.contains("\"13800001111\""));
     }
 
     // ---------------- 报表补齐：半小时趋势 / 转人工占比 / 坐席负荷 ----------------

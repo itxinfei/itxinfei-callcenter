@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.handler.nodes.granter;
 
 import cn.hutool.core.util.PhoneUtil;
 import cn.hutool.json.JSONUtil;
+import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.handler.nodes.NodeContext;
 import com.itxinfei.callcenter.aster.handler.nodes.NodeGranter;
 import com.itxinfei.callcenter.aster.handler.nodes.NodeResult;
@@ -45,7 +46,7 @@ public class SmsGranter implements NodeGranter<UserIntent.Node.SmsNode> {
             singleDTO.setPhone(parser.parseExpression(node.getPhone()).getValue(nodeContext.getContext(), String.class));
 
             if (!PhoneUtil.isMobile(singleDTO.getPhone())) {
-                log.warn("手机号码格式不正确,无法发送短信：{}", singleDTO.getPhone());
+                log.warn("手机号码格式不正确,无法发送短信：{}", PhoneMasker.mask(singleDTO.getPhone()));
                 // 不是真实的手机号码，直接返回失败
                 return false;
             }

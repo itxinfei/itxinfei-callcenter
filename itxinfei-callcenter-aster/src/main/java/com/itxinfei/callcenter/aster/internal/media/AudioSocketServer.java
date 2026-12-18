@@ -40,15 +40,15 @@ public class AudioSocketServer implements SmartLifecycle {
     public void start() {
         AsteriskMediaProperties.Stream stream = properties.getStream();
         try {
-            serverSocket = new ServerSocket(stream.getPort(), 128, InetAddress.getByName(stream.getBindAddress()));
+            serverSocket = new ServerSocket(stream.getListenPort(), 128, InetAddress.getByName(stream.getBindAddress()));
         } catch (IOException e) {
-            log.error("AudioSocket 实时媒体流服务启动失败，端口[{}]被占用或地址无效==>>{}", stream.getPort(), e.getMessage());
+            log.error("AudioSocket 实时媒体流服务启动失败，端口[{}]被占用或地址无效==>>{}", stream.getListenPort(), e.getMessage());
             return;
         }
         running = true;
         ThreadUtil.execute(this::acceptLoop);
         log.info("AudioSocket 实时媒体流服务已启动，监听[{}:{}]，向 Asterisk 声明地址[{}]",
-                stream.getBindAddress(), stream.getPort(), properties.getStreamAddress());
+                stream.getBindAddress(), stream.getListenPort(), properties.getStreamAddress());
     }
 
     private void acceptLoop() {

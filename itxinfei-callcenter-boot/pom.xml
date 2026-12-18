@@ -67,6 +67,12 @@
             <version>${project.version}</version>
         </dependency>
 
+        <!-- 存活/就绪探针：只暴露 health/info（yml management.endpoints 已限定），show-details=when_authorized -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

@@ -20,12 +20,14 @@ import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskCallDO;
 import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskDO;
 import com.itxinfei.callcenter.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.callcenter.aster.constants.TrunkEndpoint;
+import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundPacingSampleVO;
 import com.itxinfei.callcenter.aster.service.ICallDncService;
 import com.itxinfei.callcenter.aster.service.IProcessService;
 import com.itxinfei.callcenter.aster.service.line.OutboundDialPlan;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.asteriskjava.manager.ManagerConnection;
 import org.asteriskjava.manager.ManagerConnectionState;
 import org.asteriskjava.manager.action.OriginateAction;
@@ -141,6 +143,7 @@ public class OutboundTaskScheduler {
      */
     @Scheduled(fixedDelayString = "${itxinfei-callcenter.outbound.fixed-delay-ms:5000}",
             initialDelayString = "${itxinfei-callcenter.outbound.initial-delay-ms:20000}")
+    @SchedulerLock(name = "OutboundTaskScheduler#poll")
     public void poll() {
         try {
             recoverStaleCalls();
@@ -273,8 +276,9 @@ public class OutboundTaskScheduler {
                         break;
                     }
                     dncSkipped++;
+                    // 号码脱敏后再入日志，口径同 CDR 导出（PhoneMasker）；轮末另有汇总计数
                     log.info("[OutboundScheduler] 命中禁呼名单，跳过, task={}, call={}, phone={}",
-                            task.getId(), call.getId(), call.getPhone());
+                            task.getId(), call.getId(), PhoneMasker.mask(call.getPhone()));
                     continue;
                 }
                 String lineId = pickLine(task, lineOptions, lineBusy, lineCursor.getAndIncrement());
@@ -304,7 +308,7 @@ public class OutboundTaskScheduler {
                     deleteParams(paramsId);
                     outTaskCallDao.restoreStatus(call.getId(), previous);
                     log.error("[OutboundScheduler] 外呼发起失败, task={}, call={}, phone={}",
-                            task.getId(), call.getId(), call.getPhone(), exception);
+                            task.getId(), call.getId(), PhoneMasker.mask(call.getPhone()), exception);
                     break;
                 }
             }
@@ -422,7 +426,7 @@ public class OutboundTaskScheduler {
             throw new IllegalStateException("Originate 被 Asterisk 拒绝: " + response.getMessage());
         }
         log.info("[OutboundScheduler] Originate 已下发, task={}, call={}, phone={}, line={}, actionId={}",
-                task.getId(), call.getId(), call.getPhone(), lineId, action.getActionId());
+                task.getId(), call.getId(), PhoneMasker.mask(call.getPhone()), lineId, action.getActionId());
     }
 
     /**

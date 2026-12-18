@@ -174,10 +174,10 @@ public class CallCustomerService {
                     .setLevel(LEVEL_NORMAL)
                     .setSource(SOURCE_AUTO);
             customerDao.save(entity);
-            log.info("[客户档案] 接通自动建档==>>phone={}, id={}", normalized, entity.getId());
+            log.info("[客户档案] 接通自动建档==>>phone={}, id={}", PhoneMasker.mask(normalized), entity.getId());
         } catch (Exception e) {
             // 唯一键冲突说明别的线程刚建好，属正常竞态，不是错误
-            log.warn("[客户档案] 自动建档失败（可能已存在）==>>phone={}, error={}", normalized, e.getMessage());
+            log.warn("[客户档案] 自动建档失败（可能已存在）==>>phone={}, error={}", PhoneMasker.mask(normalized), e.getMessage());
         }
     }
 

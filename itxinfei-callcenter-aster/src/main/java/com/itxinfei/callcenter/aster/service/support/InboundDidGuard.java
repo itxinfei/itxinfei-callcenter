@@ -1,5 +1,6 @@
 package com.itxinfei.callcenter.aster.service.support;
 
+import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.constants.CallRouteDirectionEnum;
 import com.itxinfei.callcenter.aster.constants.TrunkEndpoint;
 import com.itxinfei.callcenter.aster.dbs.dao.number.CallDidDao;
@@ -75,12 +76,12 @@ public class InboundDidGuard {
             if (DEFAULT_TENANT.equals(currentTenant)) {
                 return Result.allow("DID_NOT_CONFIGURED_LEGACY", currentTenant, null, null);
             }
-            log.warn("非默认租户入站未配置 DID：tenant={}, phone={}, endpoint={}", currentTenant, phone, endpointId);
+            log.warn("非默认租户入站未配置 DID：tenant={}, phone={}, endpoint={}", currentTenant, PhoneMasker.mask(phone), endpointId);
             return Result.reject("DID_NOT_CONFIGURED", currentTenant, null);
         }
         if (!Objects.equals(did.getTenantCode(), currentTenant)) {
             log.warn("DID 租户冲突：did={}, didTenant={}, endpointTenant={}, endpoint={}",
-                    phone, did.getTenantCode(), currentTenant, endpointId);
+                    PhoneMasker.mask(phone), did.getTenantCode(), currentTenant, endpointId);
             return Result.reject("DID_TENANT_MISMATCH", currentTenant, did);
         }
         if (Boolean.FALSE.equals(did.getEnabled())) {

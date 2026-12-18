@@ -5,6 +5,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.cdr.CallInfoDao;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.callcenter.aster.pojo.vo.attend.GroupAttendStatusVO;
 import com.itxinfei.callcenter.aster.service.support.MobileLegRegistry;
+import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.manager.event.AgentCalledEvent;
@@ -40,8 +41,9 @@ public class MobileAgentStatusListener extends CallListener {
     @AmiEvent(AgentCalledEvent.class)
     public void agentCalledEvent(AgentCalledEvent event) {
         boolean mobile = mobileLegRegistry.isMobileMember(event.getInterface());
+        // 中继串 interface=PJSIP/{号码}@{线路ID} 内含完整手机号，必须脱敏
         log.info("[MobileAgent][Status] AgentCalled, interface={}, isMobile={}, memberName={}, destUniqueId={}, linkedId={}",
-                event.getInterface(), mobile, event.getMemberName(), event.getDestUniqueId(), event.getLinkedId());
+                PhoneMasker.mask(event.getInterface()), mobile, event.getMemberName(), event.getDestUniqueId(), event.getLinkedId());
         if (!mobile) {
             return;
         }
@@ -59,8 +61,9 @@ public class MobileAgentStatusListener extends CallListener {
     @AmiEvent(AgentConnectEvent.class)
     public void agentConnectEvent(AgentConnectEvent event) {
         boolean mobile = mobileLegRegistry.isMobileMember(event.getInterface());
+        // 中继串 interface=PJSIP/{号码}@{线路ID} 内含完整手机号，必须脱敏
         log.info("[MobileAgent][Status] AgentConnect, interface={}, isMobile={}, memberName={}, destUniqueId={}, linkedId={}",
-                event.getInterface(), mobile, event.getMemberName(), event.getDestUniqueId(), event.getLinkedId());
+                PhoneMasker.mask(event.getInterface()), mobile, event.getMemberName(), event.getDestUniqueId(), event.getLinkedId());
         if (!mobile) {
             return;
         }

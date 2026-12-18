@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service.impl;
 
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.thread.ThreadUtil;
+import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.constants.CallHangStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallTypeEnum;
@@ -80,7 +81,7 @@ public class CallRecordRecorder {
                     .setFileId(recordId(support));
             saveWithRetry(call);
             log.info("[Cdr] 通话开始落库==>>uniqueid={}, phone={}, agent={}, recordId={}",
-                    support.getUniqueId(), call.getPhone(), ivrId, call.getFileId());
+                    support.getUniqueId(), PhoneMasker.mask(call.getPhone()), ivrId, call.getFileId());
             callEventPublisher.publish("call.begin", call.getTenantCode(), call);
             return call;
         } catch (Exception e) {
@@ -157,12 +158,12 @@ public class CallRecordRecorder {
                     .setFileId(recordId(support));
             saveWithRetry(call);
             log.info("[Cdr] 外呼开始落库==>>uniqueid={}, phone={}, seat={}, recordId={}",
-                    call.getLinkedId(), call.getPhone(), cleanExtension, call.getFileId());
+                    call.getLinkedId(), PhoneMasker.mask(call.getPhone()), cleanExtension, call.getFileId());
             callEventPublisher.publish("call.begin", call.getTenantCode(), call);
             return call;
         } catch (Exception e) {
             log.error("[Cdr] 外呼开始记录落库失败(重试{}次)，本次外呼不写记录==>>phone={}, error={}",
-                    CDR_WRITE_ATTEMPTS, phone, e.toString(), e);
+                    CDR_WRITE_ATTEMPTS, PhoneMasker.mask(phone), e.toString(), e);
             return null;
         }
     }
@@ -280,7 +281,7 @@ public class CallRecordRecorder {
                     tenant -> callCustomerService.autoCreateIfAbsent(call.getPhone()));
         } catch (Exception e) {
             log.warn("[Cdr] 自动建档失败，不影响通话记录==>>phone={}, error={}",
-                    call == null ? null : call.getPhone(), e.toString());
+                    call == null ? null : PhoneMasker.mask(call.getPhone()), e.toString());
         }
     }
 

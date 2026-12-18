@@ -124,8 +124,7 @@ public interface OutTaskCallMapper extends CallcenterBaseMapper<OutTaskCallDO> {
                SET status = 1,
                    call_result = 9999
              WHERE status = 2
-               AND call_time IS NOT NULL
-               AND call_time < #{threshold}
+               AND (call_time IS NULL OR call_time < #{threshold})
             """)
     int recoverStalePlaying(@Param("threshold") LocalDateTime threshold);
 

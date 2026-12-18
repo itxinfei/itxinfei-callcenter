@@ -42,7 +42,7 @@ npm run build
 3. 先规范后页面：项目根没 `DESIGN.md` 先建，没规范不许写页面。
 
 #### 7.2–7.3 动笔前后
-动手前：读项目根 `DESIGN.md`（没有先 `pwsh ~/.aiglobal/ui-kit/init.ps1` 生成），体检 `audit.py` 得分 <60 只改当前这屏禁全局重构。写完必查：`npx stylelint "src/**/*.{vue,less}"` 本次新增裸值与 `!important` 为 0；五态齐全（空/加载/错误/超长/超多）；同一动作全站一个名字；playwright 截桌面+手机各一张看过再交付。
+动手前：读项目根 `DESIGN.md`（没有先 `pwsh ~/.aiglobal/ui-kit/init.ps1` 生成），体检 `audit.py` 得分 <60 只改当前这屏禁全局重构。写完必查：`npm run ui:check`（守卫配置 `stylelint.ui-guard.*`，按存量基线比较）本次新增裸值与 `!important` 为 0；五态齐全（空/加载/错误/超长/超多）；同一动作全站一个名字；playwright 截桌面+手机各一张看过再交付。
 
 #### 7.4 AI 味禁止清单
 渐变文字、紫蓝渐变按钮、毛玻璃、emoji 当图标、假状态徽章与闪烁小圆点、卡片套卡片超两层、左侧彩色竖条当强调、所有元素同一圆角、编造数据、「现代化/简洁/优雅」空话、「以上就是…」式结尾。
@@ -53,3 +53,8 @@ npm run build
 
 ### 8. 冻结快照
 改 pom 版本、支付接入、中间件镜像 tag 前：读 `~/.aiglobal/.rulesync/rules/版本基线.md`（全局规则目录，含支付技术栈锁定），按指针到 `D:\MyCode\部署手册-中间件与数据.md` §2/§2.3 实测，不凭记忆、不按其他组件版本号类推。改完跑 sync-rules.ps1 分发。
+
+# 9. 双形态同步（微服务 ↔ 单体）
+心飞物流TMS 有两套部署形态：微服务版（`D:\MyCode\itxinfei-logistics`，11 服务 + 网关 8760）与单体版（`D:\MyCode\itxinfei-logistics-monolith`，单进程 8080）。**微服务新增的每一个功能，单体版必须有同等能力；两边只允许差部署形态，不允许差功能。**
+
+动手细节读同目录 `monolith.md`（BFF 类名前缀、配置类排除、页面入口、网关前缀、三端产物构建），同步后按其中「验收」逐项跑，缺一项算没做完。

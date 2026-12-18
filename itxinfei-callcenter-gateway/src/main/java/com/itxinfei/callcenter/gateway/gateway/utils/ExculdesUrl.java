@@ -14,13 +14,17 @@ public class ExculdesUrl {
 
     private static List<String> exculudesUrl = new ArrayList<>();
 
+    /**
+     * 口径与单体形态 {@code AuthDefExculdesUrl} 逐条一致，改动须同步那一份。
+     * <p>历史差异已收口：{@code /all/restful} 无任何 Controller 对应（jpower 遗留死条目，SEC-11 实测）；
+     * swagger/druid 文档路径不再默认匿名放行（与 auth 侧同一安全决定，避免泄露全量接口清单）。
+     */
     static {
         exculudesUrl.add("/auth/**");
-        exculudesUrl.add("/v3/api-docs-ext/**");
-        exculudesUrl.add("/v3/api-docs/**");
-        exculudesUrl.add("/all/restful");
         exculudesUrl.add("/core/system/configure");
 		exculudesUrl.add("/core/tenant/configure");
+		// 只放行存活探针：info 及其余端点仍需令牌（yml 仅暴露 health/info，show-details=when_authorized）
+		exculudesUrl.add("/actuator/health");
     }
 
     /**

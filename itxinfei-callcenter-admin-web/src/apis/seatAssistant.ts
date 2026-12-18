@@ -79,7 +79,8 @@ export function openAssistantStream(
         `/api/itxinfei-callcenter-aster/seat-assistant/stream?linkedId=${encodeURIComponent(linkedId)}`,
         {
           method: 'GET',
-          headers: { Authorization: `xfjh ${token}`, Accept: 'text/event-stream' },
+          // 前缀必须与 utils/request.ts 拦截器一致：JwtUtil 只认 "itxinfei-callcenter "
+          headers: { Authorization: `itxinfei-callcenter ${token}`, Accept: 'text/event-stream' },
           cache: 'no-store',
           signal: controller.signal
         }

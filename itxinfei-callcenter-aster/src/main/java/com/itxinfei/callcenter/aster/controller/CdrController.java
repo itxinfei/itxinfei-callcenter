@@ -99,6 +99,8 @@ public class CdrController extends BaseController {
     @GetMapping("/export")
     public void export(CdrQueryVO query, HttpServletResponse response) throws IOException {
         byte[] data = callCdrService.exportCsv(query);
+        // 导出物是否含明文号码，显式回给调用方（默认脱敏=on；仅显式传 mask=false 才 off）
+        response.setHeader("X-Cdr-Mask", Boolean.FALSE.equals(query.getMask()) ? "off" : "on");
         String fileName = "通话记录_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmm")) + ".csv";
         response.setContentType("text/csv;charset=UTF-8");
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
