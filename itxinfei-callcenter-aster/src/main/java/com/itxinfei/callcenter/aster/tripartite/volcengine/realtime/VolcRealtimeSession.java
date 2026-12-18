@@ -196,7 +196,7 @@ public class VolcRealtimeSession implements RealtimeModelSession {
 
     @Override
     public void startConversation() {
-        speakText("您好，这里是心飞呼叫中心，请问有什么可以帮您？");
+        speakText("您好，这里是心飞呼叫，请问有什么可以帮您？");
     }
 
     @Override

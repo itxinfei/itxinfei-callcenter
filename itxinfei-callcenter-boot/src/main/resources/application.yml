@@ -152,7 +152,7 @@ knife4j:
     enableVersion: true
     enableFooter: false
     enableFooterCustom: true
-    footerCustomContent: Copyright © 2026 心飞呼叫中心 All Rights Reserved
+    footerCustomContent: Copyright © 2026 心飞呼叫 All Rights Reserved
 
 itxinfei-callcenter:
   # JWT 签名密钥：必须经环境变量注入，无默认值——缺失时启动失败，防止带内置密钥上线
@@ -241,10 +241,10 @@ itxinfei-callcenter:
     enable: ${ITXINFEI_CALLCENTER_DEMO_ENABLE:false}
   #swagger公共信息
   swagger:
-    title: 心飞呼叫中心接口文档
-    description: 心飞呼叫中心接口文档
+    title: 心飞呼叫接口文档
+    description: 心飞呼叫接口文档
     version: 3.0.1
-    license: Powered By 心飞呼叫中心
+    license: Powered By 心飞呼叫
     license-url: https://gitee.com/itxinfei/callcenter
     terms-of-service-url: https://gitee.com/itxinfei/callcenter
     contact:
