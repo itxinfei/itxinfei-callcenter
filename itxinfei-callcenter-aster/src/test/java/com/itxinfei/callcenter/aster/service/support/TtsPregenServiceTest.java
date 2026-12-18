@@ -42,7 +42,7 @@ class TtsPregenServiceTest {
                 callVoiceFileService, (text, model, voice, sampleRate) -> new byte[ONE_SECOND_PCM]);
 
         TtsPregenVO vo = new TtsPregenVO();
-        vo.setText("您好，欢迎致电心飞呼叫中心");
+        vo.setText("您好，欢迎致电心飞呼叫");
         vo.setName("欢迎词");
         CallVoiceFileDO saved = service.pregenerate(vo, 7L);
 
