@@ -1,14 +1,14 @@
 <div align="center">
   <a href="https://gitee.com/itxinfei/itxinfei-callcenter">
-    <img src="docs/brand/banner.png" alt="心飞呼叫 · XINFEI CALL CENTER" width="100%" />
+    <img src="docs/brand/banner.png" alt="心飞呼叫 · ITXINFEI CALL CENTER" width="100%"/>
   </a>
 
-  <h3>心飞呼叫 · 开源 AI 呼叫中心</h3>
+  <h1>心飞呼叫 · 开源 AI 呼叫中心</h1>
   <p><strong>Asterisk 22 内核 · AI 与人工同一条通话链 · 多租户运营台 · 单仓单包交付</strong></p>
 
   <p>
-    <a href="https://gitee.com/itxinfei/itxinfei-callcenter"><img src="https://img.shields.io/badge/Gitee-itxinfei-callcenter-c71d23?style=flat-square&logo=gitee&logoColor=white" alt="Gitee"></a>
-    <a href="https://gitee.com/itxinfei/itxinfei-callcenter/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-callcenter/badge/star.svg?theme=gvp" alt="star" /></a>
+    <a href="https://gitee.com/itxinfei/itxinfei-callcenter"><img src="https://img.shields.io/badge/Gitee-itxinfei--callcenter-c71d23?style=flat-square&logo=gitee&logoColor=white" alt="Gitee"></a>
+    <a href="https://gitee.com/itxinfei/itxinfei-callcenter/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-callcenter/badge/star.svg?theme=gvp" alt="star"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2563eb?style=flat-square" alt="License"></a>
     <img src="https://img.shields.io/badge/JDK-25-f97316?style=flat-square" alt="JDK 25">
     <img src="https://img.shields.io/badge/Spring%20Boot-4.0.10-6db33f?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot">
@@ -18,247 +18,215 @@
   </p>
 
   <p>
-    <b>GitHub Pages</b>
+    <b>GitHub Pages</b>　
     <a href="https://itxinfei.github.io/itxinfei-callcenter/"><b>🌐 官网</b></a> ·
     <a href="https://itxinfei.github.io/itxinfei-callcenter/demo/admin/"><b>🖥 后台演示</b></a> ·
     <a href="https://itxinfei.github.io/itxinfei-callcenter/demo/admin/softphone"><b>📞 H5 软电话</b></a>
-    <br>
-    <b>Cloudflare</b>
+    <br/>
+    <b>Cloudflare</b>　
     <a href="https://itxinfei-callcenter.pages.dev/"><b>🌐 官网</b></a> ·
     <a href="https://itxinfei-callcenter.pages.dev/demo/admin/"><b>🖥 后台演示</b></a> ·
     <a href="https://itxinfei-callcenter.pages.dev/demo/admin/softphone"><b>📞 H5 软电话</b></a>
   </p>
 
-  <p>
-    <a href="#二界面">界面</a> ·
-    <a href="#五坐席怎么用">坐席上手</a> ·
-    <a href="#七八种对接方式">对接方式</a> ·
-    <a href="#八架构">架构</a> ·
-    <a href="#十快速开始">快速开始</a> ·
-    <a href="#十三路线图">路线图</a>
-  </p>
+  <p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
+
+  <p align="center"><sub>演示站为静态 mock 数据，不连接真实 Asterisk / 后端；入口访问码 <code>itxinfei</code>（Cloudflare 与 GitHub Pages 一致），后台与软电话均为 <code>admin / 123456</code> 已预填，点登录即可进入。完整话务能力需按「启动」部署 MySQL / Redis / Asterisk 22。当前为 <b>v1.0.9 alpha</b>，外呼 / 呼入外线验收与坐席工作台仍在推进，见[边界](#边界)。</sub></p>
 </div>
 
-## 一、一句话
+---
 
-电话进来，交给 AI 或人工，记好账、分好租户——全在一套能编译、能打包、能继续演进的工程里。
+## 60 秒看懂
 
-后端、管理端、部署脚本、压测工具、验收文档同仓维护（SQL 脚本除外，见第十节）。**11 个根模块（22 个 pom）、348 个接口映射、48 个前端路由、26 项多租户隔离断言。**
+电话进来，交给 AI 或人工，记好账、分好租户——全在一套能编译、能打包、能继续演进的工程里。心飞呼叫把 **Asterisk 22 话务内核**、**AI 智能体**与**人工坐席运营台**放进同一条通话链：PJSIP 信令、AGI 控制、AudioSocket 媒体流、AMI 事件四件套在 PBX 内完成呼入、呼出、排队、录音与 CDR，应用层不模拟电话；管理端用 Vue 3 + Ant Design Vue + sip.js 提供坐席、技能组、号码、中继、路由、外呼、话单、智能体与多租户运营能力。
 
-### 痛点与解法
-
-| 你关心的 | 这套怎么解 |
-|---|---|
-| AI 客服和人工坐席两套系统，转接就断线 | AI 与人工走同一条通话链，转接不换系统 |
-| 多租户共用一套，数据和话单串味 | 26 项多租户隔离断言兜底，话务、工单、话单按租户隔离 |
-| 没配大模型 Key 就起不来 | 启动早期按厂商判断，缺 Key 自动排除自动配置，退化为规则匹配 |
-| 呼叫中心版本老旧，Asterisk 停在旧版 | Asterisk 22 LTS 内核，全仓单包交付能编译能打包 |
-| 界面东拼西凑、窄屏没法看 | 全套设计 token 写死在 DESIGN.md，390px 窄屏表格转卡片 |
-
-## 二、界面
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/readme-seat.png" alt="坐席管理" /></td>
-    <td width="50%"><img src="docs/images/readme-outbound.png" alt="外呼任务" /></td>
-  </tr>
-  <tr>
-    <td align="center"><b>坐席管理</b> · 工号、分机、SIP 账号、并发、启停</td>
-    <td align="center"><b>外呼任务</b> · 并发、间隔、时间窗、号码进度</td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/readme-agent.png" alt="AI 智能体" /></td>
-    <td width="50%"><img src="docs/images/readme-tenant.png" alt="租户后台" /></td>
-  </tr>
-  <tr>
-    <td align="center"><b>智能体管理</b> · 厂商、模型、音色、提示词、启停</td>
-    <td align="center"><b>租户后台</b> · 租户、配额、资源用量、操作审计</td>
-  </tr>
-</table>
-
-<img src="docs/images/readme-dashboard.png" alt="工作台" width="100%" />
-
-**工作台**：今日通话、AI 完成率、在线坐席、平均通话时长，四个数直接取自话单统计接口，不是前端写死的占位。
-
-<table>
-  <tr>
-    <td width="64%"><img src="docs/images/readme-nav-open.png" alt="抽屉式导航" /></td>
-    <td width="36%"><img src="docs/images/readme-mobile.png" alt="手机端" width="230" /></td>
-  </tr>
-  <tr>
-    <td align="center"><b>抽屉式导航</b> · 点左上角汉堡滑出，不常驻、不占内容宽度</td>
-    <td align="center"><b>手机端</b> · 390px 宽度下筛选自动换行，表格转卡片</td>
-  </tr>
-</table>
-
-## 三、九个硬指标
-
-**一、Asterisk 22 LTS 全链路打通。** PJSIP 信令、AGI 控制、AudioSocket 媒体流、AMI 事件四件套齐活，呼入、呼出、排队、录音、话单全在 PBX 里完成，不在应用层模拟电话。
-
-**二、AI 和人工坐席共用一条腿。** 同一个中继、同一套路由、同一份录音、同一张话单。AI 转人工不是换系统，是换接听对象。
-
-**三、多租户做到物理资源级。** 队列、分机、中继、DID 全部带租户命名空间，越权指定租户硬拒 401/403、跨租户读为空集、停用租户 403、作用域令牌带审计，26 项隔离断言全部通过。
-
-**四、单仓单包，一条命令出交付物。** `build.ps1` 后端 + 前端一起构建，`package.ps1` 直接产出 `release/itxinfei-callcenter-*.zip`；前端类型不过不产包。
-
-**五、技术栈不将就。** JDK 25、Spring Boot 4.0.10、MyBatis-Flex 1.11.8、Vue 3.5、Vite 8、Ant Design Vue 4。不为了兼容旧环境把版本压回去。
-
-**六、实时语音是 20ms 帧级。** AudioPacer 匀速投喂、实时打断、静默引导、挂机结束语全链路跑通，实时模型适配器可插拔，换厂商不改主流程。
-
-**七、容量有实测，不是估算。** 单机 16 vCPU 跑 200 路 AI 并发、20cps 起呼：SIPp **200/200 全通、媒体建连 0 失败、会话 0 错误**；300 路压出真实拐点。数据在内部文档 `docs/54-L6并发压测基线与88故障记录-2026-12-05.md`（内部文档，不在公网仓库）。
-
-**八、门面是设计过的。** Logo、App 图标、Banner、空状态插画、16 枚模块图标全套输出 512px 母版，一套视觉语言覆盖全站；导航是抽屉式（点汉堡滑出，不常驻占宽），二级页统一标题 + 面包屑，390px 窄屏筛选换行、表格转卡片，一屏到手机都不用改代码。设计规范与 token 写死在 `DESIGN.md`，配色、间距、圆角只用变量，stylelint 卡裸值和 `!important`。
-
-**九、一个大模型 Key 都不填，也能跑起来。** 这是很多 AI 项目死在第一屏的地方：Spring AI 的模型自动配置拿不到 Key 就直接抛异常，服务连起来的机会都没有。这里在启动最早期按厂商逐个判断，没配 Key 的厂商自动配置整体排除（当前依赖下 12 个），话务、坐席、工单、话单、报表照常工作，只有意图识别、情绪分析、槽位抽取退化成规则匹配；配了 Key 重启即自动装载，代码和镜像一个字节都不用改。无 Key 14.3 秒起、有 Key 13.4 秒起，`/model/ai-status` 同步翻转，管理端据此给配置引导而不是报错；带 `probe=true` 能真实打一次模型，实测千问首字返回 1.05 秒。
-
-## 四、模块全景
-
-<img src="docs/images/brand/icon-set-sheet.png" alt="心飞呼叫模块图标" width="100%" />
-
-## 五、坐席怎么用
-
-坐席不用装插件、不用学 PBX：一个 13MB 的 MicroSIP 便携版，填四个字段，底部变绿就能拨号。仓库自带免安装副本 `docs/MicroSIP-3.23.6/`，账号凭据由 `POST /itxinfei-callcenter-aster/seat/{seatId}/client-profile` 现取现用。
-
-<table>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/readme-microsip-account.png" alt="MicroSIP 账号配置" width="290" /></td>
-    <td width="50%" align="center"><img src="docs/images/readme-microsip-main.png" alt="MicroSIP 注册在线" width="300" /></td>
-  </tr>
-  <tr>
-    <td align="center"><b>第一步 · 填账号</b><br><sub>服务器 192.168.20.88，用户名 / 登录名 2002，传输 UDP</sub></td>
-    <td align="center"><b>第二步 · 在线</b><br><sub>底部绿灯、右下角分机 2002，号码框已填 8888</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/readme-microsip-call.png" alt="MicroSIP 通话日志" width="420" /></td>
-    <td width="50%" align="center"><img src="docs/images/readme-microsip-cdr.png" alt="MicroSIP 呼叫记录" width="300" /></td>
-  </tr>
-  <tr>
-    <td align="center"><b>第三步 · 接通 AI</b><br><sub>已连接 8888，PCMU 8 kHz / 64 Kbit/s<br>多通话模式（singleMode=0）的通话窗口</sub></td>
-    <td align="center"><b>第四步 · 通话留痕</b><br><sub>8888 两通、70001 会议、1001 / 3003 分机</sub></td>
-  </tr>
-</table>
-
-**四步上线：**
-
-第一，打开 `docs/MicroSIP-3.23.6/MicroSIP.exe`，点右上角箭头选「编辑账户」，快捷键 `Ctrl+M`。
-
-第二，照着账号页填四行：账户名称、用户名、登录名都填分机号（`2002`），SIP 服务器与域名填 `192.168.20.88`，密码从接入配置 API 取，传输固定 `UDP`。
-
-第三，点「保存」，底部状态灯变绿、右下角显示分机号，就是注册成功。刷新注册 `300` 秒、保持在线 `15` 秒是默认值，NAT 环境别改小。
-
-第四，拨号：4 位分机内部互拨，`70001` 进会议，`8888` 直连 AI 智能体。
-
-四张图都是现场截的，不是设计稿：账号页写着 `SIP 服务器 192.168.20.88 / 用户名 2002 / 传输 UDP`；通话窗口那行日志是 `已连接 8888（192.168.20.88 B: PCMU @ 8 kHz, 64Kbit/s, 未加密）`；呼叫记录里 `8888` 两通、`70001` 会议、`1001 / 3003` 内部分机全部真实拨出。
-
-**通话界面有两种模式，坐席默认用单通话。** 上面那张「8888」窗口是 `singleMode=0` 的多通话模式（Call Manager）：每通电话占一个标签，暂停 / 转移 / 会议 / 结束呼叫单独一块面板，多占一屏。改成 `singleMode=1` 后，拨号、通话状态、挂断都在主窗口里完成，不再弹第二个窗口。
-
-<img src="docs/images/microsip-single-mode.png" alt="单通话模式" width="240" />
-
-*单通话模式现场截图：拨 8888 后同窗口显示「已连接 1:09」，红色「结束呼叫」，底部绿灯 2002。*
-
-| 模式 | 配置 | 界面 | 能力取舍 |
-| --- | --- | --- | --- |
-| 单通话（坐席默认） | `singleMode=1` | 一个窗口，拨号盘上方直接显示通话状态 | 不支持多路并发、咨询转、会议 |
-| 多通话 Call Manager | `singleMode=0` | 主窗口 + 通话窗口，带通话标签和状态日志 | 支持多路、咨询转、会议 |
-
-改模式必须退出程序再改 ini，否则退出时会被内存里的旧值覆盖：
-
-```powershell
-Stop-Process -Name MicroSIP
-(Get-Content 'docs/MicroSIP-3.23.6/MicroSIP.ini') -replace '^singleMode=0$','singleMode=1' | Set-Content 'docs/MicroSIP-3.23.6/MicroSIP.ini'
-```
-
-只做呼入呼出和盲转的坐席选单通话；要做咨询转、会议、多路同时接听，保留 Call Manager。多出来的那个窗口是 MicroSIP 自带的通话管理器，不是第三方插件。
-
-坐席侧无软电话也能用：浏览器打开 `itxinfei-callcenter-admin-web/softphone`，拉取接入配置、点注册，麦克风授权后直接在网页里接听，凭据与桌面软电话是两套、互不冲突。
-
-## 六、适合这些场景
-
-- **客服热线**：DID 呼入 → 路由 → 技能组队列 → 坐席接听，录音和话单自动落库。
-- **AI 外呼**：名单导入去重，按并发、间隔、时间窗自动拨，接通后先由 AI 跑首轮筛选，有意向再转人工。
-- **7×24 AI 接听**：夜间、节假日没人值守，智能体接单、报价、预约，复杂问题转人工坐席。
-- **多租户 SaaS**：一套平台卖给多家客户，租户各自的分机、中继、DID、配额、操作审计互相隔离。
-- **质检与回访**：录音、CDR、通话时长、挂断原因全量入库，支撑抽检和回访任务。
-- **企业总机**：分机互拨、会议、盲转、点击外呼，一套 Asterisk 顶掉传统程控交换机。
-- **CRM 集成**：业务系统一行 REST 调用就能让坐席电话先响、接起后自动外呼客户并桥接。
-
-## 七、八种对接方式
-
-| # | 对接方式 | 入口 | 状态 |
-| :---: | --- | --- | :---: |
-| 1 | **运营商 SIP 中继** | 中继端点 `trunk_<ID>`、`outbound-dialer` 出局 | 🟡 待真线 |
-| 2 | **桌面 SIP 软电话** | `UDP 5060`，标准 REGISTER | 🟢 MicroSIP 实测 |
-| 3 | **SIP 硬话机** | 同软电话，物理端点独立凭据 | 🟢 协议兼容 |
-| 4 | **浏览器 WebRTC** | `ws://:8092/ws`、`wss://:8093/ws` | 🟢 H5 实测 |
-| 5 | **AI 智能体直连** | AGI + AudioSocket，`8888` 直连号 | 🟢 实测 |
-| 6 | **REST 呼叫控制** | `/itxinfei-callcenter-aster/call-control/*` | 🟢 实测 |
-| 7 | **坐席配置下发** | `POST /seat/{id}/client-profile` | 🟢 实测 |
-| 8 | **事件与话单** | AMI 事件 JSON 增量 + `cdr` 表 | 🟢 实测 |
-
-**方式 6 · REST 呼叫控制**——业务系统控制通话的四个动作：
-
-```http
-POST /itxinfei-callcenter-aster/call-control/originate
-{"seatId": 114999725355000111, "target": "3001", "device": "auto"}
-
-POST /itxinfei-callcenter-aster/call-control/{callId}/hangup
-POST /itxinfei-callcenter-aster/call-control/{callId}/transfer   {"target": "3002"}
-GET  /itxinfei-callcenter-aster/call-control/events?afterId=0&limit=50
-```
-
-`device` 支持 `web`（走浏览器坐席）、`udp`（走话机）、`auto`（先找已注册的 WebRTC 再找物理端点）。点击外呼的真实时序：坐席先振铃 → 接听 → 自动呼被叫 → 桥接，AMI 事件按 `ORIGINATE_SENT → RINGING → ANSWERED → HUNGUP` 增量返回。详见内部文档 `docs/39-呼叫控制API-2026-11-25.md`（内部文档，不在公网仓库）。
-
-**方式 7 · 坐席配置下发**——一次调用返回 UDP 与 WebRTC 两套完整凭据：`extension / username / password / sipHost / wsUrl / wssUrl / iceServers`。客户端不需要知道 PBX 在哪，照着返回的字段填即可。
-
-**方式 8 · 事件与话单**——通话中靠 AMI 事件流（7 种事件、`afterId` 增量轮询），通话后靠 `cdr` 表（`uniqueid / duration / billsec / disposition`），不维护第二套通话记录。
-
-## 八、架构
-
-<img src="docs/images/readme-architecture.jpg" alt="心飞呼叫架构图" width="100%" />
-
-- **Asterisk 管通话**：信令、媒体、排队、录音、CDR。
-- **itxinfei-callcenter-aster 管链路**：AGI、AudioSocket、AMI、AI 会话、业务规则。
-- **管理端管运营**：坐席、技能组、号码、路由、中继、外呼、话单、智能体。
-
-## 九、技术栈
-
-| 层 | 技术 |
+| 你关心的事 | 心飞呼叫怎么解 |
 | --- | --- |
-| 管理端 | Vue 3.5.46、Vite 8.4.1、TypeScript 6.0.3、Ant Design Vue 4.2.6、Pinia 4.1.0 |
-| 服务端 | JDK 25、Spring Boot 4.0.10、MyBatis-Flex 1.11.8 |
-| 话务 | Asterisk 22 LTS、PJSIP、AGI、AMI、AudioSocket |
-| 数据 | MySQL 8.4.13、Redis 8.10.3 |
+| AI 客服和人工坐席两套系统，转接就断线 | AI 与人工走同一条通话链，转接不换系统 |
+| 多租户共用一套，数据和话单串味 | 租户隔离、启停、配额、作用域令牌与平台审计，仓库文档记录 26 项隔离回归 |
+| 没配大模型 Key 就起不来 | 启动早期按厂商判断，缺 Key 自动排除 AI 自动配置，退化为规则匹配 |
+| 呼叫中心版本老旧、Asterisk 停在旧版 | Asterisk 22 LTS 内核，全仓单包交付，可编译可打包 |
+| 界面东拼西凑、窄屏没法看 | 设计 token 写在 [`DESIGN.md`](DESIGN.md)，390px 窄屏表格转卡片 |
 
-## 十、快速开始
+> 这是一套**面向学习与二次开发的 AI 呼叫中心工程（alpha）**，不是已通过真实运营商外线验收的商用成品；在线演示为静态 mock，真实通话需 Asterisk 与 SIP 外线，见文末[边界](#边界)。
 
-前置：JDK 25、Maven 3.9.x、Node 24.16.0、MySQL 8.4.13、Redis 8.10.3；联调再准备 Asterisk 22。
+---
 
-```powershell
-git clone https://gitee.com/itxinfei/itxinfei-callcenter.git
-cd itxinfei-callcenter
+## 三条主线
+
+```text
+通话主线  SIP 终端 / 浏览器软电话(sip.js) → Asterisk 22（PJSIP/AGI/AMI/AudioSocket）
+          → itxinfei-callcenter-aster（链路控制 · AI 会话 · 业务规则）→ CDR / 录音 / 话单 → 坐席工作台
+运营主线  admin-web(3008) → boot 单体(9010) → 坐席/技能组/队列/号码池/中继/DID/路由/外呼/话单/智能体/多租户
+工程主线  11 个根 Maven 模块（api/auth/gateway/upms/ops/platform-common/platform-auth/common/boot/aster/maxkb）
+          + admin-web 前端 + scripts 脚本 + sql/（gitignore，不入库）+ aster/src/main/python（ASR/TTS）
 ```
 
-### 1. 建库
+以上是模块职责与调用关系的梳理；真实呼入呼出、媒体流与 AI 实时语音需 Asterisk / 外线 / 大模型 Key，运行时行为未在本轮端到端验证，见[边界](#边界)。
 
-**SQL 脚本不在本仓库。** 整库 dump 与增量迁移脚本里有初始账号、机构与客户端密钥，统一放在内网 Gitea；公网克隆下来的仓库没有 `sql/` 目录，这是有意为之。
+---
 
-拿到脚本后按下列顺序执行（`sql/` 目录只存在于内网版本）：
+## 关键数字
+
+| 指标 | 结果 | 口径 |
+| --- | --- | --- |
+| 根 Maven 模块 | **11 个** | 根 `pom.xml` 的 `<module>` 实测（2026-12-19） |
+| 启动类 | **12 个** | boot 单体聚合 + gateway / auth / upms 三服务 / ops 三服务 / aster / maxkb / platform 等 |
+| Java 源文件 | **1546 个** | 不含 `target/`，2026-12-19 实测 |
+| Controller / Mapper | **74 个 / 102 个** | `*Controller.java`、`*Mapper.java` 实测（持久层为 MyBatis-Flex） |
+| 前端工程 | **1 个（67 个 `.vue`）** | `itxinfei-callcenter-admin-web`，Ant Design Vue + sip.js，dev 端口 3008 |
+| 在线演示端 | **4 个** | 后台 admin、坐席 agent、大屏 screen、静态资源 assets；后台含 H5 软电话页 |
+| 服务端口 | 单体 **9010** · 网关 **9000** · 前端 **3008** | 其余微服务 9001/9002/9003/9004/9011/8868/17000/18000，见[启动](#启动) |
+| 截图资产 | **46 张** | `docs/screenshots/` 多宽度实拍（1024/1440/2560/390），2026-12 整理 |
+| 技术基线 | **Boot 4.0.10 / JDK 25** | MyBatis-Flex 1.11.8 · Spring Cloud Alibaba 2025.1.0.0 · Nacos 3.3.1 · Vue 3.5.46 |
+| 构建验证 | **compile 通过** | 2026-12-19 本机根工程 `mvn -DskipTests compile` EXIT=0 |
+
+<sub>数字来自仓库源码、`pom.xml`、`package.json` 与本机构建统计，是工程结构统计，不是性能压测数据；旧文档披露的「48 个前端路由入口、348 个接口映射、26 项多租户隔离回归」来自仓库 `docs/` 验收文档，本轮未逐一重跑。</sub>
+
+---
+
+## 为什么选它
+
+| 差异点 | 做到什么 |
+| --- | --- |
+| **Asterisk 全链路** | PJSIP 信令、AGI 控制、AudioSocket 媒体流、AMI 事件四件套，呼入 / 呼出 / 排队 / 录音 / CDR 在 PBX 内完成 |
+| **AI 与人工同链** | AI 智能体（模型 / 音色 / 提示词 / VAD / 实时会话 / 打断 / 静默 / 挂机）与人工坐席共用通话链，支持 MaxKB 知识库与百炼实时语音 |
+| **多租户运营台** | 租户隔离、启停、配额、作用域令牌、平台审计；仓库文档记录 26 项隔离回归 |
+| **AI 可降级** | 不填 `DASHSCOPE_API_KEY` 也能启动，缺 Key 自动跳过 AI 自动配置并退化为规则匹配，配置页给出引导 |
+| **外呼 / 话务运营完整** | 坐席、技能组、队列、号码池、中继、DID、路由、语音文件、日程、外呼任务（导入去重 / 并发 / 时间窗 / 重呼）、黑名单、Webhook、SLA 报表 |
+| **前端工程化** | Vue 3.5 + Vite 8 + TypeScript 6 + Ant Design Vue 4.2.6 + Pinia + sip.js，67 个 `.vue`，含 H5 软电话与 390px 窄屏适配 |
+| **文档与验收扎实** | `docs/` 下 00–64 编号文档覆盖测试验收、账号手册、Boot4 升级、压测基线、仿真链路、生产就绪评估与代码审计 |
+| **单仓单包交付** | 后端、管理端、部署脚本、压测工具与验收文档同仓维护，`scripts/package.ps1` 产出 release zip |
+
+<details>
+<summary>展开：模块全景与前端明细</summary>
+
+### 后端根模块（11 个）
+
+| 模块 | 职责 |
+| --- | --- |
+| `itxinfei-callcenter-boot` | 单体聚合启动器（`BootStartApplication`，默认 9010，`-pl boot -am` 构建） |
+| `itxinfei-callcenter-gateway` | Spring Cloud Gateway 网关（9000，微服务拆分形态） |
+| `itxinfei-callcenter-auth` / `itxinfei-callcenter-platform-auth` | 认证与平台鉴权 |
+| `itxinfei-callcenter-upms` | 用户 / 系统 / 资源（system 9002、user 9003、resource 9004） |
+| `itxinfei-callcenter-ops` | 运营运维：admin(8868)、doc(18000)、log(17000) |
+| `itxinfei-callcenter-aster` | Asterisk 链路与 AI 会话（9010/9011），含 Python ASR/TTS 子服务 |
+| `itxinfei-callcenter-maxkb` | MaxKB 知识库集成（9011） |
+| `itxinfei-callcenter-api` / `itxinfei-callcenter-common` / `itxinfei-callcenter-platform-common` | 对外 API、公共组件与平台公共模型 |
+
+### 前端
+
+| 目录 | 包名 | 技术栈 | 说明 |
+| --- | --- | --- | --- |
+| `itxinfei-callcenter-admin-web` | `itxinfei-callcenter-admin-web` | Vue 3.5.46 · Vite 8.4.1 · TypeScript 6.0.3 · Ant Design Vue 4.2.6 · Pinia 4.1.0 · vue-router 5.6.0 · sip.js 0.21.2 · Axios · dayjs | 运营后台 + H5 软电话，`npm run dev`（3008） |
+
+</details>
+
+---
+
+## 界面
+
+> ⚠️ 以下为仓库自带静态演示站 `docs/demo/` 的 **mock 截图**（2026-12 整理，多宽度实拍），数据为前端假数据，**不对接真实 Asterisk / 后端、非 192.168.20.88 运行环境**；真实话单、外呼与录音需后端 + Asterisk 部署后替换。完整 46 张见 [`docs/screenshots/`](docs/screenshots/)。
+
+<table>
+<tr>
+<td align="center" width="33%">
+  <img src="docs/screenshots/outbound-task-1440.png" alt="外呼任务" width="100%" style="border:1px solid #e5e7eb;border-radius:6px;"/>
+  <br/><sub><b>外呼任务</b> · 任务配置 / 导入 / 并发与时间窗</sub>
+</td>
+<td align="center" width="33%">
+  <img src="docs/screenshots/cdr-turns-1440.png" alt="通话记录" width="100%" style="border:1px solid #e5e7eb;border-radius:6px;"/>
+  <br/><sub><b>通话记录 CDR</b> · 话单与通话轮次</sub>
+</td>
+<td align="center" width="33%">
+  <img src="docs/screenshots/report-ai-share-1440.png" alt="AI 报表" width="100%" style="border:1px solid #e5e7eb;border-radius:6px;"/>
+  <br/><sub><b>AI 通话报表</b> · 人机占比与分享</sub>
+</td>
+</tr>
+<tr>
+<td align="center" width="33%">
+  <img src="docs/screenshots/sla-report-1440.png" alt="SLA 报表" width="100%" style="border:1px solid #e5e7eb;border-radius:6px;"/>
+  <br/><sub><b>SLA 报表</b> · 坐席工时与服务水平</sub>
+</td>
+<td align="center" width="33%">
+  <img src="docs/screenshots/webhook-list-1440.png" alt="Webhook" width="100%" style="border:1px solid #e5e7eb;border-radius:6px;"/>
+  <br/><sub><b>Webhook 订阅</b> · 事件回调与日志</sub>
+</td>
+<td align="center" width="33%">
+  <img src="docs/screenshots/dnc-list-1440.png" alt="黑名单" width="100%" style="border:1px solid #e5e7eb;border-radius:6px;"/>
+  <br/><sub><b>黑名单 DNC</b> · 号码与前缀校验</sub>
+</td>
+</tr>
+</table>
+
+完整可点界面见[在线演示](https://itxinfei-callcenter.pages.dev/demo/admin/)（含 [H5 软电话](https://itxinfei-callcenter.pages.dev/demo/admin/softphone)）。
+
+---
+
+## 架构
+
+```text
+接入层   运营后台 admin-web（Vue3 + AntDesignVue + sip.js，3008）· 坐席端 agent · 大屏 screen · H5 软电话
+话务层   Asterisk 22 LTS（PJSIP 信令 · AGI 控制 · AMI 事件 · AudioSocket 媒体 · 排队/录音/CDR）
+链路层   itxinfei-callcenter-aster（AGI/AudioSocket/AMI 对接 · AI 会话 · 业务规则）· Python ASR/TTS
+应用层   boot 单体(9010) 或 gateway(9000)+auth/upms/ops/aster/maxkb 拆分微服务
+支撑层   Nacos 注册配置 · Redis · MyBatis-Flex · springdoc/knife4j · ShedLock · Spring Boot Admin · FastDFS/OSS
+数据层   MySQL（itxinfei_callcenter 业务库 + itxinfei_callcenter_asterisk 话务库）· Asterisk realtime 表
+```
+
+<p align="center"><img src="docs/images/readme-architecture.jpg" alt="心飞呼叫架构图" width="92%"/></p>
+
+<details>
+<summary>展开：架构口径与端口说明</summary>
+
+- **Asterisk 管通话**：信令、媒体、排队、录音、CDR；**aster 服务管链路**：AGI、AudioSocket、AMI、AI 会话与业务规则；**管理端管运营**：坐席、技能组、号码、路由、中继、外呼、话单、智能体。
+- 提供两种部署形态：`itxinfei-callcenter-boot` 单体聚合启动（默认 9010，`-pl boot -am` 构建），或 gateway + 各微服务拆分（网关 9000）。`boot` 与 `aster` 本地默认都可能占用 9010，**单体与拆分模式不要同时启动**。
+- 话务侧中间件端口：MySQL 3306、Redis 6379、Asterisk AMI 5038 / AGI 4573 / ARI 8092 / 媒体流 18091 / SIP 5060 UDP；应用侧：单体后端 9010、网关 9000、管理端 3008。
+- 其余服务端口（2026-12-19 实测 `application.yml`）：auth 9001、upms-system 9002、upms-user 9003、upms-resource 9004、aster 9010、maxkb 9011、ops-admin 8868、ops-log 17000、ops-doc 18000；`platform-common` 为公共模块（其 `CallcenterApplication` 非独立端口服务）。
+
+</details>
+
+---
+
+## 技术栈
+
+| 层 | 选型（版本以 `pom.xml` / `package.json` 实测为准） |
+| --- | --- |
+| 管理端 | Vue 3.5.46 · Vite 8.4.1 · TypeScript ~6.0.3 · Ant Design Vue 4.2.6 · Pinia 4.1.0 · vue-router 5.6.0 · sip.js 0.21.2 · Axios · dayjs |
+| 服务端 | JDK 25 · Spring Boot **4.0.10** · Spring Cloud（BOM 管理）· Spring Cloud Alibaba **2025.1.0.0** · Nacos 3.3.1 |
+| 持久层 | **MyBatis-Flex 1.11.8**（`mybatis-flex-core` / `mybatis-flex-spring`，非 MyBatis-Plus）· MySQL 8.4 |
+| 缓存 / 调度 | Redis 8.10.3 · ShedLock 7.10.1（分布式锁）· Spring Boot Admin 4.0.4 |
+| 接口文档 | springdoc-openapi-starter-webmvc-ui + knife4j-openapi3-jakarta-spring-boot-starter |
+| 话务 | Asterisk 22 LTS · PJSIP · AGI · AMI · AudioSocket · SIP（sip.js 软电话） |
+| AI | 阿里云百炼（DASHSCOPE 兼容模式 + 实时语音 WebSocket）· MaxKB 知识库 · Python ASR/TTS 子服务（`itxinfei-callcenter-aster/src/main/python/`） |
+| 存储 / 短信 | FastDFS 1.27.2 · 阿里云 OSS 3.18.3 · 七牛 OSS 7.19.0 · 阿里云短信 4.3.1 · easy-captcha 1.6.2 |
+| 构建 / 部署 | Maven 多模块 · Jib 3.5.1 镜像 · PowerShell 脚本（`scripts/check-env.ps1` / `build.ps1` / `package.ps1`）· GitHub Actions（`ci.yml` / `verify.yml` / `deploy-cf-pages.yml`） |
+
+<sub>版本取自根 `pom.xml` properties 与前端 `package.json`（2026-12-19 实测）；Asterisk、MySQL、Redis 运行版本以部署手册与现场环境为准。</sub>
+
+---
+
+## 启动
+
+**前置环境**：JDK 25、Maven 3.9+、Node 24.16.0（根 `.nvmrc` 已固化）、MySQL 8.4.13、Redis 8.10.3；真实通话联调再准备 Asterisk 22 LTS 与 SIP 外线 / 终端。
+
+**第 1 步：建库（重要：SQL 不入库）。** 整库 dump 与增量迁移脚本含初始账号、机构与客户端密钥，统一放在内网 Gitea；**公网克隆的仓库没有 `sql/` 目录，这是有意为之**——本机 `sql/` 目录被 `.gitignore` 忽略（`.gitignore` 第 212 行 `sql/`，`git ls-files sql/` 为 0），仅存在于内网 / 本地工作区。拿到脚本后按顺序执行，两个库各喂各的：
 
 ```powershell
+# 业务库 itxinfei_callcenter：平台表（用户/角色/菜单/机构/客户端）+ AI 智能体 + 业务增量
 mysql -uroot -p itxinfei_callcenter < sql/base/mysql_create_core.sql
 mysql -uroot -p itxinfei_callcenter < sql/base/mysql_callcenter_agent.sql
-mysql -uroot -p itxinfei_callcenter_asterisk < sql/base/mysql_asterisk.sql
-mysql -uroot -p itxinfei_callcenter_asterisk < sql/itxinfei-callcenter-db-cdr-time-columns.sql
 mysql -uroot -p itxinfei_callcenter < sql/itxinfei-callcenter-db-call-center.sql
 mysql -uroot -p itxinfei_callcenter < sql/itxinfei-callcenter-db-outbound-scheduler.sql
 mysql -uroot -p itxinfei_callcenter < sql/itxinfei-callcenter-db-menu-pages-20261207.sql
+# 话务库 itxinfei_callcenter_asterisk：Asterisk realtime 表 + CDR 时间列增量
+mysql -uroot -p itxinfei_callcenter_asterisk < sql/base/mysql_asterisk.sql
+mysql -uroot -p itxinfei_callcenter_asterisk < sql/itxinfei-callcenter-db-cdr-time-columns.sql
 ```
 
-两个库各喂各的：`itxinfei_callcenter` 收 `mysql_create_core`（平台表：用户/角色/菜单/机构/客户端）、`mysql_callcenter_agent`（AI 智能体业务表）与业务增量脚本；`itxinfei_callcenter_asterisk` 收 `mysql_asterisk`（Asterisk realtime 表）与 `itxinfei-callcenter-db-cdr-time-columns`。增量脚本按文件名前的日期先后执行。
+> 增量脚本按文件名前的日期先后执行。**最后一条别漏**：`itxinfei-callcenter-db-menu-pages-20261207.sql` 建页面级权限功能码（`ITXINFEI_CALLCENTER_PAGE_*`），前端菜单叶按这套编码做显示判据，缺了它管理端侧栏会几乎全空（页面仍可直接 URL 打开）；脚本幂等，启动日志的「页面权限功能码自检」会明确报缺失。
 
-**最后一条别漏：** `itxinfei-callcenter-db-menu-pages-20261207.sql` 建的是页面级权限功能码（`ITXINFEI_CALLCENTER_PAGE_*`）。前端菜单叶都按这套编码做显示判据，缺了它管理端侧栏会静默地几乎全空（只剩旧编码的系统页），页面本身却仍能直接 URL 打开。脚本幂等，重复执行会重建该段并重算角色授权；启动日志里的 `页面权限功能码自检` 会明确报缺失。
-
-### 2. 后端
+**第 2 步：构建并启动后端（单体模式）。**
 
 ```powershell
 .\scripts\check-env.ps1
@@ -267,164 +235,142 @@ java -jar .\itxinfei-callcenter-boot\target\itxinfei-callcenter-boot-exec.jar
 # http://127.0.0.1:9010
 ```
 
-**大模型是可选项。** 不填 `DASHSCOPE_API_KEY` 也能直接起，日志会写明跳过了多少个 AI 自动配置；填了重启即自动装载，业务代码不用改。四个变量：
+2026-12-19 本机根工程 `mvn -DskipTests compile` **EXIT=0**（MyBatis-Flex 注解处理器正常运行）。也可在 IDE 运行 `BootStartApplication`；拆分微服务模式则分别启动 gateway / auth / upms / ops / aster / maxkb。
+
+**第 3 步（可选）：配置大模型。** 不填 `DASHSCOPE_API_KEY` 也能直接起，日志会写明跳过多少个 AI 自动配置；填了重启即自动装载，业务代码不用改。四个变量见 [`.env.example`](.env.example)：
 
 ```powershell
 DASHSCOPE_API_KEY=                # 百炼 API Key，留空即关闭 AI
 DASHSCOPE_BASE_URL=               # 只填域名，如 https://llm-<空间ID>.cn-beijing.maas.aliyuncs.com
-DASHSCOPE_COMPLETIONS_PATH=       # /compatible-mode/v1/chat/completions
+DASHSCOPE_COMPLETIONS_PATH=      # /compatible-mode/v1/chat/completions
 DASHSCOPE_WS_URL=                 # 实时语音 WebSocket，留空走官方，专属网关填 wss://<域名>/api-ws/v1/realtime
 ```
 
-**为什么 base-url 和 completions-path 要拆开写：** 百炼「默认业务空间」下发的专属网关会丢掉 base-url 里的路径段，只保留域名。全写进 base-url 会 404，报错还是空 body，很难查。拆开配之后两种拼接语义下都能落到同一个 URL。配好可以用 `GET /itxinfei-callcenter-aster/model/ai-status?probe=true` 真实调一次模型，返回耗时和回答首句。
+配好后可用 `GET /itxinfei-callcenter-aster/model/ai-status?probe=true` 真实调一次模型；实时语音路径只认 `/api-ws/v1/realtime`，8kHz PCM（电话采样率）可直通识别。
 
-**实时语音只认 `/api-ws/v1/realtime`。** 专属网关同样支持，但路径必须和官方一致；有人会照着兼容模式写成 `/compatible-mode/v1/realtime`，那是 404。8 kHz PCM（电话采样率）实测可直通识别，不必先升采样。
-
-<img src="docs/images/ai-degrade-agent.png" alt="智能体页：未接入大模型时给配置引导" width="100%" />
-
-<img src="docs/images/ai-degrade-model.png" alt="模型配置页：区分实时模型与环境 Key 两套配置" width="100%" />
-
-配好 Key 之后同一页自动变干净，提示条不再出现：
-
-<img src="docs/images/ai-configured-agent.png" alt="配好 Key 后智能体页无告警，可直接创建智能体" width="100%" />
-
-### 3. 管理端
+**第 4 步：启动管理端。**
 
 ```powershell
 cd itxinfei-callcenter-admin-web
 npm ci
-npm run dev
-# http://localhost:3008
+npm run dev        # http://localhost:3008
 ```
 
-### 4. 打包
+**第 5 步：打包交付。**
 
 ```powershell
 .\scripts\build.ps1
-.\scripts\package.ps1   # release/itxinfei-callcenter-*.zip
+.\scripts\package.ps1   # 产出 release/itxinfei-callcenter-*.zip
 ```
 
-中间件版本：MySQL 8.4.13、Redis 8.10.3、Asterisk 22 LTS。端口：MySQL 3306、Redis 6379、Asterisk AMI 5038 / AGI 4573 / ARI 8092 / 媒体流 18091、SIP 5060 UDP；后端单体 9010、网关 9000、管理端 3008。环境变量清单见 [`.env.example`](.env.example)。
+**端口与中间件**：MySQL 3306、Redis 6379、Asterisk AMI 5038 / AGI 4573 / ARI 8092 / 媒体流 18091 / SIP 5060 UDP；应用侧单体后端 9010、网关 9000、管理端 3008。环境变量清单见 [`.env.example`](.env.example)。
 
-## 十一、当前进度
+**只想看界面、不起后端：** 直接访问[在线演示](https://itxinfei-callcenter.pages.dev/demo/admin/)，入口访问码 `itxinfei`（Cloudflare 与 GitHub Pages 一致），后台与软电话均为 `admin / 123456` 已预填，直接点「登录」即可（静态演示不校验密码），写操作只在前端模拟。
 
-| 模块 | 状态 | 落地内容 |
-| --- | :---: | --- |
-| 话务资源 | 🟢 | 坐席、技能组、队列、号码池、中继、DID、路由、语音文件、日程 |
-| 呼入链路 | 🟡 | `call_route` 分派坐席/技能组/SIP/IVR，DID 归属优先 |
-| 外呼任务 | 🟡 | 任务配置、导入去重、并发/间隔/时间窗、Originate、AMI 回写、超时回收 |
-| AI 智能体 | 🟢 | 模型、音色、开场语、提示词、VAD、实时会话、打断、静默、挂机 |
-| 多租户平台 | 🟢 | 租户隔离、启停、配额、作用域令牌、平台审计、26 项回归 |
-| 管理端 | 🟢 | 48 个路由入口接真实接口，前后端对齐 |
-| 坐席工作台 | 🔵 | 签入签出、示忙示闲、保持转接、WebRTC |
-| 报表与 IVR 编排 | 🔵 | 底座已有 `ivr_call_route.flow` JSON，待节点编辑器 |
+> 以上步骤依据 `pom.xml`、各服务 `application.yml`、`scripts/`、`.env.example`、`sql/` 与旧版 README 整理；公网克隆缺少 `sql/` 与 Asterisk 环境，完整启动请以本机日志与 `docs/19-账号与密码总表.md` 为准。
 
-🟢 已跑通　🟡 代码完成、待真实运营商外线验收　🔵 规划中
+---
 
-## 十二、实测记录
+## 文档与资源
 
-| 项目 | 结果 |
+| 内容 | 位置 |
 | --- | --- |
-| 桌面软电话 | MicroSIP 3.23.6 注册 2002 在线，拨 8888 接通 9.5 秒正常挂断 |
-| WebRTC 坐席 | `2002web → 3001web` 双方 Established，CDR 22 秒 ANSWERED |
-| 开源客户端 | baresip 1.0.0 用 API 下发的 UDP 凭据注册，呼叫 H5 坐席 44 秒，双向 RTP 64 kbps |
-| 点击外呼 | 坐席 2002web 接听后自动呼 3001 并桥接，事件五连、CDR 落库 |
-| 盲转 | 已接通通话转 3002，原坐席腿释放、无残留通道 |
-| 200 路 AI 并发 @20cps | SIPp 200/200 成功，媒体建连 0 失败，会话错误 0，CPU 约 1.4 核 |
-| 300 路 AI 并发 @15cps | 255/300，定位出 AudioSocket 建连速率拐点 |
-| 信令层 800 路 | 798 成功，约 3 核 |
-| 大模型对话 | 百炼网关 `qwen3.8-flash` 探活 1050 ms 返回，页面状态直接翻成已接入 |
-| 实时语音识别 | `qwen3-asr-flash-realtime` 8k PCM 电话采样，5.1 秒语音出「你好，我想查询一下我的订单物流到哪里了。」 |
-| 实时语音合成 | `qwen3-tts-flash-realtime` 合成 4.2 秒播报，回灌识别一致（「心飞」听成「新飞」属同音字） |
-| 智能体实时对话 | `qwen3.8-omni-flash-realtime`、`qwen-audio-3.1-realtime-plus` 建连开会话成功 |
+| 在线演示（后台 / 坐席 / 大屏 / 软电话） | [`docs/demo/`](docs/demo/)（后台 [`softphone.html`](docs/demo/admin/softphone.html)） |
+| 界面截图（46 张多宽度实拍） | [`docs/screenshots/`](docs/screenshots/) |
+| 架构图 / AI 降级与配置图 | [`docs/images/readme-architecture.jpg`](docs/images/readme-architecture.jpg) · [`ai-degrade-agent.png`](docs/images/ai-degrade-agent.png) · [`ai-degrade-model.png`](docs/images/ai-degrade-model.png) · [`ai-configured-agent.png`](docs/images/ai-configured-agent.png) |
+| 文档索引与完成度总表 | [`docs/00-文档索引与完成度总表.md`](docs/00-文档索引与完成度总表.md) |
+| 测试账号 / 账号密码总表 | `docs/18-测试账号与人工测试手册.md` · [`docs/19-账号与密码总表.md`](docs/19-账号与密码总表.md) |
+| Boot4 升级验收 / 压测基线 / 生产就绪评估 | `docs/44-Boot4升级验收清单-2026-11-28.md` · [`docs/54-L6并发压测基线与88故障记录-2026-12-05.md`](docs/54-L6并发压测基线与88故障记录-2026-12-05.md) · `docs/60-全量功能测试与生产就绪评估-2026-12-11.md` |
+| 环境变量清单 | [`.env.example`](.env.example) |
+| 构建 / 检查 / 打包脚本 | [`scripts/check-env.ps1`](scripts/check-env.ps1) · [`scripts/build.ps1`](scripts/build.ps1) · [`scripts/package.ps1`](scripts/package.ps1) |
+| 前端工程 | [`itxinfei-callcenter-admin-web/`](itxinfei-callcenter-admin-web/) |
+| 话务 / AI 子服务 | `itxinfei-callcenter-aster/src/main/python/`（ASR/TTS，含独立 Dockerfile） |
+| 桌面软电话资料 | `docs/MicroSIP-3.23.6/`（MicroSIP 安装与真机验收，见 `docs/58-MicroSIP真机验收方案.md`） |
+| 开源协议 | [`LICENSE`](LICENSE)（Apache-2.0） |
+| 公众号二维码 | [`wechat-qr.jpg`](wechat-qr.jpg) |
+| 英文 README | [`README.en.md`](README.en.md) |
 
-完整方法与根因复盘见内部文档 `docs/54-L6并发压测基线与88故障记录-2026-12-05.md`（内部文档不在公网仓库）。
+> `docs/` 下另有 00–64 编号文档覆盖需求审查、RuoYi 迁移、呼叫控制 API、录音链路、质检打分、Webhook 验收、仿真链路与代码审计，建议从 `00-文档索引与完成度总表.md` 进入。
 
-## 十三、路线图
+---
 
-| 优先级 | 事项 | 完成标志 |
-| :---: | --- | --- |
-| P0 | 外呼调度器真实外线验收 | 真实号码按并发/时段/重呼拨出并回写，不卡 `status=2` |
-| P0 | AMI 实时状态 | 坐席、队列、中继状态可查可推 |
-| P0 | 呼入路由真实外线验收 | 振铃、排队、挂断原因、CDR 全链路可验 |
-| P0 | 坐席工作台 + WebRTC | 签入签出、接听挂断、保持转接、浏览器双向音频 |
-| P1 | 统计报表 | 呼叫趋势、AI/人工占比、坐席效能、外呼达成 |
-| P2 | IVR 可视化编排 | `ivr_call_route.flow` 节点编辑器与 schema 导出 |
-| P2 | AI 技能与知识库 | 技能、知识库、画像、变量可配 |
-| P2 | 权限码与 CI | 菜单/按钮码对齐 `tb_core_function`，JDK 25 流水线 |
+## 边界
 
-## 十四、文档
+诚实说清楚，免得你踩坑：
 
-内部设计文档与验收记录**不在公网仓库**（`.gitignore` 排除了 `/docs/**/*.md`，其中含账号口令与内部 IP），这里只列出清单，需要时向作者索取。仓库内仍保留 `docs/images`、`docs/demo`、品牌物料等可公开内容。
+- **当前为 v1.0.9 alpha，不是生产就绪成品**：仓库文档进度表显示，话务资源、AI 智能体、多租户平台与管理端已跑通（🟢）；**呼入链路与外呼任务代码完成但待真实运营商外线验收（🟡）**；坐席工作台 WebRTC、统计报表与 IVR 可视化编排仍在规划中（🔵）。外呼调度真实外线、AMI 实时状态、呼入路由外线与坐席工作台是 P0 路线图，见旧版 README 与 `docs/` 路线文档。
+- **SQL 整库脚本不入库**：`sql/` 被 `.gitignore` 忽略（公网克隆无此目录），整库 dump 与初始账号 / 密钥在内网 Gitea；没有 SQL 无法完整初始化业务库与话务库，本机 `sql/` 仅为增量演进脚本。
+- **通话能力依赖外部环境**：真实呼入呼出、排队、录音、CDR 与浏览器软电话双向音频需要 Asterisk 22、SIP 中继 / 外线与终端；本地无 Asterisk 时只能启动管理与业务骨架，通话相关功能不可用。Asterisk 部署与运营商线路需自行准备，仓库仅含 Python ASR/TTS 子服务的 Dockerfile，无全量 docker-compose 编排。
+- **AI 为可选增强**：缺百炼 Key 时降级为规则匹配；MaxKB 知识库、实时语音与 Python ASR/TTS 需额外服务与凭据，未配置时相关页面给出引导但不代表 AI 能力可用。
+- **验证范围有限**：26 项多租户隔离回归、L6 压测基线与生产就绪评估见 `docs/54`、`docs/60` 等文档，本轮未重跑；未做独立安全审计，接真实号码、语音与客户数据前需自行完成安全、合规、备份与容量评估。
+- **上游许可与版权**：本仓基于 Apache-2.0（见 [`LICENSE`](LICENSE)），上游 SmartCall 与 openCallHub 同为 Apache-2.0；二次开发与分发需保留原版权声明、LICENSE 与上游要求的 NOTICE（本仓根目录当前未单独提供 NOTICE 文件，按上游许可要求保留其版权声明），商用前请自行确认上游依赖的授权范围。
+- **截图与演示口径**：`docs/screenshots/` 为 2026-12 静态演示 / 实拍整理，`docs/demo/` 为 mock 数据，均非 192.168.20.88 运行环境；演示站不连真实 Asterisk 与后端。
+- **多服务端口与启动形态**：单体 boot（9010）与拆分微服务（网关 9000 等）是两种形态，`boot` 与 `aster` 默认端口可能重叠，不要同时启动；12 个启动类对应不同模块，按需启动。
 
-| 文档 | 内容 |
-| --- | --- |
-| `docs/00` 文档索引与完成度总表 | 全量文档索引与各模块完成度 |
-| `docs/08` 测试与验收总纲 | 测试分层、验收口径与回归清单 |
-| `docs/18` 测试账号与人工测试手册 | 测试账号、人工测试清单与实测结果 |
-| `docs/19` 账号与密码总表 | 各环境账号与密码 |
-| `docs/31` RuoYi-Cloud-Plus 6.1 迁移方案 | 底座迁移方案 |
-| `docs/38` H5 与 SIP 客户端接入 | H5 坐席、开源 SIP 客户端接入与 MicroSIP 配置 |
-| `docs/39` 呼叫控制 API | 点击外呼、挂断、盲转、AMI 事件流 |
-| `docs/40` 坐席状态与设备注册使用手册 | 签入状态与话机注册的区别、自动离线规则、上岗流程 |
-| `docs/41` 通话记录与录音链路 | CDR 落库与录音文件链路 |
-| `docs/46` 命名规范 | 类/表/接口/前端命名约定 |
-| `docs/54` L6 并发压测基线与 88 故障记录 | 并发基线、拐点与故障复盘 |
-| `docs/55` Webhook 事件订阅验收与修复 | 事件订阅验收与两处修复 |
+---
 
-## 参与贡献
+## 开源版与商业交付
 
-- **报 Bug / 提需求**：[Gitee Issues](https://gitee.com/itxinfei/itxinfei-callcenter/issues)，附版本、日志、复现步骤。
-- **提 PR**：一个 PR 只做一件事，先跑通构建再提交。
-- **改协议 / 表结构**：先开 Issue 对齐兼容、迁移与回滚。
+本仓源码以 **Apache-2.0** 协议开源（见 [`LICENSE`](LICENSE)），可自由学习、修改与商用，但需保留原版权声明与许可文件，并自行确认上游 SmartCall / openCallHub 及第三方依赖的授权范围。仓库当前**没有现成的商业方案文档**（`docs/paid/` 为空）；若需要在本仓基础上做外线对接、Asterisk 部署、AI / MaxKB 接入、多租户运营或私有化交付，可邮件联系。
 
-如果这个项目对你有用，Star 一下，或者把真实 Asterisk 联调的坑补进文档。
+| 项目 | 开源版（本仓库） | 商业交付（按需） |
+| --- | --- | --- |
+| 管理后台 | Vue3 + AntDesignVue 源码 + 静态 demo | 品牌化、坐席 / 大屏 / 软电话端定制 |
+| 话务链路 | Asterisk 对接代码与文档（需自备 PBX / 外线） | Asterisk 22 部署、SIP 中继与运营商外线联调验收 |
+| AI 能力 | 百炼 / MaxKB / ASR-TTS 接入代码（需自备 Key 与服务） | 智能体、实时语音、知识库与质检打分落地 |
+| 多租户 | 租户隔离与回归测试 | 多租户运营、配额计费与平台审计定制 |
+| 部署 | 本地分步启动脚本 | MySQL / Redis / Asterisk / Python 服务编排与 Nginx 部署 |
+| 运维 | 自行维护 | 外线验收、压测、监控、备份与按年维护 |
 
-## 致谢
+常见合作方式：私有化部署、呼叫中心外线与 Asterisk 联调、AI 智能体定制、多租户运营台交付与按年维护。报价按模块、外线数量与 AI 接入范围算，不按仓库算；咨询写明「callcenter 商业咨询」，说清坐席规模、是否已有 Asterisk / 中继与 AI 需求，我按此出方案与报价。
 
-- [SmartCall](https://gitee.com/gdzWork/SmartCall)：Asterisk AI 语音内核。
-- openCallHub：坐席、技能组、号码池、路由等运营模型（开源呼叫中心运营模型参考）。
-- [MicroSIP](https://www.microsip.org/)：开源 Windows SIP 软电话，仓库内置便携版。
-- [Asterisk](https://www.asterisk.org/)：开源 PBX 与媒体能力。
+## 授权与联系
 
-## 界面截图
-
-> 以下截图取自仓库 `docs/screenshots/`，为演示环境实际运行界面（1440 宽）。
-
-<div align="center">
-<img src="docs/screenshots/outbound-task-1440.png" alt="外呼任务 · 任务列表与进度" width="100%">
-</div>
-
-<p align="center"><sub>外呼任务 · 任务列表与进度</sub></p>
-
-<div align="center">
-<img src="docs/screenshots/cdr-turns-1440.png" alt="话单详情 · 通话轮次" width="100%">
-</div>
-
-<p align="center"><sub>话单详情 · 通话轮次</sub></p>
-
-<div align="center">
-<img src="docs/screenshots/sla-report-1440.png" alt="SLA 报表" width="100%">
-</div>
-
-<p align="center"><sub>SLA 报表</sub></p>
-
-<div align="center">
-<img src="docs/screenshots/webhook-list-1440.png" alt="Webhook 订阅列表" width="100%">
-</div>
-
-<p align="center"><sub>Webhook 订阅列表</sub></p>
-
-## 联系
-
-技术问题、bug 反馈、合作与闭源商用授权，都可以直接找我：
+本项目基于 [Apache License 2.0](LICENSE) 开源；上游版权与许可声明按 Apache-2.0 要求保留。
 
 - 邮箱：[itxinfei@gmail.com](mailto:itxinfei@gmail.com)
 - QQ：747011882 · QQ 群：[661543188](https://qm.qq.com/cgi-bin/qm/qr?k=gNgch-wCkfUu-QbI7DZSudrax2BN7vY0)
-- 微信公众号：心飞为你飞 · 扫码关注
-  <img src="wechat-qr.jpg" alt="心飞为你飞 公众号二维码" width="160">
-- Gitee：[gitee.com/itxinfei](https://gitee.com/itxinfei) · GitHub：[github.com/itxinfei](https://github.com/itxinfei)
+- 微信公众号：心飞为你飞（扫码关注）
 
-## 许可
+<p align="center"><img src="wechat-qr.jpg" alt="心飞为你飞 公众号二维码" width="150"/></p>
 
-Apache License 2.0，见 [`LICENSE`](LICENSE)。上游 SmartCall 与 openCallHub 同为 Apache 2.0，二次开发与分发需保留原版权声明、LICENSE 与 NOTICE；商用前请自行确认上游依赖授权范围。
+- Gitee：[gitee.com/itxinfei/itxinfei-callcenter](https://gitee.com/itxinfei/itxinfei-callcenter)
+- GitHub：[github.com/itxinfei/itxinfei-callcenter](https://github.com/itxinfei/itxinfei-callcenter)
+
+---
+
+## FAQ
+
+**公网克隆后为什么没有 `sql/` 目录？**
+`sql/` 被 `.gitignore` 忽略（`.gitignore` 第 212 行），整库 dump 与含初始账号 / 密钥的脚本在内网 Gitea 维护；公网仓库只保留增量脚本的本地工作副本说明，完整初始化需获取内网 SQL 并按「启动」中的顺序导入两个库。
+
+**不起 Asterisk 能运行吗？**
+可以启动管理端与业务骨架（boot 单体 + MySQL / Redis），但 SIP 注册、呼入呼出、排队、录音、CDR 与软电话媒体流依赖 Asterisk 22；无 PBX 时通话相关接口与页面不可用，属预期现象。
+
+**必须配置大模型 Key 吗？**
+不需要。`DASHSCOPE_API_KEY` 留空时启动会跳过 AI 自动配置并退化为规则匹配，管理端智能体 / 模型页会显示配置引导；配置后重启自动装载，业务代码无需改动。
+
+**9010、9000、3008 分别是什么？**
+9010 是 boot 单体后端（`itxinfei-callcenter-boot-exec.jar`），9000 是拆分形态的 Spring Cloud Gateway，3008 是管理端 Vite dev 服务；其余微服务端口见「架构」展开表。单体与拆分模式不要同时启动。
+
+**H5 软电话怎么用？**
+在线演示可直接打开 [`/demo/admin/softphone`](https://itxinfei-callcenter.pages.dev/demo/admin/softphone)（静态 mock）；本地开发在 `itxinfei-callcenter-admin-web` 的软电话路由用 sip.js 拉取接入配置、注册分机并授权麦克风。桌面软电话（MicroSIP）真机验收见 `docs/MicroSIP-3.23.6/` 与 `docs/58-MicroSIP真机验收方案.md`。
+
+**这套系统现在能直接用于生产呼叫中心吗？**
+当前为 v1.0.9 alpha：话务资源、AI、多租户与管理端已跑通，但外呼 / 呼入的真实运营商外线验收、坐席工作台 WebRTC、报表与 IVR 编排仍在推进（见「边界」与 `docs/60-全量功能测试与生产就绪评估-2026-12-11.md`）。生产使用前需完成外线验收、安全审计、压测与备份方案。
+
+**许可和上游是什么关系？**
+本仓为 Apache-2.0，上游 SmartCall 与 openCallHub 同为 Apache-2.0；二次开发与分发需保留原版权声明、LICENSE 与上游要求的 NOTICE，商用前自行确认上游依赖授权范围。
+
+**为什么有 12 个启动类？**
+工程同时提供单体聚合（boot）与微服务拆分（gateway / auth / upms / ops / aster / maxkb）两种形态，`*Application.java` 分布在各模块；按需启动，不必全部运行。
+
+---
+
+## 参与贡献
+
+Issue 与 PR 都欢迎，方向先在 Issue 里聊清楚再动手。主分支统一为 `master`（不使用 `main`）；提交信息遵循 Conventional Commits（`type(scope): 中文简述`）。后端改动后在根目录执行 `mvn -DskipTests clean compile`（或按模块 `mvn -pl <module> -am package`），前端改动在 `itxinfei-callcenter-admin-web` 执行 `npm run build`；仓库含 `ci.yml`、`verify.yml` 与 `deploy-cf-pages.yml` 三个工作流。详见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
+
+---
+
+<p align="center"><sub>心飞呼叫 · JDK 25 · Spring Boot 4.0.10 · MyBatis-Flex 1.11.8 · Asterisk 22 LTS · Apache-2.0 · v1.0.9 alpha</sub></p>
