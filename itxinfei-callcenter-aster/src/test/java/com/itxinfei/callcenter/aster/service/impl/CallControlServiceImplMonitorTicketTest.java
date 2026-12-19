@@ -42,7 +42,7 @@ import static org.mockito.Mockito.when;
  *
  * <p>只打票据路径，不拉 AMI。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @ExtendWith(MockitoExtension.class)
 class CallControlServiceImplMonitorTicketTest {

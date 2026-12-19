@@ -21,7 +21,7 @@ import java.util.List;
  * 租户平台数据本地删除器：本地多表删除必须在同一事务内完成，避免串行删除中途失败留下孤儿数据。
  * <p>不可回滚的远端数据（用户/岗位）由调用方经 RPC 先行删除，本组件只负责可回滚的本地表。</p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Component
 @RequiredArgsConstructor

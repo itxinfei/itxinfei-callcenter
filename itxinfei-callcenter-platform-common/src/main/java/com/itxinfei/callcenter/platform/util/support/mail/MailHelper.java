@@ -16,7 +16,7 @@ import java.util.Collections;
  * 使用方式与 {@link MailUtil} 一致，但无需手动传入 {@link MailAccount}，
  * 配置统一从 application.yml 中的 itxinfei-callcenter.mail 前缀读取。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @AutoConfiguration
 @RequiredArgsConstructor

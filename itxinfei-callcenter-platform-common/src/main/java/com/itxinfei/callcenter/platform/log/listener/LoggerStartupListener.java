@@ -14,7 +14,7 @@ import java.util.Properties;
 /**
  * 日志上下文启动监听：校验 elk 目标地址并写入 appName/version 供 pattern 使用。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class LoggerStartupListener extends ContextAwareBase
         implements LoggerContextListener, LifeCycle {

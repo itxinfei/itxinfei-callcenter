@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * mybatis拦截器
- * @author mr.g
+ * @author itxinfei
  * @date 2021-05-20 17:00
  */
 @Intercepts(

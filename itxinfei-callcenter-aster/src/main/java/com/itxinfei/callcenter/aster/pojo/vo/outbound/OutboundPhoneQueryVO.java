@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 外呼任务号码查询
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class OutboundPhoneQueryVO {

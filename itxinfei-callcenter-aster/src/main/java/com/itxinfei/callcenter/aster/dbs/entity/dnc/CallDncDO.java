@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.aster.constants.DncSourceEnum;
 /**
  * 禁呼名单（DNC）
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_dnc")

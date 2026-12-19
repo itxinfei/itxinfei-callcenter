@@ -48,7 +48,7 @@ import java.util.concurrent.TimeUnit;
  * 火山没有“指令驱动生成一轮播报”的能力，静默引导类调用退化为原文朗读，并在日志里说明。
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  * @see VolcRealtimeAdapter
  */
 @Slf4j

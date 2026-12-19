@@ -8,7 +8,7 @@ import lombok.Getter;
 /**
  * 外呼任务启动方式
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Getter
 @AllArgsConstructor

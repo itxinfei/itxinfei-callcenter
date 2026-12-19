@@ -32,7 +32,7 @@ import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.ROLE
 /**
  * 用户角色关联Controller
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "用户角色")
 @RestController

@@ -5,7 +5,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import com.itxinfei.callcenter.user.dbs.entity.CoreUser;
 
 /**
- * @author mr.gmac
+ * @author itxinfei
  */
 @Mapper
 public interface CoreUserMapper extends CallcenterBaseMapper<CoreUser> {

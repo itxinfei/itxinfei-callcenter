@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 智能体详情，附带技能与知识库配置
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

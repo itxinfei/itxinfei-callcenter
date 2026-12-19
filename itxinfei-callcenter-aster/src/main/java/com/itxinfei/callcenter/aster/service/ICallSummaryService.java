@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
  * <p>挂机后按轮次文本自动生成一通电话的摘要与意向标签；未配置大模型 API Key 时整体跳过，
  * 不影响通话链路。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface ICallSummaryService {
 

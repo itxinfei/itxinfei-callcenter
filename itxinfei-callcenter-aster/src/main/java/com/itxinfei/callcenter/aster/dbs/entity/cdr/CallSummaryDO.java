@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * AI 通话摘要：挂机后按轮次文本生成，一通电话一份。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_summary")

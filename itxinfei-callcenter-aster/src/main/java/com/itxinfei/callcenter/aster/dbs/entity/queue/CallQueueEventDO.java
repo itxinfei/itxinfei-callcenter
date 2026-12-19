@@ -17,7 +17,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  * 是排队时长、放弃率、服务水平这些指标的原始数据。之前这些指标只能靠通话结束后
  * 猜，现在每一次进出都留痕。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_queue_event")

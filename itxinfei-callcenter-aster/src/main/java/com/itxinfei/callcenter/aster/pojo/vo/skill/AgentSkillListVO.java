@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
  * 不含 condition_json / action_json 两个配置大字段，动作类型单列出来供列表展示；
  * 编辑回填走详情接口，拿完整配置。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "智能体技能列表 VO")

@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * <p>用于通道级保持/静音：相比 AMI Redirect 拆桥重定向，ARI 不拆桥，客户侧听不到
  * 100–300ms 的断音。需要 Asterisk 的 ari.conf 里配置好用户（见部署镜像 conf）。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @ConfigurationProperties(prefix = "asterisk.ari")
 @Data

@@ -23,7 +23,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 /**
  * 人工坐席管理
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "坐席管理")
 @Validated

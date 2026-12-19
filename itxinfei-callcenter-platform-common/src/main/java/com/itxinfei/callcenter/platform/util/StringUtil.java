@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 /**
  * 字符串工具
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class StringUtil extends StrUtil {
 
@@ -34,7 +34,7 @@ public class StringUtil extends StrUtil {
     /**
      * 将 {@code Collection} 转换为带分隔符(,)的 {@code String}
      *
-     * @author mr.g
+     * @author itxinfei
      * @param coll 列表
      * @return 字符串
      **/
@@ -45,7 +45,7 @@ public class StringUtil extends StrUtil {
     /**
      * 将 {@code Collection} 转换为带分隔符的 {@code String}
      *
-     * @author mr.g
+     * @author itxinfei
      * @param coll 列表
      * @param delim 分隔符
      * @return java.lang.String
@@ -57,7 +57,7 @@ public class StringUtil extends StrUtil {
     /**
      * 将 {@code String} 数组转换为逗号分隔的数组
      *
-     * @author mr.g
+     * @author itxinfei
      * @param arr 数组
      * @return java.lang.String
      **/
@@ -68,7 +68,7 @@ public class StringUtil extends StrUtil {
     /**
      * 将 {@code String} 数组转换为带分隔符的 {@code String}
      *
-     * @author mr.g
+     * @author itxinfei
      * @param arr 数组
      * @param delim 分隔符
      * @return java.lang.String
@@ -269,7 +269,7 @@ public class StringUtil extends StrUtil {
     /**
      * 把通配符转换成正则表达式
      *
-     * @author mr.g
+     * @author itxinfei
      * @param path 通配符
      * @return java.lang.String
      **/
@@ -314,7 +314,7 @@ public class StringUtil extends StrUtil {
     /**
      * 小写字符串
      *
-     * @author mr.g
+     * @author itxinfei
      * @param str 字符串
      * @return java.lang.String
      **/
@@ -394,7 +394,7 @@ public class StringUtil extends StrUtil {
      * 替换list中所有得元素
      * e.g: 只替换匹配到得第一个
      *
-     * @author mr.g
+     * @author itxinfei
      * @param str
      * @param searchListStr
      * @param replacement

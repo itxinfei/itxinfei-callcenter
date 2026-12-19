@@ -6,7 +6,7 @@ import com.mybatisflex.annotation.EnumValue;
 /**
  * 中继对接方式
  *
- * @author 心飞
+ * @author itxinfei
  */
 public enum TrunkConnectTypeEnum {
 

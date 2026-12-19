@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 /**
  * 呼叫中心MAXKB管理入口
  *
- * @author mr.g
+ * @author itxinfei
  */
 @SpringBootApplication
 @EnableFeignClients(basePackages = {"com.itxinfei.callcenter.*.api"})

@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit;
 import static org.springframework.cloud.openfeign.support.FeignHttpClientProperties.*;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2021-05-21 15:30
  */
 @Data

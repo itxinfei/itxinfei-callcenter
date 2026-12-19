@@ -13,7 +13,7 @@ import java.util.Set;
  * <p>
  * 由 jpower {@code com.itxinfei.callcenter.platform.constants.ClientNameConstant} 内化而来。
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2024/4/30 5:03 PM
  */
 public interface ClientNameConstant {

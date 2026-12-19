@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 /**
  * 客户档案出参。号码只给脱敏值。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "客户档案")

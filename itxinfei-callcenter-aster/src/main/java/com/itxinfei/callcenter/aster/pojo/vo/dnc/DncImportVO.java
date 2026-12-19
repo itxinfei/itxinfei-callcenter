@@ -7,7 +7,7 @@ import lombok.Data;
 /**
  * 禁呼名单批量导入
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class DncImportVO {

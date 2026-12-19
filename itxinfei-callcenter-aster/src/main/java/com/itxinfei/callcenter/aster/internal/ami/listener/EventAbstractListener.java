@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentMap;
 /**
  * 实现 ManagerEventListener 接口，对事件进行不同方法的调用
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public abstract class EventAbstractListener implements ManagerEventListener {

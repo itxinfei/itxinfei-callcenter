@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.platform.util;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 public class NumberUtil extends cn.hutool.core.util.NumberUtil {
 

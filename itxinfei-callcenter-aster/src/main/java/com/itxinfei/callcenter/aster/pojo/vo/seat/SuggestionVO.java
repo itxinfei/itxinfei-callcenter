@@ -7,7 +7,7 @@ import lombok.experimental.Accessors;
 /**
  * 坐席助手推荐话术：按客户这句话从智能体知识库召回的片段。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Accessors(chain = true)

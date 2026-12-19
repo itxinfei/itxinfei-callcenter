@@ -14,7 +14,7 @@ import java.time.format.DateTimeFormatter;
  * 收敛“当前时刻是否落在某个 HH:mm[:ss] 时间段内”的通用判定，支持跨零点区间（如 22:00~06:00）。
  * 独立 {@link UtilityClass}，解析与判定均不抛异常（非法输入降级为 {@code null}/{@code false}）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @UtilityClass

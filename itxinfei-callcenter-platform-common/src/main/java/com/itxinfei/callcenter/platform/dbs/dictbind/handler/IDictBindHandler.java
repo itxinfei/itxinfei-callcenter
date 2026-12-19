@@ -11,7 +11,7 @@ public interface IDictBindHandler {
 
     /**
      * 绑定字典
-     * @author mr.g
+     * @author itxinfei
      * @param dict 字典注解
      * @param fieldValue 字段值
      * @param metaObject MetaObject对象

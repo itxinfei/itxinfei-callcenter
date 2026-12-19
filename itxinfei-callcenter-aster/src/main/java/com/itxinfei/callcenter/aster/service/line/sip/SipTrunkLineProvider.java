@@ -28,7 +28,7 @@ import java.util.Map;
  * 只读取 {@code call_trunk} 和 {@code ps_endpoints}，不改写现有中继配置。真实中继仍由
  * {@code TrunkProvisioner} 下发到 Asterisk，避免出现两套开通逻辑互相覆盖。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Component
 @RequiredArgsConstructor

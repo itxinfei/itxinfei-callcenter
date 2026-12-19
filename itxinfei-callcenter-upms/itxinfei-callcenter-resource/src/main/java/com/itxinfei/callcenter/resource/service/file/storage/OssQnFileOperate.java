@@ -37,7 +37,7 @@ import java.util.List;
  * 使用七牛云作为存储服务的文件操作实现类
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  * @since 2024-04-21
  */
 @Slf4j
@@ -70,7 +70,7 @@ public class OssQnFileOperate implements FileOperate {
      * @param name  文件名
      * @param size  文件大小
      * @return TbResourceFile 文件实体
-     * @author mr.g
+     * @author itxinfei
      * @since 2024-04-21
      */
     @Override
@@ -121,7 +121,7 @@ public class OssQnFileOperate implements FileOperate {
      *
      * @param coreFile 文件实体
      * @return Boolean 下载结果
-     * @author mr.g
+     * @author itxinfei
      * @since 2024-04-21
      * @throws IOException IO异常
      */
@@ -137,7 +137,7 @@ public class OssQnFileOperate implements FileOperate {
      *
      * @param coreFile 文件实体
      * @return byte[] 文件字节数组
-     * @author mr.g
+     * @author itxinfei
      * @since 2024-04-21
      */
     @Override
@@ -151,7 +151,7 @@ public class OssQnFileOperate implements FileOperate {
      *
      * @param coreFile 文件实体
      * @return Boolean 删除结果
-     * @author mr.g
+     * @author itxinfei
      * @since 2024-04-21
      */
     @Override
@@ -167,7 +167,7 @@ public class OssQnFileOperate implements FileOperate {
      *
      * @param coreFile 文件实体
      * @return String 文件外链地址
-     * @author mr.g
+     * @author itxinfei
      * @since 2024-04-21
      */
     @Override

@@ -13,7 +13,7 @@ import java.util.UUID;
  * 每个消息由 3 字节头（1 字节类型 + 2 字节大端长度）和变长负载组成。
  *
  * @see <a href="https://docs.asterisk.org/Configuration/Channel-Drivers/AudioSocket/">Asterisk AudioSocket 官方文档</a>
- * @author mr.g
+ * @author itxinfei
  */
 public final class AudioSocketProtocol {
 

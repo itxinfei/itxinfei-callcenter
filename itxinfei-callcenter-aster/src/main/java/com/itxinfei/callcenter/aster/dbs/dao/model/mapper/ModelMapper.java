@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 模型 Mapper
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface ModelMapper extends CallcenterBaseMapper<ModelDO> {

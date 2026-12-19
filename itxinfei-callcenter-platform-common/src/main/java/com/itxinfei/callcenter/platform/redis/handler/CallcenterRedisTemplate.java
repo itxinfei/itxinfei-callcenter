@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.redis.properties.RedisProperties;
 import com.itxinfei.callcenter.platform.redis.serializer.CallcenterStringSerializer;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2024-10-27 23:04
  * @description
  */

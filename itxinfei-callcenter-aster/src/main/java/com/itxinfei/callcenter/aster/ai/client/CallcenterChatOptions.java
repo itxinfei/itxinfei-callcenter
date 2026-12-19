@@ -45,7 +45,7 @@ import java.util.List;
  *     .call().content();
  * </pre>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Getter
 public class CallcenterChatOptions implements ChatOptions {

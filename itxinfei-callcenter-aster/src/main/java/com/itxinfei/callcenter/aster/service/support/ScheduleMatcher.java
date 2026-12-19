@@ -16,7 +16,7 @@ import java.time.LocalTime;
  * 判定口径与 {@code CallScheduleServiceImpl} 的校验一致：日期/时间都可为空，
  * 为空表示该维度不限制；周几基于 ISO 的 1=周一 … 7=周日。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Component
 @RequiredArgsConstructor

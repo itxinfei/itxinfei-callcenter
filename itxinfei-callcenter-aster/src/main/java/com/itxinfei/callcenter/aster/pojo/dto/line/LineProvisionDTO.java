@@ -17,7 +17,7 @@ import java.util.Map;
  * 默认 dryRun=true，只有显式传 false 才允许真实开通。真实供应商接入前，非 mock 供应商
  * 会直接返回“未实现”，不会产生外部副作用。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "线路开通请求")

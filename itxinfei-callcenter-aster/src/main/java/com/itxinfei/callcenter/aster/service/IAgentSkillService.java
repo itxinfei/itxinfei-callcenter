@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
  * <p>
  * 注意：呼叫中心的坐席技能组在 SkillGroupController（/skill）里，本类管智能体侧对话技能（call_agent_skill）。
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface IAgentSkillService extends BaseService<AgentSkillDO> {
 

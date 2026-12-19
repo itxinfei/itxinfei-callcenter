@@ -9,7 +9,7 @@ import java.util.Set;
  * 测试入口只允许这三类，避免 {@code real-call} 之类未知值被某个适配器当成成功。
  * 归一化只做 trim + lower，不把未知值猜成 connectivity。
  *
- * @author 心飞
+ * @author itxinfei
  */
 public final class LineTestMode {
 

@@ -15,7 +15,7 @@ import java.util.Optional;
 /**
  * 线路供应商注册表。启动时校验配置，避免线上把 provider 写成不存在的名字却静默回落到 mock。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Component

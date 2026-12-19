@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.system.dbs.entity.city.CoreCity;
 /**
  * 城市数据访问映射器
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface CoreCityMapper extends CallcenterBaseMapper<CoreCity> {

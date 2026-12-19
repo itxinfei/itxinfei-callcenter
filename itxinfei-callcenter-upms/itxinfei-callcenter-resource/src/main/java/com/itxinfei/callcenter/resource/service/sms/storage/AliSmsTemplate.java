@@ -26,7 +26,7 @@ import java.util.Map;
  * 实现阿里云短信服务的发送功能
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class AliSmsTemplate implements SmsTemplate {
@@ -47,7 +47,7 @@ public class AliSmsTemplate implements SmsTemplate {
     /**
      * 使用AK&SK初始化账号Client
      *
-     * @author mr.g
+     * @author itxinfei
      * @return Client 初始化后的客户端实例
      */
     @SneakyThrows
@@ -63,7 +63,7 @@ public class AliSmsTemplate implements SmsTemplate {
     /**
      * 发送短信
      *
-     * @author mr.g
+     * @author itxinfei
      * @param param   参数映射
      * @param phones  手机号码列表
      * @param isThrow 是否抛出异常

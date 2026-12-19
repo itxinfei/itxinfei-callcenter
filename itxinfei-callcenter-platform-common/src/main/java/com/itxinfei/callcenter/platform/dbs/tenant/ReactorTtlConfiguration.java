@@ -12,7 +12,7 @@ import reactor.core.scheduler.Schedulers;
  * 自动将{@link Runnable}包装为{@link TtlRunnable}，确保{@link com.alibaba.ttl.TransmittableThreadLocal}
  * 中的值在线程切换时能够正确传播。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @AutoConfiguration

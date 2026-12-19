@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.BaseEntity;
 import com.itxinfei.callcenter.platform.util.support.excel.Excel;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "tb_log_monitor_result")

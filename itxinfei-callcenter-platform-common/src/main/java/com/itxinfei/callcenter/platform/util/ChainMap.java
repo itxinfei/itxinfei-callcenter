@@ -8,7 +8,7 @@ import java.util.Map;
 /**
  * 链式map
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class ChainMap<K, V> extends MapBuilder<K, V> {
 
@@ -77,7 +77,7 @@ public class ChainMap<K, V> extends MapBuilder<K, V> {
     /**
      * 返回int类型的值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param k key
      * @return java.lang.Integer
      **/
@@ -88,7 +88,7 @@ public class ChainMap<K, V> extends MapBuilder<K, V> {
     /**
      * 返回字符串类型的值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param k key
      * @return java.lang.String
      **/
@@ -99,7 +99,7 @@ public class ChainMap<K, V> extends MapBuilder<K, V> {
     /**
      * 返回Boolean类型的值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param k key
      * @return java.lang.Boolean
      **/
@@ -110,7 +110,7 @@ public class ChainMap<K, V> extends MapBuilder<K, V> {
     /**
      * 返回值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param k key
      * @return V
      **/

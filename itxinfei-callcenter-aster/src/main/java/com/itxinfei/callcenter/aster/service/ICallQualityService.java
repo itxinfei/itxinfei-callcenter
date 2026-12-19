@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 /**
  * 录音质检 Service
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface ICallQualityService extends BaseService<QualityInspectDO> {
 

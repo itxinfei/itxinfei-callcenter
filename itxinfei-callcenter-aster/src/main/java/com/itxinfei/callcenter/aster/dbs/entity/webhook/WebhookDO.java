@@ -17,7 +17,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  * <p>一个订阅只推自己关心的事件（events 逗号分隔，留空表示全部）；签名密钥可选，
  * 配了就在请求头带 {@code X-ITXINFEI-Signature: sha256=<HmacSHA256(body, secret)>}。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_webhook")

@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 质检汇总：按时间区间统计总量、等级分布、五项均分与质检人工作量。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "质检汇总")

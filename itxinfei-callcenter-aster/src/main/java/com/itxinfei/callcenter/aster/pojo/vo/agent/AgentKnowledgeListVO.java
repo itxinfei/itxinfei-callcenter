@@ -21,7 +21,7 @@ import java.util.Map;
  * 仅承载列表展示所需字段，刻意排除 searchConfig / triggerConfig 两个 JSON 大字段（详情接口再返回），
  * 满足"列表接口用 VO 承载 + SQL 层字段投影最小化传输"规范。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Schema(description = "智能体知识库列表 VO")

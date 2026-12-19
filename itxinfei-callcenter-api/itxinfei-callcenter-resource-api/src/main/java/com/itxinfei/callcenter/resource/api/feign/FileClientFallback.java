@@ -10,7 +10,7 @@ import java.io.File;
 
 /**
  * FILE 熔断
- * @author mr.g
+ * @author itxinfei
  **/
 @Component
 @Slf4j
@@ -35,7 +35,7 @@ public class FileClientFallback implements FallbackFactory<FileClient> {
              * @param file     文件流
              * @param fileName 文件名
              * @return R
-             * @author mr.g
+             * @author itxinfei
              **/
             @Override
             public R<Long> uploadByte(byte[] file, String fileName) {
@@ -46,7 +46,7 @@ public class FileClientFallback implements FallbackFactory<FileClient> {
              * 获取文件外链
              *
              * @param id
-             * @author mr.g
+             * @author itxinfei
              **/
             @Override
             public R<String> fileUrl(Long id) {

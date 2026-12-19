@@ -14,7 +14,7 @@ import java.util.Date;
 
 /**
  * web层通用数据处理
- * @author mr.g
+ * @author itxinfei
  */
 public class BaseController
 {

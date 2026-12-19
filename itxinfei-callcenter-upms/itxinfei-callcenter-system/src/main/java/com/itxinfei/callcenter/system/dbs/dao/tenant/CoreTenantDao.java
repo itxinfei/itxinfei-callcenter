@@ -21,7 +21,7 @@ import static com.itxinfei.callcenter.system.dbs.entity.tenant.table.CoreTenantT
 /**
  * 租户数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CoreTenantDao extends CallcenterCrudService<CoreTenantMapper, CoreTenant> {
@@ -29,7 +29,7 @@ public class CoreTenantDao extends CallcenterCrudService<CoreTenantMapper, CoreT
 	/**
 	 * 查询租户得设置
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param id 租户ID
 	 * @return java.util.Map<java.lang.String,java.lang.String> 设置内容
 	 **/
@@ -44,7 +44,7 @@ public class CoreTenantDao extends CallcenterCrudService<CoreTenantMapper, CoreT
 	/**
 	 * 租户设置
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param id 租户ID
 	 * @param config 设置内容
 	 * @return boolean 是否成功
@@ -59,7 +59,7 @@ public class CoreTenantDao extends CallcenterCrudService<CoreTenantMapper, CoreT
 	/**
 	 * 查询租户列表
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param tenantName 租户名称
 	 * @return java.util.List<com.itxinfei.callcenter.system.vo.SelectVO> 列表
 	 **/
@@ -78,7 +78,7 @@ public class CoreTenantDao extends CallcenterCrudService<CoreTenantMapper, CoreT
 	/**
 	 * 根据ID列表查询租户Code
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param ids ID列表
 	 * @return java.util.List<java.lang.String> 租户Code列表
 	 **/
@@ -89,7 +89,7 @@ public class CoreTenantDao extends CallcenterCrudService<CoreTenantMapper, CoreT
 	/**
 	 * 根据域名查询租户
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param domain 域名
 	 * @return 租户
 	 **/

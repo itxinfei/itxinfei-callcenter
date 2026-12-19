@@ -18,7 +18,7 @@ import com.itxinfei.callcenter.aster.constants.OutCallStatusEnum;
 import java.time.LocalDateTime;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "ivr_out_task_call")

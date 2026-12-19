@@ -7,7 +7,7 @@ import org.apache.ibatis.annotations.Mapper;
 /**
  * 坐席班次 Mapper。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface CallShiftMapper extends CallcenterBaseMapper<CallShiftDO> {

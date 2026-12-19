@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 序列化
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2025-6-8 17:38
  * @description
  */

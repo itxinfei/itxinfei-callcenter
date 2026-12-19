@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.mapper.PhonePlaceMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.PhonePlaceDO;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class PhonePlaceDao extends CallcenterCrudService<PhonePlaceMapper, PhonePlaceDO> {

@@ -47,7 +47,7 @@ import java.util.stream.Collectors;
  * spring-data-redis 4.0.9 仍保留 {@code DefaultedRedisConnection}，本实现继续有效；
  * 待上游移除该包装类后，再按 {@code RedisCommandsProvider} 返回 Commands 的方式重写。</p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class CallcenterRedisConnection implements RedisConnection {
@@ -99,7 +99,7 @@ public class CallcenterRedisConnection implements RedisConnection {
     /**
      * 扫描所有的KEY
      *
-     * @author mr.g
+     * @author itxinfei
      * @param keys 键
      * @return 键
      **/

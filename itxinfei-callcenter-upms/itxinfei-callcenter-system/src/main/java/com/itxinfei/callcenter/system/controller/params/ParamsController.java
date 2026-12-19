@@ -29,7 +29,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 /**
  * 系统参数管理
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "系统参数管理")
 @Validated

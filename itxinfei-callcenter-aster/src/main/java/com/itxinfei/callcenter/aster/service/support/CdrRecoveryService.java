@@ -47,7 +47,7 @@ import java.util.stream.Collectors;
  * <p>租户按主叫分机反查 {@code call_seat}，查不到再从通道名 {@code PJSIP/t{tenant}_} 解析，最后兜底 000000。
  * 全部写操作都在 {@link TenantBroker#runAs} 里做，由多租户插件自动填 tenant_code。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Component

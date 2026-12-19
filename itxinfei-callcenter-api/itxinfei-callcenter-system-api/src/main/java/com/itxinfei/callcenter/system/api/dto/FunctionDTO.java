@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * 功能菜单信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class FunctionDTO implements Serializable {

@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 /**
  * 系统参数Fallback
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

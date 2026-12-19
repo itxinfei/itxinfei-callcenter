@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * code入参数
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class CodeExistsBO implements Serializable {

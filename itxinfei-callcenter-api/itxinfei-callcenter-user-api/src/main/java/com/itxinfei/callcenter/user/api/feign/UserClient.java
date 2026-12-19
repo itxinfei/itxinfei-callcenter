@@ -45,7 +45,7 @@ public interface UserClient {
 
     /**
      * 验证账号密码是否正确
-     * @author mr.g
+     * @author itxinfei
      * @param validatePasswordDto
      * @return 是否正确
      **/

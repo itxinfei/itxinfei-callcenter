@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * Webhook 订阅分页查询条件；分页参数走框架的 PaginationContext，不在这里声明。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class WebhookQueryVO {

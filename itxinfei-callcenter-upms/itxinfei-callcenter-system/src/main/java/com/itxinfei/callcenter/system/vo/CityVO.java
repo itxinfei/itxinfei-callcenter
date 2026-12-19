@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.system.dbs.entity.city.CoreCity;
 /**
  * 城市视图对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class CityVO extends CoreCity {

@@ -8,7 +8,7 @@ import lombok.Data;
  * <p>
  * 只在绑定/重置密码时下发一次，前端需要提示坐席保存到话机或软电话。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class ExtensionCredentialVO {

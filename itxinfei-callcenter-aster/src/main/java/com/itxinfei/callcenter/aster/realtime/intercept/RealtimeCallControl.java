@@ -6,7 +6,7 @@ package com.itxinfei.callcenter.aster.realtime.intercept;
  * 与 {@link RealtimeSpeaker} 播报句柄互补：播报驱动"说"，本句柄驱动"挂断/转接"。
  * 会话绑定模型连接后由框架注入 {@link TurnContext#getCallControl()}。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface RealtimeCallControl {
 

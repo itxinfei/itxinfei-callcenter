@@ -21,7 +21,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
  * <p>
  * 全局配置（表内无租户字段），所有租户共用；运行期按 contextKey 实时查库，改完立即生效。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "AI 提示词")
 @Validated

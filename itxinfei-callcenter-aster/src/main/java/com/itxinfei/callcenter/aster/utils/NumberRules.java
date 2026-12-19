@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
  * 这些规则以前在 4 个类里各写一份，出现过字符集顺序不同、错误文案不同的问题；
  * 改这里一处即可，不要在业务类里再写本地正则。
  *
- * @author 心飞
+ * @author itxinfei
  */
 public final class NumberRules {
 

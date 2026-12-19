@@ -23,7 +23,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
  * <p>
  * 路径用 /agent-skill，避免与呼叫中心坐席技能组 /skill 冲突。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "智能体技能")
 @Validated

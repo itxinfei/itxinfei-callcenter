@@ -31,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * spring-ai 2.x 适配：工具名不再进入 ChatOptions，改由 {@link ToolCallbackResolver} 在请求构建期解析。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @RequiredArgsConstructor

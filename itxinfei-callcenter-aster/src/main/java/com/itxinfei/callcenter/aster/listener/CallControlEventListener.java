@@ -21,7 +21,7 @@ import com.itxinfei.callcenter.aster.internal.ami.listener.EventAbstractListener
  * 只把事件翻译成业务语义交给 {@link ICallControlService}，不在监听器里碰数据库或做阻塞等待；
  * 失败事件不能让 AMI 线程抛异常，否则会影响同一连接上的其他事件分发。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Component
 @Order(50)

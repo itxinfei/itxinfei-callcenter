@@ -5,7 +5,7 @@ import cn.hutool.crypto.digest.BCrypt;
 /**
  * 摘要加密
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public class DigestUtil extends cn.hutool.crypto.digest.DigestUtil {
 
@@ -24,7 +24,7 @@ public class DigestUtil extends cn.hutool.crypto.digest.DigestUtil {
     /**
      * 密码加密
      *
-     * @author mr.g
+     * @author itxinfei
      * @param pwd 密码原文
      * @return java.lang.String
      **/
@@ -39,7 +39,7 @@ public class DigestUtil extends cn.hutool.crypto.digest.DigestUtil {
     /**
      * 检查密码是否正确
      *
-     * @author mr.g
+     * @author itxinfei
      * @param pwd 密码原文
      * @param ciphertext 密码密文
      * @return java.lang.String
@@ -67,7 +67,7 @@ public class DigestUtil extends cn.hutool.crypto.digest.DigestUtil {
      * 密码加密<br/>
      * 4.1.3之后支持的密码加密方式，可通过系统参数设置使用原加密方式
      *
-     * @author mr.g
+     * @author itxinfei
      * @param passwordMd5 MD5后的密码
      * @return java.lang.String
      **/

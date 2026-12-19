@@ -15,7 +15,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 /**
  * 聊天Feign
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Hidden
 @RestController
@@ -32,7 +32,7 @@ public class ChatClientController implements AgentChatClient {
      * @param issue  问题
      * @param reChat 是否重新开始对话
      * @return 回复内容
-     * @author mr.g
+     * @author itxinfei
      **/
     @Override
     @GetMapping(value = "/message", produces=APPLICATION_JSON_VALUE)

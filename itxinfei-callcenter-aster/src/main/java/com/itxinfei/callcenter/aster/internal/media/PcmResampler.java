@@ -10,7 +10,7 @@ import java.io.ByteArrayOutputStream;
  * <br/>
  * 非线程安全，单个会话内应由单一线程使用。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class PcmResampler {
 

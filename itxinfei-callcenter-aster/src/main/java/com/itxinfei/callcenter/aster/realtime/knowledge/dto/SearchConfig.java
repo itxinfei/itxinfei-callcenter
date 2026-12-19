@@ -10,7 +10,7 @@ import java.util.Map;
  * MaxKB 来源仅需 workspaceId/knowledgeId 定位知识库，baseUrl/账号/Token 由 itxinfei-callcenter-maxkb 的
  * MaxKBProperty + @Token 全局托管，不进 per-KB 配置。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class SearchConfig {

@@ -21,7 +21,7 @@ import java.util.Map;
 /**
  * MaxKB 访问令牌。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "Token")
 @RestController

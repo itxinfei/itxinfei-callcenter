@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.BaseEntity;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 public class BaseServiceImpl<M extends CallcenterBaseMapper<T>,T extends BaseEntity> extends CallcenterCrudService<M,T> implements BaseService<T> {
 

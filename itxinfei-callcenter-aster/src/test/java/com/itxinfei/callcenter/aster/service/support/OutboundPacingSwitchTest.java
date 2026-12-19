@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 预测拨号任务级开关的取值口径：显式配置优先，未配置才回落全局。
  *
- * @author 心飞
+ * @author itxinfei
  */
 class OutboundPacingSwitchTest {
 

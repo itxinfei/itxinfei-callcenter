@@ -32,7 +32,7 @@ import static com.itxinfei.callcenter.aster.constants.VariableNameEnum.LINE_ID;
 /**
  * 分级外呼处理
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Agi(value = "callout.agi", support = AgiSupportImpl.class)

@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 日程（路由与技能组按时段生效）
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_schedule")

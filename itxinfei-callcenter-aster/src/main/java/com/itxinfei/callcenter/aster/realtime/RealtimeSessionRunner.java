@@ -26,7 +26,7 @@ import java.util.function.Consumer;
  * 本类单一消费并据此决定继续等待、执行转人工还是收尾；排队与回切必须在 AGI 线程执行——
  * {@code EXEC Queue} 与回切重建的 AudioSocket 都要独占 AGI 命令通道，跨线程发起会互相阻塞。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

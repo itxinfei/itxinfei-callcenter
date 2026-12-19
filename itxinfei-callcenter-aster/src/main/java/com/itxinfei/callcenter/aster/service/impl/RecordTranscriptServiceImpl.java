@@ -44,7 +44,7 @@ import java.util.Map;
  * <p>租户上下文：本服务的异步线程没有租户，先用 {@link TenantBroker#noneAs} 读主表拿 tenantCode，
  * 再 {@link TenantBroker#runAs} 包裹落库，避免多租户插件把行写到错误租户或查不到。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Service

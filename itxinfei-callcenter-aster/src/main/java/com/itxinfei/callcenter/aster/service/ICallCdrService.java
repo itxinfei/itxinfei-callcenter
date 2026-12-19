@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * 通话记录查询服务
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface ICallCdrService {
 

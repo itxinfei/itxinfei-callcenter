@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
  * resource 服务也不在本仓库，因此首版任务是「扫出超期清单 + 输出台账」，
  * 物理删除待 resource 服务补充 delete 能力后再接。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Component

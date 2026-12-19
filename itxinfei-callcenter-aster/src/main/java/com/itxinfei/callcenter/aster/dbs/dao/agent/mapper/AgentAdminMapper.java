@@ -14,7 +14,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
  * 智能体编辑需要清空描述、开场语、静默挂机等可选项，{@code updateById} 会忽略 null；
  * model_params 是 JSON 列，统一序列化后用 CAST 写入，避免 UpdateWrapper 丢失类型处理器。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface AgentAdminMapper extends CallcenterBaseMapper<AgentDO> {

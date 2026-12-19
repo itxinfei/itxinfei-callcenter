@@ -17,7 +17,7 @@ import com.itxinfei.callcenter.aster.constants.SkillStrategyEnum;
 /**
  * 技能组（对应 Asterisk 的一个 queue）
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_skill_group")

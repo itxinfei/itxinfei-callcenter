@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
  * <p>执行放在 {@code taskExecutor} 里异步跑：逐条自动质检可能持续数分钟，
  * 不能占住调度线程影响其它定时任务。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Component

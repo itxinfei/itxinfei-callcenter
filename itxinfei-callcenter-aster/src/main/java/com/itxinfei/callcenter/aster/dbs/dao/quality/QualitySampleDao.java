@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 /**
  * 质检抽检任务 DAO
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 public class QualitySampleDao extends CallcenterCrudService<QualitySampleMapper, QualitySampleDO> {

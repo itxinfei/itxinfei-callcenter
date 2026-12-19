@@ -17,7 +17,7 @@ import java.time.LocalDate;
  * 坐席排班：某坐席在某天上某个班次。
  * <p>同一坐席同一天只允许一条（库上有唯一键 tenant_code + seat_id + work_date）。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_seat_schedule")

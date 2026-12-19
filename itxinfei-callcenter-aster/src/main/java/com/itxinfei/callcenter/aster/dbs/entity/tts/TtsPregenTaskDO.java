@@ -13,7 +13,7 @@ import lombok.EqualsAndHashCode;
  * TTS 预生成批次：只记汇总计数与状态，明细见 {@link TtsPregenItemDO}。
  * <p>提交即落库返回任务ID，合成在线程池里跑，进程重启按 status 恢复。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "tts_pregen_task")

@@ -50,7 +50,7 @@ import java.util.List;
  * 这一组接口只做线路供应层的能力发现、状态检查、测试、开通/回收预留，不改现有
  * {@code /trunk} 中继管理和外呼调度。没有真实线路时默认走 mock，不会产生真实副作用。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "线路供应商")
 @Validated

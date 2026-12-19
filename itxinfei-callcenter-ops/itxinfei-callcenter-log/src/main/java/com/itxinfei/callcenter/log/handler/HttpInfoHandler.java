@@ -83,7 +83,7 @@ public class HttpInfoHandler {
 
     /**
      * 获取数据请求类型
-     * @author mr.g
+     * @author itxinfei
      * @param method 
      * @return void
      */
@@ -170,7 +170,7 @@ public class HttpInfoHandler {
 
     /**
      * 获取Body参数
-     * @author mr.g
+     * @author itxinfei
      * @param method 
      * @return java.util.List<java.util.Map<java.lang.String,java.lang.String>>
      */
@@ -190,7 +190,7 @@ public class HttpInfoHandler {
     /**
      * 获取formData参数
      *  只要不是path和header、body统一按from处理
-     * @author mr.g
+     * @author itxinfei
      * @param method
      * @param required 是否只获取必填参数
      * @return java.util.List<java.util.Map<java.lang.String,java.lang.String>>
@@ -260,7 +260,7 @@ public class HttpInfoHandler {
 
     /**
      * 获取body参数得值
-     * @author mr.g
+     * @author itxinfei
      * @param schema
      * @param level 循环层级，防止无限获取下去
      * @return java.lang.String
@@ -294,7 +294,7 @@ public class HttpInfoHandler {
 
     /**
      * 获取xml顶级类型
-     * @author mr.g
+     * @author itxinfei
      * @param method 请求方式
      * @param name   参数名称
      * @return java.lang.String

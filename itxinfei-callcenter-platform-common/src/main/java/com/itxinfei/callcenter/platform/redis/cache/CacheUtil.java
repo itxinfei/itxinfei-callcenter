@@ -12,7 +12,7 @@ import java.util.concurrent.Callable;
 /**
  * 缓存工具
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class CacheUtil {
@@ -28,7 +28,7 @@ public class CacheUtil {
     /**
      * 清空key的时候是否要清空全部前缀的
      *
-     * @author mr.g
+     * @author itxinfei
      * @param cacheName 缓存名称
      * @return boolean 是否
      **/
@@ -46,7 +46,7 @@ public class CacheUtil {
     /**
      * 获取缓存
      *
-     * @author mr.g
+     * @author itxinfei
      * @param cacheName 缓存名称
      * @param keyPrefix KEY前缀
      * @param key KEY
@@ -60,7 +60,7 @@ public class CacheUtil {
     /**
      * 获取缓存
      *
-     * @author mr.g
+     * @author itxinfei
      * @param cacheName 缓存名称
      * @param key KEY
      * @param clz 返回类型
@@ -80,7 +80,7 @@ public class CacheUtil {
     /**
      * 获取缓存
      *
-     * @author mr.g
+     * @author itxinfei
      * @param cacheName 缓存名称
      * @param keyPrefix KEY前缀
      * @param key KEY
@@ -94,7 +94,7 @@ public class CacheUtil {
     /**
      * 获取缓存
      *
-     * @author mr.g
+     * @author itxinfei
      * @param cacheName 缓存名称
      * @param key KEY
      * @param valueLoader 默认返回操作
@@ -114,7 +114,7 @@ public class CacheUtil {
     /**
      * 设置缓存
      *
-     * @author mr.g
+     * @author itxinfei
      * @param cacheName 缓存名称
      * @param keyPrefix 缓存前缀
      * @param key KEY
@@ -127,7 +127,7 @@ public class CacheUtil {
     /**
      * 设置缓存
      *
-     * @author mr.g
+     * @author itxinfei
      * @param cacheName 缓存名称
      * @param key KEY
      * @param value 缓存值
@@ -144,7 +144,7 @@ public class CacheUtil {
     /**
      * 删除一个缓存key
      *
-     * @author mr.g
+     * @author itxinfei
      * @param cacheName 缓存名称
      * @param key KEY
      **/
@@ -160,7 +160,7 @@ public class CacheUtil {
     /**
      * 清空缓存
      *
-     * @author mr.g
+     * @author itxinfei
      * @param cacheName 缓存名称
      **/
     public static void clear(String cacheName) {

@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.system.dbs.entity.org.CoreOrg;
 /**
  * 组织机构数据访问映射器
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface CoreOrgMapper extends CallcenterBaseMapper<CoreOrg> {

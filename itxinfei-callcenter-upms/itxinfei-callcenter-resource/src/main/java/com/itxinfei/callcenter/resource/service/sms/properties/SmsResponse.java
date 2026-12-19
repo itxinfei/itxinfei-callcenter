@@ -10,7 +10,7 @@ import java.io.Serializable;
 /**
  * 短信请求结果
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Accessors(chain = true)

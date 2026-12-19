@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * 租户信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class TenantInfoVO implements Serializable {

@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * XSS 过滤配置
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @ConfigurationProperties(prefix = "itxinfei-callcenter.xss")

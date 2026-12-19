@@ -65,7 +65,7 @@ import static com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant.getExpi
 /**
  * 登录相关
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "授权相关")
 @Validated

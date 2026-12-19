@@ -36,7 +36,7 @@ import static org.mockito.Mockito.when;
  * <p>覆盖：达阈值拦截并要求改用验证码、未达阈值失败计数与窗口 TTL、登录成功清零、
  * 已走验证码通道不再拦截（防止 captcha 通道自调用死锁）、threshold<=0 视为关闭。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @ExtendWith(MockitoExtension.class)
 class PasswordTokenGranterTest {

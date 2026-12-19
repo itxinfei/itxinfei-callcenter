@@ -21,7 +21,7 @@ import java.util.Map;
 /**
  * 智能体变量
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_variable")

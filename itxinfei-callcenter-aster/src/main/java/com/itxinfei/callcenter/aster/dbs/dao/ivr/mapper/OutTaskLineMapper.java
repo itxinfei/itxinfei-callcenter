@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 外呼任务-线路池 Mapper
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface OutTaskLineMapper extends CallcenterBaseMapper<OutTaskLineDO> {

@@ -21,7 +21,7 @@ import java.util.Date;
  * 定制自动配置的 JsonMapper（Long→字符串、日期时间格式、容错开关），
  * 不再自建 Jackson 2 的 ObjectMapper 与消息转换器。</p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @AutoConfiguration
 public class CallcenterJacksonConfig {

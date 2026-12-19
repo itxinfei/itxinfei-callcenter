@@ -48,7 +48,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.model.table.ModelVoiceDOT
  *     <li>编辑使用全字段更新，允许清空描述、开场语、静默挂机等可选项，不能沿用 updateById 的忽略 null 行为。</li>
  * </ul>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Service
 @RequiredArgsConstructor

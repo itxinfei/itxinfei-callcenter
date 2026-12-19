@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * 规则
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2026/9/1 16:17
  */
 @Data

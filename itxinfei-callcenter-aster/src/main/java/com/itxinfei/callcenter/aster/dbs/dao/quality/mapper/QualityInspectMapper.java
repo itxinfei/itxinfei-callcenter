@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 录音质检 Mapper
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface QualityInspectMapper extends CallcenterBaseMapper<QualityInspectDO> {

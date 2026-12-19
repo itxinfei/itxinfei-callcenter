@@ -39,7 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *     .build();
  * </pre>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class ChatClients {

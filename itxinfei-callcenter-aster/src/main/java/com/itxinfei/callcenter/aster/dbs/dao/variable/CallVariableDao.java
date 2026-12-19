@@ -25,7 +25,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.variable.table.VariableDO
 /**
  * 智能体变量 Dao
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CallVariableDao extends CallcenterCrudService<VariableMapper, VariableDO> implements BaseDaoWrapper<VariableDO> {
@@ -34,7 +34,7 @@ public class CallVariableDao extends CallcenterCrudService<VariableMapper, Varia
      * 填充创建人姓名
      *
      * @param vo 变量列表VO
-     * @author mr.g
+     * @author itxinfei
      **/
     private void build(VariableListVO vo) {
         if (Fc.notNull(vo)) {
@@ -52,7 +52,7 @@ public class CallVariableDao extends CallcenterCrudService<VariableMapper, Varia
      *
      * @param map 查询条件
      * @return 分页列表
-     * @author mr.g
+     * @author itxinfei
      **/
     public Pg<VariableListVO> pageListVO(Map<String, Object> map) {
         Pg<VariableListVO> pg = getMapper().pageAs(PaginationContext.page(),
@@ -94,7 +94,7 @@ public class CallVariableDao extends CallcenterCrudService<VariableMapper, Varia
      * 已启用变量下拉列表（不分页，仅 id/name/variable_info 字段）
      *
      * @return 下拉列表
-     * @author mr.g
+     * @author itxinfei
      **/
     public List<VariableSelectVO> selectByEnable() {
         return super.listAs(Wrappers.getQueryWrapper()

@@ -18,7 +18,7 @@ import java.util.Map;
 /**
  * 模型列表 VO
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Schema(description = "模型列表 VO")

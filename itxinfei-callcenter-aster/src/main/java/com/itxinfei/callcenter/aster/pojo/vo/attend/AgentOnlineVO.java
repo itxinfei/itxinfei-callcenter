@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * 坐席上线运行态：上线成功后回传给前端的完整接听状态信息。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Schema(description = "坐席上线运行态")

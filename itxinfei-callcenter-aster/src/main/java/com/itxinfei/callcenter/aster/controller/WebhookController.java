@@ -30,7 +30,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 /**
  * Webhook 事件订阅
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "Webhook 订阅")
 @Validated

@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * 技能试跑入参：用一组样例会话数据模拟触发条件
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "技能试跑入参")

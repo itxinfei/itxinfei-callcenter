@@ -32,7 +32,7 @@ import static org.mockito.Mockito.when;
 /**
  * 站内通知服务单测：幂等、红点、已读。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @ExtendWith(MockitoExtension.class)
 class NotifyServiceImplTest {

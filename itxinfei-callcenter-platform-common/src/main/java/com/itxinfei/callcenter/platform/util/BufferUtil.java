@@ -13,7 +13,7 @@ import java.util.Collection;
 /**
  * okio - Buffer
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class BufferUtil extends cn.hutool.core.io.BufferUtil {
 private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BufferUtil.class);
@@ -21,7 +21,7 @@ private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Bu
     /**
      * 判断okio的Buffer是否可读
      *
-     * @author mr.g
+     * @author itxinfei
      * @param buffer okio.Buffer
      * @return boolean
      **/
@@ -43,7 +43,7 @@ private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Bu
     /**
      * 读取Buffer
      *
-     * @author mr.g
+     * @author itxinfei
      * @param buffer
      * @param charset 编码
      * @return java.lang.String
@@ -58,7 +58,7 @@ private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Bu
     /**
      * 克隆读取Buffer
      *
-     * @author mr.g
+     * @author itxinfei
      * @param buffer
      * @param charset 编码
      * @return java.lang.String
@@ -73,7 +73,7 @@ private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Bu
     /**
      * 写入流
      *
-     * @author mr.g
+     * @author itxinfei
      * @param out 输出流
      * @param lines 内容
      * @return void

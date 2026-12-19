@@ -14,14 +14,14 @@ import java.util.Map;
 /**
  * 租户服务接口
  * 
- * @author mr.g
+ * @author itxinfei
  */
 public interface TenantService extends BaseService<CoreTenant> {
 
     /**
      * 根据ID修改信息
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param tenant 租户信息
      * @return boolean 是否修改成功
      */
@@ -31,7 +31,7 @@ public interface TenantService extends BaseService<CoreTenant> {
 	/**
      * 根据ID删除信息
      *
-     * @author mr.g
+     * @author itxinfei
      * @param ids 租户ID
      * @return boolean 是否删除成功
      */
@@ -40,7 +40,7 @@ public interface TenantService extends BaseService<CoreTenant> {
     /**
      * 新增信息
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param tenant 租户信息
      * @return boolean 是否新增成功
      */
@@ -49,7 +49,7 @@ public interface TenantService extends BaseService<CoreTenant> {
     /**
      * 租户授权配置
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param ids 租户ID
      * @param accountNumber 额度
      * @param expireTime 过期时间
@@ -60,7 +60,7 @@ public interface TenantService extends BaseService<CoreTenant> {
     /**
      * 查询租户得设置
      *
-     * @author mr.g
+     * @author itxinfei
      * @param id
      * @return java.util.Map<java.lang.String,java.lang.String>
      **/
@@ -69,7 +69,7 @@ public interface TenantService extends BaseService<CoreTenant> {
     /**
      * 租户设置
      *
-     * @author mr.g
+     * @author itxinfei
      * @param id 租户ID
      * @param config 设置内容
      * @return boolean 是否成功
@@ -79,7 +79,7 @@ public interface TenantService extends BaseService<CoreTenant> {
 	/**
      * 根据条件查询
      *
-     * @author mr.g
+     * @author itxinfei
      * @param map 查询条件
      * @return 租户分页数据
      **/
@@ -88,7 +88,7 @@ public interface TenantService extends BaseService<CoreTenant> {
 	/**
 	 * 下拉列表
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param tenantName 租户名称
 	 * @return 下拉选项
 	 **/
@@ -97,7 +97,7 @@ public interface TenantService extends BaseService<CoreTenant> {
 	/**
 	 * 根据域名查询租户信息
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param domain 域名
 	 * @return 租户信息
 	 **/

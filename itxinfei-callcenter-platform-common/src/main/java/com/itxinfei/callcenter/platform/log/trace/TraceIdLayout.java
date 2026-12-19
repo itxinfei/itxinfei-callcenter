@@ -5,7 +5,7 @@ import org.apache.skywalking.apm.toolkit.log.logback.v1.x.TraceIdPatternLogbackL
 /**
  * 日志布局：在 Skywalking 默认 pattern 转换器上注册 traceId，使 %traceId 可用。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class TraceIdLayout extends TraceIdPatternLogbackLayout {
 

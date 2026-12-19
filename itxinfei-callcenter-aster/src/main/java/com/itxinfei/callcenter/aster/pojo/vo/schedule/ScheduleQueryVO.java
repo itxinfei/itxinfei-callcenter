@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 日程查询条件
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class ScheduleQueryVO {

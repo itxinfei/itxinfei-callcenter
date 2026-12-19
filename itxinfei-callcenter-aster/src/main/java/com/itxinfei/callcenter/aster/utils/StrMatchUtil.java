@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  * 设计说明：独立 {@link UtilityClass}，正则缓存内置于本类；不继承 {@code Fc}/Hutool 字符串工具，
  * 避免静态方法继承带来的命名空间污染。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @UtilityClass

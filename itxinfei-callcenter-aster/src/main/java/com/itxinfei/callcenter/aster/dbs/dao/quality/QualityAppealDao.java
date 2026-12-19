@@ -20,7 +20,7 @@ import java.time.format.DateTimeParseException;
 /**
  * 质检申诉 Dao
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 public class QualityAppealDao extends CallcenterCrudService<QualityAppealMapper, QualityAppealDO>

@@ -10,14 +10,14 @@ import java.util.Map;
 /**
  * 角色服务接口
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface CoreRoleService extends BaseService<CoreRole> {
 
 	/**
 	 * 新增角色
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param coreRole 角色实体
 	 * @return 是否新增成功
 	 */
@@ -26,7 +26,7 @@ public interface CoreRoleService extends BaseService<CoreRole> {
 	/**
 	 * 批量删除角色
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param ids 角色ID列表
 	 * @return 是否删除成功
 	 */
@@ -35,7 +35,7 @@ public interface CoreRoleService extends BaseService<CoreRole> {
 	/**
 	 * 修改角色信息
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param coreRole 角色实体
 	 * @return 是否修改成功
 	 */
@@ -45,7 +45,7 @@ public interface CoreRoleService extends BaseService<CoreRole> {
 	/**
 	 * 保存顶部菜单关联信息
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param roleId 角色ID
 	 * @param menuIds 顶部菜单ID列表
 	 * @return 是否保存成功
@@ -55,7 +55,7 @@ public interface CoreRoleService extends BaseService<CoreRole> {
 	/**
 	 * 获取角色树形结构
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @return 角色树形结构
 	 */
 	List<Tree<Long>> listTree(Map<String, Object> params);
@@ -63,7 +63,7 @@ public interface CoreRoleService extends BaseService<CoreRole> {
 	/**
 	 * 获取角色树形结构
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @return 角色树形结构
 	 */
 	List<Tree<Long>> treeSelect();
@@ -71,7 +71,7 @@ public interface CoreRoleService extends BaseService<CoreRole> {
 	/**
 	 * 根据角色ID查询顶级菜单ID
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param roleId 角色ID
 	 * @return 菜单ID列表
 	 */
@@ -80,7 +80,7 @@ public interface CoreRoleService extends BaseService<CoreRole> {
 	/**
 	 * 根据角色ID查询角色名称
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param roleIds 角色ID列表
 	 * @return 角色名称列表
 	 */

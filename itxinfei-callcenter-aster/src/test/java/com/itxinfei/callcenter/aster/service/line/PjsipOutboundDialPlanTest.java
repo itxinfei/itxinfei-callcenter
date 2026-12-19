@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * 拨号串 SPI 的回归测试：默认实现必须和改造前完全一致。
  *
- * @author 心飞
+ * @author itxinfei
  */
 class PjsipOutboundDialPlanTest {
 

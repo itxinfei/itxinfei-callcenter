@@ -22,7 +22,7 @@ import static com.itxinfei.callcenter.auth.auth.granter.PhoneTokenGranter.GRANT_
 /**
  * 手机号登录默认实现类
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Component(GRANT_TYPE)
 public class PhoneTokenGranter implements TokenGranter {

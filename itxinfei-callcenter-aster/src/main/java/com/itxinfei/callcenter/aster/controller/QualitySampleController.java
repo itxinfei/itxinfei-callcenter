@@ -24,7 +24,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 /**
  * 质检抽检与复核：按比例抽通话、自动质检、人工复核改分
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "质检抽检")
 @Validated

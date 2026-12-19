@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * 坐席查询条件
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class AttendQueryBO implements Serializable {

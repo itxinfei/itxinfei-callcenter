@@ -36,7 +36,7 @@ import java.util.UUID;
  * 只做三件事：返回可预期的状态、校验接口入参、返回模拟开通引用。不会发起真实外呼、
  * 不会写 Asterisk、不会调用任何运营商接口，也不会产生真实计费。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Component
 @RequiredArgsConstructor

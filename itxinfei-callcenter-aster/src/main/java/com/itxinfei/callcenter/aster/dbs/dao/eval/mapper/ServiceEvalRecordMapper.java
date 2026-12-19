@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * 服务评价记录 Mapper
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface ServiceEvalRecordMapper extends CallcenterBaseMapper<ServiceEvalRecordDO> {

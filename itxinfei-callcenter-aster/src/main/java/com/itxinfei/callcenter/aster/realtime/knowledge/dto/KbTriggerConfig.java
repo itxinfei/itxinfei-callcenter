@@ -9,7 +9,7 @@ import java.util.List;
  * <br/>
  * 会话级控制（冷却/去重）不在此，统一由拦截器每轮判定并存于 TurnContext.attributes（见 KbConstants）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class KbTriggerConfig {

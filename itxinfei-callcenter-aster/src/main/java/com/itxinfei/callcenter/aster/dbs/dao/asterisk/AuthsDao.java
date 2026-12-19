@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.asterisk.AuthsDO;
 /**
  *  Mapper
  *
- * @author 芋道源码
+ * @author itxinfei
  */
 @Repository
 public class AuthsDao extends CallcenterCrudService<AuthsMapper, AuthsDO> {

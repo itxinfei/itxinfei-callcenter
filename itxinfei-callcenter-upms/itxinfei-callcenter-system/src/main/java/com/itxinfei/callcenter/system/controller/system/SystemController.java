@@ -24,7 +24,7 @@ import static com.itxinfei.callcenter.platform.auth.utils.constant.RoleConstant.
 /**
  * 系统设置控制器
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "系统设置")
 @RestController

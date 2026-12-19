@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.platform.exception.throwable;
 /**
  * 业务异常
  * 
- * @author ruoyi
+ * @author itxinfei
  */
 public class BusinessException extends RuntimeException
 {

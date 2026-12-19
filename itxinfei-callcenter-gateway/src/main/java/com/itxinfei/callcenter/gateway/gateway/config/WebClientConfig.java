@@ -17,7 +17,7 @@ import static org.springframework.http.HttpHeaders.AUTHORIZATION;
  * WebClient配置
  * 负载均衡设置
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Configuration(proxyBeanMethods = false)
 public class WebClientConfig {

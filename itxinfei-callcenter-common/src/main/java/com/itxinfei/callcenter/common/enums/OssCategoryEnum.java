@@ -9,7 +9,7 @@ import java.util.Arrays;
 /**
  * OSS 类型
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @AllArgsConstructor
 @Getter

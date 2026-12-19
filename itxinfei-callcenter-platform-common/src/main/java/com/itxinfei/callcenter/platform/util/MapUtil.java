@@ -8,7 +8,7 @@ import java.util.Map;
 /**
  * Map工具类
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class MapUtil extends cn.hutool.core.map.MapUtil {
 
@@ -31,7 +31,7 @@ public class MapUtil extends cn.hutool.core.map.MapUtil {
     /**
      * 获取Map指定key的值，并转换为字符串后删除指定的Key
      *
-     * @author mr.g
+     * @author itxinfei
      * @param map
      * @param key
      * @return java.lang.String
@@ -288,7 +288,7 @@ public class MapUtil extends cn.hutool.core.map.MapUtil {
     /**
      * 对Map的ascii排序后返回url参数字符串（微信加密）
      *
-     * @author mr.g
+     * @author itxinfei
      * @param map MAP
      * @param otherParams 其它附加参数字符串
      * @return java.lang.String

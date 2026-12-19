@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
  * <br/>
  * ASR 与 TTS 复用项目已有的百炼语音能力（{@code ivr.dashscope} 配置），采样率固定 8kHz 对接电话。
  *
- * @author mr.g
+ * @author itxinfei
  * @see CascadedSession
  */
 @Slf4j

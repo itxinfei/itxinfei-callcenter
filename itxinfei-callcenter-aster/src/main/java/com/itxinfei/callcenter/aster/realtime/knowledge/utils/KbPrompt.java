@@ -12,7 +12,7 @@ import java.util.List;
  * 段落统一拼为 {@code #### {title}\n{content}}（与 MaxKB 原生工作流 data 字段同款），
  * 拼接后按 {@link KbConstants#MAX_CONTEXT_CHARS} 截断，防 token 溢出与 lost-in-the-middle。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public final class KbPrompt {
 

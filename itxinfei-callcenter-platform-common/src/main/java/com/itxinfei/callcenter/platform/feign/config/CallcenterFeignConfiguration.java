@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.feign.sentinel.handler.UrlCleanerHandler
 /**
  * feign sentinel配置
  *
- * @author goo
+ * @author itxinfei
  * @date 2021-03-10 11:39
  */
 @AutoConfiguration

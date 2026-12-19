@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 通话记录详情，附带对话内容与转接链路
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

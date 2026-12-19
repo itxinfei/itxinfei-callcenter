@@ -8,7 +8,7 @@ import java.util.Date;
 /**
  * 质检抽检明细行：复核状态 + 通话与分数信息
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "质检抽检明细行")

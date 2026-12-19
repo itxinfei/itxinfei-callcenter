@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>SignUtils.get 会把 region 拼进 teleai-cloud-auth-v1/{appId}/{region}/{ts}/180000 作为签名前缀，
  * 这里用离线方式锁定两点：region 必须出现在签名串里，且不同 region 不能共用同一结果。</p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 class SignUtilsRegionTest {
 

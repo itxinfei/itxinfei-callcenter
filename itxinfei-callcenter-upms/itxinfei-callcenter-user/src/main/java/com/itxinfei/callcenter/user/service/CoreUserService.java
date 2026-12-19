@@ -11,14 +11,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * @author mr.gmac
+ * @author itxinfei
  */
 public interface CoreUserService extends BaseService<CoreUser> {
 
     /**
      * 查询用户列表
      *
-     * @author mr.g
+     * @author itxinfei
      **/
     Pg<UserVO> listPage(Map<String, Object> map);
 
@@ -60,7 +60,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     CoreUser selectUserLoginId(String loginId,String tenantCode);
 
     /**
-     * @author 郭丁志
+     * @author itxinfei
      * @Description 通过id查询用户信息
      * @date 1:27 2020/5/24 0024
      * @param id 用户id
@@ -69,7 +69,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     UserVO selectUserById(Long id);
 
     /**
-     * @author 郭丁志
+     * @author itxinfei
      * @Description 修改用户密码
      * @date 1:28 2020/5/24 0024
      * @param ids 用户id
@@ -78,7 +78,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     boolean resetPassword(List<Long> ids);
 
     /**
-     * @author 郭丁志
+     * @author itxinfei
      * @Description 批量新增
      * @date 2:55 2020/5/24 0024
      * @param list
@@ -89,7 +89,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 更新用户角色
      *
-     * @author mr.g
+     * @author itxinfei
      * @param userIds 用户ID 多个逗号分隔
      * @param roleIds  角色ID 多个逗号分隔
      * @return 是否成功
@@ -108,13 +108,13 @@ public interface CoreUserService extends BaseService<CoreUser> {
 	/**
 	 * 通过邮箱查找用户
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @return 用户信息
 	 **/
 	CoreUser selectByEmail(String email, String tenantCode);
 
     /**
-     * @author 郭丁志
+     * @author itxinfei
      * @Description 更新用户登陆信息
      * @date 0:02 2020/10/21 0021
      * @param id
@@ -139,7 +139,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     List<UserVO> list(Map<String, Object> map, int limit);
 
     /**
-     * @author 郭丁志
+     * @author itxinfei
      * @Description 通过第三方验证码查询用户
      * @date 0:08 2020/10/21 0021
      * @param otherCode
@@ -148,7 +148,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     CoreUser selectUserByOtherCode(String otherCode, String tenantCode);
 
     /**
-     * @author 郭丁志
+     * @author itxinfei
      * @Description // 创建管理员用户
      * @date 0:09 2020/10/25 0025
      * @param user 用户信息
@@ -158,7 +158,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 为角色添加用户
      *
-     * @author mr.g
+     * @author itxinfei
      * @param roleId 角色ID
      * @param userIds 用户ID
      * @return 是否成功
@@ -168,7 +168,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 为角色删除用户
      *
-     * @author mr.g
+     * @author itxinfei
      * @param roleId 角色ID
      * @param userIds 用户ID
      * @return 是否成功
@@ -178,7 +178,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 验证登录名的密码
      *
-     * @author mr.g
+     * @author itxinfei
      * @param account 登录名
      * @param password 密码
      * @param tenantCode 租户
@@ -189,7 +189,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 修改用户手机号
      *
-     * @author mr.g
+     * @author itxinfei
      * @param userId 用户ID
      * @param phone 要修改的手机号
      * @return 是否成功
@@ -199,7 +199,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 修改用户邮箱
      *
-     * @author mr.g
+     * @author itxinfei
      * @param email 邮箱
      * @param userId 用户ID
      * @return 是否成功
@@ -215,7 +215,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 通过角色ID查询用户信息
      *
-     * @author mr.g
+     * @author itxinfei
      * @param map 查询条件
      * @return 分页用户列表
      **/

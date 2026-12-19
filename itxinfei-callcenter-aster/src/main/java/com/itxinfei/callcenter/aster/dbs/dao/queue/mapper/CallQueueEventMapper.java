@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 队列事件流水 Mapper
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface CallQueueEventMapper extends CallcenterBaseMapper<CallQueueEventDO> {

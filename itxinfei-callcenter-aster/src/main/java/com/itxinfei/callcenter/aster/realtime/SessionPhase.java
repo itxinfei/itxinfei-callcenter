@@ -20,7 +20,7 @@ package com.itxinfei.callcenter.aster.realtime;
  *  TRANSFER_ANNOUNCING：转人工前播报引导语的过渡态，播完（或兜底超时）后让出通道进入 TRANSFERRING
  * </pre>
  *
- * @author mr.g
+ * @author itxinfei
  */
 public enum SessionPhase {
 

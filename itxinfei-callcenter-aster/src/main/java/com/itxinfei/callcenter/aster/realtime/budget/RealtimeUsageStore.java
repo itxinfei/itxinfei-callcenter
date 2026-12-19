@@ -8,7 +8,7 @@ import java.time.LocalDate;
  * 抽成接口是为了两件事：单测能塞一个假实现，不碰数据库；
  * 数据库不可用时 {@link RealtimeQuotaManager} 能退化回纯内存，不至于把通话链路带崩。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface RealtimeUsageStore {
 

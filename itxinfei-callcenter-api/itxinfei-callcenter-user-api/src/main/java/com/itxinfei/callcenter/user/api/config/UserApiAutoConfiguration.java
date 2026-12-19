@@ -9,7 +9,7 @@ import org.springframework.context.annotation.ComponentScan;
  * 确保 feign 包下的 Fallback 组件（@Component）能被依赖方自动扫描注册
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @AutoConfiguration
 @ComponentScan("com.itxinfei.callcenter.user.api.feign")

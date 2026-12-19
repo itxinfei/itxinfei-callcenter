@@ -5,7 +5,7 @@ package com.itxinfei.callcenter.aster.realtime;
  * <br/>
  * 由会话内部各事件源投递、AGI 主线程单一消费；基于阻塞队列，支持重复投递，转人工回切后可直接重新进入等待
  *
- * @author mr.g
+ * @author itxinfei
  */
 public enum SessionSignal {
 

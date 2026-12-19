@@ -19,7 +19,7 @@ import com.itxinfei.callcenter.aster.constants.CallTypeEnum;
 import java.util.Date;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_info")

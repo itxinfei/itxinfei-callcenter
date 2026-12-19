@@ -24,7 +24,7 @@ import java.util.List;
 /**
  * AI 智能体管理
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "AI 智能体")
 @Validated

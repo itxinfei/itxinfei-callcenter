@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * 本地Guava缓存
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public class GuavaCache<T> {
 
@@ -27,7 +27,7 @@ public class GuavaCache<T> {
     /**
      * 缓存实例
      *
-     * @author mr.g
+     * @author itxinfei
      * @param expireTime 过期时间
      * @param unit 时间单位
      * @return 缓存
@@ -55,7 +55,7 @@ public class GuavaCache<T> {
     /**
      * 获取缓存值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param key 键
      * @return 值
      **/
@@ -66,7 +66,7 @@ public class GuavaCache<T> {
     /**
      * 设置一个缓存值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param key 键
      * @param value 值
      **/
@@ -79,7 +79,7 @@ public class GuavaCache<T> {
     /**
      * 是否存在缓存
      *
-     * @author mr.g
+     * @author itxinfei
      * @param key 键
      * @return boolean
      **/

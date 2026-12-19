@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.log.dbs.entity.LogError;
 import com.itxinfei.callcenter.log.service.ErrorLogService;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Service
 @AllArgsConstructor

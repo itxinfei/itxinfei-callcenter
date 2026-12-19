@@ -25,7 +25,7 @@ import java.util.Map;
  * {@code https://dashscope.aliyuncs.com/compatible-mode/v1}），本类自动补 {@code /chat/completions}；
  * 若填的是完整路径则原样使用。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class OpenAiChatClient {

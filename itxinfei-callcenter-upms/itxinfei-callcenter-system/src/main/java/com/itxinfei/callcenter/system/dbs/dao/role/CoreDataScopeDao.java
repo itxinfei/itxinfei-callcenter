@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * 数据权限数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CoreDataScopeDao extends CallcenterCrudService<CoreDataScopeMapper, CoreDataScope> {

@@ -23,7 +23,7 @@ import java.util.List;
  * 覆盖经服务端发起/接管的通道；单次最多处理 {@code batch-limit} 路，
  * 挂断失败只记日志，不影响后续扫描。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Component

@@ -10,7 +10,7 @@ import java.nio.ByteOrder;
  * <p>为什么不用厂商返回的现成格式：离线合成默认出 PCM 裸流，没有容器头，
  * Asterisk 的 playback 只认带头的 wav/mp3 等容器，直接写裸流会变成噪音。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 public final class WavUtil {
 

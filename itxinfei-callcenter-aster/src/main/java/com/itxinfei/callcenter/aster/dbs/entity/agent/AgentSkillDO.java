@@ -23,7 +23,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 智能体对话机器人
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_agent_skill")

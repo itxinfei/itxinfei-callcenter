@@ -9,13 +9,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
 
     /**
      * 保存设置
-     * @author mr.g
+     * @author itxinfei
      * @param setting
      * @return boolean
      */
@@ -24,7 +24,7 @@ public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
 
     /**
      * 保存请求参数
-     * @author mr.g
+     * @author itxinfei
      * @param server
      * @param path
      * @param method
@@ -35,7 +35,7 @@ public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
 
     /**
      * 删除不存在的配置
-     * @author mr.g
+     * @author itxinfei
      * @param server
      * @param restFulInfo
      * @param restFulTags
@@ -45,7 +45,7 @@ public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
 
     /**
      * 获取一个地址配置
-     * @author mr.g
+     * @author itxinfei
      * @param name
      * @param tags
      * @param url

@@ -14,7 +14,7 @@ import java.io.Serializable;
  * 包含文件上传的各种配置选项与下载链接加密密钥
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Component
@@ -43,14 +43,14 @@ public class FileProperties implements Serializable, InitializingBean {
     /**
      * 服务器配置
      *
-     * @author mr.g
+     * @author itxinfei
      */
     private Server server = new Server();
 
     /**
      * FastDFS配置
      *
-     * @author mr.g
+     * @author itxinfei
      */
     private FastDfs fastDfs = new FastDfs();
 
@@ -62,13 +62,13 @@ public class FileProperties implements Serializable, InitializingBean {
         /**
          * 外链域名
          *
-         * @author mr.g
+         * @author itxinfei
          */
         private String domain;
         /**
          * 上传文件保存路径
          *
-         * @author mr.g
+         * @author itxinfei
          */
         private String path;
     }
@@ -81,7 +81,7 @@ public class FileProperties implements Serializable, InitializingBean {
         /**
          * 外链域名
          *
-         * @author mr.g
+         * @author itxinfei
          */
         private String domain;
 

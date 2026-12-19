@@ -21,7 +21,7 @@ import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.I18
 /**
  * 字典缓存
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public class DictCache {
 
@@ -34,7 +34,7 @@ public class DictCache {
     /**
      * 通过字典类型和编码直接返回值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param dictTypeCode 字典类型CODE
      * @param code CODE
      * @return 字典值
@@ -51,7 +51,7 @@ public class DictCache {
     /**
      * 通过字典类型查询字典列表
      *
-     * @author mr.g
+     * @author itxinfei
      * @param dictTypeCode 字典类型CODE
      * @return 字典列表
      **/

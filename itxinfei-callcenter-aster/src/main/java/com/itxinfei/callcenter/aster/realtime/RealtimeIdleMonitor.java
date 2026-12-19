@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
  * {@link SessionEvent.IdleTick}，静默判定、引导播报、结束语收尾、挂机等决策全部在控制线程内完成
  * （见 {@code RealtimeCallSession}）。心跳动作仅做一次微秒级事件入队，绝不阻塞，节拍恒定。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class RealtimeIdleMonitor {

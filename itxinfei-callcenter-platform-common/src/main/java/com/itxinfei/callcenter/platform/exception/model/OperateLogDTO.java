@@ -7,7 +7,7 @@ import java.io.Serializable;
 /**
  * 操作日志对象
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Data
 public class OperateLogDTO extends LogDTO implements Serializable {

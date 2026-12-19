@@ -9,14 +9,14 @@ import java.util.List;
 /**
  * 数据权限业务
  * 
- * @author mr.g
+ * @author itxinfei
  */
 public interface CoreDataScopeService extends BaseService<CoreDataScope> {
 
     /**
      * 保存数据权限
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param dataScope 数据权限bean
      * @return 是否保存成功
      */
@@ -25,7 +25,7 @@ public interface CoreDataScopeService extends BaseService<CoreDataScope> {
     /**
      * 给角色设置数据权限
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param roleId 角色ID
      * @param dataIds 数据权限ID列表
      * @return 是否设置成功
@@ -35,7 +35,7 @@ public interface CoreDataScopeService extends BaseService<CoreDataScope> {
     /**
      * 根据角色ID查询所有拥有权限的数据权限
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param roleIds 角色ID列表
      * @param clientCode 客户端编码
      * @return 数据权限列表
@@ -45,7 +45,7 @@ public interface CoreDataScopeService extends BaseService<CoreDataScope> {
     /**
      * 查询角色下一个菜单的数据权限
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param roleIds 角色ID列表
      * @param menuCode 菜单编码
      * @return 数据权限列表

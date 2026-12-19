@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 数据库提示词处理
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @RequiredArgsConstructor

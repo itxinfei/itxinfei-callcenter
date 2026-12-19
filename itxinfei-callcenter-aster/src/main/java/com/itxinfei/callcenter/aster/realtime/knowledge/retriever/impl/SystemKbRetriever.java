@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * 仍注册为 Bean，使 {@code KbRetrieverFactory} 收录 source=0，避免误配系统来源时抛"未支持的检索来源"硬失败；
  * 后续接入系统检索时替换本实现即可，装配与调用链无需改动。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

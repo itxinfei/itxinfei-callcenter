@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 系统服务客户端
  *
- * @author mr.g
+ * @author itxinfei
  */
 @FeignClient(value = AppConstant.ITXINFEI_CALLCENTER_SYSTEM, fallback = SystemClientFallback.class, path = "/feign/core/")
 public interface SystemClient {
@@ -20,7 +20,7 @@ public interface SystemClient {
     /**
      * 查询部门所有下级部门id
      *
-     * @author mr.g
+     * @author itxinfei
      */
     @GetMapping("/org/queryChildById")
     R<List<Long>> queryChildOrgById(@RequestParam("id") Long id);

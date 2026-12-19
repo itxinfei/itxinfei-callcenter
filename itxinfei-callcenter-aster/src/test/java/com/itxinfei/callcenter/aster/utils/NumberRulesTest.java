@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 号码规则的契约测试：DID、号码池、中继、线路层、分机必须共用同一套宽严标准。
  *
- * @author 心飞
+ * @author itxinfei
  */
 class NumberRulesTest {
 

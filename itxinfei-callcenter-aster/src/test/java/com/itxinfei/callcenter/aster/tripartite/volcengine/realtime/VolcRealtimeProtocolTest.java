@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 工具定义摊平、音色/模型兜底以及 8k→16k 升采样，避免“只有编译通过”的空验证。
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 class VolcRealtimeProtocolTest {
 

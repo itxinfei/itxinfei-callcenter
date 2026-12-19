@@ -31,7 +31,7 @@ import java.util.List;
  * <p>
  * 供业务系统/CRM 点击外呼：先振铃坐席，坐席接听后自动拨叫目标并桥接。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "呼叫控制")
 @Validated

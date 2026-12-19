@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
  *
  * <p>开关打开后按固定间隔轮询；连接未就绪时静默跳过，不发无关错误日志。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Service

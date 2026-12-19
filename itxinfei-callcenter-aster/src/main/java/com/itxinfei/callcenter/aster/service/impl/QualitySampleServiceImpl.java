@@ -42,7 +42,7 @@ import java.util.stream.Collectors;
  * <p>执行抽检不加事务：单条自动质检自带独立事务，一条失败不能把整批回滚掉，
  * 失败明细照常留痕（inspect_id 为空），后续可重新触发。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Service

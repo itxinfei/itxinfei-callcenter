@@ -18,7 +18,7 @@ import java.sql.Statement;
 /**
  * 演示环境拦截器
  *
- * @author 郭丁志
+ * @author itxinfei
  */
 @Slf4j
 @RequiredArgsConstructor

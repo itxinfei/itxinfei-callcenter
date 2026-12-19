@@ -13,7 +13,7 @@ import lombok.Getter;
  * 序列化统一输出小写类型值（下发模型与配置存储一致）；空值或未知类型解析为 null，
  * 保持宽松兼容不阻断技能加载（下发时兜底 object，校验时跳过类型判定）
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Getter
 @AllArgsConstructor
@@ -53,7 +53,7 @@ public enum JsonSchemaTypeEnum {
      *
      * @param value 类型值
      * @return 对应枚举，无匹配时返回 null
-     * @author mr.g
+     * @author itxinfei
      **/
     @JsonCreator
     public static JsonSchemaTypeEnum forValue(String value) {

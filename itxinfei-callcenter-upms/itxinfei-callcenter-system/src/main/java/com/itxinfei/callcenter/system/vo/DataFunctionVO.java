@@ -10,7 +10,7 @@ import java.io.Serializable;
 /**
  * 菜单返回视图
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class DataFunctionVO implements Serializable {

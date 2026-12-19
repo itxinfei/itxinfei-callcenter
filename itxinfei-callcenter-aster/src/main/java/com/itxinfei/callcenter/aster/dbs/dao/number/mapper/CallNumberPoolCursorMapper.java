@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 号码池取号游标 Mapper
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface CallNumberPoolCursorMapper extends CallcenterBaseMapper<CallNumberPoolCursorDO> {

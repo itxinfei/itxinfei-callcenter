@@ -16,7 +16,7 @@ import org.springframework.util.Assert;
  * 继承 DefaultChatClient，覆写 prompt() 方法以使用 {@link CallcenterChatClientRequestSpec}
  * 替代默认的 DefaultChatClientRequestSpec，实现自定义的请求处理逻辑。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class CallcenterChatClient extends DefaultChatClient {
 

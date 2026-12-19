@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * 公共转换类
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class SearchBO implements Serializable {
 

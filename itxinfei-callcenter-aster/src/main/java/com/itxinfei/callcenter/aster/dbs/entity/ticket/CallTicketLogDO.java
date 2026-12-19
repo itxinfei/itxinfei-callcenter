@@ -16,7 +16,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  * <p>每一次建单、派单、处理、关闭都留一条，谁在什么时候把状态从什么改成了什么。
  * 客户再打来问进度时，不用靠人回忆。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_ticket_log")

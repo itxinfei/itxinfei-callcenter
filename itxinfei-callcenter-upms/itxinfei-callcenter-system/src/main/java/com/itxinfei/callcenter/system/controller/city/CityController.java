@@ -28,7 +28,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 /**
  * 行政区域管理
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Tag(name = "行政区域管理")
 @Validated

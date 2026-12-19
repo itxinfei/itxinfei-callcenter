@@ -28,7 +28,7 @@ import java.util.List;
  *
  * <p>单条走同步接口；批量走异步批次（提交即返回任务ID，进度/失败明细/重试查批次接口）。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "TTS 预生成")
 @Validated

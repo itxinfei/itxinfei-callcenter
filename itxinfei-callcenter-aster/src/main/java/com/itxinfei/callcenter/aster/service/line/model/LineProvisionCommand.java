@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * 线路开通命令。真实运营商开通通常需要异步任务，这里先保留同步契约和幂等键位置。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Builder

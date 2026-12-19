@@ -8,7 +8,7 @@ import lombok.experimental.Accessors;
 /**
  * 检索请求（厂商中立）
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Accessors(chain = true)

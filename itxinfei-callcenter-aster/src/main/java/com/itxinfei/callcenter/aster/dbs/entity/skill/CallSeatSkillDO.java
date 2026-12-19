@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 坐席-技能组关系
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_seat_skill")

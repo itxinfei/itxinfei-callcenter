@@ -51,7 +51,7 @@ import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.HEA
 /**
  * 鉴权
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Component
 @Slf4j

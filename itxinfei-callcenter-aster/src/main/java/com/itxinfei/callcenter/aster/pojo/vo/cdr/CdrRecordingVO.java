@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 通话录音标识
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class CdrRecordingVO {

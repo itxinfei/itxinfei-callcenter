@@ -49,7 +49,7 @@ import java.util.Set;
  *     <li>HTTP 动作必须有 http(s) 地址；代替 AI 回复时必须填回复内容。</li>
  * </ul>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Service
 @RequiredArgsConstructor

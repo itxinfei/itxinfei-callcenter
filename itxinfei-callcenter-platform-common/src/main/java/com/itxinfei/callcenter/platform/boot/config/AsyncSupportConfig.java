@@ -15,7 +15,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 /**
  * 异步支持装配：把 Boot 的线程池任务执行器接给 MVC 异步请求（SSE）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @AutoConfiguration(before = TaskExecutionAutoConfiguration.class)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)

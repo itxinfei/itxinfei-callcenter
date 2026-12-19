@@ -17,7 +17,7 @@ import static com.itxinfei.callcenter.aster.constants.ConstantUtil.ASTERISK_DATA
 /**
  *  PJSIP的AUTH配置
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Builder

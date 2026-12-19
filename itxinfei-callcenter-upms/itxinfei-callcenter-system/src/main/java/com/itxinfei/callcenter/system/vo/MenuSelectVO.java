@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * 客户端顶级菜单选项VO
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class MenuSelectVO implements Serializable {

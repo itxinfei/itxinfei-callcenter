@@ -15,7 +15,7 @@ import java.util.Date;
 /**
  * 质检抽检任务：按时间范围与比例从已接通通话里随机抽取，逐条自动质检并生成复核明细。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_quality_sample")

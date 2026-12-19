@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 日志处理器：调用 itxinfei-callcenter-log 的日志跟踪接口落库
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -24,7 +24,7 @@ public class FeignLogClient implements LogClient {
     /**
      * 保存操作日志
      *
-     * @author mr.g
+     * @author itxinfei
      * @param operateLog 操作日志
      */
     @Override
@@ -42,7 +42,7 @@ public class FeignLogClient implements LogClient {
     /**
      * 保存错误日志
      *
-     * @author mr.g
+     * @author itxinfei
      * @param errorLog 错误日志
      */
     @Override

@@ -37,7 +37,7 @@ import java.util.Map;
  * 当只有一个 ChatModel 时，自动将其作为默认模型；
  * 当存在多个 ChatModel 时，可通过 itxinfei-callcenter.ai.primary 指定默认模型。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @AutoConfiguration

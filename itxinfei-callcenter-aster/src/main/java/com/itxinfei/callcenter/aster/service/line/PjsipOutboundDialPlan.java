@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 /**
  * 默认 PJSIP 拨号串：与改造前完全一致，保证现有 Asterisk 外呼不回归。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Component
 public class PjsipOutboundDialPlan implements OutboundDialPlan {

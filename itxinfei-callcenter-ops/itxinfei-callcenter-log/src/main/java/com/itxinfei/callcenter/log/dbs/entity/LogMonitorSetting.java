@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.BaseEntity;
 /**
  * 监控设置
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "tb_log_monitor_setting")

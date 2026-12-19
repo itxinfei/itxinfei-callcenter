@@ -19,7 +19,7 @@ import com.itxinfei.callcenter.log.service.OperateLogService;
 import static com.itxinfei.callcenter.platform.feign.config.DynamicFeignConfig.SERVICE_PARAM_NAME;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Hidden
 @RestController
@@ -45,7 +45,7 @@ public class LogClientController{
 
     /**
      * 保存错误日志
-     * @author mr.g
+     * @author itxinfei
      * @param errorLog 错误日志
      */
     @PostMapping("/saveErrorLog")

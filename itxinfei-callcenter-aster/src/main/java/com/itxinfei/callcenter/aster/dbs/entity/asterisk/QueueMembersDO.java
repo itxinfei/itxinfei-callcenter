@@ -15,7 +15,7 @@ import static com.itxinfei.callcenter.aster.constants.ConstantUtil.ASTERISK_DATA
 /**
  *  DO
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "queue_members", dataSource = ASTERISK_DATASOURCE)

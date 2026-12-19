@@ -21,7 +21,7 @@ import java.util.Map;
 /**
  * 智能体对话机器人
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_agent")

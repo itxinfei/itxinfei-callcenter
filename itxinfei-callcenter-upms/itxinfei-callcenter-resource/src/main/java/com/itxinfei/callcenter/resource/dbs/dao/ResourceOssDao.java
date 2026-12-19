@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * OSS配置管理
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class ResourceOssDao extends CallcenterCrudService<ResourceOssMapper, ResourceOss> {
@@ -21,7 +21,7 @@ public class ResourceOssDao extends CallcenterCrudService<ResourceOssMapper, Res
     /**
      * 获取资源详情
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code 编码
      * @return 资源详情
      **/
@@ -32,7 +32,7 @@ public class ResourceOssDao extends CallcenterCrudService<ResourceOssMapper, Res
     /**
      * 获取默认资源
      *
-     * @author mr.g
+     * @author itxinfei
      * @param storageType 存储类型
      * @return 资源详情
      **/
@@ -50,7 +50,7 @@ public class ResourceOssDao extends CallcenterCrudService<ResourceOssMapper, Res
     /**
      * 查询选择列表
      *
-     * @author mr.g
+     * @author itxinfei
      * @return
      **/
     public List<SelectDTO> listCodeName() {

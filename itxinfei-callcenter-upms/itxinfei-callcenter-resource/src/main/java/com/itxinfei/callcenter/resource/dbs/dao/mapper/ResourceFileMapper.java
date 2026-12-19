@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 文件管理
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface ResourceFileMapper extends CallcenterBaseMapper<ResourceFile> {

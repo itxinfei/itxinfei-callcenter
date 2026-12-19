@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 聊天回复消息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class MessageDO {

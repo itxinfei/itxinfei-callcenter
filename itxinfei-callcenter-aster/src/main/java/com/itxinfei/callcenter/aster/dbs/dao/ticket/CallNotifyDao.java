@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 站内通知 DAO
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 public class CallNotifyDao extends CallcenterCrudService<CallNotifyMapper, CallNotifyDO> {

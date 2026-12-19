@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 技能试跑结果
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "技能试跑结果")

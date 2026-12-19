@@ -13,7 +13,7 @@ import java.util.Arrays;
  * <br/>
  * value 为 Integer（库列 tinyint 存 0/1/99）
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Getter
 @AllArgsConstructor

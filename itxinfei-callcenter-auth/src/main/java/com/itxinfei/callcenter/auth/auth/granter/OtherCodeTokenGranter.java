@@ -16,7 +16,7 @@ import static com.itxinfei.callcenter.auth.auth.granter.OtherCodeTokenGranter.GR
 /**
  * 第三方Code登录
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Slf4j
 @Component(GRANT_TYPE)

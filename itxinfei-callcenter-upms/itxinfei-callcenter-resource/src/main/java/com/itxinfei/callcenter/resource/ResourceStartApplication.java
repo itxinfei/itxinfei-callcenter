@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
  * 文件管理微服务的启动入口
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @SpringBootApplication
 @EnableFeignClients(basePackages = {"com.itxinfei.callcenter.*.api"})

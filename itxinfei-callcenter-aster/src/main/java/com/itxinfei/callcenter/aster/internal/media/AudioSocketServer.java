@@ -24,7 +24,7 @@ import java.net.Socket;
  *   <li>移交给 {@link MediaStreamSession} 进行双向音频流处理</li>
  * </ol>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @RequiredArgsConstructor

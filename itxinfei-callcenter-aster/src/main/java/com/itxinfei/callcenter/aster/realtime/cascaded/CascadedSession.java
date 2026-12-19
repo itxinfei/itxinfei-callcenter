@@ -51,7 +51,7 @@ import java.util.function.Consumer;
  * <b>线程约束</b>：{@link #appendAudio} 运行在媒体读取线程，只做能量判定 + 转发，不做任何阻塞调用；
  * 对话与合成在虚拟线程里跑，播报串行（同一时刻只有一句在说）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class CascadedSession implements RealtimeModelSession {

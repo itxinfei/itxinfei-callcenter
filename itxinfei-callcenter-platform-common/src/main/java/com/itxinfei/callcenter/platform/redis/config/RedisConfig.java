@@ -26,7 +26,7 @@ import com.itxinfei.callcenter.platform.redis.serializer.CallcenterStringSeriali
 /**
  * Redis 配置类
  *
- * @author mr.g
+ * @author itxinfei
  */
 @EnableCaching
 @AutoConfiguration

@@ -28,7 +28,7 @@ import java.util.ServiceLoader;
  * 单体/微服务统一启动器：负责环境归一、本机信息注入与部署扩展点加载。
  * 替代原 jpower JpowerApplication，语义保持一致。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public final class CallcenterApplication {
 

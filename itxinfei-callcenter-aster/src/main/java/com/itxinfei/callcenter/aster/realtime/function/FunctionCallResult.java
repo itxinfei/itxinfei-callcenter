@@ -9,7 +9,7 @@ import lombok.experimental.Accessors;
  * 由业务侧执行工具后构造，经 {@link FunctionCallHandler} 回调给会话，
  * 最终通过 {@code RealtimeModelSession#submitFunctionResult} 回传模型，驱动模型基于结果继续应答。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Accessors(chain = true)

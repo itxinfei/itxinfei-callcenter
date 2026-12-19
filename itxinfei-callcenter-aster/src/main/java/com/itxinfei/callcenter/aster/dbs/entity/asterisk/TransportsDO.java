@@ -18,7 +18,7 @@ import static com.itxinfei.callcenter.aster.constants.ConstantUtil.ASTERISK_DATA
  * SIP传输配置
  * 该表定义了 Asterisk PJSIP 传输层的参数，包括协议、绑定地址、TLS 设置、NAT 穿透等。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "ps_transports", dataSource = ASTERISK_DATASOURCE)

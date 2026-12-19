@@ -14,7 +14,7 @@ import java.util.Properties;
 /**
  * Nacos工具类
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2022/10/5 15:07
  */
 public class NacosUtil {

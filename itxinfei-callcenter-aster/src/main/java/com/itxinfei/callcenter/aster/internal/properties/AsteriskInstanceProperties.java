@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * 实时会话多实例部署属性
  * <p>用于把「哪个通道由哪个实例承载」写入 Redis，让任意实例都能转发监控查询与强制挂断到属主实例。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @ConfigurationProperties(prefix = "asterisk.instance")

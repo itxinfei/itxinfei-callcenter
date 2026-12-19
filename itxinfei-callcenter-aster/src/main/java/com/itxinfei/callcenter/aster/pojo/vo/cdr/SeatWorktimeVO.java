@@ -12,7 +12,7 @@ import lombok.Data;
  * <p>计划侧来自排班：planSeconds 为班次按统计区间裁剪后的应在线时长，diffSeconds = 在线 - 计划，
  * completionRate = 在线 / 计划。有排班但整段没上线的坐席也会出现（缺勤行），整天没排班也没上线的才不出现。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "坐席工时行")

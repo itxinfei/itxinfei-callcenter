@@ -6,7 +6,7 @@ import com.mybatisflex.annotation.EnumValue;
 /**
  * 语音文件用途
  *
- * @author 心飞
+ * @author itxinfei
  */
 public enum VoicePurposeEnum {
 

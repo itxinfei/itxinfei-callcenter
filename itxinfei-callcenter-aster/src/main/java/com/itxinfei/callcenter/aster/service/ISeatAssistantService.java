@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 坐席实时助手：资格校验 + SSE 事件流。
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface ISeatAssistantService {
 

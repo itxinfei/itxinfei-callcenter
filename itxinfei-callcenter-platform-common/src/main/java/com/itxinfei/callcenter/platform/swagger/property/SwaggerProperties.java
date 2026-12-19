@@ -15,7 +15,7 @@ import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.ITX
 /**
  * swagger配置参数
  *
- * @author 郭丁志
+ * @author itxinfei
  */
 @Data
 @ConfigurationProperties(prefix = "itxinfei-callcenter.swagger")

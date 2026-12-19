@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
  * <p>
  * 注意：maxkb 模块已有 IKnowledgeService（MaxKB 知识库下拉），本类专管智能体侧的 KB-RAG 配置，勿合并。
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface IAgentKnowledgeService extends BaseService<AgentKnowledgeDO> {
 

@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
  * <p>密钥不再硬编码在常量里，由 {@code itxinfei-callcenter.jwt.secret}（推荐环境变量 {@code ITXINFEI_CALLCENTER_JWT_SECRET}）
  * 在启动时注入；未配置直接阻止启动，避免带默认密钥上线。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 public final class JwtSecrets {
 

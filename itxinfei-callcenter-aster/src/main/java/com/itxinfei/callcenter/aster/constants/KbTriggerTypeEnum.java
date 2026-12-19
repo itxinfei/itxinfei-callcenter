@@ -9,7 +9,7 @@ import lombok.Getter;
 /**
  * 知识库触发通道
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Getter
 @AllArgsConstructor

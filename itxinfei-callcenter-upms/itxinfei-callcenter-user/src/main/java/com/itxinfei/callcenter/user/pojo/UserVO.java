@@ -12,7 +12,7 @@ import java.io.Serial;
 /**
  * 用户信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @EqualsAndHashCode(callSuper = true)
 @Data

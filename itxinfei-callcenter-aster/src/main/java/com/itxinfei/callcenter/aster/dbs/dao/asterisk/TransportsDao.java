@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.asterisk.mapper.TransportsMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.asterisk.TransportsDO;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class TransportsDao extends CallcenterCrudService<TransportsMapper, TransportsDO> {

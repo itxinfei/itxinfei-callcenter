@@ -36,7 +36,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 /**
  * 顶级菜单接口
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "顶部菜单管理")
 @Validated

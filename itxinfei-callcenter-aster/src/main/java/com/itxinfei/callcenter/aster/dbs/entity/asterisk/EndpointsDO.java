@@ -22,7 +22,7 @@ import static com.itxinfei.callcenter.aster.constants.ConstantUtil.ASTERISK_DATA
 /**
  *  PJSIP的endpoints配置
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Table(value = "ps_endpoints", dataSource = ASTERISK_DATASOURCE)
 @Data

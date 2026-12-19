@@ -35,7 +35,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 /**
  * Web 工具类
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class WebUtil extends JakartaServletUtil {
@@ -43,7 +43,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 读取cookie
      *
-     * @author mr.g
+     * @author itxinfei
      * @param name cookie name
      * @return cookie value
      */
@@ -56,7 +56,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 读取cookie
      *
-     * @author mr.g
+     * @author itxinfei
      * @param request HttpServletRequest
      * @param name    cookie name
      * @return cookie value
@@ -70,7 +70,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 清除 某个指定的cookie
      *
-     * @author mr.g
+     * @author itxinfei
      * @param response HttpServletResponse
      * @param name     cookie name
      */
@@ -81,7 +81,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 设定返回给客户端的Cookie
      *
-     * @author mr.g
+     * @author itxinfei
      * @param response 响应对象{@link HttpServletResponse}
      * @param cookie Servlet Cookie对象
      */
@@ -92,7 +92,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 设定返回给客户端的Cookie
      *
-     * @author mr.g
+     * @author itxinfei
      * @param response 响应对象{@link HttpServletResponse}
      * @param name Cookie名
      * @param value Cookie值
@@ -104,7 +104,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 设定返回给客户端的Cookie
      *
-     * @author mr.g
+     * @author itxinfei
      * @param response 响应对象{@link HttpServletResponse}
      * @param name cookie名
      * @param value cookie值
@@ -117,7 +117,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 设置cookie
      *
-     * @author mr.g
+     * @author itxinfei
      * @param response 响应对象{@link HttpServletResponse}
      * @param name cookie名
      * @param value cookie值
@@ -138,7 +138,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 获取 HttpServletRequest
      *
-     * @author mr.g
+     * @author itxinfei
      * @return {HttpServletRequest}
      */
     public static HttpServletRequest getRequest() {
@@ -149,7 +149,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 获取response
      *
-     * @author mr.g
+     * @author itxinfei
      * @return jakarta.servlet.http.HttpServletResponse
      **/
     public static HttpServletResponse getResponse(){
@@ -159,7 +159,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 获取session
      *
-     * @author mr.g
+     * @author itxinfei
      * @return jakarta.servlet.http.HttpSession
      **/
     public static HttpSession getSession() {
@@ -169,7 +169,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 获取 ServletRequestAttributes
      *
-     * @author mr.g
+     * @author itxinfei
      * @return {ServletRequestAttributes}
      */
     public static ServletRequestAttributes getRequestAttributes() {
@@ -180,7 +180,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 返回json
      *
-     * @author mr.g
+     * @author itxinfei
      * @param response HttpServletResponse
      * @param result   结果对象
      */
@@ -191,7 +191,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 返回json
      *
-     * @author mr.g
+     * @author itxinfei
      * @param response    HttpServletResponse
      * @param result      结果对象
      * @param contentType contentType
@@ -210,7 +210,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 获取ip
      *
-     * @author mr.g
+     * @author itxinfei
      * @return {String}
      */
     public static String getIp() {
@@ -220,7 +220,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 获取ip
      *
-     * @author mr.g
+     * @author itxinfei
      * @param request HttpServletRequest
      * @return {String}
      */
@@ -241,7 +241,7 @@ public class WebUtil extends JakartaServletUtil {
      * 需要注意的是，使用此方法获取的客户IP地址必须在Http服务器（例如Nginx）中配置头信息，否则容易造成IP伪造。
      * </p>
      *
-     * @author mr.g
+     * @author itxinfei
      * @param request 请求对象{@link HttpServletRequest}
      * @param headerNames 自定义头，通常在Http服务器（例如Nginx）中配置
      * @return IP地址
@@ -262,7 +262,7 @@ public class WebUtil extends JakartaServletUtil {
     /***
      * 获取 request 中 json 字符串的内容
      *
-     * @author mr.g
+     * @author itxinfei
      * @param request request
      * @return 字符串内容
      */
@@ -273,7 +273,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 获取 request 请求内容
      *
-     * @author mr.g
+     * @author itxinfei
      * @param request request
      * @return String
      */
@@ -288,7 +288,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 获取 request 请求的 byte[] 数组
      *
-     * @author mr.g
+     * @author itxinfei
      * @param request request
      * @return byte[]
      */
@@ -300,7 +300,7 @@ public class WebUtil extends JakartaServletUtil {
     /**
      * 获取 request 请求内容
      *
-     * @author mr.g
+     * @author itxinfei
      * @param request request
      * @param buffer buffer
      * @return String
@@ -328,7 +328,7 @@ public class WebUtil extends JakartaServletUtil {
 	/**
 	 * 获取请求头
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param name 名称
 	 * @return 值
 	 */

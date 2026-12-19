@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
  * ②振铃后 {@code unanswered-timeout-seconds} 仍未接通（外呼久不接、呼入无人接听）。
  * 全部阈值可配，误杀面由 {@code batch-limit} 限制在单次扫描内。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Component

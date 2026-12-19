@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 音色 Mapper
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface ModelVoiceMapper extends CallcenterBaseMapper<ModelVoiceDO> {

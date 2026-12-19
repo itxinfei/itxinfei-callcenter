@@ -14,7 +14,7 @@ import java.util.Set;
  * 每个厂商提供一个实现（注册为 Spring Bean 即自动发现），由 {@link VoiceClientFactory} 按 provider 路由。
  * 厂商不支持的创建方式由对应方法直接抛出业务异常。新增厂商只需新增实现，无需改动 Service 与工厂。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface VoiceClient {
 

@@ -19,7 +19,7 @@ import java.util.concurrent.Executor;
  * Nacos提示词处理
  * <p>通过Nacos配置中心获取提示词内容，支持实时更新</p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @RequiredArgsConstructor

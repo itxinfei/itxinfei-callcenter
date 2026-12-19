@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * 把重启前的累计接上；通话结束上报时再异步累加写库。
  * 数据库挂了也不影响止损，只是重启后对账不准（会打 WARN，不抛异常）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

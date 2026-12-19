@@ -5,7 +5,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.monitor.RealtimeMonitorVO;
 /**
  * 主管实时监控 Service
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface ICallMonitorService {
 

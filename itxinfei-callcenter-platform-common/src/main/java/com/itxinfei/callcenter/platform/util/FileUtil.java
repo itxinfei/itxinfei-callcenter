@@ -25,7 +25,7 @@ import java.util.List;
 /**
  * 文件工具类
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Slf4j
 public class FileUtil extends cn.hutool.core.io.FileUtil {
@@ -33,7 +33,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 创建文件夹，如果文件夹存在则对文件夹重命名后创建，会把新的文件夹返回
      *
-     * @author mr.g
+     * @author itxinfei
      * @param dir 目录
      * @return 创建的目录
      **/
@@ -44,7 +44,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 创建文件夹，如果文件夹存在则对文件夹重命名后创建，会把新的文件夹返回
      *
-     * @author mr.g
+     * @author itxinfei
      * @param dir 目录
      * @param index 文件重命名后缀下标
      * @return 创建的目录
@@ -65,7 +65,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 文件删除
      *
-     * @author mr.g
+     * @author itxinfei
      * @param file 文件
      **/
     public static void deleteFile(File file){
@@ -83,7 +83,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 压缩文件
      *
-     * @author mr.g
+     * @author itxinfei
      * @param srcFile 原文件夹
      * @param zipFile 压缩文件
      **/
@@ -105,7 +105,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 如果已打成jar包，则返回jar包所在目录;如果未打成jar，则返回resources所在目录
      *
-     * @author mr.g
+     * @author itxinfei
      * @return 目录
      **/
     public static String getSysRootResourcePath() {
@@ -116,7 +116,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 如果已打成jar包，则返回jar包所在目录;如果未打成jar，则返回resources所在目录
      *
-     * @author mr.g
+     * @author itxinfei
      * @return 目录
      **/
     public static String getSysRootPath() {
@@ -185,7 +185,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 修改文件名称，检测目录下是否有同名，有则改名没有则返回
      *
-     * @author mr.g
+     * @author itxinfei
      * @param file 文件
      * @return 文件
      **/
@@ -215,7 +215,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 保存上传文件
      *
-     * @author mr.g
+     * @author itxinfei
      * @param file 上传文件
      * @param savePath 保存路径
      * @return 文件路径
@@ -227,7 +227,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 保存上传文件
      *
-     * @author mr.g
+     * @author itxinfei
      * @param file 上传文件
      * @param fileSuffixName 支持得文件后缀
      * @param savePath 保存路径
@@ -240,7 +240,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 保存上传文件
      *
-     * @author mr.g
+     * @author itxinfei
      * @param multipartFile 上传文件
      * @param fileSuffixName 支持得文件后缀
      * @param savePath 保存路径
@@ -276,7 +276,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 保存文件
      *
-     * @author mr.g
+     * @author itxinfei
      * @param bytes 上传文件
      * @param savePath 保存路径
      * @param fileName 文件名称
@@ -304,7 +304,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 读取上传文件内容
      *
-     * @author mr.g
+     * @author itxinfei
      * @param multipartFile 上传文件
      * @param chares 编码
      * @return 文件内容
@@ -330,7 +330,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 文件下载
      *
-     * @author mr.g
+     * @author itxinfei
      * @param bytes byte内容
      * @param response HttpServletResponse
      * @param fileName 下载后的文件名
@@ -355,7 +355,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 文件下载
      *
-     * @author mr.g
+     * @author itxinfei
      * @param file 文件
      * @param response HttpServletResponse
      * @param fileName 下载后的文件名
@@ -381,7 +381,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 文件下载
      *
-     * @author mr.g
+     * @author itxinfei
      * @param inputStream 流
      * @param response HttpServletResponse
      * @param fileName 下载后的文件名
@@ -394,7 +394,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 文件下载
      *
-     * @author mr.g
+     * @author itxinfei
      * @param inputStream 流
      * @param contentLength 文件真实长度；未知时传 -1（不预设 Content-Length，由容器按实际写出决定）
      * @param response HttpServletResponse

@@ -24,7 +24,7 @@ import static org.springframework.http.HttpMethod.PUT;
 /**
  * Gateway日志
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Component
 @ConditionalOnProperty(value = "itxinfei-callcenter.gateway.log", havingValue = "true", matchIfMissing = false)

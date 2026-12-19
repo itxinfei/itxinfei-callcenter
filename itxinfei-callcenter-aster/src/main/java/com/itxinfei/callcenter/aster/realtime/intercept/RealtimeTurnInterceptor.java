@@ -9,7 +9,7 @@ package com.itxinfei.callcenter.aster.realtime.intercept;
  * 实现为 Spring Bean 即自动注册，多个实现按 {@link #order()} 升序执行；
  * 拦截器回调运行在模型事件线程，耗时操作请自行切换线程，不得阻塞音频流。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface RealtimeTurnInterceptor {
 

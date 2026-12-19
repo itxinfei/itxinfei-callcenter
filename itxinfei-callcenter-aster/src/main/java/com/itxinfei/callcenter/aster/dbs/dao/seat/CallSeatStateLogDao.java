@@ -22,7 +22,7 @@ import java.util.Objects;
  * <p>写入不走实体更新（流水段只新增 + 回写结束时刻），读侧按区间裁剪聚合，
  * 所以这里只包两层语义：开段 / 关段。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 public class CallSeatStateLogDao extends CallcenterCrudService<CallSeatStateLogMapper, CallSeatStateLogDO> {

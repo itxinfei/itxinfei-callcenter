@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 外呼任务全字段更新：可清空周末时段、重呼状态等配置。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface OutboundTaskAdminMapper extends CallcenterBaseMapper<OutTaskDO> {

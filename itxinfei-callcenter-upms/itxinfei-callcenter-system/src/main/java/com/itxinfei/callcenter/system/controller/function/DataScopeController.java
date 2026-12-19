@@ -41,7 +41,7 @@ import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP
 /**
  * 数据权限入口
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "数据权限管理")
 @Validated

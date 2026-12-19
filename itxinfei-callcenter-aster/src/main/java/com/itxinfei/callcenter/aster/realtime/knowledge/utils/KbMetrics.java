@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.LongAdder;
  * 计数发生在并行业务线程，故用 {@link LongAdder} 保证并发安全；仅用于结构化日志与后续接监控，
  * 不参与任何业务判定。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public final class KbMetrics {
 

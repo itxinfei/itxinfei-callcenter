@@ -30,7 +30,7 @@ import java.util.UUID;
  * 当前只做两件事：检查配置是否齐全、在 dryRun 模式下返回可预期的结果。真实合同没到位前
  * 绝不发外部请求。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Component
 @RequiredArgsConstructor

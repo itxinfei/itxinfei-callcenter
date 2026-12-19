@@ -42,7 +42,7 @@ import java.util.List;
  *     <li>MaxKB 来源要 workspaceId + knowledgeId；自定义来源要 http(s) 地址。</li>
  * </ul>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Service
 @RequiredArgsConstructor

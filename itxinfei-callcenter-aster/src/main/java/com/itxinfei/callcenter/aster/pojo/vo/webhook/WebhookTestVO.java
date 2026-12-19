@@ -7,7 +7,7 @@ import lombok.Data;
 /**
  * Webhook 试推入参
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class WebhookTestVO {

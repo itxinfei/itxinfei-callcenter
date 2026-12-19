@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * D-T9-01 回归：租户编码生成口径与平台后台「6 位数字」校验对齐。
  *
- * @author 心飞
+ * @author itxinfei
  */
 class TenantConstantTest {
 

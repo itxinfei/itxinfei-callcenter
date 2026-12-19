@@ -21,7 +21,7 @@ import java.util.Objects;
 /**
  * AI 提示词 Service 实现
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Service
 @RequiredArgsConstructor

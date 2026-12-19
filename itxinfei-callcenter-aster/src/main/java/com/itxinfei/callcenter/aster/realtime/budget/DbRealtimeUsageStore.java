@@ -19,7 +19,7 @@ import java.util.concurrent.RejectedExecutionException;
  * 写发生在挂机时，为了不拖慢挂机流程丢进一个守护线程慢慢写，
  * 写失败只打 WARN —— 内存里的数还在，本进程内止损照旧有效。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

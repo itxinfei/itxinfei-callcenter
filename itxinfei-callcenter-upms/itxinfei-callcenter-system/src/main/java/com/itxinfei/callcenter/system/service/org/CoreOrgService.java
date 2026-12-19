@@ -11,14 +11,14 @@ import java.util.Map;
 /**
  * 组织机构服务接口
  * 
- * @author mr.g
+ * @author itxinfei
  */
 public interface CoreOrgService extends BaseService<CoreOrg> {
     
     /**
      * 通过上级节点查询下级节点
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param map 查询条件
      * @return 组织机构视图列表
      */
@@ -35,7 +35,7 @@ public interface CoreOrgService extends BaseService<CoreOrg> {
     /**
      * 新增组织机构
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param coreOrg 组织机构实体
      * @return 是否新增成功
      */
@@ -44,7 +44,7 @@ public interface CoreOrgService extends BaseService<CoreOrg> {
     /**
      * 批量查询下级节点的数量
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param ids ID列表
      * @return 下级节点数量
      */
@@ -53,7 +53,7 @@ public interface CoreOrgService extends BaseService<CoreOrg> {
     /**
      * 更新组织机构
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param coreOrg 组织机构实体
      * @return 是否更新成功
      */
@@ -62,7 +62,7 @@ public interface CoreOrgService extends BaseService<CoreOrg> {
     /**
      * 加载树形组织机构
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param coreOrg 查询条件
      * @return 组织机构树形列表
      */
@@ -71,7 +71,7 @@ public interface CoreOrgService extends BaseService<CoreOrg> {
     /**
      * 懒加载树形组织机构
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param parentCode 父级编码
      * @param map 查询条件
      * @return 组织机构树形列表
@@ -81,7 +81,7 @@ public interface CoreOrgService extends BaseService<CoreOrg> {
     /**
      * 查子集
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param id ID
      * @return 子集ID列表
      */

@@ -24,7 +24,7 @@ import static com.itxinfei.callcenter.aster.constants.ConstantUtil.MOBILE_LEG;
  * 用 {@link #agentId(String)} 关联判定，改走坐席腿逻辑。忙闲锁（{@code AGENT_BUSY:}）用于手机成员
  * 接通即置忙，防并发二次路由。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

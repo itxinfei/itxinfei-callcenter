@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.log.dbs.dao.mapper.LogMonitorSettingMapper;
 import com.itxinfei.callcenter.log.dbs.entity.LogMonitorSetting;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class LogMonitorSettingDao extends CallcenterCrudService<LogMonitorSettingMapper, LogMonitorSetting> {

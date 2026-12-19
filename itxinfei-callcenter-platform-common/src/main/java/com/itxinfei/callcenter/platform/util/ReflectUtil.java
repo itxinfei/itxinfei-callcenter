@@ -11,7 +11,7 @@ import java.lang.reflect.Method;
 /**
  * 反射工具类
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class ReflectUtil extends cn.hutool.core.util.ReflectUtil{
@@ -30,7 +30,7 @@ public class ReflectUtil extends cn.hutool.core.util.ReflectUtil{
      * 调用字段的Getter方法<br/>
      * 支持多级，如：对象名.对象名.方法
      *
-     * @author mr.g
+     * @author itxinfei
      * @param obj 对象
      * @param propertyName 字段名
      * @return 执行结果
@@ -51,7 +51,7 @@ public class ReflectUtil extends cn.hutool.core.util.ReflectUtil{
      * 支持多级，如：对象名.对象名.方法
      *
      * @see NullWrapperBean
-     * @author mr.g
+     * @author itxinfei
      * @param obj 对象
      * @param propertyName 字段名
      * @param value 值
@@ -74,7 +74,7 @@ public class ReflectUtil extends cn.hutool.core.util.ReflectUtil{
      * 通过反射, 获得Class定义中声明的泛型参数的类型, 注意泛型必须定义在父类处<br/>
      * 如无法找到, 返回null.
      *
-     * @author mr.g
+     * @author itxinfei
      * @param clazz Class类
      * @return 泛型类型CLASS
      **/
@@ -86,7 +86,7 @@ public class ReflectUtil extends cn.hutool.core.util.ReflectUtil{
      * 通过反射, 获得Class定义中声明的父类的泛型参数的类型<br/>
      * 如无法找到, 返回null.
      *
-     * @author mr.g
+     * @author itxinfei
      * @param clazz Class类
      * @param clazz 泛型类型的索引号，即第几个泛型类型
      * @return 泛型类型CLASS
@@ -98,7 +98,7 @@ public class ReflectUtil extends cn.hutool.core.util.ReflectUtil{
     /**
      * 是否存在main方法
      *
-     * @author mr.g
+     * @author itxinfei
      * @param clazz 类
      * @return boolean 是否存在
      **/

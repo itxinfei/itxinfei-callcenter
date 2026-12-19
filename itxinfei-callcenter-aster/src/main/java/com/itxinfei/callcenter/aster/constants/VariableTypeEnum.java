@@ -7,7 +7,7 @@ import lombok.Getter;
 /**
  * 动态变量类型枚举（variable_info 中 type 字段的取值）
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Getter
 @AllArgsConstructor
@@ -37,7 +37,7 @@ public enum VariableTypeEnum {
      *
      * @param value 类型值
      * @return 对应枚举，无匹配时返回 null
-     * @author mr.g
+     * @author itxinfei
      **/
     public static VariableTypeEnum of(String value) {
         if (StrUtil.isBlank(value)) {

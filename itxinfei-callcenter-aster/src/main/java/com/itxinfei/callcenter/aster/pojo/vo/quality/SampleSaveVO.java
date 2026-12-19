@@ -10,7 +10,7 @@ import java.util.Date;
 /**
  * 质检抽检任务创建参数
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "质检抽检任务创建参数")

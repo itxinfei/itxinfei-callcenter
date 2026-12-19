@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 /**
  * 质检抽检与复核服务
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface IQualitySampleService {
 

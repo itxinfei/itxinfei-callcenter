@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 /**
  * 短信客户端
  *
- * @author mr.g
+ * @author itxinfei
  */
 @FeignClient(value = AppConstant.ITXINFEI_CALLCENTER_RESOURCE, fallbackFactory = SmsClientFallback.class, path = "/feign/resource/sms")
 public interface SmsClient {
@@ -21,7 +21,7 @@ public interface SmsClient {
     /**
      * 发送验证码
      *
-     * @author mr.g
+     * @author itxinfei
      * @param smsValidateDTO 参数
      **/
     @PostMapping(value = "/sendValidate",produces =  MediaType.APPLICATION_JSON_VALUE)
@@ -30,7 +30,7 @@ public interface SmsClient {
     /**
      * 验证码验证
      *
-     * @author mr.g
+     * @author itxinfei
      * @param validateDTO 参数
      **/
     @PostMapping(value = "/validate",produces =  MediaType.APPLICATION_JSON_VALUE)
@@ -39,7 +39,7 @@ public interface SmsClient {
     /**
      * 发送短信
      *
-     * @author mr.g
+     * @author itxinfei
      * @param smsRequestSingleDTO 参数
      **/
     @PostMapping(value = "/sendSingle",produces =  MediaType.APPLICATION_JSON_VALUE)

@@ -20,7 +20,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 手机坐席状态事件监听器。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Order(30)

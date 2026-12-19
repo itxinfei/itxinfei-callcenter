@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 用户画像
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_info_profile")

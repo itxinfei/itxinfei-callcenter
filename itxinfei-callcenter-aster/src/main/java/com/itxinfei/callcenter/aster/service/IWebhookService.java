@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 /**
  * Webhook 订阅服务
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface IWebhookService {
 

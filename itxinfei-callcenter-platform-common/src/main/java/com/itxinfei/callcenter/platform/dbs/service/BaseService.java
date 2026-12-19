@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * @author mr.gmac
+ * @author itxinfei
  */
 public interface BaseService<T> extends IService<T> {
 
@@ -29,7 +29,7 @@ public interface BaseService<T> extends IService<T> {
 	/**
      * 查询树形结构
 	 *
-	 * @author mr.g
+	 * @author itxinfei
      * @param treeWrapper 查询条件
 	 * @return java.util.List<Tree<E>> 树形结构
      */
@@ -38,7 +38,7 @@ public interface BaseService<T> extends IService<T> {
     /**
      * 把查询结果转换成任何类型
 	 *
-	 * @author mr.g
+	 * @author itxinfei
      * @param queryWrapper 查询条件
      * @param function 转换方法
      * @return java.util.List<V> 转换结果

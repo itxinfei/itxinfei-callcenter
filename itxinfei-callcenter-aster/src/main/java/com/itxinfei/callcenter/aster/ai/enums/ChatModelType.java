@@ -6,7 +6,7 @@ import lombok.Getter;
 /**
  * AI 模型类型枚举
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Getter
 @AllArgsConstructor

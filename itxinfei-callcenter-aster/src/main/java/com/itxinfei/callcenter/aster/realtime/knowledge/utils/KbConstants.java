@@ -8,7 +8,7 @@ import java.util.List;
  * 时序关系：{@code RETRIEVE_TIMEOUT_MS < HOLD_MS}，确保检索超时后仍有时间 instruct；
  * 若检索在 hold 内未回，hold 到期释放模型原音频（fail-open），迟到结果被陈旧守卫丢弃。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface KbConstants {
 

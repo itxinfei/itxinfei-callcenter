@@ -4,7 +4,7 @@ import lombok.Builder;
 import lombok.extern.jackson.Jacksonized;
 
 /**
- * @author mr.gmac
+ * @author itxinfei
  */
 @Builder
 @Jacksonized

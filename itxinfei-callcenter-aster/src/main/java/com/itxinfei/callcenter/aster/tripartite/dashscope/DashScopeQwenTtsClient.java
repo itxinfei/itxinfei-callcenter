@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * <br/>
  * 模型文档：<a href="https://help.aliyun.com/zh/model-studio/qwen-tts-realtime-java-sdk">Qwen-TTS Realtime Java SDK</a>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class DashScopeQwenTtsClient implements TtsClient {

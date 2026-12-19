@@ -12,7 +12,7 @@ package com.itxinfei.callcenter.aster.realtime.model;
  * </ul>
  * 新增厂商只需新增实现类，无需修改编排层与既有代码。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface RealtimeModelAdapter {
 

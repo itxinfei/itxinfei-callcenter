@@ -14,14 +14,14 @@ import java.util.Map;
 /**
  * 字典服务接口
  * 
- * @author mr.g
+ * @author itxinfei
  */
 public interface CoreDictService extends BaseService<CoreDict> {
 
     /**
      * 保存或者修改字典
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param dict 字典实体
      * @return 是否保存成功
      */
@@ -30,7 +30,7 @@ public interface CoreDictService extends BaseService<CoreDict> {
     /**
      * 查询字典列表
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param map 查询条件
      * @return 字典视图列表
      */
@@ -39,7 +39,7 @@ public interface CoreDictService extends BaseService<CoreDict> {
 	/**
 	 * 查询字典列表
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param map 查询条件
 	 * @return 字典视图分页列表
 	 */
@@ -48,7 +48,7 @@ public interface CoreDictService extends BaseService<CoreDict> {
     /**
      * 通过字典类型查询字典列表
      * 
-     * @author mr.g
+     * @author itxinfei
      * @param dictTypeCode 字典类型编码
      * @return 字典列表
      */
@@ -57,7 +57,7 @@ public interface CoreDictService extends BaseService<CoreDict> {
 	/**
 	 * 停用字典
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param id 字典id
 	 * @return 是否停用成功
 	 */
@@ -66,7 +66,7 @@ public interface CoreDictService extends BaseService<CoreDict> {
 	/**
 	 * 批量删除字典
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param ids 字典id列表
 	 * @return 是否删除成功
 	 */
@@ -77,7 +77,7 @@ public interface CoreDictService extends BaseService<CoreDict> {
 	/**
 	 * 字典选择框
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param dictTypeCode 字典类型编码
 	 * @return 字典选择框
 	 */

@@ -16,7 +16,7 @@ import java.util.concurrent.TimeoutException;
  * AGI 侧执行 {@code AudioSocket(uuid, host:port)} 应用前先注册 UUID 等待者，
  * Asterisk 反向连接并发送握手消息后，按 UUID 精确匹配到对应通话（支持高并发多通话）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class AudioSocketSessionManager {

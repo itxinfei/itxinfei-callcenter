@@ -13,7 +13,7 @@ import java.util.Map;
  * <p>业务场景是客户在通话里说「下午再打给我」：坐席挂断后把这个号码连同约定时间
  * 丢进某个外呼任务，到点由调度器自动呼出，避免靠人脑记。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class OutboundCallbackPhoneVO {

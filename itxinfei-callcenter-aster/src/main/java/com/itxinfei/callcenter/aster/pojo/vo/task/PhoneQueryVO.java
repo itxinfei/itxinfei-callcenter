@@ -7,7 +7,7 @@ import lombok.Data;
 import java.io.Serializable;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class PhoneQueryVO implements Serializable {

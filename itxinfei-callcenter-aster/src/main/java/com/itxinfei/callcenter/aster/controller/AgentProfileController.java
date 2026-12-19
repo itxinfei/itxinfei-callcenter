@@ -20,7 +20,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 /**
  * 用户画像模版：提示词里 ${用户画像.模版ID.名称} 的配置入口
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "用户画像模版")
 @Validated

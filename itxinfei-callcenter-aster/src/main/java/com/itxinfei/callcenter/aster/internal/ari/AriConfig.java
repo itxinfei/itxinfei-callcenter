@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.aster.internal.properties.AsteriskAriProperties;
 /**
  * ARI 客户端装配：配置存在即注册，保持失败时由业务侧回退 AMI，不影响可用性。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @AutoConfiguration
 @EnableConfigurationProperties(AsteriskAriProperties.class)

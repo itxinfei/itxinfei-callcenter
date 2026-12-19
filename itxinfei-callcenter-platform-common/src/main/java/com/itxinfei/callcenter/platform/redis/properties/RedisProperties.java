@@ -15,7 +15,7 @@ import java.util.Map;
  * Redis配置属性<br/>
  * 针对@Cacheable注解
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Data
 @ConfigurationProperties(prefix = "itxinfei-callcenter.redis")

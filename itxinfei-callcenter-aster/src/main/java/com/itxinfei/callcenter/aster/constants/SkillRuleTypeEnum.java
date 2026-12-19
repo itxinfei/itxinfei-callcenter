@@ -7,7 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2026/9/1 21:30
  * @description
  */

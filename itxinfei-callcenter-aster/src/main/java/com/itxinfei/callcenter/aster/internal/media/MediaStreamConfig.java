@@ -12,7 +12,7 @@ import com.itxinfei.callcenter.aster.internal.properties.AsteriskMediaProperties
  * <br />
  * AGI 的播放/收听自动切换为实时流模式；
  *
- * @author mr.g
+ * @author itxinfei
  */
 @AutoConfiguration
 @EnableConfigurationProperties({AsteriskMediaProperties.class, AsteriskInstanceProperties.class})

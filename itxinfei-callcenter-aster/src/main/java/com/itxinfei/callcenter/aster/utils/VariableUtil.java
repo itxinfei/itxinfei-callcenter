@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
  * <br/>
  * 按 variable_info 定义的 type 做类型转换，date/datetime 转为中文播报格式
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @UtilityClass
@@ -57,7 +57,7 @@ public class VariableUtil {
      * @param value 原始值
      * @param type  目标类型枚举
      * @return 转换后的值
-     * @author mr.g
+     * @author itxinfei
      **/
     public Object convert(Object value, VariableTypeEnum type) {
         if (type == null) {
@@ -77,7 +77,7 @@ public class VariableUtil {
      * @param value 原始值
      * @param type  目标类型值（string/number/date/datetime）
      * @return 转换后的值
-     * @author mr.g
+     * @author itxinfei
      **/
     public Object convert(Object value, String type) {
         return convert(value, VariableTypeEnum.of(type));
@@ -89,7 +89,7 @@ public class VariableUtil {
      * @param variable 变量配置
      * @param builtins 内置占位符（用于替换 headers/params 中的 ${xxx}）
      * @return 变量值 Map（label -> 值）
-     * @author mr.g
+     * @author itxinfei
      **/
     public Map<String, Object> fetchVariable(VariableDO variable, Map<String, Object> builtins) {
         Map<String, Object> values = new HashMap<>();
@@ -136,7 +136,7 @@ public class VariableUtil {
      * @param json         第三方接口响应 JSON
      * @param info         变量定义（label/value/type）
      * @return 变量值
-     * @author mr.g
+     * @author itxinfei
      **/
     public Object extractValue(String variableName, JSON json, VariableInfoDTO info) {
         Object value = null;

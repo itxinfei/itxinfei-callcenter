@@ -8,7 +8,7 @@ import cn.hutool.core.util.StrUtil;
  * 这里只放“空值归一”和“未显式关闭干跑”两条规则；号码格式属于全局业务规则，
  * 统一由 {@link com.itxinfei.callcenter.aster.utils.NumberRules} 维护，避免线路层再造一套。
  *
- * @author 心飞
+ * @author itxinfei
  */
 public final class LineSupport {
 

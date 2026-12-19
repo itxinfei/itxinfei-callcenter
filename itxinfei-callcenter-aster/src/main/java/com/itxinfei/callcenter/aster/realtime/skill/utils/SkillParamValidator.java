@@ -18,7 +18,7 @@ import java.util.Map;
  * 做轻量校验，聚焦必填缺失、枚举越界、类型明显不符三类高频问题，不引入 JSON Schema 全量校验库。
  * 校验错误以中文短语返回，由调用方拼装成回传模型的 output，驱动模型补全参数后重新调用。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @UtilityClass
 public class SkillParamValidator {

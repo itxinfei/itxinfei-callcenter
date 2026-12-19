@@ -18,7 +18,7 @@ import java.io.ByteArrayInputStream;
  * 提供FastDFS文件上传、下载、删除等操作的工具类
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class FileDfsUtil {
@@ -32,7 +32,7 @@ public class FileDfsUtil {
     /**
      * 上传图片文件并生成缩略图
      *
-     * @author mr.g
+     * @author itxinfei
      * @param multipartFile Multipart文件对象
      * @return String 上传后的文件路径
      */
@@ -64,7 +64,7 @@ public class FileDfsUtil {
     /**
      * 下载文件
      *
-     * @author mr.g
+     * @author itxinfei
      * @param fileUrl 文件URL
      * @return byte[] 文件字节数组
      */
@@ -79,7 +79,7 @@ public class FileDfsUtil {
     /**
      * 删除文件
      *
-     * @author mr.g
+     * @author itxinfei
      * @param fileUrl 文件URL
      * @return Boolean 删除结果
      */

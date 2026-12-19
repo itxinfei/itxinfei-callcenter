@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * redis分布式锁
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2022-08-10 17:55
  */
 @RequiredArgsConstructor
@@ -24,7 +24,7 @@ public class LockOperations {
     /**
      * 获取锁
      *
-     * @author mr.g
+     * @author itxinfei
      * @param key 锁名称
      * @param expireTime 锁过期时间
      * @param timeUnit 锁过期时间单位
@@ -37,7 +37,7 @@ public class LockOperations {
     /**
      * 获取锁
      *
-     * @author mr.g
+     * @author itxinfei
      * @param key 锁名称
      * @return true为获取到锁，false则没获取到
      **/
@@ -48,7 +48,7 @@ public class LockOperations {
     /**
      * 移除锁
      *
-     * @author mr.g
+     * @author itxinfei
      * @param key 锁名称
      * @return 是否删除锁成功
      **/
@@ -59,7 +59,7 @@ public class LockOperations {
     /**
      * 获取锁并执行
      *
-     * @author mr.g
+     * @author itxinfei
      * @param key 锁名称
      * @param supplier 锁执行函数
      * @param msg 当没有获取到锁时候的提示信息
@@ -72,7 +72,7 @@ public class LockOperations {
     /**
      * 获取锁并执行
      *
-     * @author mr.g
+     * @author itxinfei
      * @param key 锁名称
      * @param expireTime 锁过期时间，小于0则代表永不过期
      * @param timeUnit 锁过期时间单位
@@ -87,7 +87,7 @@ public class LockOperations {
     /**
      * 获取锁并执行
      *
-     * @author mr.g
+     * @author itxinfei
      * @param key 锁名称
      * @param waitTime 锁等待时间(毫秒)，小于0则代表不等待直接退出
      * @param supplier 锁执行函数
@@ -101,7 +101,7 @@ public class LockOperations {
     /**
      * 获取锁并执行
      *
-     * @author mr.g
+     * @author itxinfei
      * @param key 锁名称
      * @param waitTime 锁等待时间(毫秒)，小于0则代表不等待直接退出
      * @param expireTime 锁过期时间，小于0则代表永不过期

@@ -10,7 +10,7 @@ import java.util.Map;
  * 号码导入。号码支持换行、逗号、分号混排；
  * params 为整批共享的机器人参数，写入每条号码的 call_params。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class OutboundPhoneImportVO {

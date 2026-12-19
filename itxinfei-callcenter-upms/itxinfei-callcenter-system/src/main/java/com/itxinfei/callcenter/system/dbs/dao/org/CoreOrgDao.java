@@ -22,7 +22,7 @@ import static com.itxinfei.callcenter.system.dbs.entity.org.table.CoreOrgTableDe
 /**
  * 组织机构数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 @RequiredArgsConstructor

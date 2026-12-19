@@ -14,7 +14,7 @@ import java.util.Map;
 /**
  * 外呼任务-线路池 DAO
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 public class OutTaskLineDao extends CallcenterCrudService<OutTaskLineMapper, OutTaskLineDO> {

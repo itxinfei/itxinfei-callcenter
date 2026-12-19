@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.platform.constants.StringPool;
 /**
  * 设置流控 来源
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class OriginParserHandler implements RequestOriginParser {
     @Override

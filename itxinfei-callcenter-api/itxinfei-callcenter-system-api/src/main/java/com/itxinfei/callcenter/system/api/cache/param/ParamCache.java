@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 /**
  * 系统参数缓存
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public class ParamCache {
 
@@ -23,7 +23,7 @@ public class ParamCache {
     /**
      * 获取string类型参数
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code CODE
      * @return 值
      **/
@@ -34,7 +34,7 @@ public class ParamCache {
     /**
      * 获取string类型参数,并给一个默认值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code CODE
      * @param defaultValue 默认值
      * @return 值
@@ -47,7 +47,7 @@ public class ParamCache {
     /**
      * 获取Int类型参数值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code CODE
      * @return 值
      **/
@@ -63,7 +63,7 @@ public class ParamCache {
     /**
      * 获取int类型参数,并给一个默认值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code CODE
      * @param defaultValue 默认值
      * @return 值
@@ -76,7 +76,7 @@ public class ParamCache {
     /**
      * 获取Double类型参数
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code CODE
      * @return 值
      **/
@@ -87,7 +87,7 @@ public class ParamCache {
     /**
      * 获取double类型参数,并给一个默认值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code CODE
      * @param defaultValue 默认值
      * @return 值
@@ -100,7 +100,7 @@ public class ParamCache {
     /**
      * 获取Long类型参数
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code CODE
      * @return 值
      **/
@@ -111,7 +111,7 @@ public class ParamCache {
     /**
      * 获取Long类型参数,并给一个默认值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code CODE
      * @param defaultValue 默认值
      * @return 值
@@ -124,7 +124,7 @@ public class ParamCache {
     /**
      * 获取Boolean类型参数
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code CODE
      * @return 值
      **/
@@ -135,7 +135,7 @@ public class ParamCache {
     /**
      * 获取Boolean类型参数,并给一个默认值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code CODE
      * @param defaultValue 默认值
      * @return 值

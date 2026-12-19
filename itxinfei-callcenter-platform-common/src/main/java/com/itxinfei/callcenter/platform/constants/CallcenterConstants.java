@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 系统常量
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public class CallcenterConstants {
 

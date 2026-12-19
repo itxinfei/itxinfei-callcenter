@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 角色菜单数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CoreRoleMenuDao extends CallcenterCrudService<CoreRoleMenuMapper,CoreRoleMenu> {
@@ -19,7 +19,7 @@ public class CoreRoleMenuDao extends CallcenterCrudService<CoreRoleMenuMapper,Co
 	/**
 	 * 根据角色ID删除
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param roleId 角色ID
 	 **/
 	public void removeRealByRoleId(Long roleId) {
@@ -29,7 +29,7 @@ public class CoreRoleMenuDao extends CallcenterCrudService<CoreRoleMenuMapper,Co
 	/**
 	 * 根据角色ID查询顶级菜单ID
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param roleId 角色ID
 	 * @return 菜单ID列表
 	 **/

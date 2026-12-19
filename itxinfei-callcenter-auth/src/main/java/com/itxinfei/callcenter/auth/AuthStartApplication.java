@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 /**
  * 登录服务入口
  *
- * @author mr.g
+ * @author itxinfei
  */
 // 与单体启动器保持一致的全量扫描：platform-common/platform-auth 的配置类
 // （CallcenterProperties、AuthProperties、Redis/DBS 配置）都在 com.itxinfei.callcenter 下，

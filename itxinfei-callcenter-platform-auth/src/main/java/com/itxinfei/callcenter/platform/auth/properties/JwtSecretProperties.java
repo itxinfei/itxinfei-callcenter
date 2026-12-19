@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * JWT 签名密钥配置：itxinfei-callcenter.jwt.secret，推荐经环境变量 ITXINFEI_CALLCENTER_JWT_SECRET 注入。
  * 未配置时启动失败，避免使用任何内置默认密钥。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @ConfigurationProperties(prefix = "itxinfei-callcenter.jwt")

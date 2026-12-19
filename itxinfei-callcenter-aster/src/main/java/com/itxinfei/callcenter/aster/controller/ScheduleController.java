@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * 日程管理
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "日程管理")
 @Validated

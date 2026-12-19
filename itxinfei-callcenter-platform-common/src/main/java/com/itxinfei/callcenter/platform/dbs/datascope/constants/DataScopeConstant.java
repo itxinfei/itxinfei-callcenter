@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.platform.dbs.datascope.constants;
 /**
  * 数据权限常量
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface DataScopeConstant {
 

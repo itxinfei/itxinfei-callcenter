@@ -12,7 +12,7 @@ import java.util.Map;
  * 作为 {@code ActionDTO.Http} 的基类承载接口地址/方式/超时/鉴权头等调用参数，
  * 同时被技能引擎的 HTTP 动作与 HTTP 工具处理器共用。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Accessors(chain = true)

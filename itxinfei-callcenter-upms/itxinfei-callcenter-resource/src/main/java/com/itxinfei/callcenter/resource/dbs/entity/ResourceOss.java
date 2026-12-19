@@ -17,7 +17,7 @@ import com.itxinfei.callcenter.platform.dbs.dictbind.annotation.Dict;
 /**
  * OSS对象存储
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_resource_oss")

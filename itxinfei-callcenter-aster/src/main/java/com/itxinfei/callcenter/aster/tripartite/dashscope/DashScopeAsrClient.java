@@ -16,7 +16,7 @@ import java.util.function.Function;
 /**
  * DashScope 实时 ASR 代理客户端
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class DashScopeAsrClient implements AsrClient {

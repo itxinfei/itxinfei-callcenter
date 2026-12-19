@@ -14,7 +14,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 坐席班次（模板，如「早班 09:00-18:00」）
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_shift")

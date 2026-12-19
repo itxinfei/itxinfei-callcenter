@@ -14,7 +14,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
  * 知识库编辑需要清空/切换 search_config、trigger_config 两个 JSON 列，{@code updateById} 会忽略 null；
  * 这里统一序列化后 CAST 写入，避免 UpdateWrapper 丢失类型处理器。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface KnowledgeAdminMapper extends CallcenterBaseMapper<AgentKnowledgeDO> {

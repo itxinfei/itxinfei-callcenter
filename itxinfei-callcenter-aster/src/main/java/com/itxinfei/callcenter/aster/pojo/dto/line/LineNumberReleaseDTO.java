@@ -8,7 +8,7 @@ import lombok.Data;
 /**
  * 供应商号码释放请求。号码和供应商引用ID至少传一个。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "供应商号码释放请求")

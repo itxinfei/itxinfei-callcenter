@@ -7,7 +7,7 @@ import java.io.Serializable;
 /**
  * 阿里ASR配置类
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class AliAsrOption implements Serializable {

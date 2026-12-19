@@ -18,7 +18,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  * 一个 DID 全局只能归属一个租户、一个入站中继，是入站租户判定的唯一权威源。
  * {@code call_number} 继续用于外呼显号/号码池，不再承担入站归属。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_did")

@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 实时对话轮次留档 DAO。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 public class CallRealtimeTurnDao extends CallcenterCrudService<CallRealtimeTurnMapper, CallRealtimeTurnDO> {

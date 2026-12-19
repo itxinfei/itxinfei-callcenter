@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * hit_test 响应段落；camelCase 字段由全局 Jackson SNAKE_CASE 策略自动反序列化（document_name→documentName 等），仅取 RAG 所需
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class KbParagraphDO implements Serializable {

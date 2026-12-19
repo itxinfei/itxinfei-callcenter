@@ -18,7 +18,7 @@ import com.itxinfei.callcenter.platform.util.StringUtil;
  * <p>
  * VLLM推理框架地址：<a href="https://github.com/vllm-project/vllm-omni">vllm-omni</a>
  *
- * @author mr.g
+ * @author itxinfei
  * @see VllmOmniSession
  */
 @Slf4j

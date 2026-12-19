@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.asterisk.mapper.EndpointIdIpMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.asterisk.EndpointIdIpDO;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class EndpointIdIpDao extends CallcenterCrudService<EndpointIdIpMapper, EndpointIdIpDO> {

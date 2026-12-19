@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 /**
  * 网关启动
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @SpringBootApplication
 public class GatewayApplication {

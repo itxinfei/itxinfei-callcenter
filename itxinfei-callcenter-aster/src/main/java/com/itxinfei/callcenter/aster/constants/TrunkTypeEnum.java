@@ -6,7 +6,7 @@ import com.mybatisflex.annotation.EnumValue;
 /**
  * 中继用途
  *
- * @author 心飞
+ * @author itxinfei
  */
 public enum TrunkTypeEnum {
 

@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * 媒体流端口口径：监听端口必须等于基端口 + 偏移量，且向 Asterisk 声明的地址用同一个端口。
  * <p>同机多实例部署时靠 portOffset 错开（OPT-33）；偏移为 0 时与历史行为完全一致。</p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 class AsteriskMediaPropertiesTest {
 

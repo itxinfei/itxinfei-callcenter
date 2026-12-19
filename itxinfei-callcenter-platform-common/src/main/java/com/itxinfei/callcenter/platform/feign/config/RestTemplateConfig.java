@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.feign.config.interceptor.RestTemplateInt
 import static org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication.Type.SERVLET;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2022-04-22 09:31
  */
 

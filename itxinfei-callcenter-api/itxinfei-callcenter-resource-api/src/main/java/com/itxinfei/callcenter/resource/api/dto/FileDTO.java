@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 文件信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class FileDTO implements Serializable {

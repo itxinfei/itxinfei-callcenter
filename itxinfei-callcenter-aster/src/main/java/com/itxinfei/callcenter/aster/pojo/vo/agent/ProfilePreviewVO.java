@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 画像模版渲染预览结果
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "画像模版渲染预览结果")

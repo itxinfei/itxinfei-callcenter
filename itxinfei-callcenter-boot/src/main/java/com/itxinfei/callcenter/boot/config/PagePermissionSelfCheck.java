@@ -24,7 +24,7 @@ import java.util.List;
  * <p>
  * 只打日志、不阻断启动：库连不上或表还没建时按「自检失败」处理，不影响正常引导。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Component
 @RequiredArgsConstructor

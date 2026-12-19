@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * 邮件配置属性，从 application.yml 中读取 itxinfei-callcenter.mail 前缀的配置
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @ConfigurationProperties(prefix = "itxinfei-callcenter.mail")

@@ -8,7 +8,7 @@ import lombok.EqualsAndHashCode;
 /**
  * 错误日志
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_log_error")

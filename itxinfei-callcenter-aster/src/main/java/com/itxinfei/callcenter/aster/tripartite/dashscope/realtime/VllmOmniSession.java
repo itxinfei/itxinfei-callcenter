@@ -22,7 +22,7 @@ import java.util.Base64;
  * 协议特征：固定 16kHz 输入 / 24kHz 输出，上行音频 2 倍升采样，
  * 文本注入通过 response.create.instructions 实现，仅支持 server_vad。
  *
- * @author mr.g
+ * @author itxinfei
  * @see VllmOmniAdapter
  */
 @Slf4j

@@ -10,7 +10,7 @@ import static com.itxinfei.callcenter.platform.constants.StringPool.COMMA;
 /**
  * 校验是否是手机号
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Target({
         ElementType.METHOD,

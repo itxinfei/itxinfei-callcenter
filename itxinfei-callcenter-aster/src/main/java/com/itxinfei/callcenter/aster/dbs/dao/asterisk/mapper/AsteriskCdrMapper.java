@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.asterisk.AsteriskCdrDO;
 /**
  * Asterisk CDR Mapper（只读）
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface AsteriskCdrMapper extends CallcenterBaseMapper<AsteriskCdrDO> {

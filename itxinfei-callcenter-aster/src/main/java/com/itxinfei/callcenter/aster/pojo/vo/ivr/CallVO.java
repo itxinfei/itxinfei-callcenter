@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 外呼结果
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Builder

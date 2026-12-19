@@ -6,7 +6,7 @@ package com.itxinfei.callcenter.aster.service.line;
  * 现有链路默认是 {@code PJSIP/<号码>@<端点>}。把这一行抽成 SPI，是为了以后接非 PJSIP
  * 供应商时只换实现，不动外呼调度、任务状态回写和 CDR。当前唯一实现保持原输出不变。
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface OutboundDialPlan {
 

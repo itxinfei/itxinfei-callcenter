@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * 画像模版渲染预览入参
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "画像模版渲染预览入参")

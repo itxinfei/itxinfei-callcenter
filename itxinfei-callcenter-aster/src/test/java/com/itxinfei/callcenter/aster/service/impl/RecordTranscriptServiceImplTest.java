@@ -30,7 +30,7 @@ import static org.mockito.Mockito.when;
  * 录音转写服务单测：锁定「已有 AI 实时文本才跳过转写」的口径。
  * <p>只凭 TRANSFER（转接通知）跳过会让转人工后的坐席段文本丢失，这里防回归。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @ExtendWith(MockitoExtension.class)
 class RecordTranscriptServiceImplTest {

@@ -7,7 +7,7 @@ import java.io.Serializable;
 /**
  * 预测拨号的样本统计：某任务最近一段已出结果的外呼，接通率与平均通话时长。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class OutboundPacingSampleVO implements Serializable {

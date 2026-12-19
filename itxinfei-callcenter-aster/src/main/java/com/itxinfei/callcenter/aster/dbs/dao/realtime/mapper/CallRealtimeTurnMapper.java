@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
  *
  * <p>写入统一走基类 {@code insert}（由 DAO 调用），这里只放按通话/通道的查询。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface CallRealtimeTurnMapper extends CallcenterBaseMapper<CallRealtimeTurnDO> {

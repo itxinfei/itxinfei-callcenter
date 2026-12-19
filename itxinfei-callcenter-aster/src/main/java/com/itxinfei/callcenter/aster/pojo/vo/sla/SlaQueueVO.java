@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * SLA 队列维度明细行。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class SlaQueueVO {

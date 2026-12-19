@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
  *
  * <p>一条质检记录同一时刻最多一条未删除申诉，避免重复申诉来回拉扯。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_quality_appeal")

@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 /**
  * 禁呼名单批量导入口径：规范化、批内/库内去重、来源与启用态固定。
  *
- * @author 心飞
+ * @author itxinfei
  */
 class CallDncServiceImplTest {
 

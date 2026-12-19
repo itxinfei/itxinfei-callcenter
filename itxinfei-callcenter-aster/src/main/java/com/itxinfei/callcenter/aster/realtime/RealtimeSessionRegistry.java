@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentMap;
  * 会话由 {@link RealtimeSessionRunner#run} 在启动时注册、结束时注销，键为通道名（{@code PJSIP/xxx-xxxx}），
  * 与 {@code AsteriskChannel#getName()} 一致。底层为 {@link ConcurrentHashMap}，注册/注销/查询均线程安全。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Component
 public class RealtimeSessionRegistry {

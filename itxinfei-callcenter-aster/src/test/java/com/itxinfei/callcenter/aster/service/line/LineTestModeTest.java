@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 测试模式归一化与白名单的契约测试。
  *
- * @author 心飞
+ * @author itxinfei
  */
 class LineTestModeTest {
 

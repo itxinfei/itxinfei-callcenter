@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 智能体查询条件
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class AgentQueryVO {

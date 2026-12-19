@@ -13,7 +13,7 @@ import java.time.LocalDate;
 /**
  * 坐席排班列表行：排班记录本身 + 坐席与班次的展示字段。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class SeatSchedulePageVO implements Serializable {

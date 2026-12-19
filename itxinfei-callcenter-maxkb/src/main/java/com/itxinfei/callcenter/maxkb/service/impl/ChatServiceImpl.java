@@ -24,7 +24,7 @@ import java.util.ArrayList;
 /**
  * 聊天服务实现
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Service

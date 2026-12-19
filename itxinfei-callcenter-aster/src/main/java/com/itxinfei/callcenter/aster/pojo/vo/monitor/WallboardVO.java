@@ -19,7 +19,7 @@ import java.util.List;
  * 「此刻队里还有几人、最长等多久」另由 AMI QueueStatus 定时采集（{@code QueueStatusRegistry}），
  * 采集开关关闭或 Asterisk 未连时该字段留空、页面显示「—」，不拿今日累计冒充实时。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "实时大屏快照")

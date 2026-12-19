@@ -12,7 +12,7 @@ import java.util.Set;
  * <p>
  * 由 jpower {@code top.jpower.core.exception.enums.constants.LogConstant} 内化而来。
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2024/4/30 4:38 PM
  */
 public interface LogConstant {

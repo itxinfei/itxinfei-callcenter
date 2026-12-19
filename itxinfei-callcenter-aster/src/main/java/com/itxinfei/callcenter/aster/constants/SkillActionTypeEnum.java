@@ -9,7 +9,7 @@ import lombok.Getter;
 /**
  * 执行类型
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Getter
 @AllArgsConstructor

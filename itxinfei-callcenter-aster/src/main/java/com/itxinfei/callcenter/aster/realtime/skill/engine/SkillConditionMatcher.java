@@ -31,7 +31,7 @@ import java.util.List;
  * </ul>
  * 变量取值：统一从 {@link TurnContext#getAttributes()} 读取（会话建立期固定变量与运行期写入变量同处一个命名空间）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

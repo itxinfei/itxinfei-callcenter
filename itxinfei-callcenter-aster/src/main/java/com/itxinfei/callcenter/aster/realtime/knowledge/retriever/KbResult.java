@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 检索结果（厂商中立）
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Accessors(chain = true)

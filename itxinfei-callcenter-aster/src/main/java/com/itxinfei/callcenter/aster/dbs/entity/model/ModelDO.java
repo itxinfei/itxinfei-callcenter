@@ -21,7 +21,7 @@ import java.math.BigDecimal;
 /**
  * 模型
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_model")

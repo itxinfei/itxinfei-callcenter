@@ -7,7 +7,7 @@ package com.itxinfei.callcenter.aster.constants;
  * 呼入守卫使用，不能在各处各写一套 startsWith/substring，否则 {@code trunk_01}、
  * {@code trunk_0} 这类值会出现一处接受、另一处拒绝。
  *
- * @author 心飞
+ * @author itxinfei
  */
 public final class TrunkEndpoint {
 

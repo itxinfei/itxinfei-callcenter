@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * 系统缓存
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public class SystemCache {
 
@@ -27,7 +27,7 @@ public class SystemCache {
     /**
      * 获取部门名称
      *
-     * @author mr.g
+     * @author itxinfei
      * @param orgId 组织机构ID
      * @return 组织机构名称
      **/
@@ -68,7 +68,7 @@ public class SystemCache {
     /**
      * 获取地区名称
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code 地区CODE
      * @return java.lang.String
      **/
@@ -83,7 +83,7 @@ public class SystemCache {
     /**
      * 通过CODE获取地区
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code 城市CODE
      * @return 城市详情
      **/
@@ -97,7 +97,7 @@ public class SystemCache {
     /**
      * 通过CODE获取客户端信息
      *
-     * @author mr.g
+     * @author itxinfei
      * @param clientCode 客户端CODE
      * @return 客户端详情
      **/
@@ -111,7 +111,7 @@ public class SystemCache {
     /**
      * 通过角色ID查询指定客户端的接口URL
      *
-     * @author mr.g
+     * @author itxinfei
      * @param roleIds 角色ID
      * @return URL列表
      **/
@@ -125,7 +125,7 @@ public class SystemCache {
     /**
      * 通过角色ID获取指定客户端的所有菜单
      *
-     * @author mr.g
+     * @author itxinfei
      * @date 23:28 2020/11/5 0005
      * @param roleIds 角色ID
      */
@@ -139,7 +139,7 @@ public class SystemCache {
     /**
      * 根据角色ID获取指定客户端的数据权限
      *
-     * @author mr.g
+     * @author itxinfei
      * @date 23:38 2020/11/5 0005
      * @param roleIds  角色ID
      * @return 数据权限列表
@@ -154,7 +154,7 @@ public class SystemCache {
     /**
      * 通过角色ID获取角色名称
      *
-     * @author mr.g
+     * @author itxinfei
      * @date 23:38 2020/11/5 0005
      * @param roleIds  角色ID
      * @return 角色名称列表
@@ -169,7 +169,7 @@ public class SystemCache {
     /**
      * 通过CODE获取租户信息
      *
-     * @author mr.g
+     * @author itxinfei
      * @param tenantCode 租户CODE
      * @return 租户信息
      **/

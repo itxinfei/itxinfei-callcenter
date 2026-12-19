@@ -22,7 +22,7 @@ import static com.itxinfei.callcenter.platform.constants.StringPool.*;
 /**
  * 森林节点归并类
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class ForestNodeMerger {
 
