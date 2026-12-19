@@ -16,7 +16,7 @@ import com.itxinfei.callcenter.platform.dbs.dictbind.annotation.Dict;
 /**
  * 数据权限信息
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_core_data_scope")

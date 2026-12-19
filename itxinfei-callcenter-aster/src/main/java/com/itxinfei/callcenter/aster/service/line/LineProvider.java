@@ -25,7 +25,7 @@ import java.util.List;
  * 默认实现是 {@code mock}，不产生真实通话；{@code sip-trunk} 只做现有中继的适配和体检；
  * 运营商 HTTP API 用 {@code api} 占位，等真实合同和接口文档到位后再实现。
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface LineProvider {
 

@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * Webhook 订阅保存入参，新增与修改共用。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class WebhookSaveVO {

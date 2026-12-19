@@ -5,14 +5,14 @@ import lombok.NonNull;
 /**
  * 对象工具类
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public class ObjectUtil extends cn.hutool.core.util.ObjectUtil {
 
     /**
      * 判断俩个类型的值是否相等
      *
-     * @author mr.g
+     * @author itxinfei
      * @param o1 对象1
      * @param o2 对象2
      * @return 是否相等

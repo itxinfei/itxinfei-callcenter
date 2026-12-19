@@ -18,7 +18,7 @@ import static com.itxinfei.callcenter.auth.auth.granter.CaptchaTokenGranter.GRAN
 /**
  * 验证码登录默认实现类
  *
- * @author 郭丁志
+ * @author itxinfei
  **/
 @Component(GRANT_TYPE)
 public class CaptchaTokenGranter implements TokenGranter {

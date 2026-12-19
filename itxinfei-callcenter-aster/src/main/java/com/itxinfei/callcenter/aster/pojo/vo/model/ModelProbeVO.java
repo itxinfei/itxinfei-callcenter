@@ -11,7 +11,7 @@ import java.io.Serializable;
  * 只做网络层握手（解析域名 + TCP 建连），不发送业务报文、不回显 API Key，
  * 因此「可达」不等于「Key 与模型名一定正确」，页面文案要写清楚。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "模型连通性探测结果")

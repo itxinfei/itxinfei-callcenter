@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 /**
  * 质检抽检明细 DAO。明细分页要带号码与分数，同摘要口径：先分页再批量补字段。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 @RequiredArgsConstructor

@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.platform.exception.model.OperateLogDTO;
 /**
  * Feign接口类
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface LogClient {
 
@@ -19,7 +19,7 @@ public interface LogClient {
 
 	/**
 	 * 保存错误日志
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param errorLog
 	 	 * @return 保存结果
 	 */

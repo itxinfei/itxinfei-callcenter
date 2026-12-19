@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 /**
  * 通话分时段统计（按小时桶），24 条固定返回，没通话的小时补 0。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @NoArgsConstructor

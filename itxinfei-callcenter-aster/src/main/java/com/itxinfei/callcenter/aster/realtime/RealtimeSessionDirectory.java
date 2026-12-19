@@ -33,7 +33,7 @@ import java.util.concurrent.TimeUnit;
  * </ul>
  * 心跳：{@link #heartbeat()} 每 15 秒以本机注册表为准重写通道映射并续期自身实例条目。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Component

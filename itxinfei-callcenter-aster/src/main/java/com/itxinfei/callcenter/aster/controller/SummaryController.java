@@ -20,7 +20,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 /**
  * AI 通话摘要：列表、详情与手动重新生成
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "AI 通话摘要")
 @Validated

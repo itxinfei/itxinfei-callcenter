@@ -23,7 +23,7 @@ import java.io.OutputStream;
  * <br/>
  * 配置合并逻辑与 {@link DashScopeAsrClient} 一致：页面传入的 ttsOption 中非 null、非空白的字段会覆盖配置文件的对应字段。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class DashScopeTtsClient implements TtsClient {

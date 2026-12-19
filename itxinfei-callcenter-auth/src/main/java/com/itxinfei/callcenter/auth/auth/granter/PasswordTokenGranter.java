@@ -28,7 +28,7 @@ import static com.itxinfei.callcenter.auth.auth.granter.PasswordTokenGranter.GRA
  * （grant_type=captcha 通道复用 {@code /auth/captcha} 出图），不做硬锁定——避免攻击者用错密码把正常账号锁死。
  * 已通过验证码校验的请求不再拦截，但仍照常计数；登录成功即清零。</p>
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Component(GRANT_TYPE)
 @RequiredArgsConstructor

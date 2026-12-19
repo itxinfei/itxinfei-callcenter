@@ -26,7 +26,7 @@ import java.util.List;
 /**
  * 外呼任务
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "ivr_out_task")

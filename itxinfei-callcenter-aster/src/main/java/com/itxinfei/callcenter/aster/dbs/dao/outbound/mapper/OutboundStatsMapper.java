@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * 外呼号码量聚合。原生 SQL 不会被租户工厂改写，租户条件必须显式传。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface OutboundStatsMapper extends CallcenterBaseMapper<OutTaskCallDO> {

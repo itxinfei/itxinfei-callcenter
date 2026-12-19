@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * HTTP JSON 全局定制回归：长整型阈值转字符串、日期时间格式、未知字段容忍、缩进输出。
  *
- * @author 心飞
+ * @author itxinfei
  */
 class CallcenterJacksonConfigTest {
 

@@ -6,7 +6,7 @@ import lombok.experimental.UtilityClass;
 /**
  * 租户工具类
  *
- * @author mr.g
+ * @author itxinfei
  */
 @UtilityClass
 public class TenantContextHolder {

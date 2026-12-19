@@ -5,7 +5,7 @@ import cn.hutool.core.date.DateTime;
 /**
  * 时间工具类
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public class DateUtil extends cn.hutool.core.date.DateUtil {
 
@@ -19,7 +19,7 @@ public class DateUtil extends cn.hutool.core.date.DateUtil {
      * 获取当前时间<br/>
      * HH:mm:ss
      *
-     * @author mr.g
+     * @author itxinfei
      * @return java.lang.String
      **/
     public static String time() {

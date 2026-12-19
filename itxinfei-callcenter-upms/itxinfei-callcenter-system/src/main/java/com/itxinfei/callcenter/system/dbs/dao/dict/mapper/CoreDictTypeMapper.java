@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.system.dbs.entity.dict.CoreDictType;
 /**
  * 字典类型数据访问映射器
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface CoreDictTypeMapper extends CallcenterBaseMapper<CoreDictType> {

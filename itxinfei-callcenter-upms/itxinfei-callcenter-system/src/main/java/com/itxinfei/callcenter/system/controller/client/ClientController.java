@@ -31,7 +31,7 @@ import java.util.Map;
 /**
  * 客户端管理
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "客户端管理")
 @Slf4j
@@ -83,7 +83,7 @@ public class ClientController extends BaseController {
 	/**
 	 * 保存或者更新客户端信息
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param coreClient 客户端信息
 	 * @return R 操作结果
 	 */

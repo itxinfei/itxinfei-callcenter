@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * 客户端信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class ClientDTO implements Serializable {

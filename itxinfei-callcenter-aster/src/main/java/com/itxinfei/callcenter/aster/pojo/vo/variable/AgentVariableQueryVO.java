@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 智能体变量查询条件
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "智能体变量查询条件")

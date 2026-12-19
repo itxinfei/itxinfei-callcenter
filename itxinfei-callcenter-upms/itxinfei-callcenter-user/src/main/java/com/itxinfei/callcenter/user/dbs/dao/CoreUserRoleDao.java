@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.user.dbs.entity.CoreUserRole;
 import java.util.List;
 
 /**
- * @author mr.gmac
+ * @author itxinfei
  */
 @Repository
 public class CoreUserRoleDao extends CallcenterCrudService<CoreUserRoleMapper, CoreUserRole> {
@@ -18,7 +18,7 @@ public class CoreUserRoleDao extends CallcenterCrudService<CoreUserRoleMapper, C
     /**
      * 批量删除用户的角色关系
      *
-     * @author mr.g
+     * @author itxinfei
      * @param userIds 用户ID列表
      * @return boolean 是否删除成功
      **/
@@ -29,7 +29,7 @@ public class CoreUserRoleDao extends CallcenterCrudService<CoreUserRoleMapper, C
     /**
      * 根据角色ID和用户ID列表删除用户角色关系
      *
-     * @author mr.g
+     * @author itxinfei
      * @param roleId 角色ID
      * @param userIds 用户ID列表
      * @return boolean 是否删除成功
@@ -41,7 +41,7 @@ public class CoreUserRoleDao extends CallcenterCrudService<CoreUserRoleMapper, C
     /**
      * 根据用户ID查询角色ID列表
      *
-     * @author mr.g
+     * @author itxinfei
      * @param userId 用户ID
      * @return 角色ID列表
      **/

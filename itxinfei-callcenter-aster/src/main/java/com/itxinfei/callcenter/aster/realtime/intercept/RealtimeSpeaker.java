@@ -8,7 +8,7 @@ package com.itxinfei.callcenter.aster.realtime.intercept;
  * <br/>
  * 播报与正常模型响应同链路：音频匀速播放、可被用户打断、参与转写与留档。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface RealtimeSpeaker {
 

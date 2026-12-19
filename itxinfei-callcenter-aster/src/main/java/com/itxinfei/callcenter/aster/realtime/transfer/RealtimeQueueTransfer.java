@@ -41,7 +41,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
  * <b>线程约束</b>：必须在 AGI 主线程调用——排队期间 AGI 通道被 {@code EXEC Queue} 占用，
  * 回切所需的 {@code EXEC AudioSocket} 只能在排队返回后由同一线程串行发起（AGI 命令通道互斥）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

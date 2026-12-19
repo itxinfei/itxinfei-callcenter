@@ -12,7 +12,7 @@ import java.util.Map;
  * <br/>
  * 实现为 Spring Bean 即自动生效；可注入多个实现，按 {@link #supports(FunctionCallRequest)} 路由。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface FunctionCallHandler {
 

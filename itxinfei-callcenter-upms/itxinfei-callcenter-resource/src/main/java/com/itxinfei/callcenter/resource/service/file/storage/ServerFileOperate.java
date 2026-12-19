@@ -28,7 +28,7 @@ import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.*;
  * 将文件保存到本地服务器的文件操作实现类
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  * @since 2020-07-28
  */
 @RequiredArgsConstructor
@@ -107,7 +107,7 @@ public class ServerFileOperate implements FileOperate {
 	 *
 	 * @param coreFile 文件实体
 	 * @return String 文件外链地址
-	 * @author mr.g
+	 * @author itxinfei
 	 * @since 2020-07-28
 	 */
 	@Override

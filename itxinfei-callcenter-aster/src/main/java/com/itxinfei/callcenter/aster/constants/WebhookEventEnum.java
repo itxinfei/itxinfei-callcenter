@@ -7,7 +7,7 @@ import java.util.Arrays;
  *
  * <p>事件名同时是对外契约的一部分，改动需要同步通知已接入的业务系统，不要随意重命名。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 public enum WebhookEventEnum {
 

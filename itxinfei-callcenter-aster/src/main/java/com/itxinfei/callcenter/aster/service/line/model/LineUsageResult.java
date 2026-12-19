@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * 供应商用量汇总结果。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Builder

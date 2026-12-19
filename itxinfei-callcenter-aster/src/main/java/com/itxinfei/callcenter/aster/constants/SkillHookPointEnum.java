@@ -9,7 +9,7 @@ import lombok.Getter;
 /**
  * 链路技能挂载点
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Getter
 @AllArgsConstructor

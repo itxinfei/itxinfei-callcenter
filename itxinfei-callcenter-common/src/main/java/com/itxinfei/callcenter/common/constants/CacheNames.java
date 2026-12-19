@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.common.constants;
 /**
  * 缓存名称
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public interface CacheNames {
 

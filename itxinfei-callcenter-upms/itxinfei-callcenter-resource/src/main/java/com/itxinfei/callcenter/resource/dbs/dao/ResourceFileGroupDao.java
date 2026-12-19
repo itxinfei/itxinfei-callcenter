@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * 文件分组管理
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 @RequiredArgsConstructor
@@ -22,7 +22,7 @@ public class ResourceFileGroupDao extends CallcenterCrudService<ResourceFileGrou
     /**
      * 查询文件分组
      *
-     * @author mr.g
+     * @author itxinfei
      * @param map 查询条件
      * @return List<ResourceFileGroupDO> 分页结果
      */

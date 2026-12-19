@@ -25,7 +25,7 @@ import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.NOT_
 /**
  * 字典类型服务实现
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Service
 @AllArgsConstructor

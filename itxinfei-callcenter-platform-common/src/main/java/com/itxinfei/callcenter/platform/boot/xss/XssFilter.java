@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * XSS 过滤器：对请求参数与请求头做注入字符过滤，命中排除路径时放行。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class XssFilter implements jakarta.servlet.Filter, Ordered {

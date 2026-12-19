@@ -19,7 +19,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  * <p>音频按轮次合成一条 8kHz WAV（用户语音 + 200ms 间隔 + 模型应答）上传对象存储，
  * file_id 回写本表，供质检回放直接取用；上传失败时仅缺音频，不影响文本留档。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_realtime_turn")

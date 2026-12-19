@@ -5,7 +5,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.asterisk.EndpointIdIpDO;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface EndpointIdIpMapper extends CallcenterBaseMapper<EndpointIdIpDO> {

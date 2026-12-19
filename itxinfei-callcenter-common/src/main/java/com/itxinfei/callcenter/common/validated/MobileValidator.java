@@ -8,7 +8,7 @@ import jakarta.validation.ConstraintValidatorContext;
 /**
  * 手机号验证
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class MobileValidator implements ConstraintValidator<Mobile, String> {
 

@@ -14,7 +14,7 @@ import java.util.Map;
  * healthy 只代表“适配器当前可判断的部分正常”，不代表运营商侧一定可用。真实链路可用性
  * 仍要由后续的注册状态、探测呼叫和话单回传共同判定。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Builder

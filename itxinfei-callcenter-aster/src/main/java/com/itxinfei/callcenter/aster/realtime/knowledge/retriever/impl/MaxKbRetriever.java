@@ -27,7 +27,7 @@ import java.util.Objects;
  * <br/>
  * 异常收敛：配置缺失抛 {@link KbRetrievalException}；Feign 超时/熔断/业务 code≠200 由上游 try/catch 兜底为 fail-open（R6）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

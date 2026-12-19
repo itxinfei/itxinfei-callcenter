@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.aster.constants.KbSourceEnum;
  * 实现须自带超时与异常收敛：内部失败一律抛 {@link KbRetrievalException} 或返回空 {@link KbResult}，
  * 不得把底层异常/长阻塞透传给调用方（调用方据此 fail-open）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface KnowledgeRetriever {
 

@@ -21,7 +21,7 @@ package com.itxinfei.callcenter.aster.realtime.transfer;
  *                   （timeout 为 0 时 {@code Queue()} 永不超时，会把用户无限期挂在排队音乐上）
  * @param dialString 直呼的完整拨号串（含 {@code PJSIP/} 前缀，由调用方渲染），队列模式为 {@code null}
  * @param resumeAfter 转接结束后是否回切 AI 客服：true=回切继续服务；false=转接结束即挂断整通电话
- * @author mr.g
+ * @author itxinfei
  */
 public record TransferRequest(String queueName, int ringTime, String dialString, boolean resumeAfter) {
 

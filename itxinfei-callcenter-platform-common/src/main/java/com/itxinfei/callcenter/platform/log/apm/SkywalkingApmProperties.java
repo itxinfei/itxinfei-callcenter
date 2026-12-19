@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Skywalking APM 属性：开关与排除路径。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class SkywalkingApmProperties {

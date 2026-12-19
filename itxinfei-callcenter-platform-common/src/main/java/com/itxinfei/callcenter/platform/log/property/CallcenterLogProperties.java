@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * 日志配置：对应 itxinfei-callcenter.log.*，驱动文件/ELK/Skywalking 输出与请求日志开关。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @ConfigurationProperties(prefix = "itxinfei-callcenter.log")

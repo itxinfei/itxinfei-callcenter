@@ -25,7 +25,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
  * 提供文件相关的API接口实现
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Hidden
 @RestController

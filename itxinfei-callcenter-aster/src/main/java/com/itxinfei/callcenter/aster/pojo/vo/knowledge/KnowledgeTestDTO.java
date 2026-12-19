@@ -12,7 +12,7 @@ import java.io.Serializable;
 /**
  * 知识库检索试搜入参
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "知识库检索试搜入参")

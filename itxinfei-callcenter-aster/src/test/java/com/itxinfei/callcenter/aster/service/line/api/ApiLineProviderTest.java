@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 运营商 API 占位实现的契约测试：只能干跑，不能假装真实能力。
  *
- * @author 心飞
+ * @author itxinfei
  */
 class ApiLineProviderTest {
 

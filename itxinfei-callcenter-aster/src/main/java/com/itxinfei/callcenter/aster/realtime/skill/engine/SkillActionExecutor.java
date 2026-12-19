@@ -37,7 +37,7 @@ import java.util.Set;
  * 同步执行并返回回传模型的 output（调用方已处业务线程池且模型在等待回调）；
  * 各挂载点按通话状态约束可执行的动作类型（见 {@link #ALLOWED_ACTIONS}）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 角色数据权限数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CoreRoleDataDao extends CallcenterCrudService<CoreRoleDataMapper, CoreRoleData> {

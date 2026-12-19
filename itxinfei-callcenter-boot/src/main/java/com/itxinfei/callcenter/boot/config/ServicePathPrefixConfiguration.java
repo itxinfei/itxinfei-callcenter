@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.common.constants.AppConstant;
  * 使来自不同服务的接口在 itxinfei-callcenter-boot 中具有明确的、可区分的访问路径。
  * <p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Configuration(proxyBeanMethods = false)
 public class ServicePathPrefixConfiguration implements WebMvcConfigurer {

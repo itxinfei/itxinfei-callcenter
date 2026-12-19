@@ -15,7 +15,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 /**
  * MAXKB 知识库检索客户端（命中测试 hit_test：只检索不生成）
  *
- * @author mr.g
+ * @author itxinfei
  */
 @FeignClient(value = AppConstant.ITXINFEI_CALLCENTER_SMART_MAXKB, path = "/feign/knowledge")
 public interface KnowledgeSearchClient {

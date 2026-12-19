@@ -28,7 +28,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.model.table.ModelVoiceDOT
 /**
  * 智能体对话机器人 Dao
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CallAgentDao extends CallcenterCrudService<AgentMapper, AgentDO> implements BaseDaoWrapper<AgentDO> {
@@ -36,7 +36,7 @@ public class CallAgentDao extends CallcenterCrudService<AgentMapper, AgentDO> im
     /**
      * 填充创建人姓名
      *
-     * @author mr.g
+     * @author itxinfei
      * @param vo 智能体列表VO
      **/
     private void build(DialogueAgentListVO vo) {
@@ -53,7 +53,7 @@ public class CallAgentDao extends CallcenterCrudService<AgentMapper, AgentDO> im
     /**
      * 智能体分页列表（仅核心字段，含创建人姓名填充）
      *
-     * @author mr.g
+     * @author itxinfei
      * @param map 查询条件
      * @return 分页列表
      **/

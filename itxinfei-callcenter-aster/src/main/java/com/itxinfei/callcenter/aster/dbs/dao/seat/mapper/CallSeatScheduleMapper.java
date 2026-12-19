@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 坐席排班 Mapper。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface CallSeatScheduleMapper extends CallcenterBaseMapper<CallSeatScheduleDO> {

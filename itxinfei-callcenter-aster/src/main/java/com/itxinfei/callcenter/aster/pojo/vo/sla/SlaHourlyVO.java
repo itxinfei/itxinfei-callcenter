@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * SLA 时段趋势桶，固定 0—47 个半小时槽位（slot = 小时 × 2 + 半点）。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class SlaHourlyVO {

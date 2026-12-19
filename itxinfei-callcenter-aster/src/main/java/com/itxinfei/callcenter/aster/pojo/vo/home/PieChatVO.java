@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.aster.constants.CallTypeEnum;
 import java.io.Serializable;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class PieChatVO implements Serializable {

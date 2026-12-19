@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.aster.realtime.function.FunctionCallRequest;
  * <b>线程约束</b>：回调运行在厂商 SDK 内部线程（通常为 WebSocket 读线程），
  * 实现方不得执行阻塞操作，耗时逻辑需切换线程执行。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface RealtimeSessionListener {
 

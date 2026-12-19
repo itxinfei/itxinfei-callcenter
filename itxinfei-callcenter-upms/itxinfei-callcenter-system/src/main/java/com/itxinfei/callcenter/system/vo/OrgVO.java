@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.system.dbs.entity.org.CoreOrg;
 /**
  * 组织视图对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class OrgVO extends CoreOrg {

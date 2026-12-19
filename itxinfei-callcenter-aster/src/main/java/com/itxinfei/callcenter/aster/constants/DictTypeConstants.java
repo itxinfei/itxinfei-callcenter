@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.aster.constants;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 public interface DictTypeConstants {
 

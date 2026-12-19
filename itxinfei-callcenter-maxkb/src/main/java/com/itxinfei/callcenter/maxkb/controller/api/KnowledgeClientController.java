@@ -19,7 +19,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 /**
  * 知识库检索 Feign 端点
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Hidden
 @RestController

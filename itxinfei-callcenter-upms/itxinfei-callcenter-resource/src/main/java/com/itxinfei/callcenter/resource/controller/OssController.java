@@ -35,7 +35,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 /**
  * OSS配置管理
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "对象存储")
 @Validated

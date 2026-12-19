@@ -25,7 +25,7 @@ import com.itxinfei.callcenter.log.service.OperateLogService;
 import java.util.Map;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "系统日志")
 @RestController

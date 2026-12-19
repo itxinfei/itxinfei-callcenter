@@ -28,7 +28,7 @@ import java.util.Map;
 /**
  * 通话记录查询。数据由 Asterisk AGI 链路写入，本模块只读，不提供编辑与删除。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 @RequiredArgsConstructor

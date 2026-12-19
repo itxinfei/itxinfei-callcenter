@@ -34,7 +34,7 @@ import java.util.Map;
  *   <li>options() 重载兼容 1.x 直接传 ChatOptions 实例的用法</li>
  * </ul>
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class CallcenterChatClientRequestSpec extends DefaultChatClient.DefaultChatClientRequestSpec {
 

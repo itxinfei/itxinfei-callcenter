@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * 站内通知实现。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Service

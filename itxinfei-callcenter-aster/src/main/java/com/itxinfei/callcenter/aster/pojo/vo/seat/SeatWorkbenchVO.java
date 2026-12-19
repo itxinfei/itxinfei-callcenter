@@ -10,7 +10,7 @@ import java.util.List;
  * 坐席工作台看板：当前租户的坐席在岗状态、今日话务量与技能组队列人数。
  * <p>只读快照，前端按 15–30 秒轮询；真正的实时事件流后续接 WebSocket。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class SeatWorkbenchVO {

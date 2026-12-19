@@ -23,7 +23,7 @@ import java.util.concurrent.ExecutorService;
  * 会话级装配（对标 {@code SkillRegistry.sessionSkills}），全局单例、无会话状态；
  * 空列表返回 {@link KbBundle#EMPTY}，未配 KB 的 agent 行为与现状完全一致（不进链、不下发工具）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

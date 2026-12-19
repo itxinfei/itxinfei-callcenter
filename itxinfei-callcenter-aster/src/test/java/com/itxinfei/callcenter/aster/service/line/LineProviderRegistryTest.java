@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 供应商注册表测试：保证三个内置供应商装配后能按配置选中，配置写错时启动直接失败。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @ExtendWith(MockitoExtension.class)
 class LineProviderRegistryTest {

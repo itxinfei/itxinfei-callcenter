@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 /**
  * AI 提示词 Service
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface IAiPromptService extends BaseService<AiPromptDO> {
 

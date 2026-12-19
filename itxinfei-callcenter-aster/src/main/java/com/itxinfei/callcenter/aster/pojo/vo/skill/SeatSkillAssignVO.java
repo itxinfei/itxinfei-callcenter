@@ -7,7 +7,7 @@ import lombok.Data;
 /**
  * 坐席分配入参
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class SeatSkillAssignVO {

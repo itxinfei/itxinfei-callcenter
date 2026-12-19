@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * 智能体控制器
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "智能体")
 @RestController

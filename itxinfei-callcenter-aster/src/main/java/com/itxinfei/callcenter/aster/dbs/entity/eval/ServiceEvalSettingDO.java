@@ -16,7 +16,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  * <p>评价形式做成配置而不是写死：五分制适合需要打散评分的场景，两键制适合只想知道满意不满意，
  * 关闭则整通电话结束直接挂机。改模式不动代码，改的是开关。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_satisfaction_setting")

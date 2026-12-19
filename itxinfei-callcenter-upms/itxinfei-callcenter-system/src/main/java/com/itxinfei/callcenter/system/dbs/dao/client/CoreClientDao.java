@@ -16,7 +16,7 @@ import static com.itxinfei.callcenter.system.dbs.entity.client.table.CoreClientT
 /**
  * 客户端数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CoreClientDao extends CallcenterCrudService<CoreClientMapper, CoreClient> {
@@ -24,7 +24,7 @@ public class CoreClientDao extends CallcenterCrudService<CoreClientMapper, CoreC
     /**
      * 通过CODE查询客户端ID
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code 客户端编码
      * @return id
      **/
@@ -35,7 +35,7 @@ public class CoreClientDao extends CallcenterCrudService<CoreClientMapper, CoreC
 	/**
 	 * 查询下拉列表
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @return  数据
 	 **/
 	public List<SelectIdNameVO> select() {
@@ -47,7 +47,7 @@ public class CoreClientDao extends CallcenterCrudService<CoreClientMapper, CoreC
 	/**
 	 * 查询下拉列表
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @return  数据
 	 **/
 	public List<SelectVO> selectCode() {

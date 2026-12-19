@@ -38,7 +38,7 @@ import java.util.regex.PatternSyntaxException;
  * 管理端只负责路由基础字段与流程 JSON 的保存、校验，运行期仍由
  * {@code ProcessServiceImpl#findCompleteFlow} 读取 flow 并交给 NodeState 调度。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Service

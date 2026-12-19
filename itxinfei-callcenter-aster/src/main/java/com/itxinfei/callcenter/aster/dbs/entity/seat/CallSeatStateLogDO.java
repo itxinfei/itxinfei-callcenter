@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  * <p>每次坐席状态变更写一段区间，工时报表（在线 / 通话 / 示忙 / 占用率）按段聚合。
  * 与 {@link CallSeatDO} 的 status 分工：那边是「现在什么状态」，这边是「历史各状态各持续多久」。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_seat_state_log")

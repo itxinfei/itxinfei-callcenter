@@ -12,7 +12,7 @@ import java.util.stream.Collectors;
  * <br/>
  * 全局单例、无状态；各来源实现亦为无状态单例，per-KB 参数一律经 {@link KbQuery} 传入（符合无可变实例字段红线）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Component
 public class KbRetrieverFactory {

@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.user.dbs.entity.CorePost;
 /**
  * 岗位信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @EqualsAndHashCode(callSuper = true)
 @Data

@@ -14,7 +14,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
  * <p>
  * 该配置不依赖任何 API key，始终注册；是否真正启用 AI 模型由 AiAutoConfigGuard 按 key 决定。
  *
- * @author 心飞为你飞
+ * @author itxinfei
  */
 @AutoConfiguration
 @EnableConfigurationProperties(AiProperties.class)

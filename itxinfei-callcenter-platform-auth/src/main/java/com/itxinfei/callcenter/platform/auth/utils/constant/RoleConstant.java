@@ -4,7 +4,7 @@ package com.itxinfei.callcenter.platform.auth.utils.constant;
 /**
  * 系统默认角色
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class RoleConstant {
 

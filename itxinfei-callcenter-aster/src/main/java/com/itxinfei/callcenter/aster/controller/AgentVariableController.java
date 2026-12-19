@@ -21,7 +21,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
  * <p>
  * 路径用 /agent-variable，与呼叫中心其它 /variable 概念区分。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "智能体变量")
 @Validated

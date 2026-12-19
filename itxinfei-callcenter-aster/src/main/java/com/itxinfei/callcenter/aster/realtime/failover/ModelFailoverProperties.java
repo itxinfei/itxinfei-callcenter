@@ -16,7 +16,7 @@ import java.util.List;
  *
  * <p>配置前缀：{@code itxinfei-callcenter.realtime.model-failover}</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Component

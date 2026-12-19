@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * 线程安全：{@link #offer(byte[])} 为无锁入队，可由任意生产者线程并发调用；
  * 投喂循环运行在独立守护线程（Hutool ThreadUtil 创建）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class AudioPacer {

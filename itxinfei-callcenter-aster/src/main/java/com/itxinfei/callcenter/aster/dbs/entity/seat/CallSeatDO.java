@@ -17,7 +17,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 人工坐席
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_seat")

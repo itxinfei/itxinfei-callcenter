@@ -20,7 +20,7 @@ import static com.itxinfei.callcenter.system.dbs.entity.city.table.CoreCityTable
 /**
  * 城市数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CoreCityDao extends CallcenterCrudService<CoreCityMapper, CoreCity> implements BaseDaoWrapper<CoreCity> {

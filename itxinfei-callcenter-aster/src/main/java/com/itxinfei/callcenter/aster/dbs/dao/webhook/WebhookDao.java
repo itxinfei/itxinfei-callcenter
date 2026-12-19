@@ -16,7 +16,7 @@ import java.util.List;
  * <p>事件列表统一存成 {@code ,queue.join,call.hangup,} 这种首尾带逗号的形式，
  * 匹配时用 {@code LIKE '%,事件名,%'}，避免 {@code queue.join} 命中 {@code queue.joinx} 这类误匹配。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 public class WebhookDao extends CallcenterCrudService<WebhookMapper, WebhookDO> {

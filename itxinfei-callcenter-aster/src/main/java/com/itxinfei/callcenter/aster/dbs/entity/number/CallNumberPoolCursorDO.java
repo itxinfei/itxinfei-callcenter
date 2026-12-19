@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 号码池取号游标，轮询策略依赖它记录上次取到的号码
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_number_pool_cursor")

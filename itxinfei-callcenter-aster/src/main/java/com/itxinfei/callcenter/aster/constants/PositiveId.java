@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
  * 一处 {@code Long.valueOf} 直接抛异常、另一处静默通过；这里保证 {@link #isValid} 为 true
  * 时 {@link #parse} 一定返回非空。
  *
- * @author 心飞
+ * @author itxinfei
  */
 public final class PositiveId {
 

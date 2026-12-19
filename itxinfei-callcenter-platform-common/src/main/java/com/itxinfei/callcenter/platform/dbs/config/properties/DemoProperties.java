@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 演示环境配置
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @ConfigurationProperties(prefix = "itxinfei-callcenter.demo")

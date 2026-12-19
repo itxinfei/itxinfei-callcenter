@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
  * <br/>
  * <b>禁止在生产环境开启</b>：它只回固定单音，不具备任何对话能力。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

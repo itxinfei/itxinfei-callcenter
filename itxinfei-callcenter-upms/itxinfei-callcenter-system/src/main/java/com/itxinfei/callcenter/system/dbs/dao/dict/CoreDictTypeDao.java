@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 字典类型数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CoreDictTypeDao extends CallcenterCrudService<CoreDictTypeMapper, CoreDictType> {

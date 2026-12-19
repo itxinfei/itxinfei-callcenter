@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 质检抽检明细 Mapper
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface QualitySampleItemMapper extends CallcenterBaseMapper<QualitySampleItemDO> {

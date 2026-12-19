@@ -7,7 +7,7 @@ import lombok.Data;
 /**
  * TTS 预生成参数：把一段文本提前合成成语音文件入库，供 IVR 放音/排队音等场景直接引用。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "TTS 预生成参数")

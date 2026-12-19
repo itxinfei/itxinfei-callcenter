@@ -19,7 +19,7 @@ import java.util.Date;
  * <p>只解决一件事：一通电话里答应了客户要做的事，必须有人认领、有人处理、有结果记录。
  * 不引入流程引擎、不接审批链，状态就三个：待派、处理中、已关闭。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_ticket")

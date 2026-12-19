@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.asterisk.EndpointsDO;
 /**
  *  Mapper
  *
- * @author 芋道源码
+ * @author itxinfei
  */
 @Mapper
 public interface EndpointsMapper extends CallcenterBaseMapper<EndpointsDO> {

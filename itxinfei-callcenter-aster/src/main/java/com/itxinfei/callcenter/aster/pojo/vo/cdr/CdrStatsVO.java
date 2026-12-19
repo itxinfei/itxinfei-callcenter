@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * 通话概览统计
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class CdrStatsVO {

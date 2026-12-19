@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 智能体变量 Mapper
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface VariableMapper extends CallcenterBaseMapper<VariableDO> {

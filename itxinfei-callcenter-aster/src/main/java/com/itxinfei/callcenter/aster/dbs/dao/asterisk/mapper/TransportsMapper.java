@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.aster.dbs.entity.asterisk.TransportsDO;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface TransportsMapper extends CallcenterBaseMapper<TransportsDO> {

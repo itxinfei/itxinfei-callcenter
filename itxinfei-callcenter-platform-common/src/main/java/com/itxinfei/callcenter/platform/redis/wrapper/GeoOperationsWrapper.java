@@ -17,7 +17,7 @@ import java.util.stream.StreamSupport;
 /**
  * Geo 操作
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @AllArgsConstructor
 public class GeoOperationsWrapper<M> {

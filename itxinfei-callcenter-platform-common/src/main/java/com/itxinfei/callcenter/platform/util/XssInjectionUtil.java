@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * Xss拦截工具包含SQL注入拦截
  *
- * @author mr.gmac
+ * @author itxinfei
  */
 @Slf4j
 public class XssInjectionUtil {

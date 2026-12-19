@@ -16,7 +16,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 岗位信息
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2022-09-14 16:41
  */
 @Data

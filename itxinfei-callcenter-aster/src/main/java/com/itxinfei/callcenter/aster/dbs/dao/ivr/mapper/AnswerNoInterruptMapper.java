@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 不打断词组
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface AnswerNoInterruptMapper extends CallcenterBaseMapper<AnswerNoInterruptDO> {

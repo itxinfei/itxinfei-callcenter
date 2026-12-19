@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * 线路测试结果。失败也是正常业务结果，不抛异常，便于管理端展示具体原因。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Builder

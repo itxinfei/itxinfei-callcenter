@@ -5,7 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * 默认提示词处理
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class DefaultPromptProcessed implements PromptProcessed {

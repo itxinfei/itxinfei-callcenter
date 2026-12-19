@@ -9,7 +9,7 @@ import tools.jackson.databind.ValueSerializer;
 /**
  * Long 序列化：位数达到阈值时输出字符串，避免前端 JS 精度丢失。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class Long2StringJacksonConverter extends ValueSerializer<Long> {
 

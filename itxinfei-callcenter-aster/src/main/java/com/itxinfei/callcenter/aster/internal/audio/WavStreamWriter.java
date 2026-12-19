@@ -14,7 +14,7 @@ import java.nio.ByteOrder;
  * 用于实时流模式下把通道音频以 WAV 格式（与 MixMonitor 录音文件一致）
  * 通过管道流持续投喂给 ASR 引擎，保证现有 AsrClient 实现零改动。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class WavStreamWriter implements AutoCloseable {
 

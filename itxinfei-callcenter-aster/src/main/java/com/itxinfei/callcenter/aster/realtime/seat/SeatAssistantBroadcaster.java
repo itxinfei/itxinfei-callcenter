@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * SSE 传输沿用 {@code /call-control/stream} 验证过的做法：直接持有 Servlet 异步上下文 + DeferredResult，
  * 不用 Spring SseEmitter（Undertow 会把一次性响应立刻以 Content-Length 关闭）。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Component

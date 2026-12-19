@@ -25,7 +25,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 智能体知识库
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_agent_knowledge")

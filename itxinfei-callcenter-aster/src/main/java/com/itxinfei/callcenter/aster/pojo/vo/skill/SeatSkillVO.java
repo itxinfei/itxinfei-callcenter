@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 技能组下的坐席
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class SeatSkillVO {

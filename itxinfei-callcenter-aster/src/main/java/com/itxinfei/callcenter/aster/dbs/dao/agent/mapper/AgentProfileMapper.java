@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 用户画像模版 Mapper
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface AgentProfileMapper extends CallcenterBaseMapper<AgentProfileDO> {

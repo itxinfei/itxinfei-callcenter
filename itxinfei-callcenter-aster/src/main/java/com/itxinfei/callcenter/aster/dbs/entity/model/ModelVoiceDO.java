@@ -17,7 +17,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 音色
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_model_voice")

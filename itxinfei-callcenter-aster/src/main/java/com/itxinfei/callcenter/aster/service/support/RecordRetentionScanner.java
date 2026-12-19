@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
  *
  * <p>扫描跨全部租户（台账本身不区分租户），查询显式忽略租户条件。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Component

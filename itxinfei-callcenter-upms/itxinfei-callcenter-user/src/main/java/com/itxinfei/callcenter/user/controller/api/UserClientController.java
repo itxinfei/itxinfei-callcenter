@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * 用户feign接口实现
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Hidden
 @RestController

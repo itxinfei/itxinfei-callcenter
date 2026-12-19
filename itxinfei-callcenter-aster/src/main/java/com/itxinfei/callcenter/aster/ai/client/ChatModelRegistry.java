@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 管理应用中所有可用的 ChatModel 实例，支持按模型类型获取。
  * 自动识别各 AI Starter 注册的 ChatModel Bean，并根据其类名推断模型类型。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class ChatModelRegistry {

@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * 知识库控制器
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "知识库")
 @RestController

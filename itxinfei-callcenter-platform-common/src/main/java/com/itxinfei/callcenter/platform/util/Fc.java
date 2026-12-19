@@ -18,14 +18,14 @@ import java.util.*;
 /**
  * 工具包集合
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class Fc {
 
     /**
      * 除去字符串头尾部的空白
      *
-     * @author mr.g
+     * @author itxinfei
      * @param str 字符串
      * @return java.lang.String
      **/
@@ -38,7 +38,7 @@ public class Fc {
      * 如果是，则抛出自定义的 {@link NullPointerException}。
      * 这种方法主要用于在方法中进行参数验证和具有多个参数的构造函数
      *
-     * @author mr.g
+     * @author itxinfei
      * @param obj     对象
      * @param message 为空时的错误信息
      * @return {@code obj} if not {@code null}
@@ -50,7 +50,7 @@ public class Fc {
     /**
      * 是否是空对象
      *
-     * @author mr.g
+     * @author itxinfei
      * @param obj 对象
      * @return boolean
      **/
@@ -61,7 +61,7 @@ public class Fc {
     /**
      * 不是空对象
      *
-     * @author mr.g
+     * @author itxinfei
      * @param obj
      * @return boolean
      **/
@@ -78,7 +78,7 @@ public class Fc {
      * <li>{@code StrUtil.isBlank(" \t\n")  // true}</li>
      * <li>{@code StrUtil.isBlank("abc")    // false}</li>
      *
-     * @author mr.g
+     * @author itxinfei
      * @param str 被检测的字符串
      * @return 若为空白，则返回 true
      */
@@ -89,7 +89,7 @@ public class Fc {
     /**
      * 字符串如果是空的则返回默认值，不空返回原字符串
      *
-     * @author mr.g
+     * @author itxinfei
      * @param str 被检测的字符串
      * @return Str
      */
@@ -107,7 +107,7 @@ public class Fc {
      * $.isNotBlank("  bob  ") = true
      * </pre>
      *
-     * @author mr.g
+     * @author itxinfei
      * @param str 被检测的字符串
      * @return 是否为非空
      */
@@ -118,7 +118,7 @@ public class Fc {
     /**
      * 有 任意 一个 Blank
      *
-     * @author mr.g
+     * @author itxinfei
      * @param cs CharSequence
      * @return boolean
      */
@@ -129,7 +129,7 @@ public class Fc {
     /**
      * 是否全非 Blank
      *
-     * @author mr.g
+     * @author itxinfei
      * @param cs CharSequence
      * @return boolean
      */
@@ -141,7 +141,7 @@ public class Fc {
      * 判断给定对象是否为数组:
      * 对象数组或原始数组.
      *
-     * @author mr.g
+     * @author itxinfei
      * @param obj 检查对象
      * @return 是否数组
      */
@@ -153,7 +153,7 @@ public class Fc {
      * 判断给定对象是否为空:
      * 即 {@code null} 或零长度.
      *
-     * @author mr.g
+     * @author itxinfei
      * @param obj 检查对象
      * @return 数组是否为空
      */
@@ -165,7 +165,7 @@ public class Fc {
      * 判断给定的对象是否不为空：
      * 即 {@code null} 或零长度。
      *
-     * @author mr.g
+     * @author itxinfei
      * @param obj 检查对象
      * @return 是否不为空
      */
@@ -177,7 +177,7 @@ public class Fc {
      * 判断给定数组是否为空：
      * 即 {@code null} 或零长度。
      *
-     * @author mr.g
+     * @author itxinfei
      * @param array 检查对象
      * @return 数组是否为空
      */
@@ -188,7 +188,7 @@ public class Fc {
     /**
      * 判断数组不为空
      *
-     * @author mr.g
+     * @author itxinfei
      * @param array 数组
      * @return 数组是否不为空
      */
@@ -199,7 +199,7 @@ public class Fc {
     /**
      * 对象组中是否存在 Empty Object
      *
-     * @author mr.g
+     * @author itxinfei
      * @param os 对象组
      * @return boolean
      */
@@ -215,7 +215,7 @@ public class Fc {
     /**
      * 对象组中是否全是 Empty Object
      *
-     * @author mr.g
+     * @author itxinfei
      * @param os 对象组
      * @return boolean
      */
@@ -232,7 +232,7 @@ public class Fc {
      * 比较两个对象是否相等。<br>
      * 相同的条件有两个，满足其一即可：<br>
      *
-     * @author mr.g
+     * @author itxinfei
      * @param obj1 对象1
      * @param obj2 对象2
      * @return 是否相等
@@ -244,7 +244,7 @@ public class Fc {
     /**
      * 判断俩个类型的值是否相等
      *
-     * @author mr.g
+     * @author itxinfei
      * @param o1 要比较的第一个对象
      * @param o2 要比较的第二个对象
      * @return 给定的对象值是否相等
@@ -259,7 +259,7 @@ public class Fc {
     /**
      * 判断俩个类型的值是否相等
      *
-     * @author mr.g
+     * @author itxinfei
      * @param o1 要比较的第一个对象
      * @param o2 要比较的第二个对象
      * @return 给定的对象值是否相等
@@ -271,7 +271,7 @@ public class Fc {
     /**
      * 判断俩个类型的值是否不相等
      *
-     * @author mr.g
+     * @author itxinfei
      * @param o1 要比较的第一个对象
      * @param o2 要比较的第二个对象
      * @return 给定的对象值是否相等
@@ -283,7 +283,7 @@ public class Fc {
     /**
      * 判断俩个类型的值是否不相等
      *
-     * @author mr.g
+     * @author itxinfei
      * @param o1 要比较的第一个对象
      * @param o2 要比较的第二个对象
      * @return 给定的对象值是否相等
@@ -295,7 +295,7 @@ public class Fc {
     /**
      * 判断给定的数组是否包含指定的元素
      *
-     * @author mr.g
+     * @author itxinfei
      * @param array   要检查的数组
      * @param element 要查找的元素
      * @param <T>     通用标签
@@ -308,7 +308,7 @@ public class Fc {
     /**
      * 检查给定的迭代器是否包含给定的元素。
      *
-     * @author mr.g
+     * @author itxinfei
      * @param iterator   要检查的集合
      * @param element 要查找的元素
      * @return {@code true} if found, {@code false} otherwise
@@ -320,7 +320,7 @@ public class Fc {
     /**
      * 强转string
      *
-     * @author mr.g
+     * @author itxinfei
      * @param str 字符串
      * @return String
      */
@@ -331,7 +331,7 @@ public class Fc {
     /**
      * 强转string,并去掉多余空格
      *
-     * @author mr.g
+     * @author itxinfei
      * @param str          字符串
      * @param defaultValue 默认值
      * @return String
@@ -346,7 +346,7 @@ public class Fc {
     /**
      * 判断一个字符串是否是数字
      *
-     * @author mr.g
+     * @author itxinfei
      * @param str 要检查的 str，可能为 null
      * @return {boolean}
      */
@@ -357,7 +357,7 @@ public class Fc {
     /**
      * 转换成数字
      *
-     * @author mr.g
+     * @author itxinfei
      * @param value 对象
      * @return int
      **/
@@ -371,7 +371,7 @@ public class Fc {
     /**
      * 转换成数字
      *
-     * @author mr.g
+     * @author itxinfei
      * @param value 对象
      * @param defaultValue 默认值
      * @return int
@@ -383,7 +383,7 @@ public class Fc {
     /**
      * 转换成Long
      *
-     * @author mr.g
+     * @author itxinfei
      * @param value 对象
      * @return long
      **/
@@ -397,7 +397,7 @@ public class Fc {
     /**
      * 转换成Long
      *
-     * @author mr.g
+     * @author itxinfei
      * @param value 对象
      * @param defaultValue 默认值
      * @return long

@@ -19,7 +19,7 @@ import java.util.Map;
  * <p>为什么不在 complete 里直接覆盖：每轮先发 Params 再发 Complete，
  * 用临时表累积、Complete 时才原子替换，避免上一轮的队列残留在这一轮。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Component
 public class QueueStatusRegistry {

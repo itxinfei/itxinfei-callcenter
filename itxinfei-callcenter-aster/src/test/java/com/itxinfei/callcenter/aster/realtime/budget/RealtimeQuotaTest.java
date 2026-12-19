@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *   <li>累计到上限后 {@code isExhausted} 必须为 true，不同智能体之间不串账。</li>
  * </ol>
  *
- * @author mr.g
+ * @author itxinfei
  */
 class RealtimeQuotaTest {
 

@@ -46,7 +46,7 @@ import java.util.stream.Collectors;
 /**
  * 技能组服务实现
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Service

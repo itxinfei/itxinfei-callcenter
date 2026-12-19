@@ -7,7 +7,7 @@ import lombok.Data;
 /**
  * 知识库分页条件
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "知识库查询条件")

@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 /**
  * 系统参数客户端
  *
- * @author mr.g
+ * @author itxinfei
  */
 @FeignClient(name = AppConstant.ITXINFEI_CALLCENTER_SYSTEM, fallback = ParamsClientFallback.class, path = "/feign/core/param")
 public interface ParamsClient {
@@ -17,7 +17,7 @@ public interface ParamsClient {
     /**
      * 查询系统参数值
      *
-     * @author mr.g
+     * @author itxinfei
      */
     @GetMapping("/queryByCode")
     R<String> queryByCode(@RequestParam("code") String code);

@@ -10,14 +10,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 public interface CorePostService extends BaseService<CorePost> {
 
     /**
      * 分页查询
      *
-     * @author mr.g
+     * @author itxinfei
      * @param map 查询条件
      * @return 分页数据
      **/
@@ -26,7 +26,7 @@ public interface CorePostService extends BaseService<CorePost> {
     /**
      * 删除岗位
      *
-     * @author mr.g
+     * @author itxinfei
      * @param ids 岗位ID
      * @return boolean 删除成功返回true
      **/
@@ -35,7 +35,7 @@ public interface CorePostService extends BaseService<CorePost> {
     /**
      * 查询岗位下拉框数据
      *
-     * @author mr.g
+     * @author itxinfei
      * @param name 搜索名称
      * @return 岗位列表
      **/
@@ -44,7 +44,7 @@ public interface CorePostService extends BaseService<CorePost> {
     /**
      * 创建岗位
      *
-     * @author mr.g
+     * @author itxinfei
      * @param corePost 岗位信息
      * @return 岗位ID
      **/
@@ -53,7 +53,7 @@ public interface CorePostService extends BaseService<CorePost> {
     /**
      * 编辑岗位
      *
-     * @author mr.g
+     * @author itxinfei
      * @param corePost 岗位信息
      * @return 岗位ID
      **/
@@ -62,7 +62,7 @@ public interface CorePostService extends BaseService<CorePost> {
 	/**
 	 * 启用禁用岗位
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param id 岗位ID
 	 * @param status 状态
 	 * @return boolean 操作成功返回true

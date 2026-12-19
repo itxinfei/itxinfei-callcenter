@@ -14,7 +14,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  * 录音转写文本：人工坐席通话只有录音没有对话文本，回传后异步送 ASR 转写并落库，
  * 供质检（source=ASR）、通话详情与后续坐席助手使用。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_record_transcript")

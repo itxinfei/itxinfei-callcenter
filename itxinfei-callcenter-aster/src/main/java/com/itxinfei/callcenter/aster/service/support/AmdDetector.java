@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
  * AI 白聊一通、质检拿不到有效对话、外呼统计的接通率还虚高。这里只做归一化与判定，
  * 真正的音频检测由 Asterisk 的 {@code AMD()} 应用完成（见 OutAgiHandler）。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 public final class AmdDetector {
 

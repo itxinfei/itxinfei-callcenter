@@ -14,7 +14,7 @@ import java.util.Arrays;
  * MaxKB hit_test 仅认 embedding/keywords/blend，故 hybrid 由 itxinfei-callcenter-maxkb 侧统一映射为 blend，
  * itxinfei-callcenter-aster 与 Feign 契约全程只使用内部术语。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Getter
 @AllArgsConstructor

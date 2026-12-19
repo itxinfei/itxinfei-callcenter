@@ -21,7 +21,7 @@ import static com.itxinfei.callcenter.aster.constants.ConstantUtil.*;
 
 /**
  * 子流程
- * @author mr.gmac
+ * @author itxinfei
  */
 @Slf4j
 @Component(ChildGranter.GRANT_TYPE)

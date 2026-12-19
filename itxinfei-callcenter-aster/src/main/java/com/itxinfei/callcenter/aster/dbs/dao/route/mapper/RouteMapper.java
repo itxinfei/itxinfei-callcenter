@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 路由 Mapper
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface RouteMapper extends CallcenterBaseMapper<CallRouteDO> {

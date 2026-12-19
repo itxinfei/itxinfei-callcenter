@@ -15,7 +15,7 @@ import java.util.Optional;
 /**
  * 流程上使用的服务
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface IProcessService {
 
@@ -53,7 +53,7 @@ public interface IProcessService {
      * @param agentId    智能体ID
      * @param agiSupport
      * @param outParams 外呼参数
-     * @author mr.g
+     * @author itxinfei
      **/
     void realtime(String agentId, AgiSupport agiSupport, Map<String, Object> outParams);
 

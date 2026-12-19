@@ -25,7 +25,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.model.table.ModelDOTableD
 /**
  * 模型 Dao
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CallModelDao extends CallcenterCrudService<ModelMapper, ModelDO> implements BaseDaoWrapper<ModelDO> {
@@ -33,7 +33,7 @@ public class CallModelDao extends CallcenterCrudService<ModelMapper, ModelDO> im
     /**
      * 填充创建人姓名
      *
-     * @author mr.g
+     * @author itxinfei
      * @param vo 模型列表VO
      **/
     private void build(CallModelListVO vo) {
@@ -50,7 +50,7 @@ public class CallModelDao extends CallcenterCrudService<ModelMapper, ModelDO> im
     /**
      * 模型分页列表（仅核心字段，含创建人姓名填充）
      *
-     * @author mr.g
+     * @author itxinfei
      * @param map 查询条件
      * @return 分页列表
      **/

@@ -21,7 +21,7 @@ import java.util.Map;
  * {@code BaseEntity}，因此不复用 {@code CallcenterCrudService}，直接走 Mapper。多租户插件仍会往 SQL 上拼
  * tenant_code，查询统一包 {@link TenantManager#withoutTenantCondition}（同 {@code EndpointsDao.existEndpoint}）。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 @RequiredArgsConstructor

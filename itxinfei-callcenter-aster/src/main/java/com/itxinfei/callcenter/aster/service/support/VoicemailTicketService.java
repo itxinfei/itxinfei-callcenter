@@ -29,7 +29,7 @@ import java.util.List;
  * <p>触发两条路：转写成功时实时触发（主路径）+ 定时补偿扫描（兜住进程重启、线程池拒绝、漏触发）。
  * 租户上下文：实时路径已处于目标租户；补偿扫描用 {@link TenantBroker#noneAs} 读、再按通话租户 {@code applyAs} 建单。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Service

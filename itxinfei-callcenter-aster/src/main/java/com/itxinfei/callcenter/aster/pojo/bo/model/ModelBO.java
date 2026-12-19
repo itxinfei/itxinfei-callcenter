@@ -9,7 +9,7 @@ import lombok.Data;
 /**
  * 修改模型
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class ModelBO extends ModelDO {

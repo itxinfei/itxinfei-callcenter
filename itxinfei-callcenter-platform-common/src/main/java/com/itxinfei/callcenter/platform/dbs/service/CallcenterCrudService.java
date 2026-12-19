@@ -45,7 +45,7 @@ public class CallcenterCrudService<M extends CallcenterBaseMapper<T>, T extends 
     /**
      * 根据ID 真实删除
 	 *
-	 * @author 郭丁志
+	 * @author itxinfei
      **/
     public boolean removeRealById(Serializable id) {
         return SqlUtil.toBool(getMapper().deleteRealById(id));
@@ -106,7 +106,7 @@ public class CallcenterCrudService<M extends CallcenterBaseMapper<T>, T extends 
     /**
      * 通过一个字段查询
      *
-     * @author mr.g
+     * @author itxinfei
      * @param column 字段
      * @param value 值
      * @return 数据
@@ -118,7 +118,7 @@ public class CallcenterCrudService<M extends CallcenterBaseMapper<T>, T extends 
     /**
      * 通过一个字段查询数据
      *
-     * @author mr.g
+     * @author itxinfei
      * @param column 字段
      * @param value 值
      * @return java.util.List<T>

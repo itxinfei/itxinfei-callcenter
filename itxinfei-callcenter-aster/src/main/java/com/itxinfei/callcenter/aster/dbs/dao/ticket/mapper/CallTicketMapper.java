@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 工单 Mapper
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface CallTicketMapper extends CallcenterBaseMapper<CallTicketDO> {

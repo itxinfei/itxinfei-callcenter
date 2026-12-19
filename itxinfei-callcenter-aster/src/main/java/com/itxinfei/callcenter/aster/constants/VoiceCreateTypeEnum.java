@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 音色创建类型 字典：VOICE_CREATE_TYPE
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Getter
 @AllArgsConstructor

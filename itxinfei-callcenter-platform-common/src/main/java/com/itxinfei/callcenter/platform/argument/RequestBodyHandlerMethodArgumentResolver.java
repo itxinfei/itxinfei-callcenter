@@ -29,7 +29,7 @@ import java.util.Objects;
  * RequestSingleBody参数解析器
  *  解决获取body（JSON）下指定名称的参数值
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class RequestBodyHandlerMethodArgumentResolver extends RequestResponseBodyMethodProcessor {
 

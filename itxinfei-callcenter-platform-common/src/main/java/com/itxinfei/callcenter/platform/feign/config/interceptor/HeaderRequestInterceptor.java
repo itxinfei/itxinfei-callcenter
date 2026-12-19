@@ -15,7 +15,7 @@ import java.util.Enumeration;
 /**
  * feign调用时传递header
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @AutoConfiguration
 @Slf4j

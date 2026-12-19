@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * DID Mapper
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface CallDidMapper extends CallcenterBaseMapper<CallDidDO> {

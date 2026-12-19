@@ -33,7 +33,7 @@ import java.util.Map;
  * Mapper 继承该接口后，无需编写 mapper.xml 文件，即可获得CRUD功能
  * <p>这个 Mapper 支持 id 泛型</p>
  *
- * @author hubin
+ * @author itxinfei
  * @since 2016-01-23
  */
 public interface CallcenterBaseMapper<T> extends BaseMapper<T> {
@@ -81,7 +81,7 @@ public interface CallcenterBaseMapper<T> extends BaseMapper<T> {
     /**
      * 根据条件，删除记录
      *
-     * @author mr.g
+     * @author itxinfei
      * @param condition 删除条件
      * @return 删除成功条数
      **/
@@ -117,7 +117,7 @@ public interface CallcenterBaseMapper<T> extends BaseMapper<T> {
 	/**
 	 * 通过一个字段查询数量
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param column 字段
 	 * @param value 值
 	 * @return java.util.List<T>
@@ -129,7 +129,7 @@ public interface CallcenterBaseMapper<T> extends BaseMapper<T> {
 	/**
      * 通过一个字段查询数据
      *
-     * @author mr.g
+     * @author itxinfei
      * @param column 字段
      * @param value 值
      * @return java.util.List<T>
@@ -141,7 +141,7 @@ public interface CallcenterBaseMapper<T> extends BaseMapper<T> {
     /**
      * 通过一个字段查询数据
      *
-     * @author mr.g
+     * @author itxinfei
      * @param column 字段
      * @param value 值
      * @return java.util.List<T>

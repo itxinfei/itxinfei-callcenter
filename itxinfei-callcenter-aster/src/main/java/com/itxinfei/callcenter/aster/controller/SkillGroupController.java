@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * 技能组管理
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "技能组管理")
 @Validated

@@ -9,7 +9,7 @@ import lombok.Data;
  * <p>
  * flow 以原始 JSON 树承载，避免反序列化成强类型节点时丢掉画布坐标、连线等前端属性。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class IvrFlowSaveVO {

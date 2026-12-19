@@ -10,7 +10,7 @@ import java.io.Serializable;
 /**
  * 汇总返回
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @AllArgsConstructor

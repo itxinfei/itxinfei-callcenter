@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 模型下拉项。只暴露选择所需字段，不回显 API Key。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class AgentModelOptionVO {

@@ -8,7 +8,7 @@ import java.util.HashSet;
 /**
  * 集合工具类
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class CollectionUtil extends CollUtil {
 
@@ -26,7 +26,7 @@ public class CollectionUtil extends CollUtil {
     /**
      * 判断指定集合是否包含指定值(无视值类型只比较值是否相等)，如果集合为空（null或者空），返回false，否则找到元素返回true
      *
-     * @author mr.g
+     * @author itxinfei
      * @param collection
      * @param value
      * @return boolean

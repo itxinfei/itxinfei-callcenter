@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * 窗口、间隔、开关见 {@code itxinfei-callcenter.cdr-recovery.*}。单实例部署，多实例时同一批缺单会被各实例重复扫描，
  * 判重键（call_info.linked_id / call_transfer_info.unique_id）保证幂等，最坏是多花一次查询。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Component

@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * 顶部菜单数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CoreTopMenuDao extends CallcenterCrudService<CoreTopMenuMapper, CoreTopMenu> {

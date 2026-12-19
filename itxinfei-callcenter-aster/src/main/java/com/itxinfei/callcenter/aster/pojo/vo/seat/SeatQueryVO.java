@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 坐席分页查询条件
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class SeatQueryVO implements Serializable {

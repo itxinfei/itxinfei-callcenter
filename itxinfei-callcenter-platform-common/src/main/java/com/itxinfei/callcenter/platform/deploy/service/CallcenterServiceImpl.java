@@ -20,7 +20,7 @@ import java.util.Map;
 /**
  * 把部署属性（itxinfei-callcenter.*）与 spring.application.name / spring.profiles.active 注入最高优先级属性源。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class CallcenterServiceImpl implements DeployService {
 

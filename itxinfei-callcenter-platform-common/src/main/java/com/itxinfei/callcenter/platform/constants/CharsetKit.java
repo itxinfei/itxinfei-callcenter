@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * 字符集工具类
  * 
- * @author mr.g
+ * @author itxinfei
  */
 public class CharsetKit
 {

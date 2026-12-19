@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.log.dbs.dao.mapper.LogErrorMapper;
 import com.itxinfei.callcenter.log.dbs.entity.LogError;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class LogErrorDao extends CallcenterCrudService<LogErrorMapper, LogError> {

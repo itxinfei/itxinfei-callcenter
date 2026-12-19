@@ -15,7 +15,7 @@ import org.springframework.expression.spel.standard.SpelExpressionParser;
  * 由 jpower {@code top.jpower.core.util.support.CallcenterSpelExpressionParser} 内化而来。
  * 注意：本类只在参数校验场景使用，勿用于执行外部可控的表达式。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class CallcenterSpelExpressionParser extends SpelExpressionParser {
 

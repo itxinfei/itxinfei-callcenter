@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 外呼任务单个结果码的号码量
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class OutboundTaskResultCountVO {

@@ -14,7 +14,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.BaseEntity;
 /**
  * 文件
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_resource_file")

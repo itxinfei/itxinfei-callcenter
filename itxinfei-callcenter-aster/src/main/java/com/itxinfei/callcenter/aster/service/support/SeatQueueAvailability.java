@@ -25,7 +25,7 @@ import java.util.List;
  * <p>生效方式：直接改 realtime 表 {@code queue_members}。实测 Asterisk 实时读表
  * （改库后 {@code queue show} 立刻显示 paused），不需要 AMI 也不需要 reload。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Component

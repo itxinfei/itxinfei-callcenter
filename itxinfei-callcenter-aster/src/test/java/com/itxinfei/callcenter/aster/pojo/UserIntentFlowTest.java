@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Jackson 3 报「no Creators」导致 {@code AgiHandler} 解析流程失败、AGI 整体异常挂断。
  * 这个测试锁住含意图分类与全局变量的流程仍能正常读出来。
  *
- * @author 心飞
+ * @author itxinfei
  */
 class UserIntentFlowTest {
 

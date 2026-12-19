@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.log.dbs.dao.mapper.LogOperateMapper;
 import com.itxinfei.callcenter.log.dbs.entity.LogOperate;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class LogOperateDao extends CallcenterCrudService<LogOperateMapper, LogOperate> {

@@ -7,7 +7,7 @@ import lombok.Data;
 /**
  * 供应商号码预留/释放命令。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Builder

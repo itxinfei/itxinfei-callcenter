@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.util.SpringUtil;
 /**
  * 默认实现类
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class DefaultAgiSupport extends AgiSupport {

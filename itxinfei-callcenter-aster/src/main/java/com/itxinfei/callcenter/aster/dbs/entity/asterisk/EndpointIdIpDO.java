@@ -18,7 +18,7 @@ import static com.itxinfei.callcenter.aster.constants.ConstantUtil.ASTERISK_DATA
  * PJSIP Endpoint 识别规则配置实体类，对应数据库表 ps_endpoint_id_ips。
  * 该表用于定义通过 IP 地址、SIP 头或请求 URI 匹配到特定 endpoint 的规则，
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Builder

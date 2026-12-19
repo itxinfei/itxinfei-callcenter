@@ -16,7 +16,7 @@ import java.io.OutputStream;
  * 若在 IVR 流程中选择 OpenAI 作为 TTS 模型，调用时会抛出 {@link UnsupportedOperationException}。
  * 请搭配其他 TTS 模型使用（如 DashScope、阿里云、电信等）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class OpenAITtsClient implements TtsClient {

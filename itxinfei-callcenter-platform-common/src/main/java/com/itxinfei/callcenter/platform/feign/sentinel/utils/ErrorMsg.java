@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 /**
  * 流控异常返回
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class ErrorMsg {
     /** 限流后的异常提示 **/

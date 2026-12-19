@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * AI 通话摘要查询条件
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "AI 通话摘要查询条件")

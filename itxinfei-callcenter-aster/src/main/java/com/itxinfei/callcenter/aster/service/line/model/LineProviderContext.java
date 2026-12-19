@@ -7,7 +7,7 @@ import lombok.Data;
 /**
  * 调用线路供应商适配器时的上下文。租户只能来自登录令牌，不能由请求体指定。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Builder

@@ -19,7 +19,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 /**
  * 智能体会话
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component(MaxKBGranter.GRANT_TYPE)

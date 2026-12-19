@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * AGI抽象脚本
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public abstract class AgiAbstractScript implements AgiScript {

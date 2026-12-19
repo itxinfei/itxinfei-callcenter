@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 线路中继服务
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface ICallTrunkService extends BaseService<CallTrunkDO> {
 

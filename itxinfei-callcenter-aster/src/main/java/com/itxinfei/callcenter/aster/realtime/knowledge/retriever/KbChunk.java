@@ -6,7 +6,7 @@ import lombok.experimental.Accessors;
 /**
  * 单个知识片段（厂商中立）
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Accessors(chain = true)

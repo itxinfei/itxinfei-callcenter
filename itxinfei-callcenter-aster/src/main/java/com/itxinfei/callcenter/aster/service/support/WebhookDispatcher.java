@@ -40,7 +40,7 @@ import java.util.concurrent.TimeUnit;
  *     <li>投递失败只记日志，不重试、不抛异常——重试由 {@code POST /webhook/retry/{logId}} 显式触发。</li>
  * </ul>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Component

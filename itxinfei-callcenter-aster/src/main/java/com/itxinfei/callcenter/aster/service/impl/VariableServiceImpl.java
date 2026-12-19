@@ -50,7 +50,7 @@ import java.util.stream.Stream;
 /**
  * 智能体变量 Service 实现
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Service

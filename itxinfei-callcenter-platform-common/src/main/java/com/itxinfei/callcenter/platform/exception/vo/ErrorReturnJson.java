@@ -4,7 +4,7 @@ package com.itxinfei.callcenter.platform.exception.vo;
 /**
  * 错误信息返回实体
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class ErrorReturnJson {
 

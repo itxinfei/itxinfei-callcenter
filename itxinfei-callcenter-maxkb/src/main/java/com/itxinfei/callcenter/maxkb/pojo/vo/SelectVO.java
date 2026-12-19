@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 下拉数据
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class SelectVO {

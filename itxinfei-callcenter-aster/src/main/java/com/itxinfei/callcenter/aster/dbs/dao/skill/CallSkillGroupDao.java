@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * 技能组 DAO
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 public class CallSkillGroupDao extends CallcenterCrudService<CallSkillGroupMapper, CallSkillGroupDO> {

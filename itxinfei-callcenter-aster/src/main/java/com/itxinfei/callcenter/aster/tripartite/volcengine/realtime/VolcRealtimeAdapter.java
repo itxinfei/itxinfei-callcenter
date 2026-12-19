@@ -21,7 +21,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
  * 因此单列一个适配器，由 {@code call_model.protocol = volc-realtime} 路由。
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  * @see VolcRealtimeSession
  */
 @Slf4j

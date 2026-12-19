@@ -27,7 +27,7 @@ import java.util.function.Consumer;
  * 播放与打断由会话控制线程串行访问；回切重建（{@link #rebind}）在 AGI 线程执行。跨线程访问的
  * 留档缓冲以 synchronized 保护，播放器 / 投喂器 / 媒体流会话引用为 volatile。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class RealtimeMediaPipeline {

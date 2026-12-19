@@ -43,7 +43,7 @@ import java.util.function.Function;
  * <br/>
  * <a href="https://help.aliyun.com/zh/model-studio/qwen-asr-realtime-java-sdk">接口文档</a>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class DashScopeQwenAsrClient implements AsrClient {

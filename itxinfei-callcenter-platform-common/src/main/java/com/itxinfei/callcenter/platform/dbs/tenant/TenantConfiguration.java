@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Bean;
 /**
  * 多租户配置
  *
- * @author 郭丁志
+ * @author itxinfei
  * @date 2020-10-14 20:54
  */
 @AutoConfiguration

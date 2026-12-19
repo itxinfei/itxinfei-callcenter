@@ -26,14 +26,14 @@ import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.COD
  * 定义短信发送的基本操作和默认实现
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface SmsTemplate {
 
     /**
      * 给多个手机号发送短信
      *
-     * @author mr.g
+     * @author itxinfei
      * @param param  参数映射
      * @param phones 手机号码列表
      * @return SmsResponse 发送结果响应
@@ -45,7 +45,7 @@ public interface SmsTemplate {
     /**
      * 给一个手机号发送短信
      *
-     * @author mr.g
+     * @author itxinfei
      * @param param 参数映射
      * @param phone 手机号码
      * @return SmsResponse 发送结果响应
@@ -57,7 +57,7 @@ public interface SmsTemplate {
     /**
      * 给多个手机号发送短信，发送失败抛出异常
      *
-     * @author mr.g
+     * @author itxinfei
      * @param param  参数映射
      * @param phones 手机号码列表
      * @throws CallcenterException 发送失败异常
@@ -69,7 +69,7 @@ public interface SmsTemplate {
     /**
      * 给一个手机号发送短信，发送失败抛出异常
      *
-     * @author mr.g
+     * @author itxinfei
      * @param param 参数映射
      * @param phone 手机号码
      * @throws CallcenterException 发送失败异常
@@ -81,7 +81,7 @@ public interface SmsTemplate {
     /**
      * 给多个手机号发送短信
      *
-     * @author mr.g
+     * @author itxinfei
      * @param param  参数映射
      * @param phones 手机号码列表
      * @return boolean 是否发送成功
@@ -94,7 +94,7 @@ public interface SmsTemplate {
     /**
      * 给一个手机号发送短信
      *
-     * @author mr.g
+     * @author itxinfei
      * @param param 参数映射
      * @param phone 手机号码
      * @return boolean 是否发送成功
@@ -106,7 +106,7 @@ public interface SmsTemplate {
     /**
      * 发送短信
      *
-     * @author mr.g
+     * @author itxinfei
      * @param param   参数映射
      * @param phones  手机号码列表
      * @param isThrow 是否抛出异常
@@ -118,7 +118,7 @@ public interface SmsTemplate {
 	 * 发送短信验证码
 	 *
 	 * @param phone 手机号码
-	 * @author mr.g
+	 * @author itxinfei
 	 */
     default void sendValidate(String phone){
         CallcenterAssert.isTrue(PhoneUtil.isMobile(phone), CallcenterError.Unknown, MOBILE_NOT_LEGAL);
@@ -134,7 +134,7 @@ public interface SmsTemplate {
     /**
      * 验证短信验证码是否正确
      *
-     * @author mr.g
+     * @author itxinfei
      * @param phone 手机号码
      * @param code  输入的验证码
      * @return boolean 是否验证正确

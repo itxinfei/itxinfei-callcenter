@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 /**
  * 用户画像 Dao
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CallInfoProfileDao extends CallcenterCrudService<CallInfoProfileMapper, CallInfoProfileDO> {

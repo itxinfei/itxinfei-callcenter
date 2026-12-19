@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 回声消除器合成信号验证：
  * 构造“下行参考 + 延迟回采 + 低噪”的上行帧，确认对消后残留能量显著低于回波能量。
  *
- * @author mr.g
+ * @author itxinfei
  */
 class EchoCancelerTest {
 

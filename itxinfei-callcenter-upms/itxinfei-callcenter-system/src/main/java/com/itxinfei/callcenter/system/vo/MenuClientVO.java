@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 顶级菜单客户端ID信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class MenuClientVO implements Serializable {

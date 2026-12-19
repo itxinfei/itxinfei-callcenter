@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import java.util.List;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface OutTaskMapper extends CallcenterBaseMapper<OutTaskDO> {

@@ -15,7 +15,7 @@ import java.math.BigDecimal;
  * 设计说明：本类为独立 {@link UtilityClass}，内部委托 {@link Fc} 完成空值/字符串处理，
  * 不继承 {@code Fc} 或 Hutool 数值工具——静态工具继承无多态复用收益，且会污染本类命名空间。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @UtilityClass
 public class NumberCompareUtil {

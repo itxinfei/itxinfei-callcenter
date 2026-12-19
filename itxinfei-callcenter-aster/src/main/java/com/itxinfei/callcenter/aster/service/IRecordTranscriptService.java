@@ -8,7 +8,7 @@ import java.util.List;
  * 录音转写文本服务：人工/纯 IVR 通话只有录音没有对话文本，
  * 录音回传后异步送 ASR 转写并落库，供质检（source=ASR）、通话详情使用。
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface IRecordTranscriptService {
 

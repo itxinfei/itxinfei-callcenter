@@ -29,7 +29,7 @@ import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.CODE
 /**
  * 组织机构服务实现
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Service

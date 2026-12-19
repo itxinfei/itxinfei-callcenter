@@ -7,7 +7,7 @@ import lombok.Data;
 /**
  * 线路供应商描述。用于管理端展示“有哪些可接、当前能不能用”。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Builder

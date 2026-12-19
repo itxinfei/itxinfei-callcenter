@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2021-04-02 11:27
  */
 @Slf4j
@@ -216,7 +216,7 @@ public class TaskServiceImpl implements TaskService {
 
     /**
      * 请求接口
-     * @author mr.g
+     * @author itxinfei
      * @param method 请求类型
      * @param url
      * @return void

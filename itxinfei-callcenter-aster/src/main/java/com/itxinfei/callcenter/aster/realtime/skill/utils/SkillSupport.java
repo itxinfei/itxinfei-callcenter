@@ -14,7 +14,7 @@ import java.util.Map;
 /**
  * 技能编排共享支撑（变量合并、占位符渲染、响应变量提取）
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @UtilityClass

@@ -17,7 +17,7 @@ import java.util.List;
  * 提供对象存储服务的具体实现
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Service
 @RequiredArgsConstructor
@@ -28,7 +28,7 @@ public class ResourceOssServiceImpl extends BaseServiceImpl<ResourceOssMapper, R
     /**
      * 获取编码名称列表
      *
-     * @author mr.g
+     * @author itxinfei
      * @return List<SelectVO> 编码名称列表
      */
     @Override
@@ -39,7 +39,7 @@ public class ResourceOssServiceImpl extends BaseServiceImpl<ResourceOssMapper, R
     /**
      * 设置默认
      *
-     * @author mr.g
+     * @author itxinfei
      * @param id 编码
      * @return Boolean 是否成功
      */

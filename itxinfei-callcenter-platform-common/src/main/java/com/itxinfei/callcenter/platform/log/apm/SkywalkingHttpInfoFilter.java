@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 /**
  * Skywalking HTTP 信息采集过滤器：把请求头、参数、请求体、响应体写入链路标签。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class SkywalkingHttpInfoFilter extends HttpFilter {
 

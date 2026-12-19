@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * 下拉选择项
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class SelectVO implements Serializable {

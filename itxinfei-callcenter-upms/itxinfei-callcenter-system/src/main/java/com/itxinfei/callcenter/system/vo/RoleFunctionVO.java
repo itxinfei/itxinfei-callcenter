@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 角色权限信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class RoleFunctionVO implements Serializable {

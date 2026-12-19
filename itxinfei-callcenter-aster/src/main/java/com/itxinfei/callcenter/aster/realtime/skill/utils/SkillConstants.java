@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.aster.realtime.skill.utils;
 /**
  * 数据库驱动型技能编排常量
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface SkillConstants {
 

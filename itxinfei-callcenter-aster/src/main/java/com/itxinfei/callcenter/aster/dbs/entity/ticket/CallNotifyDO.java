@@ -21,7 +21,7 @@ import java.util.Date;
  * <p>{@code uk_itxinfei-callcenter_notify_biz(tenant_code, biz_type, biz_id, user_id, type)} 是幂等键：
  * 同一张工单对同一个人同一类事件只留一条，定时催办反复扫也不会刷出一串。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_notify")

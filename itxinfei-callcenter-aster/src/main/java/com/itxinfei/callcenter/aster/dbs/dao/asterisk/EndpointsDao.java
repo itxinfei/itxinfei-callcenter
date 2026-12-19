@@ -16,7 +16,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.asterisk.table.EndpointsD
 /**
  *  Dao
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class EndpointsDao extends CallcenterCrudService<EndpointsMapper, EndpointsDO> {

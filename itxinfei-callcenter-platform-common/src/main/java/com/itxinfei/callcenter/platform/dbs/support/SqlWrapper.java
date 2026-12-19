@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 /**
  * SQL条件构造器
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 class SqlWrapper {

@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 /**
  * 工单流转日志 DAO
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 public class CallTicketLogDao extends CallcenterCrudService<CallTicketLogMapper, CallTicketLogDO> {

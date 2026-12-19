@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 /**
  * 跨域
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Configuration
 public class CorsConfig {
@@ -71,7 +71,7 @@ public class CorsConfig {
     }
 
     /**
-     * @author 郭丁志
+     * @author itxinfei
      * @Description // 手动注入feign得转换器
      * @date 18:54 2020/8/30 0030
      */

@@ -7,7 +7,7 @@ import lombok.Data;
  * AI 与人工服务占比：以已接听通话为分母，拆成 AI 独立完成、转人工、其他人工处理三桶。
  * <p>口径与 {@link CdrStatsVO} 的 aiRate/transferRate 对齐，只是把分母固定成已接听并补上剩余桶。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class AiShareVO {

@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
  * </ul>
  * 开关 {@code call.seat.unregister-auto-offline}，默认开启，要人工管控时置 false。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Order(40)

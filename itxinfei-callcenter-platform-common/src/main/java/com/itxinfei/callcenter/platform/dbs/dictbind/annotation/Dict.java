@@ -7,7 +7,7 @@ import java.lang.annotation.*;
 /**
  * 字典翻译注解
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Target({ ElementType.FIELD, ElementType.ANNOTATION_TYPE })
 @Retention(RetentionPolicy.RUNTIME)

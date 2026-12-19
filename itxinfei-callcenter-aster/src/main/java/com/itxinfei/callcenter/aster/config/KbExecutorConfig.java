@@ -21,7 +21,7 @@ import java.util.concurrent.Executors;
  * 最坏退化为类平台线程行为、<b>不会 hang</b>（受各检索器请求超时约束）；JDK 24（JEP 491）彻底修复。
  * 上线前可用 {@code -Djdk.tracePinnedThreads=full} 压测观察。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Configuration
 public class KbExecutorConfig {

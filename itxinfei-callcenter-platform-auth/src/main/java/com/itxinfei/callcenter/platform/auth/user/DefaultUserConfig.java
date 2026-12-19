@@ -14,7 +14,7 @@ import java.util.Optional;
 /**
  * 默认的返回用户信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class DefaultUserConfig implements UserConfig {
 

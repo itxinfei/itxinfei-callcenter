@@ -12,7 +12,7 @@ import java.util.Collection;
 import java.util.Enumeration;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2025-6-26 23:18
  * @description
  */

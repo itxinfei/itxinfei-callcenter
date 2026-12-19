@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * AI 提示词 Mapper
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface AiPromptMapper extends CallcenterBaseMapper<AiPromptDO> {

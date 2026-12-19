@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.system.dbs.entity.role.CoreRole;
 /**
  * 角色数据访问映射器
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface CoreRoleMapper extends CallcenterBaseMapper<CoreRole> {

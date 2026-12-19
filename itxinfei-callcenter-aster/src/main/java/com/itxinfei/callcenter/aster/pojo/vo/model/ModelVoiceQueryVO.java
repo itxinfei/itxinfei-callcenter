@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 音色分页查询条件
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "音色查询条件")

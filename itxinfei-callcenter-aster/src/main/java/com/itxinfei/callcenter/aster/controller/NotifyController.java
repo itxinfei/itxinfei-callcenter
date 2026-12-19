@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 站内通知。收件人一律取登录态用户，不接受调用方传入 userId，防止越权读写他人通知。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "站内通知")
 @RestController

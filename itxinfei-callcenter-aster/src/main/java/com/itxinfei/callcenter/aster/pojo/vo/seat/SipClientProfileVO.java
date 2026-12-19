@@ -12,7 +12,7 @@ import java.util.List;
  * UDP 一套给物理话机、MicroSIP、Linphone 等标准 SIP 客户端；
  * WebRTC 一套给浏览器 H5，走 ws/wss 信令和 DTLS-SRTP 媒体。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class SipClientProfileVO {

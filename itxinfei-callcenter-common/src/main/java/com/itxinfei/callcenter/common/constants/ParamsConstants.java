@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.common.constants;
 /**
  * 系统参数CODE值
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class ParamsConstants {
 

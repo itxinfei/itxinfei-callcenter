@@ -20,7 +20,7 @@ import java.util.Map;
  * <br/>
  * 屏蔽具体厂商实体（如智能体 DO），高层编排与低层厂商适配器均只依赖本配置（依赖倒置）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Data

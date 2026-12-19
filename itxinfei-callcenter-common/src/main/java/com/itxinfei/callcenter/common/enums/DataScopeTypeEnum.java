@@ -7,7 +7,7 @@ import lombok.Getter;
  * 数据权限类型<br/>
  * <b>该字典框架中使用，请不要随意更改</b>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @AllArgsConstructor
 @Getter

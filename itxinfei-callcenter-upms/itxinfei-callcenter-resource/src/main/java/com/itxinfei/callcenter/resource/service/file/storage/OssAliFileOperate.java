@@ -32,7 +32,7 @@ import java.util.List;
 /**
  * 阿里云
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2024/4/21 5:09 PM
  */
 @Slf4j
@@ -105,7 +105,7 @@ public class OssAliFileOperate implements FileOperate {
      *
      * @param coreFile 文件实体
      * @return Boolean 下载结果
-     * @author mr.g
+     * @author itxinfei
      * @throws IOException IO异常
      */
     @Override
@@ -125,7 +125,7 @@ public class OssAliFileOperate implements FileOperate {
      *
      * @param coreFile 文件实体
      * @return byte[] 文件字节数组
-     * @author mr.g
+     * @author itxinfei
      */
     @Override
     @SneakyThrows(IOException.class)
@@ -145,7 +145,7 @@ public class OssAliFileOperate implements FileOperate {
      *
      * @param coreFile 文件实体
      * @return Boolean 删除结果
-     * @author mr.g
+     * @author itxinfei
      */
     @Override
     public Boolean deleteFile(ResourceFile coreFile) {

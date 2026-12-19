@@ -36,7 +36,7 @@ import java.util.Objects;
  * 新增全局技能 = 新增一个实现类（标注 {@code @Component}），零配置自动生效；
  * 无任何实现时各列表均为空，会话照常运行。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

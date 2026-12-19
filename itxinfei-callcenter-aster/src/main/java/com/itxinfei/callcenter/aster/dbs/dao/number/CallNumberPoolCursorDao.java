@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 /**
  * 号码池取号游标 DAO
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 public class CallNumberPoolCursorDao extends CallcenterCrudService<CallNumberPoolCursorMapper, CallNumberPoolCursorDO> {

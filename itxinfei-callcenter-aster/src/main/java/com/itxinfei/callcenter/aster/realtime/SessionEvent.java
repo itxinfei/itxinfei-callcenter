@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.aster.realtime.transfer.TransferRequest;
  * 这根线程上读写，退化为普通字段（无需 volatile/Atomic）；唯一例外是高频用户上行 PCM 走独立媒体线程，
  * 且该路径只读状态、不写状态。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface SessionEvent {
 

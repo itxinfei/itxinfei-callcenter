@@ -39,7 +39,7 @@ import java.util.concurrent.TimeUnit;
  * 无状态铁律（红线 R3/R4）：不持有任何 per-turn 可变字段；{@code kbs} 为 final 不可变快照；跨轮状态一律进
  * {@link TurnContext#attr}（{@code kb:} 前缀）；{@code context} 作为 effectively-final 参数被异步闭包捕获。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class KnowledgeBaseTurnInterceptor implements RealtimeTurnInterceptor {

@@ -13,7 +13,7 @@ import java.io.Serializable;
 /**
  * 返回信息包装类
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Getter
 //@UtilityClass
@@ -46,7 +46,7 @@ public class R<T> implements Serializable {
     /**
      * 封装
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code 结果码
      * @param msg 返回信息
      * @param data 返回数据
@@ -60,7 +60,7 @@ public class R<T> implements Serializable {
     /**
      * 封装
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code 结果码
      * @param msg 返回信息
      * @param status 返回状态
@@ -73,7 +73,7 @@ public class R<T> implements Serializable {
     /**
      * 成功的数据结果封装
      *
-     * @author mr.g
+     * @author itxinfei
      * @param data 返回数据
      * @return 返回实体
      **/
@@ -85,7 +85,7 @@ public class R<T> implements Serializable {
     /**
      * 成功的数据结果封装
      *
-     * @author mr.g
+     * @author itxinfei
      * @param msg 返回信息
      * @param data 返回数据
      * @return 返回实体
@@ -97,7 +97,7 @@ public class R<T> implements Serializable {
     /**
      * 成功的结果封装
      *
-     * @author mr.g
+     * @author itxinfei
      * @return 返回实体
      **/
     public static <T> R<T> ok(){
@@ -107,7 +107,7 @@ public class R<T> implements Serializable {
     /**
      * 结果封装
      *
-     * @author mr.g
+     * @author itxinfei
      * @param is 是否成功
      * @return 返回实体
      **/
@@ -129,7 +129,7 @@ public class R<T> implements Serializable {
     /**
      * 失败的结果封装
      *
-     * @author mr.g
+     * @author itxinfei
      * @param msg 返回信息
      * @param data 返回数据
      * @return 返回实体
@@ -141,7 +141,7 @@ public class R<T> implements Serializable {
     /**
      * 失败的结果封装
      *
-     * @author mr.g
+     * @author itxinfei
      * @param msg 返回信息
      * @return 返回实体
      **/
@@ -152,7 +152,7 @@ public class R<T> implements Serializable {
     /**
      * 失败的结果封装
      *
-     * @author mr.g
+     * @author itxinfei
      * @return 返回实体
      **/
     public static <T> R<T> fail(){
@@ -162,7 +162,7 @@ public class R<T> implements Serializable {
     /**
      * 失败的结果封装
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code 结果码
      * @param msg 返回信息
      * @return 返回实体
@@ -174,7 +174,7 @@ public class R<T> implements Serializable {
     /**
      * 未找到得结果封装
      *
-     * @author mr.g
+     * @author itxinfei
      * @param msg 返回信息
      * @return 返回实体
      **/
@@ -185,7 +185,7 @@ public class R<T> implements Serializable {
     /**
      * 业务失败结果封装
      *
-     * @author mr.g
+     * @author itxinfei
      * @param msg 返回消息
      * @return 返回实体
      **/

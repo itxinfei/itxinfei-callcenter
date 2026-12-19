@@ -16,7 +16,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 号码路由
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_route")

@@ -29,7 +29,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
  *     <li>leave 只做流水，不参与放弃率统计，避免和 abandon 重复计数。</li>
  * </ul>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Component
 @Order(60)

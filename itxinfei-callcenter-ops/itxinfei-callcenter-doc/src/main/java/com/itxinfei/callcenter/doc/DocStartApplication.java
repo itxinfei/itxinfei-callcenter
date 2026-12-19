@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
  * 但是Knife4jInsight模式在Knife4j生态中是更倾向于商业模式
  * 所以这里只是暂时使用Knife4jAggregation模式跑起来，后续考虑移除这个模式，采用gateway的文档聚合
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Deprecated
 @SpringBootApplication

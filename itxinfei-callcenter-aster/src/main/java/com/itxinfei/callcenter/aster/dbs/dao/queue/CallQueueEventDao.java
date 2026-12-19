@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 /**
  * 队列事件流水 DAO
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 public class CallQueueEventDao extends CallcenterCrudService<CallQueueEventMapper, CallQueueEventDO> {

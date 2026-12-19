@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * 角色数据服务接口
  * 
- * @author mr.g
+ * @author itxinfei
  */
 public interface CoreRoleDataService extends BaseService<CoreRoleData> {
 

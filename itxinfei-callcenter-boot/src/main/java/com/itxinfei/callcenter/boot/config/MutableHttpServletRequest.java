@@ -5,7 +5,7 @@ import jakarta.servlet.http.HttpServletRequestWrapper;
 import java.util.*;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 public final class MutableHttpServletRequest extends HttpServletRequestWrapper {
     /** 移除哨兵：客户端传入的信任头先剥掉，只能由服务端鉴权后写入，避免伪造值穿透到下游 */

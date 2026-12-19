@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 公用字段配置
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2020-07-09 17:35
  */
 @RequiredArgsConstructor
@@ -22,7 +22,7 @@ public class InsertFieldsListener implements InsertListener {
     /**
      * 新增时配置的字段
      *
-     * @author mr.g
+     * @author itxinfei
      * @date 17:48 2020-07-09
      **/
     @Override

@@ -21,7 +21,7 @@ import java.util.List;
 /**
  * 坐席实时助手：SSE 推送 AI 会话的实时转写与抢话/静默预警，供坐席单屏聚合展示。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "坐席助手")
 @Validated

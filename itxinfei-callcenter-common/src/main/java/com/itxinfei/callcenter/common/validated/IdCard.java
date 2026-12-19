@@ -8,7 +8,7 @@ import java.lang.annotation.*;
 /**
  * 校验是否是身份证
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Target({
         ElementType.METHOD,

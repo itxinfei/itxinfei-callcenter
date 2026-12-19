@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * 数据权限信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class DataScopeDTO implements Serializable {

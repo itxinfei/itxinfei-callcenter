@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 /**
  * 供应商用量查询请求。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "供应商用量查询请求")

@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 鉴权信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class AuthInfo {

@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 组织机构信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class OrgDTO implements Serializable {

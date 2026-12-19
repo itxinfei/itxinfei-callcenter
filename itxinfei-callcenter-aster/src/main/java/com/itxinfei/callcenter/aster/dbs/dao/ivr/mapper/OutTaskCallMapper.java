@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import java.time.LocalDateTime;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface OutTaskCallMapper extends CallcenterBaseMapper<OutTaskCallDO> {

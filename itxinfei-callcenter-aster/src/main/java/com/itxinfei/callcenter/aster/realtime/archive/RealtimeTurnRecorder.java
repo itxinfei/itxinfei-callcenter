@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p><b>未验证项</b>：本链路依赖真实实时通话（ASR/LLM key + Asterisk），本机无 AMI 与 key，
  * 无法端到端跑通；当前以单测覆盖字段口径与截断逻辑，真实落库待真机验收。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Component

@@ -14,7 +14,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  * <p>
  * 一张表一行，按租户隔离。全部字段都在后台页面改，换质检模型、开关自动质检、改评分要求都不用动代码。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_quality_setting")

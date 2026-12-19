@@ -13,7 +13,7 @@ import java.util.List;
  * 这里描述的是“适配器目前能做什么”，不是“未来打算做什么”。未实现的能力必须为 false，
  * 管理端据此隐藏入口，避免把未接通的能力当成已交付功能。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Builder

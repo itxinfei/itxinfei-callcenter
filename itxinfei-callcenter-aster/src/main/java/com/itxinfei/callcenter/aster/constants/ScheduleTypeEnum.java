@@ -6,7 +6,7 @@ import com.mybatisflex.annotation.EnumValue;
 /**
  * 日程类型
  *
- * @author 心飞
+ * @author itxinfei
  */
 public enum ScheduleTypeEnum {
 

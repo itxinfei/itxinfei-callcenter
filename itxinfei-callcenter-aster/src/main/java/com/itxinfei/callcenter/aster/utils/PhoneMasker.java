@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
  * <p>长度不足的号码不做"看起来像脱敏"的假处理，直接按可用位数收缩，避免出现
  * 前三位和后四位重叠的怪字符串。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 public final class PhoneMasker {
 

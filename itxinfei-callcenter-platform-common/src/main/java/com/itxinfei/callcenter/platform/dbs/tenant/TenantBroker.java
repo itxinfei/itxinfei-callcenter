@@ -35,7 +35,7 @@ import java.util.function.Supplier;
  *     }
  * </pre>
  *
- * @author CJ (jclazz@outlook.com)
+ * @author itxinfei
  */
 @Slf4j
 @UtilityClass
@@ -157,7 +157,7 @@ public class TenantBroker {
     /**
      * 无参数函数式接口：用于定义无参数但有返回值的业务逻辑执行方法
      *
-     * @author lengleng
+     * @author itxinfei
      * @date 2025/06/27
      */
     @FunctionalInterface

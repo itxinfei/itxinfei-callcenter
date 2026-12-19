@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.dbs.config.properties.MybatisProperties;
  * 由 jpower top.jpower.core.dbs.page.PageConfig 内化而来，注册 platform 版
  * {@link PageFilter}。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @AutoConfiguration
 public class PageConfig {

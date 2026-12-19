@@ -22,7 +22,7 @@ import java.io.IOException;
  * {@link PaginationContext}，避免与 jpower 自带的 PageFilter 各写一份
  * ThreadLocal 导致分页参数读不到（pageNumber 恒为 0）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Order(10)
 @RequiredArgsConstructor

@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * 角色功能数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CoreRoleFunctionDao extends CallcenterCrudService<CoreRoleFunctionMapper, CoreRoleFunction> {
@@ -23,7 +23,7 @@ public class CoreRoleFunctionDao extends CallcenterCrudService<CoreRoleFunctionM
     /**
      * 保存权限
      *
-     * @author mr.g
+     * @author itxinfei
      * @param functionIds 功能ID
      * @param roleId 角色ID
      * @return 是否存在
@@ -43,7 +43,7 @@ public class CoreRoleFunctionDao extends CallcenterCrudService<CoreRoleFunctionM
 	/**
 	 * 根据角色ID查询权限
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param roleId 角色ID
 	 * @return 角色权限列表
 	 **/
@@ -58,7 +58,7 @@ public class CoreRoleFunctionDao extends CallcenterCrudService<CoreRoleFunctionM
 	/**
 	 * 根据角色ID删除权限
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param roleId 角色ID
 	 **/
 	public void removeRealByRoleId(Long roleId) {
@@ -68,7 +68,7 @@ public class CoreRoleFunctionDao extends CallcenterCrudService<CoreRoleFunctionM
 	/**
 	 * 根据功能ID删除权限
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param ids 功能ID
 	 **/
 	public void removeRealByFunctionId(List<Long> ids) {

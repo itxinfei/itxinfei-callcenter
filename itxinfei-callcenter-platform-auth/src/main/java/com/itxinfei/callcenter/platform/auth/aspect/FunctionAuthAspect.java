@@ -27,7 +27,7 @@ import java.util.Arrays;
 /**
  * 权限切入点
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2022/10/6 16:53
  */
 @Slf4j
@@ -41,7 +41,7 @@ public class FunctionAuthAspect {
 
     /**
      * 配置织入点
-     * @author mr.g
+     * @author itxinfei
      **/
     @Pointcut("@annotation(com.itxinfei.callcenter.platform.auth.annotation.Function)")
     public void authPointCut(){ }

@@ -9,7 +9,7 @@ import lombok.experimental.Accessors;
  * 通过 Redis {@code itxinfei-callcenter:seat-assistant} 主题广播，承载该通道的实例把事件投递给本机订阅的 SSE 连接，
  * 因此坐席无论从哪个实例进入都能收到自己通话的实时转写与预警。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Accessors(chain = true)

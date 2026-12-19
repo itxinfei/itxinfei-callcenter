@@ -13,7 +13,7 @@ import java.util.List;
  * <p>数据来自库内坐席状态与进程内 {@code RealtimeSessionRegistry}，不是 Asterisk 事件推送；
  * 前端按 10–20 秒轮询，AMI/WebSocket 推送后续再补。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "实时监控快照")

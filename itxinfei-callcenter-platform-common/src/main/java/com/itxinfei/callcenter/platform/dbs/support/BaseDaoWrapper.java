@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
  * <p>
  * 由 jpower {@code com.itxinfei.callcenter.platform.dbs.support.BaseDaoWrapper} 内化而来，方法签名一致。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface BaseDaoWrapper<T> {
 

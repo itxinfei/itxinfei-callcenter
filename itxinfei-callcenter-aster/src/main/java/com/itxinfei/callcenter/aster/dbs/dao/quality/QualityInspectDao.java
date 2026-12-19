@@ -14,7 +14,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 录音质检 Dao
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 public class QualityInspectDao extends CallcenterCrudService<QualityInspectMapper, QualityInspectDO>

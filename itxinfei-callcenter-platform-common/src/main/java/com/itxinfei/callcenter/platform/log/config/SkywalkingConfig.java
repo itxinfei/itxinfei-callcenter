@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Bean;
 /**
  * Skywalking APM 过滤器装配。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class SkywalkingConfig {
 

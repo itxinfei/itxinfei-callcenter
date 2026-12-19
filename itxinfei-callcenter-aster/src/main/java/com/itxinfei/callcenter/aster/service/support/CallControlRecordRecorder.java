@@ -42,7 +42,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 挂断状态拿不到 Asterisk cause 明细（emit 不带），按「是否接通过」判定：接通过=正常挂断，未接通=未接听，
  * 与 {@code CallRecordRecorder.unansweredState} 的兜底口径一致。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Component

@@ -5,7 +5,7 @@ import java.lang.annotation.*;
 /**
  * 功能接口权限注解
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2022-09-28 17:52
  */
 @Documented

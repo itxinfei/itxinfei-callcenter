@@ -17,7 +17,7 @@ import java.util.concurrent.Executor;
  * 使裸 {@code @Async} 确定性地使用 {@code @Primary} 的 {@code taskExecutor}，消除歧义查找。
  * <p>带限定名的 {@code @Async("xxx")} 仍解析各自的线程池，不受影响。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Configuration
 public class AsyncConfig implements AsyncConfigurer {

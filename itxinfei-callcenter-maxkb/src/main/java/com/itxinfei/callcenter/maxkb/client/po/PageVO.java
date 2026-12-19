@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * 分页实体
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class PageVO<T> {

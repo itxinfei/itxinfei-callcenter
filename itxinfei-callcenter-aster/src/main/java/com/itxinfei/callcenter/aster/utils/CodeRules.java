@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
  * 智能体技能编码、知识库编码共用“蛇形命名”：小写字母开头，仅含小写字母、数字、下划线，最长 64 位。
  * 各业务只负责自己的提示文案，格式判断不再各写一套正则。
  *
- * @author 心飞
+ * @author itxinfei
  */
 public final class CodeRules {
 

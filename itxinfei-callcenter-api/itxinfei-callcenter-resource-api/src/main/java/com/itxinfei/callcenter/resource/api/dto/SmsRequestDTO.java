@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * 短信请求参数
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class SmsRequestDTO implements Serializable {

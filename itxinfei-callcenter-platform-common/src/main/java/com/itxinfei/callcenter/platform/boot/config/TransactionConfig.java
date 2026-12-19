@@ -18,7 +18,7 @@ import org.springframework.transaction.interceptor.*;
 /**
  * 事务装配：按方法名前缀匹配的只读/读写事务属性，并挂到事务拦截器上。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Aspect
 @AutoConfiguration

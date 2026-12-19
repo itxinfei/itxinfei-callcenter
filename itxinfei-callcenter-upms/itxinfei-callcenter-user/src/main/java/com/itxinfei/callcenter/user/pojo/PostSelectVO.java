@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 岗位下拉信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class PostSelectVO implements Serializable {

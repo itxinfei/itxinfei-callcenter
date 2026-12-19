@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.BaseEntity;
 /**
  * 基础日志
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

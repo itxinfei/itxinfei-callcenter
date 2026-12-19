@@ -17,7 +17,7 @@ public interface MybatisInterceptor {
     /**
      * 环绕update拦截
      * @Desc chainFilter.proceed表示继续执行
-     * @author mr.g
+     * @author itxinfei
      * @return java.lang.Object sql返回值
      */
     default Object aroundUpdate(ChainFilter chainFilter, final StatementHandler sh, MappedStatement ms, BoundSql boundSql, Statement statement){
@@ -27,7 +27,7 @@ public interface MybatisInterceptor {
     /**
      * 环绕select拦截
      * @Desc  chainFilter.proceed表示继续执行
-     * @author mr.g
+     * @author itxinfei
      * @return java.lang.Object sql返回值
      */
     default Object aroundQuery(ChainFilter chainFilter, final StatementHandler sh, MappedStatement ms, BoundSql boundSql, Statement statement, ResultHandler resultHandler){
@@ -37,7 +37,7 @@ public interface MybatisInterceptor {
     /**
      * 结果集拦截
      * @Desc  chainFilter.proceed表示继续执行
-     * @author mr.g
+     * @author itxinfei
      * @return java.lang.Object 结果集
      */
     default Object result(Object result, ResultSetHandler resultSetHandler, Statement statement){

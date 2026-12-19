@@ -9,7 +9,7 @@ import com.mybatisflex.annotation.EnumValue;
  * 与 Asterisk 队列策略的换算是 {@link #asteriskStrategy()}，落地值直接复用底座已有的
  * {@link QueueStrategyEnum}。「最长话后时长」在 Asterisk 没有原生策略，暂按 rrmemory 近似。
  *
- * @author 心飞
+ * @author itxinfei
  */
 public enum SkillStrategyEnum {
 

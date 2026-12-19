@@ -15,7 +15,7 @@ import cn.hutool.core.util.StrUtil;
  * 呼入被 {@code DID_TRUNK_MISMATCH} 拒绝（2026-11-29 实测）。
  * 新增任何"从通道名取端点"的逻辑一律走这里，不要再散着写 subBetween。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public final class AsteriskChannelName {
 

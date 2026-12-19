@@ -16,7 +16,7 @@ import java.util.Map;
 import static com.itxinfei.callcenter.aster.constants.DictTypeConstants.CALL_STATE;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Schema(description = "坐席与电话号码通话记录 VO")

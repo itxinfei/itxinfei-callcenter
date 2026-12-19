@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 号码池查询条件
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 public class NumberPoolQueryVO {

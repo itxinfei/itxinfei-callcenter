@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * 用户信息DTO
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class CoreUserDTO implements Serializable {

@@ -13,7 +13,7 @@ import lombok.Data;
  * <p>
  * 先振铃坐席终端，坐席接听后由 from-internal 拨叫 target，最终把两路桥接。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "点击外呼请求")

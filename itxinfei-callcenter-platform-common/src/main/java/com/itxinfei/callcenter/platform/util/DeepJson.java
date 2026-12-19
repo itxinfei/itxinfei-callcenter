@@ -18,7 +18,7 @@ import java.util.List;
 /**
  * 获取JSONObject得深结构数据
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class DeepJson {
 
@@ -26,7 +26,7 @@ public class DeepJson {
     /**
      * 查询指定的key值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Object
@@ -40,7 +40,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为Integer
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -54,7 +54,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为int
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -68,7 +68,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为Long
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -82,7 +82,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为long
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -96,7 +96,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为Float
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -110,7 +110,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为float
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -124,7 +124,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为Double
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -138,7 +138,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为double
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -152,7 +152,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为BigDecimal
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -166,7 +166,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为BigInteger
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -180,7 +180,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为String
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -194,7 +194,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为Date
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -208,7 +208,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为java.sql.Date
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -222,7 +222,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为java.sql.Timestamp
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -236,7 +236,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为Boolean
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -250,7 +250,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为boolean
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -264,7 +264,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为Byte
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -278,7 +278,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为byte
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -292,7 +292,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为Short
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -306,7 +306,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为short
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -320,7 +320,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为JSONObject
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -334,7 +334,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为JSONArray
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @return java.lang.Integer
@@ -348,7 +348,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为指定的类型
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @param clazz 类型
@@ -363,7 +363,7 @@ public class DeepJson {
     /**
      * 查询指定的key值,并转换为指定的类型
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys key eg:user.name
      * @param type 类型
@@ -378,7 +378,7 @@ public class DeepJson {
     /**
      * 查找最后一个key
      *
-     * @author mr.g
+     * @author itxinfei
      * @param keys 最后的key
      * @return java.lang.Object
      */
@@ -393,7 +393,7 @@ public class DeepJson {
     /**
      * 深结构查询值
      *
-     * @author mr.g
+     * @author itxinfei
      * @param jsonObject JSON
      * @param keys 查找的key
      * @return com.alibaba.fastjson2.JSON

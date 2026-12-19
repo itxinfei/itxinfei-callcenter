@@ -11,7 +11,7 @@ import java.io.IOException;
  * 定义文件上传、下载、删除等基本操作
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface FileOperate {
 
@@ -28,7 +28,7 @@ public interface FileOperate {
 	/**
 	 * 下载文件
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param coreFile 文件实体
 	 * @return Boolean 下载结果
 	 * @throws IOException IO异常
@@ -38,7 +38,7 @@ public interface FileOperate {
 	/**
 	 * 获取文件字节
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param coreFile 文件实体
 	 * @return byte[] 文件字节数组
 	 */
@@ -47,7 +47,7 @@ public interface FileOperate {
 	/**
 	 * 删除文件
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param tbCoreFile
 	 * @return java.lang.Boolean
 	 */
@@ -56,7 +56,7 @@ public interface FileOperate {
 	/**
 	 * 获取文件外链
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param coreFile 文件
 	 * @return 外链
 	 */

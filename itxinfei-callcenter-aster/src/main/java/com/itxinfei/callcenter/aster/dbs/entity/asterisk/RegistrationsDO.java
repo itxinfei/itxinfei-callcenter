@@ -16,7 +16,7 @@ import static com.itxinfei.callcenter.aster.constants.ConstantUtil.ASTERISK_DATA
 /**
  *  DO
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Table(value = "ps_registrations", dataSource = ASTERISK_DATASOURCE)
 @Data

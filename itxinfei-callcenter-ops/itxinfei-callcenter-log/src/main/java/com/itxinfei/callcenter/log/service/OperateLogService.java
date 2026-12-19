@@ -4,7 +4,7 @@ import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.log.dbs.entity.LogOperate;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @Date 2021/4/19 0019 19:15
  */
 public interface OperateLogService extends BaseService<LogOperate> {

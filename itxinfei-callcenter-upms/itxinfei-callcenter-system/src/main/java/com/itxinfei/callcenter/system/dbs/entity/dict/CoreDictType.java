@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.BaseEntity;
 /**
  * 字典类型表
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_core_dict_type")

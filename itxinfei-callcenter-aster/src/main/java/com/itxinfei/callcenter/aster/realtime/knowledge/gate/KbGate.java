@@ -18,7 +18,7 @@ import java.util.List;
  * 无状态（红线 R3/R4）：不持有任何会话/轮次字段，跨轮状态一律经 {@link TurnContext#attr} 读写；
  * 仅复用无状态字符串工具 {@link StrMatchUtil}（{@code @UtilityClass}，静态调用，不算业务耦合）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Component
 public class KbGate {

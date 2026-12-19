@@ -19,7 +19,7 @@ import java.net.InetAddress;
  * 这里把 accept 出来的连接包一层，{@code readLine()} 去掉行尾多余的 {@code \r}；
  * 对只发 LF 的客户端同样安全（无 {@code \r} 时原样返回）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 final class CrLfSafeServerSocketFacade implements ServerSocketFacade {
 

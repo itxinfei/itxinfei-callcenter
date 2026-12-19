@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 不打断词组
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class AnswerNoInterruptDao extends CallcenterCrudService<AnswerNoInterruptMapper, AnswerNoInterruptDO> {

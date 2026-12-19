@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * </ul>
  * 它不解析语义，只保证"有稳定的下行音频流"，用于测 AudioPacer、缓冲水位与每路线程开销。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class MockRealtimeSession implements RealtimeModelSession {

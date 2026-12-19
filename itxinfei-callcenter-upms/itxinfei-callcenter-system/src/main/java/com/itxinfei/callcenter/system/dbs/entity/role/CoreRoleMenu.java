@@ -12,7 +12,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.BaseEntity;
 /**
  * 角色权限信息
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "tb_core_role_menu", comment = "角色顶级菜单权限信息")

@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.system.dbs.entity.function.CoreFunction;
 /**
  * 菜单返回视图
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class FunctionVO extends CoreFunction {

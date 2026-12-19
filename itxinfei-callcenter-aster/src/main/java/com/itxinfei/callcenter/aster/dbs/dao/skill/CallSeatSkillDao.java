@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 坐席技能关系 DAO
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 public class CallSeatSkillDao extends CallcenterCrudService<CallSeatSkillMapper, CallSeatSkillDO> {

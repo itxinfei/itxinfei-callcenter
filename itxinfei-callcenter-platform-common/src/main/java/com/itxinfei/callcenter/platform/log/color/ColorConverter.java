@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * 彩色日志转换器：按关键字或日志级别着色，替代 Spring Boot 默认 clr 实现（支持 bright_* 系列）。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class ColorConverter extends CompositeConverter<ILoggingEvent> {
 

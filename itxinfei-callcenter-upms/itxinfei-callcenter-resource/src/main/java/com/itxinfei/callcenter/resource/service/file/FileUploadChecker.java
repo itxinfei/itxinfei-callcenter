@@ -14,7 +14,7 @@ import java.util.Set;
  * 统一校验文件名、大小、扩展名与 MIME，避免脚本类文件落到存储后被再次访问时执行
  * </p>
  *
- * @author itxinfei-callcenter
+ * @author itxinfei
  */
 @Component
 public class FileUploadChecker {

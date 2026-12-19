@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 用户画像 Mapper
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface CallInfoProfileMapper extends CallcenterBaseMapper<CallInfoProfileDO> {

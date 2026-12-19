@@ -14,7 +14,7 @@ import java.util.Map;
 /**
  * OkHttp工具类
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Slf4j
 public class OkHttp {
@@ -94,7 +94,7 @@ public class OkHttp {
     /**
      * 构建Request
      *
-     * @author mr.g
+     * @author itxinfei
      * @param header 请求头
      * @return okhttp3.Request.Builder
      **/
@@ -216,7 +216,7 @@ public class OkHttp {
     /**
      * 请求
      *
-     * @author mr.g
+     * @author itxinfei
      * @param url   请求的url
      * @param method    请求方式
      * @param header    请求头
@@ -295,7 +295,7 @@ public class OkHttp {
     /**
      * body参数请求
      *
-     * @author mr.g
+     * @author itxinfei
      * @param url   请求的url
      * @param method    请求方式
      * @param header    请求头
@@ -382,7 +382,7 @@ public class OkHttp {
     /**
      * 执行请求
      *
-     * @author mr.g
+     * @author itxinfei
      * @param interceptors 拦截器
      * @return OkHttp
      **/
@@ -393,7 +393,7 @@ public class OkHttp {
     /**
      * 执行请求
      *
-     * @author mr.g
+     * @author itxinfei
      * @param retryOnConnectionFailure 是否开启重试
      * @param followRedirects 是否开启重定向
      * @param interceptors 拦截器
@@ -452,7 +452,7 @@ public class OkHttp {
     /**
      * 获取request得body
      *
-     * @author mr.g
+     * @author itxinfei
      * @return java.lang.String
      **/
     public String getRequestBody() {

@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.aster.ai.prompt;
 /**
  * 提示词处理接口
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2026/5/12 16:09
  */
 public interface PromptProcessed {

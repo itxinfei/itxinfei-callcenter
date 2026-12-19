@@ -7,13 +7,13 @@ import com.itxinfei.callcenter.log.dbs.entity.LogMonitorResult;
 import java.util.Map;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 public interface MonitorResultService extends BaseService<LogMonitorResult> {
 
     /**
      * 查询监控结果列表
-     * @author mr.g
+     * @author itxinfei
      * @param map 查询参数
      * @return 分页列表
      */

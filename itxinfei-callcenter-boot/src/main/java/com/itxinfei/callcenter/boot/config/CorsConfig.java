@@ -18,7 +18,7 @@ import java.util.List;
  * <p>允许来源由 itxinfei-callcenter.cors.origins 配置（逗号分隔），不再使用通配——
  * 带 credentials 的通配来源等于允许任意站点携带登录态调用接口。</p>
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Configuration
 public class CorsConfig {

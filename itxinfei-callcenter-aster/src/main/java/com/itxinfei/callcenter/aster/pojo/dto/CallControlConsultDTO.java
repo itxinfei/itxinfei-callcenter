@@ -8,7 +8,7 @@ import lombok.Data;
 /**
  * 咨询转 / 三方会议请求。目标既可以是本租户分机，也可以是外部号码。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "咨询转或三方会议请求")

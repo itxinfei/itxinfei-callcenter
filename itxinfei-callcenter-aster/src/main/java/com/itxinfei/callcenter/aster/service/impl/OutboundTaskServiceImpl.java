@@ -73,7 +73,7 @@ import java.util.Set;
  * 本模块只负责任务的配置、号码池与启停状态；真正按并发数拨号仍由外呼调度器消费
  * {@code status=1} 的任务和 {@code status=0} 的号码完成。这样管理端不会在预置数据或停用线路时误拨。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Service
 @RequiredArgsConstructor

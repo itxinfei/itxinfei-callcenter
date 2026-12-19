@@ -17,7 +17,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  * 只存归一化分值，以后换口径就追不回来了。{@code mode} 也存在记录上，两种模式混在一张表里
  * 算平均分会失真，存了模式才能分开统计。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_satisfaction")

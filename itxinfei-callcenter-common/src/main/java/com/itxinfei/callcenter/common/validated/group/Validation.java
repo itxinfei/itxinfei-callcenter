@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.common.validated.group;
 /**
  * 校验分组接口
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface Validation {
     /**

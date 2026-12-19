@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 import static com.itxinfei.callcenter.platform.constants.StringPool.NEWLINE;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Service
@@ -38,7 +38,7 @@ public class RoleService {
     /**
      * 根据角色ID查询功能
      *
-     * @author mr.g
+     * @author itxinfei
      * @param roleId 角色ID
      * @param clientCode
      * @return java.util.List<java.util.Map<java.lang.String,java.lang.Object>>
@@ -65,7 +65,7 @@ public class RoleService {
     /**
      * 根据菜单编码查询ID
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code 菜单编码
      * @return java.util.List<java.util.Map<java.lang.String,java.lang.Object>>
      **/
@@ -91,7 +91,7 @@ public class RoleService {
     /**
      * 根据角色ID查询数据权限
      *
-     * @author mr.g
+     * @author itxinfei
      * @param roleIds 角色ID
      * @return java.util.List<java.util.Map<java.lang.String,java.lang.Object>>
      **/
@@ -120,7 +120,7 @@ public class RoleService {
     /**
      * 根据角色ID查询数据权限
      *
-     * @author mr.g
+     * @author itxinfei
      * @param roleIds 角色ID
      * @param clientCode 客户端编号
      * @return String

@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 线路层公共入参处理的契约测试：空值归一与干跑语义只能有一套标准。
  *
- * @author 心飞
+ * @author itxinfei
  */
 class LineSupportTest {
 

@@ -22,7 +22,7 @@ import static com.itxinfei.callcenter.auth.auth.granter.RefreshTokenGranter.GRAN
 /**
  * 刷新token默认实现类
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Component(GRANT_TYPE)
 public class RefreshTokenGranter implements TokenGranter {

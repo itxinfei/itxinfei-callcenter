@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.BaseEntity;
 /**
  * 顶级菜单
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_core_top_menu")

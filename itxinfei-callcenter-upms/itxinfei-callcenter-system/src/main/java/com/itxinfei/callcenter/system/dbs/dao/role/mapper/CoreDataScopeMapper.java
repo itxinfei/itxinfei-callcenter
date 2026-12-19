@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.system.dbs.entity.function.CoreDataScope;
 /**
  * 数据权限数据访问映射器
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface CoreDataScopeMapper extends CallcenterBaseMapper<CoreDataScope> {

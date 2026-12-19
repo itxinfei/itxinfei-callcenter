@@ -24,7 +24,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 /**
  * 录音质检：对通话录音按固定五项打分并留痕
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "录音质检")
 @Validated

@@ -16,7 +16,7 @@ import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP
 /**
  * 树形条件构造器
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public class TreeWrapper extends QueryWrapper {
 
@@ -52,7 +52,7 @@ public class TreeWrapper extends QueryWrapper {
     /**
      * 懒加载
      *
-     * @author mr.g
+     * @author itxinfei
      **/
     public TreeWrapper lazy(){
         return lazy(TOP_CODE);
@@ -61,7 +61,7 @@ public class TreeWrapper extends QueryWrapper {
     /**
      * 懒加载
      *
-     * @author mr.g
+     * @author itxinfei
      **/
     public TreeWrapper lazy(Object parentIdValue){
         QueryColumn parentIdClone = this.parentId.clone();

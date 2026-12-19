@@ -19,7 +19,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.BaseEntity;
  * 全局配置（表内没有 tenant_code），供 IVR 意图识别、信息抽取、情绪识别与用户画像占位符分析复用。
  * 读取侧 {@code MybatisFlexPromptProcessed} 每次按 contextKey 查库，后台改动立即生效，无需清缓存。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "tb_ai_prompt")

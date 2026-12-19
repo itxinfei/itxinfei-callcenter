@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 服务评价设置 Mapper
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Mapper
 public interface ServiceEvalSettingMapper extends CallcenterBaseMapper<ServiceEvalSettingDO> {

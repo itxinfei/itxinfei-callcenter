@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
  * AI 通话摘要 DAO。列表页要带号码/时间，摘要表没有这两列，
  * 号码条件与补字段都走 call_info，避免为列表再冗余一份。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 @RequiredArgsConstructor

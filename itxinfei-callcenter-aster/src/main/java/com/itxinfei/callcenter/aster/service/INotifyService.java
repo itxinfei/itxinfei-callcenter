@@ -11,7 +11,7 @@ import java.util.Collection;
  *
  * <p>发送失败只记日志不抛异常：通知是伴随动作，不能让它把派单、关单这些主流程带崩。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface INotifyService {
 

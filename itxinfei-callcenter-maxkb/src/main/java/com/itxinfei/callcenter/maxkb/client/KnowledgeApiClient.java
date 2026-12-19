@@ -19,7 +19,7 @@ import java.util.List;
  * <br/>
  * readTimeoutMs 按实时性收紧（勿沿用 chat 客户端的 readTimeoutMs=0 无限等待），保证端到端在业务侧超时窗口内返回。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @RetrofitClient(baseUrl = "${maxkb.baseUrl}", path = "admin/api", readTimeoutMs = 1000)
 @Token

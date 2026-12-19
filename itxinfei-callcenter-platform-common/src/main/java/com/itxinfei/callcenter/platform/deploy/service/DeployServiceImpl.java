@@ -16,7 +16,7 @@ import java.util.List;
  * 加载 classpath 下的 itxinfei-callcenter-deploy.yml（可选），追加到环境末尾。
  * 项目未放置该文件时静默跳过。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class DeployServiceImpl implements DeployService {
 

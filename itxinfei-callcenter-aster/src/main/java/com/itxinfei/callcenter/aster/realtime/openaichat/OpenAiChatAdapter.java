@@ -27,7 +27,7 @@ import java.net.URI;
  * 与 {@link CascadedAdapter} 的关系：两者跑的是同一套会话链路（见 {@link CascadedAdapter#createSession}），
  * 差别只在端点约束——本协议只接受 http(s) 的 Chat 端点，ws(s) 实时端点请选 openai-realtime 等专用协议。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

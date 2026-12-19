@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * 知识库检索服务
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface IKnowledgeService {
 

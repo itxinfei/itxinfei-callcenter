@@ -51,7 +51,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
  * 提供文件上传、下载、管理等功能
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Tag(name = "文件管理")

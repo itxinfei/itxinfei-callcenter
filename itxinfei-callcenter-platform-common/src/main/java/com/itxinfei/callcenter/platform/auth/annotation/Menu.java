@@ -7,7 +7,7 @@ import java.lang.annotation.*;
  * <p>
  * 由 jpower {@code com.itxinfei.callcenter.platform.auth.annotation.Menu} 内化而来，语义完全一致。
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2022-09-30 16:40
  */
 @Documented

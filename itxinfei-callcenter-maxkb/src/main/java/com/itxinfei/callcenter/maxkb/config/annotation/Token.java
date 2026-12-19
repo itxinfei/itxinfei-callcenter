@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.maxkb.config.MaxKBTokenInterceptor;
 import java.lang.annotation.*;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)

@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * OSS对象存储
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface ResourceOssMapper extends CallcenterBaseMapper<ResourceOss> {

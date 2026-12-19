@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  * 埋点本身必须「失败也不影响主流程」——通话状态同步、签入签出都不能因为写流水出错而中断，
  * 所以这里统一兜底吞异常，只打日志。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Component

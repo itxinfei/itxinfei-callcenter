@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * 请求访问日志：开始/结束各打一行，含 URI、query、IP、状态码与耗时。
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class RequestLoggingFilter extends HttpFilter {
 

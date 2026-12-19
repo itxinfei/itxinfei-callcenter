@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
 /**
  * 录音质检记录
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Table(value = "call_quality_inspect")

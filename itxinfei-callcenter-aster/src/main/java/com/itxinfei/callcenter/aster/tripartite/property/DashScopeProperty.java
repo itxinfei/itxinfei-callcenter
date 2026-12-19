@@ -13,7 +13,7 @@ import java.io.Serializable;
  * <br/>
  * 注意：页面流程中配置的 asrOption 会动态覆盖此处配置，参见 {@link DashScopeAsrOption}
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Component

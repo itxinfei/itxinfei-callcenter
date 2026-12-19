@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * SLA 报表查询。只读，数据由 {@code QueueEventRecorder} 从 AMI 队列事件写入。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Repository
 @RequiredArgsConstructor

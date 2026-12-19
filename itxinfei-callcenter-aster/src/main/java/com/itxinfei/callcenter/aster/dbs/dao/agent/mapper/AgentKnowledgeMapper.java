@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 智能体知识库 Mapper
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface AgentKnowledgeMapper extends CallcenterBaseMapper<AgentKnowledgeDO> {

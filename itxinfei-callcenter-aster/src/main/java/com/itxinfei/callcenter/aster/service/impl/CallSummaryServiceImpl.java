@@ -37,7 +37,7 @@ import java.util.Map;
  * <p>生成链路：轮次文本（call_info_detail）→ 大模型 JSON → call_summary upsert。
  * 三步任一缺失都只记日志跳过，不写脏数据、不影响通话。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 @Service

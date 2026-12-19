@@ -20,7 +20,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
  * @param waitSeconds 接通坐席前的排队等待秒数
  * @param talkSeconds 与坐席的通话秒数
  * @param detail      人类可读的过程描述（日志与观测用）
- * @author mr.g
+ * @author itxinfei
  */
 public record TransferOutcome(Status status, String queueStatus, String agent,
                               int waitSeconds, int talkSeconds, String detail) {

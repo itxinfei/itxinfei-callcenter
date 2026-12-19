@@ -25,7 +25,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.agent.table.AgentProfileD
 /**
  * 用户画像模版 Dao
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class AgentProfileDao extends CallcenterCrudService<AgentProfileMapper, AgentProfileDO> implements BaseDaoWrapper<AgentProfileDO> {
@@ -34,7 +34,7 @@ public class AgentProfileDao extends CallcenterCrudService<AgentProfileMapper, A
      * 填充创建人姓名
      *
      * @param vo 画像模版列表VO
-     * @author mr.g
+     * @author itxinfei
      **/
     private void build(AgentProfileListVO vo) {
         if (Fc.notNull(vo)) {
@@ -65,7 +65,7 @@ public class AgentProfileDao extends CallcenterCrudService<AgentProfileMapper, A
      * 已启用画像模版下拉列表
      *
      * @return 下拉列表
-     * @author mr.g
+     * @author itxinfei
      **/
     public List<SelectVO> selectByEnable(Boolean enabled) {
         return super.listAs(Wrappers.getQueryWrapper()
@@ -81,7 +81,7 @@ public class AgentProfileDao extends CallcenterCrudService<AgentProfileMapper, A
      * @param id      画像模版ID
      * @param enabled 是否启用
      * @return 是否更新成功
-     * @author mr.g
+     * @author itxinfei
      **/
     public Boolean enable(Long id, Boolean enabled) {
         return super.update(UpdateWrapper.of(AgentProfileDO.class)

@@ -11,7 +11,7 @@ import org.springframework.core.Ordered;
 /**
  * 请求日志装配：注册请求访问过滤器。
  *
- * @author mr.g
+ * @author itxinfei
  */
 @AutoConfiguration
 @EnableConfigurationProperties(CallcenterLogProperties.class)

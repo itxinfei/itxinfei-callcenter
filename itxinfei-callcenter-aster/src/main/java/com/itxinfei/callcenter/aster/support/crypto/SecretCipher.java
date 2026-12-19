@@ -18,7 +18,7 @@ import java.util.Base64;
  *
  * <p>兼容存量明文：没有 {@code enc:v1:} 前缀的值按明文原样返回，下次编辑保存时自动转成密文。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Slf4j
 public final class SecretCipher {

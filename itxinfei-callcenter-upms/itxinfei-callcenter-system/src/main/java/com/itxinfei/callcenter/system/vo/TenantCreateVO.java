@@ -10,7 +10,7 @@ import java.util.Set;
 /**
  * 租户新增信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class TenantCreateVO extends CoreTenant {

@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 技能组服务
  *
- * @author 心飞
+ * @author itxinfei
  */
 public interface ICallSkillGroupService extends BaseService<CallSkillGroupDO> {
 

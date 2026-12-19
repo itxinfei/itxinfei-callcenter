@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * 智能体列表DO
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class ApplicationKeyDO {

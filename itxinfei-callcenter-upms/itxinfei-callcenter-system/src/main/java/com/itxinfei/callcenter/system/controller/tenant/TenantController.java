@@ -42,7 +42,7 @@ import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.B
 /**
  * 租户管理控制器
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "租户管理")
 @Validated

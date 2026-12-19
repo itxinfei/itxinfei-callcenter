@@ -24,7 +24,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.agent.table.AgentKnowledg
 /**
  * 智能体知识库 Dao
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class AgentKnowledgeDao extends CallcenterCrudService<AgentKnowledgeMapper, AgentKnowledgeDO> implements BaseDaoWrapper<AgentKnowledgeDO> {

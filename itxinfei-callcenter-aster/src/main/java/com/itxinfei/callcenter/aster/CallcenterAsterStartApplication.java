@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 /**
  * 呼叫中心管理入口
  *
- * @author mr.g
+ * @author itxinfei
  */
 @SpringBootConfiguration
 @EnableAutoConfiguration

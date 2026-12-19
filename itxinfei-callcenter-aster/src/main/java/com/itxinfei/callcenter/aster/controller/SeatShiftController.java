@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * 坐席班次管理（模板）。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Tag(name = "坐席班次")
 @Validated

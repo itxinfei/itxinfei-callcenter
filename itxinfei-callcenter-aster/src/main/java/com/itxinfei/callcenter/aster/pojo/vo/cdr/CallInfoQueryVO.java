@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * 搜索条件
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 public class CallInfoQueryVO implements Serializable {

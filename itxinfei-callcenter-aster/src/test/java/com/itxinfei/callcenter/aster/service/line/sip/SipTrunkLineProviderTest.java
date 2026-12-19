@@ -17,7 +17,7 @@ import static org.mockito.Mockito.when;
 /**
  * SIP 中继适配器的边界测试：不支持的测试类型和未启用中继必须直接失败。
  *
- * @author 心飞
+ * @author itxinfei
  */
 class SipTrunkLineProviderTest {
 

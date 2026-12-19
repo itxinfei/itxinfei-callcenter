@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 质检复核参数：对抽检明细关联的质检记录改分并留下复核结论。
  *
- * @author 心飞
+ * @author itxinfei
  */
 @Data
 @Schema(description = "质检复核参数")

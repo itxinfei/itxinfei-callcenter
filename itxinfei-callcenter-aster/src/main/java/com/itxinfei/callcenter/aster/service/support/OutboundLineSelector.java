@@ -11,7 +11,7 @@ import java.util.Map;
  * <p>纯函数、不碰 Redis 和数据库，方便把「跳过满载线路」「上限为空视为不限」
  * 这类容易写错的规则钉在测试里。调度器负责提供游标和实时占用快照。</p>
  *
- * @author 心飞
+ * @author itxinfei
  */
 public final class OutboundLineSelector {
 

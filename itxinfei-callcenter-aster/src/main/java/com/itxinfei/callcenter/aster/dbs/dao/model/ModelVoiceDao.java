@@ -20,7 +20,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.model.table.ModelVoiceDOT
 /**
  * 音色 Dao
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class ModelVoiceDao extends CallcenterCrudService<ModelVoiceMapper, ModelVoiceDO> implements BaseDaoWrapper<ModelVoiceDO> {
