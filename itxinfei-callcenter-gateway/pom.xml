@@ -112,6 +112,10 @@
                 <artifactId>jib-maven-plugin</artifactId>
                 <configuration>
                     <container>
+                        <environment>
+                            <!-- 非 boot 可执行模块：配置改名 application-gateway.yml，避免多份同名 application.yml 在同一 classpath 共存（见 docs/46 §2、docs/64 D-T55-02） -->
+                            <SPRING_CONFIG_NAME>application-gateway</SPRING_CONFIG_NAME>
+                        </environment>
                         <workingDirectory>/smart/gateway</workingDirectory>
                         <ports>
                             <port>9000</port>
