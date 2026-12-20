@@ -9,10 +9,11 @@
 
 用法：
   python3 uas.py <server_ip> <server_port> <user> <password> <display> [local_port] [rtp_base]
-默认：
-  python3 uas.py 192.168.20.88 5060 t000001_3002 bkze8m2uzzh7 3002 5080 5082
+密码必填（不回落到硬编码默认值）：
+  SIP_PASSWORD=<分机密码> python3 uas.py 192.168.20.88 5060 t000001_3002 - 3002
 """
 import hashlib
+import os
 import random
 import re
 import socket
@@ -23,7 +24,9 @@ import time
 SERVER_IP = sys.argv[1] if len(sys.argv) > 1 else "192.168.20.88"
 SERVER_PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 5060
 USER = sys.argv[3] if len(sys.argv) > 3 else "t000001_3002"
-PASSWORD = sys.argv[4] if len(sys.argv) > 4 else "bkze8m2uzzh7"
+PASSWORD = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] != "-" else os.environ.get("SIP_PASSWORD", "")
+if not PASSWORD:
+    sys.exit("[UAS] 缺少 SIP 密码：请作为第 4 个参数传入，或设置环境变量 SIP_PASSWORD（仓库内不保存分机口令）")
 DISPLAY = sys.argv[5] if len(sys.argv) > 5 else USER
 LOCAL_PORT = int(sys.argv[6]) if len(sys.argv) > 6 else 5080
 RTP_BASE = int(sys.argv[7]) if len(sys.argv) > 7 else 5082
