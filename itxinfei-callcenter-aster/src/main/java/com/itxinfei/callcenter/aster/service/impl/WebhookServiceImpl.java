@@ -134,13 +134,15 @@ public class WebhookServiceImpl extends BaseServiceImpl<WebhookMapper, WebhookDO
     }
 
     /**
-     * 地址只允许 http/https，避免把事件推到 file://、ftp:// 这类非预期协议上。
+     * 地址安全校验：在 {@link WebhookUrlValidator} 里统一做，含协议白名单与 SSRF 拦截
+     * （拒回环、私网段、链路本地与云元数据地址）。保存期先拦一次，避免脏地址入库后每次投递才被拒。
      */
     private String checkUrl(String raw) {
         String url = StrUtil.trim(raw);
         CallcenterAssert.notEmpty(url, CallcenterError.Business, "推送地址不能为空");
-        CallcenterAssert.isTrue(url.startsWith("http://") || url.startsWith("https://"),
-                CallcenterError.Business, "推送地址必须是 http/https");
+        String blocked = webhookDispatcher.checkUrl(url);
+        CallcenterAssert.isTrue(blocked == null, CallcenterError.Business,
+                StrUtil.blankToDefault(blocked, "推送地址不合法"));
         return url;
     }
 

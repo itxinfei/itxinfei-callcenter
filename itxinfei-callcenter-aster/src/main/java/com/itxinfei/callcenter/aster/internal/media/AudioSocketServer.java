@@ -1,7 +1,6 @@
 package com.itxinfei.callcenter.aster.internal.media;
 
 import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.thread.ThreadUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.SmartLifecycle;
@@ -13,6 +12,11 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * AudioSocket 服务端
@@ -36,6 +40,29 @@ public class AudioSocketServer implements SmartLifecycle {
     private volatile ServerSocket serverSocket;
     private volatile boolean running = false;
 
+    /**
+     * accept 循环线程：常驻单线程，只负责收连接，不做握手与音频读写。
+     */
+    private final ExecutorService acceptor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "audio-socket-acceptor");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /**
+     * 每连接握手/读写的 worker 池：有界（core 8 / max 32 / queue 64），队列满时由 accept 线程自己执行（CallerRunsPolicy）形成背压，
+     * 不再使用 Hutool ThreadUtil 的无界缓存线程池——呼入风暴下无界池会持续建线程直至 OOM。
+     */
+    private final ThreadPoolExecutor workers = new ThreadPoolExecutor(
+            8, 32, 60L, TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(64),
+            r -> {
+                Thread t = new Thread(r, "audio-socket-worker");
+                t.setDaemon(true);
+                return t;
+            },
+            new ThreadPoolExecutor.CallerRunsPolicy());
+
     @Override
     public void start() {
         AsteriskMediaProperties.Stream stream = properties.getStream();
@@ -46,7 +73,7 @@ public class AudioSocketServer implements SmartLifecycle {
             return;
         }
         running = true;
-        ThreadUtil.execute(this::acceptLoop);
+        acceptor.execute(this::acceptLoop);
         log.info("AudioSocket 实时媒体流服务已启动，监听[{}:{}]，向 Asterisk 声明地址[{}]",
                 stream.getBindAddress(), stream.getListenPort(), properties.getStreamAddress());
     }
@@ -55,7 +82,7 @@ public class AudioSocketServer implements SmartLifecycle {
         while (running) {
             try {
                 Socket socket = serverSocket.accept();
-                ThreadUtil.execute(() -> handle(socket));
+                workers.execute(() -> handle(socket));
             } catch (IOException e) {
                 if (running) {
                     log.error("AudioSocket 接受连接异常==>>{}", e.getMessage());
@@ -98,6 +125,9 @@ public class AudioSocketServer implements SmartLifecycle {
     public void stop() {
         running = false;
         IoUtil.close(serverSocket);
+        // 先停 accept，再中断在跑的 worker（readLoop 的阻塞读会被打断）
+        acceptor.shutdownNow();
+        workers.shutdownNow();
         log.info("AudioSocket 实时媒体流服务已停止");
     }
 

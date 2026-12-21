@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *   <li>订阅侧：每个实例启动时监听主题，把命中本机 SSE 连接（按 linkedId 过滤）的事件推给坐席浏览器。</li>
  * </ul>
  * SSE 传输沿用 {@code /call-control/stream} 验证过的做法：直接持有 Servlet 异步上下文 + DeferredResult，
- * 不用 Spring SseEmitter（Undertow 会把一次性响应立刻以 Content-Length 关闭）。
+ * 不用 Spring SseEmitter（历史口径：Undertow 时期会把一次性响应立刻以 Content-Length 关闭；现容器为 Tomcat，做法保留）。
  *
  * @author itxinfei
  */

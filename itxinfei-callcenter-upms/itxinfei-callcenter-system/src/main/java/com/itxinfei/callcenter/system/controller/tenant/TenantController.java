@@ -68,6 +68,9 @@ public class TenantController extends BaseController {
     })
     @GetMapping("/list")
     public R<Pg<CoreTenant>> list(@Ignore @RequestParam Map<String, Object> map){
+        // TenantScopeFilter 对 /core/tenant/** 整体放行租户过滤（平台端点依赖各端点自带 isRoot 兜底）；
+        // 本端点此前是唯一漏掉兜底的，任意有该 URL 权限的登录用户即可分页拉取全量租户（含联系人电话/地址），故补齐
+        CallcenterAssert.isTrue(ShieldUtil.isRoot(), CallcenterError.Auth, NOT_SUPER_ADMIN_MODIFY_TENANT);
         return R.data(tenantService.pageByMap(map));
     }
 

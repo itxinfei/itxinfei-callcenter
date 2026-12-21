@@ -2,6 +2,8 @@ package com.itxinfei.callcenter.gateway.filter;
 
 import cn.hutool.core.collection.ListUtil;
 import com.alibaba.fastjson2.JSON;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
@@ -65,6 +67,16 @@ public class AuthFilter implements GlobalFilter, Ordered {
     private final ObjectMapper objectMapper;
     private final AuthProperties authProperties;
     private final AntPathMatcher antPathMatcher = new AntPathMatcher();
+
+    /**
+     * 匿名角色 URL 名单本地缓存（按 clientCode）。原先对每次请求新建的 Mono 调 {@code .cache(5min)} 无效——
+     * 缓存只对同一 Mono 实例的重复订阅生效，而该方法每次返回新实例，等于每请求一次 RPC。
+     * 这里缓存「可重放的 Mono」：首次加载后 5 分钟内同 clientCode 直接复用结果；加载失败即作废，下次重新拉取。
+     */
+    private final Cache<String, Mono<List<String>>> anonymousUrlCache = Caffeine.newBuilder()
+            .maximumSize(256)
+            .expireAfterWrite(Duration.ofMinutes(5))
+            .build();
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
@@ -167,11 +179,14 @@ public class AuthFilter implements GlobalFilter, Ordered {
         }
 
         //获取匿名用户的权限
-        return roleClient.queryUrlByRole(ANONYMOUS_ID, clientCode)
+        Mono<List<String>> anonymousUrls = anonymousUrlCache.get(clientCode,
+                k -> roleClient.queryUrlByRole(ANONYMOUS_ID, k)
+                        .doOnError(e -> anonymousUrlCache.invalidate(k))
+                        .cache());
+        return anonymousUrls
                 .flatMapIterable(Function.identity())
                 .any(pattern -> antPathMatcher.match(pattern, currentPath))
-                .defaultIfEmpty(false)
-                .cache(Duration.ofMinutes(5));
+                .defaultIfEmpty(false);
     }
 
     private ServerWebExchange addHeader(ServerWebExchange exchange,String otherAuth, String dataScope) {

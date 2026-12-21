@@ -1,4 +1,4 @@
-# 网页点击拨号桥：把号码交给本机 MicroSIP（唯一基线见 docs/17 §2.8）
+# 网页点击拨号桥：把号码交给本机 MicroSIP
 # 用法一（自定义协议）：注册 itxinfei-callcenter-dial:// 后，页面点 itxinfei-callcenter-dial:13800138000
 # 用法二（命令行/调试）：.\dial-microsip.ps1 -Uri 13800138000
 param(

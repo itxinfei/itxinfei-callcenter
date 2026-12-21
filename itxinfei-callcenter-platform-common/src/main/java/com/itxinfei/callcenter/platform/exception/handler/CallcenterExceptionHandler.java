@@ -54,7 +54,7 @@ public class CallcenterExceptionHandler {
     private UserConfig userConfig;
 
     /**
-     * Tomcat 客户端断连异常类名，用字符串判断避免强依赖 Tomcat（当前容器为 Undertow）
+     * Tomcat 客户端断连异常类名，用字符串判断避免强依赖 Tomcat（Boot 4 已移除 Undertow，容器为 Tomcat）
      */
     private static final String CLIENT_ABORT_EXCEPTION = "org.apache.catalina.connector.ClientAbortException";
 

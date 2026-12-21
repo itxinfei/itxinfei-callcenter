@@ -115,6 +115,6 @@ docker exec asterisk asterisk -rx "dialplan reload"
 | 200 | 20cps | **200/200 全绿，0 建连失败**；线程 1051、堆 853MB |
 | 300 | 15cps | 255/300；8 路 autoservice 失败 + 37 路 BYE 时序，拐点确认 |
 
-结论：SIP 层不是瓶颈，AudioSocket 建连速率才是，200 路是单机安全线。完整数据见 `docs/16-模拟压测工具与首轮基线.md` 第九节。
+结论：SIP 层不是瓶颈，AudioSocket 建连速率才是，200 路是单机安全线。完整数据见 `docs/54-L6并发压测基线与88故障记录-2026-12-05.md`。
 
 压测脚本用 `ai_load2.ps1`（等 SIPp 自然结束、按本轮时间戳切日志，统计不带旧会话）。

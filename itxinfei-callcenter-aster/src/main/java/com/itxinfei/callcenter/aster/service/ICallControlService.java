@@ -63,8 +63,8 @@ public interface ICallControlService {
     /**
      * 呼叫事件 SSE 流，浏览器用带鉴权的 fetch 长连接订阅。
      * <p>
-     * 直接用 Servlet 异步上下文接管响应，绕过 Spring 的 SseEmitter：本机 Undertow 会把
-     * SseEmitter 当成一次性响应，发出 ready 后立刻以 Content-Length 关闭连接。
+     * 直接用 Servlet 异步上下文接管响应，绕过 Spring 的 SseEmitter（历史口径：Undertow 时期会把
+     * SseEmitter 当成一次性响应，发出 ready 后立刻以 Content-Length 关闭连接；现容器为 Tomcat，做法保留）。
      */
     void stream(HttpServletRequest request, HttpServletResponse response) throws IOException;
 

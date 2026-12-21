@@ -63,6 +63,10 @@ class WebhookDispatcherTest {
         webhookDao = mock(WebhookDao.class);
         webhookLogDao = mock(WebhookLogDao.class);
         dispatcher = new WebhookDispatcher(webhookDao, webhookLogDao, JsonMapper.builder().build());
+        // 接收端跑在本机 127.0.0.1，仅单测放行回环；生产默认严格拒回环
+        WebhookUrlValidator validator = new WebhookUrlValidator();
+        validator.setAllowLoopback(true);
+        dispatcher.setUrlValidator(validator);
     }
 
     @AfterEach
@@ -114,6 +118,31 @@ class WebhookDispatcherTest {
                 "事件报文同样要带签名");
         assertTrue(!receivedBody.get().contains("\n") && !receivedBody.get().contains("\r"),
                 "webhook 报文应是紧凑单行 JSON，不能被全局 INDENT_OUTPUT 撑成多行");
+    }
+
+    @Test
+    void testDeliveryRejectsSsrfTargets() {
+        // 严格校验器（生产默认）：回环、私网、云元数据、非 http/https 全部拒，且不发出请求
+        WebhookDispatcher strict = new WebhookDispatcher(
+                webhookDao, webhookLogDao, JsonMapper.builder().build());
+        List<String> blocked = List.of(
+                "http://127.0.0.1/hook",
+                "http://169.254.169.254/latest/meta-data/",
+                "http://10.0.0.5/x",
+                "http://172.16.1.1/x",
+                "http://192.168.1.1/x",
+                "http://[::1]/x",
+                "ftp://example.com/x");
+        for (String url : blocked) {
+            WebhookDispatcher.DeliveryOutcome outcome = strict.testDelivery(url, null, "test");
+            assertTrue(!outcome.success(), url + " 应被 SSRF 校验拒绝");
+            assertTrue(outcome.message() != null && outcome.message().startsWith("blocked:"),
+                    url + " 拒绝原因应以 blocked: 开头，实际：" + outcome.message());
+        }
+        String reason = strict.checkUrl("http://10.0.0.5/x");
+        assertTrue(reason != null && reason.contains("拒绝"), "保存期校验应返回拒绝原因");
+        // 公网 IP 字面量不依赖 DNS 解析，校验应放行（返回 null）
+        assertEquals(null, strict.checkUrl("http://93.184.216.34/x"));
     }
 
     private void handle(HttpExchange exchange) throws java.io.IOException {

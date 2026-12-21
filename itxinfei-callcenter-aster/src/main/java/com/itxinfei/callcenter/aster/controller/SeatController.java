@@ -16,9 +16,15 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.controller.BaseController;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.Objects;
 
 /**
  * 人工坐席管理
@@ -26,6 +32,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
  * @author itxinfei
  */
 @Tag(name = "坐席管理")
+@Slf4j
 @Validated
 @RestController
 @RequestMapping("/seat")
@@ -126,22 +133,75 @@ public class SeatController extends BaseController {
         return R.data(callSeatService.bindExtension(id, extension));
     }
 
-    @Operation(summary = "查询分机注册凭据")
+    @Operation(summary = "查询分机注册凭据", description = "仅限坐席本人或平台根；平台根代取时密码字段脱敏并记审计")
     @GetMapping("/{id}/extension")
     public R<ExtensionCredentialVO> extensionCredential(
             @Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(callSeatService.getExtensionCredential(id));
+        CallSeatDO seat = callSeatService.getById(id);
+        boolean self = isSelf(seat);
+        assertCredentialAccess(seat, self, "查询分机注册凭据");
+        ExtensionCredentialVO credential = callSeatService.getExtensionCredential(id);
+        if (!self) {
+            maskCredential(credential);
+        }
+        return R.data(credential);
     }
 
     @PostMapping("/{id}/client-profile")
     public R<SipClientProfileVO> clientProfile(
             @Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(callSeatService.getSipClientProfile(id));
+        CallSeatDO seat = callSeatService.getById(id);
+        boolean self = isSelf(seat);
+        assertCredentialAccess(seat, self, "查询 SIP 客户端配置");
+        SipClientProfileVO profile = callSeatService.getSipClientProfile(id);
+        if (!self) {
+            profile.setPassword(MASK);
+            profile.setWebPassword(MASK);
+        }
+        return R.data(profile);
     }
 
-    @Operation(summary = "重置分机密码", description = "重建 ps_auths 记录并返回新密码，旧密码立即失效")
+    @Operation(summary = "重置分机密码", description = "重建 ps_auths 记录并返回新密码，旧密码立即失效；仅限坐席本人或平台根，全程记审计")
     @PostMapping("/{id}/reset-password")
     public R<ExtensionCredentialVO> resetPassword(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(callSeatService.resetExtensionPassword(id));
+        CallSeatDO seat = callSeatService.getById(id);
+        boolean self = isSelf(seat);
+        assertCredentialAccess(seat, self, "重置分机密码");
+        ExtensionCredentialVO credential = callSeatService.resetExtensionPassword(id);
+        log.warn("坐席凭据审计 action=RESET_PASSWORD operatorId={} operatorLogin={} targetSeatId={} targetUserId={} tenant={} self={}",
+                ShieldUtil.getUserId(), ShieldUtil.getLoginId(), id, seat.getUserId(), seat.getTenantCode(), self);
+        return R.data(credential);
+    }
+
+    /** 凭据类端点的口令掩码：非本人查看时下发，避免明文落前端/浏览器历史。 */
+    private static final String MASK = "******";
+
+    /** 目标坐席是否就是当前登录用户本人。 */
+    private boolean isSelf(CallSeatDO seat) {
+        Long currentUserId = ShieldUtil.getUserId();
+        return currentUserId != null && Objects.equals(seat.getUserId(), currentUserId);
+    }
+
+    /**
+     * 凭据访问鉴权：仅坐席本人或平台根可读/重置；其余登录用户一律 403（SEC-12）。
+     * 平台根代取记审计日志（仓库暂无通用操作日志表，先走结构化日志）。
+     */
+    private void assertCredentialAccess(CallSeatDO seat, boolean self, String action) {
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
+        if (self) {
+            return;
+        }
+        if (ShieldUtil.isRoot()) {
+            log.warn("坐席凭据审计 action={} operatorId={} operatorLogin={} targetSeatId={} targetUserId={} tenant={} self=false",
+                    action, ShieldUtil.getUserId(), ShieldUtil.getLoginId(), seat.getId(), seat.getUserId(), seat.getTenantCode());
+            return;
+        }
+        log.warn("坐席凭据访问拒绝 action={} operatorId={} operatorLogin={} targetSeatId={} targetUserId={} tenant={}",
+                action, ShieldUtil.getUserId(), ShieldUtil.getLoginId(), seat.getId(), seat.getUserId(), seat.getTenantCode());
+        CallcenterAssert.isTrue(false, CallcenterError.Auth, "无权访问他人坐席凭据");
+    }
+
+    private void maskCredential(ExtensionCredentialVO credential) {
+        credential.setPassword(MASK);
     }
 }

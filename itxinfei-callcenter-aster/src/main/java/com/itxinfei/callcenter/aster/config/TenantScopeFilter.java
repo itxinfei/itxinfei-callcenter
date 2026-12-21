@@ -1,6 +1,8 @@
 package com.itxinfei.callcenter.aster.config;
 
 import com.itxinfei.callcenter.aster.dbs.dao.platform.PlatformTenantDao;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.itxinfei.callcenter.common.constants.AppConstant;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,6 +17,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.util.WebUtil;
 
 import java.io.IOException;
+import java.time.Duration;
 
 /**
  * 业务接口的租户作用域守卫。
@@ -36,6 +39,15 @@ public class TenantScopeFilter implements HandlerInterceptor {
 
     private final PlatformTenantDao platformTenantDao;
 
+    /**
+     * 租户启用状态本地缓存：原实现每个业务请求都查一次库（租户状态变化不频繁）。
+     * 命中缓存时直接复用；停用最长 60s 后随 TTL 失效重查，极小概率的窗口不影响鉴权主体（令牌校验在登录上下文已完成）。
+     */
+    private final Cache<String, Integer> tenantEnabledCache = Caffeine.newBuilder()
+            .maximumSize(64)
+            .expireAfterWrite(Duration.ofSeconds(60))
+            .build();
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
@@ -46,6 +58,8 @@ public class TenantScopeFilter implements HandlerInterceptor {
         // 写端点权限由 TenantController 的 isRoot 兜底；
         // /core/tenant/selectors 与 /core/tenant/configure 没有 isRoot 兜底，
         // 放行还会让停用租户令牌因跳过校验而枚举全量租户，故这两个端点必须走下方的正常过滤。
+        // 约束：本放行集合内的每个端点都必须在 Controller/Service 自带 isRoot 或等价鉴权——
+        // 前缀放行等于默认信任，漏一个就是水平越权面（TenantController.list 曾漏，2026-12-20 补齐）。
         boolean platformScope = path.startsWith("/platform/")
                 || path.equals("/tenant") || path.startsWith("/tenant/");
         boolean tenantAdmin = path.startsWith("/core/tenant")
@@ -59,7 +73,7 @@ public class TenantScopeFilter implements HandlerInterceptor {
 
         String tenant = TenantContextHolder.getTenantCode();
         if (Fc.isNotBlank(tenant)) {
-            Integer enabled = platformTenantDao.getEnabled(tenant);
+            Integer enabled = tenantEnabledCache.get(tenant, platformTenantDao::getEnabled);
             if (enabled == null && !DEFAULT_TENANT.equals(tenant.trim())) {
                 renderForbidden(response, "租户不存在或已删除");
                 return false;

@@ -70,6 +70,14 @@ public class WebhookDispatcher {
             .connectTimeout(CONNECT_TIMEOUT)
             .build();
 
+    /** 推送地址 SSRF 校验；默认严格（拒回环/私网/元数据），单测需要时可放宽回环 */
+    private WebhookUrlValidator urlValidator = new WebhookUrlValidator();
+
+    /** 仅测试用：本地接收端跑在 127.0.0.1，需要放行回环地址 */
+    void setUrlValidator(WebhookUrlValidator urlValidator) {
+        this.urlValidator = urlValidator;
+    }
+
     /** 单实例部署足够；队列满了丢最旧的待投递任务并告警，绝不阻塞呼叫链路 */
     private final ExecutorService executor = new ThreadPoolExecutor(
             2, 2, 60L, TimeUnit.SECONDS,
@@ -234,9 +242,13 @@ public class WebhookDispatcher {
     }
 
     /**
-     * 发起一次 HTTP POST。
+     * 发起一次 HTTP POST。出网前先做 SSRF 校验，命中黑名单直接返回失败，不落任何请求。
      */
     private Result call(WebhookDO subscriber, String eventType, String deliveryId, String payload) {
+        String blocked = urlValidator.rejectReason(subscriber.getUrl());
+        if (blocked != null) {
+            return new Result(false, null, "blocked: " + blocked);
+        }
         try {
             HttpRequest.Builder request = HttpRequest.newBuilder()
                     .uri(URI.create(subscriber.getUrl()))
@@ -265,10 +277,22 @@ public class WebhookDispatcher {
     }
 
     /**
-     * 试推一条测试事件到指定地址，不落订阅表，仅用于配置自检。
+     * 保存期校验：返回拒绝原因（null 表示通过）。订阅新增/修改时调用，避免脏地址入库后再被投递拦截。
+     */
+    public String checkUrl(String raw) {
+        return urlValidator.rejectReason(raw);
+    }
+
+    /**
+     * 试推一条测试事件到指定地址，不落订阅表，仅用于配置自检。同样先过 SSRF 校验。
      */
     public DeliveryOutcome testDelivery(String url, String secret, String eventType) {
         long start = System.currentTimeMillis();
+        String blocked = urlValidator.rejectReason(url);
+        if (blocked != null) {
+            return new DeliveryOutcome(false, null, "blocked: " + blocked,
+                    (int) Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - start));
+        }
         try {
             // 报文和签名必须基于同一份 body：各生成一次时 time 跨秒会让签名对不上，接收端验签必然失败
             String payload = buildTestPayload(eventType);

@@ -1,19 +1,12 @@
 #通用配置
 server:
   port: 9010
-  undertow:
-    # 设置IO线程数, 它主要执行非阻塞的任务,它们会负责多个连接, 默认设置每个CPU核心一个线程
-    threads:
-      io: 4
-      # 阻塞任务线程池, 当执行类似servlet请求阻塞操作, undertow会从这个线程池中取得线程,它的值设置取决于系统的负载
-      worker: 20
-    # 以下的配置会影响buffer,这些buffer会用于服务器连接的IO操作
-    buffer-size: 1024
-    # 是否分配的直接内存
-    direct-buffers: true
+  tomcat:
+    # Boot 4 已移除 Undertow，容器为 Tomcat；访问日志由 Tomcat 提供（原 server.undertow.accesslog 已失效，勿写回）
+    # 注意 Boot 4 字段名为 directory（不是 Undertow 时代的 dir），写 dir 会被静默忽略
     accesslog:
       enabled: true
-      dir: logs
+      directory: logs
 
 # Seata：itxinfei-callcenter 主链路没有分布式事务需求（全仓库无 @GlobalTransactional），starter 由 itxinfei-callcenter-log
 # 的监控回滚拦截器带进来。VM/本机环境没有 TC 服务，客户端启动连不上会 fail-fast 直接拒绝启动，
@@ -287,11 +280,11 @@ itxinfei-callcenter:
 #    excludeTables:
 #      - tb_core_table
   mail:
-    host: smtp.yeah.net
-    port: 465
-    from: ding931226@yeah.net
-    user: ding931226@yeah.net
-    pass: xxxxxxxxxxxxxxx
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:465}
+    from: ${MAIL_FROM:}
+    user: ${MAIL_USER:}
+    pass: ${MAIL_PASS:}
     ssl-enable: true
   ai:
     primary: ${ITXINFEI_CALLCENTER_AI_PRIMARY:dashscope}
@@ -359,7 +352,6 @@ itxinfei-callcenter:
 
 logging:
   level:
-    io.undertow: warn
     org.asteriskjava.manager.util.EventAttributesHelper: error
     org.asteriskjava.manager: info
     org.asteriskjava: info
