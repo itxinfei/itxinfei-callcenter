@@ -413,8 +413,8 @@ public class OutboundTaskScheduler {
         variables.put(VariableNameEnum.ROUTE_ID.getName(), String.valueOf(task.getAgentRouteId()));
         variables.put(VariableNameEnum.PARAMS.getName(), paramsId);
         variables.put(VariableNameEnum.LINE_ID.getName(), task.getLineId());
-        variables.put("xfhjTaskId", String.valueOf(task.getId()));
-        variables.put("xfhjTaskCallId", String.valueOf(call.getId()));
+        variables.put("itxinfeiTaskId", String.valueOf(task.getId()));
+        variables.put("itxinfeiTaskCallId", String.valueOf(call.getId()));
         action.setVariables(variables);
 
         ManagerConnection connection = managerConnectionProvider.getIfAvailable();

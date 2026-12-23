@@ -236,8 +236,8 @@ public class AgiHandler extends AgiAbstractScript {
     private void dispatchNumberRoute(AgiSupport agiSupport, CallRouteDO route) {
         String called = calledNumber(agiSupport);
         String targetType = route.getRouteType() == null ? "UNKNOWN" : route.getRouteType().name();
-        AgiContext.cache(agiSupport.channel()).put("xfhjRouteId", route.getId());
-        AgiContext.cache(agiSupport.channel()).put("xfhjRouteTarget", targetType);
+        AgiContext.cache(agiSupport.channel()).put("itxinfeiRouteId", route.getId());
+        AgiContext.cache(agiSupport.channel()).put("itxinfeiRouteTarget", targetType);
         agiSupport.setVariable("ITXINFEI_CALLCENTER_ROUTE_ID", String.valueOf(route.getId()));
         agiSupport.setVariable("ITXINFEI_CALLCENTER_ROUTE_TARGET", targetType);
 
@@ -247,12 +247,12 @@ public class AgiHandler extends AgiAbstractScript {
         } catch (Exception exception) {
             log.error("呼入路由分派异常，挂断：uniqueid={}, routeId={}, target={}, error={}",
                     agiSupport.getUniqueId(), route.getId(), route.getRouteValue(), exception.getMessage(), exception);
-            AgiContext.cache(agiSupport.channel()).put("xfhjRouteResult", "DISPATCH_ERROR");
+            AgiContext.cache(agiSupport.channel()).put("itxinfeiRouteResult", "DISPATCH_ERROR");
             agiSupport.setVariable("ITXINFEI_CALLCENTER_ROUTE_RESULT", "DISPATCH_ERROR");
             agiSupport.hangup();
             return;
         }
-        AgiContext.cache(agiSupport.channel()).put("xfhjRouteResult", result.reason());
+        AgiContext.cache(agiSupport.channel()).put("itxinfeiRouteResult", result.reason());
         agiSupport.setVariable("ITXINFEI_CALLCENTER_ROUTE_RESULT", result.reason());
         log.info("呼入路由命中记录：uniqueid={}, linkedid={}, caller={}, called={}, routeId={}, routeName={}, " +
                         "targetType={}, targetValue={}, action={}, target={}, handled={}, reason={}",

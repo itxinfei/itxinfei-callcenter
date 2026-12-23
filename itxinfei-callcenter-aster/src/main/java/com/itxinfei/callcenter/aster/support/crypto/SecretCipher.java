@@ -13,7 +13,7 @@ import java.util.Base64;
 /**
  * 敏感字段（模型 api_key）落库加解密。AES-256/GCM，随机 IV 拼在密文前，统一前缀 {@code enc:v1:}。
  *
- * <p>密钥来源优先级：环境变量 {@code XFJH_SECRET_KEY} → JVM 参数 {@code -Ditxinfei-callcenter.secret-key=...} → 内置开发密钥。
+ * <p>密钥来源优先级：环境变量 {@code ITXINFEI_CALLCENTER_SECRET_KEY} → JVM 参数 {@code -Ditxinfei-callcenter.secret-key=...} → 内置开发密钥。
  * 前两者都缺失时用内置密钥保证单机可跑，但生产必须配置，否则换机器/重装后旧密文解不开。</p>
  *
  * <p>兼容存量明文：没有 {@code enc:v1:} 前缀的值按明文原样返回，下次编辑保存时自动转成密文。</p>
@@ -27,20 +27,20 @@ public final class SecretCipher {
     private static final String TRANSFORMATION = "AES/GCM/NoPadding";
     private static final int IV_LENGTH = 12;
     private static final int TAG_BITS = 128;
-    /** 仅用于本地开发兜底，生产必须通过 XFJH_SECRET_KEY 覆盖 */
+    /** 仅用于本地开发兜底，生产必须通过 ITXINFEI_CALLCENTER_SECRET_KEY 覆盖 */
     private static final String DEV_KEY = "itxinfei-callcenter-dev-only-secret-key-do-not-use-in-prod";
 
     private static final SecretKeySpec KEY;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     static {
-        String secret = System.getenv("XFJH_SECRET_KEY");
+        String secret = System.getenv("ITXINFEI_CALLCENTER_SECRET_KEY");
         if (secret == null || secret.isBlank()) {
             secret = System.getProperty("itxinfei-callcenter.secret-key");
         }
         if (secret == null || secret.isBlank()) {
             secret = DEV_KEY;
-            log.warn("未配置 XFJH_SECRET_KEY，模型 api_key 使用内置开发密钥加密，生产环境请务必配置");
+            log.warn("未配置 ITXINFEI_CALLCENTER_SECRET_KEY，模型 api_key 使用内置开发密钥加密，生产环境请务必配置");
         }
         KEY = new SecretKeySpec(sha256(secret), "AES");
     }
@@ -87,7 +87,7 @@ public final class SecretCipher {
             return new String(plain, StandardCharsets.UTF_8);
         } catch (Exception e) {
             // 密钥变更或密文损坏时返回空串，避免把密文当 Key 发给模型侧
-            log.error("模型 api_key 解密失败，请检查 XFJH_SECRET_KEY 是否与加密时一致", e);
+            log.error("模型 api_key 解密失败，请检查 ITXINFEI_CALLCENTER_SECRET_KEY 是否与加密时一致", e);
             return "";
         }
     }
