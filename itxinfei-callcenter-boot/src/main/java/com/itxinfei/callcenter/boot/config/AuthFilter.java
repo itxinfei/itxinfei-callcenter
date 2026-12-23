@@ -168,7 +168,7 @@ public class AuthFilter implements Filter {
 
     /**
      * 是否拥有权限
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @param token TOKEN
      * @param currentPath 请求地址
      * @return boolean
@@ -181,7 +181,7 @@ public class AuthFilter implements Filter {
 
     /**
      * 是否拥有权限
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @param listUrl url
      * @param currentPath 请求地址
      * @return boolean

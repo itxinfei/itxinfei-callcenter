@@ -94,13 +94,13 @@ public class ForestNodeMerger {
 
     /**
      * 获取顶级ID
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @param list
      * @return java.lang.String
      **/
     /**
      * 获取顶级ID
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @param list
      * @return java.lang.String
      **/
@@ -121,7 +121,7 @@ public class ForestNodeMerger {
 
     /**
      * bean转MAP
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @param t
      * @return java.util.Map<java.lang.String,java.lang.Object>
      **/

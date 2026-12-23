@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 
 /**
  * 接口监控鉴权拦截器
- * @Author mr.g
+ * @Author 心飞为你飞
  * @Date 2021/4/4 0004 0:36
  */
 @Slf4j
@@ -90,7 +90,7 @@ public final class AuthInterceptor implements Interceptor {
 
     /**
      * 获取token
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @param request
      * @return java.lang.String
      **/
@@ -113,7 +113,7 @@ public final class AuthInterceptor implements Interceptor {
 
     /**
      * 拼接token
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @param token
      * @return java.lang.String
      **/
@@ -130,7 +130,7 @@ public final class AuthInterceptor implements Interceptor {
 
     /**
      * 请求token
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @param domain
      * @return java.lang.String
      **/

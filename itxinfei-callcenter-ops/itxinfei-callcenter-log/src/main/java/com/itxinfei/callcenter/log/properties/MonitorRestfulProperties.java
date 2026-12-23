@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
  * 接口监控配置
  *
  * @ClassName MonitorRestfulProperties
- * @Author mr.g
+ * @Author 心飞为你飞
  */
 @Slf4j
 @Data

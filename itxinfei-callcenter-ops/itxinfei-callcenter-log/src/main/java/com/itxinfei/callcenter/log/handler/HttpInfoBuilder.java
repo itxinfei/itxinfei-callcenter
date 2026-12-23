@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * @Author mr.g
+ * @Author 心飞为你飞
  * @Date 2021/4/10 0010 17:34
  */
 public class HttpInfoBuilder {

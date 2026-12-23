@@ -118,7 +118,7 @@ public class MybatisSqlPrintInterceptor implements MybatisInterceptor {
 
     /**
      * 是否打印日志
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @param mpId
      * @return boolean
      **/

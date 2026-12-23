@@ -1,6 +1,6 @@
 FROM eclipse-temurin:25-jre
 
-MAINTAINER mr.g
+MAINTAINER 心飞为你飞
 
 RUN mkdir -p /smart/log \
     && cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \

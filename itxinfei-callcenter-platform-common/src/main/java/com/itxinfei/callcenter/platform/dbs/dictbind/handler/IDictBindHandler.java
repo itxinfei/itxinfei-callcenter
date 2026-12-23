@@ -4,7 +4,7 @@ import org.apache.ibatis.reflection.MetaObject;
 import com.itxinfei.callcenter.platform.dbs.dictbind.annotation.Dict;
 
 /**
- * @Author mr.g
+ * @Author 心飞为你飞
  * @Date 2021/11/16 0016 0:56
  */
 public interface IDictBindHandler {

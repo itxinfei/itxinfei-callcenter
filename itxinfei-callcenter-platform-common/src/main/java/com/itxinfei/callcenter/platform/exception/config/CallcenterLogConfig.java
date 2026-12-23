@@ -21,7 +21,7 @@ import com.itxinfei.callcenter.platform.util.user.UserConfig;
 /**
  * 日志工具配置
  *
- * @Author mr.g
+ * @Author 心飞为你飞
  * @Date 2021/5/1 0001 0:16
  */
 @AutoConfiguration

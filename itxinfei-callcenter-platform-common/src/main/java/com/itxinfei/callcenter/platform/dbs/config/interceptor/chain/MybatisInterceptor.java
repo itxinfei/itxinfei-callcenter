@@ -9,7 +9,7 @@ import org.apache.ibatis.session.ResultHandler;
 import java.sql.Statement;
 
 /**
- * @Author mr.g
+ * @Author 心飞为你飞
  * @Date 2021/11/13 0013 1:06
  */
 public interface MybatisInterceptor {

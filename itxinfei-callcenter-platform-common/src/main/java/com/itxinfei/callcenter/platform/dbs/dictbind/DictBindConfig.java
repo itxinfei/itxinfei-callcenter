@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.dbs.dictbind.handler.IDictBindHandler;
 import com.itxinfei.callcenter.platform.dbs.dictbind.interceptor.DictBindInterceptor;
 
 /**
- * @Author mr.g
+ * @Author 心飞为你飞
  * @Date 2021/11/16 0016 21:33
  */
 @AutoConfiguration

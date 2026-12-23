@@ -247,7 +247,7 @@ public class StringUtil extends StrUtil {
 
     /**
      * 字符串连接
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @Date 00:21 2021-02-22
      * @param strs
      * @return java.lang.String

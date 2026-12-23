@@ -56,7 +56,7 @@ public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
 
     /**
      * 获取一个接口的配置
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @param setting
      * @return 监控配置
      **/
@@ -64,7 +64,7 @@ public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
 
     /**
      * 查询一个监控地址的所有参数
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @param server
      * @param url
      * @return 该地址下的监控参数列表

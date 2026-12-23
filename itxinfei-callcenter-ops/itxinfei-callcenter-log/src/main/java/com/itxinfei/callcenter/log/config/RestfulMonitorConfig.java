@@ -12,7 +12,7 @@ import com.itxinfei.callcenter.log.properties.MonitorRestfulProperties;
 
 /**
  * @Description 接口监控拦截器配置
- * @Author mr.g
+ * @Author 心飞为你飞
  * @Date 2021/4/1 0001 22:26
  */
 @Configuration(proxyBeanMethods = false)

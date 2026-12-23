@@ -136,7 +136,7 @@ public class AuthFilter implements GlobalFilter, Ordered {
 
     /**
      * 是否拥有权限
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @param token TOKEN
      * @param currentPath 请求地址
      * @return boolean
@@ -154,7 +154,7 @@ public class AuthFilter implements GlobalFilter, Ordered {
 
     /**
      * 是否不过滤权限
-     * @Author mr.g
+     * @Author 心飞为你飞
      * @param path 请求地址
      * @return boolean
      **/
