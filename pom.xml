@@ -50,7 +50,7 @@
         <deploy.version>3.1.2</deploy.version>
 
         <docker.image.prefix>itxinfei-callcenter</docker.image.prefix>
-        <!-- 原 docker.qidiangk.com 已去除；如自建 Harbor 在此填私有仓库域名 -->
+        <!-- 自建 Harbor 在此填私有仓库域名 -->
         <docker.registry>docker.1ms.run</docker.registry>
             <rabbit-amqp-client.version>5.39.0</rabbit-amqp-client.version>
             <httpcore5.version>5.4.3</httpcore5.version>
