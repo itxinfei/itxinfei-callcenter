@@ -72,7 +72,7 @@ function drawDemoCaptcha() {
     const y = h / 2 + (Math.random() * 6 - 3)
     ctx.translate(x, y)
     ctx.rotate(((Math.random() * 44 - 22) * Math.PI) / 180)
-    ctx.font = '700 ' + (22 + Math.floor(Math.random() * 5)) + 'px Georgia, "Times New Roman", serif'
+    ctx.font = '700 ' + (22 + Math.floor(Math.random() * 5)) + 'px "Noto Sans SC", sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = ['#1e3a8a', '#0f766e', '#9a3412', '#334155'][Math.floor(Math.random() * 4)]
