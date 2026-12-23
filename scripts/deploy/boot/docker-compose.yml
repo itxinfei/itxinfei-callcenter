@@ -1,6 +1,6 @@
 services:
   itxinfei-callcenter-boot:
-    image: docker.qidiangk.com/itxinfei-callcenter/itxinfei-callcenter-boot:1.0.9
+    image: itxinfei-callcenter/itxinfei-callcenter-boot:1.0.9
     container_name: itxinfei-callcenter-boot
     restart: always
     ulimits:
