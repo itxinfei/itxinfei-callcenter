@@ -13,7 +13,7 @@ import java.util.Base64;
 /**
  * 敏感字段（模型 api_key）落库加解密。AES-256/GCM，随机 IV 拼在密文前，统一前缀 {@code enc:v1:}。
  *
- * <p>密钥来源优先级：环境变量 {@code XFJH_SECRET_KEY} → JVM 参数 {@code -Dxfhj.secret-key=...} → 内置开发密钥。
+ * <p>密钥来源优先级：环境变量 {@code XFJH_SECRET_KEY} → JVM 参数 {@code -Ditxinfei-callcenter.secret-key=...} → 内置开发密钥。
  * 前两者都缺失时用内置密钥保证单机可跑，但生产必须配置，否则换机器/重装后旧密文解不开。</p>
  *
  * <p>兼容存量明文：没有 {@code enc:v1:} 前缀的值按明文原样返回，下次编辑保存时自动转成密文。</p>
