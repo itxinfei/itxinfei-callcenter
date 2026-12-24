@@ -62,7 +62,7 @@ class WebhookDispatcherTest {
 
         webhookDao = mock(WebhookDao.class);
         webhookLogDao = mock(WebhookLogDao.class);
-        dispatcher = new WebhookDispatcher(webhookDao, webhookLogDao, JsonMapper.builder().build());
+        dispatcher = new WebhookDispatcher(webhookDao, webhookLogDao, JsonMapper.builder().build(), 2, 2, 100, false);
         // 接收端跑在本机 127.0.0.1，仅单测放行回环；生产默认严格拒回环
         WebhookUrlValidator validator = new WebhookUrlValidator();
         validator.setAllowLoopback(true);
@@ -124,7 +124,7 @@ class WebhookDispatcherTest {
     void testDeliveryRejectsSsrfTargets() {
         // 严格校验器（生产默认）：回环、私网、云元数据、非 http/https 全部拒，且不发出请求
         WebhookDispatcher strict = new WebhookDispatcher(
-                webhookDao, webhookLogDao, JsonMapper.builder().build());
+                webhookDao, webhookLogDao, JsonMapper.builder().build(), 2, 2, 100, false);
         List<String> blocked = List.of(
                 "http://127.0.0.1/hook",
                 "http://169.254.169.254/latest/meta-data/",
@@ -143,6 +143,22 @@ class WebhookDispatcherTest {
         assertTrue(reason != null && reason.contains("拒绝"), "保存期校验应返回拒绝原因");
         // 公网 IP 字面量不依赖 DNS 解析，校验应放行（返回 null）
         assertEquals(null, strict.checkUrl("http://93.184.216.34/x"));
+    }
+
+    @Test
+    void testDeliveryRejectsHttpWhenHttpsRequired() {
+        // 生产开关：require-https=true 时即便接收端在回环也必须走加密链路
+        WebhookDispatcher secure = new WebhookDispatcher(
+                webhookDao, webhookLogDao, JsonMapper.builder().build(), 2, 2, 100, true);
+        WebhookUrlValidator validator = new WebhookUrlValidator();
+        validator.setAllowLoopback(true);
+        secure.setUrlValidator(validator);
+
+        WebhookDispatcher.DeliveryOutcome outcome = secure.testDelivery(baseUrl, null, "test");
+        assertTrue(!outcome.success(), "http 地址在 require-https=true 下应被拒");
+        assertTrue(outcome.message() != null && outcome.message().contains("https"),
+                "拒绝原因应提示必须使用 https，实际：" + outcome.message());
+        assertEquals(null, receivedBody.get(), "被拒时不应发出任何请求");
     }
 
     private void handle(HttpExchange exchange) throws java.io.IOException {

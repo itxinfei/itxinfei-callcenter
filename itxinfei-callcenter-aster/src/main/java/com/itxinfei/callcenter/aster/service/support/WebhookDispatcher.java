@@ -9,6 +9,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.webhook.WebhookDO;
 import com.itxinfei.callcenter.aster.dbs.entity.webhook.WebhookLogDO;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.Mac;
@@ -57,13 +58,25 @@ public class WebhookDispatcher {
     /** 全局 ObjectMapper 开了 INDENT_OUTPUT（HTTP 响应要美化），webhook 报文单独用紧凑副本，避免多行报文影响按行解析与业务方日志 */
     private final ObjectMapper webhookMapper;
 
-    public WebhookDispatcher(WebhookDao webhookDao, WebhookLogDao webhookLogDao, ObjectMapper objectMapper) {
+    /** 生产强制 https：事件报文与 HMAC 签名不允许明文过网；替换校验器时也要沿用 */
+    private final boolean requireHttps;
+
+    public WebhookDispatcher(WebhookDao webhookDao, WebhookLogDao webhookLogDao, ObjectMapper objectMapper,
+                             @Value("${itxinfei-callcenter.webhook.core-pool-size:2}") int corePoolSize,
+                             @Value("${itxinfei-callcenter.webhook.max-pool-size:2}") int maxPoolSize,
+                             @Value("${itxinfei-callcenter.webhook.queue-capacity:100}") int queueCapacity,
+                             @Value("${itxinfei-callcenter.webhook.require-https:false}") boolean requireHttps) {
         this.webhookDao = webhookDao;
         this.webhookLogDao = webhookLogDao;
         // Jackson 3 的 ObjectMapper 不可变：rebuild() 拿 builder 关缩进后再 build() 出新实例
         this.webhookMapper = objectMapper.rebuild()
                 .disable(SerializationFeature.INDENT_OUTPUT)
                 .build();
+        this.requireHttps = requireHttps;
+        this.executor = newWebhookExecutor(corePoolSize, maxPoolSize, queueCapacity);
+        if (!requireHttps) {
+            log.warn("[Webhook] 未开启 itxinfei-callcenter.webhook.require-https，事件将以明文 http 推送；生产必须置 true");
+        }
     }
 
     private final HttpClient httpClient = HttpClient.newBuilder()
@@ -76,36 +89,45 @@ public class WebhookDispatcher {
     /** 仅测试用：本地接收端跑在 127.0.0.1，需要放行回环地址 */
     void setUrlValidator(WebhookUrlValidator urlValidator) {
         this.urlValidator = urlValidator;
+        // 替换校验器后仍沿用启动时的 https 策略，否则测试里换一次就把生产开关弄丢
+        this.urlValidator.setRequireHttps(requireHttps);
     }
 
-    /** 单实例部署足够；队列满了丢最旧的待投递任务并告警，绝不阻塞呼叫链路 */
-    private final ExecutorService executor = new ThreadPoolExecutor(
-            2, 2, 60L, TimeUnit.SECONDS,
-            new LinkedBlockingQueue<>(100),
-            runnable -> {
-                Thread thread = new Thread(runnable, "itxinfei-callcenter-webhook");
-                thread.setDaemon(true);
-                return thread;
-            },
-            // 与 JDK DiscardOldestPolicy 同语义（丢队首、重投新任务），但丢的同时回写那条记录失败，避免永远停在 pending
-            new RejectedExecutionHandler() {
-                @Override
-                public void rejectedExecution(Runnable runnable, ThreadPoolExecutor e) {
-                    if (e.isShutdown()) {
-                        return;
+    private final ExecutorService executor;
+
+    /**
+     * 单实例部署足够；队列满了丢最旧的待投递任务并告警，绝不阻塞呼叫链路。
+     * 线程池参数来自配置，队列有界（无界会让外网慢响应堆爆内存）。
+     */
+    private ExecutorService newWebhookExecutor(int corePoolSize, int maxPoolSize, int queueCapacity) {
+        return new ThreadPoolExecutor(
+                corePoolSize, maxPoolSize, 60L, TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(queueCapacity),
+                runnable -> {
+                    Thread thread = new Thread(runnable, "itxinfei-callcenter-webhook");
+                    thread.setDaemon(true);
+                    return thread;
+                },
+                // 与 JDK DiscardOldestPolicy 同语义（丢队首、重投新任务），但丢的同时回写那条记录失败，避免永远停在 pending
+                new RejectedExecutionHandler() {
+                    @Override
+                    public void rejectedExecution(Runnable runnable, ThreadPoolExecutor e) {
+                        if (e.isShutdown()) {
+                            return;
+                        }
+                        Runnable oldest = e.getQueue().poll();
+                        if (oldest instanceof DeliveryTask dropped) {
+                            log.warn("[Webhook] 队列已满丢弃最旧待投递任务 log={} event={} webhook={}",
+                                    dropped.logId, dropped.eventType, dropped.subscriberId());
+                            long start = System.currentTimeMillis();
+                            TenantBroker.runAs(StrUtil.blankToDefault(dropped.tenantCode, "000000"),
+                                    tenant -> finishLog(dropped.logId,
+                                            new Result(false, null, "discarded: webhook queue full"), start));
+                        }
+                        e.execute(runnable);
                     }
-                    Runnable oldest = e.getQueue().poll();
-                    if (oldest instanceof DeliveryTask dropped) {
-                        log.warn("[Webhook] 队列已满丢弃最旧待投递任务 log={} event={} webhook={}",
-                                dropped.logId, dropped.eventType, dropped.subscriberId());
-                        long start = System.currentTimeMillis();
-                        TenantBroker.runAs(StrUtil.blankToDefault(dropped.tenantCode, "000000"),
-                                tenant -> finishLog(dropped.logId,
-                                        new Result(false, null, "discarded: webhook queue full"), start));
-                    }
-                    e.execute(runnable);
-                }
-            });
+                });
+    }
 
     /**
      * 提交一个事件：落 PENDING 投递记录后异步推送。

@@ -29,8 +29,19 @@ public class WebhookUrlValidator {
     /** 是否放行回环地址（仅单测/本地联调用，生产保持 false） */
     private boolean allowLoopback;
 
+    /**
+     * 是否强制 https。公网 http 地址无传输加密，事件报文与签名会在链路上明文暴露；
+     * 生产应置 true（{@code itxinfei-callcenter.webhook.require-https}）。
+     * 默认 false 是为了本地/内网联调不被卡死，此时靠 allowLoopback=false 拦住回环。
+     */
+    private boolean requireHttps;
+
     public void setAllowLoopback(boolean allowLoopback) {
         this.allowLoopback = allowLoopback;
+    }
+
+    public void setRequireHttps(boolean requireHttps) {
+        this.requireHttps = requireHttps;
     }
 
     /**
@@ -50,6 +61,9 @@ public class WebhookUrlValidator {
         String scheme = uri.getScheme();
         if (scheme == null || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))) {
             return "推送地址只支持 http/https";
+        }
+        if ("http".equalsIgnoreCase(scheme) && requireHttps) {
+            return "推送地址必须使用 https";
         }
         String host = uri.getHost();
         if (StrUtil.isEmpty(host)) {

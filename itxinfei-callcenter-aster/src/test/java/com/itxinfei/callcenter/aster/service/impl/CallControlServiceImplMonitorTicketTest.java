@@ -13,7 +13,10 @@ import com.itxinfei.callcenter.aster.pojo.dto.MonitorTicketApplyDTO;
 import com.itxinfei.callcenter.aster.pojo.vo.call.MonitorTicketVO;
 import com.itxinfei.callcenter.aster.service.ICallDncService;
 import com.itxinfei.callcenter.aster.service.support.ExtensionProvisioner;
+import com.itxinfei.callcenter.platform.dbs.tenant.TenantContextHolder;
 import com.itxinfei.callcenter.platform.exception.CallcenterException;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -46,6 +49,19 @@ import static org.mockito.Mockito.when;
  */
 @ExtendWith(MockitoExtension.class)
 class CallControlServiceImplMonitorTicketTest {
+
+    /** 内存会话归属校验依赖令牌租户上下文，单测需显式设置，否则 assertOwned 会当成跨租户拒绝 */
+    private static final String CURRENT_TENANT = "000000";
+
+    @BeforeEach
+    void setUpTenant() {
+        TenantContextHolder.setTenantCode(CURRENT_TENANT);
+    }
+
+    @AfterEach
+    void tearDownTenant() {
+        TenantContextHolder.clear();
+    }
 
     @Mock
     private ObjectProvider<ManagerConnection> managerConnectionProvider;
@@ -167,6 +183,7 @@ class CallControlServiceImplMonitorTicketTest {
         call.setAgentChannel("PJSIP/agent-" + seatId);
         call.setTargetChannel("PJSIP/target");
         call.setSeatId(seatId);
+        call.setTenantCode(CURRENT_TENANT);
         Map<String, CallControlCallVO> calls = new java.util.concurrent.ConcurrentHashMap<>();
         calls.put(callId, call);
         ReflectionTestUtils.setField(service, "calls", calls);

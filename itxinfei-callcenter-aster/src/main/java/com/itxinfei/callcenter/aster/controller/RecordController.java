@@ -46,6 +46,13 @@ public class RecordController extends BaseController {
     @Value("${asterisk.record.allow-ips:}")
     private String allowIps;
 
+    /**
+     * 受信代理（前置网关）出口 IP，逗号分隔；只有直连对端命中时才采信 X-Forwarded-For。
+     * 留空 = 完全不看转发头（默认），此时仅认 socket 真实地址。
+     */
+    @Value("${asterisk.record.trusted-proxies:}")
+    private String trustedProxies;
+
     /** 录音文件最大字节数，默认 64MB */
     @Value("${asterisk.record.max-file-size:67108864}")
     private long maxFileSize;
@@ -58,9 +65,10 @@ public class RecordController extends BaseController {
                           HttpServletRequest request) {
         String rid = Fc.isBlank(recordId) ? "" : recordId.trim();
         String remote = request.getRemoteAddr();
-        log.info("[Record] 收到上传请求==>>remote={}, recordId={}, allowIps={}", remote, rid, allowIps);
-        if (!sourceAllowed(remote)) {
-            log.warn("[Record] 来源不允许，拒绝上传==>>remote={}, recordId={}", remote, rid);
+        String source = resolveSource(remote, request);
+        log.info("[Record] 收到上传请求==>>remote={}, source={}, recordId={}, allowIps={}", remote, source, rid, allowIps);
+        if (!sourceAllowed(source)) {
+            log.warn("[Record] 来源不允许，拒绝上传==>>remote={}, source={}, recordId={}", remote, source, rid);
             return R.fail("来源不允许");
         }
         if (!RECORD_ID_PATTERN.matcher(rid).matches()) {
@@ -94,20 +102,50 @@ public class RecordController extends BaseController {
     }
 
     /**
+     * 解析真实来源 IP：直连时就是 socket 对端；经受信代理转发时取 X-Forwarded-For 链尾。
+     * <p>只认 trustedProxies 里的对端——客户端自带的转发头不能影响判定，否则白名单变公网后门。</p>
+     */
+    private String resolveSource(String remote, HttpServletRequest request) {
+        if (Fc.isBlank(trustedProxies) || Fc.isBlank(remote)) {
+            return remote;
+        }
+        boolean trusted = Arrays.stream(trustedProxies.split(","))
+                .map(String::trim)
+                .filter(Fc::isNotBlank)
+                .anyMatch(proxy -> proxy.equals(remote));
+        if (!trusted) {
+            return remote;
+        }
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (Fc.isBlank(forwarded)) {
+            return remote;
+        }
+        // 反向代理把客户端地址追加在链尾；链尾才是直连对端写下的可信值，链首可被客户端伪造
+        String[] hops = forwarded.split(",");
+        for (int i = hops.length - 1; i >= 0; i--) {
+            String candidate = hops[i].trim();
+            if (Fc.isNotBlank(candidate)) {
+                return candidate;
+            }
+        }
+        return remote;
+    }
+
+    /**
      * 来源 IP 是否在白名单里。接口没有令牌，来源限制是唯一的门；未配置白名单视为全部拒绝。
      */
-    private boolean sourceAllowed(String remote) {
+    private boolean sourceAllowed(String source) {
         if (Fc.isBlank(allowIps)) {
-            log.warn("[Record] 未配置 asterisk.record.allow-ips，来源限制无法生效，拒绝上传==>>remote={}", remote);
+            log.warn("[Record] 未配置 asterisk.record.allow-ips，来源限制无法生效，拒绝上传==>>source={}", source);
             return false;
         }
-        if (Fc.isBlank(remote)) {
+        if (Fc.isBlank(source)) {
             return false;
         }
         return Arrays.stream(allowIps.split(","))
                 .map(String::trim)
                 .filter(Fc::isNotBlank)
-                .anyMatch(ip -> ip.equals(remote));
+                .anyMatch(ip -> ip.equals(source));
     }
 
 }
