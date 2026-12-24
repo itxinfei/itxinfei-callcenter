@@ -356,6 +356,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     private void fillPacing(OutboundTaskStatsVO stats, OutTaskDO task) {
         stats.setPacingEnabled(pacingEnabled);
         stats.setTaskPacingEnabled(task.getPacingEnabled());
+        int configured = Fc.toInt(task.getRobotNum(), 1);
         stats.setRobotNum(task.getRobotNum());
         OutboundPacingSampleVO sample = outboundStatsMapper.pacingSample(task.getId(), pacingSampleLimit);
         int sampleSize = sample == null || sample.getSampleSize() == null ? 0 : sample.getSampleSize();
@@ -364,10 +365,15 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         stats.setSampleSize(sampleSize);
         stats.setAnswerRate(rate);
         stats.setAvgTalkSeconds(talk);
+        // 与调度器 resolveRobotNum 同口径：任务级开关显式关掉时不再套公式，直接展示固定并发，
+        // 否则运营看到的"建议并发"和实际在跑的路数不一致
+        boolean effective = task.getPacingEnabled() != null
+                ? Boolean.TRUE.equals(task.getPacingEnabled()) : pacingEnabled;
         double answerRate = rate == null ? Double.NaN : rate;
-        int planned = PacingPlanner.plan(
-                Fc.toInt(task.getRobotNum(), 1), pacingTargetHourly, answerRate, talk,
-                Fc.toInt(task.getRestSeconds(), 0), sampleSize, pacingMinConcurrency);
+        int planned = effective
+                ? PacingPlanner.plan(configured, pacingTargetHourly, answerRate, talk,
+                        Fc.toInt(task.getRestSeconds(), 0), sampleSize, pacingMinConcurrency)
+                : configured;
         stats.setPlannedConcurrency(planned);
     }
 

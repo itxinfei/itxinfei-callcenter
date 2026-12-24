@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.maxkb.config;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.SerializerProvider;
@@ -45,6 +46,8 @@ public class RetrofitConfiguration {
         ObjectMapper ob = new ObjectMapper();
         ob.setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
         ob.setSerializationInclusion(JsonInclude.Include.NON_NULL);
+        // MaxKB 各接口响应可能带额外字段（如 status/traceId），平台 R 只认自身字段，忽略未知属性
+        ob.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
         JsonSerializer<Long> longToString = new JsonSerializer<>() {
             @Override
             public void serialize(Long value, JsonGenerator gen, SerializerProvider serializers) throws java.io.IOException {

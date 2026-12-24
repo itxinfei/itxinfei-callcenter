@@ -33,6 +33,7 @@ public interface OutboundTaskAdminMapper extends CallcenterBaseMapper<OutTaskDO>
                 is_weekend = #{task.isWeekend},
                 weekend_times = #{weekendTimesText,jdbcType=VARCHAR},
                 robot_num = #{task.robotNum},
+                pacing_enabled = #{task.pacingEnabled},
                 agent_route_id = #{task.agentRouteId,jdbcType=BIGINT},
                 line_id = #{task.lineId},
                 is_re_call = #{task.isReCall},

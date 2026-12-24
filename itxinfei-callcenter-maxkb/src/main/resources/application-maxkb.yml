@@ -1,7 +1,33 @@
 server:
   port: 9011
 
+# 数据源与 Redis：dev 本机直连（环境变量口径与 boot 一致）；
+# 生产由 spring.config.import 导入的 Nacos 配置覆盖，本地值不生效
+mybatis-flex:
+  datasource:
+    master:
+      type: com.alibaba.druid.pool.DruidDataSource
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      url: jdbc:mysql://${DB_MASTER_ADDRESS:192.168.20.88:3306}/${DB_MASTER_NAME:itxinfei_callcenter}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+      username: ${DB_MASTER_USERNAME:xf}
+      password: ${DB_MASTER_PASSWORD:}
+  type-aliases-super-type: com.itxinfei.callcenter.platform.dbs.entity.BaseEntity
+  mapper-locations: classpath*:com/itxinfei/callcenter/**/dbs/dao/mapper/**/*Mapper.xml
+
+# 与 boot 的 application.yml 保持同一口径：值全部来自 MAXKB_* 环境变量
+maxkb:
+  username: ${MAXKB_USERNAME:admin}
+  password: ${MAXKB_PASSWORD:}
+  baseUrl: ${MAXKB_BASE_URL:http://127.0.0.1:8081/}
+  externalBaseUrl: ${MAXKB_EXTERNAL_BASE_URL:${maxkb.baseUrl}}
+
 spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:192.168.20.88}
+      password: ${REDIS_PASSWORD:}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DATABASE:1}
   mvc:
     async:
       # SSE流式响应需要无限超时

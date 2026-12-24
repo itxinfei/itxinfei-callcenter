@@ -10,7 +10,9 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
  *
  * @author itxinfei
  */
-@SpringBootApplication
+// CallcenterProperties、日志/异常等平台配置类都在 com.itxinfei.callcenter 下，
+// 只扫 maxkb 包会缺 bean 起不来（与 auth/boot 入口保持一致）
+@SpringBootApplication(scanBasePackages = "com.itxinfei.callcenter")
 @EnableFeignClients(basePackages = {"com.itxinfei.callcenter.*.api"})
 public class MaxkbStartApplication {
 

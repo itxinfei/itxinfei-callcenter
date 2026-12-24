@@ -41,7 +41,7 @@ public class OutboundTaskStatsVO {
     @Schema(description = "最近一段平均通话时长（秒）")
     private Integer avgTalkSeconds;
 
-    @Schema(description = "本轮建议并发（按 PacingPlanner 公式计算，范围 [minConcurrency, robotNum]）")
+    @Schema(description = "本轮建议并发：预测拨号生效时按 PacingPlanner 公式计算（范围 [minConcurrency, robotNum]），未生效时等于 robotNum")
     private Integer plannedConcurrency;
 
     @Schema(description = "任务配置的并发上限")

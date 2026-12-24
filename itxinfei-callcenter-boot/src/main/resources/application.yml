@@ -57,6 +57,12 @@ spring:
     openfeign:
       okhttp:
         enabled: true
+      # maxkb 服务直连地址：仅本机联调用（.env.vm 注入 MAXKB_SERVICE_URL）；
+      # 留空则按服务名走 Nacos 负载均衡（生产形态）
+      client:
+        config:
+          itxinfei-callcenter-maxkb:
+            url: ${MAXKB_SERVICE_URL:}
     sentinel:
       enabled: false
       eager: true
