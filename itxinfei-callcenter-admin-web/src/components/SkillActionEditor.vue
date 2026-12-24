@@ -314,7 +314,7 @@ function removeVariable(index: number) {
 .action-box {
   padding: var(--xf-gap) var(--xf-gap-md);
   margin-bottom: var(--xf-gap-md);
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   background: var(--xf-bg);
 }

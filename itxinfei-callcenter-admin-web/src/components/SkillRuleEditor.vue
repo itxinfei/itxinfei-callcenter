@@ -216,7 +216,7 @@ function addCondition(rule: SkillRule) {
 
 .rule-editor__empty {
   padding: var(--xf-gap) var(--xf-gap);
-  border: 1px dashed #d1d5db;
+  border: 1px dashed var(--xf-border);
   border-radius: var(--xf-radius-sm);
   font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
@@ -225,7 +225,7 @@ function addCondition(rule: SkillRule) {
 .rule-card {
   margin-bottom: var(--xf-gap);
   padding: var(--xf-gap) var(--xf-gap);
-  border: 1px solid #eef0f4;
+  border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   background: var(--xf-surface);
 }

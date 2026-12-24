@@ -812,7 +812,7 @@ onMounted(() => {
       v-model:open="formVisible"
       :title="editingId ? '编辑排班' : '新建排班'"
       :confirm-loading="formLoading"
-      width="560"
+      width="640"
       ok-text="保存"
       @ok="submit"
     >
@@ -863,7 +863,7 @@ onMounted(() => {
       v-model:open="shiftFormVisible"
       :title="shiftEditingId ? '编辑班次' : '新建班次'"
       :confirm-loading="shiftFormLoading"
-      width="560"
+      width="640"
       ok-text="保存"
       @ok="submitShift"
     >

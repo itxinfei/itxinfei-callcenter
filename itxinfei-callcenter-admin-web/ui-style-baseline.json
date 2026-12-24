@@ -9,8 +9,8 @@
       "occurrences": 4
     },
     "tableTags": {
-      "files": 43,
-      "occurrences": 62
+      "files": 46,
+      "occurrences": 68
     }
   },
   "counts": {
@@ -38,5 +38,5 @@
     "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #9aa6b2;": 1,
     "src/softphone/style.css|scale-unlimited/declaration-strict-value|color: #fff;": 1
   },
-  "reviewNote": "2026-12-05 下调：11-28 定基线(45)后其他提交累计 +14 处；本批新增 AI 提示词/系统参数/监控设置 3 个列表页 +3 处（项目 43 个列表页均直写 a-table，暂无封装组件，指标事实上已不约束新页面）。后续若做列表组件封装，再按清一页降一次的原则回调。"
+  "reviewNote": "2026-12-05 下调：11-28 定基线(45)后其他提交累计 +14 处；本批新增 AI 提示词/系统参数/监控设置 3 个列表页 +3 处（项目 43 个列表页均直写 a-table，暂无封装组件，指标事实上已不约束新页面）。后续若做列表组件封装，再按清一页降一次的原则回调。\n2026-12-24 下调：新增 calling/eval、calling/line-provider、calling/seat-schedule 三个列表页合计 +3 文件 +6 处（每页各含主表 + 弹层/副表）；仍无表格封装组件，同一口径延续。同批已修：reset.css 字体栈缺逗号、softphone 微软雅黑残留、seat-schedule 两处 width=560、SkillActionEditor/SkillRuleEditor/login 裸 hex 边框，并把 stylelint 的 border 系裸 hex 纳入 declaration-property-value-disallowed-list。"
 }

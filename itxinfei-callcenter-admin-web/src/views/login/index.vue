@@ -492,7 +492,7 @@ async function onSubmit() {
   flex: none;
   width: 118px;
   height: 40px;
-  border: 1px solid var(--xf-border, #d1d5db);
+  border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   cursor: pointer;
   background: var(--xf-bg);

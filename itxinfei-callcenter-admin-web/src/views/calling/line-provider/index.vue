@@ -502,7 +502,7 @@ onMounted(fetchAll)
         :data-source="numbers"
         :loading="loading"
         :pagination="false"
-        :scroll="isNarrow ? { x: 420 } : { x: 980 }"
+        :scroll="isNarrow ? { x: 420 } : { x: 940 }"
         row-key="number"
         size="small"
       >

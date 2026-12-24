@@ -131,7 +131,8 @@
 
 /* 通用卡片：纯白面 + 细边，全站唯一卡片形态（见 DESIGN.md §5） */
 .xf-card {
-  padding: var(--xf-gap-lg);
+  /* 内边距 16：DESIGN.md §11 已拍板冻结「卡片内边距 16，不要回退到 24」 */
+  padding: var(--xf-gap-md);
   background: var(--xf-surface);
   border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius);
