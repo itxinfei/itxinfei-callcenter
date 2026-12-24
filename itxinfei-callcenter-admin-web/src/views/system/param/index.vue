@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import {
-  PlusOutlined,
-  ReloadOutlined
-} from '@ant-design/icons-vue'
+  Plus,
+  Refresh
+} from '@element-plus/icons-vue'
 import { confirmAction } from '@/utils/confirm'
 import {
   addParam,
@@ -36,20 +36,11 @@ const query = reactive({
 })
 
 /* 列宽预算：1280 视口侧栏展开时内容区约 940px，六列合计 886 <= 它 */
-const columns = [
-  { title: '参数编码', dataIndex: 'code', width: 210, ellipsis: true },
-  { title: '参数名称', dataIndex: 'name', width: 150, ellipsis: true },
-  { title: '参数值', dataIndex: 'value', ellipsis: true },
-  { title: '备注', dataIndex: 'note', width: 170, ellipsis: true },
-  { title: '操作', key: 'action', width: 126 }
-]
-
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const hasFilter = computed(
@@ -102,9 +93,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -231,62 +222,69 @@ onMounted(() => {
       <div class="toolbar">
         <div class="xf-field">
           <span class="xf-field__label">编码</span>
-          <a-input class="xf-w-150" v-model:value="query.code" allow-clear placeholder="精确匹配" />
+          <el-input class="xf-w-150" v-model="query.code" clearable placeholder="精确匹配" />
         </div>
         <div class="xf-field">
           <span class="xf-field__label">名称</span>
-          <a-input class="xf-w-150" v-model:value="query.name" allow-clear placeholder="精确匹配" />
+          <el-input class="xf-w-150" v-model="query.name" clearable placeholder="精确匹配" />
         </div>
         <div class="xf-field">
           <span class="xf-field__label">值</span>
-          <a-input class="xf-w-150" v-model:value="query.value" allow-clear placeholder="精确匹配" />
+          <el-input class="xf-w-150" v-model="query.value" clearable placeholder="精确匹配" />
         </div>
-        <a-button type="primary" @click="search">
-          <ReloadOutlined />
+        <el-button type="primary" @click="search">
+          <Refresh />
           查询
-        </a-button>
-        <a-button @click="resetQuery">重置</a-button>
+        </el-button>
+        <el-button @click="resetQuery">重置</el-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新增' : '新增参数' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column prop="code" label="参数编码" width="210" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column prop="name" label="参数名称" width="150" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column prop="value" label="参数值" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column prop="note" label="备注" width="170" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ row.note || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="126">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新增参数</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-          <template v-else-if="column.dataIndex === 'note'">
-            {{ record.note || '—' }}
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新增参数</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -321,41 +319,42 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
-      v-model:open="formOpen"
+    <el-dialog
+ v-model="formOpen"
       :title="editingId === null ? '新增系统参数' : '编辑系统参数'"
-      :confirm-loading="formLoading"
-      width="480"
-      ok-text="保存"
-      cancel-text="取消"
-      destroy-on-close
-      @ok="submitForm"
+ width="480px"
+ destroy-on-close
+      
     >
-      <a-form layout="vertical">
-        <a-form-item label="参数编码" required>
-          <a-input
-            v-model:value="form.code"
+      <el-form label-position="top">
+        <el-form-item label="参数编码" required>
+          <el-input
+ v-model="form.code"
             :disabled="editingId !== null"
-            placeholder="如 ITXINFEI_CALLCENTER_IS_REGISTER"
-            allow-clear
+ placeholder="如 ITXINFEI_CALLCENTER_IS_REGISTER"
+ clearable
           />
           <div class="form-hint">代码按编码读取，改名等于换了个参数，建议只新增不改名。</div>
-        </a-form-item>
-        <a-form-item label="参数名称" required>
-          <a-input v-model:value="form.name" placeholder="页面上展示的名字" allow-clear />
-        </a-form-item>
-        <a-form-item label="参数值" required>
-          <a-input v-model:value="form.value" placeholder="如 true / 123456" allow-clear />
-        </a-form-item>
-        <a-form-item label="备注">
-          <a-textarea
-            v-model:value="form.note"
-            :auto-size="{ minRows: 2, maxRows: 4 }"
-            placeholder="这个参数控制什么"
+        </el-form-item>
+        <el-form-item label="参数名称" required>
+          <el-input v-model="form.name" placeholder="页面上展示的名字" clearable />
+        </el-form-item>
+        <el-form-item label="参数值" required>
+          <el-input v-model="form.value" placeholder="如 true / 123456" clearable />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input type="textarea"
+ v-model="form.note"
+            :autosize="{ minRows: 2, maxRows: 4 }"
+ placeholder="这个参数控制什么"
           />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="formOpen = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submitForm">保存</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import dayjs from 'dayjs'
 import { confirmAction } from '@/utils/confirm'
-import { FilterOutlined, ImportOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { Filter, Upload, Plus, Refresh } from '@element-plus/icons-vue'
 import {
   OUTBOUND_CALL_RESULT_OPTIONS,
   OUTBOUND_PHONE_STATUS_OPTIONS,
@@ -42,7 +42,7 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
-import { OUTBOUND_PHONE_STATUS_COLOR, OUTBOUND_STATUS_COLOR } from '@/consts/status'
+import { OUTBOUND_PHONE_STATUS_COLOR, OUTBOUND_STATUS_COLOR, xfTagType } from '@/consts/status'
 
 const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
   useFieldErrors()
@@ -51,25 +51,6 @@ const { isMobile } = useViewport()
 /** 1200 以下内容区不到 960：主表收掉「呼出模板/外呼线路/启动方式」，号码表收掉「次数/链路ID」 */
 const { isMobile: isNarrowTable } = useViewport(1200)
 
-const numberColumns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '号码', dataIndex: 'phone', width: 120 },
-        { title: '拨打状态', key: 'status', width: 90 },
-        { title: '拨打结果', key: 'result', width: 100 },
-        { title: '拨打时间', dataIndex: 'callTime', width: 130 },
-        { title: '操作', key: 'action', width: 158 }
-      ]
-    : [
-        { title: '号码', dataIndex: 'phone' },
-        { title: '拨打状态', key: 'status' },
-        { title: '拨打结果', key: 'result' },
-        { title: '次数', dataIndex: 'count', align: 'right' },
-        { title: '拨打时间', dataIndex: 'callTime' },
-        { title: '链路ID', dataIndex: 'linkedId' },
-        { title: '操作', key: 'action', width: 158 }
-      ]
-)
 /* 手机端筛选默认收起，首屏优先露出任务列表 */
 const filtersOpen = ref(false)
 
@@ -93,31 +74,9 @@ const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '任务名称', dataIndex: 'name', ellipsis: true, width: 130 },
-        { title: '状态', key: 'status', width: 76 },
-        { title: '号码进度', key: 'progress', width: 110 },
-        { title: '并发', dataIndex: 'robotNum', width: 66, align: 'right' },
-        { title: '创建时间', dataIndex: 'createTime', width: 110 },
-        { title: '操作', key: 'action', width: 170 }
-      ]
-    : [
-        // 六列合计 914 ≤ 1280 档内容宽 958：模板与线路、状态与启动方式、进度与并发各合并为
-        // 双行主副信息；原先九个列里三个自适应列只分到 ~14px，四字标题必换行
-        { title: '任务名称', dataIndex: 'name', ellipsis: true, width: 150 },
-        { title: '状态', key: 'status', width: 120 },
-        { title: '模板/线路', key: 'routeLine', width: 170 },
-        { title: '号码进度', key: 'progress', width: 160 },
-        { title: '创建时间', dataIndex: 'createTime', width: 124 },
-        { title: '操作', key: 'action', width: 190 }
-      ]
-)
 
 const lineOptions = computed(() =>
   trunks.value.map((item) => ({
@@ -178,9 +137,9 @@ function resetQuery() {
   fetchList()
 }
 
-function handleTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function handleTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -424,18 +383,18 @@ function confirmRemove(record: OutboundTask) {
 
 async function changeTaskStatus(record: OutboundTask, action: 'start' | 'pause' | 'finish') {
   if (!record.id) return
-  const loadingKey = message.loading(action === 'start' ? '正在启动…' : action === 'pause' ? '正在暂停…' : '正在结束…', 0)
+  const loadingKey = message.info(action === 'start' ? '正在启动…' : action === 'pause' ? '正在暂停…' : '正在结束…')
   try {
     if (action === 'start') await startOutboundTask(record.id)
     if (action === 'pause') await pauseOutboundTask(record.id)
     if (action === 'finish') await finishOutboundTask(record.id)
-    loadingKey()
+    loadingKey.close()
     message.success(
       `${action === 'start' ? '已启动' : action === 'pause' ? '已暂停' : '已结束'}任务 ${record.name}`
     )
     fetchList()
   } catch (e) {
-    loadingKey()
+    loadingKey.close()
     message.error(getErrorMessage(e))
   }
 }
@@ -517,8 +476,7 @@ const phonePagination = computed(() => ({
   current: phoneQuery.pageNum,
   pageSize: phoneQuery.pageSize,
   total: phoneTotal.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 个号码`
+
 }))
 
 async function openPhones(record: OutboundTask) {
@@ -575,9 +533,9 @@ function resetPhoneQuery() {
   loadPhones()
 }
 
-function handlePhoneTableChange(page: { current?: number; pageSize?: number }) {
-  phoneQuery.pageNum = page.current ?? 1
-  phoneQuery.pageSize = page.pageSize ?? 20
+function handlePhoneTableChange(current = 1, pageSize = 20){
+  phoneQuery.pageNum = current ?? 1
+  phoneQuery.pageSize = pageSize ?? 20
   loadPhones()
 }
 
@@ -747,115 +705,177 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">任务</span>
-            <a-input class="xf-w-160" v-model:value="query.name" allow-clear placeholder="全部" />
+            <el-input class="xf-w-160" v-model="query.name" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启动</span>
-            <a-select class="xf-w-120"
-              v-model:value="query.startWay"
-              allow-clear
-              placeholder="全部"
-              :options="OUTBOUND_START_WAY_OPTIONS"
-            />
+            <el-select class="xf-w-120"
+ v-model="query.startWay"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in OUTBOUND_START_WAY_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">状态</span>
-            <a-select class="xf-w-120"
-              v-model:value="query.status"
-              allow-clear
-              placeholder="全部"
-              :options="OUTBOUND_STATUS_OPTIONS"
-            />
+            <el-select class="xf-w-120"
+ v-model="query.status"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in OUTBOUND_STATUS_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">查询</a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             新建外呼任务
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="name" label="任务名称" width="130" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="状态" width="76">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(OUTBOUND_STATUS_COLOR[row.status ?? 0])">{{ statusLabel(row.status) }}</el-tag>
+        <div class="sub">{{ startWayLabel(row.startWay) }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="号码进度" width="110">
+        <template #default="{ row }">
+        <el-progress
+ percentage="row.totalCallNum ? Math.round(((row.playedCallNum ?? 0) / row.totalCallNum) * 100) : 0"
+ size="small"
+        :show-text="false"
+        />
+        <span class="sub progress-text">
+        {{ row.playedCallNum ?? 0 }}/{{ row.totalCallNum ?? 0 }} · 待呼
+        {{ row.waitCallNum ?? 0 }}
+        </span>
+        <div class="sub">并发 {{ row.robotNum ?? 1 }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="robotNum" label="并发" width="66" align="right">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="createTime" label="创建时间" width="110">
+        <template #default="{ row }">
+        {{ formatTaskTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="170">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a v-if="row.status === 0" @click="confirmStart(row)">启动</a>
+        <a v-else-if="row.status === 1" @click="changeTaskStatus(row, 'pause')">暂停</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="phones" @click="openPhones(row)">号码</el-dropdown-item>
+        <el-dropdown-item v-if="row.status === 1" key="finish" @click="confirmFinish(row)">结束</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="name" label="任务名称" width="150" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="状态" width="120">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(OUTBOUND_STATUS_COLOR[row.status ?? 0])">{{ statusLabel(row.status) }}</el-tag>
+        <div class="sub">{{ startWayLabel(row.startWay) }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="模板/线路" width="170">
+        <template #default="{ row }">
+        <div>{{ row.routeName || '未选模板' }}</div>
+        <div class="sub">{{ row.lineNumber || '未设主叫号' }}<template v-if="row.lineId"> · {{ row.lineId }}</template></div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="号码进度" width="160">
+        <template #default="{ row }">
+        <el-progress
+ percentage="row.totalCallNum ? Math.round(((row.playedCallNum ?? 0) / row.totalCallNum) * 100) : 0"
+ size="small"
+        :show-text="false"
+        />
+        <span class="sub progress-text">
+        {{ row.playedCallNum ?? 0 }}/{{ row.totalCallNum ?? 0 }} · 待呼
+        {{ row.waitCallNum ?? 0 }}
+        </span>
+        <div class="sub">并发 {{ row.robotNum ?? 1 }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="createTime" label="创建时间" width="124">
+        <template #default="{ row }">
+        {{ formatTaskTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="190">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a v-if="row.status === 0" @click="confirmStart(row)">启动</a>
+        <a v-else-if="row.status === 1" @click="changeTaskStatus(row, 'pause')">暂停</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="phones" @click="openPhones(row)">号码</el-dropdown-item>
+        <el-dropdown-item v-if="row.status === 1" key="finish" @click="confirmFinish(row)">结束</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="link" @click="openCreate">创建第一个外呼任务</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="handleTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'status'">
-            <a-tag :color="OUTBOUND_STATUS_COLOR[record.status ?? 0]">{{ statusLabel(record.status) }}</a-tag>
-            <div class="sub">{{ startWayLabel(record.startWay) }}</div>
-          </template>
-          <template v-else-if="column.key === 'routeLine'">
-            <div>{{ record.routeName || '未选模板' }}</div>
-            <div class="sub">{{ record.lineNumber || '未设主叫号' }}<template v-if="record.lineId"> · {{ record.lineId }}</template></div>
-          </template>
-          <template v-else-if="column.key === 'progress'">
-            <a-progress
-              :percent="record.totalCallNum ? Math.round(((record.playedCallNum ?? 0) / record.totalCallNum) * 100) : 0"
-              size="small"
-              :show-info="false"
-            />
-            <span class="sub progress-text">
-              {{ record.playedCallNum ?? 0 }}/{{ record.totalCallNum ?? 0 }} · 待呼
-              {{ record.waitCallNum ?? 0 }}
-            </span>
-            <div class="sub">并发 {{ record.robotNum ?? 1 }}</div>
-          </template>
-          <template v-else-if="column.dataIndex === 'createTime'">{{ formatTaskTime(record.createTime) }}</template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a v-if="record.status === 0" @click="confirmStart(record)">启动</a>
-              <a v-else-if="record.status === 1" @click="changeTaskStatus(record, 'pause')">暂停</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="phones" @click="openPhones(record)">号码</a-menu-item>
-                    <a-menu-item v-if="record.status === 1" key="finish" @click="confirmFinish(record)">结束</a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
+      />
 
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="link" @click="openCreate">创建第一个外呼任务</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
-
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #empty-action>
-            <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-            <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-            <a-button v-else type="link" @click="openCreate">新建外呼任务</a-button>
+            <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+            <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+            <el-button v-else type="link" @click="openCreate">新建外呼任务</el-button>
           </template>
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -863,7 +883,7 @@ onMounted(() => {
                 <div class="xf-mcard__title">{{ item.name }}</div>
                 <div class="xf-mcard__sub">{{ item.routeName || '未选模板' }}</div>
               </div>
-              <a-tag :color="OUTBOUND_STATUS_COLOR[item.status ?? 0]">{{ statusLabel(item.status) }}</a-tag>
+              <el-tag :type="xfTagType(OUTBOUND_STATUS_COLOR[item.status ?? 0])">{{ statusLabel(item.status) }}</el-tag>
             </div>
             <div class="xf-mcard__rows">
               <div class="xf-mcard__row">
@@ -887,15 +907,15 @@ onMounted(() => {
               <a @click="openEdit(item)">编辑</a>
               <a v-if="item.status === 0" @click="confirmStart(item)">启动</a>
               <a v-else-if="item.status === 1" @click="changeTaskStatus(item, 'pause')">暂停</a>
-              <a-dropdown :trigger="['click']" placement="topRight">
+              <el-dropdown trigger="click" placement="top-end">
                 <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="phones" @click="openPhones(item)">号码</a-menu-item>
-                    <a-menu-item v-if="item.status === 1" key="finish" @click="confirmFinish(item)">结束</a-menu-item>
-                  </a-menu>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item key="phones" @click="openPhones(item)">号码</el-dropdown-item>
+                    <el-dropdown-item v-if="item.status === 1" key="finish" @click="confirmFinish(item)">结束</el-dropdown-item>
+                  </el-dropdown-menu>
                 </template>
-              </a-dropdown>
+              </el-dropdown>
               <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
@@ -909,187 +929,204 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-drawer
-      v-model:open="formVisible"
+    <el-drawer
+ v-model="formVisible"
       :title="editingId ? '编辑外呼任务' : '新建外呼任务'"
-      :width="isMobile ? '100%' : 720"
-      destroy-on-close
+      :size="isMobile ? '100%' : 720"
+ destroy-on-close
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item
-              label="任务名称"
-              required
-              :validate-status="fieldStatus('name')"
-              :help="fieldHelp('name')"
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item
+ label="任务名称"
+ required
+              
+              :error="fieldHelp('name')"
             >
-              <a-input v-model:value="form.name" :maxlength="100" placeholder="如 老客户回访" show-count />
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item label="优先级" extra="1 最高">
-              <a-input-number class="xf-w-full" v-model:value="form.priorities" :min="1" :max="100" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item label="并发机器人">
-              <a-input-number class="xf-w-full" v-model:value="form.robotNum" :min="1" :max="50" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item label="预测拨号" extra="按接通率动态调并发">
-              <a-select
-                class="xf-w-full"
-                v-model:value="form.pacingEnabled"
-                :options="PACING_OPTIONS"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="呼出模板"
-              required
-              :validate-status="fieldStatus('agentRouteId')"
-              :help="fieldHelp('agentRouteId')"
+              <el-input v-model="form.name" :maxlength="100" placeholder="如 老客户回访" show-word-limit />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="优先级" >
+              <el-input-number class="xf-w-full" v-model="form.priorities" :min="1" :max="100" />
+            <div class="form-hint">1 最高</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="并发机器人">
+              <el-input-number class="xf-w-full" v-model="form.robotNum" :min="1" :max="50" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="预测拨号" >
+              <el-select
+ class="xf-w-full"
+ v-model="form.pacingEnabled"
+                
+              >
+<el-option v-for="(opt, optIdx) in PACING_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            <div class="form-hint">按接通率动态调并发</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="呼出模板"
+ required
+              
+              :error="fieldHelp('agentRouteId')"
             >
-              <a-select
-                v-model:value="form.agentRouteId"
-                placeholder="选择启用中的呼出流程"
-                :options="routes.map((item) => ({ label: item.routeName, value: item.id }))"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="外呼线路"
-              required
-              :validate-status="fieldStatus('lineId')"
-              :help="fieldHelp('lineId')"
+              <el-select
+ v-model="form.agentRouteId"
+ placeholder="选择启用中的呼出流程"
+                
+              >
+<el-option v-for="(opt, optIdx) in routes.map((item) => ({ label: item.routeName, value: item.id }))" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="外呼线路"
+ required
+              
+              :error="fieldHelp('lineId')"
             >
-              <a-select
-                v-model:value="form.lineId"
-                placeholder="选择启用且支持呼出的线路"
-                :options="lineOptions"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item label="启动方式">
-              <a-radio-group v-model:value="form.startWay" :options="OUTBOUND_START_WAY_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item
-              label="开始日期"
+              <el-select
+ v-model="form.lineId"
+ placeholder="选择启用且支持呼出的线路"
+                
+              >
+<el-option v-for="(opt, optIdx) in lineOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="启动方式">
+              <el-radio-group v-model="form.startWay"  >
+<el-radio v-for="(opt, optIdx) in OUTBOUND_START_WAY_OPTIONS" :key="optIdx" :value="opt.value">{{ opt.label }}</el-radio>
+</el-radio-group>
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item
+ label="开始日期"
               :required="form.startWay === 2"
-              :validate-status="fieldStatus('startDate')"
-              :help="fieldHelp('startDate')"
+              
+              :error="fieldHelp('startDate')"
             >
-              <a-input v-model:value="form.startDate" type="date" :disabled="form.startWay !== 2" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item label="呼叫间隔（秒）" extra="同一机器人两次呼叫之间的间隔">
-              <a-input-number class="xf-w-full" v-model:value="form.restSeconds" :min="0" :max="3600" />
-            </a-form-item>
-          </a-col>
-        </a-row>
+              <el-input v-model="form.startDate" type="date" :disabled="form.startWay !== 2" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="呼叫间隔（秒）" >
+              <el-input-number class="xf-w-full" v-model="form.restSeconds" :min="0" :max="3600" />
+            <div class="form-hint">同一机器人两次呼叫之间的间隔</div>
+</el-form-item>
+          </el-col>
+        </el-row>
 
-        <a-divider orientation="left">拨打时间</a-divider>
-        <a-form-item
-          label="工作日拨打时间段"
-          required
-          extra="每段换行或用逗号分隔，格式 HH:mm-HH:mm，不支持跨天"
-          :validate-status="fieldStatus('timesText')"
-          :help="fieldHelp('timesText')"
+        <el-divider content-position="left">拨打时间</el-divider>
+        <el-form-item
+ label="工作日拨打时间段"
+ required
+ 
+          
+          :error="fieldHelp('timesText')"
         >
-          <a-textarea
-            v-model:value="timesText"
+          <el-input type="textarea"
+ v-model="timesText"
             :rows="2"
-            placeholder="09:00-12:00,13:00-18:00"
+ placeholder="09:00-12:00,13:00-18:00"
           />
-        </a-form-item>
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item
-              label="拨打星期"
-              required
-              :validate-status="fieldStatus('weeks')"
-              :help="fieldHelp('weeks')"
+        <div class="form-hint">每段换行或用逗号分隔，格式 HH:mm-HH:mm，不支持跨天</div>
+</el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item
+ label="拨打星期"
+ required
+              
+              :error="fieldHelp('weeks')"
             >
-              <a-checkbox-group v-model:value="form.weeks" :options="WEEK_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="周末单独设置">
-              <a-switch v-model:checked="form.isWeekend" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-        <a-form-item
-          v-if="form.isWeekend"
-          label="周末拨打时间段"
-          required
-          :validate-status="fieldStatus('weekendTimesText')"
-          :help="fieldHelp('weekendTimesText')"
+              <el-checkbox-group v-model="form.weeks"  >
+<el-checkbox v-for="(opt, optIdx) in WEEK_OPTIONS" :key="optIdx" :value="opt.value">{{ opt.label }}</el-checkbox>
+</el-checkbox-group>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="周末单独设置">
+              <el-switch v-model="form.isWeekend" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item
+ v-if="form.isWeekend"
+ label="周末拨打时间段"
+ required
+          
+          :error="fieldHelp('weekendTimesText')"
         >
-          <a-textarea v-model:value="weekendTimesText" :rows="2" placeholder="10:00-12:00,14:00-17:00" />
-        </a-form-item>
+          <el-input type="textarea" v-model="weekendTimesText" :rows="2" placeholder="10:00-12:00,14:00-17:00" />
+        </el-form-item>
 
-        <a-divider orientation="left">失败重呼</a-divider>
-        <a-row :gutter="16">
-          <a-col :span="6">
-            <a-form-item label="失败重呼">
-              <a-switch v-model:checked="form.isReCall" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="9">
-            <a-form-item label="重呼次数">
-              <a-input-number class="xf-w-full"
-                v-model:value="form.reCallNum"
+        <el-divider content-position="left">失败重呼</el-divider>
+        <el-row :gutter="16">
+          <el-col :span="6">
+            <el-form-item label="失败重呼">
+              <el-switch v-model="form.isReCall" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="9">
+            <el-form-item label="重呼次数">
+              <el-input-number class="xf-w-full"
+ v-model="form.reCallNum"
                 :min="1"
                 :max="10"
                 :disabled="!form.isReCall"
 
               />
-            </a-form-item>
-          </a-col>
-          <a-col :span="9">
-            <a-form-item label="重呼间隔（分钟）">
-              <a-input-number class="xf-w-full"
-                v-model:value="form.reCallMinutes"
+            </el-form-item>
+          </el-col>
+          <el-col :span="9">
+            <el-form-item label="重呼间隔（分钟）">
+              <el-input-number class="xf-w-full"
+ v-model="form.reCallMinutes"
                 :min="1"
                 :max="1440"
                 :disabled="!form.isReCall"
 
               />
-            </a-form-item>
-          </a-col>
-        </a-row>
-        <a-form-item
-          v-if="form.isReCall"
-          label="触发重呼的结果"
-          required
-          :validate-status="fieldStatus('reCallStatus')"
-          :help="fieldHelp('reCallStatus')"
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item
+ v-if="form.isReCall"
+ label="触发重呼的结果"
+ required
+          
+          :error="fieldHelp('reCallStatus')"
         >
-          <a-checkbox-group v-model:value="form.reCallStatus" :options="OUTBOUND_RECALL_OPTIONS" />
-        </a-form-item>
+          <el-checkbox-group v-model="form.reCallStatus"  >
+<el-checkbox v-for="(opt, optIdx) in OUTBOUND_RECALL_OPTIONS" :key="optIdx" :value="opt.value">{{ opt.label }}</el-checkbox>
+</el-checkbox-group>
+        </el-form-item>
 
-        <a-form-item label="号码自动去重" extra="开启后重复号码会被跳过；关闭则允许同一号码多次导入">
-          <a-switch v-model:checked="form.isDuplicates" />
-        </a-form-item>
-      </a-form>
+        <el-form-item label="号码自动去重" >
+          <el-switch v-model="form.isDuplicates" />
+        <div class="form-hint">开启后重复号码会被跳过；关闭则允许同一号码多次导入</div>
+</el-form-item>
+      </el-form>
       <template #footer>
         <div class="xf-drawer-footer">
-          <a-button @click="formVisible = false">取消</a-button>
-          <a-button type="primary" :loading="formLoading" @click="submitForm">保存</a-button>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submitForm">保存</el-button>
         </div>
       </template>
-    </a-drawer>
+    </el-drawer>
 
-    <a-drawer v-model:open="phoneVisible" :title="`号码管理 · ${phoneTask?.name || ''}`" :width="isMobile ? '100%' : 720">
+    <el-drawer v-model="phoneVisible" :title="`号码管理 · ${phoneTask?.name || ''}`" :size="isMobile ? '100%' : 720">
       <div class="stats">
         <div class="stat">
           <span class="stat__label">总号码</span>
@@ -1117,9 +1154,9 @@ onMounted(() => {
         </div>
         <div class="dist__items">
           <div
-            v-for="item in stats.resultDist"
+ v-for="item in stats.resultDist"
             :key="item.callResult ?? 'unknown'"
-            class="dist__item"
+ class="dist__item"
           >
             <span class="dist__label">{{ item.callResultName }}</span>
             <span class="dist__value">{{ item.count }}</span>
@@ -1164,163 +1201,205 @@ onMounted(() => {
       </div>
 
       <div class="toolbar">
-        <a-input class="xf-w-150" v-model:value="phoneQuery.phone" allow-clear placeholder="号码" />
-        <a-select class="xf-w-130"
-          v-model:value="phoneQuery.status"
-          allow-clear
-          placeholder="拨打状态"
+        <el-input class="xf-w-150" v-model="phoneQuery.phone" clearable placeholder="号码" />
+        <el-select class="xf-w-130"
+ v-model="phoneQuery.status"
+ clearable
+ placeholder="拨打状态"
 
-          :options="OUTBOUND_PHONE_STATUS_OPTIONS"
-        />
-        <a-select class="xf-w-140"
-          v-model:value="phoneQuery.callResult"
-          allow-clear
-          placeholder="拨打结果"
+          
+        >
+<el-option v-for="(opt, optIdx) in OUTBOUND_PHONE_STATUS_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        <el-select class="xf-w-140"
+ v-model="phoneQuery.callResult"
+ clearable
+ placeholder="拨打结果"
 
-          :options="OUTBOUND_CALL_RESULT_OPTIONS"
-        />
-        <a-button type="primary" @click="searchPhones">查询</a-button>
-        <a-button @click="resetPhoneQuery">
-          <ReloadOutlined />
+          
+        >
+<el-option v-for="(opt, optIdx) in OUTBOUND_CALL_RESULT_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        <el-button type="primary" @click="searchPhones">查询</el-button>
+        <el-button @click="resetPhoneQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button
-            type="primary"
+          <el-button
+ type="primary"
             :disabled="phoneTask?.status === 1"
             @click="toggleImport"
           >
-            <ImportOutlined />
+            <Upload />
             导入号码
-          </a-button>
+          </el-button>
         </div>
       </div>
 
       <div v-if="importVisible" class="import-panel">
-        <a-alert
-          v-if="phoneTask?.status === 1"
-          type="warning"
-          show-icon
-          message="任务进行中不能导入号码，请先暂停"
+        <el-alert
+ v-if="phoneTask?.status === 1"
+ type="warning"
+ show-icon
+ title="任务进行中不能导入号码，请先暂停"
         />
-        <a-form layout="vertical">
-          <a-form-item
-            label="号码"
-            :validate-status="fieldStatus('importText')"
-            :help="fieldHelp('importText')"
+        <el-form label-position="top">
+          <el-form-item
+ label="号码"
+            
+            :error="fieldHelp('importText')"
           >
-            <a-textarea
-              v-model:value="importText"
+            <el-input type="textarea"
+ v-model="importText"
               :rows="4"
-              placeholder="一行一个号码，也支持逗号/分号分隔；单次最多 5000 个，支持 5-11 位数字，可带 +86"
+ placeholder="一行一个号码，也支持逗号/分号分隔；单次最多 5000 个，支持 5-11 位数字，可带 +86"
             />
-          </a-form-item>
-          <a-form-item
-            label="整批共享参数（可选）"
-            :validate-status="fieldStatus('importParamsText')"
-            :help="fieldHelp('importParamsText')"
+          </el-form-item>
+          <el-form-item
+ label="整批共享参数（可选）"
+            
+            :error="fieldHelp('importParamsText')"
           >
-            <a-textarea
-              v-model:value="importParamsText"
-              class="params"
+            <el-input type="textarea"
+ v-model="importParamsText"
+ class="params"
               :rows="2"
-              placeholder='JSON 对象，如 {"play":"您好","userId":"123"}'
+ placeholder='JSON 对象，如 {"play":"您好","userId":"123"}'
             />
-          </a-form-item>
-        </a-form>
+          </el-form-item>
+        </el-form>
         <div class="import-actions">
-          <a-button type="primary" :loading="importing" :disabled="phoneTask?.status === 1" @click="submitImport">
+          <el-button type="primary" :loading="importing" :disabled="phoneTask?.status === 1" @click="submitImport">
             导入
-          </a-button>
-          <a-button @click="importVisible = false">取消</a-button>
+          </el-button>
+          <el-button @click="importVisible = false">取消</el-button>
         </div>
       </div>
 
-      <a-table
-        :columns="numberColumns"
-        :data-source="phoneList"
-        :loading="phoneLoading"
-        :pagination="phonePagination"
-        row-key="id"
-        size="small"
+      <el-table :data="phoneList" v-loading="phoneLoading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="phone" label="号码" width="120">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="拨打状态" width="90">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(OUTBOUND_PHONE_STATUS_COLOR[row.status ?? 0])">{{ phoneStatusLabel(row.status) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="拨打结果" width="100">
+        <template #default="{ row }">
+        {{ callResultLabel(row.callResult) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="callTime" label="拨打时间" width="130">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="158">
+        <template #default="{ row }">
+        <el-space>
+        <a v-if="row.status === 0" class="danger-link" @click="confirmRemovePhone(row)">删除</a>
+        <a v-if="row.status !== 2" @click="openCallback(row)">预约回拨</a>
+        <span v-if="row.status === 2" class="sub">拨打中</span>
+        </el-space>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="phone" label="号码">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="拨打状态">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(OUTBOUND_PHONE_STATUS_COLOR[row.status ?? 0])">{{ phoneStatusLabel(row.status) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="拨打结果">
+        <template #default="{ row }">
+        {{ callResultLabel(row.callResult) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="count" label="次数" align="right">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="callTime" label="拨打时间">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="linkedId" label="链路ID">
+        <template #default="{ row }">
+        <span class="mono">{{ row.linkedId || '—' }}</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="158">
+        <template #default="{ row }">
+        <el-space>
+        <a v-if="row.status === 0" class="danger-link" @click="confirmRemovePhone(row)">删除</a>
+        <a v-if="row.status !== 2" @click="openCallback(row)">预约回拨</a>
+        <span v-if="row.status === 2" class="sub">拨打中</span>
+        </el-space>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState description="还没有号码，先导入一批">
+        <template #action>
+        <el-button type="link" :disabled="phoneTask?.status === 1" @click="toggleImport">导入号码</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="phonePagination.current"
+        :page-size="phonePagination.pageSize"
+        :total="phonePagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="handlePhoneTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'status'">
-            <a-tag :color="OUTBOUND_PHONE_STATUS_COLOR[record.status ?? 0]">{{ phoneStatusLabel(record.status) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'result'">{{ callResultLabel(record.callResult) }}</template>
-          <template v-else-if="column.key === 'action'">
-            <a-space>
-              <a v-if="record.status === 0" class="danger-link" @click="confirmRemovePhone(record)">删除</a>
-              <a v-if="record.status !== 2" @click="openCallback(record)">预约回拨</a>
-              <span v-if="record.status === 2" class="sub">拨打中</span>
-            </a-space>
-          </template>
-          <template v-else-if="column.dataIndex === 'linkedId'">
-            <span class="mono">{{ record.linkedId || '—' }}</span>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState description="还没有号码，先导入一批">
-            <template #action>
-              <a-button type="link" :disabled="phoneTask?.status === 1" @click="toggleImport">导入号码</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
-    </a-drawer>
+      />
+    </el-drawer>
 
     <!-- 预约回拨 -->
-    <a-modal
-      v-model:open="callbackVisible"
-      title="预约回拨"
-      :confirm-loading="callbackLoading"
-      width="480"
-      ok-text="保存"
-      cancel-text="取消"
-      destroy-on-close
-      @ok="submitCallback"
+    <el-dialog
+ v-model="callbackVisible"
+ title="预约回拨"
+ width="480px"
+ destroy-on-close
+      
     >
-      <a-alert type="info" show-icon message="到点由调度器自动呼出；同一任务同号码已有未拨打记录时只改约时间。" />
-      <a-form layout="vertical">
-        <a-form-item
-          label="客户号码"
-          required
-          :validate-status="fieldStatus('phone')"
-          :help="fieldHelp('phone')"
+      <el-alert type="info" show-icon title="到点由调度器自动呼出；同一任务同号码已有未拨打记录时只改约时间。" />
+      <el-form label-position="top">
+        <el-form-item
+ label="客户号码"
+ required
+          
+          :error="fieldHelp('phone')"
         >
-          <a-input v-model:value="callbackForm.phone" allow-clear :maxlength="20" placeholder="5-11 位数字，可带 +86" />
-        </a-form-item>
-        <a-form-item
-          label="预约拨打时间"
-          required
-          :validate-status="fieldStatus('nextCallTime')"
-          :help="fieldHelp('nextCallTime')"
+          <el-input v-model="callbackForm.phone" clearable :maxlength="20" placeholder="5-11 位数字，可带 +86" />
+        </el-form-item>
+        <el-form-item
+ label="预约拨打时间"
+ required
+          
+          :error="fieldHelp('nextCallTime')"
         >
-          <a-date-picker
+          <el-date-picker
             class="xf-w-full"
-            v-model:value="callbackForm.nextCallTime"
-            show-time
+            v-model="callbackForm.nextCallTime"
+            type="datetime"
             format="YYYY-MM-DD HH:mm"
             value-format="YYYY-MM-DD HH:mm"
             placeholder="选择客户约定的时间"
           />
           <div class="form-hint">必须晚于当前时间</div>
-        </a-form-item>
-        <a-form-item
-          label="机器人参数（可选）"
-          :validate-status="fieldStatus('paramsText')"
-          :help="fieldHelp('paramsText')"
+        </el-form-item>
+        <el-form-item
+ label="机器人参数（可选）"
+          
+          :error="fieldHelp('paramsText')"
         >
-          <a-textarea
-            v-model:value="callbackForm.paramsText"
+          <el-input type="textarea"
+ v-model="callbackForm.paramsText"
             :rows="3"
-            placeholder='JSON 对象，如 {"play":"您好","userId":"123"}'
+ placeholder='JSON 对象，如 {"play":"您好","userId":"123"}'
           />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="callbackVisible = false">取消</el-button>
+          <el-button type="primary" :loading="callbackLoading" @click="submitCallback">保存</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 

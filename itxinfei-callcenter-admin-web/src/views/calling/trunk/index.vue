@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons-vue'
+import { Filter, Plus, QuestionFilled, Refresh } from '@element-plus/icons-vue'
 import {
   TRUNK_CONNECT_OPTIONS,
   TRUNK_TRANSPORT_OPTIONS,
@@ -47,28 +47,6 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '线路名称', dataIndex: 'name', width: 150, ellipsis: true },
-        { title: '用途', key: 'trunkType', width: 88 },
-        { title: '对端地址', key: 'host', width: 150 },
-        { title: '启用', key: 'enabled', width: 80 },
-        { title: '操作', key: 'action', width: 160 }
-      ]
-    : [
-        // 八个列全给显式宽度，合计 934 ≤ 1280 档内容宽 958：原先三个自适应列分到 ~63px，
-        // 「对接方式/端点标识」这类四字标题必换行
-        { title: '线路名称', dataIndex: 'name', width: 140, ellipsis: true },
-        { title: '用途', key: 'trunkType', width: 80 },
-        { title: '对接方式', key: 'connectType', width: 84 },
-        { title: '对端地址', key: 'host', width: 132 },
-        { title: '线路号码', dataIndex: 'lineNumber', width: 110 },
-        { title: '端点标识', key: 'endpoint', width: 140, ellipsis: true },
-        { title: '启用', key: 'enabled', width: 72 },
-        { title: '操作', key: 'action', width: 176 }
-      ]
-)
 
 /**
  * 端点标识由后端 CallTrunkDO.getEndpoint() 派生成 trunk_<id>。
@@ -82,8 +60,7 @@ const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 /** 是否带了筛选条件 */
@@ -136,9 +113,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -348,136 +325,196 @@ onMounted(fetchList)
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <span v-if="!isMobile" class="xf-help">
-          <a-tooltip title="线路直接对应 Asterisk PJSIP 端点，端点标识为 trunk_<ID>，外呼拨号串为 PJSIP/被叫号码@trunk_<ID>。IP 对接按对端 IP/CIDR 识别；账号认证可承接对端注册并用于出局鉴权。停用即回收端点，删除前会检查是否仍被路由引用。">
-            <a-button type="text" shape="circle" aria-label="线路说明">
-              <QuestionCircleOutlined />
-            </a-button>
-          </a-tooltip>
+          <el-tooltip content="线路直接对应 Asterisk PJSIP 端点，端点标识为 trunk_<ID>，外呼拨号串为 PJSIP/被叫号码@trunk_<ID>。IP 对接按对端 IP/CIDR 识别；账号认证可承接对端注册并用于出局鉴权。停用即回收端点，删除前会检查是否仍被路由引用。">
+            <el-button type="text" circle aria-label="线路说明">
+              <QuestionFilled />
+            </el-button>
+          </el-tooltip>
         </span>
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">线路</span>
-            <a-input class="xf-w-150" v-model:value="query.name" allow-clear placeholder="全部" />
+            <el-input class="xf-w-150" v-model="query.name" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">对端</span>
-            <a-input class="xf-w-150" v-model:value="query.host" allow-clear placeholder="全部" />
+            <el-input class="xf-w-150" v-model="query.host" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">用途</span>
-            <a-select class="xf-w-110"
-              v-model:value="query.trunkType"
-              allow-clear
-              placeholder="全部"
-              :options="TRUNK_TYPE_OPTIONS"
-            />
+            <el-select class="xf-w-110"
+ v-model="query.trunkType"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in TRUNK_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">查询</a-button>
-        <a-button v-if="!isMobile" @click="resetQuery">
-          <ReloadOutlined />
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button v-if="!isMobile" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
-        <a-button v-if="!isMobile" type="link" @click="showMore = !showMore">
+        </el-button>
+        <el-button v-if="!isMobile" type="link" @click="showMore = !showMore">
           {{ showMore ? '收起筛选' : '更多筛选' }}
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             新建线路
-          </a-button>
+          </el-button>
         </div>
       </div>
 
       <div v-if="showMore" class="toolbar">
         <div class="xf-field">
           <span class="xf-field__label">对接</span>
-          <a-select class="xf-w-120"
-            v-model:value="query.connectType"
-            allow-clear
-            placeholder="全部"
-            :options="TRUNK_CONNECT_OPTIONS"
-          />
+          <el-select class="xf-w-120"
+ v-model="query.connectType"
+ clearable
+ placeholder="全部"
+            
+          >
+<el-option v-for="(opt, optIdx) in TRUNK_CONNECT_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
         </div>
         <div class="xf-field">
           <span class="xf-field__label">状态</span>
-          <a-select class="xf-w-105"
-            v-model:value="query.enabled"
-            allow-clear
-            placeholder="全部"
-            :options="[
+          <el-select class="xf-w-105"
+ v-model="query.enabled"
+ clearable
+ placeholder="全部"
+            
+          >
+<el-option v-for="(opt, optIdx) in [
               { label: '启用', value: true },
               { label: '停用', value: false }
-            ]"
-          />
+            ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="name" label="线路名称" width="150" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="用途" width="88">
+        <template #default="{ row }">
+        <!-- 用途是分类而非状态，不套状态语义色；统一中性灰靠文字区分 -->
+        <el-tag>{{ typeLabel(row.trunkType) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="对端地址" width="150">
+        <template #default="{ row }">
+        {{ row.host }}:{{ row.port || 5060 }}
+        <span class="muted">/ {{ transportLabel(row.transport) }}</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="启用" width="80">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
+        @change="(checked: boolean) => toggle(row, checked)"
+        inline-prompt />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="160">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="resync" @click="resync(row)">重新下发</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="name" label="线路名称" width="140" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="用途" width="80">
+        <template #default="{ row }">
+        <!-- 用途是分类而非状态，不套状态语义色；统一中性灰靠文字区分 -->
+        <el-tag>{{ typeLabel(row.trunkType) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="对接方式" width="84">
+        <template #default="{ row }">
+        <el-tag>{{ connectLabel(row.connectType) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="对端地址" width="132">
+        <template #default="{ row }">
+        {{ row.host }}:{{ row.port || 5060 }}
+        <span class="muted">/ {{ transportLabel(row.transport) }}</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="lineNumber" label="线路号码" width="110">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="端点标识" width="140" show-overflow-tooltip>
+        <template #default="{ row }">
+        <el-tooltip :content="endpointLabel(row)"><span class="endpoint">{{ endpointLabel(row) }}</span></el-tooltip>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="启用" width="72">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
+        @change="(checked: boolean) => toggle(row, checked)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="176">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="resync" @click="resync(row)">重新下发</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建线路</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'trunkType'">
-            <!-- 用途是分类而非状态，不套状态语义色；统一中性灰靠文字区分 -->
-            <a-tag>{{ typeLabel(record.trunkType) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'connectType'">
-            <a-tag>{{ connectLabel(record.connectType) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'host'">
-            {{ record.host }}:{{ record.port || 5060 }}
-            <span class="muted">/ {{ transportLabel(record.transport) }}</span>
-          </template>
-          <template v-else-if="column.key === 'endpoint'">
-            <a-tooltip :title="endpointLabel(record)"><span class="endpoint">{{ endpointLabel(record) }}</span></a-tooltip>
-          </template>
-          <template v-else-if="column.key === 'enabled'">
-            <a-switch
-              :checked="record.enabled !== false"
-              checked-children="启用"
-              un-checked-children="停用"
-              size="small"
-              @change="(checked: boolean) => toggle(record, checked)"
-            />
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="resync" @click="resync(record)">重新下发</a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建线路</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -485,11 +522,11 @@ onMounted(fetchList)
                 <div class="xf-mcard__title">{{ item.name }}</div>
                 <div class="xf-mcard__sub">{{ endpointLabel(item) }}</div>
               </div>
-              <a-switch
-                :checked="item.enabled !== false"
-                checked-children="启用"
-                un-checked-children="停用"
-                size="small"
+              <el-switch
+                :model-value="item.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
                 @change="(checked: boolean) => toggle(item, checked)"
               />
             </div>
@@ -513,14 +550,14 @@ onMounted(fetchList)
             </div>
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
-              <a-dropdown :trigger="['click']" placement="topRight">
+              <el-dropdown trigger="click" placement="top-end">
                 <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="resync" @click="resync(item)">重新下发</a-menu-item>
-                  </a-menu>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item key="resync" @click="resync(item)">重新下发</el-dropdown-item>
+                  </el-dropdown-menu>
                 </template>
-              </a-dropdown>
+              </el-dropdown>
               <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
@@ -534,139 +571,150 @@ onMounted(fetchList)
       </template>
     </div>
 
-    <a-drawer
-      v-model:open="formVisible"
+    <el-drawer
+ v-model="formVisible"
       :title="editingId ? '编辑线路' : '新建线路'"
-      :width="isMobile ? '100%' : 720"
-      destroy-on-close
+      :size="isMobile ? '100%' : 720"
+ destroy-on-close
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item
-              label="线路名称"
-              required
-              :validate-status="fieldStatus('name')"
-              :help="fieldHelp('name')"
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item
+ label="线路名称"
+ required
+              
+              :error="fieldHelp('name')"
             >
-              <a-input v-model:value="form.name" placeholder="如 电信主线路" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item label="用途">
-              <a-select v-model:value="form.trunkType" :options="TRUNK_TYPE_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item label="对接方式">
-              <a-select v-model:value="form.connectType" :options="TRUNK_CONNECT_OPTIONS" />
-            </a-form-item>
-          </a-col>
+              <el-input v-model="form.name" placeholder="如 电信主线路" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="用途">
+              <el-select v-model="form.trunkType"  >
+<el-option v-for="(opt, optIdx) in TRUNK_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="对接方式">
+              <el-select v-model="form.connectType"  >
+<el-option v-for="(opt, optIdx) in TRUNK_CONNECT_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
 
-          <a-col :span="12">
-            <a-form-item
+          <el-col :span="12">
+            <el-form-item
               :label="isAuthMode ? '对端地址（IP 或域名）' : '对端地址（IPv4 或 CIDR）'"
-              required
-              :validate-status="fieldStatus('host')"
-              :help="fieldHelp('host')"
+ required
+              
+              :error="fieldHelp('host')"
             >
-              <a-input v-model:value="form.host" placeholder="如 202.96.1.10 或 sip.example.com" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item
-              label="端口"
-              :validate-status="fieldStatus('port')"
-              :help="fieldHelp('port')"
+              <el-input v-model="form.host" placeholder="如 202.96.1.10 或 sip.example.com" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item
+ label="端口"
+              
+              :error="fieldHelp('port')"
             >
-              <a-input-number class="xf-w-full" v-model:value="form.port" :min="1" :max="65535" :precision="0" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item label="传输协议">
-              <a-select v-model:value="form.transport" :options="TRUNK_TRANSPORT_OPTIONS" />
-            </a-form-item>
-          </a-col>
+              <el-input-number class="xf-w-full" v-model="form.port" :min="1" :max="65535" :precision="0" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="传输协议">
+              <el-select v-model="form.transport"  >
+<el-option v-for="(opt, optIdx) in TRUNK_TRANSPORT_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
 
-          <a-col :span="12">
-            <a-form-item label="线路号码" extra="写入 endpoint.callerid，用作外呼显示号码">
-              <a-input v-model:value="form.lineNumber" placeholder="如 4008001234" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="被叫号码前缀" extra="外呼时自动加在号码前">
-              <a-input v-model:value="form.prefix" placeholder="如 0，没有可留空" />
-            </a-form-item>
-          </a-col>
+          <el-col :span="12">
+            <el-form-item label="线路号码" >
+              <el-input v-model="form.lineNumber" placeholder="如 4008001234" />
+            <div class="form-hint">写入 endpoint.callerid，用作外呼显示号码</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="被叫号码前缀" >
+              <el-input v-model="form.prefix" placeholder="如 0，没有可留空" />
+            <div class="form-hint">外呼时自动加在号码前</div>
+</el-form-item>
+          </el-col>
 
-          <a-col v-if="isAuthMode" :span="12">
-            <a-form-item
-              label="认证账号"
-              required
-              :validate-status="fieldStatus('authUsername')"
-              :help="fieldHelp('authUsername')"
+          <el-col v-if="isAuthMode" :span="12">
+            <el-form-item
+ label="认证账号"
+ required
+              
+              :error="fieldHelp('authUsername')"
             >
-              <a-input v-model:value="form.authUsername" placeholder="对端分配的 SIP 账号" />
-            </a-form-item>
-          </a-col>
-          <a-col v-if="isAuthMode" :span="12">
-            <a-form-item
-              label="认证密码"
+              <el-input v-model="form.authUsername" placeholder="对端分配的 SIP 账号" />
+            </el-form-item>
+          </el-col>
+          <el-col v-if="isAuthMode" :span="12">
+            <el-form-item
+ label="认证密码"
               :required="!editingId"
-              extra="编辑时留空表示沿用原密码"
-              :validate-status="fieldStatus('authPassword')"
-              :help="fieldHelp('authPassword')"
+ 
+              
+              :error="fieldHelp('authPassword')"
             >
-              <a-input-password v-model:value="form.authPassword" placeholder="新增必填" />
-            </a-form-item>
-          </a-col>
+              <el-input-password v-model="form.authPassword" placeholder="新增必填" />
+            <div class="form-hint">编辑时留空表示沿用原密码</div>
+</el-form-item>
+          </el-col>
 
-          <a-col :span="12">
-            <a-form-item label="出局 From 用户" extra="留空由对端决定">
-              <a-input v-model:value="form.fromUser" placeholder="可选" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="出局 From 域" extra="留空使用对端地址">
-              <a-input v-model:value="form.fromDomain" placeholder="可选" />
-            </a-form-item>
-          </a-col>
+          <el-col :span="12">
+            <el-form-item label="出局 From 用户" >
+              <el-input v-model="form.fromUser" placeholder="可选" />
+            <div class="form-hint">留空由对端决定</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="出局 From 域" >
+              <el-input v-model="form.fromDomain" placeholder="可选" />
+            <div class="form-hint">留空使用对端地址</div>
+</el-form-item>
+          </el-col>
 
-          <a-col :span="6">
-            <a-form-item label="外地号码补 0">
-              <a-switch v-model:checked="form.addZero" />
-            </a-form-item>
-          </a-col>
-          <a-col v-if="isAuthMode" :span="6">
-            <a-form-item label="最大注册数">
-              <a-input-number class="xf-w-full" v-model:value="form.maxContacts" :min="1" :max="10" :precision="0" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item label="等待接听（秒）">
-              <a-input-number class="xf-w-full" v-model:value="form.waitAnswerSeconds" :min="5" :max="120" :precision="0" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item label="启用">
-              <a-switch v-model:checked="form.enabled" />
-            </a-form-item>
-          </a-col>
+          <el-col :span="6">
+            <el-form-item label="外地号码补 0">
+              <el-switch v-model="form.addZero" />
+            </el-form-item>
+          </el-col>
+          <el-col v-if="isAuthMode" :span="6">
+            <el-form-item label="最大注册数">
+              <el-input-number class="xf-w-full" v-model="form.maxContacts" :min="1" :max="10" :precision="0" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="等待接听（秒）">
+              <el-input-number class="xf-w-full" v-model="form.waitAnswerSeconds" :min="5" :max="120" :precision="0" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="启用">
+              <el-switch v-model="form.enabled" />
+            </el-form-item>
+          </el-col>
 
-          <a-col :span="24">
-            <a-form-item label="描述">
-              <a-textarea v-model:value="form.description" :rows="2" placeholder="运营商、合同或对接人信息" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
+          <el-col :span="24">
+            <el-form-item label="描述">
+              <el-input type="textarea" v-model="form.description" :rows="2" placeholder="运营商、合同或对接人信息" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
       <template #footer>
         <div class="xf-drawer-footer">
-          <a-button @click="formVisible = false">取消</a-button>
-          <a-button type="primary" :loading="formLoading" @click="submit">保存并下发</a-button>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存并下发</el-button>
         </div>
       </template>
-    </a-drawer>
+    </el-drawer>
   </div>
 </template>
 

@@ -1,7 +1,8 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import Antd from 'ant-design-vue'
-import 'ant-design-vue/dist/reset.css'
+import ElementPlus from 'element-plus'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import 'element-plus/dist/index.css'
 
 import App from './App.vue'
 import router from './router'
@@ -19,7 +20,7 @@ app.config.errorHandler = (err, _instance, info) => {
 
 app.use(createPinia())
 app.use(router)
-app.use(Antd)
+app.use(ElementPlus, { locale: zhCn })
 app.directive('permission', permission)
 
 app.mount('#app')

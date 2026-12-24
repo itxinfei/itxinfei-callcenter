@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { DownOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons-vue'
+import { ArrowDown, ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import {
   groupLeaves,
   type MenuGroup,
@@ -82,9 +82,9 @@ function pick(leaf: MenuLeaf) {
 
 <template>
   <aside
-    class="side"
+ class="side"
     :class="{ 'is-collapsed': collapsed }"
-    aria-label="主导航"
+ aria-label="主导航"
   >
     <header class="side__head">
       <div class="side__brand">
@@ -97,23 +97,23 @@ function pick(leaf: MenuLeaf) {
       <template v-if="!collapsed">
         <section v-for="group in groups" :key="group.key" class="side__group">
           <button
-            class="side__group-head"
+ class="side__group-head"
             :class="{ 'is-open': expanded.includes(group.key), 'is-active': isGroupActive(group) }"
-            type="button"
+ type="button"
             :aria-expanded="group.path ? undefined : expanded.includes(group.key)"
             @click="toggle(group, $event)"
           >
             <img v-if="group.icon" class="side__icon" :src="iconOf(group.icon)" alt="" aria-hidden="true" />
             <span class="side__group-title">{{ group.title }}</span>
-            <DownOutlined v-if="!group.path" class="side__caret" :class="{ 'is-open': expanded.includes(group.key) }" />
+            <ArrowDown v-if="!group.path" class="side__caret" :class="{ 'is-open': expanded.includes(group.key) }" />
           </button>
 
           <div v-if="!group.path && expanded.includes(group.key)" class="side__children">
             <RouterLink
-              v-for="leaf in group.items"
+ v-for="leaf in group.items"
               :key="leaf.key"
               :to="leaf.path"
-              class="side__item"
+ class="side__item"
               :class="{ 'is-active': leaf.path === activePath }"
               @click="pick(leaf)"
             >
@@ -124,31 +124,31 @@ function pick(leaf: MenuLeaf) {
       </template>
 
       <template v-else>
-        <a-tooltip v-for="group in groups" :key="`rail-${group.key}`" :title="group.title" placement="right">
+        <el-tooltip v-for="group in groups" :key="`rail-${group.key}`" content="group.title" placement="right">
           <button
-            class="side__rail-item"
+ class="side__rail-item"
             :class="{ 'is-active': isGroupActive(group) }"
-            type="button"
+ type="button"
             :aria-label="group.title"
             @click="toggle(group)"
           >
             <img v-if="group.icon" class="side__icon" :src="iconOf(group.icon)" alt="" aria-hidden="true" />
             <span v-else class="side__rail-text">{{ group.title.slice(0, 1) }}</span>
           </button>
-        </a-tooltip>
+        </el-tooltip>
       </template>
     </nav>
 
     <footer class="side__foot">
       <button
-        class="side__toggle"
-        type="button"
+ class="side__toggle"
+ type="button"
         :aria-label="collapsed ? '展开侧栏' : '收起侧栏'"
         @click="emit('update:collapsed', !collapsed)"
       >
-        <RightOutlined v-if="collapsed" class="side__toggle-icon" />
+        <ArrowRight v-if="collapsed" class="side__toggle-icon" />
         <template v-else>
-          <LeftOutlined class="side__toggle-icon" />
+          <ArrowLeft class="side__toggle-icon" />
           <span class="side__toggle-text">收起侧栏</span>
         </template>
       </button>

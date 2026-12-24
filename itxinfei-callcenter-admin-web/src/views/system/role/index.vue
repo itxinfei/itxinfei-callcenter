@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { Plus, QuestionFilled, Refresh } from '@element-plus/icons-vue'
 import { addRole, deleteRoles, listRoleTree, updateRole, type SystemRole } from '@/apis/systemRole'
 import {
   addRoleUsers,
@@ -23,6 +23,7 @@ import { useViewport } from '@/composables/useViewport'
 import { getErrorMessage } from '@/utils/error'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 import type { Id } from '@/apis/types'
+import { xfTagType } from '@/consts/status'
 
 const { isMobile } = useViewport()
 /** 1200 以下内容区不到 960：主表收掉「租户/备注」，成员表收掉「手机号/组织」 */
@@ -34,33 +35,6 @@ const loadError = ref(false)
 const tree = ref<SystemRole[]>([])
 const expandedRowKeys = ref<Array<string | number>>([])
 
-const columns = computed(() => {
-  // 手机宽放不下四列：只留名称与操作，操作收进「更多」下拉（6 个动作的表格 390 下会裁字）
-  if (isMobile.value) {
-    return [
-      { title: '角色名称', dataIndex: 'name', ellipsis: true },
-      { title: '操作', key: 'action', width: 96 }
-    ]
-  }
-  if (isNarrowTable.value) {
-    return [
-      { title: '角色名称', dataIndex: 'name', width: 130, ellipsis: true },
-      { title: '别名', dataIndex: 'alias', ellipsis: true },
-      { title: '类型', key: 'isSysRole', width: 80 },
-      { title: '排序', dataIndex: 'sort', width: 60, align: 'right' as const },
-      { title: '操作', key: 'action', width: 200 }
-    ]
-  }
-  return [
-    { title: '角色名称', dataIndex: 'name' },
-    { title: '别名', dataIndex: 'alias', ellipsis: true },
-    { title: '租户', dataIndex: 'tenantName', ellipsis: true },
-    { title: '类型', key: 'isSysRole' },
-    { title: '排序', dataIndex: 'sort', align: 'right' as const },
-    { title: '备注', dataIndex: 'remark', ellipsis: true },
-    { title: '操作', key: 'action', width: 240 }
-  ]
-})
 
 function flattenRoles(nodes: SystemRole[] = [], depth = 0): Array<{ label: string; value: Id }> {
   const options: Array<{ label: string; value: Id }> = []
@@ -206,26 +180,6 @@ function onExpand(expanded: boolean, record: SystemRole) {
     : expandedRowKeys.value.filter((key) => key !== record.id)
 }
 
-const memberColumns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '登录账号', dataIndex: 'loginId', width: 110, ellipsis: true },
-        { title: '昵称', dataIndex: 'nickName', width: 90, ellipsis: true },
-        { title: '手机号', dataIndex: 'telephone', width: 110, ellipsis: true },
-        { title: '组织', dataIndex: 'orgName', width: 110, ellipsis: true },
-        { title: '状态', key: 'status', width: 70 },
-        { title: '操作', key: 'action', width: 90 }
-      ]
-    : [
-        { title: '登录账号', dataIndex: 'loginId', ellipsis: true },
-        { title: '昵称', dataIndex: 'nickName', ellipsis: true },
-        { title: '手机号', dataIndex: 'telephone', ellipsis: true },
-        { title: '组织', dataIndex: 'orgName', ellipsis: true },
-        { title: '状态', key: 'status' },
-        { title: '创建时间', dataIndex: 'createTime' },
-        { title: '操作', key: 'action', width: 90 }
-      ]
-)
 
 const membersOpen = ref(false)
 const memberRole = ref<SystemRole | null>(null)
@@ -238,9 +192,9 @@ const memberPagination = computed(() => ({
   current: memberPage.pageNum,
   pageSize: memberPage.pageSize,
   total: memberPage.total,
-  showSizeChanger: true,
+
   pageSizeOptions: ['10', '20', '50'],
-  showTotal: (total: number) => `共 ${total} 人`
+
 }))
 
 async function fetchMembers() {
@@ -273,9 +227,9 @@ function openMembers(record: SystemRole) {
   fetchMembers()
 }
 
-function onMemberTableChange(pagination: { current?: number; pageSize?: number }) {
-  memberPage.pageNum = pagination.current ?? 1
-  memberPage.pageSize = pagination.pageSize ?? 10
+function onMemberTableChange(current = 1, pageSize = 20){
+  memberPage.pageNum = current ?? 1
+  memberPage.pageSize = pageSize ?? 10
   fetchMembers()
 }
 
@@ -315,17 +269,14 @@ const candidatePagination = computed(() => ({
   current: candidatePage.pageNum,
   pageSize: candidatePage.pageSize,
   total: candidatePage.total,
-  showSizeChanger: true,
+
   pageSizeOptions: ['10', '20', '50'],
-  showTotal: (total: number) => `共 ${total} 人`
+
 }))
 
-const candidateRowSelection = computed(() => ({
-  selectedRowKeys: selectedUserIds.value,
-  onChange: (keys: Array<string | number>) => {
-    selectedUserIds.value = keys
-  }
-}))
+function onCandidateSelectionChange(rows: SystemUser[]) {
+  selectedUserIds.value = rows.map((row) => row.id as string | number)
+}
 
 async function fetchCandidates() {
   const id = memberRole.value?.id
@@ -356,9 +307,9 @@ function openAddMembers() {
   fetchCandidates()
 }
 
-function onCandidateTableChange(pagination: { current?: number; pageSize?: number }) {
-  candidatePage.pageNum = pagination.current ?? 1
-  candidatePage.pageSize = pagination.pageSize ?? 10
+function onCandidateTableChange(current = 1, pageSize = 20){
+  candidatePage.pageNum = current ?? 1
+  candidatePage.pageSize = pageSize ?? 10
   fetchCandidates()
 }
 
@@ -642,285 +593,456 @@ onMounted(fetchTree)
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <span class="xf-help">
-          <a-tooltip title="角色决定用户可见菜单与操作按钮。超级管理员、匿名用户为系统内置角色，只能查看不能删除。">
-            <a-button type="text" shape="circle" aria-label="角色说明"><QuestionCircleOutlined /></a-button>
-          </a-tooltip>
+          <el-tooltip content="角色决定用户可见菜单与操作按钮。超级管理员、匿名用户为系统内置角色，只能查看不能删除。">
+            <el-button type="text" circle aria-label="角色说明"><QuestionFilled /></el-button>
+          </el-tooltip>
         </span>
         <div class="toolbar__right">
-          <a-button v-permission="'SYSTEM_ROLE_ADD'" type="primary" @click="openCreate()">
-            <PlusOutlined />
+          <el-button v-permission="'SYSTEM_ROLE_ADD'" type="primary" @click="openCreate()">
+            <Plus />
             {{ isMobile ? '新建' : '新建角色' }}
-          </a-button>
-          <a-button @click="fetchTree" :aria-label="isMobile ? '刷新' : undefined">
-            <ReloadOutlined />
+          </el-button>
+          <el-button @click="fetchTree" :aria-label="isMobile ? '刷新' : undefined">
+            <Refresh />
             <template v-if="!isMobile">刷新</template>
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        :columns="columns"
-        :data-source="tree"
-        :loading="loading"
-        :pagination="false"
-        :expanded-row-keys="expandedRowKeys"
-        row-key="id"
-        size="small"
-        @expand="onExpand"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'isSysRole'">
-            <a-tag v-if="record.isSysRole === true || record.isSysRole === 1" color="orange">系统内置</a-tag>
-            <a-tag v-else color="blue">业务角色</a-tag>
-          </template>
-          <template v-else-if="column.dataIndex === 'remark'">{{ record.remark || '—' }}</template>
-          <template v-else-if="column.key === 'action'">
-            <div v-if="!isMobile" class="action-cell">
-              <a v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(record)">新增下级</a>
-              <a v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(record)">编辑</a>
-              <a-dropdown trigger="click">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item v-permission="'SYSTEM_ROLE_UPDATE'" @click="openPermission(record)">功能权限</a-menu-item>
-                    <a-menu-item v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(record)">成员</a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a
-                v-permission="'SYSTEM_ROLE_DELETE'"
-                class="danger-link"
-                :class="{ disabled: record.isSysRole === true || record.isSysRole === 1 }"
-                @click="confirmRemove(record)"
-              >
-                删除
-              </a>
-            </div>
-            <div v-else class="action-cell">
-              <a v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(record)">编辑</a>
-              <a-dropdown trigger="click">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(record)">新增下级</a-menu-item>
-                    <a-menu-item v-permission="'SYSTEM_ROLE_UPDATE'" @click="openPermission(record)">功能权限</a-menu-item>
-                    <a-menu-item v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(record)">成员</a-menu-item>
-                    <a-menu-item
-                      v-permission="'SYSTEM_ROLE_DELETE'"
-                      :disabled="record.isSysRole === true || record.isSysRole === 1"
-                      @click="confirmRemove(record)"
-                    >
-                      <span class="danger-link">删除</span>
-                    </a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-            </div>
-          </template>
+      <el-table :data="tree" v-loading="loading" :expand-row-keys="expandedRowKeys" row-key="id" size="small" @expand-change="onExpand">
+<el-table-column v-if="isMobile" prop="name" label="角色名称" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isMobile" label="操作" width="96">
+        <template #default="{ row }">
+        <div v-if="!isMobile" class="action-cell">
+        <a v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(row)">新增下级</a>
+        <a v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_UPDATE'" @click="openPermission(row)">功能权限</el-dropdown-item>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(row)">成员</el-dropdown-item>
+        </el-dropdown-menu>
         </template>
-        <template #emptyText>
-          <EmptyState
-            :description="
-              loadError ? '角色树暂时取不到，稍后重试' : '还没有角色，权限按角色分配'
-            "
-          >
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchTree">重新加载</a-button>
-              <a-button v-else type="primary" @click="openCreate()">新建角色</a-button>
-            </template>
-          </EmptyState>
+        </el-dropdown>
+        <a
+ v-permission="'SYSTEM_ROLE_DELETE'"
+ class="danger-link"
+        :class="{ disabled: row.isSysRole === true || row.isSysRole === 1 }"
+        @click="confirmRemove(row)"
+        >
+        删除
+        </a>
+        </div>
+        <div v-else class="action-cell">
+        <a v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(row)">新增下级</el-dropdown-item>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_UPDATE'" @click="openPermission(row)">功能权限</el-dropdown-item>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(row)">成员</el-dropdown-item>
+        <el-dropdown-item
+ v-permission="'SYSTEM_ROLE_DELETE'"
+        :disabled="row.isSysRole === true || row.isSysRole === 1"
+        @click="confirmRemove(row)"
+        >
+        <span class="danger-link">删除</span>
+        </el-dropdown-item>
+        </el-dropdown-menu>
         </template>
-      </a-table>
+        </el-dropdown>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" prop="name" label="角色名称" width="130" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" prop="alias" label="别名" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" label="类型" width="80">
+        <template #default="{ row }">
+        <el-tag v-if="row.isSysRole === true || row.isSysRole === 1" :type="xfTagType('orange')">系统内置</el-tag>
+        <el-tag v-else :type="xfTagType('blue')">业务角色</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" prop="sort" label="排序" width="60" align="right">
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" label="操作" width="200">
+        <template #default="{ row }">
+        <div v-if="!isMobile" class="action-cell">
+        <a v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(row)">新增下级</a>
+        <a v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_UPDATE'" @click="openPermission(row)">功能权限</el-dropdown-item>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(row)">成员</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a
+ v-permission="'SYSTEM_ROLE_DELETE'"
+ class="danger-link"
+        :class="{ disabled: row.isSysRole === true || row.isSysRole === 1 }"
+        @click="confirmRemove(row)"
+        >
+        删除
+        </a>
+        </div>
+        <div v-else class="action-cell">
+        <a v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(row)">新增下级</el-dropdown-item>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_UPDATE'" @click="openPermission(row)">功能权限</el-dropdown-item>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(row)">成员</el-dropdown-item>
+        <el-dropdown-item
+ v-permission="'SYSTEM_ROLE_DELETE'"
+        :disabled="row.isSysRole === true || row.isSysRole === 1"
+        @click="confirmRemove(row)"
+        >
+        <span class="danger-link">删除</span>
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" prop="name" label="角色名称">
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" prop="alias" label="别名" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" prop="tenantName" label="租户" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" label="类型">
+        <template #default="{ row }">
+        <el-tag v-if="row.isSysRole === true || row.isSysRole === 1" :type="xfTagType('orange')">系统内置</el-tag>
+        <el-tag v-else :type="xfTagType('blue')">业务角色</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" prop="sort" label="排序" align="right">
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" prop="remark" label="备注" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ row.remark || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="240">
+        <template #default="{ row }">
+        <div v-if="!isMobile" class="action-cell">
+        <a v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(row)">新增下级</a>
+        <a v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_UPDATE'" @click="openPermission(row)">功能权限</el-dropdown-item>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(row)">成员</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a
+ v-permission="'SYSTEM_ROLE_DELETE'"
+ class="danger-link"
+        :class="{ disabled: row.isSysRole === true || row.isSysRole === 1 }"
+        @click="confirmRemove(row)"
+        >
+        删除
+        </a>
+        </div>
+        <div v-else class="action-cell">
+        <a v-permission="'SYSTEM_ROLE_UPDATE'" @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(row)">新增下级</el-dropdown-item>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_UPDATE'" @click="openPermission(row)">功能权限</el-dropdown-item>
+        <el-dropdown-item v-permission="'SYSTEM_ROLE_USER'" @click="openMembers(row)">成员</el-dropdown-item>
+        <el-dropdown-item
+ v-permission="'SYSTEM_ROLE_DELETE'"
+        :disabled="row.isSysRole === true || row.isSysRole === 1"
+        @click="confirmRemove(row)"
+        >
+        <span class="danger-link">删除</span>
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState
+        :description="
+ loadError ? '角色树暂时取不到，稍后重试' : '还没有角色，权限按角色分配'
+        "
+        >
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchTree">重新加载</el-button>
+        <el-button v-else type="primary" @click="openCreate()">新建角色</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
     </div>
 
-    <a-modal
-      v-model:open="formVisible"
+    <el-dialog
+ v-model="formVisible"
       :title="editingId ? '编辑角色' : '新建角色'"
-      :confirm-loading="formLoading"
-      width="640"
-      ok-text="保存"
-      @ok="submit"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-form-item
-          label="角色名称"
-          required
-          :validate-status="fieldStatus('name')"
-          :help="fieldHelp('name')"
+      <el-form label-position="top">
+        <el-form-item
+ label="角色名称"
+ required
+          
+          :error="fieldHelp('name')"
         >
-          <a-input v-model:value="form.name" placeholder="例如：坐席组长" :maxlength="50" />
-        </a-form-item>
-        <a-form-item label="角色别名">
-          <a-input v-model:value="form.alias" placeholder="英文标识，用于代码鉴权，例如 team_leader" :maxlength="50" />
-        </a-form-item>
-        <a-form-item label="上级角色">
-          <a-select
-            v-model:value="form.parentId"
-            allow-clear
-            show-search
-            option-filter-prop="label"
-            placeholder="不选则为顶级角色"
-            :options="parentOptions"
-          />
-        </a-form-item>
-        <a-form-item label="排序">
-          <a-input-number class="xf-w-160" v-model:value="form.sort" :min="0" :max="9999" />
-        </a-form-item>
-        <a-form-item label="备注">
-          <a-textarea v-model:value="form.remark" :rows="3" :maxlength="200" show-count />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+          <el-input v-model="form.name" placeholder="例如：坐席组长" :maxlength="50" />
+        </el-form-item>
+        <el-form-item label="角色别名">
+          <el-input v-model="form.alias" placeholder="英文标识，用于代码鉴权，例如 team_leader" :maxlength="50" />
+        </el-form-item>
+        <el-form-item label="上级角色">
+          <el-select
+ v-model="form.parentId"
+ clearable
+ filterable
+ placeholder="不选则为顶级角色"
+            
+          >
+<el-option v-for="(opt, optIdx) in parentOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        </el-form-item>
+        <el-form-item label="排序">
+          <el-input-number class="xf-w-160" v-model="form.sort" :min="0" :max="9999" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input type="textarea" v-model="form.remark" :rows="3" :maxlength="200" show-word-limit />
+        </el-form-item>
+      </el-form>
+    </el-dialog>
 
-    <a-drawer
-      v-model:open="membersOpen"
-      :width="isMobile ? '100%' : 720"
+    <el-drawer
+ v-model="membersOpen"
+         
+     :size="isMobile ? '100%' : 720"
       :title="`角色成员 · ${memberRole?.name ?? ''}`"
-      destroy-on-close
+ destroy-on-close
     >
       <div class="toolbar member-toolbar">
-        <a-input-search
-          v-model:value="memberKeyword"
-          allow-clear
-          placeholder="按登录账号搜索"
-          class="xf-max-w-260"
-          @search="searchMembers"
+        <el-input
+ v-model="memberKeyword"
+ clearable
+ placeholder="按登录账号搜索"
+ class="xf-max-w-260"
+          @keyup.enter="searchMembers"
         />
-        <a-button v-permission="'SYSTEM_ROLE_ADDUSER'" type="primary" @click="openAddMembers">添加成员</a-button>
+        <el-button v-permission="'SYSTEM_ROLE_ADDUSER'" type="primary" @click="openAddMembers">添加成员</el-button>
       </div>
-      <a-table
-        :columns="memberColumns"
-        :data-source="members"
-        :loading="memberLoading"
-        :pagination="memberPagination"
-        row-key="id"
-        size="small"
+      <el-table :data="members" v-loading="memberLoading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="loginId" label="登录账号" width="110" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="nickName" label="昵称" width="90" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="telephone" label="手机号" width="110" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="orgName" label="组织" width="110" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="状态" width="70">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.activationStatus === false ? 'default' : 'green')">
+        {{ row.activationStatus === false ? '停用' : '正常' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="90">
+        <template #default="{ row }">
+        <a v-permission="'SYSTEM_ROLE_DELUSER'" class="danger-link" @click="confirmRemoveMember(row)">移出</a>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!isNarrowTable" prop="loginId" label="登录账号" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!isNarrowTable" prop="nickName" label="昵称" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!isNarrowTable" prop="telephone" label="手机号" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!isNarrowTable" prop="orgName" label="组织" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!isNarrowTable" label="状态">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.activationStatus === false ? 'default' : 'green')">
+        {{ row.activationStatus === false ? '停用' : '正常' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!isNarrowTable" prop="createTime" label="创建时间">
+        </el-table-column>
+        <el-table-column v-if="!isNarrowTable" label="操作" width="90">
+        <template #default="{ row }">
+        <a v-permission="'SYSTEM_ROLE_DELUSER'" class="danger-link" @click="confirmRemoveMember(row)">移出</a>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState description="该角色还没有成员" />
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="memberPagination.current"
+        :page-size="memberPagination.pageSize"
+        :total="memberPagination.total"
+        :page-sizes="[10, 20, 50]"
+ layout="total, sizes, prev, pager, next"
         @change="onMemberTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'status'">
-            <a-tag :color="record.activationStatus === false ? 'default' : 'green'">
-              {{ record.activationStatus === false ? '停用' : '正常' }}
-            </a-tag>
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <a v-permission="'SYSTEM_ROLE_DELUSER'" class="danger-link" @click="confirmRemoveMember(record)">移出</a>
-          </template>
+      />
+    <template #footer>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
         </template>
-        <template #emptyText>
-          <EmptyState description="该角色还没有成员" />
-        </template>
-      </a-table>
-    </a-drawer>
+</el-drawer>
 
-    <a-drawer
-      v-model:open="addOpen"
+    <el-drawer
+ v-model="addOpen"
       :title="`添加成员 · ${memberRole?.name ?? ''}`"
-      :width="isMobile ? '100%' : 640"
-      destroy-on-close
+      :size="isMobile ? '100%' : 640"
+ destroy-on-close
     >
-      <a-alert
-        type="info"
-        show-icon
-        :message="`已选择 ${selectedUserIds.length} 位用户；只提交当前勾选，跨页后需重新选择。`"
-        class="xf-mb-sm"
+      <el-alert
+ type="info"
+ show-icon
+ :title="`已选择 ${selectedUserIds.length} 位用户；只提交当前勾选，跨页后需重新选择。`"
+ class="xf-mb-sm"
       />
       <div class="toolbar member-toolbar">
-        <a-input-search
-          v-model:value="candidateKeyword"
-          allow-clear
-          placeholder="按登录账号搜索"
-          class="xf-max-w-260"
-          @search="searchCandidates"
+        <el-input
+ v-model="candidateKeyword"
+ clearable
+ placeholder="按登录账号搜索"
+ class="xf-max-w-260"
+          @keyup.enter="searchCandidates"
         />
       </div>
-      <a-table
-        :columns="memberColumns.slice(0, 5)"
-        :data-source="candidates"
-        :loading="candidateLoading"
-        :pagination="candidatePagination"
-        :row-selection="candidateRowSelection"
-        row-key="id"
-        size="small"
+      <el-table :data="candidates" v-loading="candidateLoading" row-key="id" size="small" @selection-change="onCandidateSelectionChange">
+        <el-table-column type="selection" width="48" />
+        <el-table-column v-if="isNarrowTable" prop="loginId" label="登录账号" width="110" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="nickName" label="昵称" width="90" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="telephone" label="手机号" width="110" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="orgName" label="组织" width="110" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="状态" width="70">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.activationStatus === false ? 'default' : 'green')">
+        {{ row.activationStatus === false ? '停用' : '正常' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!isNarrowTable" prop="loginId" label="登录账号" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!isNarrowTable" prop="nickName" label="昵称" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!isNarrowTable" prop="telephone" label="手机号" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!isNarrowTable" prop="orgName" label="组织" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!isNarrowTable" label="状态">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.activationStatus === false ? 'default' : 'green')">
+        {{ row.activationStatus === false ? '停用' : '正常' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState description="没有可添加的用户" />
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="candidatePagination.current"
+        :page-size="candidatePagination.pageSize"
+        :total="candidatePagination.total"
+        :page-sizes="[10, 20, 50]"
+ layout="total, sizes, prev, pager, next"
         @change="onCandidateTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'status'">
-            <a-tag :color="record.activationStatus === false ? 'default' : 'green'">
-              {{ record.activationStatus === false ? '停用' : '正常' }}
-            </a-tag>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState description="没有可添加的用户" />
-        </template>
-      </a-table>
+      />
       <template #footer>
         <div class="xf-drawer-footer">
-          <a-button @click="addOpen = false">取消</a-button>
-          <a-button type="primary" :loading="addLoading" @click="submitAddMembers">添加</a-button>
+          <el-button @click="addOpen = false">取消</el-button>
+          <el-button type="primary" :loading="addLoading" @click="submitAddMembers">添加</el-button>
         </div>
       </template>
-    </a-drawer>
+    </el-drawer>
 
-    <a-drawer
-      v-model:open="permOpen"
-      :width="isMobile ? '100%' : 720"
+    <el-drawer
+ v-model="permOpen"
+      :size="isMobile ? '100%' : 720"
       :title="`功能权限 · ${permRole?.name ?? ''}`"
-      destroy-on-close
+ destroy-on-close
     >
-      <a-alert
-        v-if="permIsRootRole"
-        type="warning"
-        show-icon
-        message="超级管理员由系统放行，不需要也不建议配置功能权限"
-        class="xf-mb-sm"
+      <el-alert
+ v-if="permIsRootRole"
+ type="warning"
+ show-icon
+ title="超级管理员由系统放行，不需要也不建议配置功能权限"
+ class="xf-mb-sm"
       />
-      <a-alert
-        v-else
-        type="info"
-        show-icon
-        message="勾选这个角色能用的菜单、按钮和接口；保存时会自动带上所选节点下属的接口权限"
-        class="xf-mb-sm"
+      <el-alert
+ v-else
+ type="info"
+ show-icon
+ title="勾选这个角色能用的菜单、按钮和接口；保存时会自动带上所选节点下属的接口权限"
+ class="xf-mb-sm"
       />
-      <a-alert
-        v-if="!permIsRootRole && permHidden.length"
-        type="warning"
-        show-icon
-        :message="`本角色另有 ${permHidden.length} 项授权不在当前菜单树里（来自其他端菜单），保存时原样保留`"
-        class="xf-mb-sm"
+      <el-alert
+ v-if="!permIsRootRole && permHidden.length"
+ type="warning"
+ show-icon
+ :title="`本角色另有 ${permHidden.length} 项授权不在当前菜单树里（来自其他端菜单），保存时原样保留`"
+ class="xf-mb-sm"
       />
       <div class="perm-field">
         <span class="xf-field__label">顶部菜单</span>
-        <a-select
-          v-model:value="permTopMenuIds"
-          class="xf-grow-1"
-          mode="multiple"
-          allow-clear
-          placeholder="决定左侧导航显示哪些一级菜单，不选则一级导航为空"
-          :options="permTopMenuOptions"
+        <el-select
+ v-model="permTopMenuIds"
+ class="xf-grow-1"
+ multiple
+ clearable
+ placeholder="决定左侧导航显示哪些一级菜单，不选则一级导航为空"
+          
           :disabled="permIsRootRole"
-        />
+        >
+<el-option v-for="(opt, optIdx) in permTopMenuOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
       </div>
       <div class="toolbar perm-toolbar">
-        <a-input-search
-          v-model:value="permKeyword"
-          allow-clear
-          placeholder="搜索菜单 / 按钮名称"
-          class="xf-max-w-260"
-          @search="onPermSearch"
+        <el-input
+ v-model="permKeyword"
+ clearable
+ placeholder="搜索菜单 / 按钮名称"
+ class="xf-max-w-260"
+          @keyup.enter="onPermSearch"
         />
         <div class="toolbar__right">
           <span class="perm-count">已选 {{ permChecked.length }} 项，共 {{ permTotal }} 项</span>
-          <a-button size="small" :disabled="permIsRootRole" @click="checkAllPerm">全选</a-button>
-          <a-button size="small" :disabled="permIsRootRole" @click="clearPermChecked">清空</a-button>
+          <el-button size="small" :disabled="permIsRootRole" @click="checkAllPerm">全选</el-button>
+          <el-button size="small" :disabled="permIsRootRole" @click="clearPermChecked">清空</el-button>
         </div>
       </div>
-      <a-spin :spinning="permLoading">
+      <div class="xf-spin-box"  v-loading="permLoading">
         <div v-if="permLoadError" class="perm-empty">
           <EmptyState description="菜单资源没取到，先确认后端菜单接口可用">
             <template #action>
-              <a-button type="link" @click="loadPermTree">重新加载</a-button>
+              <el-button type="link" @click="loadPermTree">重新加载</el-button>
             </template>
           </EmptyState>
         </div>
@@ -930,28 +1052,28 @@ onMounted(fetchTree)
         <div v-else-if="!permDisplayTree.length" class="perm-empty">
           <EmptyState description="没有匹配的菜单或按钮，换个关键词再试" />
         </div>
-        <a-tree
+        <el-tree
           v-else
           :key="permRenderKey"
-          :checked-keys="permChecked"
+          node-key="key"
+          :props="{ label: 'title', children: 'children' }"
+          :data="permDisplayTree"
+          :default-checked-keys="permChecked"
           :default-expanded-keys="permInitialExpanded"
-          :tree-data="permDisplayTree"
-          :selectable="false"
           :disabled="permIsRootRole"
           checkable
-          block-node
-          @check="onPermCheck"
+          @check="(_data: unknown, info: { checkedKeys: Array<string | number> }) => onPermCheck(info.checkedKeys)"
         />
-      </a-spin>
+      </div>
       <template #footer>
         <div class="xf-drawer-footer">
-          <a-button @click="permOpen = false">关闭</a-button>
-          <a-button type="primary" :loading="permSaving" :disabled="permIsRootRole" @click="submitPermission">
+          <el-button @click="permOpen = false">关闭</el-button>
+          <el-button type="primary" :loading="permSaving" :disabled="permIsRootRole" @click="submitPermission">
             保存
-          </a-button>
+          </el-button>
         </div>
       </template>
-    </a-drawer>
+    </el-drawer>
   </div>
 </template>
 

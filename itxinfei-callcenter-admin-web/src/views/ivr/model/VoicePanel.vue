@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import {
   VOICE_CREATE_TYPE_LABELS,
@@ -41,23 +41,11 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = [
-  { title: '音色名称', dataIndex: 'name' },
-  { title: '所属模型', key: 'modelName' },
-  { title: '创建类型', key: 'createType' },
-  { title: '音色ID', dataIndex: 'voiceId', ellipsis: true },
-  { title: '音色文件', key: 'voiceFile' },
-  { title: '描述', dataIndex: 'description', ellipsis: true },
-  { title: '创建时间', key: 'createTime' },
-  { title: '操作', key: 'action', width: 130, fixed: 'right' as const }
-]
-
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const hasFilter = computed(
@@ -144,9 +132,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -275,98 +263,114 @@ onMounted(() => {
 <template>
   <div class="voice-panel">
     <div class="toolbar">
-      <a-select class="xf-w-200"
-        v-model:value="query.modelId"
-        allow-clear
-        placeholder="所属模型"
+      <el-select class="xf-w-200"
+ v-model="query.modelId"
+ clearable
+ placeholder="所属模型"
 
-        :options="modelOptions"
-      />
-      <a-input class="xf-w-200" v-model:value="query.name" allow-clear placeholder="音色名称，支持模糊" />
-      <a-select class="xf-w-150"
-        v-model:value="query.createType"
-        allow-clear
-        placeholder="创建类型"
+        
+      >
+<el-option v-for="(opt, optIdx) in modelOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+      <el-input class="xf-w-200" v-model="query.name" clearable placeholder="音色名称，支持模糊" />
+      <el-select class="xf-w-150"
+ v-model="query.createType"
+ clearable
+ placeholder="创建类型"
 
-        :options="VOICE_CREATE_TYPE_OPTIONS"
-      />
-      <a-button type="primary" @click="search">
-        <SearchOutlined />
+        
+      >
+<el-option v-for="(opt, optIdx) in VOICE_CREATE_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+      <el-button type="primary" @click="search">
+        <Search />
         查询
-      </a-button>
-      <a-button @click="resetQuery">
-        <ReloadOutlined />
+      </el-button>
+      <el-button @click="resetQuery">
+        <Refresh />
         重置
-      </a-button>
+      </el-button>
       <div class="toolbar__right">
-        <a-button type="primary" @click="openCreate">
-          <PlusOutlined />
+        <el-button type="primary" @click="openCreate">
+          <Plus />
           新建音色
-        </a-button>
+        </el-button>
       </div>
     </div>
 
-    <a-alert
-      type="info"
-      show-icon
-      message="音色ID 是真正传给模型的取值（如 Raymond、qwen-audio-…-scvoice-…）；音色文件放资源文件ID或可访问的音频地址，用于试听与克隆留档。同一模型下音色ID 不可重复。"
-      class="xf-mb-md"
+    <el-alert
+ type="info"
+ show-icon
+ title="音色ID 是真正传给模型的取值（如 Raymond、qwen-audio-…-scvoice-…）；音色文件放资源文件ID或可访问的音频地址，用于试听与克隆留档。同一模型下音色ID 不可重复。"
+ class="xf-mb-md"
     />
 
-    <a-table
-      v-if="!isMobile"
-      :columns="columns"
-      :data-source="list"
-      :loading="loading"
-      :pagination="pagination"
-      :scroll="{ x: 1000 }"
-      row-key="id"
-      size="small"
-      @change="onTableChange"
-    >
-      <template #bodyCell="{ column, record }">
-        <template v-if="column.key === 'modelName'">
-          {{ modelName(record.modelId) }}
+    <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small" class="xf-table-scroll xf-table-scroll--x1000">
+<el-table-column prop="name" label="音色名称">
+        </el-table-column>
+        <el-table-column label="所属模型">
+        <template #default="{ row }">
+        {{ modelName(row.modelId) }}
         </template>
-        <template v-else-if="column.key === 'createType'">
-          <a-tag>{{ createTypeLabel(record.createType) }}</a-tag>
+        </el-table-column>
+        <el-table-column label="创建类型">
+        <template #default="{ row }">
+        <el-tag>{{ createTypeLabel(row.createType) }}</el-tag>
         </template>
-        <template v-else-if="column.key === 'voiceFile'">
-          <template v-if="isUrl(record.voiceFile)">
-            <a :href="record.voiceFile" target="_blank" rel="noreferrer">试听</a>
-          </template>
-          <template v-else-if="record.voiceFile">
-            <span :title="record.voiceFile">{{ shortId(record.voiceFile) }}</span>
-          </template>
-          <template v-else>—</template>
+        </el-table-column>
+        <el-table-column prop="voiceId" label="音色ID" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column label="音色文件">
+        <template #default="{ row }">
+        <template v-if="isUrl(row.voiceFile)">
+        <a :href="row.voiceFile" target="_blank" rel="noreferrer">试听</a>
         </template>
-        <template v-else-if="column.key === 'createTime'">
-          {{ formatTime(record.createTime) }}
+        <template v-else-if="row.voiceFile">
+        <span :title="row.voiceFile">{{ shortId(row.voiceFile) }}</span>
         </template>
-        <template v-else-if="column.key === 'action'">
-          <a-space>
-            <a @click="openEdit(record)">编辑</a>
-            <a class="danger-link" @click="confirmRemove(record)">删除</a>
-          </a-space>
+        <template v-else>—</template>
         </template>
-      </template>
-      <template #emptyText>
+        </el-table-column>
+        <el-table-column prop="description" label="描述" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column label="创建时间">
+        <template #default="{ row }">
+        {{ formatTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="130" fixed="right">
+        <template #default="{ row }">
+        <el-space>
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </el-space>
+        </template>
+        </el-table-column>
+        <template #empty>
         <EmptyState :description="emptyText">
-          <template #action>
-            <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-            <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-            <a-button v-else type="primary" @click="openCreate">新建音色</a-button>
-          </template>
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建音色</el-button>
+        </template>
         </EmptyState>
-      </template>
-    </a-table>
+        </template>
+      </el-table>
+    <el-pagination
+      :current-page="pagination.current"
+      :page-size="pagination.pageSize"
+      :total="pagination.total"
+      :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
+      @change="onTableChange"
+    />
 
-    <template v-else>
+    <template v-if="isMobile">
       <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
         <template #empty-action>
-          <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-          <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-          <a-button v-else type="primary" @click="openCreate">新建音色</a-button>
+          <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+          <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+          <el-button v-else type="primary" @click="openCreate">新建音色</el-button>
         </template>
         <template #item="{ item }">
           <div class="xf-mcard__head">
@@ -379,8 +383,8 @@ onMounted(() => {
             <div class="xf-mcard__row"><span>描述</span><b>{{ item.description || '—' }}</b></div>
           </div>
           <div class="xf-mcard__actions">
-            <a-button size="small" @click="openEdit(item)">编辑</a-button>
-            <a-button size="small" danger @click="confirmRemove(item)">删除</a-button>
+            <el-button size="small" @click="openEdit(item)">编辑</el-button>
+            <el-button size="small" danger @click="confirmRemove(item)">删除</el-button>
           </div>
         </template>
       </MobileCardList>
@@ -392,56 +396,64 @@ onMounted(() => {
       />
     </template>
 
-    <a-modal
-      v-model:open="formVisible"
+    <el-dialog
+ v-model="formVisible"
       :title="editingId ? '编辑音色' : '新建音色'"
-      :confirm-loading="formLoading"
-      width="640px"
-      ok-text="保存"
-      @ok="submit"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item label="音色名称" required :validate-status="fieldStatus('name')" :help="fieldHelp('name')">
-              <a-input v-model:value="voiceForm.name" placeholder="如 林川野-客服女声" :maxlength="60" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="所属模型" required :validate-status="fieldStatus('modelId')" :help="fieldHelp('modelId')">
-              <a-select v-model:value="voiceForm.modelId" :options="modelOptions" placeholder="选择所属模型" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="创建类型" required>
-              <a-select v-model:value="voiceForm.createType" :options="VOICE_CREATE_TYPE_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="音色ID" required :validate-status="fieldStatus('voiceId')" :help="fieldHelp('voiceId')">
-              <a-input v-model:value="voiceForm.voiceId" placeholder="传给模型的值，如 Raymond" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="音色文件" extra="选填：放资源文件ID 或音频地址用于试听留档；火山这类只认音色ID 的厂商可以不填" :validate-status="fieldStatus('voiceFile')" :help="fieldHelp('voiceFile')">
-              <a-input
-                v-model:value="voiceForm.voiceFile"
-                placeholder="选填，资源文件ID 或 http(s) 音频地址"
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="音色名称" required  :error="fieldHelp('name')">
+              <el-input v-model="voiceForm.name" placeholder="如 林川野-客服女声" :maxlength="60" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="所属模型" required  :error="fieldHelp('modelId')">
+              <el-select v-model="voiceForm.modelId"  placeholder="选择所属模型" >
+<el-option v-for="(opt, optIdx) in modelOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="创建类型" required>
+              <el-select v-model="voiceForm.createType"  >
+<el-option v-for="(opt, optIdx) in VOICE_CREATE_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="音色ID" required  :error="fieldHelp('voiceId')">
+              <el-input v-model="voiceForm.voiceId" placeholder="传给模型的值，如 Raymond" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="音色文件"   :error="fieldHelp('voiceFile')">
+              <el-input
+ v-model="voiceForm.voiceFile"
+ placeholder="选填，资源文件ID 或 http(s) 音频地址"
               />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="描述">
-              <a-textarea v-model:value="voiceForm.description" :rows="3" placeholder="音色特点、适用场景" :maxlength="200" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
-    </a-modal>
+            <div class="form-hint">选填：放资源文件ID 或音频地址用于试听留档；火山这类只认音色ID 的厂商可以不填</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="描述">
+              <el-input type="textarea" v-model="voiceForm.description" :rows="3" placeholder="音色特点、适用场景" :maxlength="200" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    <template #footer>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 
-<style scoped lang="less">
+<style scoped lang="less" >
 .danger-link {
   color: var(--xf-danger);
 }

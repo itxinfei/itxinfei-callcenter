@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
 import { formatListTime } from '@/utils/time'
-import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { Plus, QuestionFilled, Refresh, Search } from '@element-plus/icons-vue'
 import {
   ACTION_TYPE_OPTIONS,
   ACTION_TYPE_LABELS,
@@ -40,6 +40,7 @@ import SkillActionEditor from '@/components/SkillActionEditor.vue'
 import SkillRuleEditor from '@/components/SkillRuleEditor.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { xfTagType } from '@/consts/status'
 
 const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
   useFieldErrors()
@@ -73,36 +74,12 @@ function agentName(agentId?: Id) {
   return hit?.name ?? String(agentId)
 }
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '技能名称', dataIndex: 'skillName', width: 130, ellipsis: true },
-        { title: '所属智能体', key: 'agent', ellipsis: true },
-        { title: '类型', key: 'skillType', width: 76 },
-        { title: '挂载点', key: 'hookPoint', width: 100 },
-        { title: '启用', key: 'enabled', width: 66 },
-        { title: '操作', key: 'action', width: 160 }
-      ]
-    : [
-        { title: '技能名称', dataIndex: 'skillName', width: 130, ellipsis: true },
-        { title: '所属智能体', key: 'agent', ellipsis: true },
-        { title: '编码', dataIndex: 'skillCode', ellipsis: true },
-        { title: '类型', key: 'skillType', width: 80 },
-        { title: '挂载点', key: 'hookPoint', width: 110 },
-        { title: '动作', key: 'actionType', width: 96 },
-        { title: '顺序', dataIndex: 'orderNo', width: 60 },
-        { title: '启用', key: 'enabled', width: 70 },
-        { title: '创建时间', dataIndex: 'createTime', width: 150 },
-        { title: '操作', key: 'action', width: 170 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 function hookLabel(value?: string) {
@@ -178,9 +155,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -482,127 +459,201 @@ onMounted(() => {
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <span v-if="!isMobile" class="xf-help">
-          <a-tooltip title="链路型技能挂在固定钩子上，条件命中即执行，不消耗模型调用；工具型技能交给模型自行判断何时调用，描述就是模型唯一的判断依据。挂载点决定能做什么动作：电话接通时不能播话术，电话结束时不能挂机。">
-            <a-button type="text" shape="circle" aria-label="技能说明"><QuestionCircleOutlined /></a-button>
-          </a-tooltip>
+          <el-tooltip content="链路型技能挂在固定钩子上，条件命中即执行，不消耗模型调用；工具型技能交给模型自行判断何时调用，描述就是模型唯一的判断依据。挂载点决定能做什么动作：电话接通时不能播话术，电话结束时不能挂机。">
+            <el-button type="text" circle aria-label="技能说明"><QuestionFilled /></el-button>
+          </el-tooltip>
         </span>
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">所属智能体</span>
-            <a-select class="xf-w-110"
-              v-model:value="query.agentId"
-              allow-clear
-              show-search
-              option-filter-prop="label"
-              placeholder="全部"
-              :options="agentOptions"
-            />
+            <el-select class="xf-w-110"
+ v-model="query.agentId"
+ clearable
+ filterable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in agentOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">技能</span>
-            <a-input class="xf-w-110" v-model:value="query.skillName" allow-clear placeholder="名称" />
+            <el-input class="xf-w-110" v-model="query.skillName" clearable placeholder="名称" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">类型</span>
-            <a-select class="xf-w-100"
-              v-model:value="query.skillType"
-              allow-clear
-              placeholder="全部"
-              :options="SKILL_TYPE_OPTIONS"
-            />
+            <el-select class="xf-w-100"
+ v-model="query.skillType"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in SKILL_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">挂载点</span>
-            <a-select class="xf-w-100"
-              v-model:value="query.hookPoint"
-              allow-clear
-              placeholder="全部"
-              :options="HOOK_POINT_OPTIONS"
-            />
+            <el-select class="xf-w-100"
+ v-model="query.hookPoint"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in HOOK_POINT_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启用</span>
-            <a-select class="xf-w-90"
-              v-model:value="query.enabled"
-              allow-clear
-              placeholder="全部"
-              :options="[
+            <el-select class="xf-w-90"
+ v-model="query.enabled"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in [
                 { label: '已启用', value: true },
                 { label: '已停用', value: false }
-              ]"
-            />
+              ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
+        <el-button type="primary" @click="search">
+          <Search />
           查询
-        </a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        </el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新建' : '新建技能' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="skillName" label="技能名称" width="130" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="所属智能体" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ agentName(row.agentId) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="类型" width="76">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.skillType === 'FUNCTION' ? 'purple' : 'cyan')">
+        {{ SKILL_TYPE_LABELS[row.skillType] ?? row.skillType }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="挂载点" width="100">
+        <template #default="{ row }">
+        {{ hookLabel(row.hookPoint) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="启用" width="66">
+        <template #default="{ row }">
+        <el-switch :model-value="row.enabled" size="small" @change="(checked: boolean) => toggleEnabled(row, checked)" />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="160">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="simulate" @click="openSimulate(row)">试跑</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="skillName" label="技能名称" width="130" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="所属智能体" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ agentName(row.agentId) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="skillCode" label="编码" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ row.skillCode || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="类型" width="80">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.skillType === 'FUNCTION' ? 'purple' : 'cyan')">
+        {{ SKILL_TYPE_LABELS[row.skillType] ?? row.skillType }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="挂载点" width="110">
+        <template #default="{ row }">
+        {{ hookLabel(row.hookPoint) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="动作" width="96">
+        <template #default="{ row }">
+        {{ actionLabel(row.actionType) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="orderNo" label="顺序" width="60">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="启用" width="70">
+        <template #default="{ row }">
+        <el-switch :model-value="row.enabled" size="small" @change="(checked: boolean) => toggleEnabled(row, checked)" />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="createTime" label="创建时间" width="150">
+        <template #default="{ row }">
+        {{ formatListTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="170">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="simulate" @click="openSimulate(row)">试跑</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建技能</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'agent'">{{ agentName(record.agentId) }}</template>
-          <template v-else-if="column.key === 'skillType'">
-            <a-tag :color="record.skillType === 'FUNCTION' ? 'purple' : 'cyan'">
-              {{ SKILL_TYPE_LABELS[record.skillType] ?? record.skillType }}
-            </a-tag>
-          </template>
-          <template v-else-if="column.key === 'hookPoint'">{{ hookLabel(record.hookPoint) }}</template>
-          <template v-else-if="column.key === 'actionType'">{{ actionLabel(record.actionType) }}</template>
-          <template v-else-if="column.key === 'enabled'">
-            <a-switch :checked="record.enabled" size="small" @change="(checked: boolean) => toggleEnabled(record, checked)" />
-          </template>
-          <template v-else-if="column.dataIndex === 'skillCode'">{{ record.skillCode || '—' }}</template>
-          <template v-else-if="column.dataIndex === 'createTime'">{{ formatListTime(record.createTime) }}</template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="simulate" @click="openSimulate(record)">试跑</a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建技能</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -617,19 +668,19 @@ onMounted(() => {
               <div class="xf-mcard__row"><span>动作</span><b>{{ actionLabel(item.actionType) }}</b></div>
               <div class="xf-mcard__row">
                 <span>启用</span>
-                <a-switch :checked="item.enabled" size="small" @change="(checked: boolean) => toggleEnabled(item, checked)" />
+                <el-switch :model-value="item.enabled" size="small" @change="(checked: boolean) => toggleEnabled(item, checked)" />
               </div>
             </div>
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
-              <a-dropdown :trigger="['click']" placement="topRight">
+              <el-dropdown trigger="click" placement="top-end">
                 <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="simulate" @click="openSimulate(item)">试跑</a-menu-item>
-                  </a-menu>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item key="simulate" @click="openSimulate(item)">试跑</el-dropdown-item>
+                  </el-dropdown-menu>
                 </template>
-              </a-dropdown>
+              </el-dropdown>
               <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
@@ -643,102 +694,107 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-drawer
-      v-model:open="formVisible"
+    <el-drawer
+ v-model="formVisible"
       :title="editingId !== null ? '编辑技能' : '新建技能'"
-      :width="isMobile ? '100%' : 720"
-      destroy-on-close
+      :size="isMobile ? '100%' : 720"
+ destroy-on-close
     >
-      <a-form layout="vertical">
+      <el-form label-position="top">
         <div class="section-title">基本信息</div>
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item
-              label="所属智能体"
-              required
-              :validate-status="fieldStatus('agentId')"
-              :help="fieldHelp('agentId')"
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item
+ label="所属智能体"
+ required
+              
+              :error="fieldHelp('agentId')"
             >
-              <a-select
-                v-model:value="form.agentId"
-                show-search
-                option-filter-prop="label"
-                placeholder="选择后保存即挂到该智能体"
-                :options="agentOptions"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="技能名称"
-              required
-              :validate-status="fieldStatus('skillName')"
-              :help="fieldHelp('skillName')"
+              <el-select
+ v-model="form.agentId"
+ filterable
+ placeholder="选择后保存即挂到该智能体"
+                
+              >
+<el-option v-for="(opt, optIdx) in agentOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="技能名称"
+ required
+              
+              :error="fieldHelp('skillName')"
             >
-              <a-input v-model:value="form.skillName" :maxlength="50" placeholder="如 退订处理" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-        <a-row :gutter="16">
-          <a-col :span="8">
-            <a-form-item label="技能类型" required>
-              <a-select v-model:value="form.skillType" :options="SKILL_TYPE_OPTIONS" @change="onSkillTypeChange" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item
-              label="技能编码"
+              <el-input v-model="form.skillName" :maxlength="50" placeholder="如 退订处理" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :span="8">
+            <el-form-item label="技能类型" required>
+              <el-select v-model="form.skillType"  @change="onSkillTypeChange" >
+<el-option v-for="(opt, optIdx) in SKILL_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item
+ label="技能编码"
               :required="isFunction"
-              :validate-status="fieldStatus('skillCode')"
-              :help="fieldHelp('skillCode')"
+              
+              :error="fieldHelp('skillCode')"
             >
-              <a-input
-                v-model:value="form.skillCode"
+              <el-input
+ v-model="form.skillCode"
                 :maxlength="50"
-                placeholder="蛇形命名，如 query_order；工具型必填"
+ placeholder="蛇形命名，如 query_order；工具型必填"
               />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item label="启用">
-              <a-switch v-model:checked="form.enabled" checked-children="启用" un-checked-children="停用" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-        <a-form-item
-          label="技能描述"
-          required
-          :validate-status="fieldStatus('description')"
-          :help="fieldHelp('description')"
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="启用">
+              <el-switch v-model="form.enabled" active-text="启用" inactive-text="停用" inline-prompt />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item
+ label="技能描述"
+ required
+          
+          :error="fieldHelp('description')"
         >
-          <a-textarea
-            v-model:value="form.description"
+          <el-input type="textarea"
+ v-model="form.description"
             :rows="2"
             :maxlength="999"
-            placeholder="工具型技能这是模型识别何时调用的关键依据，写清触发场景和能办成什么"
+ placeholder="工具型技能这是模型识别何时调用的关键依据，写清触发场景和能办成什么"
           />
-        </a-form-item>
+        </el-form-item>
 
         <div class="section-title">触发条件</div>
         <div v-if="isFunction" class="section-tip">
           工具型技能由模型自主决定何时调用，不需要挂载点与条件。
         </div>
         <div v-else class="section-body">
-          <a-row :gutter="16">
-            <a-col :span="12">
-              <a-form-item label="挂载点" required :validate-status="fieldStatus('hookPoint')" :help="fieldHelp('hookPoint')">
-                <a-select v-model:value="form.hookPoint" :options="HOOK_POINT_OPTIONS" @change="ensureActionAllowed" />
-              </a-form-item>
-            </a-col>
-            <a-col :span="12">
-              <a-form-item label="链内顺序（越小越先执行）">
-                <a-input-number class="xf-w-full" v-model:value="form.orderNo" :min="0" :max="99" />
-              </a-form-item>
-            </a-col>
-          </a-row>
-          <a-form-item label="规则组合" :validate-status="fieldStatus('condition')" :help="fieldHelp('condition')">
+          <el-row :gutter="16">
+            <el-col :span="12">
+              <el-form-item label="挂载点" required  :error="fieldHelp('hookPoint')">
+                <el-select v-model="form.hookPoint"  @change="ensureActionAllowed" >
+<el-option v-for="(opt, optIdx) in HOOK_POINT_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="链内顺序（越小越先执行）">
+                <el-input-number class="xf-w-full" v-model="form.orderNo" :min="0" :max="99" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-form-item label="规则组合"  :error="fieldHelp('condition')">
             <SkillRuleEditor :model="form.condition" />
-          </a-form-item>
+          </el-form-item>
           <div class="section-tip">
             当前规则：{{ ruleSummary(form.condition) }}；同挂载点多条技能按链内顺序串行执行
           </div>
@@ -746,58 +802,58 @@ onMounted(() => {
 
         <div class="section-title">执行动作</div>
         <SkillActionEditor ref="actionRef" :model="form.action" :allowed="allowedActions" />
-      </a-form>
+      </el-form>
       <template #footer>
         <div class="xf-drawer-footer">
-          <a-button @click="formVisible = false">取消</a-button>
-          <a-button type="primary" :loading="formLoading" @click="submit">保存</a-button>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
         </div>
       </template>
-    </a-drawer>
+    </el-drawer>
 
-    <a-modal
-      v-model:open="simVisible"
+    <el-dialog
+ v-model="simVisible"
       :title="`技能试跑 · ${simTarget?.skillName ?? ''}`"
-      :confirm-loading="simLoading"
+      
       :width="isMobile ? '100%' : 640"
-      ok-text="开始试跑"
-      cancel-text="关闭"
-      @ok="submitSimulate"
+      
+      
+      
     >
       <div class="section-tip">
         用样例会话数据评估触发条件，不执行动作、不发起呼叫。含「模型理解」规则的技能按未命中处理，最终以真实通话为准。
       </div>
-      <a-form layout="vertical">
-        <a-form-item label="模拟用户说的话">
-          <a-textarea v-model:value="simForm.userText" :rows="3" placeholder="如 我要退订这个套餐" />
-        </a-form-item>
-        <a-form-item label="模拟 AI 上一轮回复（关键词识别 AI 时用）">
-          <a-textarea v-model:value="simForm.botText" :rows="2" placeholder="留空表示当前轮没有 AI 文本" />
-        </a-form-item>
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item label="当前轮次">
-              <a-input-number class="xf-w-full" v-model:value="simForm.turnSeq" :min="1" :max="999" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="已通话分钟数">
-              <a-input-number class="xf-w-full" v-model:value="simForm.durationMinutes" :min="0" :max="1440" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-        <a-form-item label="会话变量（JSON 对象，可选）">
-          <a-textarea v-model:value="simForm.varsText" :rows="3" :placeholder="VAR_SAMPLE" />
-        </a-form-item>
-      </a-form>
+      <el-form label-position="top">
+        <el-form-item label="模拟用户说的话">
+          <el-input type="textarea" v-model="simForm.userText" :rows="3" placeholder="如 我要退订这个套餐" />
+        </el-form-item>
+        <el-form-item label="模拟 AI 上一轮回复（关键词识别 AI 时用）">
+          <el-input type="textarea" v-model="simForm.botText" :rows="2" placeholder="留空表示当前轮没有 AI 文本" />
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="当前轮次">
+              <el-input-number class="xf-w-full" v-model="simForm.turnSeq" :min="1" :max="999" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="已通话分钟数">
+              <el-input-number class="xf-w-full" v-model="simForm.durationMinutes" :min="0" :max="1440" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="会话变量（JSON 对象，可选）">
+          <el-input type="textarea" v-model="simForm.varsText" :rows="3" :placeholder="VAR_SAMPLE" />
+        </el-form-item>
+      </el-form>
 
-      <a-alert
-        v-if="simResult"
+      <el-alert
+ v-if="simResult"
         :type="simResult.matched ? 'success' : 'warning'"
-        show-icon
-        :message="simResult.matched ? '条件命中：真实通话到这一步会执行该技能动作' : '条件未命中：真实通话到这一步不会触发'"
+ show-icon
+ :title="simResult.matched ? '条件命中：真实通话到这一步会执行该技能动作' : '条件未命中：真实通话到这一步不会触发'"
       >
-        <template #description>
+        <template>
           <div class="sim-desc">
             <div v-if="simResult.ruleSummary.length">
               <b>规则：</b>
@@ -807,8 +863,12 @@ onMounted(() => {
             <div v-if="simResult.note" class="sim-note">{{ simResult.note }}</div>
           </div>
         </template>
-      </a-alert>
-    </a-modal>
+      </el-alert>
+    <template #footer>
+          <el-button @click="simVisible = false">关闭</el-button>
+          <el-button type="primary" :loading="simLoading" @click="submitSimulate">开始试跑</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 

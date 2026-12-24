@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { Plus, QuestionFilled, Refresh } from '@element-plus/icons-vue'
 import { addOrg, deleteOrgs, listChildOrg, listTopOrg, updateOrg, type SystemOrg } from '@/apis/systemOrg'
 import EmptyState from '@/components/EmptyState.vue'
 import { getErrorMessage } from '@/utils/error'
 import { useViewport } from '@/composables/useViewport'
 import type { Id } from '@/apis/types'
+import { xfTagType } from '@/consts/status'
 
 const { isMobile } = useViewport()
 /** 1200 以下内容区不到 960：树表只留机构名称/类型/联系电话/操作，其余去详情看 */
@@ -25,34 +26,6 @@ const typeOptions = [
   { label: '小组', value: 3 }
 ]
 
-const columns = computed(() => {
-  // 手机宽只留机构名称 + 类型 + 操作（操作收进「更多」，三个文字链在 390 下会裁字）
-  if (isMobile.value) {
-    return [
-      { title: '机构名称', dataIndex: 'name', ellipsis: true },
-      { title: '类型', key: 'type', width: 70 },
-      { title: '操作', key: 'action', width: 90 }
-    ]
-  }
-  if (isNarrowTable.value) {
-    return [
-      { title: '机构名称', dataIndex: 'name', width: 150, ellipsis: true },
-      { title: '类型', key: 'type', width: 80 },
-      { title: '联系电话', dataIndex: 'contactPhone', width: 120 },
-      { title: '操作', key: 'action', width: 170 }
-    ]
-  }
-  return [
-    { title: '机构名称', dataIndex: 'name' },
-    { title: '编码', dataIndex: 'code' },
-    { title: '类型', key: 'type' },
-    { title: '负责人', key: 'head' },
-    { title: '联系人', key: 'contact' },
-    { title: '联系电话', dataIndex: 'contactPhone' },
-    { title: '排序', dataIndex: 'sort' },
-    { title: '操作', key: 'action', width: 190 }
-  ]
-})
 
 function typeLabel(value?: number) {
   return typeOptions.find((item) => item.value === value)?.label ?? '—'
@@ -255,145 +228,192 @@ onMounted(fetchTree)
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <span class="xf-help">
-          <a-tooltip title="组织树是用户归属与数据权限的基础。编码在租户内应保持唯一，上级机构删除前必须先清空下级。">
-            <a-button type="text" shape="circle" aria-label="组织说明"><QuestionCircleOutlined /></a-button>
-          </a-tooltip>
+          <el-tooltip content="组织树是用户归属与数据权限的基础。编码在租户内应保持唯一，上级机构删除前必须先清空下级。">
+            <el-button type="text" circle aria-label="组织说明"><QuestionFilled /></el-button>
+          </el-tooltip>
         </span>
         <div class="toolbar__right">
-          <a-button v-permission="'SYSTEM_ORG_ADD'" type="primary" @click="openCreate()">
-            <PlusOutlined />
+          <el-button v-permission="'SYSTEM_ORG_ADD'" type="primary" @click="openCreate()">
+            <Plus />
             新建机构
-          </a-button>
-          <a-button @click="fetchTree">
-            <ReloadOutlined />
+          </el-button>
+          <el-button @click="fetchTree">
+            <Refresh />
             刷新
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        :columns="columns"
-        :data-source="tree"
-        :loading="loading"
-        :pagination="false"
-        :expanded-row-keys="expandedRowKeys"
-        row-key="id"
-        size="small"
-        @expand="onExpand"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'type'">
-            <a-tag :color="record.type === 1 ? 'blue' : 'green'">{{ typeLabel(record.type) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'head'">
-            <div>{{ record.headName || '—' }}</div>
-          </template>
-          <template v-else-if="column.key === 'contact'">
-            <div>{{ record.contactName || '—' }}</div>
-          </template>
-          <template v-else-if="column.dataIndex === 'contactPhone'">{{ record.contactPhone || '—' }}</template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a v-permission="'SYSTEM_ORG_ADD'" @click="openCreate(record)">新增下级</a>
-              <a v-permission="'SYSTEM_ORG_UPDATE'" @click="openEdit(record)">编辑</a>
-              <a v-permission="'SYSTEM_ORG_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
+      <el-table :data="tree" v-loading="loading" :expand-row-keys="expandedRowKeys" row-key="id" size="small" @expand-change="onExpand">
+<el-table-column v-if="isMobile" prop="name" label="机构名称" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isMobile" label="类型" width="70">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.type === 1 ? 'blue' : 'green')">{{ typeLabel(row.type) }}</el-tag>
         </template>
-        <template #emptyText>
-          <EmptyState
-            :description="
-              loadError ? '组织机构树暂时取不到，稍后重试' : '还没有组织机构，先建一个根机构往下挂'
-            "
-          >
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchTree">重新加载</a-button>
-              <a-button v-else type="primary" @click="openCreate()">新建机构</a-button>
-            </template>
-          </EmptyState>
+        </el-table-column>
+        <el-table-column v-if="isMobile" label="操作" width="90">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a v-permission="'SYSTEM_ORG_ADD'" @click="openCreate(row)">新增下级</a>
+        <a v-permission="'SYSTEM_ORG_UPDATE'" @click="openEdit(row)">编辑</a>
+        <a v-permission="'SYSTEM_ORG_DELETE'" class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
         </template>
-      </a-table>
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" prop="name" label="机构名称" width="150" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" label="类型" width="80">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.type === 1 ? 'blue' : 'green')">{{ typeLabel(row.type) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" prop="contactPhone" label="联系电话" width="120">
+        <template #default="{ row }">
+        {{ row.contactPhone || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" label="操作" width="170">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a v-permission="'SYSTEM_ORG_ADD'" @click="openCreate(row)">新增下级</a>
+        <a v-permission="'SYSTEM_ORG_UPDATE'" @click="openEdit(row)">编辑</a>
+        <a v-permission="'SYSTEM_ORG_DELETE'" class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" prop="name" label="机构名称">
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" prop="code" label="编码">
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" label="类型">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.type === 1 ? 'blue' : 'green')">{{ typeLabel(row.type) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" label="负责人">
+        <template #default="{ row }">
+        <div>{{ row.headName || '—' }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" label="联系人">
+        <template #default="{ row }">
+        <div>{{ row.contactName || '—' }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" prop="contactPhone" label="联系电话">
+        <template #default="{ row }">
+        {{ row.contactPhone || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" prop="sort" label="排序">
+        </el-table-column>
+        <el-table-column v-else label="操作" width="190">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a v-permission="'SYSTEM_ORG_ADD'" @click="openCreate(row)">新增下级</a>
+        <a v-permission="'SYSTEM_ORG_UPDATE'" @click="openEdit(row)">编辑</a>
+        <a v-permission="'SYSTEM_ORG_DELETE'" class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState
+        :description="
+ loadError ? '组织机构树暂时取不到，稍后重试' : '还没有组织机构，先建一个根机构往下挂'
+        "
+        >
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchTree">重新加载</el-button>
+        <el-button v-else type="primary" @click="openCreate()">新建机构</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
     </div>
 
-    <a-drawer
-      v-model:open="formVisible"
+    <el-drawer
+ v-model="formVisible"
       :title="editingId ? '编辑机构' : '新建机构'"
-      :width="isMobile ? '100%' : 720"
-      destroy-on-close
+      :size="isMobile ? '100%' : 720"
+ destroy-on-close
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item label="机构名称" required>
-              <a-input v-model:value="form.name" placeholder="例如：客服一组" :maxlength="50" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="机构编码" required>
-              <a-input v-model:value="form.code" placeholder="租户内唯一，例如 CS01" :maxlength="50" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="上级机构">
-              <a-select
-                v-model:value="form.parentId"
-                allow-clear
-                show-search
-                option-filter-prop="label"
-                placeholder="不选则为顶级机构"
-                :options="parentOptions"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="机构类型">
-              <a-select v-model:value="form.type" :options="typeOptions" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="负责人">
-              <a-input v-model:value="form.headName" :maxlength="30" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="负责人手机">
-              <a-input v-model:value="form.headPhone" :maxlength="11" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="联系人">
-              <a-input v-model:value="form.contactName" :maxlength="30" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="联系人手机">
-              <a-input v-model:value="form.contactPhone" :maxlength="11" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="地址">
-              <a-input v-model:value="form.address" :maxlength="120" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item label="排序">
-              <a-input-number class="xf-w-full" v-model:value="form.sort" :min="0" :max="9999" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="16">
-            <a-form-item label="备注">
-              <a-input v-model:value="form.remark" :maxlength="200" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="机构名称" required>
+              <el-input v-model="form.name" placeholder="例如：客服一组" :maxlength="50" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="机构编码" required>
+              <el-input v-model="form.code" placeholder="租户内唯一，例如 CS01" :maxlength="50" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="上级机构">
+              <el-select
+ v-model="form.parentId"
+ clearable
+ filterable
+ placeholder="不选则为顶级机构"
+                
+              >
+<el-option v-for="(opt, optIdx) in parentOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="机构类型">
+              <el-select v-model="form.type"  >
+<el-option v-for="(opt, optIdx) in typeOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="负责人">
+              <el-input v-model="form.headName" :maxlength="30" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="负责人手机">
+              <el-input v-model="form.headPhone" :maxlength="11" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="联系人">
+              <el-input v-model="form.contactName" :maxlength="30" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="联系人手机">
+              <el-input v-model="form.contactPhone" :maxlength="11" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="地址">
+              <el-input v-model="form.address" :maxlength="120" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="排序">
+              <el-input-number class="xf-w-full" v-model="form.sort" :min="0" :max="9999" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="16">
+            <el-form-item label="备注">
+              <el-input v-model="form.remark" :maxlength="200" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
       <template #footer>
         <div class="xf-drawer-footer">
-          <a-button @click="formVisible = false">取消</a-button>
-          <a-button type="primary" :loading="formLoading" @click="submit">保存</a-button>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
         </div>
       </template>
-    </a-drawer>
+    </el-drawer>
   </div>
 </template>
 

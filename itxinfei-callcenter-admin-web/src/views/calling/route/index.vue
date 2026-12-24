@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
+import { Filter, Plus, QuestionFilled, Refresh, Lightning } from '@element-plus/icons-vue'
 import {
   ROUTE_DIRECTION_OPTIONS,
   ROUTE_TARGET_OPTIONS,
@@ -27,6 +27,7 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { xfTagType } from '@/consts/status'
 
 const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
   useFieldErrors()
@@ -57,33 +58,12 @@ const skills = ref<SkillGroup[]>([])
 const voices = ref<VoiceFile[]>([])
 const trunks = ref<CallTrunk[]>([])
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '路由名称', dataIndex: 'name', width: 150, ellipsis: true },
-        { title: '方向', key: 'type', width: 80 },
-        { title: '目标', key: 'target', width: 160, ellipsis: true },
-        { title: '启用', key: 'enabled', width: 70 },
-        { title: '操作', key: 'action', width: 140 }
-      ]
-    : [
-        { title: '路由名称', dataIndex: 'name', ellipsis: true },
-        { title: '路由号码', key: 'routeNum' },
-        { title: '方向', key: 'type' },
-        { title: '目标', key: 'target', ellipsis: true },
-        { title: '生效日程', key: 'schedule' },
-        { title: '优先级', dataIndex: 'level', width: 90, align: 'right' },
-        { title: '启用', key: 'enabled' },
-        { title: '操作', key: 'action', width: 150 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const hasFilter = computed(
@@ -156,9 +136,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -391,125 +371,176 @@ onMounted(() => {
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <span v-if="!isMobile" class="xf-help">
-          <a-tooltip title="路由号码支持正则（如 010.*、138[0-9]{8}），整个号码匹配才算命中；同一方向下按优先级从高到低取第一条，日程不在生效时段会跳过。坐席、技能组、放音的目标值填对应对象 ID，保存时会校验存在且已启用。">
-            <a-button type="text" shape="circle" aria-label="路由说明">
-              <QuestionCircleOutlined />
-            </a-button>
-          </a-tooltip>
+          <el-tooltip content="路由号码支持正则（如 010.*、138[0-9]{8}），整个号码匹配才算命中；同一方向下按优先级从高到低取第一条，日程不在生效时段会跳过。坐席、技能组、放音的目标值填对应对象 ID，保存时会校验存在且已启用。">
+            <el-button type="text" circle aria-label="路由说明">
+              <QuestionFilled />
+            </el-button>
+          </el-tooltip>
         </span>
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">路由名称</span>
-            <a-input class="xf-w-170" v-model:value="query.name" allow-clear placeholder="全部" />
+            <el-input class="xf-w-170" v-model="query.name" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">路由号码</span>
-            <a-input class="xf-w-170" v-model:value="query.routeNum" allow-clear placeholder="全部" />
+            <el-input class="xf-w-170" v-model="query.routeNum" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">方向</span>
-            <a-select class="xf-w-120"
-              v-model:value="query.type"
-              allow-clear
-              placeholder="全部"
-              :options="ROUTE_DIRECTION_OPTIONS"
-            />
+            <el-select class="xf-w-120"
+ v-model="query.type"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in ROUTE_DIRECTION_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">目标类型</span>
-            <a-select class="xf-w-140"
-              v-model:value="query.routeType"
-              allow-clear
-              placeholder="全部"
-              :options="ROUTE_TARGET_OPTIONS"
-            />
+            <el-select class="xf-w-140"
+ v-model="query.routeType"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in ROUTE_TARGET_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启用</span>
-            <a-select class="xf-w-120"
-              v-model:value="query.enabled"
-              allow-clear
-              placeholder="全部"
-              :options="[
+            <el-select class="xf-w-120"
+ v-model="query.enabled"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in [
                 { label: '启用', value: true },
                 { label: '停用', value: false }
-              ]"
-            />
+              ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">查询</a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button @click="openMatch">
-            <ThunderboltOutlined />
+          <el-button @click="openMatch">
+            <Lightning />
             {{ isMobile ? '试算' : '匹配试算' }}
-          </a-button>
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          </el-button>
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新建' : '新建路由' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="name" label="路由名称" width="150" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="方向" width="80">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.type === 2 ? 'orange' : 'blue')">{{ directionLabel(row.type) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="目标" width="160" show-overflow-tooltip>
+        <template #default="{ row }">
+        <el-tag>{{ targetTypeLabel(row.routeType) }}</el-tag>
+        {{ targetValueLabel(row) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="启用" width="70">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
+        @change="(checked: boolean) => toggle(row, checked)"
+        inline-prompt />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="140">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="name" label="路由名称" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="路由号码">
+        <template #default="{ row }">
+        <code class="xf-code">{{ row.routeNum }}</code>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="方向">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.type === 2 ? 'orange' : 'blue')">{{ directionLabel(row.type) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="目标" show-overflow-tooltip>
+        <template #default="{ row }">
+        <el-tag>{{ targetTypeLabel(row.routeType) }}</el-tag>
+        {{ targetValueLabel(row) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="生效日程">
+        <template #default="{ row }">
+        {{ scheduleLabel(row.scheduleId) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="level" label="优先级" width="90" align="right">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="启用">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
+        @change="(checked: boolean) => toggle(row, checked)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="150">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建路由</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'routeNum'">
-            <a-typography-text code>{{ record.routeNum }}</a-typography-text>
-          </template>
-          <template v-else-if="column.key === 'type'">
-            <a-tag :color="record.type === 2 ? 'orange' : 'blue'">{{ directionLabel(record.type) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'target'">
-            <a-tag>{{ targetTypeLabel(record.routeType) }}</a-tag>
-            {{ targetValueLabel(record) }}
-          </template>
-          <template v-else-if="column.key === 'schedule'">
-            {{ scheduleLabel(record.scheduleId) }}
-          </template>
-          <template v-else-if="column.key === 'enabled'">
-            <a-switch
-              :checked="record.enabled !== false"
-              checked-children="启用"
-              un-checked-children="停用"
-              size="small"
-              @change="(checked: boolean) => toggle(record, checked)"
-            />
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建路由</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -517,16 +548,16 @@ onMounted(() => {
                 <div class="xf-mcard__title">{{ item.name }}</div>
                 <div class="xf-mcard__sub">{{ item.routeNum }}</div>
               </div>
-              <a-space direction="vertical" align="end" :size="4">
-                <a-tag :color="item.type === 2 ? 'orange' : 'blue'">{{ directionLabel(item.type) }}</a-tag>
-                <a-switch
-                  :checked="item.enabled !== false"
-                  checked-children="启用"
-                  un-checked-children="停用"
-                  size="small"
+              <el-space direction="vertical" align="end" :size="4">
+                <el-tag :type="xfTagType(item.type === 2 ? 'orange' : 'blue')">{{ directionLabel(item.type) }}</el-tag>
+                <el-switch
+                  :model-value="item.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
                   @change="(checked: boolean) => toggle(item, checked)"
                 />
-              </a-space>
+              </el-space>
             </div>
             <div class="xf-mcard__rows">
               <div class="xf-mcard__row">
@@ -553,129 +584,144 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
-      v-model:open="formVisible"
+    <el-dialog
+ v-model="formVisible"
       :title="editingId ? '编辑路由' : '新建路由'"
-      :confirm-loading="formLoading"
-      width="640px"
-      ok-text="保存"
-      @ok="submit"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item
-              label="路由名称"
-              required
-              :validate-status="fieldStatus('name')"
-              :help="fieldHelp('name')"
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item
+ label="路由名称"
+ required
+              
+              :error="fieldHelp('name')"
             >
-              <a-input v-model:value="form.name" placeholder="如 客服总机" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="路由号码（支持正则）"
-              required
-              :validate-status="fieldStatus('routeNum')"
-              :help="fieldHelp('routeNum')"
+              <el-input v-model="form.name" placeholder="如 客服总机" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="路由号码（支持正则）"
+ required
+              
+              :error="fieldHelp('routeNum')"
             >
-              <a-input v-model:value="form.routeNum" placeholder="如 400.* 或 138[0-9]{8}" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item
-              label="方向"
-              :validate-status="fieldStatus('type')"
-              :help="fieldHelp('type')"
+              <el-input v-model="form.routeNum" placeholder="如 400.* 或 138[0-9]{8}" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item
+ label="方向"
+              
+              :error="fieldHelp('type')"
             >
-              <a-select v-model:value="form.type" :options="ROUTE_DIRECTION_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item label="优先级" extra="0-10，越大越先匹配">
-              <a-input-number class="xf-w-full" v-model:value="form.level" :min="0" :max="10" :precision="0" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item label="生效日程" extra="为空表示不限时间">
-              <a-select
-                v-model:value="form.scheduleId"
-                allow-clear
-                placeholder="不限"
-                :options="schedules.map((item) => ({ label: item.name, value: item.id }))"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="目标类型">
-              <a-select v-model:value="form.routeType" :options="ROUTE_TARGET_OPTIONS" @change="onRouteTypeChange" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="目标值"
-              required
-              :validate-status="fieldStatus('routeValue')"
-              :help="fieldHelp('routeValue')"
+              <el-select v-model="form.type"  >
+<el-option v-for="(opt, optIdx) in ROUTE_DIRECTION_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="优先级" >
+              <el-input-number class="xf-w-full" v-model="form.level" :min="0" :max="10" :precision="0" />
+            <div class="form-hint">0-10，越大越先匹配</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="生效日程" >
+              <el-select
+ v-model="form.scheduleId"
+ clearable
+ placeholder="不限"
+                
+              >
+<el-option v-for="(opt, optIdx) in schedules.map((item) => ({ label: item.name, value: item.id }))" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            <div class="form-hint">为空表示不限时间</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="目标类型">
+              <el-select v-model="form.routeType"  @change="onRouteTypeChange" >
+<el-option v-for="(opt, optIdx) in ROUTE_TARGET_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="目标值"
+ required
+              
+              :error="fieldHelp('routeValue')"
             >
-              <a-select
-                v-if="needSelectTarget"
-                v-model:value="form.routeValue"
-                show-search
-                option-filter-prop="label"
+              <el-select
+ v-if="needSelectTarget"
+ v-model="form.routeValue"
+ filterable
+                
                 :placeholder="targetPlaceholder"
-                :options="targetValueOptions"
-              />
-              <a-input v-else v-model:value="form.routeValue" :placeholder="targetPlaceholder" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="描述">
-              <a-textarea v-model:value="form.description" :rows="2" placeholder="用途说明，便于交接" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="启用">
-              <a-switch v-model:checked="form.enabled" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
-    </a-modal>
+                
+              >
+<el-option v-for="(opt, optIdx) in targetValueOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+              <el-input v-else v-model="form.routeValue" :placeholder="targetPlaceholder" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="描述">
+              <el-input type="textarea" v-model="form.description" :rows="2" placeholder="用途说明，便于交接" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="启用">
+              <el-switch v-model="form.enabled" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    <template #footer>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal v-model:open="matchVisible" title="匹配试算" :footer="null" width="640px">
-      <a-form layout="vertical">
-        <a-row :gutter="12">
-          <a-col :span="14">
-            <a-form-item label="号码" :validate-status="fieldStatus('number')" :help="fieldHelp('number')">
-              <a-input v-model:value="matchForm.number" placeholder="输入主叫或被叫号码" @press-enter="runMatch" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="10">
-            <a-form-item label="方向">
-              <a-select v-model:value="matchForm.type" :options="ROUTE_DIRECTION_OPTIONS" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-        <a-button type="primary" block :loading="matchLoading" @click="runMatch">开始匹配</a-button>
+    <el-dialog v-model="matchVisible" title="匹配试算"  width="640px">
+      <el-form label-position="top">
+        <el-row :gutter="12">
+          <el-col :span="14">
+            <el-form-item label="号码"  :error="fieldHelp('number')">
+              <el-input v-model="matchForm.number" placeholder="输入主叫或被叫号码" @keyup.enter="runMatch" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="10">
+            <el-form-item label="方向">
+              <el-select v-model="matchForm.type"  >
+<el-option v-for="(opt, optIdx) in ROUTE_DIRECTION_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-button type="primary" :loading="matchLoading" @click="runMatch" class="xf-w-full" >开始匹配</el-button>
 
-        <a-descriptions v-if="matchDone && matchResult" bordered size="small" :column="1" class="xf-mt-md">
-          <a-descriptions-item label="命中路由">{{ matchResult.name }}</a-descriptions-item>
-          <a-descriptions-item label="路由号码">{{ matchResult.routeNum }}</a-descriptions-item>
-          <a-descriptions-item label="目标">
+        <el-descriptions v-if="matchDone && matchResult" border size="small" :column="1" class="xf-mt-md">
+          <el-descriptions-item label="命中路由">{{ matchResult.name }}</el-descriptions-item>
+          <el-descriptions-item label="路由号码">{{ matchResult.routeNum }}</el-descriptions-item>
+          <el-descriptions-item label="目标">
             {{ targetTypeLabel(matchResult.routeType) }} / {{ targetValueLabel(matchResult) }}
-          </a-descriptions-item>
-          <a-descriptions-item label="日程">{{ scheduleLabel(matchResult.scheduleId) }}</a-descriptions-item>
-        </a-descriptions>
+          </el-descriptions-item>
+          <el-descriptions-item label="日程">{{ scheduleLabel(matchResult.scheduleId) }}</el-descriptions-item>
+        </el-descriptions>
         <EmptyState
-          v-else-if="matchDone"
-          compact
-          description="没有命中任何生效中的路由"
-          class="xf-mt-md"
+ v-else-if="matchDone"
+ compact
+ description="没有命中任何生效中的路由"
+ class="xf-mt-md"
         />
-      </a-form>
-    </a-modal>
+      </el-form>
+    </el-dialog>
   </div>
 </template>
 

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import EmptyState from '@/components/EmptyState.vue'
 import { fetchWallboard, type Wallboard } from '@/apis/monitor'
-import { SEAT_STATUS_COLOR } from '@/consts/status'
+import { SEAT_STATUS_COLOR, xfTagType } from '@/consts/status'
 import { phaseLabel } from '@/consts/realtime'
 import { getErrorMessage } from '@/utils/error'
 
@@ -95,36 +95,6 @@ function formatDuration(total = 0) {
     : `${m}:${String(sec).padStart(2, '0')}`
 }
 
-const seatColumns = [
-  { title: '工号', dataIndex: 'seatNo', width: 90 },
-  { title: '姓名', dataIndex: 'name', width: 100 },
-  { title: '分机', dataIndex: 'extension', width: 80 },
-  { title: '状态', dataIndex: 'statusName', width: 90 },
-  { title: '技能组', dataIndex: 'queues', ellipsis: true },
-  { title: '今日通话', dataIndex: 'todayCalls', width: 100, align: 'right' },
-  { title: '接通率', dataIndex: 'todayAnswerRate', width: 90, align: 'right' }
-]
-
-const queueColumns = [
-  { title: '队列', dataIndex: 'showName', ellipsis: true },
-  { title: '成员', dataIndex: 'members', width: 70, align: 'right' },
-  { title: '可接听', dataIndex: 'available', width: 80, align: 'right' },
-  { title: '当前排队', dataIndex: 'waiting', width: 90, align: 'right' },
-  { title: '最长等待', dataIndex: 'longestWaitSeconds', width: 100, align: 'right' },
-  { title: '今日进线', dataIndex: 'total', width: 90, align: 'right' },
-  { title: '接通', dataIndex: 'answered', width: 80, align: 'right' },
-  { title: '放弃', dataIndex: 'abandoned', width: 80, align: 'right' },
-  { title: '接通率', dataIndex: 'answerRate', width: 90, align: 'right' },
-  { title: '平均等待', dataIndex: 'avgWaitSeconds', width: 100, align: 'right' },
-  { title: '服务水平', dataIndex: 'serviceLevel', width: 90, align: 'right' }
-]
-
-const sessionColumns = [
-  { title: '通道', dataIndex: 'channel', ellipsis: true },
-  { title: '阶段', dataIndex: 'phase', width: 110 },
-  { title: '已持续', dataIndex: 'durationSeconds', width: 100, align: 'right' },
-  { title: '用户最后一句话', dataIndex: 'lastUserText', ellipsis: true }
-]
 </script>
 
 <template>
@@ -137,20 +107,20 @@ const sessionColumns = [
       </div>
       <div class="wallboard__actions">
         <RouterLink to="/calling/monitor" class="wallboard__link">实时监控</RouterLink>
-        <a-button :loading="loading" @click="load()">刷新</a-button>
+        <el-button :loading="loading" @click="load()">刷新</el-button>
       </div>
     </div>
 
     <div v-if="loading && !board" class="wallboard__loading">
-      <a-spin size="large" />
+      <div class="xf-spin" ></div>
     </div>
 
     <EmptyState
-      v-else-if="loadError"
-      description="实时数据暂时取不到，稍后重试"
+ v-else-if="loadError"
+ description="实时数据暂时取不到，稍后重试"
     >
       <template #action>
-        <a-button type="primary" @click="load()">重新加载</a-button>
+        <el-button type="primary" @click="load()">重新加载</el-button>
       </template>
     </EmptyState>
 
@@ -168,31 +138,40 @@ const sessionColumns = [
           <h3 class="wallboard__card-title">坐席状态墙</h3>
           <span class="wallboard__hint">在岗 {{ board.summary?.online ?? 0 }} / 共 {{ board.seats.length }} 人</span>
         </div>
-        <a-table
-          :columns="seatColumns"
-          :data-source="seatRows"
-          :pagination="false"
-          :scroll="{ x: 640 }"
-          size="small"
-          row-key="id"
-        >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.dataIndex === 'statusName'">
-              <a-tag :color="SEAT_STATUS_COLOR[record.status]">{{ record.statusName || '—' }}</a-tag>
-            </template>
-            <template v-else-if="column.dataIndex === 'queues'">
-              <a-tooltip v-if="record.queues && record.queues.length" :title="record.queues.join('、')">
-                <span>{{ record.queues.join('、') }}</span>
-              </a-tooltip>
-              <span v-else>—</span>
-            </template>
-            <template v-else-if="column.dataIndex === 'todayAnswerRate'">{{ percent(record.todayAnswerRate) }}</template>
-            <template v-else-if="column.dataIndex === 'todayCalls'">{{ record.todayCalls ?? 0 }}</template>
-          </template>
-          <template #emptyText>
-            <EmptyState compact description="还没有坐席签入，签入后这里显示状态墙" />
-          </template>
-        </a-table>
+        <el-table :data="seatRows" size="small" row-key="id" class="xf-table-scroll xf-table-scroll--x640">
+<el-table-column prop="seatNo" label="工号" width="90">
+        </el-table-column>
+        <el-table-column prop="name" label="姓名" width="100">
+        </el-table-column>
+        <el-table-column prop="extension" label="分机" width="80">
+        </el-table-column>
+        <el-table-column prop="statusName" label="状态" width="90">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(SEAT_STATUS_COLOR[row.status])">{{ row.statusName || '—' }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column prop="queues" label="技能组" show-overflow-tooltip>
+        <template #default="{ row }">
+        <el-tooltip v-if="row.queues && row.queues.length" :content="row.queues.join('、')">
+        <span>{{ row.queues.join('、') }}</span>
+        </el-tooltip>
+        <span v-else>—</span>
+        </template>
+        </el-table-column>
+        <el-table-column prop="todayCalls" label="今日通话" width="100" align="right">
+        <template #default="{ row }">
+        {{ row.todayCalls ?? 0 }}
+        </template>
+        </el-table-column>
+        <el-table-column prop="todayAnswerRate" label="接通率" width="90" align="right">
+        <template #default="{ row }">
+        {{ percent(row.todayAnswerRate) }}
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState compact description="还没有坐席签入，签入后这里显示状态墙" />
+        </template>
+      </el-table>
       </section>
 
       <section class="xf-card wallboard__card">
@@ -203,30 +182,51 @@ const sessionColumns = [
             <template v-if="!board.today?.collected"> · 实时排队未采集（需在 Asterisk 侧开启）</template>
           </span>
         </div>
-        <a-table
-          :columns="queueColumns"
-          :data-source="board.queues"
-          :pagination="false"
-          :scroll="{ x: 940 }"
-          size="small"
-          row-key="queueName"
-        >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.dataIndex === 'showName'">{{ record.showName || record.queueName }}</template>
-            <template v-else-if="column.dataIndex === 'waiting'">
-              {{ record.waiting === null || record.waiting === undefined ? '—' : record.waiting }}
-            </template>
-            <template v-else-if="column.dataIndex === 'longestWaitSeconds'">
-              {{ record.longestWaitSeconds === null || record.longestWaitSeconds === undefined ? '—' : waitSeconds(record.longestWaitSeconds) }}
-            </template>
-            <template v-else-if="column.dataIndex === 'answerRate'">{{ percent(record.answerRate) }}</template>
-            <template v-else-if="column.dataIndex === 'avgWaitSeconds'">{{ waitSeconds(record.avgWaitSeconds) }}</template>
-            <template v-else-if="column.dataIndex === 'serviceLevel'">{{ percent(record.serviceLevel) }}</template>
-          </template>
-          <template #emptyText>
-            <EmptyState compact description="还没有技能组，或今日暂无进线" />
-          </template>
-        </a-table>
+        <el-table :data="board.queues" size="small" row-key="queueName" class="xf-table-scroll xf-table-scroll--x940">
+<el-table-column prop="showName" label="队列" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ row.showName || row.queueName }}
+        </template>
+        </el-table-column>
+        <el-table-column prop="members" label="成员" width="70" align="right">
+        </el-table-column>
+        <el-table-column prop="available" label="可接听" width="80" align="right">
+        </el-table-column>
+        <el-table-column prop="waiting" label="当前排队" width="90" align="right">
+        <template #default="{ row }">
+        {{ row.waiting === null || row.waiting === undefined ? '—' : row.waiting }}
+        </template>
+        </el-table-column>
+        <el-table-column prop="longestWaitSeconds" label="最长等待" width="100" align="right">
+        <template #default="{ row }">
+        {{ row.longestWaitSeconds === null || row.longestWaitSeconds === undefined ? '—' : waitSeconds(row.longestWaitSeconds) }}
+        </template>
+        </el-table-column>
+        <el-table-column prop="total" label="今日进线" width="90" align="right">
+        </el-table-column>
+        <el-table-column prop="answered" label="接通" width="80" align="right">
+        </el-table-column>
+        <el-table-column prop="abandoned" label="放弃" width="80" align="right">
+        </el-table-column>
+        <el-table-column prop="answerRate" label="接通率" width="90" align="right">
+        <template #default="{ row }">
+        {{ percent(row.answerRate) }}
+        </template>
+        </el-table-column>
+        <el-table-column prop="avgWaitSeconds" label="平均等待" width="100" align="right">
+        <template #default="{ row }">
+        {{ waitSeconds(row.avgWaitSeconds) }}
+        </template>
+        </el-table-column>
+        <el-table-column prop="serviceLevel" label="服务水平" width="90" align="right">
+        <template #default="{ row }">
+        {{ percent(row.serviceLevel) }}
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState compact description="还没有技能组，或今日暂无进线" />
+        </template>
+      </el-table>
       </section>
 
       <section v-if="board.sessions.length" class="xf-card wallboard__card">
@@ -234,25 +234,28 @@ const sessionColumns = [
           <h3 class="wallboard__card-title">进行中的 AI 会话</h3>
           <span class="wallboard__hint">{{ board.sessionCount }} 通</span>
         </div>
-        <a-table
-          :columns="sessionColumns"
-          :data-source="board.sessions"
-          :pagination="false"
-          :scroll="{ x: 640 }"
-          size="small"
-          row-key="channel"
-        >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.dataIndex === 'phase'">{{ phaseLabel(record.phase) }}</template>
-            <template v-else-if="column.dataIndex === 'durationSeconds'">{{ formatDuration(record.durationSeconds) }}</template>
-            <template v-else-if="column.dataIndex === 'lastUserText'">
-              <a-tooltip v-if="record.lastUserText" :title="record.lastUserText">
-                <span>{{ record.lastUserText || '—' }}</span>
-              </a-tooltip>
-              <span v-else>—</span>
-            </template>
-          </template>
-        </a-table>
+        <el-table :data="board.sessions" size="small" row-key="channel" class="xf-table-scroll xf-table-scroll--x640">
+<el-table-column prop="channel" label="通道" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column prop="phase" label="阶段" width="110">
+        <template #default="{ row }">
+        {{ phaseLabel(row.phase) }}
+        </template>
+        </el-table-column>
+        <el-table-column prop="durationSeconds" label="已持续" width="100" align="right">
+        <template #default="{ row }">
+        {{ formatDuration(row.durationSeconds) }}
+        </template>
+        </el-table-column>
+        <el-table-column prop="lastUserText" label="用户最后一句话" show-overflow-tooltip>
+        <template #default="{ row }">
+        <el-tooltip v-if="row.lastUserText" content="row.lastUserText">
+        <span>{{ row.lastUserText || '—' }}</span>
+        </el-tooltip>
+        <span v-else>—</span>
+        </template>
+        </el-table-column>
+      </el-table>
       </section>
     </template>
   </div>

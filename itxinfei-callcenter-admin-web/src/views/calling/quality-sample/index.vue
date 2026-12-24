@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import {
   QUALITY_DIMENSIONS,
@@ -26,6 +26,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { xfTagType } from '@/consts/status'
 
 const { isMobile } = useViewport()
 /* 手机端筛选默认收起，首屏优先露出任务列表 */
@@ -48,22 +49,14 @@ const STATUS_OPTIONS = [
 ]
 
 /* 列宽预算：1024 视口侧栏展开时内容区约 688px，六列总和须 <= 它，
-   否则 antd 会把「任务名称」压成两三个字（见截图验收）。
+   否则表格会把「任务名称」压成两三个字（见截图验收）。
    「备注」下沉为名称列的副行，「抽取 / 成功」并入状态列副行。 */
-const columns = [
-  { title: '任务名称', dataIndex: 'name', width: 156 },
-  { title: '比例', key: 'ratio', width: 58, align: 'right' },
-  { title: '抽检区间', key: 'range', width: 158 },
-  { title: '状态', key: 'status', width: 96 },
-  { title: '操作', key: 'action', width: 210 }
-]
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 function formatTime(value?: string) {
@@ -119,9 +112,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -146,7 +139,7 @@ function openCreate() {
   resetFieldErrors()
   form.name = ''
   form.ratio = 10
-  // a-range-picker 配了 value-format，v-model 收的是字符串
+  // el-date-picker 配了 value-format，v-model 收的是字符串
   form.range = [
     dayjs().subtract(7, 'day').startOf('day').format('YYYY-MM-DD HH:mm:ss'),
     dayjs().endOf('day').format('YYYY-MM-DD HH:mm:ss')
@@ -234,23 +227,11 @@ const itemTotal = ref(0)
 const itemQuery = reactive({ pageNum: 1, pageSize: 10 })
 
 /* 列宽预算：弹窗 960、内容区约 928；固定列合计 682，剩余全给「复核意见」自适应 */
-const itemColumns = [
-  { title: '客户号码', dataIndex: 'phone', width: 120 },
-  { title: '拨打时间', key: 'callTime', width: 140 },
-  { title: '总分', key: 'totalScore', width: 64, align: 'right' },
-  { title: '五维得分', key: 'dims', width: 108, align: 'right' },
-  { title: '等级', key: 'level', width: 84 },
-  { title: '复核状态', key: 'reviewStatus', width: 90 },
-  { title: '复核意见', dataIndex: 'reviewComment', ellipsis: true },
-  { title: '操作', key: 'action', width: 76 }
-]
-
 const itemPagination = computed(() => ({
   current: itemQuery.pageNum,
   pageSize: itemQuery.pageSize,
   total: itemTotal.value,
-  showSizeChanger: false,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 function levelLabel(value?: number) {
@@ -303,9 +284,9 @@ async function fetchItems() {
   }
 }
 
-function onItemTableChange(page: { current?: number; pageSize?: number }) {
-  itemQuery.pageNum = page.current ?? 1
-  itemQuery.pageSize = page.pageSize ?? 10
+function onItemTableChange(current = 1, pageSize = 20){
+  itemQuery.pageNum = current ?? 1
+  itemQuery.pageSize = pageSize ?? 10
   fetchItems()
 }
 
@@ -392,85 +373,98 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">任务名称</span>
-            <a-input class="xf-w-130" v-model:value="query.name" allow-clear placeholder="请输入任务名称" />
+            <el-input class="xf-w-130" v-model="query.name" clearable placeholder="请输入任务名称" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">状态</span>
-            <a-select class="xf-w-90" v-model:value="query.status" allow-clear placeholder="全部" :options="STATUS_OPTIONS" />
+            <el-select class="xf-w-90" v-model="query.status" clearable placeholder="全部"  >
+<el-option v-for="(opt, optIdx) in STATUS_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
+        <el-button type="primary" @click="search">
+          <Search />
           查询
-        </a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        </el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新建' : '新建抽检任务' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column prop="name" label="任务名称" width="156">
+        <template #default="{ row }">
+        <div class="cell-main" :title="row.name">{{ row.name }}</div>
+        <div class="cell-sub" :title="row.remark">{{ row.remark || '—' }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column label="比例" width="58" align="right">
+        <template #default="{ row }">
+        {{ row.ratio }}%
+        </template>
+        </el-table-column>
+        <el-table-column label="抽检区间" width="158">
+        <template #default="{ row }">
+        {{ rangeText(row) }}
+        </template>
+        </el-table-column>
+        <el-table-column label="状态" width="96">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(Number(row.status) === 1 ? 'success' : 'default')">
+        {{ Number(row.status) === 1 ? '已执行' : '待执行' }}
+        </el-tag>
+        <div class="cell-sub">抽 {{ row.totalCount }} / 成 {{ row.successCount }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="210">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openDetail(row)">明细</a>
+        <el-dropdown v-if="Number(row.status) !== 1" trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="run" @click="confirmRun(row)">执行</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建抽检任务</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'ratio'">{{ record.ratio }}%</template>
-          <template v-else-if="column.key === 'range'">{{ rangeText(record) }}</template>
-          <template v-else-if="column.dataIndex === 'name'">
-            <div class="cell-main" :title="record.name">{{ record.name }}</div>
-            <div class="cell-sub" :title="record.remark">{{ record.remark || '—' }}</div>
-          </template>
-          <template v-else-if="column.key === 'status'">
-            <a-tag :color="Number(record.status) === 1 ? 'success' : 'default'">
-              {{ Number(record.status) === 1 ? '已执行' : '待执行' }}
-            </a-tag>
-            <div class="cell-sub">抽 {{ record.totalCount }} / 成 {{ record.successCount }}</div>
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openDetail(record)">明细</a>
-              <a-dropdown v-if="Number(record.status) !== 1" :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="run" @click="confirmRun(record)">执行</a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建抽检任务</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -489,14 +483,14 @@ onMounted(() => {
             </div>
             <div class="xf-mcard__actions">
               <a @click="openDetail(item)">明细</a>
-              <a-dropdown v-if="Number(item.status) !== 1" :trigger="['click']" placement="topRight">
+              <el-dropdown v-if="Number(item.status) !== 1" trigger="click" placement="top-end">
                 <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="run" @click="confirmRun(item)">执行</a-menu-item>
-                  </a-menu>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item key="run" @click="confirmRun(item)">执行</el-dropdown-item>
+                  </el-dropdown-menu>
                 </template>
-              </a-dropdown>
+              </el-dropdown>
               <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
@@ -510,87 +504,114 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
-      v-model:open="formVisible"
-      title="新建抽检任务"
-      :confirm-loading="formLoading"
-      width="640px"
-      ok-text="保存"
-      @ok="submit"
+    <el-dialog
+ v-model="formVisible"
+ title="新建抽检任务"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-form-item label="任务名称" required :validate-status="status('name')" :help="help('name')">
-          <a-input v-model:value="form.name" :maxlength="64" placeholder="如 12 月第一周呼入抽检" />
-        </a-form-item>
-        <a-form-item label="抽检比例（%）" required :validate-status="status('ratio')" :help="help('ratio')">
-          <a-input-number v-model:value="form.ratio" :min="1" :max="100" :precision="0" class="xf-w-130" />
+      <el-form label-position="top">
+        <el-form-item label="任务名称" required  :error="help('name')">
+          <el-input v-model="form.name" :maxlength="64" placeholder="如 12 月第一周呼入抽检" />
+        </el-form-item>
+        <el-form-item label="抽检比例（%）" required  :error="help('ratio')">
+          <el-input-number v-model="form.ratio" :min="1" :max="100" :precision="0" class="xf-w-130" />
           <div class="form-hint">从该时间段已接通且未质检的通话里随机抽取，比例越大抽样越多。</div>
-        </a-form-item>
-        <a-form-item label="抽检通话时间范围" required :validate-status="status('range')" :help="help('range')">
-          <a-range-picker
-            v-model:value="form.range"
-            show-time
+        </el-form-item>
+        <el-form-item label="抽检通话时间范围" required  :error="help('range')">
+          <el-date-picker
+            v-model="form.range"
+            type="datetimerange"
+            value-format="YYYY-MM-DD HH:mm:ss"
             format="YYYY-MM-DD HH:mm:ss"
             class="xf-w-full"
-            :placeholder="['起始时间', '结束时间']"
+            start-placeholder="起始时间"
+            end-placeholder="结束时间"
           />
-        </a-form-item>
-        <a-form-item label="备注">
-          <a-textarea v-model:value="form.remark" :rows="3" :maxlength="200" placeholder="抽检目的、重点关注项" />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input type="textarea" v-model="form.remark" :rows="3" :maxlength="200" placeholder="抽检目的、重点关注项" />
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      v-model:open="detailVisible"
-      :title="`抽检明细 · ${currentSample?.name ?? ''}`"
-      width="960px"
-      :footer="null"
+    <el-dialog
+ v-model="detailVisible"
+          
+    :title="`抽检明细 · ${currentSample?.name ?? ''}`"
+ width="960px"
+      
     >
-      <a-spin :spinning="detailLoading">
-        <a-table
-          v-if="!isMobile"
-          :columns="itemColumns"
-          :data-source="items"
-          :pagination="itemPagination"
-          row-key="id"
-          size="small"
-          @change="onItemTableChange"
+      <div class="xf-spin-box"  v-loading="detailLoading">
+        <template v-if="!isMobile">
+        <el-table :data="items" row-key="id" size="small">
+<el-table-column prop="phone" label="客户号码" width="120">
+        <template #default="{ row }">
+        {{ row.phone || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column label="拨打时间" width="140">
+        <template #default="{ row }">
+        {{ formatTime(row.callTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column label="总分" width="64" align="right">
+        <template #default="{ row }">
+        <b>{{ row.totalScore ?? '—' }}</b>
+        </template>
+        </el-table-column>
+        <el-table-column label="五维得分" width="108" align="right">
+        <template #default="{ row }">
+        <span class="dim-score" :title="dimensionTitle(row)">{{ dimensionText(row) }}</span>
+        </template>
+        </el-table-column>
+        <el-table-column label="等级" width="84">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(levelColor(row.level))">{{ levelLabel(row.level) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column label="复核状态" width="90">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(Number(row.status) === 1 ? 'success' : 'warning')">
+        {{ Number(row.status) === 1 ? '已复核' : '待复核' }}
+        </el-tag>
+        <div class="cell-sub">{{ row.reviewer || '—' }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column prop="reviewComment" label="复核意见" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ row.reviewComment || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="76">
+        <template #default="{ row }">
+        <a v-if="Number(row.status) !== 1" @click="openReview(row)">复核</a>
+        <span v-else class="reviewed-text">已复核</span>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState
+        :description="detailError ? '明细暂时取不到，稍后重试' : '任务尚未执行或没有抽到通话'"
         >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'callTime'">{{ formatTime(record.callTime) }}</template>
-            <template v-else-if="column.key === 'totalScore'">
-              <b>{{ record.totalScore ?? '—' }}</b>
-            </template>
-            <template v-else-if="column.key === 'dims'">
-              <span class="dim-score" :title="dimensionTitle(record)">{{ dimensionText(record) }}</span>
-            </template>
-            <template v-else-if="column.key === 'level'">
-              <a-tag :color="levelColor(record.level)">{{ levelLabel(record.level) }}</a-tag>
-            </template>
-            <template v-else-if="column.key === 'reviewStatus'">
-              <a-tag :color="Number(record.status) === 1 ? 'success' : 'warning'">
-                {{ Number(record.status) === 1 ? '已复核' : '待复核' }}
-              </a-tag>
-              <div class="cell-sub">{{ record.reviewer || '—' }}</div>
-            </template>
-            <template v-else-if="column.dataIndex === 'reviewComment'">{{ record.reviewComment || '—' }}</template>
-            <template v-else-if="column.dataIndex === 'phone'">{{ record.phone || '—' }}</template>
-            <template v-else-if="column.key === 'action'">
-              <a v-if="Number(record.status) !== 1" @click="openReview(record)">复核</a>
-              <span v-else class="reviewed-text">已复核</span>
-            </template>
-          </template>
-          <template #emptyText>
-            <EmptyState
-              :description="detailError ? '明细暂时取不到，稍后重试' : '任务尚未执行或没有抽到通话'"
-            >
-              <template #action>
-                <a-button v-if="detailError" type="link" @click="fetchItems">重新加载</a-button>
-              </template>
-            </EmptyState>
-          </template>
-        </a-table>
+        <template #action>
+        <el-button v-if="detailError" type="link" @click="fetchItems">重新加载</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+        <el-pagination
+          :current-page="itemPagination.current"
+          :page-size="itemPagination.pageSize"
+          :total="itemPagination.total"
+ layout="total, prev, pager, next"
+          @change="onItemTableChange"
+        />
+        </template>
 
         <template v-else>
           <MobileCardList
@@ -617,7 +638,7 @@ onMounted(() => {
                 <div class="xf-mcard__row"><span>复核意见</span><b>{{ item.reviewComment || '—' }}</b></div>
               </div>
               <div class="xf-mcard__actions">
-                <a-button v-if="Number(item.status) !== 1" size="small" type="primary" @click="openReview(item)">复核</a-button>
+                <el-button v-if="Number(item.status) !== 1" size="small" type="primary" @click="openReview(item)">复核</el-button>
               </div>
             </template>
           </MobileCardList>
@@ -628,36 +649,39 @@ onMounted(() => {
             @change="handleItemMobilePage"
           />
         </template>
-      </a-spin>
-    </a-modal>
+      </div>
+    </el-dialog>
 
-    <a-modal
-      v-model:open="reviewVisible"
-      title="复核改分"
-      :confirm-loading="reviewLoading"
-      width="640px"
-      ok-text="复核"
-      @ok="submitReview"
+    <el-dialog
+ v-model="reviewVisible"
+ title="复核改分"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
+      <el-form label-position="top">
         <div class="review-head">
           正在复核通话 {{ reviewingItem?.callId }}（原总分 {{ reviewingItem?.totalScore ?? '—' }}）
         </div>
         <div class="review-grid" :class="{ 'has-error': !!help('score') }">
           <div v-for="row in reviewRows" :key="row.field" class="review-row">
             <span class="review-row__label">{{ row.label }}</span>
-            <a-input-number v-model:value="reviewForm[row.field]" :min="0" :max="20" :precision="0" class="xf-w-90" />
+            <el-input-number v-model="reviewForm[row.field]" :min="0" :max="20" :precision="0" class="xf-w-90" />
           </div>
         </div>
         <div v-if="help('score')" class="field-help">{{ help('score') }}</div>
-        <a-form-item label="复核人" required :validate-status="status('reviewer')" :help="help('reviewer')">
-          <a-input v-model:value="reviewForm.reviewer" :maxlength="64" placeholder="默认当前登录人" />
-        </a-form-item>
-        <a-form-item label="复核意见">
-          <a-textarea v-model:value="reviewForm.comment" :rows="3" :maxlength="200" placeholder="改分依据、是否维持原判" />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+        <el-form-item label="复核人" required  :error="help('reviewer')">
+          <el-input v-model="reviewForm.reviewer" :maxlength="64" placeholder="默认当前登录人" />
+        </el-form-item>
+        <el-form-item label="复核意见">
+          <el-input type="textarea" v-model="reviewForm.comment" :rows="3" :maxlength="200" placeholder="改分依据、是否维持原判" />
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="reviewVisible = false">取消</el-button>
+          <el-button type="primary" :loading="reviewLoading" @click="submitReview">复核</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 
@@ -717,7 +741,7 @@ onMounted(() => {
   color: var(--xf-danger);
 }
 
-.review-grid.has-error .ant-input-number {
+.review-grid.has-error .el-input-number {
   border-color: var(--xf-danger);
 }
 

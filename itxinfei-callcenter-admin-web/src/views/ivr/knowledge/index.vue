@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
 import { formatListTime } from '@/utils/time'
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import {
   KB_GATE_LOGIC_OPTIONS,
   KB_SEARCH_MODE_LABELS,
@@ -35,6 +35,7 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { xfTagType } from '@/consts/status'
 
 const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
   useFieldErrors()
@@ -68,36 +69,12 @@ function agentName(agentId?: Id) {
   return hit?.name ?? String(agentId)
 }
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '知识库', dataIndex: 'name', width: 150, ellipsis: true },
-        { title: '所属智能体', key: 'agent', width: 100, ellipsis: true },
-        { title: '触发通道', key: 'triggerType', width: 90 },
-        { title: '检索', key: 'searchMode', width: 70 },
-        { title: '启用', key: 'enabled', width: 64 },
-        { title: '操作', key: 'action', width: 180 }
-      ]
-    : [
-        { title: '知识库', dataIndex: 'name', width: 160, ellipsis: true },
-        { title: '所属智能体', key: 'agent', width: 100, ellipsis: true },
-        { title: '编码', dataIndex: 'code', width: 120, ellipsis: true },
-        { title: '触发通道', key: 'triggerType', width: 96 },
-        { title: '来源', key: 'source', width: 84 },
-        { title: '检索', key: 'searchMode', width: 72 },
-        { title: '阈值 / 片段', key: 'retrieval', width: 100 },
-        { title: '启用', key: 'enabled', width: 64 },
-        { title: '创建时间', dataIndex: 'createTime', width: 160 },
-        { title: '操作', key: 'action', width: 190 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 function sourceLabel(source?: number | string) {
@@ -182,9 +159,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -528,136 +505,206 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">所属智能体</span>
-            <a-select class="xf-w-130"
-              v-model:value="query.agentId"
-              allow-clear
-              show-search
-              option-filter-prop="label"
-              placeholder="全部"
-              :options="agentOptions"
-            />
+            <el-select class="xf-w-130"
+ v-model="query.agentId"
+ clearable
+ filterable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in agentOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">知识库</span>
-            <a-input class="xf-w-120" v-model:value="query.name" allow-clear placeholder="名称" />
+            <el-input class="xf-w-120" v-model="query.name" clearable placeholder="名称" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">来源</span>
-            <a-select class="xf-w-90"
-              v-model:value="query.source"
-              allow-clear
-              placeholder="全部"
-              :options="KB_SOURCE_OPTIONS"
-            />
+            <el-select class="xf-w-90"
+ v-model="query.source"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in KB_SOURCE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">触发通道</span>
-            <a-select class="xf-w-100"
-              v-model:value="query.triggerType"
-              allow-clear
-              placeholder="全部"
-              :options="KB_TRIGGER_TYPE_OPTIONS"
-            />
+            <el-select class="xf-w-100"
+ v-model="query.triggerType"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in KB_TRIGGER_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启用</span>
-            <a-select class="xf-w-90"
-              v-model:value="query.enabled"
-              allow-clear
-              placeholder="全部"
-              :options="[
+            <el-select class="xf-w-90"
+ v-model="query.enabled"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in [
                 { label: '已启用', value: true },
                 { label: '已停用', value: false }
-              ]"
-            />
+              ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
+        <el-button type="primary" @click="search">
+          <Search />
           查询
-        </a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        </el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新建' : '新建库' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-alert
-        type="info"
-        show-icon
-        message="拦截器门控走关键词/疑问词命中，不消耗模型调用；工具调用把知识库包装成模型函数，description 就是模型判断是否检索的依据，写清楚适用场景比写漂亮更重要。"
-        class="xf-mb-md"
+      <el-alert
+ type="info"
+ show-icon
+ title="拦截器门控走关键词/疑问词命中，不消耗模型调用；工具调用把知识库包装成模型函数，description 就是模型判断是否检索的依据，写清楚适用场景比写漂亮更重要。"
+ class="xf-mb-md"
       />
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="name" label="知识库" width="150" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="所属智能体" width="100" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ agentName(row.agentId) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="触发通道" width="90">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.triggerType === 'function' ? 'purple' : 'cyan')">
+        {{ triggerLabel(row.triggerType) }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="检索" width="70">
+        <template #default="{ row }">
+        {{ searchModeLabel(row.searchMode) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="启用" width="64">
+        <template #default="{ row }">
+        <el-switch :model-value="row.enabled" size="small" @change="(checked: boolean) => toggleEnabled(row, checked)" />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="180">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="retrieve" @click="openRetrieve(row)">试搜</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="name" label="知识库" width="160" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="所属智能体" width="100" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ agentName(row.agentId) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="code" label="编码" width="120" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="触发通道" width="96">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.triggerType === 'function' ? 'purple' : 'cyan')">
+        {{ triggerLabel(row.triggerType) }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="来源" width="84">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.source === 1 ? 'blue' : row.source === 99 ? 'geekblue' : 'default')">
+        {{ sourceLabel(row.source) }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="检索" width="72">
+        <template #default="{ row }">
+        {{ searchModeLabel(row.searchMode) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="阈值 / 片段" width="100">
+        <template #default="{ row }">
+        {{ thresholdText(row) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="启用" width="64">
+        <template #default="{ row }">
+        <el-switch :model-value="row.enabled" size="small" @change="(checked: boolean) => toggleEnabled(row, checked)" />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="createTime" label="创建时间" width="160">
+        <template #default="{ row }">
+        {{ formatListTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="190">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="retrieve" @click="openRetrieve(row)">试搜</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建知识库</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'agent'">{{ agentName(record.agentId) }}</template>
-          <template v-else-if="column.key === 'triggerType'">
-            <a-tag :color="record.triggerType === 'function' ? 'purple' : 'cyan'">
-              {{ triggerLabel(record.triggerType) }}
-            </a-tag>
-          </template>
-          <template v-else-if="column.key === 'source'">
-            <a-tag :color="record.source === 1 ? 'blue' : record.source === 99 ? 'geekblue' : 'default'">
-              {{ sourceLabel(record.source) }}
-            </a-tag>
-          </template>
-          <template v-else-if="column.key === 'searchMode'">{{ searchModeLabel(record.searchMode) }}</template>
-          <template v-else-if="column.key === 'retrieval'">{{ thresholdText(record) }}</template>
-          <template v-else-if="column.key === 'enabled'">
-            <a-switch :checked="record.enabled" size="small" @change="(checked: boolean) => toggleEnabled(record, checked)" />
-          </template>
-          <template v-else-if="column.dataIndex === 'createTime'">
-            {{ formatListTime(record.createTime) }}
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="retrieve" @click="openRetrieve(record)">试搜</a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建知识库</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -673,23 +720,23 @@ onMounted(() => {
               </div>
               <div class="xf-mcard__row">
                 <span>启用</span>
-                <a-switch
-                  :checked="item.enabled"
-                  size="small"
+                <el-switch
+                  :model-value="item.enabled"
+ size="small"
                   @change="(checked: boolean) => toggleEnabled(item, checked)"
                 />
               </div>
             </div>
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
-              <a-dropdown :trigger="['click']" placement="topRight">
+              <el-dropdown trigger="click" placement="top-end">
                 <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="retrieve" @click="openRetrieve(item)">试搜</a-menu-item>
-                  </a-menu>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item key="retrieve" @click="openRetrieve(item)">试搜</el-dropdown-item>
+                  </el-dropdown-menu>
                 </template>
-              </a-dropdown>
+              </el-dropdown>
               <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
@@ -703,336 +750,338 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-drawer
-      v-model:open="formVisible"
+    <el-drawer
+ v-model="formVisible"
       :title="editingId !== null ? '编辑知识库' : '新建知识库'"
-      :width="isMobile ? '100%' : 720"
-      destroy-on-close
+      :size="isMobile ? '100%' : 720"
+ destroy-on-close
     >
-      <a-form layout="vertical">
+      <el-form label-position="top">
         <div class="section-title">基本信息</div>
-        <a-row :gutter="16">
-          <a-col :xs="24" :md="12">
-            <a-form-item
-              label="所属智能体"
-              required
-              :validate-status="fieldStatus('agentId')"
-              :help="fieldHelp('agentId')"
+        <el-row :gutter="16">
+          <el-col :xs="24" :md="12">
+            <el-form-item
+ label="所属智能体"
+ required
+              
+              :error="fieldHelp('agentId')"
             >
-              <a-select
-                v-model:value="form.agentId"
-                show-search
-                option-filter-prop="label"
-                placeholder="选择后保存即挂到该智能体"
-                :options="agentOptions"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :xs="24" :md="12">
-            <a-form-item
-              label="知识库名称"
-              required
-              :validate-status="fieldStatus('name')"
-              :help="fieldHelp('name')"
+              <el-select
+ v-model="form.agentId"
+ filterable
+ placeholder="选择后保存即挂到该智能体"
+                
+              >
+<el-option v-for="(opt, optIdx) in agentOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :md="12">
+            <el-form-item
+ label="知识库名称"
+ required
+              
+              :error="fieldHelp('name')"
             >
-              <a-input v-model:value="form.name" :maxlength="100" placeholder="如 退换货政策" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-        <a-row :gutter="16">
-          <a-col :xs="24" :md="12">
-            <a-form-item
-              label="知识库编码"
+              <el-input v-model="form.name" :maxlength="100" placeholder="如 退换货政策" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :xs="24" :md="12">
+            <el-form-item
+ label="知识库编码"
               :required="form.triggerType === 'function'"
-              :validate-status="fieldStatus('code')"
-              :help="fieldHelp('code')"
+              
+              :error="fieldHelp('code')"
             >
-              <a-input
-                v-model:value="form.code"
+              <el-input
+ v-model="form.code"
                 :maxlength="64"
-                placeholder="蛇形命名，如 kb_refund；工具调用时必填"
+ placeholder="蛇形命名，如 kb_refund；工具调用时必填"
               />
-            </a-form-item>
-          </a-col>
-          <a-col :xs="24" :md="12">
-            <a-form-item label="启用">
-              <a-switch v-model:checked="form.enabled" checked-children="启用" un-checked-children="停用" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-        <a-form-item
-          label="知识库描述"
-          required
-          :validate-status="fieldStatus('description')"
-          :help="fieldHelp('description')"
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :md="12">
+            <el-form-item label="启用">
+              <el-switch v-model="form.enabled" active-text="启用" inactive-text="停用" inline-prompt />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item
+ label="知识库描述"
+ required
+          
+          :error="fieldHelp('description')"
         >
-          <a-textarea
-            v-model:value="form.description"
+          <el-input type="textarea"
+ v-model="form.description"
             :rows="3"
             :maxlength="999"
-            placeholder="说明知识范围与适用场景，工具调用时模型靠它判断何时检索"
+ placeholder="说明知识范围与适用场景，工具调用时模型靠它判断何时检索"
           />
-        </a-form-item>
+        </el-form-item>
 
         <div class="section-title">触发与门控</div>
-        <a-form-item label="触发通道" required>
-          <a-radio-group v-model:value="form.triggerType" button-style="solid">
-            <a-radio-button v-for="item in KB_TRIGGER_TYPE_OPTIONS" :key="item.value" :value="item.value">
+        <el-form-item label="触发通道" required>
+          <el-radio-group v-model="form.triggerType" type="button">
+            <el-radio-button v-for="item in KB_TRIGGER_TYPE_OPTIONS" :key="item.value" :value="item.value">
               {{ item.label }}
-            </a-radio-button>
-          </a-radio-group>
-        </a-form-item>
+            </el-radio-button>
+          </el-radio-group>
+        </el-form-item>
         <div v-if="isInterceptor" class="section-body">
-          <a-form-item label="门控组合逻辑">
-            <a-select class="xf-w-200" v-model:value="form.gateLogic" :options="KB_GATE_LOGIC_OPTIONS" />
-          </a-form-item>
-          <a-form-item
-            label="领域关键词"
-            required
-            :validate-status="fieldStatus('keywords')"
-            :help="fieldHelp('keywords')"
+          <el-form-item label="门控组合逻辑">
+            <el-select class="xf-w-200" v-model="form.gateLogic"  >
+<el-option v-for="(opt, optIdx) in KB_GATE_LOGIC_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+          </el-form-item>
+          <el-form-item
+ label="领域关键词"
+ required
+            
+            :error="fieldHelp('keywords')"
           >
-            <a-select class="xf-w-full"
-              v-model:value="form.keywords"
-              mode="tags"
-              placeholder="输入后回车，如 退换、退款、运费"
-              :token-separators="[',', '，']"
+            <el-select class="xf-w-full"
+ v-model="form.keywords"
+ multiple filterable allow-create
+ placeholder="输入后回车，如 退换、退款、运费"
 
             />
-          </a-form-item>
-          <a-row :gutter="16">
-            <a-col :span="12">
-              <a-form-item label="疑问词">
-                <a-select class="xf-w-full"
-                  v-model:value="form.questionMarkers"
-                  mode="tags"
-                  placeholder="如 怎么、能不能、多久"
-                  :token-separators="[',', '，']"
+          </el-form-item>
+          <el-row :gutter="16">
+            <el-col :span="12">
+              <el-form-item label="疑问词">
+                <el-select class="xf-w-full"
+ v-model="form.questionMarkers"
+ multiple filterable allow-create
+ placeholder="如 怎么、能不能、多久"
 
                 />
-              </a-form-item>
-            </a-col>
-            <a-col :span="12">
-              <a-form-item label="停用词">
-                <a-select class="xf-w-full"
-                  v-model:value="form.stopwords"
-                  mode="tags"
-                  placeholder="出现即不触发，如 你好、谢谢"
-                  :token-separators="[',', '，']"
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="停用词">
+                <el-select class="xf-w-full"
+ v-model="form.stopwords"
+ multiple filterable allow-create
+ placeholder="出现即不触发，如 你好、谢谢"
 
                 />
-              </a-form-item>
-            </a-col>
-          </a-row>
-          <a-form-item label="排除正则">
-            <a-select class="xf-w-full"
-              v-model:value="form.excludePatterns"
-              mode="tags"
-              placeholder="命中即跳过，如 转人工、投诉"
-              :token-separators="[',', '，']"
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-form-item label="排除正则">
+            <el-select class="xf-w-full"
+ v-model="form.excludePatterns"
+ multiple filterable allow-create
+ placeholder="命中即跳过，如 转人工、投诉"
 
             />
-          </a-form-item>
-          <a-row :gutter="16">
-            <a-col :span="8">
-              <a-form-item label="最短实质长度">
-                <a-input-number class="xf-w-full" v-model:value="form.minLength" :min="1" :max="50" />
-              </a-form-item>
-            </a-col>
-            <a-col :span="8">
-              <a-form-item label="轮次窗口下界">
-                <a-input-number class="xf-w-full" v-model:value="form.turnMin" :min="0" placeholder="可不填" />
-              </a-form-item>
-            </a-col>
-            <a-col :span="8">
-              <a-form-item label="轮次窗口上界">
-                <a-input-number class="xf-w-full" v-model:value="form.turnMax" :min="0" placeholder="可不填" />
-              </a-form-item>
-            </a-col>
-          </a-row>
+          </el-form-item>
+          <el-row :gutter="16">
+            <el-col :span="8">
+              <el-form-item label="最短实质长度">
+                <el-input-number class="xf-w-full" v-model="form.minLength" :min="1" :max="50" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="轮次窗口下界">
+                <el-input-number class="xf-w-full" v-model="form.turnMin" :min="0" placeholder="可不填" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="轮次窗口上界">
+                <el-input-number class="xf-w-full" v-model="form.turnMax" :min="0" placeholder="可不填" />
+              </el-form-item>
+            </el-col>
+          </el-row>
         </div>
         <div v-else class="section-tip">
           工具调用方式不给门控规则：模型会在每轮按 description 自行判断是否调用，门控留空即可。
         </div>
 
         <div class="section-title">来源与检索配置</div>
-        <a-form-item label="知识库来源" required>
-          <a-radio-group v-model:value="form.source">
-            <a-radio v-for="item in KB_SOURCE_OPTIONS" :key="item.value" :value="item.value">
+        <el-form-item label="知识库来源" required>
+          <el-radio-group v-model="form.source">
+            <el-radio v-for="item in KB_SOURCE_OPTIONS" :key="item.value" :value="item.value">
               {{ item.label }}
-            </a-radio>
-          </a-radio-group>
-        </a-form-item>
+            </el-radio>
+          </el-radio-group>
+        </el-form-item>
 
         <div v-if="isSystem" class="section-body">
-          <a-form-item label="系统知识库标识">
-            <a-input v-model:value="form.systemKbId" placeholder="内置知识库标识，可留空" />
-          </a-form-item>
+          <el-form-item label="系统知识库标识">
+            <el-input v-model="form.systemKbId" placeholder="内置知识库标识，可留空" />
+          </el-form-item>
         </div>
 
         <div v-else-if="isMaxKB" class="section-body">
-          <a-row :gutter="16">
-            <a-col :span="10">
-              <a-form-item label="工作空间">
-                <a-input v-model:value="form.workspaceId" placeholder="留空默认 default" />
-              </a-form-item>
-            </a-col>
-            <a-col :span="14">
-              <a-form-item
-                label="知识库 UUID"
-                required
-                :validate-status="fieldStatus('knowledgeId')"
-                :help="fieldHelp('knowledgeId')"
+          <el-row :gutter="16">
+            <el-col :span="10">
+              <el-form-item label="工作空间">
+                <el-input v-model="form.workspaceId" placeholder="留空默认 default" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="14">
+              <el-form-item
+ label="知识库 UUID"
+ required
+                
+                :error="fieldHelp('knowledgeId')"
               >
-                <a-input v-model:value="form.knowledgeId" placeholder="MaxKB 知识库 UUID" />
-              </a-form-item>
-            </a-col>
-          </a-row>
+                <el-input v-model="form.knowledgeId" placeholder="MaxKB 知识库 UUID" />
+              </el-form-item>
+            </el-col>
+          </el-row>
         </div>
 
         <div v-else class="section-body">
-          <a-form-item
-            label="检索接口地址"
-            required
-            :validate-status="fieldStatus('url')"
-            :help="fieldHelp('url')"
+          <el-form-item
+ label="检索接口地址"
+ required
+            
+            :error="fieldHelp('url')"
           >
-            <a-input v-model:value="form.url" placeholder="http 或 https 开头，POST 时作为检索入口" />
-          </a-form-item>
-          <a-row :gutter="16">
-            <a-col :span="8">
-              <a-form-item label="请求方式">
-                <a-select v-model:value="form.method" :options="[{ label: 'POST', value: 'POST' }, { label: 'GET', value: 'GET' }]" />
-              </a-form-item>
-            </a-col>
-            <a-col :span="8">
-              <a-form-item label="问题参数名">
-                <a-input v-model:value="form.queryParamName" placeholder="默认 query" />
-              </a-form-item>
-            </a-col>
-            <a-col :span="8">
-              <a-form-item label="超时毫秒">
-                <a-input-number class="xf-w-full" v-model:value="form.timeoutMs" :min="500" :max="10000" :step="500" />
-              </a-form-item>
-            </a-col>
-          </a-row>
-          <a-row :gutter="16">
-            <a-col :span="8">
-              <a-form-item label="结果路径">
-                <a-input v-model:value="form.resultPath" placeholder="如 data.records，可留空" />
-              </a-form-item>
-            </a-col>
-            <a-col :span="8">
-              <a-form-item label="标题字段">
-                <a-input v-model:value="form.titleField" placeholder="默认 title" />
-              </a-form-item>
-            </a-col>
-            <a-col :span="8">
-              <a-form-item label="正文字段">
-                <a-input v-model:value="form.contentField" placeholder="默认 content" />
-              </a-form-item>
-            </a-col>
-          </a-row>
-          <a-row :gutter="16">
-            <a-col :span="8">
-              <a-form-item label="得分字段">
-                <a-input v-model:value="form.scoreField" placeholder="默认 score" />
-              </a-form-item>
-            </a-col>
-            <a-col :span="8">
-              <a-form-item label="请求头 JSON">
-                <a-textarea v-model:value="form.headersText" :rows="2" placeholder="可选，如鉴权头" />
-              </a-form-item>
-            </a-col>
-            <a-col :span="8">
-              <a-form-item label="附加请求体 JSON">
-                <a-textarea v-model:value="form.extraBodyText" :rows="2" placeholder="可选，合并进 POST body" />
-              </a-form-item>
-            </a-col>
-          </a-row>
+            <el-input v-model="form.url" placeholder="http 或 https 开头，POST 时作为检索入口" />
+          </el-form-item>
+          <el-row :gutter="16">
+            <el-col :span="8">
+              <el-form-item label="请求方式">
+                <el-select v-model="form.method"  >
+<el-option v-for="(opt, optIdx) in [{ label: 'POST', value: 'POST' }, { label: 'GET', value: 'GET' }]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="问题参数名">
+                <el-input v-model="form.queryParamName" placeholder="默认 query" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="超时毫秒">
+                <el-input-number class="xf-w-full" v-model="form.timeoutMs" :min="500" :max="10000" :step="500" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="16">
+            <el-col :span="8">
+              <el-form-item label="结果路径">
+                <el-input v-model="form.resultPath" placeholder="如 data.records，可留空" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="标题字段">
+                <el-input v-model="form.titleField" placeholder="默认 title" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="正文字段">
+                <el-input v-model="form.contentField" placeholder="默认 content" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="16">
+            <el-col :span="8">
+              <el-form-item label="得分字段">
+                <el-input v-model="form.scoreField" placeholder="默认 score" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="请求头 JSON">
+                <el-input type="textarea" v-model="form.headersText" :rows="2" placeholder="可选，如鉴权头" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="附加请求体 JSON">
+                <el-input type="textarea" v-model="form.extraBodyText" :rows="2" placeholder="可选，合并进 POST body" />
+              </el-form-item>
+            </el-col>
+          </el-row>
         </div>
 
         <div class="section-title">检索参数</div>
-        <a-row :gutter="16">
-          <a-col :span="8">
-            <a-form-item label="检索方式" required>
-              <a-select v-model:value="form.searchMode" :options="KB_SEARCH_MODE_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item
-              label="相似度阈值"
-              required
-              :validate-status="fieldStatus('similarity')"
-              :help="fieldHelp('similarity')"
+        <el-row :gutter="16">
+          <el-col :span="8">
+            <el-form-item label="检索方式" required>
+              <el-select v-model="form.searchMode"  >
+<el-option v-for="(opt, optIdx) in KB_SEARCH_MODE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item
+ label="相似度阈值"
+ required
+              
+              :error="fieldHelp('similarity')"
             >
-              <a-input-number class="xf-w-full" v-model:value="form.similarity" :min="0" :max="2" :step="0.01" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item
-              label="返回片段数"
-              required
-              :validate-status="fieldStatus('topNumber')"
-              :help="fieldHelp('topNumber')"
+              <el-input-number class="xf-w-full" v-model="form.similarity" :min="0" :max="2" :step="0.01" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item
+ label="返回片段数"
+ required
+              
+              :error="fieldHelp('topNumber')"
             >
-              <a-input-number class="xf-w-full" v-model:value="form.topNumber" :min="1" :max="20" />
-            </a-form-item>
-          </a-col>
-        </a-row>
+              <el-input-number class="xf-w-full" v-model="form.topNumber" :min="1" :max="20" />
+            </el-form-item>
+          </el-col>
+        </el-row>
         <div class="section-tip">阈值低于该值视为未命中，交给模型自答；混合检索综合得分可大于 1，所以上限留到 2。</div>
-      </a-form>
+      </el-form>
       <template #footer>
         <div class="xf-drawer-footer">
-          <a-button @click="formVisible = false">取消</a-button>
-          <a-button type="primary" :loading="formLoading" @click="submit">保存</a-button>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
         </div>
       </template>
-    </a-drawer>
+    </el-drawer>
 
-    <a-modal
-      v-model:open="retVisible"
+    <el-dialog
+ v-model="retVisible"
       :title="`检索试搜 · ${retTarget?.name ?? ''}`"
-      :confirm-loading="retLoading"
-      width="640px"
-      ok-text="开始检索"
-      cancel-text="关闭"
-      @ok="submitRetrieve"
+ width="640px"
+      
+      
+      
     >
       <div class="section-tip">
         用当前保存的地址、凭证、检索方式现场调用一次，只验证连通性与命中效果，不会改动任何配置。
       </div>
-      <a-form layout="vertical">
-        <a-form-item label="检索问题" required>
-          <a-textarea v-model:value="retQuery" :rows="3" placeholder="如 你们门店周末几点关门" />
-        </a-form-item>
-        <a-form-item label="返回片段数（可选，覆盖知识库配置）">
-          <a-input-number class="xf-w-220" v-model:value="retTop" :min="1" :max="20" placeholder="默认用知识库配置" />
-        </a-form-item>
-      </a-form>
+      <el-form label-position="top">
+        <el-form-item label="检索问题" required>
+          <el-input type="textarea" v-model="retQuery" :rows="3" placeholder="如 你们门店周末几点关门" />
+        </el-form-item>
+        <el-form-item label="返回片段数（可选，覆盖知识库配置）">
+          <el-input-number class="xf-w-220" v-model="retTop" :min="1" :max="20" placeholder="默认用知识库配置" />
+        </el-form-item>
+      </el-form>
 
       <template v-if="retResult">
-        <a-alert
-          v-if="retResult.error"
-          type="error"
-          show-icon
-          message="检索失败"
+        <el-alert
+ v-if="retResult.error"
+ type="error"
+ show-icon
+ title="检索失败"
           :description="retResult.error"
         />
         <template v-else>
-          <a-alert
+          <el-alert
             :type="retResult.hit ? 'success' : 'warning'"
-            show-icon
-            :message="retResult.hit ? `命中 ${retResult.chunks.length} 个片段` : '未达到阈值，真实通话会交给模型自答'"
+ show-icon
+ :title="retResult.hit ? `命中 ${retResult.chunks.length} 个片段` : '未达到阈值，真实通话会交给模型自答'"
           >
-            <template #description>
+            <template>
               <div class="ret-meta">
                 来源 {{ retResult.sourceName }} · {{ retResult.searchMode }} · 阈值 {{ retResult.threshold ?? '—' }} ·
                 最高分 {{ retResult.bestScore ?? '无' }} · 耗时 {{ retResult.elapsedMs }}ms
                 <div v-if="retResult.note">{{ retResult.note }}</div>
               </div>
             </template>
-          </a-alert>
+          </el-alert>
           <div v-if="retResult.chunks.length" class="ret-chunks">
             <div v-for="(chunk, index) in retResult.chunks" :key="index" class="ret-chunk">
               <div class="ret-chunk__head">
@@ -1044,7 +1093,11 @@ onMounted(() => {
           </div>
         </template>
       </template>
-    </a-modal>
+    <template #footer>
+          <el-button @click="retVisible = false">关闭</el-button>
+          <el-button type="primary" :loading="retLoading" @click="submitRetrieve">开始检索</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 

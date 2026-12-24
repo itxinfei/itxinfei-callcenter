@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import {
   WEBHOOK_CALLBACK_URL_HINT,
   WEBHOOK_EVENT_OPTIONS,
@@ -71,26 +71,27 @@ async function submitTest() {
 </script>
 
 <template>
-  <a-modal
-    v-model:open="visible"
-    title="试推测试报文"
-    :confirm-loading="testLoading"
-    width="480"
-    ok-text="发送测试"
-    cancel-text="关闭"
-    @ok="submitTest"
-    @cancel="close"
+  <el-dialog
+ v-model="visible"
+ title="试推测试报文"
+ width="480px"
+    
+    
+    
+    
   >
-    <a-form layout="vertical">
-      <a-form-item label="目标地址" required>
-        <a-input v-model:value="testForm.url" allow-clear :maxlength="255" :placeholder="WEBHOOK_CALLBACK_URL_HINT" />
-      </a-form-item>
-      <a-form-item label="签名密钥">
-        <a-input-password v-model:value="testForm.secret" allow-clear :maxlength="128" placeholder="留空则不签名" />
-      </a-form-item>
-      <a-form-item label="事件类型">
-        <a-select v-model:value="testForm.event" :options="EVENT_OPTIONS" />
-      </a-form-item>
+    <el-form label-position="top">
+      <el-form-item label="目标地址" required>
+        <el-input v-model="testForm.url" clearable :maxlength="255" :placeholder="WEBHOOK_CALLBACK_URL_HINT" />
+      </el-form-item>
+      <el-form-item label="签名密钥">
+        <el-input-password v-model="testForm.secret" clearable :maxlength="128" placeholder="留空则不签名" />
+      </el-form-item>
+      <el-form-item label="事件类型">
+        <el-select v-model="testForm.event"  >
+<el-option v-for="(opt, optIdx) in EVENT_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+      </el-form-item>
       <div v-if="testResult" class="test-result" :class="testResult.success ? 'is-pass' : 'is-fail'">
         <template v-if="testResult.success">
           对端接收成功<span v-if="testResult.statusCode">（HTTP {{ testResult.statusCode }}）</span>
@@ -98,13 +99,17 @@ async function submitTest() {
         <template v-else> 对端接收失败：{{ testResult.message || '网络异常或对端未响应' }} </template>
         <span v-if="testResult.costMs != null" class="test-cost">耗时 {{ testResult.costMs }} ms</span>
       </div>
-    </a-form>
-  </a-modal>
+    </el-form>
+  <template #footer>
+          <el-button @click="close">关闭</el-button>
+          <el-button type="primary" :loading="testLoading" @click="submitTest">发送测试</el-button>
+        </template>
+</el-dialog>
 </template>
 
 <style scoped lang="less">
 .test-result {
-  padding: var(--xf-gap-xs) var(--xf-gap);
+  padding: var(--xf-gap-xs)         var(--xf-gap);
   border-radius: var(--xf-radius-sm);
   font-size: var(--xf-font-sm);
 

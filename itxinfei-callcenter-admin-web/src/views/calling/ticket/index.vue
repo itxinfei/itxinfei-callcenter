@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import dayjs from 'dayjs'
 import {
   TICKET_ACTION_LABELS,
@@ -29,6 +29,7 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { xfTagType } from '@/consts/status'
 
 const { fail, reset: resetFieldErrors, status, help } = useFieldErrors()
 
@@ -58,17 +59,6 @@ const SCOPE_OPTIONS = [
   { label: '全部工单', value: 'all' },
   { label: '我的工单', value: 'mine' },
   { label: '我们组待认领', value: 'group' }
-]
-
-const columns = [
-  { title: '工单号', dataIndex: 'ticketNo', width: 170 },
-  { title: '标题', dataIndex: 'title', ellipsis: true },
-  { title: '客户号码', dataIndex: 'phone', width: 130 },
-  { title: '优先级', key: 'priority', width: 84 },
-  { title: '状态', key: 'status', width: 96 },
-  { title: '处理人', key: 'assignee', width: 110 },
-  { title: 'SLA 截止', key: 'deadline', width: 170 },
-  { title: '操作', key: 'action', width: 150 }
 ]
 
 const hasFilter = computed(
@@ -352,97 +342,106 @@ onMounted(() => {
   <div class="xf-page ticket-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-space wrap>
-          <a-input
-            v-model:value="query.keyword"
-            class="toolbar-search"
-            placeholder="工单号 / 标题 / 号码"
-            allow-clear
-            @press-enter="reload"
+        <el-space wrap>
+          <el-input
+ v-model="query.keyword"
+ class="toolbar-search"
+ placeholder="工单号 / 标题 / 号码"
+ clearable
+            @keyup.enter
           />
-          <a-select v-model:value="query.status" class="toolbar-status" placeholder="全部状态" allow-clear>
-            <a-select-option :value="1">待派</a-select-option>
-            <a-select-option :value="2">处理中</a-select-option>
-            <a-select-option :value="3">已关闭</a-select-option>
-          </a-select>
-          <a-select v-model:value="query.scope" class="toolbar-status" :options="SCOPE_OPTIONS" />
-          <a-checkbox v-model:checked="query.overdue">只看超时</a-checkbox>
-          <a-button type="primary" @click="reload">查询</a-button>
-          <a-button type="primary" ghost @click="openCreate">新建工单</a-button>
-        </a-space>
+          <el-select v-model="query.status" class="toolbar-status" placeholder="全部状态" clearable>
+            <el-option :value="1">待派</el-option>
+            <el-option :value="2">处理中</el-option>
+            <el-option :value="3">已关闭</el-option>
+          </el-select>
+          <el-select v-model="query.scope" class="toolbar-status"  >
+<el-option v-for="(opt, optIdx) in SCOPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+          <el-checkbox v-model:checked="query.overdue">只看超时</el-checkbox>
+          <el-button type="primary" @click="reload">查询</el-button>
+          <el-button type="primary" plain @click="openCreate">新建工单</el-button>
+        </el-space>
       </div>
 
-      <a-table
-        v-if="!isCompactTable"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        row-key="id"
-        size="small"
-        :pagination="{
-          current: query.pageNum,
-          pageSize: query.pageSize,
-          total,
-          showSizeChanger: true,
-          showTotal: (value: number) => `共 ${value} 条`
-        }"
-        @change="(pagination: { current?: number; pageSize?: number }) => onPageChange(pagination.current ?? 1, pagination.pageSize ?? 20)"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'priority'">
-            <a-tag :color="TICKET_PRIORITY_COLORS[record.priority ?? 2]">
-              {{ TICKET_PRIORITY_LABELS[record.priority ?? 2] }}
-            </a-tag>
-          </template>
-          <template v-else-if="column.key === 'status'">
-            <a-tag :color="TICKET_STATUS_COLORS[record.status ?? 1]">
-              {{ TICKET_STATUS_LABELS[record.status ?? 1] }}
-            </a-tag>
-          </template>
-          <template v-else-if="column.key === 'assignee'">
-            <span v-if="record.assignee">{{ assigneeLabel(record.assignee) }}</span>
-            <a-tag v-else-if="record.assigneeGroup" color="blue">组内待认领</a-tag>
-            <span v-else class="muted">未指派</span>
-          </template>
-          <template v-else-if="column.key === 'deadline'">
-            <span>{{ formatTime(record.deadline) }}</span>
-            <a-tag v-if="overdueOf(record)" color="red" class="overdue-tag">已超时</a-tag>
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a-button type="link" size="small" @click="openDetail(record)">详情</a-button>
-              <a-button
-                v-if="record.status !== 3"
-                type="link"
-                size="small"
-                @click="openAction(record, 'assign')"
-              >
-                派单
-              </a-button>
-              <a-dropdown v-if="record.status !== 3">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="handle" @click="openAction(record, 'handle')">登记处理</a-menu-item>
-                    <a-menu-item key="close" danger @click="openAction(record, 'close')">关闭工单</a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-            </div>
-          </template>
+      <el-table v-if="!isCompactTable" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column prop="ticketNo" label="工单号" width="170">
+        </el-table-column>
+        <el-table-column prop="title" label="标题" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column prop="phone" label="客户号码" width="130">
+        </el-table-column>
+        <el-table-column label="优先级" width="84">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(TICKET_PRIORITY_COLORS[row.priority ?? 2])">
+        {{ TICKET_PRIORITY_LABELS[row.priority ?? 2] }}
+        </el-tag>
         </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="load">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetFilter">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建工单</a-button>
-            </template>
-          </EmptyState>
+        </el-table-column>
+        <el-table-column label="状态" width="96">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(TICKET_STATUS_COLORS[row.status ?? 1])">
+        {{ TICKET_STATUS_LABELS[row.status ?? 1] }}
+        </el-tag>
         </template>
-      </a-table>
+        </el-table-column>
+        <el-table-column label="处理人" width="110">
+        <template #default="{ row }">
+        <span v-if="row.assignee">{{ assigneeLabel(row.assignee) }}</span>
+        <el-tag v-else-if="row.assigneeGroup" :type="xfTagType('blue')">组内待认领</el-tag>
+        <span v-else class="muted">未指派</span>
+        </template>
+        </el-table-column>
+        <el-table-column label="SLA 截止" width="170">
+        <template #default="{ row }">
+        <span>{{ formatTime(row.deadline) }}</span>
+        <el-tag v-if="overdueOf(row)" :type="xfTagType('red')" class="overdue-tag">已超时</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="150">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <el-button type="link" size="small" @click="openDetail(row)">详情</el-button>
+        <el-button
+ v-if="row.status !== 3"
+ type="link"
+ size="small"
+        @click="openAction(row, 'assign')"
+        >
+        派单
+        </el-button>
+        <el-dropdown v-if="row.status !== 3">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="handle" @click="openAction(row, 'handle')">登记处理</el-dropdown-item>
+        <el-dropdown-item key="close" danger @click="openAction(row, 'close')">关闭工单</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="load">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetFilter">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建工单</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="query.pageNum"
+        :page-size="query.pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
+        @change="onPageChange"
+      />
 
-      <template v-else>
+      <template v-if="isCompactTable">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -450,15 +449,15 @@ onMounted(() => {
                 <div class="xf-mcard__title">{{ item.title }}</div>
                 <div class="xf-mcard__sub">{{ item.ticketNo || '—' }} · {{ item.phone || '无号码' }}</div>
               </div>
-              <a-space direction="vertical" align="end" :size="4">
-                <a-tag :color="TICKET_STATUS_COLORS[item.status ?? 1]">
+              <el-space direction="vertical" align="end" :size="4">
+                <el-tag :type="xfTagType(TICKET_STATUS_COLORS[item.status ?? 1])">
                   {{ TICKET_STATUS_LABELS[item.status ?? 1] }}
-                </a-tag>
-                <a-tag :color="TICKET_PRIORITY_COLORS[item.priority ?? 2]">
+                </el-tag>
+                <el-tag :type="xfTagType(TICKET_PRIORITY_COLORS[item.priority ?? 2])">
                   {{ TICKET_PRIORITY_LABELS[item.priority ?? 2] }}
-                </a-tag>
-                <a-tag v-if="overdueOf(item)" color="red">已超时</a-tag>
-              </a-space>
+                </el-tag>
+                <el-tag v-if="overdueOf(item)" :type="xfTagType('red')">已超时</el-tag>
+              </el-space>
             </div>
             <div class="xf-mcard__rows">
               <div class="xf-mcard__row">
@@ -473,15 +472,15 @@ onMounted(() => {
             <div class="xf-mcard__actions">
               <a @click="openDetail(item)">详情</a>
               <a v-if="item.status !== 3" @click="openAction(item, 'assign')">派单</a>
-              <a-dropdown v-if="item.status !== 3">
+              <el-dropdown v-if="item.status !== 3">
                 <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="handle" @click="openAction(item, 'handle')">登记处理</a-menu-item>
-                    <a-menu-item key="close" danger @click="openAction(item, 'close')">关闭工单</a-menu-item>
-                  </a-menu>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item key="handle" @click="openAction(item, 'handle')">登记处理</el-dropdown-item>
+                    <el-dropdown-item key="close" danger @click="openAction(item, 'close')">关闭工单</el-dropdown-item>
+                  </el-dropdown-menu>
                 </template>
-              </a-dropdown>
+              </el-dropdown>
             </div>
           </template>
         </MobileCardList>
@@ -494,102 +493,114 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
-      v-model:open="createVisible"
-      title="新建工单"
-      width="640px"
-      :confirm-loading="creating"
-      ok-text="保存"
-      @ok="submitCreate"
+    <el-dialog
+ v-model="createVisible"
+ title="新建工单"
+ width="640px"
+      
+      
+      
     >
-      <a-form layout="vertical">
-        <a-form-item label="标题" required :validate-status="status('title')" :help="help('title')">
-          <a-input v-model:value="createForm.title" placeholder="例如：客户要求补发发票" />
-        </a-form-item>
-        <a-form-item label="问题描述">
-          <a-textarea v-model:value="createForm.content" :rows="3" placeholder="客户说了什么、承诺了什么" />
-        </a-form-item>
-        <a-form-item label="客户号码">
-          <a-input v-model:value="createForm.phone" placeholder="可留空" />
-        </a-form-item>
-        <a-form-item label="分类">
-          <a-input v-model:value="createForm.category" placeholder="例如：售后 / 账务" />
-        </a-form-item>
-        <a-form-item label="优先级">
-          <a-radio-group v-model:value="createForm.priority">
-            <a-radio :value="1">低（24 小时）</a-radio>
-            <a-radio :value="2">中（8 小时）</a-radio>
-            <a-radio :value="3">高（2 小时）</a-radio>
-          </a-radio-group>
-        </a-form-item>
-        <a-form-item label="处理人（留空进待派）">
-          <a-select
-            v-model:value="createForm.assignee"
-            show-search
-            :filter-option="false"
-            placeholder="输入姓名搜索"
-            :options="userOptions"
-            allow-clear
-            @search="searchUsers"
-          />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+      <el-form label-position="top">
+        <el-form-item label="标题" required  :error="help('title')">
+          <el-input v-model="createForm.title" placeholder="例如：客户要求补发发票" />
+        </el-form-item>
+        <el-form-item label="问题描述">
+          <el-input type="textarea" v-model="createForm.content" :rows="3" placeholder="客户说了什么、承诺了什么" />
+        </el-form-item>
+        <el-form-item label="客户号码">
+          <el-input v-model="createForm.phone" placeholder="可留空" />
+        </el-form-item>
+        <el-form-item label="分类">
+          <el-input v-model="createForm.category" placeholder="例如：售后 / 账务" />
+        </el-form-item>
+        <el-form-item label="优先级">
+          <el-radio-group v-model="createForm.priority">
+            <el-radio :value="1">低（24 小时）</el-radio>
+            <el-radio :value="2">中（8 小时）</el-radio>
+            <el-radio :value="3">高（2 小时）</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="处理人（留空进待派）">
+          <el-select
+ v-model="createForm.assignee"
+ filterable
+ placeholder="输入姓名搜索"
+            
+ clearable
+            :remote-method="searchUsers"
+          >
+<el-option v-for="(opt, optIdx) in userOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="createVisible = false">取消</el-button>
+          <el-button type="primary" :loading="creating" @click="submitCreate">保存</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      width="480px"
-      v-model:open="actionVisible"
+    <el-dialog
+ width="480px"
+ v-model="actionVisible"
       :title="actionTitleMap[actionMode]"
-      :confirm-loading="actionSaving"
-      :ok-text="actionOkText"
-      @ok="submitAction"
+      
+      
+      
     >
-      <a-form layout="vertical">
-        <a-form-item v-if="actionMode === 'assign'" label="派给">
-          <a-radio-group v-model:value="assignMode" :disabled="!!actionTicket?.assignee">
-            <a-radio value="user">派给人</a-radio>
-            <a-radio value="group">派给组（组内谁都能认领）</a-radio>
-          </a-radio-group>
-        </a-form-item>
-        <a-form-item
-          v-if="actionMode === 'assign' && assignMode === 'user'"
-          label="处理人"
-          required
-          :validate-status="status('assignee')"
-          :help="help('assignee')"
+      <el-form label-position="top">
+        <el-form-item v-if="actionMode === 'assign'" label="派给">
+          <el-radio-group v-model="assignMode" :disabled="!!actionTicket?.assignee">
+            <el-radio value="user">派给人</el-radio>
+            <el-radio value="group">派给组（组内谁都能认领）</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item
+ v-if="actionMode === 'assign' && assignMode === 'user'"
+ label="处理人"
+ required
+          
+          :error="help('assignee')"
         >
-          <a-select
-            v-model:value="actionAssignee"
-            show-search
-            :filter-option="false"
-            placeholder="输入姓名搜索"
-            :options="userOptions"
-            @search="searchUsers"
-          />
-        </a-form-item>
-        <a-form-item
-          v-if="actionMode === 'assign' && assignMode === 'group'"
-          label="处理组"
-          required
-          :validate-status="status('group')"
-          :help="help('group')"
+          <el-select
+ v-model="actionAssignee"
+ filterable
+ placeholder="输入姓名搜索"
+            
+            :remote-method="searchUsers"
+          >
+<el-option v-for="(opt, optIdx) in userOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        </el-form-item>
+        <el-form-item
+ v-if="actionMode === 'assign' && assignMode === 'group'"
+ label="处理组"
+ required
+          
+          :error="help('group')"
         >
-          <a-select v-model:value="actionGroup" placeholder="选择技能组" :options="groupOptions" />
-        </a-form-item>
-        <a-form-item
-          v-if="actionMode !== 'assign'"
+          <el-select v-model="actionGroup" placeholder="选择技能组"  >
+<el-option v-for="(opt, optIdx) in groupOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        </el-form-item>
+        <el-form-item
+ v-if="actionMode !== 'assign'"
           :label="actionMode === 'close' ? '处理结果' : '处理进展'"
           :required="actionMode === 'close'"
-          :validate-status="status('remark')"
-          :help="help('remark')"
+          
+          :error="help('remark')"
         >
-          <a-textarea v-model:value="actionRemark" :rows="3" />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+          <el-input type="textarea" v-model="actionRemark" :rows="3" />
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="actionVisible = false">取消</el-button>
+          <el-button type="primary" :loading="actionSaving" @click="submitAction">actionOkText</el-button>
+        </template>
+</el-dialog>
 
-    <a-drawer v-model:open="detailVisible" title="工单详情" placement="right" :width="isMobile ? '100%' : 480">
-      <a-spin :spinning="detailLoading">
+    <el-drawer v-model="detailVisible" title="工单详情" placement="right" :size="isMobile ? '100%' : 480">
+      <div class="xf-spin-box"  v-loading="detailLoading">
         <template v-if="detail?.ticket">
           <div class="detail-title">{{ detail.ticket.title }}</div>
           <div class="detail-meta">{{ detail.ticket.ticketNo }} · {{ TICKET_STATUS_LABELS[detail.ticket.status ?? 1] }}</div>
@@ -598,9 +609,9 @@ onMounted(() => {
           <div v-if="detail.customer" class="customer-card">
             <div class="customer-head">
               <span class="customer-name">{{ detail.customer.name || '未命名客户' }}</span>
-              <a-tag :color="CUSTOMER_LEVEL_COLORS[detail.customer.level ?? 1]">
+              <el-tag :type="xfTagType(CUSTOMER_LEVEL_COLORS[detail.customer.level ?? 1])">
                 {{ CUSTOMER_LEVEL_LABELS[detail.customer.level ?? 1] }}
-              </a-tag>
+              </el-tag>
             </div>
             <div v-if="detail.customer.company" class="customer-line">{{ detail.customer.company }}</div>
             <div v-if="detail.customer.tags" class="customer-tags">{{ detail.customer.tags }}</div>
@@ -622,8 +633,8 @@ onMounted(() => {
           <EmptyState v-if="!detail.logs.length" description="没有流转记录" />
         </template>
         <EmptyState v-else description="暂无数据" />
-      </a-spin>
-    </a-drawer>
+      </div>
+    </el-drawer>
   </div>
 </template>
 

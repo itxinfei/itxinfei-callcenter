@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
+import { Filter, Plus, QuestionFilled, Refresh, Search, Setting, Lightning } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import {
   DEFAULT_QUALITY_RULES,
@@ -46,6 +46,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { xfTagType } from '@/consts/status'
 
 const { isMobile } = useViewport()
 /* 手机端筛选默认收起，首屏优先露出质检列表 */
@@ -69,36 +70,12 @@ const query = reactive({
 /** 十列固定宽合计 1112，视口要 1384 以上才放得下（侧栏 240 + 内边距 32）；1400 以下一律走六列精简版 */
 const { isMobile: isNarrowTable } = useViewport(1400)
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '客户号码', dataIndex: 'phone', width: 120 },
-        { title: '分机', dataIndex: 'extension', width: 70 },
-        { title: '总分', key: 'totalScore', width: 64 },
-        { title: '等级', key: 'level', width: 84 },
-        { title: '质检人', dataIndex: 'inspector', width: 84 },
-        { title: '操作', key: 'action', width: 150 }
-      ]
-    : [
-        { title: '通话ID', dataIndex: 'callId', width: 150, ellipsis: true },
-        { title: '客户号码', dataIndex: 'phone', width: 120 },
-        { title: '分机', dataIndex: 'extension', width: 70 },
-        { title: '通话时间', key: 'callTime', width: 150 },
-        { title: '总分', key: 'totalScore', width: 64 },
-        { title: '等级', key: 'level', width: 84 },
-        { title: '来源', key: 'source', width: 80 },
-        { title: '质检人', dataIndex: 'inspector', width: 84 },
-        { title: '质检时间', key: 'createTime', width: 150 },
-        { title: '操作', key: 'action', width: 160 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 function levelLabel(value?: number | string) {
@@ -198,9 +175,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -398,32 +375,15 @@ const appealTotal = ref(0)
 const appealPageNum = ref(1)
 const appealStatus = ref<number | undefined>(undefined)
 
-const appealColumns = [
-  { title: '客户号码', dataIndex: 'phone', width: 120 },
-  { title: '分机', dataIndex: 'extension', width: 80 },
-  { title: '原总分', key: 'originalScore', width: 76 },
-  { title: '修正分', key: 'revisedScore', width: 76 },
-  { title: '状态', key: 'status', width: 90 },
-  { title: '申诉理由', dataIndex: 'reason', ellipsis: true },
-  { title: '复核回复', dataIndex: 'reply', ellipsis: true },
-  { title: '复核人', dataIndex: 'reviewer', width: 100 },
-  { title: '操作', key: 'action', width: 100 }
-]
 
 const appealPagination = computed(() => ({
   current: appealPageNum.value,
   pageSize: 20,
   total: appealTotal.value,
-  showSizeChanger: false,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 /** 手机上只留关键列，避免抽屉内表格被迫横向滑动才看得到状态与复核入口 */
-const appealTableColumns = computed(() => {
-  if (!isMobile.value) return appealColumns
-  const keep = new Set(['phone', 'originalScore', 'status', 'action'])
-  return appealColumns.filter((col) => keep.has(String(col.key ?? col.dataIndex)))
-})
 
 const appealFormVisible = ref(false)
 const appealSubmitting = ref(false)
@@ -469,8 +429,8 @@ async function loadAppeals() {
   }
 }
 
-function onAppealTableChange(page: { current?: number }) {
-  appealPageNum.value = page.current ?? 1
+function onAppealTableChange(current = 1){
+  appealPageNum.value = current ?? 1
   loadAppeals()
 }
 
@@ -710,66 +670,68 @@ onMounted(() => {
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <span v-if="!isMobile" class="xf-help">
-          <a-tooltip title="质检按固定五项打分（各 0-20 分）：服务态度、业务准确、沟通规范、情绪控制、信息记录。总分由服务端求和，≥90 优秀、70-89 合格、<70 待改进；一通电话只保留一条有效记录。">
-            <a-button type="text" shape="circle" aria-label="质检说明">
-              <QuestionCircleOutlined />
-            </a-button>
-          </a-tooltip>
+          <el-tooltip content="质检按固定五项打分（各 0-20 分）：服务态度、业务准确、沟通规范、情绪控制、信息记录。总分由服务端求和，≥90 优秀、70-89 合格、<70 待改进；一通电话只保留一条有效记录。">
+            <el-button type="text" circle aria-label="质检说明">
+              <QuestionFilled />
+            </el-button>
+          </el-tooltip>
         </span>
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">通话记录ID</span>
-            <a-input class="xf-w-110" v-model:value="query.callId" allow-clear placeholder="全部" />
+            <el-input class="xf-w-110" v-model="query.callId" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">分机号</span>
-            <a-input class="xf-w-80" v-model:value="query.extension" allow-clear placeholder="全部" />
+            <el-input class="xf-w-80" v-model="query.extension" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">等级</span>
-            <a-select class="xf-w-80"
-              v-model:value="query.level"
-              allow-clear
-              placeholder="全部"
-              :options="QUALITY_LEVEL_OPTIONS"
-            />
+            <el-select class="xf-w-80"
+ v-model="query.level"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in QUALITY_LEVEL_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">质检人</span>
-            <a-input class="xf-w-80" v-model:value="query.inspector" allow-clear placeholder="全部" />
+            <el-input class="xf-w-80" v-model="query.inspector" clearable placeholder="全部" />
           </div>
         </template>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
+        <el-button type="primary" @click="search">
+          <Search />
           查询
-        </a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        </el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button :aria-label="isMobile ? '申诉记录' : undefined" @click="openAppealPanel">
+          <el-button :aria-label="isMobile ? '申诉记录' : undefined" @click="openAppealPanel">
             <span v-if="!isMobile">申诉记录</span>
             <span v-else>申诉</span>
-          </a-button>
-          <a-button :aria-label="isMobile ? 'AI 质检' : undefined" @click="openAuto">
-            <ThunderboltOutlined />
+          </el-button>
+          <el-button :aria-label="isMobile ? 'AI 质检' : undefined" @click="openAuto">
+            <Lightning />
             <span v-if="!isMobile">AI 质检</span>
-          </a-button>
+          </el-button>
           <!-- 设置入口手机端也要有：评分规则、模型、门槛都靠这个弹窗改 -->
-          <a-tooltip :title="isMobile ? '' : '质检设置'">
-            <a-button aria-label="质检设置" @click="openSetting">
-              <SettingOutlined />
-            </a-button>
-          </a-tooltip>
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-tooltip :content="isMobile ? '' : '质检设置'">
+            <el-button aria-label="质检设置" @click="openSetting">
+              <Setting />
+            </el-button>
+          </el-tooltip>
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新建' : '新建质检' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
@@ -800,60 +762,114 @@ onMounted(() => {
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="phone" label="客户号码" width="120">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="extension" label="分机" width="70">
+        <template #default="{ row }">
+        {{ row.extension || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="总分" width="64">
+        <template #default="{ row }">
+        <b>{{ row.totalScore ?? '—' }}</b>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="等级" width="84">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(levelColor(row.level))">{{ levelLabel(row.level) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="inspector" label="质检人" width="84">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="150">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="appeal" @click="openAppealForm(row)">申诉</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="callId" label="通话ID" width="150" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="phone" label="客户号码" width="120">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="extension" label="分机" width="70">
+        <template #default="{ row }">
+        {{ row.extension || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="通话时间" width="150">
+        <template #default="{ row }">
+        {{ formatTime(row.callTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="总分" width="64">
+        <template #default="{ row }">
+        <b>{{ row.totalScore ?? '—' }}</b>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="等级" width="84">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(levelColor(row.level))">{{ levelLabel(row.level) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="来源" width="80">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(sourceColor(row.source))">{{ sourceLabel(row.source) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="inspector" label="质检人" width="84">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="质检时间" width="150">
+        <template #default="{ row }">
+        {{ formatTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="160">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="appeal" @click="openAppealForm(row)">申诉</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建质检</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'callTime'">
-            {{ formatTime(record.callTime) }}
-          </template>
-          <template v-else-if="column.key === 'totalScore'">
-            <b>{{ record.totalScore ?? '—' }}</b>
-          </template>
-          <template v-else-if="column.key === 'level'">
-            <a-tag :color="levelColor(record.level)">{{ levelLabel(record.level) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'source'">
-            <a-tag :color="sourceColor(record.source)">{{ sourceLabel(record.source) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'createTime'">
-            {{ formatTime(record.createTime) }}
-          </template>
-          <template v-else-if="column.dataIndex === 'extension'">{{ record.extension || '—' }}</template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="appeal" @click="openAppealForm(record)">申诉</a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建质检</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -871,14 +887,14 @@ onMounted(() => {
             </div>
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
-              <a-dropdown :trigger="['click']" placement="topRight">
+              <el-dropdown trigger="click" placement="top-end">
                 <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="appeal" @click="openAppealForm(item)">申诉</a-menu-item>
-                  </a-menu>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item key="appeal" @click="openAppealForm(item)">申诉</el-dropdown-item>
+                  </el-dropdown-menu>
                 </template>
-              </a-dropdown>
+              </el-dropdown>
               <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
@@ -892,165 +908,205 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
-      v-model:open="settingVisible"
-      title="质检设置"
-      :confirm-loading="settingSaving"
-      width="720px"
-      ok-text="保存"
-      @ok="submitSetting"
+    <el-dialog
+ v-model="settingVisible"
+ title="质检设置"
+ width="720px"
+      
+      
     >
-      <a-spin :spinning="settingLoading">
-        <a-form layout="vertical">
-          <a-form-item label="挂断后自动质检">
-            <a-switch
-              :checked="Number(settingForm.enabled) === 1"
-              checked-children="开启"
-              un-checked-children="关闭"
+      <div class="xf-spin-box"  v-loading="settingLoading">
+        <el-form label-position="top">
+          <el-form-item label="挂断后自动质检">
+            <el-switch
+              :model-value="Number(settingForm.enabled) === 1"
+ active-text="开启"
+ inactive-text="关闭"
               @change="toggleEnabled"
-            />
+            inline-prompt />
             <div class="setting-hint">开启后每通电话挂断即按下面的模型打分；已有记录不重复打。</div>
-          </a-form-item>
-          <a-form-item label="质检模型">
-            <a-select
-              v-model:value="settingForm.modelId"
-              allow-clear
-              show-search
-              option-filter-prop="label"
-              placeholder="选择用于质检的文本大模型"
-              :options="modelOptions.map((item) => ({ label: item.name, value: item.id }))"
-            />
+          </el-form-item>
+          <el-form-item label="质检模型">
+            <el-select
+ v-model="settingForm.modelId"
+ clearable
+ filterable
+ placeholder="选择用于质检的文本大模型"
+              
+            >
+<el-option v-for="(opt, optIdx) in modelOptions.map((item) => ({ label: item.name, value: item.id }))" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
             <div class="setting-hint">这里选的是「读对话、写评语」的文本模型，和接电话用的语音模型分开配。</div>
-          </a-form-item>
-          <a-form-item label="文本来源">
-            <a-select v-model:value="settingForm.source" :options="QUALITY_TEXT_SOURCE_OPTIONS" />
+          </el-form-item>
+          <el-form-item label="文本来源">
+            <el-select v-model="settingForm.source"  >
+<el-option v-for="(opt, optIdx) in QUALITY_TEXT_SOURCE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
             <div class="setting-hint">AI 通话自带逐句对话文本，用 TEXT 即可；人工坐席才需要录音转写。</div>
-          </a-form-item>
-          <a-form-item label="质检人署名">
-            <a-input v-model:value="settingForm.inspector" :maxlength="64" placeholder="默认 AI质检" />
-          </a-form-item>
-          <a-form-item label="最短通话时长（秒）">
-            <a-input-number v-model:value="settingForm.minSeconds" :min="0" :max="3600" class="xf-w-130" />
+          </el-form-item>
+          <el-form-item label="质检人署名">
+            <el-input v-model="settingForm.inspector" :maxlength="64" placeholder="默认 AI质检" />
+          </el-form-item>
+          <el-form-item label="最短通话时长（秒）">
+            <el-input-number v-model="settingForm.minSeconds" :min="0" :max="3600" class="xf-w-130" />
             <div class="setting-hint">低于这个秒数不自动质检，避免接通即挂断的无效通话刷分。</div>
-          </a-form-item>
-          <a-form-item label="每日自动抽检">
-            <a-switch
-              :checked="Number(settingForm.autoSampleEnabled) === 1"
-              checked-children="开启"
-              un-checked-children="关闭"
+          </el-form-item>
+          <el-form-item label="每日自动抽检">
+            <el-switch
+              :model-value="Number(settingForm.autoSampleEnabled) === 1"
+ active-text="开启"
+ inactive-text="关闭"
               @change="toggleAutoSample"
             />
             <div class="setting-hint">开启后每天凌晨按下面的比例抽昨天的通话自动质检；同一天不会重复抽，不开不影响手动抽检。</div>
-          </a-form-item>
-          <a-form-item v-if="Number(settingForm.autoSampleEnabled) === 1" label="自动抽检比例（%）">
-            <a-input-number v-model:value="settingForm.autoSampleRatio" :min="1" :max="100" :precision="0" class="xf-w-130" />
+          </el-form-item>
+          <el-form-item v-if="Number(settingForm.autoSampleEnabled) === 1" label="自动抽检比例（%）">
+            <el-input-number v-model="settingForm.autoSampleRatio" :min="1" :max="100" :precision="0" class="xf-w-130" />
             <div class="setting-hint">从昨天已接通且未质检的通话里随机抽取的比例。</div>
-          </a-form-item>
-          <a-form-item label="评分规则">
+          </el-form-item>
+          <el-form-item label="评分规则">
             <div class="setting-hint">五个维度顺序固定，名字、含义、满分都可以改；AI 提示词按这里自动拼，不用改代码。</div>
             <div class="rule-list">
               <div v-for="dim in settingRules.dimensions" :key="dim.key" class="rule-row">
-                <a-input v-model:value="dim.name" :maxlength="12" class="rule-row__name" placeholder="维度名称" />
-                <a-input v-model:value="dim.hint" :maxlength="60" class="rule-row__hint" placeholder="评分含义，写进 AI 提示词" />
+                <el-input v-model="dim.name" :maxlength="12" class="rule-row__name" placeholder="维度名称" />
+                <el-input v-model="dim.hint" :maxlength="60" class="rule-row__hint" placeholder="评分含义，写进 AI 提示词" />
                 <span class="rule-row__unit">满分</span>
-                <a-input-number v-model:value="dim.max" :min="1" :max="100" :precision="0" class="rule-row__max" />
+                <el-input-number v-model="dim.max" :min="1" :max="100" :precision="0" class="rule-row__max" />
               </div>
             </div>
             <div class="rule-level">
-              <a-input-number v-model:value="settingRules.excellent" :min="0" :max="100" :precision="0" class="xf-w-100" />
+              <el-input-number v-model="settingRules.excellent" :min="0" :max="100" :precision="0" class="xf-w-100" />
               <span class="rule-level__label">分以上优秀</span>
-              <a-input-number v-model:value="settingRules.pass" :min="0" :max="100" :precision="0" class="xf-w-100" />
+              <el-input-number v-model="settingRules.pass" :min="0" :max="100" :precision="0" class="xf-w-100" />
               <span class="rule-level__label">分以上合格，其余待改进</span>
             </div>
             <div class="setting-hint">
               等级按百分制判：总分 ÷ 维度满分之和（当前 {{ rulesMaxTotal(settingRules) }}）× 100，达到优秀线记优秀、达到合格线记合格，都不到记待改进。
             </div>
-          </a-form-item>
-          <a-form-item label="评分要求">
-            <a-textarea
-              v-model:value="settingForm.prompt"
+          </el-form-item>
+          <el-form-item label="评分要求">
+            <el-input type="textarea"
+ v-model="settingForm.prompt"
               :rows="5"
               :maxlength="2000"
-              placeholder="留空就按上面的评分规则自动拼提示词；只有想自己写一段完整提示词时才填"
+ placeholder="留空就按上面的评分规则自动拼提示词；只有想自己写一段完整提示词时才填"
             />
             <div class="setting-hint">填了这段就直接整段发给模型，上面的维度名称/满分只用于校验和判级，不再拼进提示词。</div>
-          </a-form-item>
-        </a-form>
-      </a-spin>
-    </a-modal>
+          </el-form-item>
+        </el-form>
+      </div>
+    <template #footer>
+          <el-button @click="settingVisible = false">取消</el-button>
+          <el-button type="primary" :loading="settingSaving" @click="submitSetting">保存</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      v-model:open="autoVisible"
-      title="AI 质检"
-      :confirm-loading="autoLoading"
-      width="480px"
-      ok-text="开始质检"
-      @ok="submitAuto"
+    <el-dialog
+ v-model="autoVisible"
+ title=" AI 质检"
+ width="480px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-form-item label="通话记录ID" required>
-          <a-input v-model:value="autoCallId" placeholder="如 2125927000000000001" />
-        </a-form-item>
+      <el-form label-position="top">
+        <el-form-item label="通话记录ID" required>
+          <el-input v-model="autoCallId" placeholder="如 2125927000000000001" />
+        </el-form-item>
         <div class="setting-hint">按「质检设置」里选定的模型给这通电话打分，只读已有对话文本，不覆盖人工质检结果。</div>
-      </a-form>
-    </a-modal>
+      </el-form>
+    <template #footer>
+          <el-button @click="autoVisible = false">取消</el-button>
+          <el-button type="primary" :loading="autoLoading" @click="submitAuto">开始质检</el-button>
+        </template>
+</el-dialog>
 
     <!-- 申诉记录：坐席发起、质检主管复核的闭环列表 -->
-    <a-drawer v-model:open="appealVisible" title="质检申诉记录" :width="isMobile ? '100%' : 720" placement="right">
+    <el-drawer v-model="appealVisible" title="质检申诉记录" :size="isMobile ? '100%' : 720" placement="right">
       <div class="toolbar toolbar--drawer">
-        <a-select
-          v-model:value="appealStatus"
-          class="xf-w-150"
-          allow-clear
-          placeholder="全部状态"
+        <el-select
+ v-model="appealStatus"
+ class="xf-w-150"
+ clearable
+ placeholder="全部状态"
           @change="onAppealStatusChange"
         >
-          <a-select-option :value="1">待处理</a-select-option>
-          <a-select-option :value="2">已通过</a-select-option>
-          <a-select-option :value="3">已驳回</a-select-option>
-        </a-select>
-        <a-button @click="loadAppeals">
-          <ReloadOutlined />
+          <el-option :value="1">待处理</el-option>
+          <el-option :value="2">已通过</el-option>
+          <el-option :value="3">已驳回</el-option>
+        </el-select>
+        <el-button @click="loadAppeals">
+          <Refresh />
           刷新
-        </a-button>
+        </el-button>
       </div>
 
-      <a-table
-        :columns="appealTableColumns"
-        :data-source="appealList"
-        :loading="appealLoading"
-        :pagination="appealPagination"
-        row-key="id"
-        size="small"
-        @change="(p: { current?: number }) => onAppealTableChange(p as { current?: number })"
+      <el-table
+        :data="appealList"
+ v-loading="appealLoading"
+ row-key="id"
+ size="small"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'originalScore'">{{ (record as QualityAppeal).originalScore ?? '—' }}</template>
-          <template v-else-if="column.key === 'revisedScore'">{{ (record as QualityAppeal).revisedScore ?? '—' }}</template>
-          <template v-else-if="column.key === 'status'">
-            <a-tag :color="appealStatusColor((record as QualityAppeal).status)">
-              {{ appealStatusLabel((record as QualityAppeal).status) }}
-            </a-tag>
+        <el-table-column v-if="!isMobile" prop="phone" label="客户号码" width="120" />
+        <el-table-column v-else prop="phone" label="客户号码" width="120" />
+        <el-table-column v-if="!isMobile" prop="extension" label="分机" width="80" />
+        <el-table-column v-if="!isMobile" label="原总分" width="76">
+          <template #default="{ row }">{{ (row as QualityAppeal).originalScore ?? '—' }}</template>
+        </el-table-column>
+        <el-table-column v-else label="原总分" width="76">
+          <template #default="{ row }">{{ (row as QualityAppeal).originalScore ?? '—' }}</template>
+        </el-table-column>
+        <el-table-column v-if="!isMobile" label="修正分" width="76">
+          <template #default="{ row }">{{ (row as QualityAppeal).revisedScore ?? '—' }}</template>
+        </el-table-column>
+        <el-table-column v-if="!isMobile" label="状态" width="90">
+          <template #default="{ row }">
+            <el-tag :type="xfTagType(appealStatusColor((row as QualityAppeal).status))">
+              {{ appealStatusLabel((row as QualityAppeal).status) }}
+            </el-tag>
           </template>
-          <template v-else-if="column.key === 'action'">
-            <a v-if="(record as QualityAppeal).status === 1" @click="openReview(record as QualityAppeal)">复核</a>
+        </el-table-column>
+        <el-table-column v-else label="状态" width="90">
+          <template #default="{ row }">
+            <el-tag :type="xfTagType(appealStatusColor((row as QualityAppeal).status))">
+              {{ appealStatusLabel((row as QualityAppeal).status) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column v-if="!isMobile" prop="reason" label="申诉理由" show-overflow-tooltip />
+        <el-table-column v-if="!isMobile" prop="reply" label="复核回复" show-overflow-tooltip />
+        <el-table-column v-if="!isMobile" prop="reviewer" label="复核人" width="100" />
+        <el-table-column v-if="!isMobile" label="操作" width="100">
+          <template #default="{ row }">
+            <a v-if="(row as QualityAppeal).status === 1" @click="openReview(row as QualityAppeal)">复核</a>
             <span v-else>—</span>
           </template>
-        </template>
-        <template #emptyText>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="100">
+          <template #default="{ row }">
+            <a v-if="(row as QualityAppeal).status === 1" @click="openReview(row as QualityAppeal)">复核</a>
+            <span v-else>—</span>
+          </template>
+        </el-table-column>
+        <template #empty>
           <EmptyState description="还没有申诉记录" />
         </template>
-      </a-table>
+      </el-table>
+      <el-pagination
+        :current-page="appealPagination.current"
+        :page-size="appealPagination.pageSize"
+        :total="appealPagination.total"
+ layout="total, prev, pager, next"
+        @change="onAppealTableChange"
+      />
       <div class="setting-hint">一条质检同一时刻最多一条在办申诉；通过后填了修正分会按当前评分规则重算等级。</div>
-    </a-drawer>
+    </el-drawer>
 
-    <a-modal
-      v-model:open="appealFormVisible"
-      title="提交质检申诉"
-      :confirm-loading="appealSubmitting"
-      width="480px"
-      ok-text="申诉"
-      @ok="submitAppeal"
+    <el-dialog
+ v-model="appealFormVisible"
+ title="提交质检申诉"
+ width="480px"
+      
+      
     >
       <div v-if="appealTarget" class="call-summary">
         <div class="call-summary__row">
@@ -1059,26 +1115,29 @@ onMounted(() => {
           <span>原总分</span><b>{{ appealTarget.totalScore ?? '—' }}</b>
         </div>
       </div>
-      <a-form layout="vertical">
-        <a-form-item label="申诉理由" required>
-          <a-textarea
-            v-model:value="appealReason"
+      <el-form label-position="top">
+        <el-form-item label="申诉理由" required>
+          <el-input type="textarea"
+ v-model="appealReason"
             :rows="4"
             :maxlength="500"
-            show-count
-            placeholder="说明哪一项评分与实际不符、依据是什么"
+ show-word-limit
+ placeholder="说明哪一项评分与实际不符、依据是什么"
           />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="appealFormVisible = false">取消</el-button>
+          <el-button type="primary" :loading="appealSubmitting" @click="submitAppeal">申诉</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      v-model:open="reviewVisible"
-      title="复核质检申诉"
-      :confirm-loading="reviewSubmitting"
-      width="640px"
-      :ok-text="reviewPass ? '通过并按修正分改判' : '驳回'"
-      @ok="submitReview"
+    <el-dialog
+ v-model="reviewVisible"
+ title="        复核质检申诉"
+ width="640px"
+      
+      
     >
       <div v-if="reviewCurrent" class="call-summary">
         <div class="call-summary__row">
@@ -1087,60 +1146,63 @@ onMounted(() => {
         </div>
         <div class="appeal-reason">{{ reviewCurrent.reason }}</div>
       </div>
-      <a-form layout="vertical">
-        <a-form-item label="复核结论">
-          <a-radio-group v-model:value="reviewPass">
-            <a-radio :value="true">通过</a-radio>
-            <a-radio :value="false">驳回</a-radio>
-          </a-radio-group>
-        </a-form-item>
-        <a-form-item v-if="reviewPass" label="修正总分">
-          <a-input-number v-model:value="reviewScore" :min="0" :max="100" :precision="0" class="xf-w-130" />
+      <el-form label-position="top">
+        <el-form-item label="复核结论">
+          <el-radio-group v-model="reviewPass">
+            <el-radio :value="true">通过</el-radio>
+            <el-radio :value="false">驳回</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="reviewPass" label="修正总分">
+          <el-input-number v-model="reviewScore" :min="0" :max="100" :precision="0" class="xf-w-130" />
           <div class="setting-hint">留空表示只确认采纳、不改原评分；填写则按当前评分规则重算等级。</div>
-        </a-form-item>
-        <a-form-item :label="reviewPass ? '复核回复（选填）' : '驳回原因'" required>
-          <a-textarea
-            v-model:value="reviewReply"
+        </el-form-item>
+        <el-form-item :label="reviewPass ? '复核回复（选填）' : '驳回原因'" required>
+          <el-input type="textarea"
+ v-model="reviewReply"
             :rows="3"
             :maxlength="500"
-            show-count
+ show-word-limit
             :placeholder="reviewPass ? '给坐席一个说明' : '必须说清不采纳的原因'"
           />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="reviewVisible = false">取消</el-button>
+          <el-button type="primary" :loading="reviewSubmitting" @click="submitReview">{{ reviewPass ? '通过并按修正分改判' : '驳回' }}</el-button>
+        </template>
+    </el-dialog>
 
-    <a-modal
-      v-model:open="formVisible"
+    <el-dialog
+ v-model="formVisible"
       :title="editingId ? '编辑质检' : '新建质检'"
-      :confirm-loading="formLoading"
-      width="640px"
-      ok-text="保存"
-      @ok="submit"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="14">
-            <a-form-item label="通话记录ID" required>
-              <a-input
-                v-model:value="form.callId"
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="14">
+            <el-form-item label="通话记录ID" required>
+              <el-input
+ v-model="form.callId"
                 :disabled="!!editingId"
-                placeholder="如 112355269826000148"
+ placeholder="如 112355269826000148"
               >
                 <template #addonAfter>
                   <a class="read-call" @click="loadCall(form.callId.trim())">
                     {{ callLoading ? '读取中' : '读取通话' }}
                   </a>
                 </template>
-              </a-input>
-            </a-form-item>
-          </a-col>
-          <a-col :span="10">
-            <a-form-item label="质检人">
-              <a-input v-model:value="form.inspector" placeholder="默认当前登录人" :maxlength="64" />
-            </a-form-item>
-          </a-col>
-        </a-row>
+              </el-input>
+            </el-form-item>
+          </el-col>
+          <el-col :span="10">
+            <el-form-item label="质检人">
+              <el-input v-model="form.inspector" placeholder="默认当前登录人" :maxlength="64" />
+            </el-form-item>
+          </el-col>
+        </el-row>
 
         <div v-if="callSummary" class="call-summary">
           <div class="call-summary__row">
@@ -1160,26 +1222,30 @@ onMounted(() => {
               {{ dim.label }}
               <small>{{ dim.hint }}</small>
             </div>
-            <a-input-number class="xf-w-full" v-model:value="form[dim.field]" :min="0" :max="dim.max" :step="1" />
+            <el-input-number class="xf-w-full" v-model="form[dim.field]" :min="0" :max="dim.max" :step="1" />
           </div>
         </div>
 
         <div class="score-total">
           总分 <b>{{ totalScore }}</b> / {{ rulesMax }}
-          <a-tag :color="QUALITY_LEVEL_COLORS[previewLevel]" class="xf-ml-xs">
+          <el-tag :type="xfTagType(QUALITY_LEVEL_COLORS[previewLevel])" class="xf-ml-xs">
             {{ QUALITY_LEVEL_LABELS[previewLevel] }}
-          </a-tag>
+          </el-tag>
         </div>
 
-        <a-form-item label="质检意见">
-          <a-textarea v-model:value="form.comment" :rows="3" :maxlength="999" placeholder="扣分点、亮点、整改建议" />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+        <el-form-item label="质检意见">
+          <el-input type="textarea" v-model="form.comment" :rows="3" :maxlength="999" placeholder="扣分点、亮点、整改建议" />
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 
-<style scoped lang="less">
+<style scoped lang="less" >
 .toolbar__right {
   margin-left: auto;
 }

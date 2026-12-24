@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons-vue'
+import { Delete, Plus } from '@element-plus/icons-vue'
 import {
   ACTION_TYPE_LABELS,
   ACTION_TYPE_OPTIONS,
@@ -163,138 +163,144 @@ function removeVariable(index: number) {
 
 <template>
   <div class="action-editor">
-    <a-form-item label="执行动作类型" required>
-      <a-select class="xf-w-220" v-model:value="type" :options="typeOptions" />
+    <el-form-item label="执行动作类型" required>
+      <el-select class="xf-w-220" v-model="type"  >
+<el-option v-for="(opt, optIdx) in typeOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
       <span class="action-editor__hint">可选项按挂载点过滤，运行期不允许的动作这里直接不出现</span>
-    </a-form-item>
+    </el-form-item>
 
     <div v-if="type === 'SAY'" class="action-box">
-      <a-form-item label="播放内容" required>
-        <a-textarea v-model:value="contentType" :rows="2" :maxlength="999" placeholder="直接朗读给用户，支持 \${变量} 占位符" />
-      </a-form-item>
+      <el-form-item label="播放内容" required>
+        <el-input type="textarea" v-model="contentType" :rows="2" :maxlength="999" placeholder="直接朗读给用户，支持 \${变量} 占位符" />
+      </el-form-item>
     </div>
 
     <div v-else-if="type === 'INSTRUCTION_SAY'" class="action-box">
-      <a-form-item label="播读指令" required>
-        <a-textarea
-          v-model:value="instructionContent"
+      <el-form-item label="播读指令" required>
+        <el-input type="textarea"
+ v-model="instructionContent"
           :rows="2"
           :maxlength="999"
-          placeholder="作为系统指令交给模型，由模型结合上下文自然表达"
+ placeholder="作为系统指令交给模型，由模型结合上下文自然表达"
         />
-      </a-form-item>
+      </el-form-item>
     </div>
 
     <div v-else-if="type === 'HANGUP'" class="action-box">
-      <a-form-item label="结束语（可选）">
-        <a-input v-model:value="hangupMessage" :maxlength="200" placeholder="挂机前最后一句，可留空" />
-      </a-form-item>
+      <el-form-item label="结束语（可选）">
+        <el-input v-model="hangupMessage" :maxlength="200" placeholder="挂机前最后一句，可留空" />
+      </el-form-item>
     </div>
 
     <div v-else-if="type === 'TRANSFER'" class="action-box">
-      <a-row :gutter="16">
-        <a-col :span="14">
-          <a-form-item label="转接坐席组" required>
-            <a-input v-model:value="seatName" :maxlength="100" placeholder="技能组名称或队列名，支持 \${变量}" />
-          </a-form-item>
-        </a-col>
-        <a-col :span="10">
-          <a-form-item label="振铃时长（秒）">
-            <a-input-number class="xf-w-full" v-model:value="ringTime" :min="1" :max="60" />
-          </a-form-item>
-        </a-col>
-      </a-row>
+      <el-row :gutter="16">
+        <el-col :span="14">
+          <el-form-item label="转接坐席组" required>
+            <el-input v-model="seatName" :maxlength="100" placeholder="技能组名称或队列名，支持 \${变量}" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="10">
+          <el-form-item label="振铃时长（秒）">
+            <el-input-number class="xf-w-full" v-model="ringTime" :min="1" :max="60" />
+          </el-form-item>
+        </el-col>
+      </el-row>
     </div>
 
     <div v-else-if="type === 'SMS'" class="action-box">
-      <a-row :gutter="16">
-        <a-col :span="10">
-          <a-form-item label="短信编码" required>
-            <a-input v-model:value="smsCode" placeholder="短信模板编码" />
-          </a-form-item>
-        </a-col>
-        <a-col :span="14">
-          <a-form-item label="手机号码" required>
-            <a-input v-model:value="smsPhone" placeholder="固定号码或 \${phone} 占位符" />
-          </a-form-item>
-        </a-col>
-      </a-row>
-      <a-form-item label="模板参数 JSON">
-        <a-textarea v-model:value="smsParamsText" :rows="2" placeholder="可选，如 姓名 与占位符映射" />
-      </a-form-item>
+      <el-row :gutter="16">
+        <el-col :span="10">
+          <el-form-item label="短信编码" required>
+            <el-input v-model="smsCode" placeholder="短信模板编码" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="14">
+          <el-form-item label="手机号码" required>
+            <el-input v-model="smsPhone" placeholder="固定号码或 \${phone} 占位符" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-form-item label="模板参数 JSON">
+        <el-input type="textarea" v-model="smsParamsText" :rows="2" placeholder="可选，如 姓名 与占位符映射" />
+      </el-form-item>
     </div>
 
     <div v-else-if="type === 'VARIABLE'" class="action-box">
       <div class="action-editor__label">写入变量（至少一条）</div>
       <div v-for="(row, index) in variableRows" :key="index" class="var-row">
-        <a-input class="xf-w-180" v-model:value="row.name" placeholder="变量名" />
-        <a-input class="xf-w-240" v-model:value="row.value" placeholder="变量值，支持 \${变量}" />
+        <el-input class="xf-w-180" v-model="row.name" placeholder="变量名" />
+        <el-input class="xf-w-240" v-model="row.value" placeholder="变量值，支持 \${变量}" />
         <a class="var-row__remove" @click="removeVariable(index)">
-          <DeleteOutlined />
+          <Delete />
         </a>
       </div>
-      <a-button type="dashed" size="small" @click="addVariable">
-        <PlusOutlined />
+      <el-button size="small" @click="addVariable" class="xf-btn-dashed" >
+        <Plus />
         添加变量
-      </a-button>
+      </el-button>
     </div>
 
     <div v-else-if="type === 'HTTP'" class="action-box">
-      <a-form-item label="接口地址" required>
-        <a-input v-model:value="url" placeholder="http 或 https 开头" />
-      </a-form-item>
-      <a-row :gutter="16">
-        <a-col :span="6">
-          <a-form-item label="请求方式">
-            <a-select v-model:value="method" :options="[{ label: 'GET', value: 'GET' }, { label: 'POST', value: 'POST' }]" />
-          </a-form-item>
-        </a-col>
-        <a-col :span="6">
-          <a-form-item label="请求体形态">
-            <a-select v-model:value="bodyType" :options="BODY_TYPE_OPTIONS" />
-          </a-form-item>
-        </a-col>
-        <a-col :span="6">
-          <a-form-item label="超时（毫秒）">
-            <a-input-number class="xf-w-full" v-model:value="timeoutMs" :min="500" :max="30000" :step="500" />
-          </a-form-item>
-        </a-col>
-        <a-col :span="6">
-          <a-form-item label="代替 AI 回复">
-            <a-switch v-model:checked="replaceAi" />
-          </a-form-item>
-        </a-col>
-      </a-row>
-      <a-form-item v-if="replaceAi" label="代播内容" required>
-        <a-textarea v-model:value="httpContent" :rows="2" placeholder="接口返回后直接播报的内容，支持 \${变量}" />
-      </a-form-item>
-      <a-row :gutter="12">
-        <a-col :span="8">
-          <a-form-item label="请求头 JSON">
-            <a-textarea v-model:value="headersText" :rows="3" placeholder="可选，如鉴权头" />
-          </a-form-item>
-        </a-col>
-        <a-col :span="8">
-          <a-form-item label="上下文参数 JSON">
-            <a-textarea v-model:value="contextParamsText" :rows="3" placeholder="参数名与 \${变量} 映射" />
-          </a-form-item>
-        </a-col>
-        <a-col :span="8">
-          <a-form-item label="返回变量映射 JSON">
-            <a-textarea v-model:value="httpVariablesText" :rows="3" placeholder="变量名与返回路径映射" />
-          </a-form-item>
-        </a-col>
-      </a-row>
+      <el-form-item label="接口地址" required>
+        <el-input v-model="url" placeholder="http 或 https 开头" />
+      </el-form-item>
+      <el-row :gutter="16">
+        <el-col :span="6">
+          <el-form-item label="请求方式">
+            <el-select v-model="method"  >
+<el-option v-for="(opt, optIdx) in [{ label: 'GET', value: 'GET' }, { label: 'POST', value: 'POST' }]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="6">
+          <el-form-item label="请求体形态">
+            <el-select v-model="bodyType"  >
+<el-option v-for="(opt, optIdx) in BODY_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="6">
+          <el-form-item label="超时（毫秒）">
+            <el-input-number class="xf-w-full" v-model="timeoutMs" :min="500" :max="30000" :step="500" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="6">
+          <el-form-item label="代替 AI 回复">
+            <el-switch v-model="replaceAi" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-form-item v-if="replaceAi" label="代播内容" required>
+        <el-input type="textarea" v-model="httpContent" :rows="2" placeholder="接口返回后直接播报的内容，支持 \${变量}" />
+      </el-form-item>
+      <el-row :gutter="12">
+        <el-col :span="8">
+          <el-form-item label="请求头 JSON">
+            <el-input type="textarea" v-model="headersText" :rows="3" placeholder="可选，如鉴权头" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="上下文参数 JSON">
+            <el-input type="textarea" v-model="contextParamsText" :rows="3" placeholder="参数名与 \${变量} 映射" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="返回变量映射 JSON">
+            <el-input type="textarea" v-model="httpVariablesText" :rows="3" placeholder="变量名与返回路径映射" />
+          </el-form-item>
+        </el-col>
+      </el-row>
     </div>
 
-    <a-form-item label="模型入参结构（JSON Schema）">
-      <a-textarea
-        v-model:value="parametersText"
+    <el-form-item label="模型入参结构（JSON Schema）">
+      <el-input type="textarea"
+ v-model="parametersText"
         :rows="4"
-        placeholder="工具型技能才需要；链路型留默认空结构即可"
+ placeholder="工具型技能才需要；链路型留默认空结构即可"
       />
       <span class="action-editor__hint">required 里的参数必须在 properties 中定义，保存时后端会校验</span>
-    </a-form-item>
+    </el-form-item>
   </div>
 </template>
 

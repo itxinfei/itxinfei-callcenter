@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { ArrowDown, ArrowUp, Delete, Filter, Plus, QuestionFilled, Refresh, Search } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import {
   changeIvrFlowStatus,
@@ -21,6 +21,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { xfTagType } from '@/consts/status'
 
 type EditorNode = Record<string, any>
 
@@ -54,36 +55,12 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '路由名称', dataIndex: 'routeName', ellipsis: true },
-        { title: '流程类型', key: 'process', width: 90 },
-        { title: '优先级', dataIndex: 'priority', width: 70 },
-        { title: '状态', key: 'status', width: 80 },
-        { title: '更新时间', key: 'updateTime', width: 110 },
-        { title: '操作', key: 'action', width: 160 }
-      ]
-    : [
-        { title: '路由编码', dataIndex: 'routeCode', ellipsis: true },
-        { title: '路由名称', dataIndex: 'routeName', ellipsis: true },
-        { title: '流程类型', key: 'process', width: 100 },
-        { title: '配置类型', key: 'type', width: 100 },
-        { title: '优先级', dataIndex: 'priority' },
-        { title: '主叫正则', dataIndex: 'callingReg', ellipsis: true },
-        { title: '被叫正则', dataIndex: 'calledReg', ellipsis: true },
-        { title: '状态', key: 'status', width: 90 },
-        { title: '更新时间', key: 'updateTime', width: 120 },
-        { title: '操作', key: 'action', width: 170 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 function formatTime(value?: string) {
@@ -145,9 +122,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -642,155 +619,220 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">编码</span>
-            <a-input class="xf-w-140" v-model:value="query.routeCode" allow-clear placeholder="全部" />
+            <el-input class="xf-w-140" v-model="query.routeCode" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">名称</span>
-            <a-input class="xf-w-150" v-model:value="query.routeName" allow-clear placeholder="全部" />
+            <el-input class="xf-w-150" v-model="query.routeName" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">类型</span>
-            <a-select class="xf-w-110" v-model:value="query.process" allow-clear placeholder="全部">
-              <a-select-option :value="1">呼入</a-select-option>
-              <a-select-option :value="2">呼出</a-select-option>
-            </a-select>
+            <el-select class="xf-w-110" v-model="query.process" clearable placeholder="全部">
+              <el-option :value="1">呼入</el-option>
+              <el-option :value="2">呼出</el-option>
+            </el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
+        <el-button type="primary" @click="search">
+          <Search />
           查询
-        </a-button>
-        <a-button v-if="!isMobile" @click="resetQuery">
-          <ReloadOutlined />
+        </el-button>
+        <el-button v-if="!isMobile" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
-        <a-button v-if="!isMobile" type="link" @click="showMore = !showMore">
+        </el-button>
+        <el-button v-if="!isMobile" type="link" @click="showMore = !showMore">
           {{ showMore ? '收起筛选' : '更多筛选' }}
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-tooltip title="IVR 流程按节点编码串联执行：运行期从开始节点的 nextNode 进入，节点里的 nextNode 指向下一节点，填 end 表示流程结束。停用后新呼叫不会再进入该流程。">
-            <a-button v-if="!isMobile" type="text" aria-label="IVR 流程说明">
-              <QuestionCircleOutlined />
-            </a-button>
-          </a-tooltip>
-          <a-button v-permission="'CALL_ROUTER_CREATE'" type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-tooltip content="IVR 流程按节点编码串联执行：运行期从开始节点的 nextNode 进入，节点里的 nextNode 指向下一节点，填 end 表示流程结束。停用后新呼叫不会再进入该流程。">
+            <el-button v-if="!isMobile" type="text" aria-label="IVR 流程说明">
+              <QuestionFilled />
+            </el-button>
+          </el-tooltip>
+          <el-button v-permission="'CALL_ROUTER_CREATE'" type="primary" @click="openCreate">
+            <Plus />
             新建流程
-          </a-button>
+          </el-button>
         </div>
       </div>
 
       <div v-if="showMore" class="toolbar">
         <div class="xf-field">
           <span class="xf-field__label">配置</span>
-          <a-select class="xf-w-110" v-model:value="query.type" allow-clear placeholder="全部">
-            <a-select-option :value="1">主流程</a-select-option>
-            <a-select-option :value="2">子流程</a-select-option>
-          </a-select>
+          <el-select class="xf-w-110" v-model="query.type" clearable placeholder="全部">
+            <el-option :value="1">主流程</el-option>
+            <el-option :value="2">子流程</el-option>
+          </el-select>
         </div>
         <div class="xf-field">
           <span class="xf-field__label">状态</span>
-          <a-select class="xf-w-100" v-model:value="query.status" allow-clear placeholder="全部">
-            <a-select-option :value="true">启用</a-select-option>
-            <a-select-option :value="false">停用</a-select-option>
-          </a-select>
+          <el-select class="xf-w-100" v-model="query.status" clearable placeholder="全部">
+            <el-option :value="true">启用</el-option>
+            <el-option :value="false">停用</el-option>
+          </el-select>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="routeName" label="路由名称" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="流程类型" width="90">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.process === 1 ? 'blue' : 'purple')">{{ row.process === 1 ? '呼入' : '呼出' }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="priority" label="优先级" width="70">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="状态" width="80">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.status ? 'green' : 'default')">{{ row.status ? '启用' : '停用' }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="更新时间" width="110">
+        <template #default="{ row }">
+        <el-tooltip v-if="row.updateTime" :content="formatTime(row.updateTime)">
+        <span>{{ dayjs(row.updateTime).format('MM-DD HH:mm') }}</span>
+        </el-tooltip>
+        <span v-else class="muted">—</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="160">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a v-permission="'CALL_ROUTER_CONFIG'" @click="openEdit(row)">设计流程</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item
+ v-permission="'CALL_ROUTER_SWITCH'"
+ key="status"
+        @click="confirmToggle(row)"
+        >
+        {{ row.status ? '停用' : '启用' }}
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a v-permission="'CALL_ROUTER_DELETE'" class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="routeCode" label="路由编码" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="routeName" label="路由名称" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="流程类型" width="100">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.process === 1 ? 'blue' : 'purple')">{{ row.process === 1 ? '呼入' : '呼出' }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="配置类型" width="100">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.type === 1 ? 'green' : 'orange')">{{ row.type === 1 ? '主流程' : '子流程' }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="priority" label="优先级">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="callingReg" label="主叫正则" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ row.callingReg || '不限制' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="calledReg" label="被叫正则" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ row.calledReg || '不限制' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="状态" width="90">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.status ? 'green' : 'default')">{{ row.status ? '启用' : '停用' }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="更新时间" width="120">
+        <template #default="{ row }">
+        <el-tooltip v-if="row.updateTime" :content="formatTime(row.updateTime)">
+        <span>{{ dayjs(row.updateTime).format('MM-DD HH:mm') }}</span>
+        </el-tooltip>
+        <span v-else class="muted">—</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="170">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a v-permission="'CALL_ROUTER_CONFIG'" @click="openEdit(row)">设计流程</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item
+ v-permission="'CALL_ROUTER_SWITCH'"
+ key="status"
+        @click="confirmToggle(row)"
+        >
+        {{ row.status ? '停用' : '启用' }}
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a v-permission="'CALL_ROUTER_DELETE'" class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建流程</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'process'">
-            <a-tag :color="record.process === 1 ? 'blue' : 'purple'">{{ record.process === 1 ? '呼入' : '呼出' }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'type'">
-            <a-tag :color="record.type === 1 ? 'green' : 'orange'">{{ record.type === 1 ? '主流程' : '子流程' }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'status'">
-            <a-tag :color="record.status ? 'green' : 'default'">{{ record.status ? '启用' : '停用' }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'updateTime'">
-            <a-tooltip v-if="record.updateTime" :title="formatTime(record.updateTime)">
-              <span>{{ dayjs(record.updateTime).format('MM-DD HH:mm') }}</span>
-            </a-tooltip>
-            <span v-else class="muted">—</span>
-          </template>
-          <template v-else-if="column.dataIndex === 'callingReg'">{{ record.callingReg || '不限制' }}</template>
-          <template v-else-if="column.dataIndex === 'calledReg'">{{ record.calledReg || '不限制' }}</template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a v-permission="'CALL_ROUTER_CONFIG'" @click="openEdit(record)">设计流程</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item
-                      v-permission="'CALL_ROUTER_SWITCH'"
-                      key="status"
-                      @click="confirmToggle(record)"
-                    >
-                      {{ record.status ? '停用' : '启用' }}
-                    </a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a v-permission="'CALL_ROUTER_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建流程</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="flow-card">
               <div class="flow-card__head">
                 <div class="flow-card__title">{{ item.routeName }}</div>
-                <a-tag :color="item.status ? 'green' : 'default'">{{ item.status ? '启用' : '停用' }}</a-tag>
+                <el-tag :type="xfTagType(item.status ? 'green' : 'default')">{{ item.status ? '启用' : '停用' }}</el-tag>
               </div>
               <div class="flow-card__meta">{{ item.routeCode }} · {{ item.process === 1 ? '呼入' : '呼出' }}</div>
               <div class="flow-card__meta">{{ item.type === 1 ? '主流程' : '子流程' }} · 优先级 {{ item.priority }}</div>
               <div class="flow-card__meta">更新 {{ formatTime(item.updateTime) }}</div>
               <div class="flow-card__actions">
                 <a v-permission="'CALL_ROUTER_CONFIG'" @click="openEdit(item)">编排</a>
-                <a-dropdown :trigger="['click']" placement="topRight">
+                <el-dropdown trigger="click" placement="top-end">
                   <a @click.prevent>更多</a>
-                  <template #overlay>
-                    <a-menu>
-                      <a-menu-item
-                        v-permission="'CALL_ROUTER_SWITCH'"
-                        key="status"
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item
+ v-permission="'CALL_ROUTER_SWITCH'"
+ key="status"
                         @click="confirmToggle(item)"
                       >
                         {{ item.status ? '停用' : '启用' }}
-                      </a-menu-item>
-                    </a-menu>
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
                   </template>
-                </a-dropdown>
+                </el-dropdown>
                 <a v-permission="'CALL_ROUTER_DELETE'" class="danger-link" @click="confirmRemove(item)">删除</a>
               </div>
             </div>
@@ -800,88 +842,88 @@ onMounted(fetchList)
       </template>
     </div>
 
-    <a-drawer
-      v-model:open="editorOpen"
+    <el-drawer
+ v-model="editorOpen"
       :title="editingId ? '编排流程' : '新建流程'"
-      :width="isMobile ? '100%' : 'min(1180px, 96vw)'"
+      :size="isMobile ? '100%' : 'min(1180px, 96vw)'"
     >
-      <a-spin :spinning="editorLoading">
-        <a-form layout="vertical" class="meta-form">
-          <a-row :gutter="12">
-            <a-col :xs="24" :md="6">
-              <a-form-item label="路由编码" required>
-                <a-input v-model:value="meta.routeCode" placeholder="字母/数字/_/-，2-30 位" :maxlength="30" />
-              </a-form-item>
-            </a-col>
-            <a-col :xs="24" :md="8">
-              <a-form-item label="路由名称" required>
-                <a-input v-model:value="meta.routeName" placeholder="例如：售后咨询主流程" :maxlength="30" />
-              </a-form-item>
-            </a-col>
-            <a-col :xs="12" :md="5">
-              <a-form-item label="流程类型">
-                <a-select v-model:value="meta.process">
-                  <a-select-option :value="1">呼入</a-select-option>
-                  <a-select-option :value="2">呼出</a-select-option>
-                </a-select>
-              </a-form-item>
-            </a-col>
-            <a-col :xs="12" :md="5">
-              <a-form-item label="配置类型">
-                <a-select v-model:value="meta.type">
-                  <a-select-option :value="1">主流程</a-select-option>
-                  <a-select-option :value="2">子流程</a-select-option>
-                </a-select>
-              </a-form-item>
-            </a-col>
-            <a-col :xs="8" :md="4">
-              <a-form-item label="优先级">
-                <a-input-number class="xf-w-full" v-model:value="meta.priority" :min="0" :max="10" />
-              </a-form-item>
-            </a-col>
-            <a-col :xs="8" :md="5">
-              <a-form-item label="状态">
-                <a-switch v-model:checked="meta.status" checked-children="启用" un-checked-children="停用" />
-              </a-form-item>
-            </a-col>
-            <a-col :xs="8" :md="7">
-              <a-form-item label="主叫正则">
-                <a-input v-model:value="meta.callingReg" placeholder="最多 10 位，可空" :maxlength="10" />
-              </a-form-item>
-            </a-col>
-            <a-col :xs="24" :md="8">
-              <a-form-item label="被叫正则">
-                <a-input v-model:value="meta.calledReg" placeholder="最多 10 位，可空" :maxlength="10" />
-              </a-form-item>
-            </a-col>
-          </a-row>
-        </a-form>
+      <div class="xf-spin-box"  v-loading="editorLoading">
+        <el-form label-position="top" class="meta-form">
+          <el-row :gutter="12">
+            <el-col :xs="24" :md="6">
+              <el-form-item label="路由编码" required>
+                <el-input v-model="meta.routeCode" placeholder="字母/数字/_/-，2-30 位" :maxlength="30" />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="8">
+              <el-form-item label="路由名称" required>
+                <el-input v-model="meta.routeName" placeholder="例如：售后咨询主流程" :maxlength="30" />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="12" :md="5">
+              <el-form-item label="流程类型">
+                <el-select v-model="meta.process">
+                  <el-option :value="1">呼入</el-option>
+                  <el-option :value="2">呼出</el-option>
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="12" :md="5">
+              <el-form-item label="配置类型">
+                <el-select v-model="meta.type">
+                  <el-option :value="1">主流程</el-option>
+                  <el-option :value="2">子流程</el-option>
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="8" :md="4">
+              <el-form-item label="优先级">
+                <el-input-number class="xf-w-full" v-model="meta.priority" :min="0" :max="10" />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="8" :md="5">
+              <el-form-item label="状态">
+                <el-switch v-model="meta.status" active-text="启用" inactive-text="停用" inline-prompt />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="8" :md="7">
+              <el-form-item label="主叫正则">
+                <el-input v-model="meta.callingReg" placeholder="最多 10 位，可空" :maxlength="10" />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="8">
+              <el-form-item label="被叫正则">
+                <el-input v-model="meta.calledReg" placeholder="最多 10 位，可空" :maxlength="10" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </el-form>
 
-        <a-tabs v-model:active-key="activeTab" type="card">
-          <a-tab-pane key="design" tab="节点编排">
+        <el-tabs v-model:active-key="activeTab" type="card">
+          <el-tab-pane name="design" label="节点编排">
             <div class="flow-editor">
               <div class="flow-editor__list">
                 <div class="flow-editor__list-head">
                   <span>节点顺序</span>
-                  <a-space>
-                    <a-button v-if="missingStart" size="small" danger @click="addStartNode">补开始节点</a-button>
-                    <a-button size="small" type="primary" @click="addNode">
-                      <PlusOutlined />
+                  <el-space>
+                    <el-button v-if="missingStart" size="small" danger @click="addStartNode">补开始节点</el-button>
+                    <el-button size="small" type="primary" @click="addNode">
+                      <Plus />
                       加节点
-                    </a-button>
-                  </a-space>
+                    </el-button>
+                  </el-space>
                 </div>
-                <a-alert
-                  v-if="missingStart"
-                  type="warning"
-                  show-icon
-                  message="该历史流程缺少开始节点，运行期不会执行。请补一个开始节点并指向第一个业务节点。"
-                  class="xf-mb-xs"
+                <el-alert
+ v-if="missingStart"
+ type="warning"
+ show-icon
+ title="该历史流程缺少开始节点，运行期不会执行。请补一个开始节点并指向第一个业务节点。"
+ class="xf-mb-xs"
                 />
                 <div class="node-list">
                   <template v-for="(node, index) in nodes" :key="node.code">
                     <div
-                      class="node-item"
+ class="node-item"
                       :class="{ active: index === selectedIndex, start: node.type === 'start' }"
                       @click="selectNode(index)"
                     >
@@ -891,15 +933,15 @@ onMounted(fetchList)
                         <div class="node-item__meta">{{ nodeTypes.find((item) => item.value === node.type)?.label }} · {{ node.code }}</div>
                       </div>
                       <div class="node-item__ops" @click.stop>
-                        <a-button type="text" size="small" :disabled="index === 0" @click="moveNode(index, -1)">
-                          <ArrowUpOutlined />
-                        </a-button>
-                        <a-button type="text" size="small" :disabled="index === nodes.length - 1" @click="moveNode(index, 1)">
-                          <ArrowDownOutlined />
-                        </a-button>
-                        <a-button type="text" size="small" danger :disabled="node.type === 'start'" @click="removeNode(index)">
-                          <DeleteOutlined />
-                        </a-button>
+                        <el-button type="text" size="small" :disabled="index === 0" @click="moveNode(index, -1)">
+                          <ArrowUp />
+                        </el-button>
+                        <el-button type="text" size="small" :disabled="index === nodes.length - 1" @click="moveNode(index, 1)">
+                          <ArrowDown />
+                        </el-button>
+                        <el-button type="text" size="small" danger :disabled="node.type === 'start'" @click="removeNode(index)">
+                          <Delete />
+                        </el-button>
                       </div>
                     </div>
                     <div v-if="index < nodes.length - 1" class="node-connector"></div>
@@ -915,100 +957,108 @@ onMounted(fetchList)
                       <div class="detail-title">{{ selectedNode.name || '未命名节点' }}</div>
                       <div class="detail-sub">{{ currentTypeLabel }} · {{ selectedNode.code }}</div>
                     </div>
-                    <a-tag :color="selectedNode.type === 'start' ? 'blue' : 'green'">{{ selectedNode.type }}</a-tag>
+                    <el-tag :type="xfTagType(selectedNode.type === 'start' ? 'blue' : 'green')">{{ selectedNode.type }}</el-tag>
                   </div>
-                  <a-form layout="vertical">
-                    <a-row :gutter="12">
-                      <a-col :span="12">
-                        <a-form-item label="节点名称">
-                          <a-input v-model:value="selectedNode.name" :maxlength="50" />
-                        </a-form-item>
-                      </a-col>
-                      <a-col :span="12">
-                        <a-form-item label="节点编码">
-                          <a-input v-model:value="selectedNode.code" :maxlength="64" />
-                        </a-form-item>
-                      </a-col>
-                    </a-row>
-                    <a-form-item v-if="!isBranchNode" label="下一节点">
-                      <a-select v-model:value="selectedNode.nextNode" :options="nextNodeOptions" show-search option-filter-prop="label" />
-                    </a-form-item>
+                  <el-form label-position="top">
+                    <el-row :gutter="12">
+                      <el-col :span="12">
+                        <el-form-item label="节点名称">
+                          <el-input v-model="selectedNode.name" :maxlength="50" />
+                        </el-form-item>
+                      </el-col>
+                      <el-col :span="12">
+                        <el-form-item label="节点编码">
+                          <el-input v-model="selectedNode.code" :maxlength="64" />
+                        </el-form-item>
+                      </el-col>
+                    </el-row>
+                    <el-form-item v-if="!isBranchNode" label="下一节点">
+                      <el-select v-model="selectedNode.nextNode"  filterable  >
+<el-option v-for="(opt, optIdx) in nextNodeOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+                    </el-form-item>
                     <template v-else>
-                      <a-form-item label="分支连线">
+                      <el-form-item label="分支连线">
                         <div class="branch-hint">
                           条件、意图、转接等分支节点的下一节点写在下方参数 JSON 的 nextNode 字段里，目标节点编码必须在流程中存在，结束填 end。
                         </div>
-                      </a-form-item>
+                      </el-form-item>
                     </template>
 
                     <template v-for="field in currentFields" :key="field.key">
-                      <a-form-item :label="field.label">
-                        <a-switch v-if="field.kind === 'switch'" v-model:checked="selectedNode[field.key]" />
-                        <a-input-number class="xf-w-200"
-                          v-else-if="field.kind === 'number'"
-                          v-model:value="selectedNode[field.key]"
+                      <el-form-item :label="field.label">
+                        <el-switch v-if="field.kind === 'switch'" v-model="selectedNode[field.key]" />
+                        <el-input-number class="xf-w-200"
+ v-else-if="field.kind === 'number'"
+ v-model="selectedNode[field.key]"
 
                         />
-                        <a-select
-                          v-else-if="field.kind === 'select'"
-                          v-model:value="selectedNode[field.key]"
-                          :options="field.options"
-                        />
-                        <a-textarea
-                          v-else-if="field.kind === 'textarea'"
-                          v-model:value="selectedNode[field.key]"
+                        <el-select
+ v-else-if="field.kind === 'select'"
+ v-model="selectedNode[field.key]"
+                          
+                        >
+<el-option v-for="(opt, optIdx) in field.options" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+                        <el-input type="textarea"
+ v-else-if="field.kind === 'textarea'"
+ v-model="selectedNode[field.key]"
                           :rows="field.rows ?? 3"
                           :placeholder="field.placeholder"
                         />
-                        <a-input v-else v-model:value="selectedNode[field.key]" :placeholder="field.placeholder" />
-                      </a-form-item>
+                        <el-input v-else v-model="selectedNode[field.key]" :placeholder="field.placeholder" />
+                      </el-form-item>
                     </template>
 
-                    <a-form-item label="扩展参数（JSON）">
-                      <a-textarea
-                        v-model:value="extensionJson"
+                    <el-form-item label="扩展参数（JSON）">
+                      <el-input type="textarea"
+ v-model="extensionJson"
                         :rows="6"
-                        placeholder='{"playMusic":true}'
+ placeholder='{"playMusic":true}'
                         @blur="applyExtensionJson"
                       />
                       <div class="field-hint">保留画布坐标、分支条件、HTTP headers 等未在上方表单展示的字段。</div>
-                    </a-form-item>
-                  </a-form>
+                    </el-form-item>
+                  </el-form>
                 </template>
                 <EmptyState v-else description="从左侧选择一个节点开始编辑" />
               </div>
             </div>
-          </a-tab-pane>
+          </el-tab-pane>
 
-          <a-tab-pane key="json" tab="JSON 源码">
+          <el-tab-pane name="json" label="JSON 源码">
             <div class="json-panel">
               <div class="json-panel__hint">
                 直接编辑完整节点数组，适合批量修改或粘贴历史流程。保存前会校验开始节点、编码唯一和连线目标。
               </div>
-              <a-textarea v-model:value="jsonText" :rows="24" class="json-input" spellcheck="false" />
+              <el-input type="textarea" v-model="jsonText" :rows="24" class="json-input" spellcheck="false" />
             </div>
-          </a-tab-pane>
-        </a-tabs>
-      </a-spin>
+          </el-tab-pane>
+        </el-tabs>
+      </div>
 
       <template #footer>
         <div class="xf-drawer-footer">
-          <a-button @click="editorOpen = false">取消</a-button>
-          <a-button v-permission="'CALL_ROUTER_CONFIG'" type="primary" :loading="saving" @click="saveFlow">保存流程</a-button>
+          <el-button @click="editorOpen = false">取消</el-button>
+          <el-button v-permission="'CALL_ROUTER_CONFIG'" type="primary" :loading="saving" @click="saveFlow">保存流程</el-button>
         </div>
       </template>
-    </a-drawer>
+    </el-drawer>
 
-    <a-modal v-model:open="nodeModalOpen" title="添加节点" width="480px" ok-text="保存" @ok="confirmAddNode">
-      <a-form layout="vertical">
-        <a-form-item label="节点类型">
-          <a-select v-model:value="newNodeType">
-            <a-select-option v-for="item in nodeTypes" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
-          </a-select>
-        </a-form-item>
+    <el-dialog v-model="nodeModalOpen" title="添加节点" width="480px" >
+      <el-form label-position="top">
+        <el-form-item label="节点类型">
+          <el-select v-model="newNodeType">
+            <el-option v-for="item in nodeTypes" :key="item.value" :value="item.value">{{ item.label }}</el-option>
+          </el-select>
+        </el-form-item>
         <div class="field-hint">添加后会追加到流程末尾；如果上一节点的下一节点是 end，会自动接到新节点。</div>
-      </a-form>
-    </a-modal>
+      </el-form>
+    <template #footer>
+          <el-button @click="nodeModalOpen = false">取消</el-button>
+          <el-button type="primary" @click="confirmAddNode">保存</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 

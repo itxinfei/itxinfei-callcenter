@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import {
-  BellOutlined,
-  DownOutlined,
-  LogoutOutlined,
-  MenuUnfoldOutlined,
-  SearchOutlined,
-  SettingOutlined,
-  SwapOutlined
-} from '@ant-design/icons-vue'
+  Bell,
+  ArrowDown,
+  SwitchButton,
+  Expand,
+  Search,
+  Setting,
+  Switch
+} from '@element-plus/icons-vue'
 import { findGroupByPath, menuTree, type MenuGroup } from '@/consts/menu'
 import { brandAsset } from '@/consts/brand'
 import { clearToken, exitTenantScope, getUser, isTenantScope } from '@/utils/auth'
@@ -24,6 +24,7 @@ import SideNav from '@/components/SideNav.vue'
 import NavDrawer from '@/components/NavDrawer.vue'
 import NavSettings from '@/components/NavSettings.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
+import { xfTagType } from '@/consts/status'
 
 const route = useRoute()
 const router = useRouter()
@@ -194,7 +195,7 @@ async function onLogout() {
 <template>
   <div class="layout">
     <SideNav
-      v-if="!isMobile"
+ v-if="!isMobile"
       :groups="visibleGroups"
       :active-path="route.path"
       :expand="navPrefs.expand"
@@ -204,18 +205,18 @@ async function onLogout() {
     />
 
     <div class="main">
-      <a-layout-header class="header" :class="{ 'header--hero': isDashboard }">
+      <header class="header" :class="{ 'header--hero': isDashboard }">
         <div class="header__left">
           <button
-            v-if="isMobile"
-            class="header__icon-btn"
-            type="button"
-            aria-label="打开菜单"
-            aria-haspopup="dialog"
+ v-if="isMobile"
+ class="header__icon-btn"
+ type="button"
+ aria-label="打开菜单"
+ aria-haspopup="dialog"
             :aria-expanded="drawerOpen"
             @click="openDrawer"
           >
-            <MenuUnfoldOutlined />
+            <Expand />
           </button>
 
           <p v-if="!isDashboard" class="header__crumb">
@@ -233,80 +234,80 @@ async function onLogout() {
               <span class="hero__desc">全域运行概览 · 租户、账号、坐席、通话与线路</span>
             </div>
             <div class="hero__actions">
-              <a-button v-if="dashboardHero.onboardingDone" size="small" @click="dashboardHero.onShowOnboarding()">
+              <el-button v-if="dashboardHero.onboardingDone" size="small" @click="dashboardHero.onShowOnboarding()">
                 开通进度
-              </a-button>
+              </el-button>
               <span class="hero__stamp">更新 {{ dashboardHero.updatedAt || '—' }}</span>
-              <a-button size="small" :loading="dashboardHero.loading" @click="dashboardHero.onRefresh()">
+              <el-button size="small" :loading="dashboardHero.loading" @click="dashboardHero.onRefresh()">
                 刷新
-              </a-button>
+              </el-button>
             </div>
           </div>
         </div>
 
         <div class="header__right">
-          <a-tooltip title="站内通知">
+          <el-tooltip content="站内通知">
             <button class="header__icon-btn" type="button" aria-label="站内通知" @click="goNotify">
-              <a-badge :count="notifyUnread" :overflow-count="99">
-                <BellOutlined />
-              </a-badge>
+              <el-badge :value="notifyUnread" :max="99">
+                <Bell />
+              </el-badge>
             </button>
-          </a-tooltip>
+          </el-tooltip>
 
-          <a-tooltip title="搜索菜单（Ctrl K）">
+          <el-tooltip content="搜索菜单（Ctrl K）">
             <button class="header__icon-btn" type="button" aria-label="搜索菜单" @click="paletteOpen = true">
-              <SearchOutlined />
+              <Search />
             </button>
-          </a-tooltip>
+          </el-tooltip>
 
-          <a-tooltip v-if="tenantLabel" title="当前登录租户">
-            <a-tag :color="scoped ? 'orange' : 'blue'" class="header__tenant">
+          <el-tooltip v-if="tenantLabel" content="当前登录租户">
+            <el-tag :type="xfTagType(scoped ? 'orange' : 'blue')" class="header__tenant">
               {{ tenantLabel }}
-            </a-tag>
-          </a-tooltip>
+            </el-tag>
+          </el-tooltip>
 
-          <a-tooltip title="导航设置">
+          <el-tooltip content="导航设置">
             <button
-              class="header__icon-btn"
-              type="button"
-              aria-label="导航设置"
+ class="header__icon-btn"
+ type="button"
+ aria-label="导航设置"
               @click="settingsOpen = true"
             >
-              <SettingOutlined />
+              <Setting />
             </button>
-          </a-tooltip>
+          </el-tooltip>
 
-          <a-dropdown>
+          <el-dropdown>
             <button class="header__user" type="button">
-              <a-avatar :size="28" :src="avatarDefault" alt="用户头像" />
+              <el-avatar :size="28" :src="avatarDefault" alt="用户头像" />
               <span class="header__username">{{ user?.userName || user?.loginId || '未登录' }}</span>
-              <DownOutlined class="header__arrow" />
+              <ArrowDown class="header__arrow" />
             </button>
-            <template #overlay>
-              <a-menu>
-                <a-menu-item key="navSettings" @click="settingsOpen = true">
-                  <SettingOutlined />
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item key="navSettings" @click="settingsOpen = true">
+                  <Setting />
                   导航设置
-                </a-menu-item>
-                <a-menu-item v-if="scoped" key="exitScope" @click="onExitScope">
-                  <SwapOutlined />
+                </el-dropdown-item>
+                <el-dropdown-item v-if="scoped" key="exitScope" @click="onExitScope">
+                  <Switch />
                   退出租户作用域
-                </a-menu-item>
-                <a-menu-item key="logout" @click="onLogout">
-                  <LogoutOutlined />
+                </el-dropdown-item>
+                <el-dropdown-item key="logout" @click="onLogout">
+                  <SwitchButton />
                   退出登录
-                </a-menu-item>
-              </a-menu>
+                </el-dropdown-item>
+              </el-dropdown-menu>
             </template>
-          </a-dropdown>
+          </el-dropdown>
         </div>
-      </a-layout-header>
+      </header>
 
-      <a-layout-content class="content">
+      <div class="content">
         <div class="content__inner">
           <RouterView />
         </div>
-      </a-layout-content>
+      </div>
     </div>
 
     <NavDrawer

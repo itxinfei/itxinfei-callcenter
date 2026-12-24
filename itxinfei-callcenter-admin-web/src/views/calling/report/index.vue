@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import dayjs, { type Dayjs } from 'dayjs'
-import { message } from 'ant-design-vue'
-import { DownloadOutlined, FilterOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import dayjs from 'dayjs'
+import { ElMessage as message } from 'element-plus'
+import { Download, Filter, Refresh, Search } from '@element-plus/icons-vue'
 import {
   CALL_TYPE_OPTIONS,
   getCdrAiShare,
@@ -30,7 +30,10 @@ const rows = ref<CdrDimensionStat[]>([])
 const share = ref<CdrAiShare | null>(null)
 const shareLoading = ref(false)
 const shareError = ref('')
-const range = ref<[Dayjs, Dayjs]>([dayjs().startOf('day'), dayjs().endOf('day')])
+const range = ref<[string, string]>([
+  dayjs().startOf('day').format('YYYY-MM-DD HH:mm:ss'),
+  dayjs().endOf('day').format('YYYY-MM-DD HH:mm:ss')
+])
 const query = reactive({
   type: undefined as number | undefined,
   phone: ''
@@ -47,31 +50,6 @@ const dimensionLabel = computed(() => DIMENSION_LABELS[dimension.value])
 /** 十列固定宽合计 1045，视口要 ≥1384 才放得下（1280 内容区只有 1008 会溢 87），故断点取 1400 */
 const { isMobile: isNarrowTable } = useViewport(1400)
 
-const columns = computed(() => {
-  if (isNarrowTable.value) {
-    return [
-      { title: dimensionLabel.value, dataIndex: 'key', width: 130, ellipsis: true },
-      { title: '通话总量', dataIndex: 'total', width: 90, align: 'right' },
-      { title: '已接听', dataIndex: 'answered', width: 85, align: 'right' },
-      { title: '未接听', dataIndex: 'missed', width: 85, align: 'right' },
-      { title: '呼入', dataIndex: 'inbound', width: 80, align: 'right' },
-      { title: '呼出', dataIndex: 'outbound', width: 80, align: 'right' },
-      { title: '接通率', key: 'answerRate', width: 90, align: 'right' }
-    ]
-  }
-  return [
-    { title: dimensionLabel.value, dataIndex: 'key', width: 150, ellipsis: true },
-    { title: '通话总量', dataIndex: 'total', width: 105, align: 'right' },
-    { title: '已接听', dataIndex: 'answered', width: 95, align: 'right' },
-    { title: '未接听', dataIndex: 'missed', width: 95, align: 'right' },
-    { title: '呼入', dataIndex: 'inbound', width: 90, align: 'right' },
-    { title: '呼出', dataIndex: 'outbound', width: 90, align: 'right' },
-    { title: '转人工', dataIndex: 'transferred', width: 90, align: 'right' },
-    { title: '接通率', key: 'answerRate', width: 105, align: 'right' },
-    { title: '通话总时长', key: 'talkSeconds', width: 120, align: 'right' },
-    { title: '平均时长', key: 'avgSeconds', width: 105, align: 'right' }
-  ]
-})
 
 const summary = computed(() => {
   const total = rows.value.reduce((sum, row) => sum + (row.total || 0), 0)
@@ -88,8 +66,8 @@ const summary = computed(() => {
 
 function buildParams(): CdrQuery {
   const params: CdrQuery = {
-    beginTime: range.value?.[0]?.format('YYYY-MM-DD HH:mm:ss'),
-    endTime: range.value?.[1]?.format('YYYY-MM-DD HH:mm:ss')
+    beginTime: range.value?.[0] ?? '',
+    endTime: range.value?.[1] ?? ''
   }
   if (query.type !== undefined) params.type = query.type
   const phone = query.phone.trim()
@@ -119,8 +97,8 @@ async function fetchShare() {
   shareError.value = ''
   try {
     const res = await getCdrAiShare({
-      begin: range.value?.[0]?.format('YYYY-MM-DD'),
-      end: range.value?.[1]?.format('YYYY-MM-DD')
+      begin: range.value?.[0]?.slice(0, 10) ?? '',
+      end: range.value?.[1]?.slice(0, 10) ?? ''
     })
     share.value = res.data ?? null
   } catch (e) {
@@ -157,7 +135,10 @@ function onDimensionChange(event: { target: { value: unknown } }) {
 function resetQuery() {
   query.type = undefined
   query.phone = ''
-  range.value = [dayjs().startOf('day'), dayjs().endOf('day')]
+  range.value = [
+    dayjs().startOf('day').format('YYYY-MM-DD HH:mm:ss'),
+    dayjs().endOf('day').format('YYYY-MM-DD HH:mm:ss')
+  ]
   fetchReport()
 }
 
@@ -259,10 +240,10 @@ onMounted(fetchReport)
           {{ share.begin }} ~ {{ share.end }} · 已接听 {{ share.answeredCalls }} 通
         </span>
       </div>
-      <a-spin v-if="shareLoading" />
+      <div v-if="shareLoading" class="xf-spin" ></div>
       <EmptyState v-else-if="shareError" compact :description="`占比暂时取不到：${shareError}`">
         <template #action>
-          <a-button size="small" @click="retryShare">重新加载</a-button>
+          <el-button size="small" @click="retryShare">重新加载</el-button>
         </template>
       </EmptyState>
       <div v-else-if="share && share.answeredCalls > 0" class="share-list">
@@ -283,96 +264,126 @@ onMounted(fetchReport)
 
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">维度</span>
-            <a-radio-group :value="dimension" button-style="solid" @change="onDimensionChange">
-              <a-radio-button value="seat">按坐席</a-radio-button>
-              <a-radio-button value="line">按线路</a-radio-button>
-              <a-radio-button value="queue">按队列</a-radio-button>
-            </a-radio-group>
+            <el-radio-group :value="dimension" type="button" @change="onDimensionChange">
+              <el-radio-button value="seat">按坐席</el-radio-button>
+              <el-radio-button value="line">按线路</el-radio-button>
+              <el-radio-button value="queue">按队列</el-radio-button>
+            </el-radio-group>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">呼叫类型</span>
-            <a-select
-              v-model:value="query.type"
-              allow-clear
-              placeholder="全部"
-              class="xf-w-130"
-              :options="CALL_TYPE_OPTIONS"
-            />
+            <el-select
+ v-model="query.type"
+ clearable
+ placeholder="全部"
+ class="xf-w-130"
+              
+            >
+<el-option v-for="(opt, optIdx) in CALL_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">号码</span>
-            <a-input v-model:value="query.phone" allow-clear placeholder="支持模糊" class="xf-w-170" />
+            <el-input v-model="query.phone" clearable placeholder="支持模糊" class="xf-w-170" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">统计时间</span>
-            <a-range-picker
-              v-model:value="range"
-              :show-time="!isMobile"
-              :format="isMobile ? 'MM-DD HH:mm' : 'YYYY-MM-DD HH:mm:ss'"
+            <el-date-picker
+              v-model="range"
+              :type="isMobile ? 'daterange' : 'datetimerange'"
+              :value-format="isMobile ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss'"
+              :format="isMobile ? 'MM-DD' : 'YYYY-MM-DD HH:mm:ss'"
               class="xf-w-range"
-              :allow-clear="false"
+              :clearable="false"
             />
           </div>
         </template>
         <div class="toolbar__actions">
-          <a-button type="primary" @click="fetchReport">
-            <SearchOutlined />
+          <el-button type="primary" @click="fetchReport">
+            <Search />
             查询
-          </a-button>
-          <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-            <ReloadOutlined />
+          </el-button>
+          <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+            <Refresh />
             重置
-          </a-button>
-          <a-button @click="exportReport">
-            <DownloadOutlined />
+          </el-button>
+          <el-button @click="exportReport">
+            <Download />
             {{ isMobile ? '导出' : '导出本页' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-alert
-        type="info"
-        show-icon
-        message="报表按当前筛选条件实时聚合通话记录：坐席维度取每条通话最后处理的分机，线路维度取通话实际使用的线路，队列维度按转人工记录里的目标队列统计——一次转接算一行，多转接的通话会在多个队列各计一次。未进队列的通话（纯 AI 服务、直接分机）不计入队列维度。"
-        class="xf-mb-md"
+      <el-alert
+ type="info"
+ show-icon
+ title="报表按当前筛选条件实时聚合通话记录：坐席维度取每条通话最后处理的分机，线路维度取通话实际使用的线路，队列维度按转人工记录里的目标队列统计——一次转接算一行，多转接的通话会在多个队列各计一次。未进队列的通话（纯 AI 服务、直接分机）不计入队列维度。"
+ class="xf-mb-md"
       />
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="rows"
-        :loading="loading"
-        :pagination="false"
-        row-key="key"
-        size="small"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'answerRate'">
-            <span class="report__rate" :class="rateTone(record.answerRate)">{{ rateText(record.answerRate) }}</span>
-          </template>
-          <template v-else-if="column.key === 'talkSeconds'">
-            {{ formatSeconds(record.talkSeconds) }}
-          </template>
-          <template v-else-if="column.key === 'avgSeconds'">
-            {{ formatSeconds(record.avgSeconds) }}
-          </template>
+      <el-table v-if="!isMobile" :data="rows" v-loading="loading" row-key="key" size="small">
+<el-table-column v-if="isNarrowTable" prop="key" label="" width="130" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="total" label="通话总量" width="90" align="right">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="answered" label="已接听" width="85" align="right">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="missed" label="未接听" width="85" align="right">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="inbound" label="呼入" width="80" align="right">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="outbound" label="呼出" width="80" align="right">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="接通率" width="90" align="right">
+        <template #default="{ row }">
+        <span class="report__rate" :class="rateTone(row.answerRate)">{{ rateText(row.answerRate) }}</span>
         </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchReport">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-            </template>
-          </EmptyState>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="key" label="" width="150" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="total" label="通话总量" width="105" align="right">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="answered" label="已接听" width="95" align="right">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="missed" label="未接听" width="95" align="right">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="inbound" label="呼入" width="90" align="right">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="outbound" label="呼出" width="90" align="right">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="transferred" label="转人工" width="90" align="right">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="接通率" width="105" align="right">
+        <template #default="{ row }">
+        <span class="report__rate" :class="rateTone(row.answerRate)">{{ rateText(row.answerRate) }}</span>
         </template>
-      </a-table>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="通话总时长" width="120" align="right">
+        <template #default="{ row }">
+        {{ formatSeconds(row.talkSeconds) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="平均时长" width="105" align="right">
+        <template #default="{ row }">
+        {{ formatSeconds(row.avgSeconds) }}
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchReport">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
 
       <MobileCardList v-else :items="rows" :loading="loading" :empty-description="emptyText">
         <template #item="{ item }">

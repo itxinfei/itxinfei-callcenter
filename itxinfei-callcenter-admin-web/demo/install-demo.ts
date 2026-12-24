@@ -6,7 +6,7 @@
  */
 
 import axios from 'axios'
-import { message, notification } from 'ant-design-vue'
+import { ElMessage, ElNotification } from 'element-plus'
 
 import http, { authRequest, resourceRequest, systemRequest } from '@/utils/request'
 import { clearToken } from '@/utils/auth'
@@ -265,14 +265,14 @@ export function setupDemo(): void {
   setTimeout(() => {
     if (!document.querySelector('.login')) return
     fillDemoLoginForm()
-    notification.info({
-      message: '在线演示环境',
-      description: isPersistent()
+    ElNotification({
+      title: '在线演示环境',
+      message: isPersistent()
         ? '坐席、通话记录、外呼等模块可以直接新建、修改、取消，数据保存在本机浏览器，刷新不会丢；点左下角「重置演示数据」可回到样例。'
         : '当前浏览器禁用了本地存储，改动只在本次会话内有效。',
-      // antd notification 的 duration 单位是秒，不是毫秒：写 5000 会变成 5000 秒永不自动关
-      duration: 5,
+      // Element Plus 的 duration 单位是毫秒
+      duration: 5000
     })
-    message.info('账号已预填，直接点「登录」即可进入演示后台')
+    ElMessage.info('账号已预填，直接点「登录」即可进入演示后台')
   }, 800)
 }

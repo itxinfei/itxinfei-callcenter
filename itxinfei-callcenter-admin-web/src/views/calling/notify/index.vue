@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
-import { CheckOutlined } from '@ant-design/icons-vue'
+import { ElMessage as message } from 'element-plus'
+import { Check } from '@element-plus/icons-vue'
 import {
   NOTIFY_TYPE_COLORS,
   NOTIFY_TYPE_LABELS,
@@ -14,6 +14,7 @@ import {
 } from '@/apis/notify'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import { xfTagType } from '@/consts/status'
 
 const router = useRouter()
 /** 未读筛选：0 只看未读，空串看全部 */
@@ -136,35 +137,37 @@ onMounted(async () => {
 <template>
   <div class="xf-page notify-page">
     <div class="toolbar">
-      <a-radio-group
-        v-model:value="readFilter"
-        class="toolbar__filter"
-        option-type="button"
-        :options="FILTER_OPTIONS"
+      <el-radio-group
+ v-model="readFilter"
+ class="toolbar__filter"
+ option-type="button"
+        
         @change="onFilterChange"
-      />
-      <a-button :disabled="!list.some((item) => item.readStatus === 0)" @click="readAll">
-        <CheckOutlined />
+      >
+<el-radio v-for="(opt, optIdx) in FILTER_OPTIONS" :key="optIdx" :value="opt.value">{{ opt.label }}</el-radio>
+</el-radio-group>
+      <el-button :disabled="!list.some((item) => item.readStatus === 0)" @click="readAll">
+        <Check />
         全部已读
-      </a-button>
+      </el-button>
     </div>
 
     <!-- 首屏才转圈；刷新已有数据时静默替换，不整页遮罩 -->
-    <a-spin :spinning="loading && !list.length">
+    <div class="xf-spin-box"  v-loading="loading && !list.length">
       <div v-if="list.length" class="notify-list">
         <button
-          v-for="item in list"
+ v-for="item in list"
           :key="item.id"
-          type="button"
-          class="notify-row"
+ type="button"
+ class="notify-row"
           :class="{ 'notify-row--unread': item.readStatus === 0 }"
           :title="item.content || item.title"
           @click="openNotify(item)"
         >
           <span class="notify-head">
-            <a-tag :color="NOTIFY_TYPE_COLORS[item.type ?? 0]">
+            <el-tag :type="xfTagType(NOTIFY_TYPE_COLORS[item.type ?? 0])">
               {{ NOTIFY_TYPE_LABELS[item.type ?? 0] || '通知' }}
-            </a-tag>
+            </el-tag>
             <span class="notify-title">{{ item.title }}</span>
             <span v-if="item.readStatus === 0" class="notify-unread">未读</span>
           </span>
@@ -174,21 +177,20 @@ onMounted(async () => {
       </div>
       <EmptyState v-else-if="!loading" :description="emptyText">
         <template #action>
-          <a-button v-if="loadError" type="link" @click="load">重新加载</a-button>
-          <a-button v-else-if="readFilter === 0" type="link" @click="clearFilter">清空筛选</a-button>
-          <a-button v-else type="link" @click="load">刷新</a-button>
+          <el-button v-if="loadError" type="link" @click="load">重新加载</el-button>
+          <el-button v-else-if="readFilter === 0" type="link" @click="clearFilter">清空筛选</el-button>
+          <el-button v-else type="link" @click="load">刷新</el-button>
         </template>
       </EmptyState>
-    </a-spin>
+    </div>
 
-    <a-pagination
-      v-if="total > 0"
-      class="pager"
-      :current="query.pageNum"
+    <el-pagination
+ v-if="total > 0"
+ class="pager"
+      :current-page="query.pageNum"
       :page-size="query.pageSize"
       :total="total"
-      show-size-changer
-      :show-total="(value: number) => `共 ${value} 条`"
+ layout="total, prev, pager, next"
       @change="onPageChange"
     />
   </div>

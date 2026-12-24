@@ -8,7 +8,7 @@ export type FieldErrors = Record<string, string>
  * 用法：
  *   const { fail, reset: resetFieldErrors, status, help } = useFieldErrors()
  *   submit 里：if (!form.seatNo?.trim()) return fail('seatNo', '工号不能为空')
- *   模板里：  <a-form-item label="工号" :validate-status="status('seatNo')" :help="help('seatNo')">
+ *   模板里：  <el-form-item label="工号" :error="help('seatNo')">
  *
  * fail() 会清掉上一轮错误、挂上当前字段，并把第一个标红字段滚进视野；返回 true 方便 `return fail(...)`。
  */
@@ -23,9 +23,7 @@ export function useFieldErrors() {
     reset()
     fieldErrors[field] = message
     nextTick(() => {
-      const target = document.querySelector(
-        '.ant-modal .ant-form-item-has-error, .ant-drawer .ant-form-item-has-error'
-      )
+      const target = document.querySelector('.el-dialog .el-form-item.is-error, .el-drawer .el-form-item.is-error')
       target?.scrollIntoView({ block: 'center' })
     })
     return true

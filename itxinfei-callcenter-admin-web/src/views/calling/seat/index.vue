@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { FilterOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { Filter, Plus, Refresh } from '@element-plus/icons-vue'
 import {
   bindSeatExtension,
   bindSeatUser,
@@ -36,7 +36,7 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
-import { SEAT_STATUS_COLOR, enabledTagColor } from '@/consts/status'
+import { SEAT_STATUS_COLOR, enabledTagColor, xfTagType } from '@/consts/status'
 
 const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
   useFieldErrors()
@@ -61,30 +61,13 @@ const query = reactive({
   pageSize: 20
 })
 
-const allColumns = [
-  { title: '工号', dataIndex: 'seatNo' },
-  { title: '姓名', dataIndex: 'name', key: 'name', width: 140, ellipsis: true },
-  { title: '分机', dataIndex: 'extension' },
-  { title: '坐席类型', key: 'seatType' },
-  { title: '状态', key: 'status' },
-  { title: '设备注册', key: 'device', width: 110 },
-  { title: '最大并发', dataIndex: 'maxConcurrent', width: 80, align: 'right' },
-  { title: '启用', key: 'enabled' },
-  { title: '操作', key: 'action', width: 160 }
-]
 
-const columns = computed(() =>
-  isCompact.value
-    ? allColumns.filter((col) => col.key !== 'device' && col.dataIndex !== 'maxConcurrent')
-    : allColumns
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 /** 是否带了筛选条件 */
@@ -132,9 +115,9 @@ function resetQuery() {
   fetchList()
 }
 
-function handleTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function handleTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -629,131 +612,206 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">工号</span>
-            <a-input class="xf-w-130" v-model:value="query.seatNo" allow-clear placeholder="全部" />
+            <el-input class="xf-w-130" v-model="query.seatNo" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">姓名</span>
-            <a-input class="xf-w-130" v-model:value="query.name" allow-clear placeholder="全部" />
+            <el-input class="xf-w-130" v-model="query.name" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">状态</span>
-            <a-select class="xf-w-120"
-              v-model:value="query.status"
-              allow-clear
-              placeholder="全部"
-              :options="SEAT_STATUS_OPTIONS"
-            />
+            <el-select class="xf-w-120"
+ v-model="query.status"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in SEAT_STATUS_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启用</span>
-            <a-select class="xf-w-110"
-              v-model:value="query.enabled"
-              allow-clear
-              placeholder="全部"
-              :options="[
+            <el-select class="xf-w-110"
+ v-model="query.enabled"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in [
                 { label: '启用', value: true },
                 { label: '停用', value: false }
-              ]"
-            />
+              ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">查询</a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             新建坐席
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column prop="seatNo" label="工号">
+        </el-table-column>
+        <el-table-column prop="name" label="姓名" width="140" show-overflow-tooltip>
+        <template #default="{ row }">
+        <div class="seat-name">{{ row.name || '—' }}</div>
+        <div v-if="row.userId" class="seat-account">账号 {{ userLabel(row.userId) }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column prop="extension" label="分机">
+        </el-table-column>
+        <el-table-column label="坐席类型">
+        <template #default="{ row }">
+        {{ SEAT_TYPE_OPTIONS.find((item) => item.value === row.seatType)?.label || '人工坐席' }}
+        </template>
+        </el-table-column>
+        <el-table-column label="状态">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(SEAT_STATUS_COLOR[row.status ?? 0])">
+        {{ SEAT_STATUS_OPTIONS.find((item) => item.value === row.status)?.label || '离线' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column label="启用">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(enabledTagColor(row.enabled))">
+        {{ row.enabled === false ? '停用' : '启用' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="160">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>{{ signLoadingId === row.id ? '处理中…' : '更多' }}</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="sign" @click="toggleSign(row)">
+        {{ isOnline(row) ? '签出' : '签入' }}
+        </el-dropdown-item>
+        <el-dropdown-item key="bind" @click="openBindExtension(row)">绑定分机</el-dropdown-item>
+        <el-dropdown-item key="bindUser" @click="openBindUser(row)">绑定用户</el-dropdown-item>
+        <el-dropdown-item key="skill" @click="openSkills(row)">技能组</el-dropdown-item>
+        <el-dropdown-item v-if="row.extension" key="credential" @click="openCredential(row)">
+        查看凭据
+        </el-dropdown-item>
+        <el-dropdown-item key="status" @click="openChangeStatus(row)">改状态</el-dropdown-item>
+        <el-dropdown-item v-if="row.status === 2" key="forceReset" @click="openForceReset(row)">
+        强制复位
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(true)" prop="seatNo" label="工号">
+        </el-table-column>
+        <el-table-column v-if="!(true)" prop="name" label="姓名" width="140" show-overflow-tooltip>
+        <template #default="{ row }">
+        <div class="seat-name">{{ row.name || '—' }}</div>
+        <div v-if="row.userId" class="seat-account">账号 {{ userLabel(row.userId) }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(true)" prop="extension" label="分机">
+        </el-table-column>
+        <el-table-column v-if="!(true)" label="坐席类型">
+        <template #default="{ row }">
+        {{ SEAT_TYPE_OPTIONS.find((item) => item.value === row.seatType)?.label || '人工坐席' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(true)" label="状态">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(SEAT_STATUS_COLOR[row.status ?? 0])">
+        {{ SEAT_STATUS_OPTIONS.find((item) => item.value === row.status)?.label || '离线' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(true)" label="设备注册" width="110">
+        <template #default="{ row }">
+        <el-tooltip v-if="!row.endpointId" content="先「绑定分机」，后端会写入 pjsip 配置并给出注册密码">
+        <span class="seat-device-none">未绑定</span>
+        </el-tooltip>
+        <el-tag v-else-if="row.registered" :type="xfTagType('green')">已注册</el-tag>
+        <el-tooltip v-else content="话机/软电话还没注册：点「查看凭据」拿分机号和密码，在话机或 MicroSIP 里配置后注册">
+        <el-tag :type="xfTagType('orange')">未注册</el-tag>
+        </el-tooltip>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(true)" prop="maxConcurrent" label="最大并发" width="80" align="right">
+        </el-table-column>
+        <el-table-column v-if="!(true)" label="启用">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(enabledTagColor(row.enabled))">
+        {{ row.enabled === false ? '停用' : '启用' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(true)" label="操作" width="160">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>{{ signLoadingId === row.id ? '处理中…' : '更多' }}</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="sign" @click="toggleSign(row)">
+        {{ isOnline(row) ? '签出' : '签入' }}
+        </el-dropdown-item>
+        <el-dropdown-item key="bind" @click="openBindExtension(row)">绑定分机</el-dropdown-item>
+        <el-dropdown-item key="bindUser" @click="openBindUser(row)">绑定用户</el-dropdown-item>
+        <el-dropdown-item key="skill" @click="openSkills(row)">技能组</el-dropdown-item>
+        <el-dropdown-item v-if="row.extension" key="credential" @click="openCredential(row)">
+        查看凭据
+        </el-dropdown-item>
+        <el-dropdown-item key="status" @click="openChangeStatus(row)">改状态</el-dropdown-item>
+        <el-dropdown-item v-if="row.status === 2" key="forceReset" @click="openForceReset(row)">
+        强制复位
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="link" @click="openCreate">先建一个</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="handleTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'name'">
-            <div class="seat-name">{{ record.name || '—' }}</div>
-            <div v-if="record.userId" class="seat-account">账号 {{ userLabel(record.userId) }}</div>
-          </template>
-          <template v-else-if="column.key === 'seatType'">
-            {{ SEAT_TYPE_OPTIONS.find((item) => item.value === record.seatType)?.label || '人工坐席' }}
-          </template>
-          <template v-else-if="column.key === 'status'">
-            <a-tag :color="SEAT_STATUS_COLOR[record.status ?? 0]">
-              {{ SEAT_STATUS_OPTIONS.find((item) => item.value === record.status)?.label || '离线' }}
-            </a-tag>
-          </template>
-          <template v-else-if="column.key === 'device'">
-            <a-tooltip v-if="!record.endpointId" title="先「绑定分机」，后端会写入 pjsip 配置并给出注册密码">
-              <span class="seat-device-none">未绑定</span>
-            </a-tooltip>
-            <a-tag v-else-if="record.registered" color="green">已注册</a-tag>
-            <a-tooltip v-else title="话机/软电话还没注册：点「查看凭据」拿分机号和密码，在话机或 MicroSIP 里配置后注册">
-              <a-tag color="orange">未注册</a-tag>
-            </a-tooltip>
-          </template>
-          <template v-else-if="column.key === 'enabled'">
-            <a-tag :color="enabledTagColor(record.enabled)">
-              {{ record.enabled === false ? '停用' : '启用' }}
-            </a-tag>
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>{{ signLoadingId === record.id ? '处理中…' : '更多' }}</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="sign" @click="toggleSign(record)">
-                      {{ isOnline(record) ? '签出' : '签入' }}
-                    </a-menu-item>
-                    <a-menu-item key="bind" @click="openBindExtension(record)">绑定分机</a-menu-item>
-                    <a-menu-item key="bindUser" @click="openBindUser(record)">绑定用户</a-menu-item>
-                    <a-menu-item key="skill" @click="openSkills(record)">技能组</a-menu-item>
-                    <a-menu-item v-if="record.extension" key="credential" @click="openCredential(record)">
-                      查看凭据
-                    </a-menu-item>
-                    <a-menu-item key="status" @click="openChangeStatus(record)">改状态</a-menu-item>
-                    <a-menu-item v-if="record.status === 2" key="forceReset" @click="openForceReset(record)">
-                      强制复位
-                    </a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
+      />
 
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="link" @click="openCreate">先建一个</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
-
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -761,14 +819,14 @@ onMounted(() => {
                 <div class="xf-mcard__title">{{ item.name }}</div>
                 <div class="xf-mcard__sub">工号 {{ item.seatNo }} · 分机 {{ item.extension || '—' }}</div>
               </div>
-              <a-space direction="vertical" align="end" :size="4">
-                <a-tag :color="SEAT_STATUS_COLOR[item.status ?? 0]">
+              <el-space direction="vertical" align="end" :size="4">
+                <el-tag :type="xfTagType(SEAT_STATUS_COLOR[item.status ?? 0])">
                   {{ SEAT_STATUS_OPTIONS.find((opt) => opt.value === item.status)?.label || '离线' }}
-                </a-tag>
-                <a-tag :color="enabledTagColor(item.enabled)">
+                </el-tag>
+                <el-tag :type="xfTagType(enabledTagColor(item.enabled))">
                   {{ item.enabled === false ? '停用' : '启用' }}
-                </a-tag>
-              </a-space>
+                </el-tag>
+              </el-space>
             </div>
             <div class="xf-mcard__rows">
               <div class="xf-mcard__row">
@@ -791,21 +849,21 @@ onMounted(() => {
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
               <a @click="toggleSign(item)">{{ isOnline(item) ? '签出' : '签入' }}</a>
-              <a-dropdown :trigger="['click']" placement="topRight">
+              <el-dropdown trigger="click" placement="top-end">
                 <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="bind" @click="openBindExtension(item)">绑定分机</a-menu-item>
-                    <a-menu-item key="bindUser" @click="openBindUser(item)">绑定用户</a-menu-item>
-                    <a-menu-item key="skill" @click="openSkills(item)">技能组</a-menu-item>
-                    <a-menu-item v-if="item.extension" key="cred" @click="openCredential(item)">查看凭据</a-menu-item>
-                    <a-menu-item key="status" @click="openChangeStatus(item)">改状态</a-menu-item>
-                    <a-menu-item v-if="item.status === 2" key="forceReset" @click="openForceReset(item)">
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item key="bind" @click="openBindExtension(item)">绑定分机</el-dropdown-item>
+                    <el-dropdown-item key="bindUser" @click="openBindUser(item)">绑定用户</el-dropdown-item>
+                    <el-dropdown-item key="skill" @click="openSkills(item)">技能组</el-dropdown-item>
+                    <el-dropdown-item v-if="item.extension" key="cred" @click="openCredential(item)">查看凭据</el-dropdown-item>
+                    <el-dropdown-item key="status" @click="openChangeStatus(item)">改状态</el-dropdown-item>
+                    <el-dropdown-item v-if="item.status === 2" key="forceReset" @click="openForceReset(item)">
                       强制复位
-                    </a-menu-item>
-                  </a-menu>
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
                 </template>
-              </a-dropdown>
+              </el-dropdown>
               <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
@@ -819,210 +877,241 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
-      v-model:open="formVisible"
+    <el-dialog
+ v-model="formVisible"
       :title="editingId ? '编辑坐席' : '新建坐席'"
-      :confirm-loading="formLoading"
-      width="640px"
-      ok-text="保存"
-      @ok="submitForm"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item
-              label="工号"
-              required
-              :validate-status="fieldStatus('seatNo')"
-              :help="fieldHelp('seatNo')"
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item
+ label="工号"
+ required
+              
+              :error="fieldHelp('seatNo')"
             >
-              <a-input v-model:value="form.seatNo" placeholder="唯一，如 A001" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="姓名"
-              required
-              :validate-status="fieldStatus('name')"
-              :help="fieldHelp('name')"
+              <el-input v-model="form.seatNo" placeholder="唯一，如 A001" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="姓名"
+ required
+              
+              :error="fieldHelp('name')"
             >
-              <a-input v-model:value="form.name" placeholder="坐席姓名" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="坐席类型">
-              <a-select v-model:value="form.seatType" :options="SEAT_TYPE_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="分机号">
-              <a-input v-model:value="form.extension" placeholder="对应 Asterisk 分机" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="最大并发">
-              <a-input-number class="xf-w-full" v-model:value="form.maxConcurrent" :min="1" :max="10" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="启用">
-              <a-switch v-model:checked="form.enabled" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="关联系统用户">
-              <a-select
-                v-model:value="form.userId"
-                show-search
-                allow-clear
-                placeholder="选登录账号"
-                :options="userOptions"
-                :filter-option="false"
-                @search="searchUsers"
+              <el-input v-model="form.name" placeholder="坐席姓名" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="坐席类型">
+              <el-select v-model="form.seatType"  >
+<el-option v-for="(opt, optIdx) in SEAT_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="分机号">
+              <el-input v-model="form.extension" placeholder="对应 Asterisk 分机" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="最大并发">
+              <el-input-number class="xf-w-full" v-model="form.maxConcurrent" :min="1" :max="10" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="启用">
+              <el-switch v-model="form.enabled" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="关联系统用户">
+              <el-select
+ v-model="form.userId"
+ filterable
+ clearable
+ placeholder="选登录账号"
+                
+                :remote-method="searchUsers"
                 @focus="searchUsers('')"
-              />
-            </a-form-item>
-          </a-col>
-        </a-row>
+              >
+<el-option v-for="(opt, optIdx) in userOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
         <p class="tip">关联系统用户用于工单"派给组"后的认领校验：账号绑了坐席、坐席在组里，才算组内成员；没绑账号的坐席不受校验。</p>
         <p class="tip">保存后会同步写入 Asterisk 的 ps_aors / ps_auths / ps_endpoints，分机号只能是 2-16 位数字。非默认租户会自动生成 t{租户编码}_分机号 的 SIP 账号，避免租户间分机冲突。</p>
-      </a-form>
-    </a-modal>
+      </el-form>
+    <template #footer>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submitForm">保存</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      width="480px"
-      v-model:open="extVisible"
-      title="绑定分机"
-      :confirm-loading="extLoading"
-      ok-text="保存"
-      @ok="submitExtension"
+    <el-dialog
+ width="480px"
+ v-model="extVisible"
+ title="绑定分机"
+      
+      
+      
     >
       <p class="tip">坐席：{{ extSeat?.seatNo }} {{ extSeat?.name }}</p>
       <p class="tip">保存后会写入 Asterisk 三张 realtime 表，并把注册密码返回给你。</p>
-      <a-form layout="vertical">
-        <a-form-item
-          label="分机号"
-          :validate-status="fieldStatus('extension')"
-          :help="fieldHelp('extension')"
+      <el-form label-position="top">
+        <el-form-item
+ label="分机号"
+          
+          :error="fieldHelp('extension')"
         >
-          <a-input v-model:value="extValue" placeholder="2-16 位数字，如 1001" />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+          <el-input v-model="extValue" placeholder="2-16 位数字，如 1001" />
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="extVisible = false">取消</el-button>
+          <el-button type="primary" :loading="extLoading" @click="submitExtension">保存</el-button>
+        </template>
+    </el-dialog>
 
-    <a-modal
-      v-model:open="credentialVisible"
-      title="分机注册信息"
-      width="480px"
-      :footer="null"
+    <el-dialog
+ v-model="credentialVisible"
+ title="分机注册信息"
+ width="480px"
+      
     >
-      <a-spin :spinning="credentialLoading">
+      <div class="xf-spin-box"  v-loading="credentialLoading">
         <p class="tip">坐席：{{ credentialSeat?.seatNo }} {{ credentialSeat?.name }}</p>
-        <a-descriptions v-if="credential" bordered :column="1" size="small">
-          <a-descriptions-item label="逻辑分机号">{{ credential.extension }}</a-descriptions-item>
-          <a-descriptions-item label="SIP 用户名">{{ credential.username }}</a-descriptions-item>
-          <a-descriptions-item label="密码">
+        <el-descriptions v-if="credential" border :column="1" size="small">
+          <el-descriptions-item label="逻辑分机号">{{ credential.extension }}</el-descriptions-item>
+          <el-descriptions-item label="SIP 用户名">{{ credential.username }}</el-descriptions-item>
+          <el-descriptions-item label="密码">
             <span class="credential">{{ credential.password }}</span>
-          </a-descriptions-item>
-          <a-descriptions-item label="传输">{{ credential.transport || '—' }}</a-descriptions-item>
-          <a-descriptions-item label="上下文">{{ credential.context || '—' }}</a-descriptions-item>
-        </a-descriptions>
+          </el-descriptions-item>
+          <el-descriptions-item label="传输">{{ credential.transport || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="上下文">{{ credential.context || '—' }}</el-descriptions-item>
+        </el-descriptions>
         <p class="tip">密码只在绑定和重置时返回，请让坐席写入话机或软电话后妥善保存。</p>
         <div class="credential__actions">
-          <a-button type="primary" @click="copyCredential">复制注册信息</a-button>
-          <a-button danger :loading="credentialLoading" @click="resetPassword">重置密码</a-button>
-          <a-button @click="credentialVisible = false">关闭</a-button>
+          <el-button type="primary" @click="copyCredential">复制注册信息</el-button>
+          <el-button danger :loading="credentialLoading" @click="resetPassword">重置密码</el-button>
+          <el-button @click="credentialVisible = false">关闭</el-button>
         </div>
-      </a-spin>
-    </a-modal>
+      </div>
+    </el-dialog>
 
-    <a-modal
-      width="480px"
-      v-model:open="statusVisible"
-      title="切换坐席状态"
-      :confirm-loading="statusLoading"
-      ok-text="保存"
-      @ok="submitStatus"
+    <el-dialog
+ width="480px"
+ v-model="statusVisible"
+ title="切换坐席状态"
+      
+      
+      
     >
       <p class="tip">坐席：{{ statusSeat?.seatNo }} {{ statusSeat?.name }}</p>
-      <a-select class="xf-w-full" v-model:value="statusValue" :options="SEAT_STATUS_OPTIONS" />
-    </a-modal>
+      <el-select class="xf-w-full" v-model="statusValue"  >
+<el-option v-for="(opt, optIdx) in SEAT_STATUS_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+    <template #footer>
+          <el-button @click="statusVisible = false">取消</el-button>
+          <el-button type="primary" :loading="statusLoading" @click="submitStatus">保存</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      width="480px"
-      v-model:open="forceVisible"
-      title="强制复位坐席"
-      :confirm-loading="forceLoading"
-      ok-text="确认复位"
-      @ok="submitForceReset"
+    <el-dialog
+ width="480px"
+ v-model="forceVisible"
+ title="强制复位坐席"
+      
+      
+      
     >
       <p class="tip">仅用于坐席卡在「通话中」、实际已无通话的场景。后端会按 Asterisk 通道快照对账，仍有真实通话时会被拒绝。</p>
       <p class="tip">坐席：{{ forceSeat?.seatNo }} {{ forceSeat?.name }}</p>
-      <a-form layout="vertical">
-        <a-form-item label="复位到">
-          <a-select class="xf-w-full" v-model:value="forceValue" :options="FORCE_RESET_OPTIONS" />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+      <el-form label-position="top">
+        <el-form-item label="复位到">
+          <el-select class="xf-w-full" v-model="forceValue"  >
+<el-option v-for="(opt, optIdx) in FORCE_RESET_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="forceVisible = false">取消</el-button>
+          <el-button type="primary" :loading="forceLoading" @click="submitForceReset">确认复位</el-button>
+        </template>
+    </el-dialog>
 
-    <a-modal
-      width="480px"
-      v-model:open="bindOpen"
-      title="绑定系统用户"
-      :confirm-loading="bindLoading"
-      ok-text="保存"
-      @ok="submitBindUser"
+    <el-dialog
+ width="480px"
+ v-model="bindOpen"
+ title="绑定系统用户"
+      
+      
+      
     >
       <p class="tip">坐席：{{ bindSeat?.seatNo }} {{ bindSeat?.name }}</p>
       <p class="tip">绑定的账号用于监听票据申请与工单认领归属判断；换绑不会影响分机等其他配置。</p>
-      <a-form layout="vertical">
-        <a-form-item label="系统用户">
-          <a-select
-            v-model:value="bindUserId"
-            show-search
-            allow-clear
-            placeholder="选登录账号"
-            :options="userOptions"
-            :filter-option="false"
-            @search="searchUsers"
+      <el-form label-position="top">
+        <el-form-item label="系统用户">
+          <el-select
+ v-model="bindUserId"
+ filterable
+ clearable
+ placeholder="选登录账号"
+            
+            :remote-method="searchUsers"
             @focus="searchUsers('')"
-          />
-        </a-form-item>
-      </a-form>
+          >
+<el-option v-for="(opt, optIdx) in userOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        </el-form-item>
+      </el-form>
       <template v-if="bindSeat?.userId">
         <p class="tip">当前绑定：{{ userLabel(bindSeat?.userId) }}</p>
-        <a-button danger size="small" @click="confirmUnbindUser">解除绑定</a-button>
+        <el-button danger size="small" @click="confirmUnbindUser">解除绑定</el-button>
       </template>
-    </a-modal>
+    <template #footer>
+          <el-button @click="bindOpen = false">取消</el-button>
+          <el-button type="primary" :loading="bindLoading" @click="submitBindUser">保存</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      width="480px"
-      v-model:open="skillOpen"
+    <el-dialog
+ width="480px"
+ v-model="skillOpen"
       :title="`技能组 · ${skillSeat?.seatNo ?? ''} ${skillSeat?.name ?? ''}`"
-      :confirm-loading="skillSaving"
-      ok-text="保存"
-      @ok="submitSkills"
+      
+      
+      
     >
       <p class="tip">坐席必须至少在一个技能组里，队列来电才会派给他；不勾任何组等于只签入不接派单。</p>
-      <a-spin :spinning="skillLoading">
+      <div class="xf-spin-box"  v-loading="skillLoading">
         <div v-if="skillLoadError" class="skill-empty">
           <EmptyState description="技能组没取到，稍后重试">
             <template #action>
-              <a-button type="link" @click="openSkills(skillSeat as Seat)">重新加载</a-button>
+              <el-button type="link" @click="openSkills(skillSeat as Seat)">重新加载</el-button>
             </template>
           </EmptyState>
         </div>
         <div v-else-if="!skillGroups.length" class="skill-empty">
           <EmptyState description="还没有技能组，先去「坐席与技能 → 技能组」建一个" />
         </div>
-        <a-checkbox-group v-else v-model:value="skillChecked" class="skill-group">
-          <a-checkbox v-for="group in skillGroups" :key="group.id" :value="String(group.id)">
+        <el-checkbox-group v-else v-model="skillChecked" class="skill-group">
+          <el-checkbox v-for="group in skillGroups" :key="group.id" :value="String(group.id)">
             {{ group.name }}
             <span class="skill-queue">{{ group.queueName ? ` · 队列 ${group.queueName}` : ' · 未生成队列' }}</span>
-          </a-checkbox>
-        </a-checkbox-group>
-      </a-spin>
-    </a-modal>
+          </el-checkbox>
+        </el-checkbox-group>
+      </div>
+    <template #footer>
+          <el-button @click="skillOpen = false">取消</el-button>
+          <el-button type="primary" :loading="skillSaving" @click="submitSkills">保存</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 

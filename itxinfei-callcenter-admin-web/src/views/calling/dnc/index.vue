@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import {
   DNC_SOURCE_OPTIONS,
   checkDnc,
@@ -24,6 +24,7 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { xfTagType } from '@/consts/status'
 
 const { isMobile } = useViewport()
 const { fail, reset: resetFieldErrors, status, help } = useFieldErrors()
@@ -49,20 +50,11 @@ const ENABLED_OPTIONS = [
 ]
 
 /* 列宽预算：1024 视口侧栏展开时内容区约 688px；备注下沉为号码列副行，五列总和 582 <= 它 */
-const columns = [
-  { title: '被叫号码', dataIndex: 'phone', width: 150 },
-  { title: '来源', key: 'source', width: 96 },
-  { title: '状态', key: 'enabled', width: 88 },
-  { title: '添加时间', key: 'createTime', width: 140 },
-  { title: '操作', key: 'action', width: 108 }
-]
-
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 function formatTime(value?: string) {
@@ -113,9 +105,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -315,93 +307,106 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">号码</span>
-            <a-input class="xf-w-130" v-model:value="query.phone" allow-clear placeholder="模糊搜索" />
+            <el-input class="xf-w-130" v-model="query.phone" clearable placeholder="模糊搜索" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">来源</span>
-            <a-select class="xf-w-120" v-model:value="query.source" allow-clear placeholder="全部" :options="SOURCE_OPTIONS" />
+            <el-select class="xf-w-120" v-model="query.source" clearable placeholder="全部"  >
+<el-option v-for="(opt, optIdx) in SOURCE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">状态</span>
-            <a-select class="xf-w-100" v-model:value="query.enabled" allow-clear placeholder="全部" :options="ENABLED_OPTIONS" />
+            <el-select class="xf-w-100" v-model="query.enabled" clearable placeholder="全部"  >
+<el-option v-for="(opt, optIdx) in ENABLED_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
+        <el-button type="primary" @click="search">
+          <Search />
           查询
-        </a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        </el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button v-if="!isMobile || filtersOpen" @click="openImport">
-            <PlusOutlined />
+          <el-button v-if="!isMobile || filtersOpen" @click="openImport">
+            <Plus />
             {{ isMobile ? '导入' : '批量导入' }}
-          </a-button>
-          <a-button @click="openCheck">
-            <SearchOutlined />
+          </el-button>
+          <el-button @click="openCheck">
+            <Search />
             号码校验
-          </a-button>
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          </el-button>
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新增' : '新增名单' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column prop="phone" label="被叫号码" width="150">
+        <template #default="{ row }">
+        <div class="cell-main">{{ row.phone }}</div>
+        <div class="cell-sub" :title="row.remark">{{ row.remark || '—' }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column label="来源" width="96">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType('orange')">{{ dncSourceLabel(row.source) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column label="状态" width="88">
+        <template #default="{ row }">
+        <el-switch
+ size="small"
+        :model-value="Boolean(row.enabled)"
+        :loading="switchLoading === row.id"
+        @change="(val: boolean) => changeEnabled(row, val)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column label="添加时间" width="140">
+        <template #default="{ row }">
+        {{ formatTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="108">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新增名单</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.dataIndex === 'phone'">
-            <div class="cell-main">{{ record.phone }}</div>
-            <div class="cell-sub" :title="record.remark">{{ record.remark || '—' }}</div>
-          </template>
-          <template v-else-if="column.key === 'source'">
-            <a-tag color="orange">{{ dncSourceLabel(record.source) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'enabled'">
-            <a-switch
-              size="small"
-              :checked="Boolean(record.enabled)"
-              :loading="switchLoading === record.id"
-              @change="(val: boolean) => changeEnabled(record, val)"
-            />
-          </template>
-          <template v-else-if="column.key === 'createTime'">{{ formatTime(record.createTime) }}</template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新增名单</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -418,9 +423,9 @@ onMounted(() => {
               <div class="xf-mcard__row">
                 <span>拦截</span>
                 <b>
-                  <a-switch
-                    size="small"
-                    :checked="Boolean(item.enabled)"
+                  <el-switch
+ size="small"
+                    :model-value="Boolean(item.enabled)"
                     :loading="switchLoading === item.id"
                     @change="(val: boolean) => changeEnabled(item, val)"
                   />
@@ -443,84 +448,88 @@ onMounted(() => {
     </div>
 
     <!-- 批量导入 -->
-    <a-modal
-      v-model:open="importVisible"
-      title="批量导入禁呼名单"
-      :confirm-loading="importLoading"
-      width="640"
-      ok-text="导入"
-      cancel-text="取消"
-      destroy-on-close
-      @ok="submitImport"
+    <el-dialog
+ v-model="importVisible"
+ title="批量导入禁呼名单"
+ width="640px"
+ destroy-on-close
+      
     >
-      <a-form layout="vertical">
-        <a-form-item label="号码文本" required :validate-status="status('importPhones')" :help="help('importPhones')">
-          <a-textarea
-            v-model:value="importPhones"
+      <el-form label-position="top">
+        <el-form-item label="号码文本" required  :error="help('importPhones')">
+          <el-input type="textarea"
+ v-model="importPhones"
             :rows="10"
-            placeholder="一行一个，或逗号/分号分隔；带空格、横线、括号、+86 都可以"
+ placeholder="一行一个，或逗号/分号分隔；带空格、横线、括号、+86 都可以"
           />
           <div class="form-hint">
             识别到 {{ importPreviewCount }} 个有效号码；重复与已在名单中的会自动跳过，来源记为「名单导入」
           </div>
-        </a-form-item>
-        <a-form-item label="整批备注">
-          <a-input v-model:value="importRemark" allow-clear :maxlength="200" placeholder="选填，如：某线路商要求禁呼的批次" />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+        </el-form-item>
+        <el-form-item label="整批备注">
+          <el-input v-model="importRemark" clearable :maxlength="200" placeholder="选填，如：某线路商要求禁呼的批次" />
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="importVisible = false">取消</el-button>
+          <el-button type="primary" :loading="importLoading" @click="submitImport">导入</el-button>
+        </template>
+</el-dialog>
 
     <!-- 新增 / 编辑 -->
-    <a-modal
-      v-model:open="formVisible"
-      :title="editingId === undefined ? '新增禁呼号码' : '编辑禁呼号码'"
-      :confirm-loading="formLoading"
-      width="480"
-      ok-text="保存"
-      cancel-text="取消"
-      destroy-on-close
-      @ok="submit"
+    <el-dialog
+ v-model="formVisible"
+             
+ :title="editingId === undefined ? '新增禁呼号码' : '编辑禁呼号码'"
+ width="480px"
+ destroy-on-close
+      
     >
-      <a-form layout="vertical">
-        <a-form-item label="被叫号码" required :validate-status="status('phone')" :help="help('phone')">
-          <a-input v-model:value="form.phone" allow-clear :maxlength="32" placeholder="如 13800001234，带空格/横线/+86 都可以" />
+      <el-form label-position="top">
+        <el-form-item label="被叫号码" required  :error="help('phone')">
+          <el-input v-model="form.phone" clearable :maxlength="32" placeholder="如 13800001234，带空格/横线/+86 都可以" />
           <div v-if="normalizedPreview" class="form-hint">
             将按 {{ normalizedPreview }} 入库比对（自动只保留数字）
           </div>
-        </a-form-item>
-        <a-form-item label="来源" required>
-          <a-select v-model:value="form.source" :options="SOURCE_OPTIONS" />
-        </a-form-item>
-        <a-form-item label="备注">
-          <a-textarea v-model:value="form.remark" :rows="3" :maxlength="200" placeholder="为什么禁呼：投诉、线路商要求、客户明确要求等" />
-        </a-form-item>
-        <a-form-item label="启用拦截">
-          <a-switch v-model:checked="form.enabled" checked-children="启用" un-checked-children="停用" />
+        </el-form-item>
+        <el-form-item label="来源" required>
+          <el-select v-model="form.source"  >
+<el-option v-for="(opt, optIdx) in SOURCE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input type="textarea" v-model="form.remark" :rows="3" :maxlength="200" placeholder="为什么禁呼：投诉、线路商要求、客户明确要求等" />
+        </el-form-item>
+        <el-form-item label="启用拦截">
+          <el-switch v-model="form.enabled" active-text="启用" inactive-text="停用" inline-prompt />
           <div class="form-hint">停用后外呼不再拦截该号码，记录保留</div>
-        </a-form-item>
-      </a-form>
-    </a-modal>
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
+        </template>
+</el-dialog>
 
     <!-- 号码命中校验 -->
-    <a-modal
-      v-model:open="checkVisible"
-      title="号码校验"
-      :confirm-loading="checkLoading"
-      width="480"
-      ok-text="校验"
-      cancel-text="取消"
-      @ok="submitCheck"
+    <el-dialog
+ v-model="checkVisible"
+ title="号码校验"
+ width="480px"
+      
+      
+      
     >
-      <a-form layout="vertical">
-        <a-form-item label="待呼号码" :validate-status="status('checkPhone')" :help="help('checkPhone')">
-          <a-input
-            v-model:value="checkPhone"
-            allow-clear
+      <el-form label-position="top">
+        <el-form-item label="待呼号码"  :error="help('checkPhone')">
+          <el-input
+ v-model="checkPhone"
+ clearable
             :maxlength="32"
-            placeholder="输入被叫号码，自动按名单口径规范化"
-            @press-enter="submitCheck"
+ placeholder="输入被叫号码，自动按名单口径规范化"
+            @keyup.enter
           />
-        </a-form-item>
+        </el-form-item>
         <div v-if="checkResult" class="check-result" :class="checkResult.blocked ? 'is-blocked' : 'is-pass'">
           <template v-if="checkResult.blocked">
             命中禁呼名单：{{ checkResult.phone }} 外呼会被拦截
@@ -529,8 +538,12 @@ onMounted(() => {
             未命中：{{ checkResult.phone }} 不在禁呼名单内，可以外呼
           </template>
         </div>
-      </a-form>
-    </a-modal>
+      </el-form>
+        <template #footer>
+          <el-button @click="checkVisible = false">取消</el-button>
+          <el-button type="primary" :loading="checkLoading" @click="submitCheck">校验</el-button>
+        </template>
+    </el-dialog>
   </div>
 </template>
 

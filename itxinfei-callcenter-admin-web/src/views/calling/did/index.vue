@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { FilterOutlined, PlusOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons-vue'
+import { Filter, Plus, Refresh, CircleCheckFilled } from '@element-plus/icons-vue'
 import {
   changeDidEnabled,
   checkDid,
@@ -22,6 +22,7 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { xfTagType } from '@/consts/status'
 
 const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
   useFieldErrors()
@@ -57,30 +58,12 @@ const routeOptions = computed(() =>
   routes.value.map((item) => ({ label: `${item.name}（${item.routeNum}）`, value: String(item.id) }))
 )
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '呼入号码', dataIndex: 'phone', width: 170 },
-        { title: '所属线路', dataIndex: 'trunkName', width: 160, ellipsis: true },
-        { title: '启用', key: 'enabled', width: 70 },
-        { title: '操作', key: 'action', width: 190 }
-      ]
-    : [
-        { title: '呼入号码', dataIndex: 'phone', width: 180 },
-        { title: '所属线路', dataIndex: 'trunkName', width: 180 },
-        { title: '绑定路由', dataIndex: 'routeName', width: 180 },
-        { title: '说明', dataIndex: 'description', ellipsis: true },
-        { title: '启用', key: 'enabled', width: 90 },
-        { title: '操作', key: 'action', width: 200 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 /** 是否带了筛选条件 */
@@ -139,9 +122,9 @@ function resetQuery() {
   fetchList()
 }
 
-function handleTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function handleTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -299,102 +282,137 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">呼入号码</span>
-            <a-input class="xf-w-180" v-model:value="query.phone" allow-clear placeholder="全部" />
+            <el-input class="xf-w-180" v-model="query.phone" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">所属线路</span>
-            <a-select class="xf-w-200"
-              v-model:value="query.trunkId"
-              allow-clear
-              placeholder="全部"
-              :options="trunkOptions"
-            />
+            <el-select class="xf-w-200"
+ v-model="query.trunkId"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in trunkOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启用</span>
-            <a-select class="xf-w-130"
-              v-model:value="query.enabled"
-              allow-clear
-              placeholder="全部"
-              :options="[
+            <el-select class="xf-w-130"
+ v-model="query.enabled"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in [
                 { label: '启用', value: true },
                 { label: '停用', value: false }
-              ]"
-            />
+              ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">查询</a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button @click="openCheck()">
-            <SafetyCertificateOutlined />
+          <el-button @click="openCheck()">
+            <CircleCheckFilled />
             {{ isMobile ? '预检' : '入站预检' }}
-          </a-button>
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          </el-button>
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新建' : '新建 DID' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="phone" label="呼入号码" width="170">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="trunkName" label="所属线路" width="160" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="启用" width="70">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ size="small"
+        :loading="switchLoading === row.id"
+        @change="(value: boolean) => toggleEnabled(row, value)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="190">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a @click="openCheck(row)">预检</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="phone" label="呼入号码" width="180">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="trunkName" label="所属线路" width="180">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="routeName" label="绑定路由" width="180">
+        <template #default="{ row }">
+        {{ row.routeName || '未绑定（按号码匹配）' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="description" label="说明" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="启用" width="90">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ size="small"
+        :loading="switchLoading === row.id"
+        @change="(value: boolean) => toggleEnabled(row, value)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="200">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a @click="openCheck(row)">预检</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="link" @click="openCreate">先建一个</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="handleTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'enabled'">
-            <a-switch
-              :checked="record.enabled !== false"
-              size="small"
-              :loading="switchLoading === record.id"
-              @change="(value: boolean) => toggleEnabled(record, value)"
-            />
-          </template>
-          <template v-else-if="column.dataIndex === 'routeName'">
-            {{ record.routeName || '未绑定（按号码匹配）' }}
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a @click="openCheck(record)">预检</a>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
+      />
 
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="link" @click="openCreate">先建一个</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
-
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #empty-action>
-            <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-            <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-            <a-button v-else type="link" @click="openCreate">先建一个</a-button>
+            <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+            <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+            <el-button v-else type="link" @click="openCreate">先建一个</el-button>
           </template>
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -402,9 +420,9 @@ onMounted(() => {
                 <div class="xf-mcard__title">{{ item.phone }}</div>
                 <div class="xf-mcard__sub">{{ item.trunkName || '—' }}</div>
               </div>
-              <a-switch
-                :checked="item.enabled !== false"
-                size="small"
+              <el-switch
+                :model-value="item.enabled !== false"
+ size="small"
                 @change="(value: boolean) => toggleEnabled(item, value)"
               />
             </div>
@@ -434,94 +452,104 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
-      v-model:open="formVisible"
+    <el-dialog
+ v-model="formVisible"
       :title="editingId ? '编辑 DID' : '新建 DID'"
-      :confirm-loading="formLoading"
-      width="640"
-      ok-text="保存"
-      @ok="submitForm"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-form-item
-          label="呼入号码"
-          required
-          :validate-status="fieldStatus('phone')"
-          :help="fieldHelp('phone')"
+      <el-form label-position="top">
+        <el-form-item
+ label="呼入号码"
+ required
+          
+          :error="fieldHelp('phone')"
         >
-          <a-input v-model:value="form.phone" placeholder="运营商分配的 DID，全局唯一" />
-        </a-form-item>
-        <a-form-item
-          label="所属线路"
-          required
-          :validate-status="fieldStatus('trunkId')"
-          :help="fieldHelp('trunkId')"
+          <el-input v-model="form.phone" placeholder="运营商分配的 DID，全局唯一" />
+        </el-form-item>
+        <el-form-item
+ label="所属线路"
+ required
+          
+          :error="fieldHelp('trunkId')"
         >
-          <a-select v-model:value="form.trunkId" placeholder="只能选择呼入或双向线路" :options="trunkOptions" />
-        </a-form-item>
-        <a-form-item label="绑定呼入路由">
-          <a-select
-            v-model:value="form.routeId"
-            allow-clear
-            placeholder="可选；留空时按号码匹配呼入路由"
-            :options="routeOptions"
-          />
-        </a-form-item>
-        <a-form-item label="说明">
-          <a-input v-model:value="form.description" placeholder="例如：客服总机 / 上海分机" />
-        </a-form-item>
-        <a-form-item label="启用">
-          <a-switch v-model:checked="form.enabled" />
-        </a-form-item>
-      </a-form>
+          <el-select v-model="form.trunkId" placeholder="只能选择呼入或双向线路"  >
+<el-option v-for="(opt, optIdx) in trunkOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        </el-form-item>
+        <el-form-item label="绑定呼入路由">
+          <el-select
+ v-model="form.routeId"
+ clearable
+ placeholder="可选；留空时按号码匹配呼入路由"
+            
+          >
+<el-option v-for="(opt, optIdx) in routeOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        </el-form-item>
+        <el-form-item label="说明">
+          <el-input v-model="form.description" placeholder="例如：客服总机 / 上海分机" />
+        </el-form-item>
+        <el-form-item label="启用">
+          <el-switch v-model="form.enabled" />
+        </el-form-item>
+      </el-form>
       <p class="tip">
-        DID 全局唯一，一个号码只能属于一个租户和一条线路。非默认租户的呼入必须先在 DID 归属里登记，否则会被拒绝。
+ DID 全局唯一，一个号码只能属于一个租户和一条线路。非默认租户的呼入必须先在 DID 归属里登记，否则会被拒绝。
       </p>
-    </a-modal>
+    <template #footer>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submitForm">保存</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      v-model:open="checkVisible"
-      title="入站判定预检"
-      :confirm-loading="checkLoading"
-      width="480"
-      ok-text="执行预检"
-      @ok="submitCheck"
+    <el-dialog
+ v-model="checkVisible"
+ title="入站判定预检"
+ width="480px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-form-item
-          label="呼入号码"
-          required
-          :validate-status="fieldStatus('checkPhone')"
-          :help="fieldHelp('checkPhone')"
+      <el-form label-position="top">
+        <el-form-item
+ label="呼入号码"
+ required
+          
+          :error="fieldHelp('checkPhone')"
         >
-          <a-input v-model:value="checkForm.phone" placeholder="被叫 DID" />
-        </a-form-item>
-        <a-form-item
-          label="物理端点ID"
-          required
-          :validate-status="fieldStatus('checkEndpointId')"
-          :help="fieldHelp('checkEndpointId')"
+          <el-input v-model="checkForm.phone" placeholder="被叫 DID" />
+        </el-form-item>
+        <el-form-item
+ label="物理端点ID"
+ required
+          
+          :error="fieldHelp('checkEndpointId')"
         >
-          <a-input v-model:value="checkForm.endpointId" placeholder="如 trunk_114946631672000173" />
-        </a-form-item>
-        <a-form-item label="通道变量 ITXINFEI_CALLCENTER_TENANT">
-          <a-input v-model:value="checkForm.channelTenant" placeholder="可选；填写后校验是否与端点租户冲突" />
-        </a-form-item>
-      </a-form>
-      <a-descriptions v-if="checkResult" bordered size="small" :column="1">
-        <a-descriptions-item label="判定">
-          <a-tag :color="checkResult.allowed ? 'green' : 'red'">
+          <el-input v-model="checkForm.endpointId" placeholder="如 trunk_114946631672000173" />
+        </el-form-item>
+        <el-form-item label="通道变量 ITXINFEI_CALLCENTER_TENANT">
+          <el-input v-model="checkForm.channelTenant" placeholder="可选；填写后校验是否与端点租户冲突" />
+        </el-form-item>
+      </el-form>
+      <el-descriptions v-if="checkResult" border size="small" :column="1">
+        <el-descriptions-item label="判定">
+          <el-tag :type="xfTagType(checkResult.allowed ? 'green' : 'red')">
             {{ checkResult.allowed ? '允许呼入' : '拒绝呼入' }}
-          </a-tag>
-        </a-descriptions-item>
-        <a-descriptions-item label="原因码">{{ checkResult.reason }}</a-descriptions-item>
-        <a-descriptions-item label="租户">{{ checkResult.tenant || '—' }}</a-descriptions-item>
-        <a-descriptions-item label="DID">{{ checkResult.didId || '—' }}</a-descriptions-item>
-        <a-descriptions-item label="路由">
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="原因码">{{ checkResult.reason }}</el-descriptions-item>
+        <el-descriptions-item label="租户">{{ checkResult.tenant || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="DID">{{ checkResult.didId || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="路由">
           {{ checkResult.routeName || '—' }}
-        </a-descriptions-item>
-      </a-descriptions>
-    </a-modal>
+        </el-descriptions-item>
+      </el-descriptions>
+    <template #footer>
+          <el-button @click="checkVisible = false">取消</el-button>
+          <el-button type="primary" :loading="checkLoading" @click="submitCheck">执行预检</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 

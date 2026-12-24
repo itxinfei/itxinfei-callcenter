@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import {
   MODEL_PROTOCOL_LABELS,
@@ -29,6 +29,7 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 import VoicePanel from './VoicePanel.vue'
+import { xfTagType } from '@/consts/status'
 
 const activeTab = ref('model')
 const { isMobile } = useViewport()
@@ -53,35 +54,11 @@ const query = reactive({
 /** 1200 以下内容区不到 960：收掉「模型地址/创建人/创建时间」，模型地址编辑弹窗里有 */
 const { isMobile: isNarrowTable } = useViewport(1200)
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '模型名称', dataIndex: 'name', width: 130, ellipsis: true },
-        { title: '厂商', key: 'provider', width: 100 },
-        { title: '接入协议', key: 'protocol', width: 100 },
-        { title: '类型', key: 'type', width: 80 },
-        { title: '单价', key: 'price', width: 100, align: 'right' as const },
-        { title: '操作', key: 'action', width: 140 }
-      ]
-    : [
-        // 七列合计 898 ≤ 1280 档内容宽 958：原先十个列里七个自适应列平均只 68px，
-        // 「接入协议/模型标识/创建时间」这类标题必换行。模型地址与创建信息下沉到编辑弹层
-        { title: '模型名称', dataIndex: 'name', width: 160, ellipsis: true },
-        { title: '厂商', key: 'provider', width: 68 },
-        { title: '接入协议', key: 'protocol', width: 88 },
-        { title: '类型', key: 'type', width: 84 },
-        { title: '模型标识', dataIndex: 'model', width: 190, ellipsis: true },
-        { title: '单价', key: 'price', width: 158, align: 'right' as const },
-        { title: '操作', key: 'action', width: 150 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
 }))
 
 /**
@@ -215,9 +192,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -374,10 +351,10 @@ async function verify(record: CallModel) {
   if (!record.id || verifyingId.value) return
   verifyingId.value = record.id
   verifyTarget.value = record
-  const hide = message.loading(`正在检测「${record.name}」…`, 0)
+  const hide = message.info(`正在检测「${record.name}」…`)
   try {
     const res = await verifyModel(record.id)
-    hide()
+    hide.close()
     if (!res.data) {
       message.warning('检测没有返回结果')
       return
@@ -385,7 +362,7 @@ async function verify(record: CallModel) {
     verifyResult.value = res.data
     verifyVisible.value = true
   } catch (e) {
-    hide()
+    hide.close()
     message.error(getErrorMessage(e))
   } finally {
     verifyingId.value = null
@@ -433,123 +410,174 @@ onMounted(() => {
 <template>
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
-      <a-tabs v-model:activeKey="activeTab">
-        <a-tab-pane key="model" tab="模型">
+      <el-tabs v-model="activeTab">
+        <el-tab-pane name="model" label="模型">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">模型</span>
-            <a-input class="xf-w-170" v-model:value="query.name" allow-clear placeholder="名称，支持模糊" />
+            <el-input class="xf-w-170" v-model="query.name" clearable placeholder="名称，支持模糊" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">厂商</span>
-            <a-select class="xf-w-130"
-              v-model:value="query.provider"
-              allow-clear
-              placeholder="全部"
-              :options="providerOptions"
-            />
+            <el-select class="xf-w-130"
+ v-model="query.provider"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in providerOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">接入协议</span>
-            <a-select class="xf-w-150"
-              v-model:value="query.protocol"
-              allow-clear
-              placeholder="全部"
-              :options="protocolOptions"
-            />
+            <el-select class="xf-w-150"
+ v-model="query.protocol"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in protocolOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">模型类型</span>
-            <a-select class="xf-w-120"
-              v-model:value="query.type"
-              allow-clear
-              placeholder="全部"
-              :options="MODEL_TYPE_OPTIONS"
-            />
+            <el-select class="xf-w-120"
+ v-model="query.type"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in MODEL_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
+        <el-button type="primary" @click="search">
+          <Search />
           查询
-        </a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        </el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新建' : '新建模型' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-alert
-        type="info"
-        show-icon
-        message="模型配置决定智能体实时通话用哪个语音大模型。列表不展示 API Key，编辑时才从详情接口读取；智能体页面装配模型时从这里取选项。"
-        class="xf-mb-md"
+      <el-alert
+ type="info"
+ show-icon
+ title="模型配置决定智能体实时通话用哪个语音大模型。列表不展示 API Key，编辑时才从详情接口读取；智能体页面装配模型时从这里取选项。"
+ class="xf-mb-md"
       />
 
-      <a-alert
-        v-if="!aiConfigured"
-        type="warning"
-        show-icon
-        message="当前进程未装载大模型客户端"
-        description="这里的模型用于实时语音通话；而意图识别、情绪分析、槽位抽取走的是 .env.vm 里的 DASHSCOPE_API_KEY。填好 Key 重启后端即自动启用，不填也能正常通话，AI 节点按规则兜底。"
-        class="xf-mb-md"
+      <el-alert
+ v-if="!aiConfigured"
+ type="warning"
+ show-icon
+ title="当前进程未装载大模型客户端"
+ description="这里的模型用于实时语音通话；而意图识别、情绪分析、槽位抽取走的是 .env.vm 里的 DASHSCOPE_API_KEY。填好 Key 重启后端即自动启用，不填也能正常通话，AI 节点按规则兜底。"
+ class="xf-mb-md"
       />
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="name" label="模型名称" width="130" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="厂商" width="100">
+        <template #default="{ row }">
+        {{ providerLabel(row.provider) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="接入协议" width="100">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType('blue')">{{ protocolLabel(row.protocol) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="类型" width="80">
+        <template #default="{ row }">
+        <el-tag>{{ typeLabel(row.type) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="单价" width="100" align="right">
+        <template #default="{ row }">
+        <template v-if="hasPrice(row)">
+        <span class="price-text">入 {{ priceText(row.promptPricePer1k) }} / 出 {{ priceText(row.completionPricePer1k) }}</span>
+        </template>
+        <span v-else class="price-empty">未配置</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="140">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="verify(row)">{{ verifyingId === row.id ? '检测中' : '检测' }}</a>
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="name" label="模型名称" width="160" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="厂商" width="68">
+        <template #default="{ row }">
+        {{ providerLabel(row.provider) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="接入协议" width="88">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType('blue')">{{ protocolLabel(row.protocol) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="类型" width="84">
+        <template #default="{ row }">
+        <el-tag>{{ typeLabel(row.type) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="model" label="模型标识" width="190" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="单价" width="158" align="right">
+        <template #default="{ row }">
+        <template v-if="hasPrice(row)">
+        <span class="price-text">入 {{ priceText(row.promptPricePer1k) }} / 出 {{ priceText(row.completionPricePer1k) }}</span>
+        </template>
+        <span v-else class="price-empty">未配置</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="150">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="verify(row)">{{ verifyingId === row.id ? '检测中' : '检测' }}</a>
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建模型</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'provider'">
-            {{ providerLabel(record.provider) }}
-          </template>
-          <template v-else-if="column.key === 'protocol'">
-            <a-tag color="blue">{{ protocolLabel(record.protocol) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'type'">
-            <a-tag>{{ typeLabel(record.type) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'price'">
-            <template v-if="hasPrice(record)">
-              <span class="price-text">入 {{ priceText(record.promptPricePer1k) }} / 出 {{ priceText(record.completionPricePer1k) }}</span>
-            </template>
-            <span v-else class="price-empty">未配置</span>
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="verify(record)">{{ verifyingId === record.id ? '检测中' : '检测' }}</a>
-              <a @click="openEdit(record)">编辑</a>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建模型</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -579,160 +607,172 @@ onMounted(() => {
           @change="handleMobilePage"
         />
       </template>
-        </a-tab-pane>
-        <a-tab-pane key="voice" tab="音色">
+        </el-tab-pane>
+        <el-tab-pane name="voice" label="音色">
           <VoicePanel />
-        </a-tab-pane>
-      </a-tabs>
+        </el-tab-pane>
+      </el-tabs>
     </div>
 
-    <a-drawer
-      v-model:open="formVisible"
+    <el-drawer
+ v-model="formVisible"
       :title="editingId ? '编辑模型' : '新建模型'"
-      :width="isMobile ? '100%' : 720"
-      destroy-on-close
+      :size="isMobile ? '100%' : 720"
+ destroy-on-close
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16" class="xf-model-form-row">
-          <a-col :span="12">
-            <a-form-item label="模型名称" required>
-              <a-input v-model:value="modelForm.name" placeholder="如 实时多模态-主力" :maxlength="60" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="厂商" required>
-              <a-select
-                v-model:value="modelForm.provider"
-                :options="providerOptions"
-                show-search
-                placeholder="选择或输入厂商标识"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="接入协议" required :extra="protocolHint">
-              <a-select
-                v-model:value="modelForm.protocol"
-                :options="protocolOptions"
-                show-search
-                placeholder="选择协议族，决定走哪个适配器"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="模型类型" required>
-              <a-select v-model:value="modelForm.type" :options="MODEL_TYPE_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="模型标识" required>
-              <a-input v-model:value="modelForm.model" placeholder="如 qwen3.8-flash 或 deepseek-flash" />
+      <el-form label-position="top">
+        <el-row :gutter="16" class="xf-model-form-row">
+          <el-col :span="12">
+            <el-form-item label="模型名称" required>
+              <el-input v-model="modelForm.name" placeholder="如 实时多模态-主力" :maxlength="60" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="厂商" required>
+              <el-select
+ v-model="modelForm.provider"
+                
+ filterable
+ placeholder="选择或输入厂商标识"
+              >
+<el-option v-for="(opt, optIdx) in providerOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="接入协议" required >
+              <el-select
+ v-model="modelForm.protocol"
+                
+ filterable
+ placeholder="选择协议族，决定走哪个适配器"
+              >
+<el-option v-for="(opt, optIdx) in protocolOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            <div class="form-hint">{{ protocolHint }}</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="模型类型" required>
+              <el-select v-model="modelForm.type"  >
+<el-option v-for="(opt, optIdx) in MODEL_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="模型标识" required>
+              <el-input v-model="modelForm.model" placeholder="如 qwen3.8-flash 或 deepseek-flash" />
               <div v-if="preset" class="preset-row">
                 <span class="preset-label">代表型号</span>
-                <a-tag
-                  v-for="item in preset.models"
+                <el-tag
+ v-for="item in preset.models"
                   :key="item"
-                  class="preset-tag"
+ class="preset-tag"
                   @click="modelForm.model = item"
-                >{{ item }}</a-tag>
+                >{{ item }}</el-tag>
               </div>
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="模型地址" required extra="OpenAI 兼容地址填到版本号即可，系统自动补对话接口路径">
-              <a-input v-model:value="modelForm.url" placeholder="填厂商控制台的 OpenAI 兼容地址" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="模型地址" required >
+              <el-input v-model="modelForm.url" placeholder="填厂商控制台的 OpenAI 兼容地址" />
               <div v-if="preset" class="preset-row">
                 <span class="preset-label">常用地址</span>
                 <a class="preset-link" @click="modelForm.url = preset.url">{{ preset.url }}</a>
               </div>
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="模型 Key" :required="!editingId">
-              <a-input-password
-                v-model:value="modelForm.apiKey"
-                autocomplete="new-password"
+            <div class="form-hint">OpenAI 兼容地址填到版本号即可，系统自动补对话接口路径</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="模型 Key" :required="!editingId">
+              <el-input-password
+ v-model="modelForm.apiKey"
+ autocomplete="new-password"
                 :placeholder="editingId ? `已加密保存 ${apiKeyMask}，留空表示不修改` : '将加密后保存，页面不再回显明文'"
               />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="单通时长上限（秒）"
-              extra="留空继承智能体配置或默认 300；0 表示不限。到点让模型念完结束语再挂"
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="单通时长上限（秒）"
+ 
             >
-              <a-input-number
-                v-model:value="modelForm.maxCallSeconds"
-                class="xf-w-full"
+              <el-input-number
+ v-model="modelForm.maxCallSeconds"
+ class="xf-w-full"
                 :min="0"
                 :precision="0"
-                placeholder="默认 300"
+ placeholder="默认 300"
               />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="单日额度上限（秒）"
-              extra="留空继承或默认 1800；到点直接拒接新通话，不建连接、零计费"
+            <div class="form-hint">留空继承智能体配置或默认 300；0 表示不限。到点让模型念完结束语再挂</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="单日额度上限（秒）"
+ 
             >
-              <a-input-number
-                v-model:value="modelForm.maxDailySeconds"
-                class="xf-w-full"
+              <el-input-number
+ v-model="modelForm.maxDailySeconds"
+ class="xf-w-full"
                 :min="0"
                 :precision="0"
-                placeholder="默认 1800"
+ placeholder="默认 1800"
               />
-            </a-form-item>
-          </a-col>
-        </a-row>
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item
-              label="输入单价（元/千 token）"
-              extra="按厂商报价填；留空或 0 表示未配置，通话成本记 0，不猜价格"
+            <div class="form-hint">留空继承或默认 1800；到点直接拒接新通话，不建连接、零计费</div>
+</el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item
+ label="输入单价（元/千 token）"
+ 
             >
-              <a-input-number
-                v-model:value="modelForm.promptPricePer1k"
-                class="xf-w-full"
+              <el-input-number
+ v-model="modelForm.promptPricePer1k"
+ class="xf-w-full"
                 :min="0"
                 :precision="6"
-                placeholder="如 0.0008"
+ placeholder="如 0.0008"
               />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="输出单价（元/千 token）"
-              extra="同上，输出通常比输入贵；两项都没配时详情页显示「模型未配置单价」"
+            <div class="form-hint">按厂商报价填；留空或 0 表示未配置，通话成本记 0，不猜价格</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="输出单价（元/千 token）"
+ 
             >
-              <a-input-number
-                v-model:value="modelForm.completionPricePer1k"
-                class="xf-w-full"
+              <el-input-number
+ v-model="modelForm.completionPricePer1k"
+ class="xf-w-full"
                 :min="0"
                 :precision="6"
-                placeholder="如 0.002"
+ placeholder="如 0.002"
               />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
+            <div class="form-hint">同上，输出通常比输入贵；两项都没配时详情页显示「模型未配置单价」</div>
+</el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
       <template #footer>
         <div class="xf-drawer-footer">
-          <a-button @click="formVisible = false">取消</a-button>
-          <a-button type="primary" :loading="formLoading" @click="submit">保存</a-button>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
         </div>
       </template>
-    </a-drawer>
+    </el-drawer>
 
-    <a-modal
-      v-model:open="verifyVisible"
+    <el-dialog
+ v-model="verifyVisible"
       :title="`检测结果 · ${verifyTarget?.name ?? ''}`"
-      width="640px"
-      :footer="null"
+ width="640px"
+      
     >
       <div v-if="verifyResult" class="verify-body">
         <div
-          class="verify-summary"
+ class="verify-summary"
           :class="verifyResult.healthy ? 'verify-summary--ok' : 'verify-summary--warn'"
         >
           {{ verifyResult.conclusion || '检测完成' }}
@@ -754,7 +794,7 @@ onMounted(() => {
         <div v-if="verifyResult.advice" class="verify-advice">建议：{{ verifyResult.advice }}</div>
         <div class="verify-foot">检测时间 {{ verifyResult.checkedAt }}</div>
       </div>
-    </a-modal>
+    </el-dialog>
   </div>
 </template>
 

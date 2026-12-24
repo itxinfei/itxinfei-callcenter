@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
-import { LockOutlined, UserOutlined } from '@ant-design/icons-vue'
+import { ElMessage as message } from 'element-plus'
+import { Lock, User } from '@element-plus/icons-vue'
 import { login } from '@/apis/auth'
 import { brandAsset } from '@/consts/brand'
 import BrandMark from '@/components/BrandMark.vue'
@@ -215,68 +215,67 @@ async function onSubmit() {
         <h2 class="login__title">欢迎回来</h2>
         <p class="login__subtitle">使用系统账号进入呼叫中心</p>
 
-        <a-form layout="vertical" :model="form" @submit.prevent="onSubmit">
-          <a-form-item label="账号" name="loginId" :validate-status="fieldStatus('loginId')" :help="fieldHelp('loginId')">
-            <a-input v-model:value="form.loginId" size="large" placeholder="请输入账号" allow-clear>
-              <template #prefix><UserOutlined /></template>
-            </a-input>
-          </a-form-item>
+        <el-form label-position="top" :model="form" @submit.prevent="onSubmit">
+          <el-form-item label="账号" name="loginId"  :error="fieldHelp('loginId')">
+            <el-input v-model="form.loginId" size="large" placeholder="请输入账号" clearable>
+              <template #prefix><User /></template>
+            </el-input>
+          </el-form-item>
 
-          <a-form-item label="密码" name="passWord" :validate-status="fieldStatus('passWord')" :help="fieldHelp('passWord')">
-            <a-input-password
-              v-model:value="form.passWord"
-              size="large"
-              placeholder="请输入密码"
-              @press-enter="onSubmit"
+          <el-form-item label="密码" name="passWord"  :error="fieldHelp('passWord')">
+            <el-input-password
+ v-model="form.passWord"
+ size="large"
+ placeholder="请输入密码"
+              @keyup.enter
             >
-              <template #prefix><LockOutlined /></template>
-            </a-input-password>
-          </a-form-item>
+              <template #prefix><Lock /></template>
+            </el-input-password>
+          </el-form-item>
 
-          <a-form-item label="租户编码" name="tenantCode" :validate-status="fieldStatus('tenantCode')" :help="fieldHelp('tenantCode')">
-            <a-input
-              v-model:value="form.tenantCode"
-              size="large"
-              placeholder="请输入租户编码，如 000000"
-              allow-clear
+          <el-form-item label="租户编码" name="tenantCode"  :error="fieldHelp('tenantCode')">
+            <el-input
+ v-model="form.tenantCode"
+ size="large"
+ placeholder="请输入租户编码，如 000000"
+ clearable
             />
-          </a-form-item>
+          </el-form-item>
 
           <!-- 演示模式：纯前端 canvas 图形码，必须手动输入（不预填、不可跳过）；生产模式不渲染 -->
-          <a-form-item v-if="isDemo" label="图形验证码" name="demoCaptcha">
+          <el-form-item v-if="isDemo" label="图形验证码" name="demoCaptcha">
             <div class="login__captcha">
-              <a-input
-                v-model:value="form.demoCaptcha"
-                size="large"
-                placeholder="输入右图字符"
-                autocomplete="off"
-                maxlength="4"
-                class="login__captcha-input"
-                @press-enter="onSubmit"
+              <el-input
+ v-model="form.demoCaptcha"
+ size="large"
+ placeholder="输入右图字符"
+ autocomplete="off"
+ maxlength="4"
+ class="login__captcha-input"
+                @keyup.enter
               />
               <canvas
-                ref="demoCaptchaCanvas"
-                class="login__captcha-canvas"
-                width="118"
-                height="40"
-                title="点击刷新验证码"
+ ref="demoCaptchaCanvas"
+ class="login__captcha-canvas"
+ width="118"
+ height="40"
+ title="点击刷新验证码"
                 @click="refreshDemoCaptcha"
               ></canvas>
             </div>
             <p v-if="demoCaptchaMsg" class="login__captcha-msg" :class="{ 'is-ok': demoCaptchaOk }" role="alert">{{ demoCaptchaMsg }}</p>
-          </a-form-item>
+          </el-form-item>
 
-          <a-button
-            type="primary"
-            size="large"
-            block
+          <el-button
+ type="primary"
+ size="large"
             :loading="loading"
-            class="login__submit"
+ class="login__submit xf-w-full"
             @click="onSubmit"
           >
             登录
-          </a-button>
-        </a-form>
+          </el-button>
+        </el-form>
 
         <p class="login__meta">账号由管理员统一分配，无法登录请联系系统管理员。</p>
       </div>

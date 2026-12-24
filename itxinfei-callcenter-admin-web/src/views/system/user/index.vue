@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
 import { getUser } from '@/utils/auth'
-import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { Filter, Plus, QuestionFilled, Refresh, Search } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import {
   createUser,
@@ -21,7 +21,7 @@ import {
   type TreeOption
 } from '@/apis/systemUser'
 import { getErrorMessage } from '@/utils/error'
-import { enabledTagColor } from '@/consts/status'
+import { enabledTagColor, xfTagType } from '@/consts/status'
 import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
@@ -70,36 +70,12 @@ const orgOptions = ref<Array<{ label: string; value: Id }>>([])
 /** 1200 以下内容区不到 960，十列塞不下；收掉「昵称/角色/手机/登录次数」，都留在编辑弹窗里 */
 const { isMobile: isNarrowTable } = useViewport(1200)
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '登录名', dataIndex: 'loginId', width: 120, ellipsis: true },
-        { title: '姓名', dataIndex: 'userName', width: 104 },
-        { title: '部门', dataIndex: 'orgName', width: 100, ellipsis: true },
-        { title: '状态', key: 'activationStatus', width: 80 },
-        { title: '最后登录', key: 'lastLoginTime', width: 120 },
-        { title: '操作', key: 'action', width: 150 }
-      ]
-    : [
-        { title: '登录名', dataIndex: 'loginId', ellipsis: true },
-        { title: '昵称', dataIndex: 'nickName', ellipsis: true },
-        { title: '姓名', dataIndex: 'userName' },
-        { title: '部门', dataIndex: 'orgName', ellipsis: true },
-        { title: '角色', dataIndex: 'roleName', ellipsis: true },
-        { title: '手机', dataIndex: 'telephone' },
-        { title: '状态', key: 'activationStatus' },
-        { title: '登录次数', key: 'loginCount', width: 100, align: 'right' },
-        { title: '最后登录', key: 'lastLoginTime', width: 130 },
-        { title: '操作', key: 'action', width: 160 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 function formatTime(value?: string) {
@@ -171,9 +147,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -363,145 +339,214 @@ onMounted(() => {
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <span v-if="!isMobile" class="xf-help">
-          <a-tooltip title="系统用户来自底座 tb_core_user；新建用户使用系统参数里的默认密码，停用后无法登录。角色决定菜单与按钮权限。">
-            <a-button type="text" shape="circle" aria-label="用户管理说明">
-              <QuestionCircleOutlined />
-            </a-button>
-          </a-tooltip>
+          <el-tooltip content="系统用户来自底座 tb_core_user；新建用户使用系统参数里的默认密码，停用后无法登录。角色决定菜单与按钮权限。">
+            <el-button type="text" circle aria-label="用户管理说明">
+              <QuestionFilled />
+            </el-button>
+          </el-tooltip>
         </span>
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">登录名</span>
-            <a-input class="xf-w-130" v-model:value="query.loginId" allow-clear placeholder="全部" />
+            <el-input class="xf-w-130" v-model="query.loginId" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">昵称</span>
-            <a-input class="xf-w-120" v-model:value="query.nickName" allow-clear placeholder="全部" />
+            <el-input class="xf-w-120" v-model="query.nickName" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">姓名</span>
-            <a-input class="xf-w-110" v-model:value="query.userName" allow-clear placeholder="全部" />
+            <el-input class="xf-w-110" v-model="query.userName" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">手机</span>
-            <a-input class="xf-w-130" v-model:value="query.telephone" allow-clear placeholder="全部" />
+            <el-input class="xf-w-130" v-model="query.telephone" clearable placeholder="全部" />
           </div>
         </template>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
+        <el-button type="primary" @click="search">
+          <Search />
           查询
-        </a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        </el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button v-permission="'SYSTEM_USER_ADD'" type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button v-permission="'SYSTEM_USER_ADD'" type="primary" @click="openCreate">
+            <Plus />
             新建用户
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="loginId" label="登录名" width="120" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="userName" label="姓名" width="104">
+        <template #default="{ row }">
+        {{ row.userName || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="orgName" label="部门" width="100" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="状态" width="80">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(enabledTagColor(row.activationStatus))">
+        {{ row.activationStatus === false ? '停用' : '启用' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="最后登录" width="120">
+        <template #default="{ row }">
+        <el-tooltip v-if="row.lastLoginTime" :content="formatTime(row.lastLoginTime)">
+        <span>{{ dayjs(row.lastLoginTime).format('MM-DD HH:mm') }}</span>
+        </el-tooltip>
+        <span v-else class="muted">—</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="150">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a v-permission="'SYSTEM_USER_UPDATE'" @click="openEdit(row)">编辑</a>
+        <el-dropdown>
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-permission="'SYSTEM_USER_RESETPASSWORD'" key="reset" @click="confirmReset(row)">
+        重置密码
+        </el-dropdown-item>
+        <el-dropdown-item v-permission="'SYSTEM_USER_ENABLE'" key="toggle" @click="confirmToggle(row)">
+        {{ row.activationStatus === false ? '启用' : '停用' }}
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <el-tooltip v-if="deleteBlockedReason(row)" :content="deleteBlockedReason(row)">
+        <span v-permission="'SYSTEM_USER_DELETE'" class="danger-link action-disabled" aria-disabled="true">删除</span>
+        </el-tooltip>
+        <a v-else v-permission="'SYSTEM_USER_DELETE'" class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="loginId" label="登录名" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="nickName" label="昵称" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="userName" label="姓名">
+        <template #default="{ row }">
+        {{ row.userName || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="orgName" label="部门" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="roleName" label="角色" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="telephone" label="手机">
+        <template #default="{ row }">
+        {{ row.telephone || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="状态">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(enabledTagColor(row.activationStatus))">
+        {{ row.activationStatus === false ? '停用' : '启用' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="登录次数" width="100" align="right">
+        <template #default="{ row }">
+        <span v-if="row.loginCount !== null && row.loginCount !== undefined">
+        {{ row.loginCount }} 次
+        </span>
+        <span v-else class="muted">—</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="最后登录" width="130">
+        <template #default="{ row }">
+        <el-tooltip v-if="row.lastLoginTime" :content="formatTime(row.lastLoginTime)">
+        <span>{{ dayjs(row.lastLoginTime).format('MM-DD HH:mm') }}</span>
+        </el-tooltip>
+        <span v-else class="muted">—</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="160">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a v-permission="'SYSTEM_USER_UPDATE'" @click="openEdit(row)">编辑</a>
+        <el-dropdown>
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-permission="'SYSTEM_USER_RESETPASSWORD'" key="reset" @click="confirmReset(row)">
+        重置密码
+        </el-dropdown-item>
+        <el-dropdown-item v-permission="'SYSTEM_USER_ENABLE'" key="toggle" @click="confirmToggle(row)">
+        {{ row.activationStatus === false ? '启用' : '停用' }}
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <el-tooltip v-if="deleteBlockedReason(row)" :content="deleteBlockedReason(row)">
+        <span v-permission="'SYSTEM_USER_DELETE'" class="danger-link action-disabled" aria-disabled="true">删除</span>
+        </el-tooltip>
+        <a v-else v-permission="'SYSTEM_USER_DELETE'" class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建用户</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'activationStatus'">
-            <a-tag :color="enabledTagColor(record.activationStatus)">
-              {{ record.activationStatus === false ? '停用' : '启用' }}
-            </a-tag>
-          </template>
-          <template v-else-if="column.key === 'loginCount'">
-            <span v-if="record.loginCount !== null && record.loginCount !== undefined">
-              {{ record.loginCount }} 次
-            </span>
-            <span v-else class="muted">—</span>
-          </template>
-          <template v-else-if="column.key === 'lastLoginTime'">
-            <a-tooltip v-if="record.lastLoginTime" :title="formatTime(record.lastLoginTime)">
-              <span>{{ dayjs(record.lastLoginTime).format('MM-DD HH:mm') }}</span>
-            </a-tooltip>
-            <span v-else class="muted">—</span>
-          </template>
-          <template v-else-if="column.dataIndex === 'userName'">{{ record.userName || '—' }}</template>
-          <template v-else-if="column.dataIndex === 'telephone'">{{ record.telephone || '—' }}</template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a v-permission="'SYSTEM_USER_UPDATE'" @click="openEdit(record)">编辑</a>
-              <a-dropdown>
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item v-permission="'SYSTEM_USER_RESETPASSWORD'" key="reset" @click="confirmReset(record)">
-                      重置密码
-                    </a-menu-item>
-                    <a-menu-item v-permission="'SYSTEM_USER_ENABLE'" key="toggle" @click="confirmToggle(record)">
-                      {{ record.activationStatus === false ? '启用' : '停用' }}
-                    </a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a-tooltip v-if="deleteBlockedReason(record)" :title="deleteBlockedReason(record)">
-                <span v-permission="'SYSTEM_USER_DELETE'" class="danger-link action-disabled" aria-disabled="true">删除</span>
-              </a-tooltip>
-              <a v-else v-permission="'SYSTEM_USER_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建用户</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="user-card">
               <div class="user-card__head">
                 <div class="user-card__title">{{ item.nickName || item.userName || item.loginId }}</div>
-                <a-tag :color="item.activationStatus === false ? 'red' : 'green'">
+                <el-tag :type="xfTagType(item.activationStatus === false ? 'red' : 'green')">
                   {{ item.activationStatus === false ? '停用' : '正常' }}
-                </a-tag>
+                </el-tag>
               </div>
               <div class="user-card__meta">{{ item.loginId }} · {{ item.telephone || '未填手机' }}</div>
               <div class="user-card__meta">部门 {{ item.orgName || '—' }} · 角色 {{ item.roleName || '—' }}</div>
               <div class="user-card__meta">最后登录 {{ formatTime(item.lastLoginTime) }}</div>
               <div class="user-card__actions">
                 <a v-permission="'SYSTEM_USER_UPDATE'" @click="openEdit(item)">编辑</a>
-                <a-dropdown :trigger="['click']" placement="topRight">
+                <el-dropdown trigger="click" placement="top-end">
                   <a @click.prevent>更多</a>
-                  <template #overlay>
-                    <a-menu>
-                      <a-menu-item v-permission="'SYSTEM_USER_RESETPASSWORD'" key="reset" @click="confirmReset(item)">
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item v-permission="'SYSTEM_USER_RESETPASSWORD'" key="reset" @click="confirmReset(item)">
                         重置密码
-                      </a-menu-item>
-                      <a-menu-item v-permission="'SYSTEM_USER_ENABLE'" key="toggle" @click="confirmToggle(item)">
+                      </el-dropdown-item>
+                      <el-dropdown-item v-permission="'SYSTEM_USER_ENABLE'" key="toggle" @click="confirmToggle(item)">
                         {{ item.activationStatus === false ? '启用' : '停用' }}
-                      </a-menu-item>
-                    </a-menu>
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
                   </template>
-                </a-dropdown>
-                <a-tooltip v-if="deleteBlockedReason(item)" :title="deleteBlockedReason(item)">
+                </el-dropdown>
+                <el-tooltip v-if="deleteBlockedReason(item)" :content="deleteBlockedReason(item)">
                   <span v-permission="'SYSTEM_USER_DELETE'" class="danger-link action-disabled" aria-disabled="true">删除</span>
-                </a-tooltip>
+                </el-tooltip>
                 <a v-else v-permission="'SYSTEM_USER_DELETE'" class="danger-link" @click="confirmRemove(item)">删除</a>
               </div>
             </div>
@@ -516,78 +561,83 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
-      v-model:open="formVisible"
+    <el-dialog
+ v-model="formVisible"
       :title="editingId ? '编辑用户' : '新建用户'"
-      :confirm-loading="formLoading"
-      width="640px"
-      ok-text="保存"
-      @ok="submit"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item label="登录名" required>
-              <a-input v-model:value="form.loginId" placeholder="登录账号" :maxlength="50" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="昵称">
-              <a-input v-model:value="form.nickName" placeholder="显示名称" :maxlength="50" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="姓名">
-              <a-input v-model:value="form.userName" :maxlength="50" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="手机号">
-              <a-input v-model:value="form.telephone" placeholder="11 位手机号" :maxlength="11" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="邮箱">
-              <a-input v-model:value="form.email" :maxlength="80" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="部门">
-              <a-select
-                v-model:value="form.orgId"
-                allow-clear
-                show-search
-                option-filter-prop="label"
-                placeholder="选择部门"
-                :options="orgOptions"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="角色">
-              <a-select
-                v-model:value="form.roleIds"
-                mode="multiple"
-                allow-clear
-                show-search
-                option-filter-prop="label"
-                placeholder="选择角色，决定菜单与按钮权限"
-                :options="roleOptions"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="账号状态">
-              <a-switch v-model:checked="form.activationStatus" checked-children="启用" un-checked-children="停用" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
-    </a-modal>
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="登录名" required>
+              <el-input v-model="form.loginId" placeholder="登录账号" :maxlength="50" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="昵称">
+              <el-input v-model="form.nickName" placeholder="显示名称" :maxlength="50" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="姓名">
+              <el-input v-model="form.userName" :maxlength="50" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="手机号">
+              <el-input v-model="form.telephone" placeholder="11 位手机号" :maxlength="11" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="邮箱">
+              <el-input v-model="form.email" :maxlength="80" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="部门">
+              <el-select
+ v-model="form.orgId"
+ clearable
+ filterable
+ placeholder="选择部门"
+                
+              >
+<el-option v-for="(opt, optIdx) in orgOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="角色">
+              <el-select
+ v-model="form.roleIds"
+ multiple
+ clearable
+ filterable
+ placeholder="选择角色，决定菜单与按钮权限"
+                
+              >
+<el-option v-for="(opt, optIdx) in roleOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="账号状态">
+              <el-switch v-model="form.activationStatus" active-text="启用" inactive-text="停用" inline-prompt />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    <template #footer>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 
-<style scoped lang="less">
+<style scoped lang="less" >
 .toolbar__right {
   margin-left: auto;
 }

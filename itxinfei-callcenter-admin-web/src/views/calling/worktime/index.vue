@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import dayjs, { type Dayjs } from 'dayjs'
-import { message } from 'ant-design-vue'
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import dayjs from 'dayjs'
+import { ElMessage as message } from 'element-plus'
+import { Refresh, Search } from '@element-plus/icons-vue'
 import { getCdrSeatWorktime, type CdrSeatWorktime } from '@/apis/cdr'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
@@ -18,7 +18,16 @@ const loading = ref(false)
 /** 接口挂了和「当天没人在线」要分开：前者给重试入口，后者不误导 */
 const loadError = ref('')
 const rows = ref<CdrSeatWorktime[]>([])
-const range = ref<[Dayjs, Dayjs]>([dayjs().startOf('day'), dayjs().endOf('day')])
+const range = ref<[string, string]>([
+  dayjs().startOf('day').format('YYYY-MM-DD'),
+  dayjs().endOf('day').format('YYYY-MM-DD')
+])
+/** 工时表是前端分页（一次拉全量按天聚合），这里只做切片，口径与后端分页一致 */
+const worktimePage = ref(1)
+const worktimePageSize = ref(15)
+const pagedRows = computed(() =>
+  rows.value.slice((worktimePage.value - 1) * worktimePageSize.value, worktimePage.value * worktimePageSize.value)
+)
 
 function formatSeconds(value?: number) {
   const seconds = Math.max(0, value ?? 0)
@@ -86,33 +95,17 @@ const avgOccupancy = computed(() => {
  * 工时表：宽档 9 列合计约 970，窄档（<1200）收掉「空闲」「偏差」，保留计划列。
  * 宽度是各列硬下限，总和必须小于 1280 视口下的内容区宽。
  */
-const columns = computed(() => {
-  const base = [
-    { title: '坐席', key: 'seat', width: 140 },
-    { title: '分机', dataIndex: 'extension', width: 80 },
-    { title: '在线', key: 'onlineSeconds', width: 90, align: 'right' as const },
-    { title: '通话', key: 'talkSeconds', width: 90, align: 'right' as const },
-    { title: '示忙', key: 'busySeconds', width: 90, align: 'right' as const },
-    { title: '计划', key: 'planSeconds', width: 90, align: 'right' as const }
-  ]
-  if (isNarrowTable.value) return [...base, { title: '占用率', key: 'occupancyRate', width: 200 }]
-  return [
-    ...base,
-    { title: '空闲', key: 'idleSeconds', width: 90, align: 'right' as const },
-    { title: '偏差', key: 'diffSeconds', width: 100, align: 'right' as const },
-    { title: '占用率', key: 'occupancyRate', width: 200 }
-  ]
-})
 
 async function fetchWorktime() {
   loading.value = true
   loadError.value = ''
   try {
     const res = await getCdrSeatWorktime({
-      begin: range.value?.[0]?.format('YYYY-MM-DD'),
-      end: range.value?.[1]?.format('YYYY-MM-DD')
+      begin: range.value?.[0] ?? '',
+      end: range.value?.[1] ?? ''
     })
     rows.value = res.data ?? []
+    worktimePage.value = 1
   } catch (e) {
     rows.value = []
     loadError.value = getErrorMessage(e)
@@ -123,7 +116,7 @@ async function fetchWorktime() {
 }
 
 function resetQuery() {
-  range.value = [dayjs().startOf('day'), dayjs().endOf('day')]
+  range.value = [dayjs().startOf('day').format('YYYY-MM-DD'), dayjs().endOf('day').format('YYYY-MM-DD')]
   fetchWorktime()
 }
 
@@ -167,86 +160,94 @@ onMounted(fetchWorktime)
       <div class="toolbar">
         <div class="xf-field">
           <span class="xf-field__label">统计时间</span>
-          <a-range-picker
-            v-model:value="range"
+          <el-date-picker
+            v-model="range"
+            type="daterange"
             format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
             class="xf-w-range"
-            :allow-clear="false"
+            :clearable="false"
           />
         </div>
         <div class="toolbar__actions">
-          <a-button type="primary" @click="fetchWorktime">
-            <SearchOutlined />
+          <el-button type="primary" @click="fetchWorktime">
+            <Search />
             查询
-          </a-button>
-          <a-button @click="resetQuery">
-            <ReloadOutlined />
+          </el-button>
+          <el-button @click="resetQuery">
+            <Refresh />
             重置
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-alert
-        type="info"
-        show-icon
-        message="实际数据来自坐席状态流水 call_seat_state_log；计划来自排班（班次时段按统计区间裁剪），偏差 = 在线 - 计划。有排班但整段没上线的坐席会作为缺勤行列出，整天没排班也没上线的坐席不出现。"
-        class="xf-mb-md"
+      <el-alert
+ type="info"
+ show-icon
+ title="实际数据来自坐席状态流水 call_seat_state_log；计划来自排班（班次时段按统计区间裁剪），偏差 = 在线 - 计划。有排班但整段没上线的坐席会作为缺勤行列出，整天没排班也没上线的坐席不出现。"
+ class="xf-mb-md"
       />
 
       <EmptyState v-if="loadError && !loading" compact description="工时数据暂时取不到，请稍后重试">
         <template #action>
-          <a-button type="link" @click="fetchWorktime">重新加载</a-button>
+          <el-button type="link" @click="fetchWorktime">重新加载</el-button>
         </template>
       </EmptyState>
       <EmptyState
-        v-else-if="!rows.length && !loading"
-        description="该时间段没有坐席在线记录"
+ v-else-if="!rows.length && !loading"
+ description="该时间段没有坐席在线记录"
       >
         <template #action>
-          <a-button type="link" @click="fetchWorktime">重新加载</a-button>
+          <el-button type="link" @click="fetchWorktime">重新加载</el-button>
         </template>
       </EmptyState>
 
-      <a-table
-        v-else-if="!isMobile"
-        :columns="columns"
-        :data-source="rows"
-        :loading="loading"
-        :pagination="{ pageSize: 15, hideOnSinglePage: true }"
-        row-key="seatId"
-        size="small"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'seat'">
-            <div class="wt-seat">{{ (record as CdrSeatWorktime).seatNo }}</div>
-            <div class="wt-name">{{ (record as CdrSeatWorktime).name }}</div>
-          </template>
-          <template v-else-if="column.key === 'onlineSeconds'">{{ formatSeconds((record as CdrSeatWorktime).onlineSeconds) }}</template>
-          <template v-else-if="column.key === 'talkSeconds'">{{ formatSeconds((record as CdrSeatWorktime).talkSeconds) }}</template>
-          <template v-else-if="column.key === 'busySeconds'">{{ formatSeconds((record as CdrSeatWorktime).busySeconds) }}</template>
-          <template v-else-if="column.key === 'planSeconds'">
-            <span v-if="(record as CdrSeatWorktime).planSeconds > 0">{{ formatSeconds((record as CdrSeatWorktime).planSeconds) }}</span>
-            <span v-else class="wt-muted">未排班</span>
-            <div v-if="isAbsent(record as CdrSeatWorktime)" class="wt-absent">未出勤</div>
-          </template>
-          <template v-else-if="column.key === 'diffSeconds'">
-            <span :class="diffTone((record as CdrSeatWorktime).diffSeconds)">{{ formatSigned((record as CdrSeatWorktime).diffSeconds) }}</span>
-          </template>
-          <template v-else-if="column.key === 'idleSeconds'">{{ formatSeconds((record as CdrSeatWorktime).idleSeconds) }}</template>
-          <template v-else-if="column.key === 'occupancyRate'">
-            <div class="wt-meter">
-              <BarMeter
-                :value="(record as CdrSeatWorktime).occupancyRate"
-                :max="100"
-                :tone="meterTone((record as CdrSeatWorktime).occupancyRate)"
-              />
-              <span class="wt-meter__text">{{ rateText((record as CdrSeatWorktime).occupancyRate) }}</span>
-            </div>
-          </template>
+      <el-table v-else-if="!isMobile" :data="pagedRows" v-loading="loading" row-key="seatId" size="small">
+<el-table-column v-if="isNarrowTable" label="占用率" width="200">
+        <template #default="{ row }">
+        <div class="wt-meter">
+        <BarMeter
+        :value="(row as CdrSeatWorktime).occupancyRate"
+        :max="100"
+        :tone="meterTone((row as CdrSeatWorktime).occupancyRate)"
+        />
+        <span class="wt-meter__text">{{ rateText((row as CdrSeatWorktime).occupancyRate) }}</span>
+        </div>
         </template>
-      </a-table>
+        </el-table-column>
+        <el-table-column v-else label="空闲" width="90" align="right">
+        <template #default="{ row }">
+        {{ formatSeconds((row as CdrSeatWorktime).idleSeconds) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="偏差" width="100" align="right">
+        <template #default="{ row }">
+        <span :class="diffTone((row as CdrSeatWorktime).diffSeconds)">{{ formatSigned((row as CdrSeatWorktime).diffSeconds) }}</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="占用率" width="200">
+        <template #default="{ row }">
+        <div class="wt-meter">
+        <BarMeter
+        :value="(row as CdrSeatWorktime).occupancyRate"
+        :max="100"
+        :tone="meterTone((row as CdrSeatWorktime).occupancyRate)"
+        />
+        <span class="wt-meter__text">{{ rateText((row as CdrSeatWorktime).occupancyRate) }}</span>
+        </div>
+        </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+        :current-page="worktimePage"
+        :page-size="worktimePageSize"
+        :total="rows.length"
+ layout="prev, pager, next"
+ hide-on-single-page
+        @change="(p: number) => (worktimePage = p)"
+      />
 
-      <MobileCardList v-else :items="rows" :loading="loading" empty-description="该时间段没有坐席在线记录">
+      <MobileCardList v-if="isMobile" :items="rows" :loading="loading" empty-description="该时间段没有坐席在线记录">
         <template #item="{ item }">
           <div class="xf-mcard__head">
             <div class="xf-mcard__title">{{ item.seatNo }} · {{ item.name }}</div>

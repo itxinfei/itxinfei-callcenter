@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { Plus, QuestionFilled, Refresh, Search } from '@element-plus/icons-vue'
 import {
   FUNCTION_TYPE_OPTIONS,
   addFunction,
@@ -24,6 +24,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import { useViewport } from '@/composables/useViewport'
 import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
+import { xfTagType } from '@/consts/status'
 
 const { isMobile } = useViewport()
 /** 七列固定宽合计 1066，视口要 ≥1340 才放得下，故断点取 1400 */
@@ -39,33 +40,6 @@ const keyword = ref('')
 const loadError = ref(false)
 const activeTab = ref('function')
 
-const columns = computed(() => {
-  // 手机宽只剩一列半，功能名称 + 操作（操作收进「更多」，四个文字链在 390 下会裁字）
-  if (isMobile.value) {
-    return [
-      { title: '功能名称', key: 'name', ellipsis: true },
-      { title: '操作', key: 'action', width: 90 }
-    ]
-  }
-  if (isNarrowTable.value) {
-    return [
-      { title: '功能名称', key: 'name', width: 190, ellipsis: true },
-      { title: '类型', key: 'type', width: 70 },
-      { title: '页面 / 接口地址', dataIndex: 'url', width: 150, ellipsis: true },
-      { title: '排序', dataIndex: 'sort', width: 56 },
-      { title: '操作', key: 'action', width: 200 }
-    ]
-  }
-  return [
-    { title: '功能名称', key: 'name', width: 250 },
-    { title: '编码', dataIndex: 'code', width: 200, ellipsis: true },
-    { title: '类型', key: 'type', width: 80 },
-    { title: '页面 / 接口地址', dataIndex: 'url', width: 170, ellipsis: true },
-    { title: '排序', dataIndex: 'sort', width: 60 },
-    { title: '显示', key: 'hide', width: 76 },
-    { title: '操作', key: 'action', width: 230 }
-  ]
-})
 
 function normalizeKey(value: Id | undefined) {
   return value === undefined ? '' : String(value)
@@ -376,6 +350,8 @@ function flattenRoles(rows: SystemRole[] = [], depth = 0): RoleNodeOption[] {
 
 const permissionLoading = ref(false)
 const savingRole = ref(false)
+/** Element Plus 树的勾选状态由实例管理，换角色后要手动同步 */
+const permissionTreeRef = ref<{ setCheckedKeys: (keys: Array<string | number>) => void } | null>(null)
 const checkedFunctionKeys = ref<string[]>([])
 const checkedTopMenus = ref<string[]>([])
 const permissionTree = computed(() => buildPermissionNodes(allTree.value))
@@ -413,9 +389,11 @@ async function loadRolePermission() {
     ])
     checkedFunctionKeys.value = (fnRes.data ?? []).map(String)
     checkedTopMenus.value = (topRes.data ?? []).map(String)
+    permissionTreeRef.value?.setCheckedKeys(checkedFunctionKeys.value)
   } catch (e) {
     checkedFunctionKeys.value = []
     checkedTopMenus.value = []
+    permissionTreeRef.value?.setCheckedKeys([])
     message.error(getErrorMessage(e))
   } finally {
     permissionLoading.value = false
@@ -482,129 +460,196 @@ onMounted(async () => {
 <template>
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
-      <a-tabs v-model:activeKey="activeTab">
-        <a-tab-pane key="function" tab="功能菜单">
+      <el-tabs v-model="activeTab">
+        <el-tab-pane name="function" label="功能菜单">
           <div class="toolbar">
             <span class="xf-help">
-              <a-tooltip title="这里维护后端功能资源（菜单、按钮、接口）。当前管理端左侧导航仍是静态菜单，角色授权会控制后端接口与按钮权限，但不会实时改变左侧导航。">
-                <a-button type="text" shape="circle" aria-label="菜单说明"><QuestionCircleOutlined /></a-button>
-              </a-tooltip>
+              <el-tooltip content="这里维护后端功能资源（菜单、按钮、接口）。当前管理端左侧导航仍是静态菜单，角色授权会控制后端接口与按钮权限，但不会实时改变左侧导航。">
+                <el-button type="text" circle aria-label="菜单说明"><QuestionFilled /></el-button>
+              </el-tooltip>
             </span>
             <div class="xf-field">
               <span class="xf-field__label">菜单</span>
-              <a-input class="xf-w-280"
-                v-model:value="keyword"
-                allow-clear
-                placeholder="名称 / 别名 / 编码 / 地址"
-                @press-enter="fetchMenus"
+              <el-input class="xf-w-280"
+ v-model="keyword"
+ clearable
+ placeholder="名称 / 别名 / 编码 / 地址"
+                @keyup.enter
               >
-                <template #prefix><SearchOutlined /></template>
-              </a-input>
+                <template #prefix><Search /></template>
+              </el-input>
             </div>
             <div class="toolbar__right">
-              <a-button v-permission="'SYSTEM_FUNCTION_ADD'" type="primary" @click="openCreate()">
-                <PlusOutlined />
+              <el-button v-permission="'SYSTEM_FUNCTION_ADD'" type="primary" @click="openCreate()">
+                <Plus />
                 新建菜单
-              </a-button>
-              <a-button v-permission="'SYSTEM_FUNCTION_GENERATE'" @click="confirmGenerate">同步功能点</a-button>
-              <a-button @click="fetchMenus">
-                <ReloadOutlined />
+              </el-button>
+              <el-button v-permission="'SYSTEM_FUNCTION_GENERATE'" @click="confirmGenerate">同步功能点</el-button>
+              <el-button @click="fetchMenus">
+                <Refresh />
                 刷新
-              </a-button>
+              </el-button>
             </div>
           </div>
 
-          <a-table
-            :columns="columns"
-            :data-source="displayTree"
-            :loading="loading"
-            :pagination="false"
-            :expanded-row-keys="expandedRowKeys"
-            row-key="id"
-            size="small"
-            :scroll="isMobile ? { y: 520 } : { y: 640 }"
-            @expand="onExpand"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'name'">
-                <a-tooltip :title="record.alias || record.functionName">
-                  <span class="menu-name">{{ record.alias || record.functionName }}</span>
-                </a-tooltip>
-              </template>
-              <template v-else-if="column.key === 'type'">
-                <a-tag :color="typeMeta(record.functionType).color">{{ typeMeta(record.functionType).label }}</a-tag>
-              </template>
-              <template v-else-if="column.key === 'hide'">
-                <a-tag :color="record.isHide ? 'default' : 'green'">{{ record.isHide ? '隐藏' : '显示' }}</a-tag>
-              </template>
-              <template v-else-if="column.key === 'action'">
-                <div class="action-cell">
-                  <a v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(record)">新增下级</a>
-                  <a v-permission="'SYSTEM_FUNCTION_UPDATE'" @click="openEdit(record)">编辑</a>
-                  <a-dropdown :trigger="['click']" :placement="isMobile ? 'topRight' : undefined">
-                    <a @click.prevent>更多</a>
-                    <template #overlay>
-                      <a-menu>
-                        <a-menu-item v-permission="'SYSTEM_FUNCTION_HIDE'" @click="toggleHide(record)">
-                          {{ record.isHide ? '显示' : '隐藏' }}
-                        </a-menu-item>
-                      </a-menu>
-                    </template>
-                  </a-dropdown>
-                  <a v-permission="'SYSTEM_FUNCTION_DELETE'" class="danger-link" @click="confirmRemove(record)">删除</a>
-                </div>
-              </template>
-            </template>
-            <template #emptyText>
-              <EmptyState
-                :description="
-                  loadError
-                    ? '功能树取不到，多半是登录态过期或后台服务没起'
-                    : keyword.trim()
-                      ? `没有匹配「${keyword.trim()}」的功能节点`
-                      : '功能树还是空的，先建一级菜单'
-                "
-              >
-                <template #action>
-                  <a-button v-if="loadError" type="link" @click="fetchMenus">重新加载</a-button>
-                  <a-button v-else-if="keyword.trim()" type="link" @click="keyword = ''">清空搜索</a-button>
-                  <a-button v-else type="primary" @click="openCreate()">新建一级菜单</a-button>
-                </template>
-              </EmptyState>
-            </template>
-          </a-table>
-        </a-tab-pane>
+          <el-table :data="displayTree" v-loading="loading" :expand-row-keys="expandedRowKeys" row-key="id" size="small" @expand-change="onExpand"
+              :max-height="isMobile ? 520 : 640">
+<el-table-column v-if="isMobile" label="功能名称" show-overflow-tooltip>
+        <template #default="{ row }">
+        <el-tooltip :content="row.alias || row.functionName">
+        <span class="menu-name">{{ row.alias || row.functionName }}</span>
+        </el-tooltip>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isMobile" label="操作" width="90">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(row)">新增下级</a>
+        <a v-permission="'SYSTEM_FUNCTION_UPDATE'" @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click" :placement="isMobile ? 'top-end' : undefined">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-permission="'SYSTEM_FUNCTION_HIDE'" @click="toggleHide(row)">
+        {{ row.isHide ? '显示' : '隐藏' }}
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a v-permission="'SYSTEM_FUNCTION_DELETE'" class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" label="功能名称" width="190" show-overflow-tooltip>
+        <template #default="{ row }">
+        <el-tooltip :content="row.alias || row.functionName">
+        <span class="menu-name">{{ row.alias || row.functionName }}</span>
+        </el-tooltip>
+        </template>
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" label="类型" width="70">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(typeMeta(row.functionType).color)">{{ typeMeta(row.functionType).label }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" prop="url" label="页面 / 接口地址" width="150" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" prop="sort" label="排序" width="56">
+        </el-table-column>
+        <el-table-column v-else-if="isNarrowTable" label="操作" width="200">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(row)">新增下级</a>
+        <a v-permission="'SYSTEM_FUNCTION_UPDATE'" @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click" :placement="isMobile ? 'top-end' : undefined">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-permission="'SYSTEM_FUNCTION_HIDE'" @click="toggleHide(row)">
+        {{ row.isHide ? '显示' : '隐藏' }}
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a v-permission="'SYSTEM_FUNCTION_DELETE'" class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" label="功能名称" width="250">
+        <template #default="{ row }">
+        <el-tooltip :content="row.alias || row.functionName">
+        <span class="menu-name">{{ row.alias || row.functionName }}</span>
+        </el-tooltip>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" prop="code" label="编码" width="200" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" label="类型" width="80">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(typeMeta(row.functionType).color)">{{ typeMeta(row.functionType).label }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" prop="url" label="页面 / 接口地址" width="170" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" prop="sort" label="排序" width="60">
+        </el-table-column>
+        <el-table-column v-if="!(isMobile)" label="显示" width="76">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.isHide ? 'default' : 'green')">{{ row.isHide ? '隐藏' : '显示' }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="230">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(row)">新增下级</a>
+        <a v-permission="'SYSTEM_FUNCTION_UPDATE'" @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click" :placement="isMobile ? 'top-end' : undefined">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-permission="'SYSTEM_FUNCTION_HIDE'" @click="toggleHide(row)">
+        {{ row.isHide ? '显示' : '隐藏' }}
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a v-permission="'SYSTEM_FUNCTION_DELETE'" class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState
+        :description="
+ loadError
+        ? '功能树取不到，多半是登录态过期或后台服务没起'
+        : keyword.trim()
+        ? `没有匹配「${keyword.trim()}」的功能节点`
+        : '功能树还是空的，先建一级菜单'
+        "
+        >
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchMenus">重新加载</el-button>
+        <el-button v-else-if="keyword.trim()" type="link" @click="keyword = ''">清空搜索</el-button>
+        <el-button v-else type="primary" @click="openCreate()">新建一级菜单</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+        </el-tab-pane>
 
-        <a-tab-pane key="role" tab="角色授权">
+        <el-tab-pane name="role" label="角色授权">
           <div class="role-layout" :class="{ 'is-mobile': isMobile }">
             <div class="role-panel">
-              <a-form layout="vertical">
-                <a-form-item label="授权角色">
-                  <a-select
-                    v-model:value="selectedRoleId"
-                    show-search
-                    option-filter-prop="label"
-                    placeholder="选择需要配置权限的角色"
-                    :options="roleOptions"
+              <el-form label-position="top">
+                <el-form-item label="授权角色">
+                  <el-select
+ v-model="selectedRoleId"
+ filterable
+ placeholder="选择需要配置权限的角色"
+                    
                     @change="onRoleChange"
-                  />
-                </a-form-item>
-              </a-form>
-              <a-alert
-                v-if="isRootRole"
-                type="warning"
-                show-icon
-                message="超级管理员由系统直接放行，无需配置权限。"
+                  >
+<el-option v-for="(opt, optIdx) in roleOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+                </el-form-item>
+              </el-form>
+              <el-alert
+ v-if="isRootRole"
+ type="warning"
+ show-icon
+ title="超级管理员由系统直接放行，无需配置权限。"
               />
-              <a-alert
-                v-else
-                type="info"
-                show-icon
-                message="勾选菜单会一并带上其下接口权限；保存会整体覆盖该角色原有功能权限。"
+              <el-alert
+ v-else
+ type="info"
+ show-icon
+ title="勾选菜单会一并带上其下接口权限；保存会整体覆盖该角色原有功能权限。"
               />
               <div class="top-menu-block">
                 <div class="block-title">顶部菜单可见范围</div>
-                <a-checkbox-group v-model:value="checkedTopMenus" :options="topMenuOptions" />
+                <el-checkbox-group v-model="checkedTopMenus"  >
+<el-checkbox v-for="(opt, optIdx) in topMenuOptions" :key="optIdx" :value="opt.value">{{ opt.label }}</el-checkbox>
+</el-checkbox-group>
               </div>
             </div>
 
@@ -613,121 +658,129 @@ onMounted(async () => {
                 功能权限
                 <span class="muted">已选 {{ checkedFunctionKeys.length }} 项</span>
               </div>
-              <a-spin :spinning="permissionLoading">
+              <div class="xf-spin-box"  v-loading="permissionLoading">
                 <div class="permission-tree">
-                  <a-tree
+                  <el-tree
                     v-if="permissionTree.length"
+                    ref="permissionTreeRef"
                     checkable
                     default-expand-all
-                    :tree-data="permissionTree"
-                    :checked-keys="checkedFunctionKeys"
-                    @check="onPermissionCheck"
+                    node-key="key"
+                    :props="{ label: 'title', children: 'children' }"
+                    :data="permissionTree"
+                    :default-checked-keys="checkedFunctionKeys"
+                    @check="(_data: unknown, info: { checkedKeys: Array<string | number> }) => onPermissionCheck(info.checkedKeys)"
                   />
                   <EmptyState v-else description="功能树尚未加载" />
                 </div>
-              </a-spin>
+              </div>
               <div class="permission-actions">
-                <a-button v-permission="'SYSTEM_ROLE_UPDATEFUNCTION'" :disabled="!selectedRoleId || isRootRole" :loading="savingRole" type="primary" @click="savePermission">
+                <el-button v-permission="'SYSTEM_ROLE_UPDATEFUNCTION'" :disabled="!selectedRoleId || isRootRole" :loading="savingRole" type="primary" @click="savePermission">
                   保存授权
-                </a-button>
-                <a-button v-permission="'SYSTEM_ROLE_SELECT_URL'" :disabled="!selectedRoleId" @click="loadRolePermission">重新读取</a-button>
+                </el-button>
+                <el-button v-permission="'SYSTEM_ROLE_SELECT_URL'" :disabled="!selectedRoleId" @click="loadRolePermission">重新读取</el-button>
               </div>
             </div>
           </div>
-        </a-tab-pane>
-      </a-tabs>
+        </el-tab-pane>
+      </el-tabs>
     </div>
 
-    <a-drawer
-      v-model:open="formVisible"
+    <el-drawer
+ v-model="formVisible"
       :title="editingId ? '编辑功能节点' : '新建功能节点'"
-      :width="isMobile ? '100%' : 640"
-      destroy-on-close
+      :size="isMobile ? '100%' : 640"
+ destroy-on-close
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="isMobile ? 24 : 12">
-            <a-form-item label="功能名称" required>
-              <a-input v-model:value="form.functionName" placeholder="唯一标识或中文名称" :maxlength="80" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="isMobile ? 24 : 12">
-            <a-form-item label="别名">
-              <a-input v-model:value="form.alias" placeholder="界面展示名，例如 租户管理" :maxlength="50" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="isMobile ? 24 : 12">
-            <a-form-item label="功能编码" required>
-              <a-input v-model:value="form.code" placeholder="例如 SYSTEM_MENU，全局唯一" :maxlength="50" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="isMobile ? 24 : 12">
-            <a-form-item label="功能类型" required>
-              <a-radio-group v-model:value="form.functionType" :options="FUNCTION_TYPE_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="isMobile ? 24 : 12">
-            <a-form-item label="上级节点">
-              <a-select
-                v-model:value="form.parentId"
-                allow-clear
-                show-search
-                option-filter-prop="label"
-                placeholder="不选则为顶级节点"
-                :options="parentOptions"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="isMobile ? 24 : 12">
-            <a-form-item label="排序">
-              <a-input-number class="xf-w-full" v-model:value="form.sort" :min="0" :max="9999" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="isMobile ? 24 : 12">
-            <a-form-item label="页面地址 / 接口 URL">
-              <a-input v-model:value="form.url" placeholder="例如 /system/menu 或 /core/function/listTree" :maxlength="180" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="isMobile ? 24 : 12">
-            <a-form-item label="前端路由">
-              <a-input v-model:value="form.route" placeholder="可选，例如 system/menu" :maxlength="120" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="isMobile ? 24 : 12">
-            <a-form-item label="打开方式">
-              <a-select
-                v-model:value="form.target"
-                :options="[
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="isMobile ? 24 : 12">
+            <el-form-item label="功能名称" required>
+              <el-input v-model="form.functionName" placeholder="唯一标识或中文名称" :maxlength="80" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="isMobile ? 24 : 12">
+            <el-form-item label="别名">
+              <el-input v-model="form.alias" placeholder="界面展示名，例如 租户管理" :maxlength="50" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="isMobile ? 24 : 12">
+            <el-form-item label="功能编码" required>
+              <el-input v-model="form.code" placeholder="例如 SYSTEM_MENU，全局唯一" :maxlength="50" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="isMobile ? 24 : 12">
+            <el-form-item label="功能类型" required>
+              <el-radio-group v-model="form.functionType"  >
+<el-radio v-for="(opt, optIdx) in FUNCTION_TYPE_OPTIONS" :key="optIdx" :value="opt.value">{{ opt.label }}</el-radio>
+</el-radio-group>
+            </el-form-item>
+          </el-col>
+          <el-col :span="isMobile ? 24 : 12">
+            <el-form-item label="上级节点">
+              <el-select
+ v-model="form.parentId"
+ clearable
+ filterable
+ placeholder="不选则为顶级节点"
+                
+              >
+<el-option v-for="(opt, optIdx) in parentOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="isMobile ? 24 : 12">
+            <el-form-item label="排序">
+              <el-input-number class="xf-w-full" v-model="form.sort" :min="0" :max="9999" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="isMobile ? 24 : 12">
+            <el-form-item label="页面地址 / 接口 URL">
+              <el-input v-model="form.url" placeholder="例如 /system/menu 或 /core/function/listTree" :maxlength="180" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="isMobile ? 24 : 12">
+            <el-form-item label="前端路由">
+              <el-input v-model="form.route" placeholder="可选，例如 system/menu" :maxlength="120" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="isMobile ? 24 : 12">
+            <el-form-item label="打开方式">
+              <el-select
+ v-model="form.target"
+                
+              >
+<el-option v-for="(opt, optIdx) in [
                   { label: '当前窗口', value: '_self' },
                   { label: '新窗口', value: '_blank' }
-                ]"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="isMobile ? 24 : 12">
-            <a-form-item label="图标">
-              <a-input v-model:value="form.icon" placeholder="例如 carbon:settings" :maxlength="80" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="isMobile ? 24 : 12">
-            <a-form-item label="是否隐藏">
-              <a-switch v-model:checked="form.isHide" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="备注">
-              <a-textarea v-model:value="form.remark" :rows="2" :maxlength="200" show-count />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
+                ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="isMobile ? 24 : 12">
+            <el-form-item label="图标">
+              <el-input v-model="form.icon" placeholder="例如 carbon:settings" :maxlength="80" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="isMobile ? 24 : 12">
+            <el-form-item label="是否隐藏">
+              <el-switch v-model="form.isHide" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="备注">
+              <el-input type="textarea" v-model="form.remark" :rows="2" :maxlength="200" show-word-limit />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
       <template #footer>
         <div class="xf-drawer-footer">
-          <a-button @click="formVisible = false">取消</a-button>
-          <a-button type="primary" :loading="formLoading" @click="submit">保存</a-button>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
         </div>
       </template>
-    </a-drawer>
+    </el-drawer>
   </div>
 </template>
 

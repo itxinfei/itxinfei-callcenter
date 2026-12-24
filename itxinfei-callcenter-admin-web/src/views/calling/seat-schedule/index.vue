@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { FilterOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
-import dayjs, { type Dayjs } from 'dayjs'
+import { Filter, Plus, Refresh } from '@element-plus/icons-vue'
 import {
   changeShiftEnabled,
   createSeatSchedule,
@@ -99,33 +98,14 @@ const scheduleQuery = reactive({
   pageNum: 1,
   pageSize: 20
 })
-const scheduleDateRange = ref<[Dayjs, Dayjs] | undefined>(undefined)
+const scheduleDateRange = ref<[string, string] | undefined>(undefined)
 
-const scheduleColumns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '排班日期', dataIndex: 'workDate', width: 110 },
-        { title: '坐席', key: 'seat', width: 160 },
-        { title: '班次', key: 'shift', width: 120, ellipsis: true },
-        { title: '时段', key: 'time', width: 150 },
-        { title: '操作', key: 'action', width: 100 }
-      ]
-    : [
-        { title: '排班日期', dataIndex: 'workDate', width: 118 },
-        { title: '坐席', key: 'seat', width: 190 },
-        { title: '班次', key: 'shift', width: 140, ellipsis: true },
-        { title: '时段', key: 'time', width: 160 },
-        { title: '备注', dataIndex: 'remark', ellipsis: true },
-        { title: '操作', key: 'action', width: 110 }
-      ]
-)
 
 const schedulePagination = computed(() => ({
   current: scheduleQuery.pageNum,
   pageSize: scheduleQuery.pageSize,
   total: scheduleTotal.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const hasScheduleFilter = computed(
@@ -161,8 +141,8 @@ async function fetchScheduleList() {
 }
 
 function searchSchedule() {
-  scheduleQuery.workDateStart = scheduleDateRange.value?.[0]?.format('YYYY-MM-DD') ?? ''
-  scheduleQuery.workDateEnd = scheduleDateRange.value?.[1]?.format('YYYY-MM-DD') ?? ''
+  scheduleQuery.workDateStart = scheduleDateRange.value?.[0] ?? ''
+  scheduleQuery.workDateEnd = scheduleDateRange.value?.[1] ?? ''
   scheduleQuery.pageNum = 1
   fetchScheduleList()
 }
@@ -177,9 +157,9 @@ function resetScheduleQuery() {
   fetchScheduleList()
 }
 
-function onScheduleTableChange(page: { current?: number; pageSize?: number }) {
-  scheduleQuery.pageNum = page.current ?? 1
-  scheduleQuery.pageSize = page.pageSize ?? 20
+function onScheduleTableChange(current = 1, pageSize = 20){
+  scheduleQuery.pageNum = current ?? 1
+  scheduleQuery.pageSize = pageSize ?? 20
   fetchScheduleList()
 }
 
@@ -198,7 +178,7 @@ const form = reactive({
   shiftId: undefined as Id | undefined,
   remark: ''
 })
-const workDay = ref<Dayjs | undefined>(undefined)
+const workDay = ref<string | undefined>(undefined)
 
 function openCreate() {
   editingId.value = null
@@ -216,21 +196,20 @@ function openEdit(record: SeatScheduleRow) {
   form.seatId = record.seatId
   form.shiftId = record.shiftId
   form.remark = record.remark ?? ''
-  const parsed = record.workDate ? dayjs(`${record.workDate.trim()} 00:00:00`) : undefined
-  workDay.value = parsed && parsed.isValid() ? parsed : undefined
+  workDay.value = record.workDate ? record.workDate.trim().slice(0, 10) : undefined
   formVisible.value = true
 }
 
 async function submit() {
   if (form.seatId === undefined) return failField('seatId', '请选择坐席')
   if (form.shiftId === undefined) return failField('shiftId', '请选择班次')
-  if (!workDay.value || !workDay.value.isValid()) return failField('workDay', '请选择排班日期')
+  if (!workDay.value) return failField('workDay', '请选择排班日期')
   resetFieldErrors()
 
   const payload: SeatScheduleRow = {
     seatId: form.seatId,
     shiftId: form.shiftId,
-    workDate: workDay.value.format('YYYY-MM-DD'),
+    workDate: workDay.value,
     remark: form.remark?.trim() || undefined
   }
   formLoading.value = true
@@ -282,29 +261,12 @@ const shiftQuery = reactive({
   pageSize: 20
 })
 
-const shiftColumns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '班次名称', dataIndex: 'name', width: 140, ellipsis: true },
-        { title: '时段', key: 'time', width: 170 },
-        { title: '启用', key: 'enabled', width: 70 },
-        { title: '操作', key: 'action', width: 110 }
-      ]
-    : [
-        { title: '班次名称', dataIndex: 'name', width: 160, ellipsis: true },
-        { title: '时段', key: 'time', width: 190 },
-        { title: '备注', dataIndex: 'remark', ellipsis: true },
-        { title: '启用', key: 'enabled', width: 80 },
-        { title: '操作', key: 'action', width: 120 }
-      ]
-)
 
 const shiftPagination = computed(() => ({
   current: shiftQuery.pageNum,
   pageSize: shiftQuery.pageSize,
   total: shiftTotal.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const hasShiftFilter = computed(
@@ -348,9 +310,9 @@ function resetShiftQuery() {
   fetchShiftList()
 }
 
-function onShiftTableChange(page: { current?: number; pageSize?: number }) {
-  shiftQuery.pageNum = page.current ?? 1
-  shiftQuery.pageSize = page.pageSize ?? 20
+function onShiftTableChange(current = 1, pageSize = 20){
+  shiftQuery.pageNum = current ?? 1
+  shiftQuery.pageSize = pageSize ?? 20
   fetchShiftList()
 }
 
@@ -424,11 +386,11 @@ const shiftForm = reactive({
   remark: '',
   enabled: true
 })
-const startTimeValue = ref<Dayjs | undefined>(undefined)
-const endTimeValue = ref<Dayjs | undefined>(undefined)
+const startTimeValue = ref<string | undefined>(undefined)
+const endTimeValue = ref<string | undefined>(undefined)
 
-/** 后端可能返回 HH:mm 或 HH:mm:ss，不能直接用固定格式硬解析 */
-function parseLocalTime(value?: string): Dayjs | undefined {
+/** 后端可能返回 HH:mm 或 HH:mm:ss，统一成组件认的 HH:mm:ss */
+function parseLocalTime(value?: string): string | undefined {
   if (!value) return undefined
   const matched = value.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/)
   if (!matched) return undefined
@@ -436,7 +398,7 @@ function parseLocalTime(value?: string): Dayjs | undefined {
   const minute = Number(matched[2])
   const second = Number(matched[3] ?? 0)
   if (hour > 23 || minute > 59 || second > 59) return undefined
-  return dayjs().hour(hour).minute(minute).second(second).millisecond(0)
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}`
 }
 
 function openShiftCreate() {
@@ -463,14 +425,14 @@ function openShiftEdit(record: CallShift) {
 
 async function submitShift() {
   if (!shiftForm.name?.trim()) return failField('name', '班次名称不能为空')
-  if (!startTimeValue.value || !startTimeValue.value.isValid()) {
+  if (!startTimeValue.value) {
     return failField('startTime', '请选择开始时间')
   }
-  if (!endTimeValue.value || !endTimeValue.value.isValid()) {
+  if (!endTimeValue.value) {
     return failField('endTime', '请选择结束时间')
   }
-  const startTime = startTimeValue.value.format('HH:mm:ss')
-  const endTime = endTimeValue.value.format('HH:mm:ss')
+  const startTime = startTimeValue.value
+  const endTime = endTimeValue.value
   if (startTime === endTime) return failField('endTime', '开始时间与结束时间不能相同')
   resetFieldErrors()
 
@@ -508,131 +470,175 @@ onMounted(() => {
 <template>
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
-      <a-tabs v-model:activeKey="activeTab" @change="onTabChange">
-        <a-tab-pane key="schedule" tab="排班表">
+      <el-tabs v-model="activeTab" @change="onTabChange">
+        <el-tab-pane name="schedule" label="排班表">
           <div class="toolbar">
-            <a-button v-if="isMobile" @click="scheduleFiltersOpen = !scheduleFiltersOpen">
-              <FilterOutlined />
+            <el-button v-if="isMobile" @click="scheduleFiltersOpen = !scheduleFiltersOpen">
+              <Filter />
               {{ scheduleFiltersOpen ? '收起' : '筛选' }}
-            </a-button>
+            </el-button>
             <template v-if="!isMobile || scheduleFiltersOpen">
               <div class="xf-field">
                 <span class="xf-field__label">日期</span>
-                <a-range-picker
+                <el-date-picker
+                  type="daterange"
                   class="xf-w-240"
-                  v-model:value="scheduleDateRange"
-                  :allow-clear="true"
+                  v-model="scheduleDateRange"
+                  value-format="YYYY-MM-DD"
+                  :clearable="true"
                 />
               </div>
               <div class="xf-field">
                 <span class="xf-field__label">坐席</span>
-                <a-select
-                  class="xf-w-180"
-                  v-model:value="scheduleQuery.seatId"
-                  allow-clear
-                  show-search
-                  option-filter-prop="label"
-                  placeholder="全部"
-                  :options="seatSelectOptions"
-                />
+                <el-select
+ class="xf-w-180"
+ v-model="scheduleQuery.seatId"
+ clearable
+ filterable
+ placeholder="全部"
+                  
+                >
+<el-option v-for="(opt, optIdx) in seatSelectOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
               </div>
               <div class="xf-field">
                 <span class="xf-field__label">班次</span>
-                <a-select
-                  class="xf-w-180"
-                  v-model:value="scheduleQuery.shiftId"
-                  allow-clear
-                  show-search
-                  option-filter-prop="label"
-                  placeholder="全部"
-                  :options="shiftSelectOptions"
-                />
+                <el-select
+ class="xf-w-180"
+ v-model="scheduleQuery.shiftId"
+ clearable
+ filterable
+ placeholder="全部"
+                  
+                >
+<el-option v-for="(opt, optIdx) in shiftSelectOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
               </div>
             </template>
-            <a-button type="primary" @click="searchSchedule">查询</a-button>
-            <a-button v-if="!isMobile || scheduleFiltersOpen" @click="resetScheduleQuery">
-              <ReloadOutlined />
+            <el-button type="primary" @click="searchSchedule">查询</el-button>
+            <el-button v-if="!isMobile || scheduleFiltersOpen" @click="resetScheduleQuery">
+              <Refresh />
               重置
-            </a-button>
+            </el-button>
             <div class="toolbar__right">
-              <a-button type="primary" @click="openCreate">
-                <PlusOutlined />
+              <el-button type="primary" @click="openCreate">
+                <Plus />
                 {{ isMobile ? '新建' : '新建排班' }}
-              </a-button>
+              </el-button>
             </div>
           </div>
 
-          <a-alert
-            type="info"
-            show-icon
-            closable
-            close-text="关闭"
-            message="同一坐席同一天只能有一条排班，重复提交会被拒绝。班次停用后不能再用于新排班，已排的班次保留展示。"
-            class="xf-mb-md"
+          <el-alert
+ type="info"
+ show-icon
+ closable
+ close-text="关闭"
+ title="同一坐席同一天只能有一条排班，重复提交会被拒绝。班次停用后不能再用于新排班，已排的班次保留展示。"
+ class="xf-mb-md"
           />
 
-          <a-table
-            v-if="!isMobile"
-            :columns="scheduleColumns"
-            :data-source="scheduleList"
-            :loading="scheduleLoading"
-            :pagination="schedulePagination"
-            row-key="id"
-            size="small"
+          <el-table v-if="!isMobile" :data="scheduleList" v-loading="scheduleLoading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="workDate" label="排班日期" width="110">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="坐席" width="160">
+        <template #default="{ row }">
+        <div class="seat-cell">
+        <span class="seat-cell__name">{{ seatLabel(row) }}</span>
+        <span class="seat-cell__sub">{{ seatSub(row) }}</span>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="班次" width="120" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ row.shiftName || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="时段" width="150">
+        <template #default="{ row }">
+        {{ row.startTime || '—' }} - {{ row.endTime || '—' }}
+        <el-tag v-if="isCrossDay(row.startTime, row.endTime)" class="xf-ml-xs">
+        次日
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="100">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="workDate" label="排班日期" width="118">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="坐席" width="190">
+        <template #default="{ row }">
+        <div class="seat-cell">
+        <span class="seat-cell__name">{{ seatLabel(row) }}</span>
+        <span class="seat-cell__sub">{{ seatSub(row) }}</span>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="班次" width="140" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ row.shiftName || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="时段" width="160">
+        <template #default="{ row }">
+        {{ row.startTime || '—' }} - {{ row.endTime || '—' }}
+        <el-tag v-if="isCrossDay(row.startTime, row.endTime)" class="xf-ml-xs">
+        次日
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="remark" label="备注" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="110">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="scheduleEmptyText">
+        <template #action>
+        <el-button v-if="scheduleError" type="link" @click="fetchScheduleList">
+        重新加载
+        </el-button>
+        <el-button v-else-if="hasScheduleFilter" type="link" @click="resetScheduleQuery">
+        清空筛选
+        </el-button>
+        <el-button v-else type="primary" @click="openCreate">新建排班</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+          <el-pagination
+            :current-page="schedulePagination.current"
+            :page-size="schedulePagination.pageSize"
+            :total="schedulePagination.total"
+            :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
             @change="onScheduleTableChange"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'seat'">
-                <div class="seat-cell">
-                  <span class="seat-cell__name">{{ seatLabel(record) }}</span>
-                  <span class="seat-cell__sub">{{ seatSub(record) }}</span>
-                </div>
-              </template>
-              <template v-else-if="column.key === 'shift'">
-                {{ record.shiftName || '—' }}
-              </template>
-              <template v-else-if="column.key === 'time'">
-                {{ record.startTime || '—' }} - {{ record.endTime || '—' }}
-                <a-tag v-if="isCrossDay(record.startTime, record.endTime)" class="xf-ml-xs">
-                  次日
-                </a-tag>
-              </template>
-              <template v-else-if="column.key === 'action'">
-                <div class="action-cell">
-                  <a @click="openEdit(record)">编辑</a>
-                  <a class="danger-link" @click="confirmRemove(record)">删除</a>
-                </div>
-              </template>
-            </template>
-            <template #emptyText>
-              <EmptyState :description="scheduleEmptyText">
-                <template #action>
-                  <a-button v-if="scheduleError" type="link" @click="fetchScheduleList">
-                    重新加载
-                  </a-button>
-                  <a-button v-else-if="hasScheduleFilter" type="link" @click="resetScheduleQuery">
-                    清空筛选
-                  </a-button>
-                  <a-button v-else type="primary" @click="openCreate">新建排班</a-button>
-                </template>
-              </EmptyState>
-            </template>
-          </a-table>
+          />
 
-          <template v-else>
+          <template v-if="isMobile">
             <MobileCardList
               :items="scheduleList"
               :loading="scheduleLoading"
               :empty-description="scheduleEmptyText"
             >
               <template #empty-action>
-                <a-button v-if="scheduleError" type="link" @click="fetchScheduleList">
+                <el-button v-if="scheduleError" type="link" @click="fetchScheduleList">
                   重新加载
-                </a-button>
-                <a-button v-else-if="hasScheduleFilter" type="link" @click="resetScheduleQuery">
+                </el-button>
+                <el-button v-else-if="hasScheduleFilter" type="link" @click="resetScheduleQuery">
                   清空筛选
-                </a-button>
-                <a-button v-else type="primary" @click="openCreate">新建排班</a-button>
+                </el-button>
+                <el-button v-else type="primary" @click="openCreate">新建排班</el-button>
               </template>
               <template #item="{ item }">
                 <div class="xf-mcard__head">
@@ -643,7 +649,7 @@ onMounted(() => {
                       {{ item.endTime || '—' }}
                     </div>
                   </div>
-                  <a-tag>{{ item.workDate }}</a-tag>
+                  <el-tag>{{ item.workDate }}</el-tag>
                 </div>
                 <div class="xf-mcard__rows">
                   <div class="xf-mcard__row">
@@ -668,109 +674,143 @@ onMounted(() => {
               @change="handleSchedulePage"
             />
           </template>
-        </a-tab-pane>
+        </el-tab-pane>
 
-        <a-tab-pane key="shift" tab="班次管理">
+        <el-tab-pane name="shift" label="班次管理">
           <div class="toolbar">
-            <a-button v-if="isMobile" @click="shiftFiltersOpen = !shiftFiltersOpen">
-              <FilterOutlined />
+            <el-button v-if="isMobile" @click="shiftFiltersOpen = !shiftFiltersOpen">
+              <Filter />
               {{ shiftFiltersOpen ? '收起' : '筛选' }}
-            </a-button>
+            </el-button>
             <template v-if="!isMobile || shiftFiltersOpen">
               <div class="xf-field">
                 <span class="xf-field__label">班次名称</span>
-                <a-input
-                  class="xf-w-180"
-                  v-model:value="shiftQuery.name"
-                  allow-clear
-                  placeholder="全部"
+                <el-input
+ class="xf-w-180"
+ v-model="shiftQuery.name"
+ clearable
+ placeholder="全部"
                 />
               </div>
               <div class="xf-field">
                 <span class="xf-field__label">启用</span>
-                <a-select
-                  class="xf-w-130"
-                  v-model:value="shiftQuery.enabled"
-                  allow-clear
-                  placeholder="全部"
-                  :options="[
+                <el-select
+ class="xf-w-130"
+ v-model="shiftQuery.enabled"
+ clearable
+ placeholder="全部"
+                  
+                >
+<el-option v-for="(opt, optIdx) in [
                     { label: '启用', value: true },
                     { label: '停用', value: false }
-                  ]"
-                />
+                  ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
               </div>
             </template>
-            <a-button type="primary" @click="searchShifts">查询</a-button>
-            <a-button v-if="!isMobile || shiftFiltersOpen" @click="resetShiftQuery">
-              <ReloadOutlined />
+            <el-button type="primary" @click="searchShifts">查询</el-button>
+            <el-button v-if="!isMobile || shiftFiltersOpen" @click="resetShiftQuery">
+              <Refresh />
               重置
-            </a-button>
+            </el-button>
             <div class="toolbar__right">
-              <a-button type="primary" @click="openShiftCreate">
-                <PlusOutlined />
+              <el-button type="primary" @click="openShiftCreate">
+                <Plus />
                 {{ isMobile ? '新建' : '新建班次' }}
-              </a-button>
+              </el-button>
             </div>
           </div>
 
-          <a-table
-            v-if="!isMobile"
-            :columns="shiftColumns"
-            :data-source="shiftList"
-            :loading="shiftLoading"
-            :pagination="shiftPagination"
-            row-key="id"
-            size="small"
+          <el-table v-if="!isMobile" :data="shiftList" v-loading="shiftLoading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="name" label="班次名称" width="140" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="时段" width="170">
+        <template #default="{ row }">
+        {{ shiftTimeText(row) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="启用" width="70">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ size="small"
+        :loading="switchLoading === row.id"
+        @change="(checked: boolean) => toggleShift(row, checked)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="110">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openShiftEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemoveShift(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="name" label="班次名称" width="160" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="时段" width="190">
+        <template #default="{ row }">
+        {{ shiftTimeText(row) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="remark" label="备注" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="启用" width="80">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ size="small"
+        :loading="switchLoading === row.id"
+        @change="(checked: boolean) => toggleShift(row, checked)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="120">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openShiftEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemoveShift(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="shiftEmptyText">
+        <template #action>
+        <el-button v-if="shiftError" type="link" @click="fetchShiftList">
+        重新加载
+        </el-button>
+        <el-button v-else-if="hasShiftFilter" type="link" @click="resetShiftQuery">
+        清空筛选
+        </el-button>
+        <el-button v-else type="primary" @click="openShiftCreate">新建班次</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+          <el-pagination
+            :current-page="shiftPagination.current"
+            :page-size="shiftPagination.pageSize"
+            :total="shiftPagination.total"
+            :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
             @change="onShiftTableChange"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'time'">
-                {{ shiftTimeText(record) }}
-              </template>
-              <template v-else-if="column.key === 'enabled'">
-                <a-switch
-                  :checked="record.enabled !== false"
-                  size="small"
-                  :loading="switchLoading === record.id"
-                  @change="(checked: boolean) => toggleShift(record, checked)"
-                />
-              </template>
-              <template v-else-if="column.key === 'action'">
-                <div class="action-cell">
-                  <a @click="openShiftEdit(record)">编辑</a>
-                  <a class="danger-link" @click="confirmRemoveShift(record)">删除</a>
-                </div>
-              </template>
-            </template>
-            <template #emptyText>
-              <EmptyState :description="shiftEmptyText">
-                <template #action>
-                  <a-button v-if="shiftError" type="link" @click="fetchShiftList">
-                    重新加载
-                  </a-button>
-                  <a-button v-else-if="hasShiftFilter" type="link" @click="resetShiftQuery">
-                    清空筛选
-                  </a-button>
-                  <a-button v-else type="primary" @click="openShiftCreate">新建班次</a-button>
-                </template>
-              </EmptyState>
-            </template>
-          </a-table>
+          />
 
-          <template v-else>
+          <template v-if="isMobile">
             <MobileCardList
               :items="shiftList"
               :loading="shiftLoading"
               :empty-description="shiftEmptyText"
             >
               <template #empty-action>
-                <a-button v-if="shiftError" type="link" @click="fetchShiftList">
+                <el-button v-if="shiftError" type="link" @click="fetchShiftList">
                   重新加载
-                </a-button>
-                <a-button v-else-if="hasShiftFilter" type="link" @click="resetShiftQuery">
+                </el-button>
+                <el-button v-else-if="hasShiftFilter" type="link" @click="resetShiftQuery">
                   清空筛选
-                </a-button>
-                <a-button v-else type="primary" @click="openShiftCreate">新建班次</a-button>
+                </el-button>
+                <el-button v-else type="primary" @click="openShiftCreate">新建班次</el-button>
               </template>
               <template #item="{ item }">
                 <div class="xf-mcard__head">
@@ -778,9 +818,9 @@ onMounted(() => {
                     <div class="xf-mcard__title">{{ item.name }}</div>
                     <div class="xf-mcard__sub">{{ shiftTimeText(item) }}</div>
                   </div>
-                  <a-switch
-                    :checked="item.enabled !== false"
-                    size="small"
+                  <el-switch
+                    :model-value="item.enabled !== false"
+ size="small"
                     :loading="switchLoading === item.id"
                     @change="(checked: boolean) => toggleShift(item, checked)"
                   />
@@ -804,122 +844,132 @@ onMounted(() => {
               @change="handleShiftPage"
             />
           </template>
-        </a-tab-pane>
-      </a-tabs>
+        </el-tab-pane>
+      </el-tabs>
     </div>
 
-    <a-modal
-      v-model:open="formVisible"
+    <el-dialog
+ v-model="formVisible"
       :title="editingId ? '编辑排班' : '新建排班'"
-      :confirm-loading="formLoading"
-      width="640"
-      ok-text="保存"
-      @ok="submit"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-form-item
-          label="坐席"
-          required
-          :validate-status="fieldStatus('seatId')"
-          :help="fieldHelp('seatId')"
+      <el-form label-position="top">
+        <el-form-item
+ label="坐席"
+ required
+          
+          :error="fieldHelp('seatId')"
         >
-          <a-select
-            v-model:value="form.seatId"
-            show-search
-            option-filter-prop="label"
-            placeholder="选择坐席"
-            :options="seatSelectOptions"
-          />
-        </a-form-item>
-        <a-form-item
-          label="班次"
-          required
-          :validate-status="fieldStatus('shiftId')"
-          :help="fieldHelp('shiftId')"
+          <el-select
+ v-model="form.seatId"
+ filterable
+ placeholder="选择坐席"
+            
+          >
+<el-option v-for="(opt, optIdx) in seatSelectOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        </el-form-item>
+        <el-form-item
+ label="班次"
+ required
+          
+          :error="fieldHelp('shiftId')"
         >
-          <a-select
-            v-model:value="form.shiftId"
-            show-search
-            option-filter-prop="label"
-            placeholder="选择班次（仅启用中的班次）"
-            :options="shiftSelectOptions"
-          />
-        </a-form-item>
-        <a-form-item
-          label="排班日期"
-          required
-          :validate-status="fieldStatus('workDay')"
-          :help="fieldHelp('workDay')"
+          <el-select
+ v-model="form.shiftId"
+ filterable
+ placeholder="选择班次（仅启用中的班次）"
+            
+          >
+<el-option v-for="(opt, optIdx) in shiftSelectOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        </el-form-item>
+        <el-form-item
+ label="排班日期"
+ required
+          
+          :error="fieldHelp('workDay')"
         >
-          <a-date-picker class="xf-w-full" v-model:value="workDay" />
-        </a-form-item>
-        <a-form-item label="备注">
-          <a-input v-model:value="form.remark" placeholder="可空" />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+          <el-date-picker class="xf-w-full" v-model="workDay" value-format="YYYY-MM-DD" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.remark" placeholder="可空" />
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      v-model:open="shiftFormVisible"
+    <el-dialog
+ v-model="shiftFormVisible"
       :title="shiftEditingId ? '编辑班次' : '新建班次'"
-      :confirm-loading="shiftFormLoading"
-      width="640"
-      ok-text="保存"
-      @ok="submitShift"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-form-item
-          label="班次名称"
-          required
-          :validate-status="fieldStatus('name')"
-          :help="fieldHelp('name')"
+      <el-form label-position="top">
+        <el-form-item
+ label="班次名称"
+ required
+          
+          :error="fieldHelp('name')"
         >
-          <a-input v-model:value="shiftForm.name" placeholder="如 早班 / 晚班 / 夜班" />
-        </a-form-item>
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item
-              label="开始时间"
-              required
-              :validate-status="fieldStatus('startTime')"
-              :help="fieldHelp('startTime')"
+          <el-input v-model="shiftForm.name" placeholder="如 早班 / 晚班 / 夜班" />
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item
+ label="开始时间"
+ required
+              
+              :error="fieldHelp('startTime')"
             >
-              <a-time-picker
+              <el-time-picker
                 class="xf-w-full"
-                v-model:value="startTimeValue"
+                v-model="startTimeValue"
                 format="HH:mm"
+                value-format="HH:mm:ss"
               />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="结束时间"
-              required
-              :validate-status="fieldStatus('endTime')"
-              :help="fieldHelp('endTime')"
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="结束时间"
+ required
+              
+              :error="fieldHelp('endTime')"
             >
-              <a-time-picker
+              <el-time-picker
                 class="xf-w-full"
-                v-model:value="endTimeValue"
+                v-model="endTimeValue"
                 format="HH:mm"
+                value-format="HH:mm:ss"
               />
-            </a-form-item>
-          </a-col>
-        </a-row>
-        <a-form-item label="备注">
-          <a-input v-model:value="shiftForm.remark" placeholder="可空" />
-        </a-form-item>
-        <a-form-item label="启用">
-          <a-switch v-model:checked="shiftForm.enabled" />
-        </a-form-item>
-        <a-alert
-          v-if="isCrossDay(startTimeValue?.format('HH:mm:ss'), endTimeValue?.format('HH:mm:ss'))"
-          type="info"
-          show-icon
-          message="结束时间早于开始时间，将按跨天处理（如 22:00-06:00 表示到次日早上）。"
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="备注">
+          <el-input v-model="shiftForm.remark" placeholder="可空" />
+        </el-form-item>
+        <el-form-item label="启用">
+          <el-switch v-model="shiftForm.enabled" />
+        </el-form-item>
+        <el-alert
+ v-if="isCrossDay(startTimeValue ?? '', endTimeValue ?? '')"
+ type="info"
+ show-icon
+ title="结束时间早于开始时间，将按跨天处理（如 22:00-06:00 表示到次日早上）。"
         />
-      </a-form>
-    </a-modal>
+      </el-form>
+    <template #footer>
+          <el-button @click="shiftFormVisible = false">取消</el-button>
+          <el-button type="primary" :loading="shiftFormLoading" @click="submitShift">保存</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 

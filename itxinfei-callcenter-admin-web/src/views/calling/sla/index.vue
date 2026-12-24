@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import dayjs, { type Dayjs } from 'dayjs'
-import { message } from 'ant-design-vue'
-import { DownloadOutlined, FilterOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import dayjs from 'dayjs'
+import { ElMessage as message } from 'element-plus'
+import { Download, Filter, Refresh, Search } from '@element-plus/icons-vue'
 import { getSlaReport, type SlaQueueRow, type SlaReport, type SlaSlot } from '@/apis/sla'
 import { getCdrSeatWorktime, type CdrSeatWorktime } from '@/apis/cdr'
 import { getErrorMessage } from '@/utils/error'
@@ -22,52 +22,17 @@ const loading = ref(false)
 /** 接口挂了和「库里没排队事件」要分开：前者给重试入口，后者不劝用户去打测试电话 */
 const loadError = ref(false)
 const report = ref<SlaReport | null>(null)
-const range = ref<[Dayjs, Dayjs]>([dayjs().startOf('day'), dayjs().endOf('day')])
+const range = ref<[string, string]>([
+  dayjs().startOf('day').format('YYYY-MM-DD'),
+  dayjs().endOf('day').format('YYYY-MM-DD')
+])
 const query = reactive({
   queueName: ''
 })
 
-const hourlyColumns = computed(() => {
-  const base = [
-    { title: '时段', key: 'slot', width: 130 },
-    { title: '进队', dataIndex: 'total', width: 80, align: 'right' },
-    { title: '接通', dataIndex: 'answered', width: 80, align: 'right' },
-    { title: '放弃', dataIndex: 'abandoned', width: 80, align: 'right' },
-    { title: '接听率', key: 'answerRate', width: 100, align: 'right' }
-  ]
-  if (isNarrowTable.value) return base
-  return [...base, { title: '20s 内接通', dataIndex: 'slaAnswered', width: 100, align: 'right' }, { title: '服务水平', key: 'serviceLevel', width: 100, align: 'right' }]
-})
 
-const queueColumns = computed(() => {
-  const base = [
-    { title: '队列', dataIndex: 'queueName', key: 'queueName', width: 170, ellipsis: true },
-    { title: '进队', dataIndex: 'total', width: 80, align: 'right' },
-    { title: '接通', dataIndex: 'answered', width: 80, align: 'right' },
-    { title: '放弃', dataIndex: 'abandoned', width: 80, align: 'right' },
-    { title: '接听率', key: 'answerRate', width: 100, align: 'right' }
-  ]
-  if (isNarrowTable.value) return [...base, { title: '服务水平', key: 'serviceLevel', width: 100, align: 'right' }]
-  return [
-    ...base,
-    { title: '放弃率', dataIndex: 'abandonRate', width: 90, align: 'right' },
-    { title: '平均等待', key: 'avgWaitSeconds', width: 100, align: 'right' },
-    { title: '服务水平', key: 'serviceLevel', width: 100, align: 'right' }
-  ]
-})
 
 /** 工时表：7 列合计约 830；1200 以下收掉「空闲」一列给占用率让位 */
-const worktimeColumns = computed(() => {
-  const base = [
-    { title: '坐席', key: 'seat', width: 150 },
-    { title: '分机', dataIndex: 'extension', width: 90 },
-    { title: '在线', key: 'onlineSeconds', width: 100, align: 'right' },
-    { title: '通话', key: 'talkSeconds', width: 100, align: 'right' },
-    { title: '示忙', key: 'busySeconds', width: 100, align: 'right' }
-  ]
-  if (isNarrowTable.value) return [...base, { title: '占用率', key: 'occupancyRate', width: 220, align: 'right' }]
-  return [...base, { title: '空闲', key: 'idleSeconds', width: 100, align: 'right' }, { title: '占用率', key: 'occupancyRate', width: 220, align: 'right' }]
-})
 
 /** 无排队事件时后端返回全 0，视作空数据而不是错误 */
 const isEmpty = computed(
@@ -84,8 +49,8 @@ const worktimeError = ref('')
 
 function buildParams() {
   const params: { begin?: string; end?: string; queueName?: string } = {
-    begin: range.value?.[0]?.format('YYYY-MM-DD'),
-    end: range.value?.[1]?.format('YYYY-MM-DD')
+    begin: range.value?.[0] ?? '',
+    end: range.value?.[1] ?? ''
   }
   const queueName = query.queueName.trim()
   if (queueName) params.queueName = queueName
@@ -111,7 +76,7 @@ async function fetchReport() {
 
 function resetQuery() {
   query.queueName = ''
-  range.value = [dayjs().startOf('day'), dayjs().endOf('day')]
+  range.value = [dayjs().startOf('day').format('YYYY-MM-DD'), dayjs().endOf('day').format('YYYY-MM-DD')]
   fetchReport()
 }
 
@@ -120,8 +85,8 @@ async function fetchWorktime() {
   worktimeError.value = ''
   try {
     const params: { begin?: string; end?: string } = {
-      begin: range.value?.[0]?.format('YYYY-MM-DD'),
-      end: range.value?.[1]?.format('YYYY-MM-DD')
+      begin: range.value?.[0] ?? '',
+      end: range.value?.[1] ?? ''
     }
     const res = await getCdrSeatWorktime(params)
     worktimeRows.value = res.data ?? []
@@ -234,118 +199,117 @@ onMounted(fetchReport)
 
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">统计时间</span>
-            <a-range-picker
-              v-model:value="range"
+            <el-date-picker
+              v-model="range"
+              type="daterange"
               format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
               class="xf-w-range"
-              :allow-clear="false"
+              :clearable="false"
             />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">队列名</span>
-            <a-input
-              v-model:value="query.queueName"
-              allow-clear
-              placeholder="留空为全部队列"
-              class="xf-w-170"
+            <el-input
+ v-model="query.queueName"
+ clearable
+ placeholder="留空为全部队列"
+ class="xf-w-170"
             />
           </div>
         </template>
         <div class="toolbar__actions">
-          <a-button type="primary" @click="fetchReport">
-            <SearchOutlined />
+          <el-button type="primary" @click="fetchReport">
+            <Search />
             查询
-          </a-button>
-          <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-            <ReloadOutlined />
+          </el-button>
+          <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+            <Refresh />
             重置
-          </a-button>
-          <a-button @click="exportReport">
-            <DownloadOutlined />
+          </el-button>
+          <el-button @click="exportReport">
+            <Download />
             {{ isMobile ? '导出' : '导出本页' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-alert
-        type="info"
-        show-icon
-        message="数据来自 call_queue_event：按「一次进队」统计，同一通电话在同一队列的多次事件合并成一行；转接进多个队列时按队列分别计一行，所以进队总量是进队次数而不是通话数。服务水平指 20 秒内接通的占比。没有排队事件时以上指标均为 0。"
-        class="xf-mb-md"
+      <el-alert
+ type="info"
+ show-icon
+ title="数据来自 call_queue_event：按「一次进队」统计，同一通电话在同一队列的多次事件合并成一行；转接进多个队列时按队列分别计一行，所以进队总量是进队次数而不是通话数。服务水平指 20 秒内接通的占比。没有排队事件时以上指标均为 0。"
+ class="xf-mb-md"
       />
 
       <EmptyState v-if="loadError" description="报表暂时取不到，稍后重试">
         <template #action>
-          <a-button type="link" @click="fetchReport">重新加载</a-button>
+          <el-button type="link" @click="fetchReport">重新加载</el-button>
         </template>
       </EmptyState>
 
       <EmptyState
-        v-else-if="isEmpty"
-        description="该时间段没有排队数据，来电进入队列后会自动统计"
+ v-else-if="isEmpty"
+ description="该时间段没有排队数据，来电进入队列后会自动统计"
       />
 
-      <a-spin v-else :spinning="loading">
+      <div v-else class="xf-spin-box"  v-loading="loading">
         <template v-if="!isMobile">
           <div class="block-title">时段趋势</div>
           <SlaTrendChart :slots="report?.slots ?? []" class="xf-mb-md" />
-          <a-table
-            :columns="hourlyColumns"
-            :data-source="report?.slots ?? []"
-            :pagination="false"
-            row-key="slot"
-            size="small"
-            class="xf-mb-md"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'slot'">{{ slotLabel((record as SlaSlot).slot) }}</template>
-              <template v-else-if="column.key === 'answerRate'">
-                <template v-if="(record as SlaSlot).total > 0">
-                  <span class="sla-rate" :class="rateTone(slotAnswerRate(record as SlaSlot))">
-                    {{ rateText(slotAnswerRate(record as SlaSlot)) }}
-                  </span>
-                </template>
-                <span v-else class="sla-empty">—</span>
-              </template>
-              <template v-else-if="column.key === 'serviceLevel'">
-                <template v-if="(record as SlaSlot).total > 0">
-                  <span class="sla-rate" :class="rateTone(slotServiceLevel(record as SlaSlot))">
-                    {{ rateText(slotServiceLevel(record as SlaSlot)) }}
-                  </span>
-                </template>
-                <span v-else class="sla-empty">—</span>
-              </template>
-            </template>
-          </a-table>
+          <el-table :data="report?.slots ?? []" row-key="slot" size="small" class="xf-mb-md">
+<el-table-column v-if="isNarrowTable" label="坐席" width="150">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="extension" label="分机" width="90">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="在线" width="100" align="right">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="通话" width="100" align="right">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="示忙" width="100" align="right">
+        </el-table-column>
+        <el-table-column v-else prop="slaAnswered" label="20s 内接通" width="100" align="right">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="服务水平" width="100" align="right">
+        <template #default="{ row }">
+        <template v-if="(row as SlaSlot).total > 0">
+        <span class="sla-rate" :class="rateTone(slotServiceLevel(row as SlaSlot))">
+        {{ rateText(slotServiceLevel(row as SlaSlot)) }}
+        </span>
+        </template>
+        <span v-else class="sla-empty">—</span>
+        </template>
+        </el-table-column>
+      </el-table>
 
           <div class="block-title">队列维度</div>
-          <a-table
-            :columns="queueColumns"
-            :data-source="report?.queues ?? []"
-            :pagination="false"
-            row-key="queueName"
-            size="small"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'queueName'">{{ (record as SlaQueueRow).queueName || '（未分配）' }}</template>
-              <template v-else-if="column.key === 'answerRate'">
-                <span v-if="(record as SlaQueueRow).total > 0" class="sla-rate" :class="rateTone((record as SlaQueueRow).answerRate)">{{ rateText((record as SlaQueueRow).answerRate) }}</span>
-                <span v-else class="sla-empty">—</span>
-              </template>
-              <template v-else-if="column.key === 'avgWaitSeconds'">{{ formatSeconds((record as SlaQueueRow).avgWaitSeconds) }}</template>
-              <template v-else-if="column.key === 'serviceLevel'">
-                <span v-if="(record as SlaQueueRow).total > 0" class="sla-rate" :class="rateTone((record as SlaQueueRow).serviceLevel)">{{ rateText((record as SlaQueueRow).serviceLevel) }}</span>
-                <span v-else class="sla-empty">—</span>
-              </template>
-            </template>
-          </a-table>
+          <el-table :data="report?.queues ?? []" row-key="queueName" size="small">
+<el-table-column v-if="isNarrowTable" label="服务水平" width="100" align="right">
+        <template #default="{ row }">
+        <span v-if="(row as SlaQueueRow).total > 0" class="sla-rate" :class="rateTone((row as SlaQueueRow).serviceLevel)">{{ rateText((row as SlaQueueRow).serviceLevel) }}</span>
+        <span v-else class="sla-empty">—</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-else prop="abandonRate" label="放弃率" width="90" align="right">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="平均等待" width="100" align="right">
+        <template #default="{ row }">
+        {{ formatSeconds((row as SlaQueueRow).avgWaitSeconds) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="服务水平" width="100" align="right">
+        <template #default="{ row }">
+        <span v-if="(row as SlaQueueRow).total > 0" class="sla-rate" :class="rateTone((row as SlaQueueRow).serviceLevel)">{{ rateText((row as SlaQueueRow).serviceLevel) }}</span>
+        <span v-else class="sla-empty">—</span>
+        </template>
+        </el-table-column>
+      </el-table>
         </template>
 
         <template v-else>
@@ -388,48 +352,50 @@ onMounted(fetchReport)
             </template>
           </MobileCardList>
         </template>
-      </a-spin>
+      </div>
     </div>
 
     <div class="xf-card xf-card--solid xf-mt-md">
       <div class="block-title">坐席工时</div>
-      <a-spin :spinning="worktimeLoading">
+      <div class="xf-spin-box"  v-loading="worktimeLoading">
         <EmptyState v-if="worktimeError" compact description="工时数据暂时取不到，请稍后重试">
           <template #action>
-            <a-button type="link" @click="retryWorktime">重新加载</a-button>
+            <el-button type="link" @click="retryWorktime">重新加载</el-button>
           </template>
         </EmptyState>
         <EmptyState v-else-if="!worktimeRows.length" description="该时间段没有坐席在线记录" />
 
-        <a-table
-          v-else-if="!isMobile"
-          :columns="worktimeColumns"
-          :data-source="worktimeRows"
-          :pagination="false"
-          row-key="seatId"
-          size="small"
-        >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'seat'">
-              <div class="wt-seat">{{ (record as CdrSeatWorktime).seatNo }}</div>
-              <div class="wt-name">{{ (record as CdrSeatWorktime).name }}</div>
-            </template>
-            <template v-else-if="column.key === 'onlineSeconds'">{{ formatSeconds((record as CdrSeatWorktime).onlineSeconds) }}</template>
-            <template v-else-if="column.key === 'talkSeconds'">{{ formatSeconds((record as CdrSeatWorktime).talkSeconds) }}</template>
-            <template v-else-if="column.key === 'busySeconds'">{{ formatSeconds((record as CdrSeatWorktime).busySeconds) }}</template>
-            <template v-else-if="column.key === 'idleSeconds'">{{ formatSeconds((record as CdrSeatWorktime).idleSeconds) }}</template>
-            <template v-else-if="column.key === 'occupancyRate'">
-              <div class="wt-meter">
-                <BarMeter
-                  :value="(record as CdrSeatWorktime).occupancyRate"
-                  :max="100"
-                  :tone="(record as CdrSeatWorktime).occupancyRate >= 80 ? 'success' : (record as CdrSeatWorktime).occupancyRate >= 50 ? 'primary' : 'warn'"
-                />
-                <span class="wt-meter__text">{{ rateText((record as CdrSeatWorktime).occupancyRate) }}</span>
-              </div>
-            </template>
-          </template>
-        </a-table>
+        <el-table v-else-if="!isMobile" :data="worktimeRows" row-key="seatId" size="small">
+<el-table-column v-if="isNarrowTable" label="占用率" width="220" align="right">
+        <template #default="{ row }">
+        <div class="wt-meter">
+        <BarMeter
+        :value="(row as CdrSeatWorktime).occupancyRate"
+        :max="100"
+        :tone="(row as CdrSeatWorktime).occupancyRate >= 80 ? 'success' : (row as CdrSeatWorktime).occupancyRate >= 50 ? 'primary' : 'warn'"
+        />
+        <span class="wt-meter__text">{{ rateText((row as CdrSeatWorktime).occupancyRate) }}</span>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="空闲" width="100" align="right">
+        <template #default="{ row }">
+        {{ formatSeconds((row as CdrSeatWorktime).idleSeconds) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="占用率" width="220" align="right">
+        <template #default="{ row }">
+        <div class="wt-meter">
+        <BarMeter
+        :value="(row as CdrSeatWorktime).occupancyRate"
+        :max="100"
+        :tone="(row as CdrSeatWorktime).occupancyRate >= 80 ? 'success' : (row as CdrSeatWorktime).occupancyRate >= 50 ? 'primary' : 'warn'"
+        />
+        <span class="wt-meter__text">{{ rateText((row as CdrSeatWorktime).occupancyRate) }}</span>
+        </div>
+        </template>
+        </el-table-column>
+      </el-table>
 
         <MobileCardList v-else :items="worktimeRows" empty-description="该时间段没有坐席在线记录">
           <template #item="{ item }">
@@ -448,7 +414,7 @@ onMounted(fetchReport)
             </div>
           </template>
         </MobileCardList>
-      </a-spin>
+      </div>
       <div class="work-foot">口径：在线 = 非离线状态累计；示忙 = 小休 + 话后处理；占用率 =（通话 + 示忙）/ 在线；整天离线的坐席不展示。</div>
     </div>
   </div>

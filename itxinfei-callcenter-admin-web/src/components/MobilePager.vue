@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { LeftOutlined, RightOutlined } from '@ant-design/icons-vue'
+import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 
 const props = withDefaults(
   defineProps<{
@@ -34,14 +34,14 @@ function go(page: number) {
   <div class="xf-mpager">
     <span class="xf-mpager__info">共 {{ total }} {{ unit }} · 第 {{ pageNum }} / {{ pageCount }} 页</span>
     <div class="xf-mpager__ctrl">
-      <a-button :disabled="pageNum <= 1" @click="go(pageNum - 1)">
-        <LeftOutlined />
+      <el-button :disabled="pageNum <= 1" @click="go(pageNum - 1)">
+        <ArrowLeft />
         上一页
-      </a-button>
-      <a-button :disabled="pageNum >= pageCount" @click="go(pageNum + 1)">
+      </el-button>
+      <el-button :disabled="pageNum >= pageCount" @click="go(pageNum + 1)">
         下一页
-        <RightOutlined />
-      </a-button>
+        <ArrowRight />
+      </el-button>
     </div>
   </div>
 </template>

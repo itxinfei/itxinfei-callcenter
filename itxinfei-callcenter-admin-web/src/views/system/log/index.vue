@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { ElMessage as message } from 'element-plus'
+import { Refresh, Search } from '@element-plus/icons-vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import {
   BUSINESS_TYPE_LABELS,
@@ -14,6 +14,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { xfTagType } from '@/consts/status'
 
 const { isMobile } = useViewport()
 /** 1200 以下内容区不到 960：收掉「IP/服务」，其余列定宽避免按内容撑开 */
@@ -31,36 +32,14 @@ const query = reactive({
   pageNum: 1,
   pageSize: 20
 })
-const dateRange = ref<[Dayjs, Dayjs] | undefined>()
+const dateRange = ref<[string, string] | undefined>()
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '操作时间', key: 'createTime', width: 130 },
-        { title: '操作人', dataIndex: 'operName', width: 90 },
-        { title: '操作标题', dataIndex: 'title', width: 150, ellipsis: true },
-        { title: '业务类型', key: 'businessType', width: 90 },
-        { title: '状态', key: 'status', width: 70 },
-        { title: '操作', key: 'action', width: 76 }
-      ]
-    : [
-        { title: '操作时间', key: 'createTime' },
-        { title: '操作人', dataIndex: 'operName' },
-        { title: '操作标题', dataIndex: 'title', ellipsis: true },
-        { title: '业务类型', key: 'businessType' },
-        { title: '状态', key: 'status' },
-        { title: 'IP', dataIndex: 'operIp' },
-        { title: '服务', dataIndex: 'serverName', ellipsis: true },
-        { title: '操作', key: 'action', width: 80 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 function businessTypeLabel(value?: string) {
@@ -84,8 +63,8 @@ function buildParams() {
     title: query.title.trim() || undefined,
     operName: query.operName.trim() || undefined,
     businessType_eq: query.businessType,
-    createTime_dategt: dateRange.value?.[0]?.format('YYYY-MM-DD HH:mm:ss'),
-    createTime_datelt: dateRange.value?.[1]?.format('YYYY-MM-DD HH:mm:ss')
+    createTime_dategt: dateRange.value?.[0] ?? '',
+    createTime_datelt: dateRange.value?.[1] ?? ''
   }
 }
 
@@ -130,9 +109,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -166,100 +145,149 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">操作标题</span>
-            <a-input class="xf-w-120" v-model:value="query.title" allow-clear placeholder="全部" />
+            <el-input class="xf-w-120" v-model="query.title" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">操作人</span>
-            <a-input class="xf-w-100" v-model:value="query.operName" allow-clear placeholder="全部" />
+            <el-input class="xf-w-100" v-model="query.operName" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">业务类型</span>
-            <a-select class="xf-w-110"
-              v-model:value="query.businessType"
-              allow-clear
-              placeholder="全部"
-              :options="BUSINESS_TYPE_OPTIONS"
-            />
+            <el-select class="xf-w-110"
+ v-model="query.businessType"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in BUSINESS_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">时间</span>
-            <a-range-picker class="xf-w-range"
-              v-model:value="dateRange"
-              :show-time="!isMobile"
-              format="YYYY-MM-DD HH:mm"
-              :placeholder="['开始时间', '结束时间']"
+            <el-date-picker
+              v-model="dateRange"
+              :type="isMobile ? 'daterange' : 'datetimerange'"
+              :value-format="isMobile ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss'"
+              :format="isMobile ? 'MM-DD' : 'YYYY-MM-DD HH:mm'"
+              class="xf-w-range"
+              start-placeholder="开始时间"
+              end-placeholder="结束时间"
             />
           </div>
         </template>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
+        <el-button type="primary" @click="search">
+          <Search />
           查询
-        </a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        </el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
       </div>
 
-      <a-alert
-        type="info"
-        show-icon
-        message="操作日志由底座自动记录增删改、导出等动作；关注异常状态与 IP，排查“谁在什么时候改了什么”。"
-        class="xf-mb-md"
+      <el-alert
+ type="info"
+ show-icon
+ title="操作日志由底座自动记录增删改、导出等动作；关注异常状态与 IP，排查“谁在什么时候改了什么”。"
+ class="xf-mb-md"
       />
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" label="操作时间" width="130">
+        <template #default="{ row }">
+        {{ formatTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="operName" label="操作人" width="90">
+        <template #default="{ row }">
+        {{ row.operName || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="title" label="操作标题" width="150" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="业务类型" width="90">
+        <template #default="{ row }">
+        <el-tag>{{ businessTypeLabel(row.businessType) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="状态" width="70">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(Number(row.status) === 1 ? 'red' : 'green')">{{ statusLabel(row.status) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="76">
+        <template #default="{ row }">
+        <a @click="openDetail(row)">详情</a>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="操作时间">
+        <template #default="{ row }">
+        {{ formatTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="operName" label="操作人">
+        <template #default="{ row }">
+        {{ row.operName || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="title" label="操作标题" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="业务类型">
+        <template #default="{ row }">
+        <el-tag>{{ businessTypeLabel(row.businessType) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="状态">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(Number(row.status) === 1 ? 'red' : 'green')">{{ statusLabel(row.status) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="operIp" label="IP">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="serverName" label="服务" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="80">
+        <template #default="{ row }">
+        <a @click="openDetail(row)">详情</a>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="logEmptyText">
+        <template #action>
+        <a v-if="loadError" @click="fetchList">重新加载</a>
+        <a v-else-if="hasLogFilter" @click="resetQuery">清空筛选</a>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'createTime'">{{ formatTime(record.createTime) }}</template>
-          <template v-else-if="column.key === 'businessType'">
-            <a-tag>{{ businessTypeLabel(record.businessType) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'status'">
-            <a-tag :color="Number(record.status) === 1 ? 'red' : 'green'">{{ statusLabel(record.status) }}</a-tag>
-          </template>
-          <template v-else-if="column.dataIndex === 'operName'">{{ record.operName || '—' }}</template>
-          <template v-else-if="column.key === 'action'">
-            <a @click="openDetail(record)">详情</a>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="logEmptyText">
-            <template #action>
-              <a v-if="loadError" @click="fetchList">重新加载</a>
-              <a v-else-if="hasLogFilter" @click="resetQuery">清空筛选</a>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="logEmptyText">
           <template #item="{ item }">
             <div class="log-card">
               <div class="log-card__head">
                 <div class="log-card__title">{{ item.title || '未命名操作' }}</div>
-                <a-tag :color="Number(item.status) === 1 ? 'red' : 'green'">{{ statusLabel(item.status) }}</a-tag>
+                <el-tag :type="xfTagType(Number(item.status) === 1 ? 'red' : 'green')">{{ statusLabel(item.status) }}</el-tag>
               </div>
               <div class="log-card__meta">{{ item.operName || '未知用户' }} · {{ businessTypeLabel(item.businessType) }}</div>
               <div class="log-card__meta">{{ formatTime(item.createTime) }}</div>
               <div class="log-card__meta">IP {{ item.operIp || '—' }} · {{ item.serverName || '—' }}</div>
               <div class="log-card__actions">
-                <a-button size="small" @click="openDetail(item)">详情</a-button>
+                <el-button size="small" @click="openDetail(item)">详情</el-button>
               </div>
             </div>
           </template>
@@ -273,7 +301,7 @@ onMounted(fetchList)
       </template>
     </div>
 
-    <a-drawer v-model:open="detailVisible" title="操作日志详情" :width="isMobile ? '100%' : 640" destroy-on-close>
+    <el-drawer v-model="detailVisible" title="操作日志详情" :size="isMobile ? '100%' : 640" destroy-on-close>
       <div v-if="current" class="log-detail">
         <div class="log-detail__row"><span>操作时间</span><b>{{ formatTime(current.createTime) }}</b></div>
         <div class="log-detail__row"><span>操作人</span><b>{{ current.operName || '—' }}</b></div>
@@ -297,7 +325,7 @@ onMounted(fetchList)
           <pre class="log-detail__pre">{{ pretty(current.returnContent || current.content) }}</pre>
         </div>
       </div>
-    </a-drawer>
+    </el-drawer>
   </div>
 </template>
 

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { FilterOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
-import dayjs, { type Dayjs } from 'dayjs'
+import { Filter, Plus, Refresh } from '@element-plus/icons-vue'
+import dayjs from 'dayjs'
 import {
   SCHEDULE_TYPE_OPTIONS,
   WEEK_OPTIONS,
@@ -43,35 +43,12 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '日程名称', dataIndex: 'name', width: 150, ellipsis: true },
-        { title: '类型', key: 'type', width: 90 },
-        { title: '生效日期', key: 'day', width: 110 },
-        { title: '生效时段', key: 'time', width: 120 },
-        { title: '启用', key: 'enabled', width: 70 },
-        { title: '操作', key: 'action', width: 140 }
-      ]
-    : [
-        // 桌面八列合计由 960 收到 944：1280 档内容宽 958，原值会横向溢出 2px
-        { title: '日程名称', dataIndex: 'name', width: 168, ellipsis: true },
-        { title: '优先级', dataIndex: 'level', width: 90, align: 'right' as const },
-        { title: '类型', key: 'type', width: 90 },
-        { title: '生效日期', key: 'day', width: 120 },
-        { title: '生效时段', key: 'time', width: 136 },
-        { title: '生效周期', key: 'cycle', width: 110 },
-        { title: '启用', key: 'enabled', width: 80 },
-        { title: '操作', key: 'action', width: 150 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const hasFilter = computed(
@@ -116,9 +93,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -141,19 +118,19 @@ const form = reactive<CallSchedule>({
   workCycle: '1,2,3,4,5',
   enabled: true
 })
-/** 日期/时间在表单里用 Dayjs 承载，提交时统一转字符串 */
-const dayRange = ref<[Dayjs, Dayjs] | undefined>(undefined)
-const timeRange = ref<[Dayjs, Dayjs] | undefined>(undefined)
+/** 日期/时间在表单里用字符串承载（Element Plus value-format 口径），提交时直接用 */
+const dayRange = ref<[string, string] | undefined>(undefined)
+const timeRange = ref<[string, string] | undefined>(undefined)
 const cycle = ref<number[]>([1, 2, 3, 4, 5])
 
-function parseLocalDate(value?: string): Dayjs | undefined {
+function parseLocalDate(value?: string): string | undefined {
   if (!value) return undefined
-  const parsed = dayjs(`${value.trim()} 00:00:00`)
-  return parsed.isValid() ? parsed : undefined
+  const text = value.trim().slice(0, 10)
+  return dayjs(`${text} 00:00:00`).isValid() ? text : undefined
 }
 
-/** 后端可能返回 HH:mm 或 HH:mm:ss，不能直接用固定格式硬解析 */
-function parseLocalTime(value?: string): Dayjs | undefined {
+/** 后端可能返回 HH:mm 或 HH:mm:ss，统一成组件认的 HH:mm:ss */
+function parseLocalTime(value?: string): string | undefined {
   if (!value) return undefined
   const matched = value.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/)
   if (!matched) return undefined
@@ -161,7 +138,7 @@ function parseLocalTime(value?: string): Dayjs | undefined {
   const minute = Number(matched[2])
   const second = Number(matched[3] ?? 0)
   if (hour > 23 || minute > 59 || second > 59) return undefined
-  return dayjs().hour(hour).minute(minute).second(second).millisecond(0)
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}`
 }
 
 function syncPickersFromForm() {
@@ -213,19 +190,19 @@ function openEdit(record: CallSchedule) {
 async function submit() {
   if (!form.name?.trim()) return failField('name', '日程名称不能为空')
   if (!cycle.value.length) return failField('cycle', '生效周期至少选一天')
-  if (!timeRange.value || !timeRange.value[0].isValid() || !timeRange.value[1].isValid()) {
+  if (!timeRange.value || !timeRange.value[0] || !timeRange.value[1]) {
     return failField('timeRange', '请选择生效时段')
   }
-  if (form.type === 0 && (!dayRange.value || !dayRange.value[0].isValid() || !dayRange.value[1].isValid())) {
+  if (form.type === 0 && (!dayRange.value || !dayRange.value[0] || !dayRange.value[1])) {
     return failField('dayRange', '指定时间类型必须选择生效日期')
   }
   resetFieldErrors()
 
   form.workCycle = cycle.value.toSorted((a, b) => a - b).join(',')
-  form.startDay = dayRange.value ? dayRange.value[0].format('YYYY-MM-DD') : ''
-  form.endDay = dayRange.value ? dayRange.value[1].format('YYYY-MM-DD') : ''
-  form.startTime = timeRange.value[0].format('HH:mm:ss')
-  form.endTime = timeRange.value[1].format('HH:mm:ss')
+  form.startDay = dayRange.value ? dayRange.value[0] : ''
+  form.endDay = dayRange.value ? dayRange.value[1] : ''
+  form.startTime = timeRange.value[0]
+  form.endTime = timeRange.value[1]
 
   formLoading.value = true
   try {
@@ -305,114 +282,166 @@ onMounted(fetchList)
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">日程名称</span>
-            <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="全部" />
+            <el-input class="xf-w-180" v-model="query.name" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">类型</span>
-            <a-select class="xf-w-140"
-              v-model:value="query.type"
-              allow-clear
-              placeholder="全部"
-              :options="SCHEDULE_TYPE_OPTIONS"
-            />
+            <el-select class="xf-w-140"
+ v-model="query.type"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in SCHEDULE_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启用</span>
-            <a-select class="xf-w-130"
-              v-model:value="query.enabled"
-              allow-clear
-              placeholder="全部"
-              :options="[
+            <el-select class="xf-w-130"
+ v-model="query.enabled"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in [
                 { label: '启用', value: true },
                 { label: '停用', value: false }
-              ]"
-            />
+              ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">查询</a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新建' : '新建日程' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-alert
-        type="info"
-        show-icon
-        closable
-        close-text="关闭"
-        message="日程用于描述「什么时候生效」：日期区间 + 每日时段 + 周几。路由与技能组引用后，非生效时段按兜底规则处理。时段不支持跨天，跨天排班请拆成两条（如 09:00-18:00、18:00-23:59）。"
-        class="xf-mb-md"
+      <el-alert
+ type="info"
+ show-icon
+ closable
+ close-text="关闭"
+ title="日程用于描述「什么时候生效」：日期区间 + 每日时段 + 周几。路由与技能组引用后，非生效时段按兜底规则处理。时段不支持跨天，跨天排班请拆成两条（如 09:00-18:00、18:00-23:59）。"
+ class="xf-mb-md"
       />
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="name" label="日程名称" width="150" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="类型" width="90">
+        <template #default="{ row }">
+        <el-tag>{{ typeLabel(row.type) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="生效日期" width="110">
+        <template #default="{ row }">
+        {{ row.startDay && row.endDay ? `${row.startDay} ~ ${row.endDay}` : '不限日期' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="生效时段" width="120">
+        <template #default="{ row }">
+        {{ row.startTime || '—' }} - {{ row.endTime || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="启用" width="70">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ size="small"
+        :loading="switchLoading === row.id"
+        @change="(checked: boolean) => toggle(row, checked)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="140">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="name" label="日程名称" width="168" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="level" label="优先级" width="90" align="right">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="类型" width="90">
+        <template #default="{ row }">
+        <el-tag>{{ typeLabel(row.type) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="生效日期" width="120">
+        <template #default="{ row }">
+        {{ row.startDay && row.endDay ? `${row.startDay} ~ ${row.endDay}` : '不限日期' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="生效时段" width="136">
+        <template #default="{ row }">
+        {{ row.startTime || '—' }} - {{ row.endTime || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="生效周期" width="110">
+        <template #default="{ row }">
+        {{ cycleLabel(row.workCycle) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="启用" width="80">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ size="small"
+        :loading="switchLoading === row.id"
+        @change="(checked: boolean) => toggle(row, checked)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="150">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建日程</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'type'">
-            <a-tag>{{ typeLabel(record.type) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'day'">
-            {{ record.startDay && record.endDay ? `${record.startDay} ~ ${record.endDay}` : '不限日期' }}
-          </template>
-          <template v-else-if="column.key === 'time'">
-            {{ record.startTime || '—' }} - {{ record.endTime || '—' }}
-          </template>
-          <template v-else-if="column.key === 'cycle'">
-            {{ cycleLabel(record.workCycle) }}
-          </template>
-          <template v-else-if="column.key === 'enabled'">
-            <a-switch
-              :checked="record.enabled !== false"
-              size="small"
-              :loading="switchLoading === record.id"
-              @change="(checked: boolean) => toggle(record, checked)"
-            />
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建日程</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #empty-action>
-            <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-            <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-            <a-button v-else type="primary" @click="openCreate">新建日程</a-button>
+            <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+            <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+            <el-button v-else type="primary" @click="openCreate">新建日程</el-button>
           </template>
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -420,9 +449,9 @@ onMounted(fetchList)
                 <div class="xf-mcard__title">{{ item.name }}</div>
                 <div class="xf-mcard__sub">{{ typeLabel(item.type) }} · {{ cycleLabel(item.workCycle) }}</div>
               </div>
-              <a-switch
-                :checked="item.enabled !== false"
-                size="small"
+              <el-switch
+                :model-value="item.enabled !== false"
+ size="small"
                 :loading="switchLoading === item.id"
                 @change="(checked: boolean) => toggle(item, checked)"
               />
@@ -452,77 +481,91 @@ onMounted(fetchList)
       </template>
     </div>
 
-    <a-modal
-      v-model:open="formVisible"
+    <el-dialog
+ v-model="formVisible"
       :title="editingId ? '编辑日程' : '新建日程'"
-      :confirm-loading="formLoading"
-      width="640"
-      ok-text="保存"
-      @ok="submit"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item
-              label="日程名称"
-              required
-              :validate-status="fieldStatus('name')"
-              :help="fieldHelp('name')"
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item
+ label="日程名称"
+ required
+              
+              :error="fieldHelp('name')"
             >
-              <a-input v-model:value="form.name" placeholder="如 工作日白天" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item label="优先级">
-              <a-input-number class="xf-w-full" v-model:value="form.level" :min="0" :max="10" :precision="0" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item label="类型">
-              <a-select v-model:value="form.type" :options="SCHEDULE_TYPE_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item
+              <el-input v-model="form.name" placeholder="如 工作日白天" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="优先级">
+              <el-input-number class="xf-w-full" v-model="form.level" :min="0" :max="10" :precision="0" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="类型">
+              <el-select v-model="form.type"  >
+<el-option v-for="(opt, optIdx) in SCHEDULE_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item
               :label="form.type === 0 ? '生效日期（必填）' : '生效日期（可空，空表示不限）'"
-              :validate-status="fieldStatus('dayRange')"
-              :help="fieldHelp('dayRange')"
+              
+              :error="fieldHelp('dayRange')"
             >
-              <a-range-picker class="xf-w-full" v-model:value="dayRange" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="生效时段"
-              required
-              :validate-status="fieldStatus('timeRange')"
-              :help="fieldHelp('timeRange')"
-            >
-              <a-time-range-picker class="xf-w-full"
-                v-model:value="timeRange"
-                format="HH:mm"
-
+              <el-date-picker
+                type="daterange"
+                class="xf-w-full"
+                v-model="dayRange"
+                value-format="YYYY-MM-DD"
               />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="启用">
-              <a-switch v-model:checked="form.enabled" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item
-              label="生效周期"
-              required
-              :validate-status="fieldStatus('cycle')"
-              :help="fieldHelp('cycle')"
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="生效时段"
+ required
+              
+              :error="fieldHelp('timeRange')"
             >
-              <a-checkbox-group v-model:value="cycle" :options="WEEK_OPTIONS" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
-    </a-modal>
+              <el-time-picker
+                is-range
+                class="xf-w-full"
+                v-model="timeRange"
+                format="HH:mm"
+                value-format="HH:mm:ss"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="启用">
+              <el-switch v-model="form.enabled" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item
+ label="生效周期"
+ required
+              
+              :error="fieldHelp('cycle')"
+            >
+              <el-checkbox-group v-model="cycle"  >
+<el-checkbox v-for="(opt, optIdx) in WEEK_OPTIONS" :key="optIdx" :value="opt.value">{{ opt.label }}</el-checkbox>
+</el-checkbox-group>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    <template #footer>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 

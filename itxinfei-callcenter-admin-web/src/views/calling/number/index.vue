@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { PlusOutlined, ReloadOutlined, UnorderedListOutlined } from '@ant-design/icons-vue'
+import { Plus, Refresh, List } from '@element-plus/icons-vue'
 import {
   NUMBER_POOL_TYPE_OPTIONS,
   NUMBER_TYPE_OPTIONS,
@@ -52,20 +52,11 @@ const numberQuery = reactive({
   pageSize: 20
 })
 
-const numberColumns = [
-  { title: '号码', dataIndex: 'phone' },
-  { title: '类型', key: 'type' },
-  { title: '归属地', dataIndex: 'area' },
-  { title: '启用', key: 'enabled' },
-  { title: '操作', key: 'action', width: 180 }
-]
-
 const numberPagination = computed(() => ({
   current: numberQuery.pageNum,
   pageSize: numberQuery.pageSize,
   total: numberTotal.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const numberHasFilter = computed(
@@ -110,9 +101,9 @@ function resetNumberQuery() {
   fetchNumbers()
 }
 
-function onNumberTableChange(page: { current?: number; pageSize?: number }) {
-  numberQuery.pageNum = page.current ?? 1
-  numberQuery.pageSize = page.pageSize ?? 20
+function onNumberTableChange(current = 1, pageSize = 20){
+  numberQuery.pageNum = current ?? 1
+  numberQuery.pageSize = pageSize ?? 20
   fetchNumbers()
 }
 
@@ -207,20 +198,11 @@ const poolQuery = reactive({
   pageSize: 20
 })
 
-const poolColumns = [
-  { title: '号码池名称', dataIndex: 'name', ellipsis: true },
-  { title: '取号策略', key: 'type' },
-  { title: '描述', dataIndex: 'description', ellipsis: true },
-  { title: '启用', key: 'enabled' },
-  { title: '操作', key: 'action', width: 220 }
-]
-
 const poolPagination = computed(() => ({
   current: poolQuery.pageNum,
   pageSize: poolQuery.pageSize,
   total: poolTotal.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const poolHasFilter = computed(
@@ -265,9 +247,9 @@ function resetPoolQuery() {
   fetchPools()
 }
 
-function onPoolTableChange(page: { current?: number; pageSize?: number }) {
-  poolQuery.pageNum = page.current ?? 1
-  poolQuery.pageSize = page.pageSize ?? 20
+function onPoolTableChange(current = 1, pageSize = 20){
+  poolQuery.pageNum = current ?? 1
+  poolQuery.pageSize = pageSize ?? 20
   fetchPools()
 }
 
@@ -368,13 +350,6 @@ const options = ref<CallNumber[]>([])
 const selectedIds = ref<Id[]>([])
 /** 号码 -> 权重。重新打开抽屉时从已有分配回填，保存时按勾选顺序提交，避免覆盖掉用户设过的权重 */
 const weightMap = reactive<Record<Id, number>>({})
-
-const memberColumns = [
-  { title: '号码', dataIndex: 'phone' },
-  { title: '类型', key: 'type' },
-  { title: '权重', key: 'weight' },
-  { title: '操作', key: 'action', width: 80 }
-]
 
 async function openMembers(record: NumberPool) {
   currentPool.value = record
@@ -486,97 +461,108 @@ onMounted(fetchNumbers)
 <template>
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
-      <a-tabs v-model:activeKey="activeTab" @change="onTabChange">
-        <a-tab-pane key="number" tab="号码">
+      <el-tabs v-model="activeTab" @change="onTabChange">
+        <el-tab-pane name="number" label="号码">
           <div class="toolbar">
             <div class="xf-field">
               <span class="xf-field__label">号码</span>
-              <a-input class="xf-w-150" v-model:value="numberQuery.phone" allow-clear placeholder="全部" />
+              <el-input class="xf-w-150" v-model="numberQuery.phone" clearable placeholder="全部" />
             </div>
             <div class="xf-field">
               <span class="xf-field__label">类型</span>
-              <a-select class="xf-w-120"
-                v-model:value="numberQuery.type"
-                allow-clear
-                placeholder="全部"
-                :options="NUMBER_TYPE_OPTIONS"
-              />
+              <el-select class="xf-w-120"
+ v-model="numberQuery.type"
+ clearable
+ placeholder="全部"
+                
+              >
+<el-option v-for="(opt, optIdx) in NUMBER_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
             </div>
             <div class="xf-field">
               <span class="xf-field__label">状态</span>
-              <a-select class="xf-w-110"
-                v-model:value="numberQuery.enabled"
-                allow-clear
-                placeholder="全部"
-                :options="[
+              <el-select class="xf-w-110"
+ v-model="numberQuery.enabled"
+ clearable
+ placeholder="全部"
+                
+              >
+<el-option v-for="(opt, optIdx) in [
                   { label: '启用', value: true },
                   { label: '停用', value: false }
-                ]"
-              />
+                ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
             </div>
-            <a-button type="primary" @click="searchNumbers">查询</a-button>
-            <a-button @click="resetNumberQuery">
-              <ReloadOutlined />
+            <el-button type="primary" @click="searchNumbers">查询</el-button>
+            <el-button @click="resetNumberQuery">
+              <Refresh />
               重置
-            </a-button>
+            </el-button>
             <div class="toolbar__right">
-              <a-button type="primary" @click="openNumberCreate">
-                <PlusOutlined />
+              <el-button type="primary" @click="openNumberCreate">
+                <Plus />
                 新建号码
-              </a-button>
+              </el-button>
             </div>
           </div>
 
-          <a-table
-            v-if="!isMobile"
-            :columns="numberColumns"
-            :data-source="numbers"
-            :loading="numberLoading"
-            :pagination="numberPagination"
-            row-key="id"
-            size="small"
+          <el-table v-if="!isMobile" :data="numbers" v-loading="numberLoading" row-key="id" size="small">
+<el-table-column prop="phone" label="号码">
+        </el-table-column>
+        <el-table-column label="类型">
+        <template #default="{ row }">
+        {{ NUMBER_TYPE_OPTIONS.find((item) => item.value === row.type)?.label || '主叫显号' }}
+        </template>
+        </el-table-column>
+        <el-table-column prop="area" label="归属地">
+        </el-table-column>
+        <el-table-column label="启用">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
+        @change="(checked: boolean) => toggleNumber(row, checked)"
+        inline-prompt />
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="180">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openNumberEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemoveNumber(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="numberEmptyText">
+        <template #action>
+        <el-button v-if="numberLoadError" type="link" @click="fetchNumbers">重新加载</el-button>
+        <el-button v-else-if="numberHasFilter" type="link" @click="resetNumberQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openNumberCreate">新建号码</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+          <el-pagination
+            :current-page="numberPagination.current"
+            :page-size="numberPagination.pageSize"
+            :total="numberPagination.total"
+            :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
             @change="onNumberTableChange"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'type'">
-                {{ NUMBER_TYPE_OPTIONS.find((item) => item.value === record.type)?.label || '主叫显号' }}
-              </template>
-              <template v-else-if="column.key === 'enabled'">
-                <a-switch
-                  :checked="record.enabled !== false"
-                  checked-children="启用"
-                  un-checked-children="停用"
-                  size="small"
-                  @change="(checked: boolean) => toggleNumber(record, checked)"
-                />
-              </template>
-              <template v-else-if="column.key === 'action'">
-                <div class="action-cell">
-                  <a @click="openNumberEdit(record)">编辑</a>
-                  <a class="danger-link" @click="confirmRemoveNumber(record)">删除</a>
-                </div>
-              </template>
-            </template>
-            <template #emptyText>
-              <EmptyState :description="numberEmptyText">
-                <template #action>
-                  <a-button v-if="numberLoadError" type="link" @click="fetchNumbers">重新加载</a-button>
-                  <a-button v-else-if="numberHasFilter" type="link" @click="resetNumberQuery">清空筛选</a-button>
-                  <a-button v-else type="primary" @click="openNumberCreate">新建号码</a-button>
-                </template>
-              </EmptyState>
-            </template>
-          </a-table>
+          />
 
-          <template v-else>
+          <template v-if="isMobile">
           <MobileCardList
             :items="numbers"
             :loading="numberLoading"
             :empty-description="numberEmptyText"
           >
             <template #empty-action>
-              <a-button v-if="numberLoadError" size="small" @click="fetchNumbers">重新加载</a-button>
-              <a-button v-else-if="numberHasFilter" size="small" @click="resetNumberQuery">清空筛选</a-button>
+              <el-button v-if="numberLoadError" size="small" @click="fetchNumbers">重新加载</el-button>
+              <el-button v-else-if="numberHasFilter" size="small" @click="resetNumberQuery">清空筛选</el-button>
             </template>
             <template #item="{ item }">
                 <div class="xf-mcard__head">
@@ -584,12 +570,13 @@ onMounted(fetchNumbers)
                     <div class="xf-mcard__title">{{ item.phone }}</div>
                     <div class="xf-mcard__sub">{{ NUMBER_TYPE_OPTIONS.find((opt) => opt.value === item.type)?.label || '主叫显号' }}</div>
                   </div>
-                  <a-switch
-                    :checked="item.enabled !== false"
-                    checked-children="启用"
-                    un-checked-children="停用"
+                  <el-switch
+                    :model-value="item.enabled !== false"
+                    active-text="启用"
+                    inactive-text="停用"
                     size="small"
                     @change="(checked: boolean) => toggleNumber(item, checked)"
+                    inline-prompt
                   />
                 </div>
                 <div class="xf-mcard__rows">
@@ -611,109 +598,120 @@ onMounted(fetchNumbers)
               @change="handleMobileNumberPage"
             />
           </template>
-        </a-tab-pane>
+        </el-tab-pane>
 
-        <a-tab-pane key="pool" tab="号码池">
+        <el-tab-pane name="pool" label="号码池">
           <div class="toolbar">
             <div class="xf-field">
               <span class="xf-field__label">号码池</span>
-              <a-input class="xf-w-160" v-model:value="poolQuery.name" allow-clear placeholder="全部" />
+              <el-input class="xf-w-160" v-model="poolQuery.name" clearable placeholder="全部" />
             </div>
             <div class="xf-field">
               <span class="xf-field__label">策略</span>
-              <a-select class="xf-w-120"
-                v-model:value="poolQuery.type"
-                allow-clear
-                placeholder="全部"
-                :options="NUMBER_POOL_TYPE_OPTIONS"
-              />
+              <el-select class="xf-w-120"
+ v-model="poolQuery.type"
+ clearable
+ placeholder="全部"
+                
+              >
+<el-option v-for="(opt, optIdx) in NUMBER_POOL_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
             </div>
             <div class="xf-field">
               <span class="xf-field__label">状态</span>
-              <a-select class="xf-w-110"
-                v-model:value="poolQuery.enabled"
-                allow-clear
-                placeholder="全部"
-                :options="[
+              <el-select class="xf-w-110"
+ v-model="poolQuery.enabled"
+ clearable
+ placeholder="全部"
+                
+              >
+<el-option v-for="(opt, optIdx) in [
                   { label: '启用', value: true },
                   { label: '停用', value: false }
-                ]"
-              />
+                ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
             </div>
-            <a-button type="primary" @click="searchPools">查询</a-button>
-            <a-button @click="resetPoolQuery">
-              <ReloadOutlined />
+            <el-button type="primary" @click="searchPools">查询</el-button>
+            <el-button @click="resetPoolQuery">
+              <Refresh />
               重置
-            </a-button>
+            </el-button>
             <div class="toolbar__right">
-              <a-button type="primary" @click="openPoolCreate">
-                <PlusOutlined />
+              <el-button type="primary" @click="openPoolCreate">
+                <Plus />
                 新建号码池
-              </a-button>
+              </el-button>
             </div>
           </div>
 
-          <a-table
-            v-if="!isMobile"
-            :columns="poolColumns"
-            :data-source="pools"
-            :loading="poolLoading"
-            :pagination="poolPagination"
-            row-key="id"
-            size="small"
+          <el-table v-if="!isMobile" :data="pools" v-loading="poolLoading" row-key="id" size="small">
+<el-table-column prop="name" label="号码池名称" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column label="取号策略">
+        <template #default="{ row }">
+        {{ NUMBER_POOL_TYPE_OPTIONS.find((item) => item.value === row.type)?.label || '随机' }}
+        </template>
+        </el-table-column>
+        <el-table-column prop="description" label="描述" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column label="启用">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
+        @change="(checked: boolean) => togglePool(row, checked)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="220">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openPoolEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="members" @click="openMembers(row)">
+        <List />
+        号码
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemovePool(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="poolEmptyText">
+        <template #action>
+        <el-button v-if="poolLoadError" type="link" @click="fetchPools">重新加载</el-button>
+        <el-button v-else-if="poolHasFilter" type="link" @click="resetPoolQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openPoolCreate">新建号码池</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+          <el-pagination
+            :current-page="poolPagination.current"
+            :page-size="poolPagination.pageSize"
+            :total="poolPagination.total"
+            :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
             @change="onPoolTableChange"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'type'">
-                {{ NUMBER_POOL_TYPE_OPTIONS.find((item) => item.value === record.type)?.label || '随机' }}
-              </template>
-              <template v-else-if="column.key === 'enabled'">
-                <a-switch
-                  :checked="record.enabled !== false"
-                  checked-children="启用"
-                  un-checked-children="停用"
-                  size="small"
-                  @change="(checked: boolean) => togglePool(record, checked)"
-                />
-              </template>
-            <template v-else-if="column.key === 'action'">
-              <div class="action-cell">
-                <a @click="openPoolEdit(record)">编辑</a>
-                <a-dropdown :trigger="['click']">
-                  <a @click.prevent>更多</a>
-                  <template #overlay>
-                    <a-menu>
-                      <a-menu-item key="members" @click="openMembers(record)">
-                        <UnorderedListOutlined />
-                        号码
-                      </a-menu-item>
-                    </a-menu>
-                  </template>
-                </a-dropdown>
-                <a class="danger-link" @click="confirmRemovePool(record)">删除</a>
-              </div>
-            </template>
-            </template>
-            <template #emptyText>
-              <EmptyState :description="poolEmptyText">
-                <template #action>
-                  <a-button v-if="poolLoadError" type="link" @click="fetchPools">重新加载</a-button>
-                  <a-button v-else-if="poolHasFilter" type="link" @click="resetPoolQuery">清空筛选</a-button>
-                  <a-button v-else type="primary" @click="openPoolCreate">新建号码池</a-button>
-                </template>
-              </EmptyState>
-            </template>
-          </a-table>
+          />
 
-          <template v-else>
+          <template v-if="isMobile">
           <MobileCardList
             :items="pools"
             :loading="poolLoading"
             :empty-description="poolEmptyText"
           >
             <template #empty-action>
-              <a-button v-if="poolLoadError" size="small" @click="fetchPools">重新加载</a-button>
-              <a-button v-else-if="poolHasFilter" size="small" @click="resetPoolQuery">清空筛选</a-button>
+              <el-button v-if="poolLoadError" size="small" @click="fetchPools">重新加载</el-button>
+              <el-button v-else-if="poolHasFilter" size="small" @click="resetPoolQuery">清空筛选</el-button>
             </template>
             <template #item="{ item }">
                 <div class="xf-mcard__head">
@@ -721,11 +719,11 @@ onMounted(fetchNumbers)
                     <div class="xf-mcard__title">{{ item.name }}</div>
                     <div class="xf-mcard__sub">{{ NUMBER_POOL_TYPE_OPTIONS.find((opt) => opt.value === item.type)?.label || '随机' }}</div>
                   </div>
-                  <a-switch
-                    :checked="item.enabled !== false"
-                    checked-children="启用"
-                    un-checked-children="停用"
-                    size="small"
+                  <el-switch
+                    :model-value="item.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
                     @change="(checked: boolean) => togglePool(item, checked)"
                   />
                 </div>
@@ -737,14 +735,14 @@ onMounted(fetchNumbers)
                 </div>
                 <div class="xf-mcard__actions">
                   <a @click="openPoolEdit(item)">编辑</a>
-                  <a-dropdown :trigger="['click']" placement="topRight">
+                  <el-dropdown trigger="click" placement="top-end">
                     <a @click.prevent>更多</a>
-                    <template #overlay>
-                      <a-menu>
-                        <a-menu-item key="members" @click="openMembers(item)">号码</a-menu-item>
-                      </a-menu>
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item key="members" @click="openMembers(item)">号码</el-dropdown-item>
+                      </el-dropdown-menu>
                     </template>
-                  </a-dropdown>
+                  </el-dropdown>
                   <a class="danger-link" @click="confirmRemovePool(item)">删除</a>
                 </div>
               </template>
@@ -756,149 +754,159 @@ onMounted(fetchNumbers)
               @change="handleMobilePoolPage"
             />
           </template>
-        </a-tab-pane>
-      </a-tabs>
+        </el-tab-pane>
+      </el-tabs>
     </div>
 
-    <a-modal
-      v-model:open="numberFormVisible"
+    <el-dialog
+ v-model="numberFormVisible"
       :title="editingNumberId ? '编辑号码' : '新建号码'"
-      :confirm-loading="numberFormLoading"
-      width="640px"
-      ok-text="保存"
-      @ok="submitNumber"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item
-              label="号码"
-              required
-              :validate-status="fieldStatus('phone')"
-              :help="fieldHelp('phone')"
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item
+ label="号码"
+ required
+              
+              :error="fieldHelp('phone')"
             >
-              <a-input v-model:value="numberForm.phone" placeholder="如 01088886666" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="号码类型">
-              <a-select v-model:value="numberForm.type" :options="NUMBER_TYPE_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="归属地">
-              <a-input v-model:value="numberForm.area" placeholder="如 北京" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="启用">
-              <a-switch v-model:checked="numberForm.enabled" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
-    </a-modal>
+              <el-input v-model="numberForm.phone" placeholder="如 01088886666" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="号码类型">
+              <el-select v-model="numberForm.type"  >
+<el-option v-for="(opt, optIdx) in NUMBER_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="归属地">
+              <el-input v-model="numberForm.area" placeholder="如 北京" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="启用">
+              <el-switch v-model="numberForm.enabled" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    <template #footer>
+          <el-button @click="numberFormVisible = false">取消</el-button>
+          <el-button type="primary" :loading="numberFormLoading" @click="submitNumber">保存</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      v-model:open="poolFormVisible"
-      :title="editingPoolId ? '编辑号码池' : '新建号码池'"
-      :confirm-loading="poolFormLoading"
-      width="640px"
-      ok-text="保存"
-      @ok="submitPool"
+    <el-dialog
+ v-model="poolFormVisible"
+      :title        ="editingPoolId ? '编辑号码池' : '新建号码池'"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item
-              label="号码池名称"
-              required
-              :validate-status="fieldStatus('name')"
-              :help="fieldHelp('name')"
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item
+ label="号码池名称"
+ required
+              
+              :error="fieldHelp('name')"
             >
-              <a-input v-model:value="poolForm.name" placeholder="如 北京外呼主叫池" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="取号策略">
-              <a-select v-model:value="poolForm.type" :options="NUMBER_POOL_TYPE_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="描述">
-              <a-textarea v-model:value="poolForm.description" :rows="2" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="启用">
-              <a-switch v-model:checked="poolForm.enabled" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
-    </a-modal>
+              <el-input v-model="poolForm.name" placeholder="如 北京外呼主叫池" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="取号策略">
+              <el-select v-model="poolForm.type"  >
+<el-option v-for="(opt, optIdx) in NUMBER_POOL_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="描述">
+              <el-input type="textarea" v-model="poolForm.description" :rows="2" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="启用">
+              <el-switch v-model="poolForm.enabled" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    <template #footer>
+          <el-button @click="poolFormVisible = false">取消</el-button>
+          <el-button type="primary" :loading="poolFormLoading" @click="submitPool">保存</el-button>
+        </template>
+</el-dialog>
 
-    <a-drawer
-      v-model:open="membersVisible"
+    <el-drawer
+ v-model="membersVisible"
       :title="`号码分配 · ${currentPool?.name || ''}`"
-      :width="isMobile ? '100%' : 640"
+      :size="isMobile ? '100%' : 640"
     >
       <div class="members">
         <div class="members__hint">
           勾选即加入该池，权重可在下表逐条调整（1-100，越大被抽中概率越高）；保存按覆盖式写入，取消勾选会被移出。
         </div>
-        <a-select class="xf-w-full"
-          v-model:value="selectedIds"
-          mode="multiple"
-          allow-clear
-          placeholder="选择号码"
-          option-filter-prop="label"
+        <el-select class="xf-w-full"
+ v-model="selectedIds"
+ multiple
+ clearable
+ placeholder="选择号码"
+          
 
-          :options="
-            options.filter((item) => item.id != null).map((item) => ({
-              label: `${item.phone}${item.area ? ' · ' + item.area : ''}`,
-              value: item.id as Id
+          
+        >
+<el-option v-for="(opt, optIdx) in 
+ options.filter((item) => item.id != null).map((item) => ({
+ label: `${item.phone}${item.area ? ' · ' + item.area : ''}`,
+ value: item.id as Id
             }))
-          "
-        />
+          " :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
         <div class="members__actions">
-          <a-button type="primary" @click="saveMembers">保存分配</a-button>
-          <a-button :loading="membersLoading" @click="loadMembers">刷新</a-button>
-          <a-button @click="tryNextNumber">测试取号</a-button>
+          <el-button type="primary" @click="saveMembers">保存分配</el-button>
+          <el-button :loading="membersLoading" @click="loadMembers">刷新</el-button>
+          <el-button @click="tryNextNumber">测试取号</el-button>
         </div>
 
-        <a-table
-          :columns="memberColumns"
-          :data-source="members"
-          :loading="membersLoading"
-          :pagination="false"
-          row-key="numberId"
-          size="small"
-        >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'type'">
-              {{ NUMBER_TYPE_OPTIONS.find((item) => item.value === record.type)?.label || '主叫显号' }}
-            </template>
-            <template v-else-if="column.key === 'weight'">
-              <a-input-number class="xf-w-90"
-                v-model:value="weightMap[record.numberId]"
-                :min="1"
-                :max="100"
-                :precision="0"
-                size="small"
-
-              />
-            </template>
-            <template v-else-if="column.key === 'action'">
-              <a class="danger" @click="deleteMember(record)">移出</a>
-            </template>
-          </template>
-          <template #emptyText>
-            <EmptyState description="该号码池还没有号码" />
-          </template>
-        </a-table>
+        <el-table :data="members" v-loading="membersLoading" row-key="numberId" size="small">
+<el-table-column prop="phone" label="号码">
+        </el-table-column>
+        <el-table-column label="类型">
+        <template #default="{ row }">
+        {{ NUMBER_TYPE_OPTIONS.find((item) => item.value === row.type)?.label || '主叫显号' }}
+        </template>
+        </el-table-column>
+        <el-table-column label="权重">
+        <template #default="{ row }">
+        <el-input-number class="xf-w-90"
+ v-model="weightMap[row.numberId]"
+        :min="1"
+        :max="100"
+        :precision="0"
+ size="small"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="80">
+        <template #default="{ row }">
+        <a class="danger" @click="deleteMember(row)">移出</a>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState description="该号码池还没有号码" />
+        </template>
+      </el-table>
       </div>
-    </a-drawer>
+    </el-drawer>
   </div>
 </template>
 

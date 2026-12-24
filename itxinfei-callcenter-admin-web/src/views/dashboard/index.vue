@@ -28,7 +28,8 @@ import { dashboardHero, resetDashboardHero } from '@/composables/useDashboardHer
 import BarMeter from '@/components/BarMeter.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { useRouter } from 'vue-router'
-import { CheckOutlined } from '@ant-design/icons-vue'
+import { Check } from '@element-plus/icons-vue'
+import { xfTagType } from '@/consts/status'
 
 const user = getUser()
 const router = useRouter()
@@ -312,8 +313,6 @@ const resourceRows = computed(() => [
   { key: 'user', label: '后台用户', note: '账号', value: sourceOk.value.users ? formatCount(usersTotal.value) : '—', to: '/system/user' }
 ])
 
-const lineScroll = computed(() => (lines.value.length > 7 ? { y: 280 } : {}))
-
 /** 六步开通清单：全部用现有接口的 total/enabled，不新增后端字段 */
 const onboardingSteps = computed(() => {
   const hasSeat = (seatSummary.value.total || onboardingSeats.value.length) > 0
@@ -408,46 +407,7 @@ watch(
 )
 
 
-const lineColumns = computed(() => {
-  if (narrow.value) {
-    return [
-      { title: '线路', dataIndex: 'name', ellipsis: { showTitle: true } },
-      { title: '今日呼叫', key: 'todayTotal', width: 76 },
-      { title: '接通率', key: 'todayRate', width: 72 },
-      { title: '状态', key: 'enabled', width: 64 }
-    ]
-  }
-  return [
-    { title: '线路', dataIndex: 'name', width: 190, ellipsis: { showTitle: true } },
-    { title: '类型', key: 'trunkType', width: 80 },
-    { title: '今日呼叫', key: 'todayTotal', width: 90, align: 'right' as const },
-    { title: '接通', key: 'todayAnswered', width: 80, align: 'right' as const },
-    { title: '未接', key: 'todayMissed', width: 80, align: 'right' as const },
-    { title: '均长', key: 'todayAvg', width: 84, align: 'right' as const },
-    { title: '接通率', key: 'todayRate', width: 90, align: 'right' as const },
-    { title: '状态', key: 'enabled', width: 80 }
-  ]
-})
 
-const tenantColumns = computed(() => {
-  if (narrow.value) {
-    return [
-      { title: '租户', dataIndex: 'tenantName', ellipsis: { showTitle: true } },
-      { title: '状态', key: 'enabled', width: 64 },
-      { title: '坐席', key: 'seatCount', width: 64 },
-      { title: '线路', key: 'trunkCount', width: 64 }
-    ]
-  }
-  return [
-    { title: '租户', dataIndex: 'tenantName', ellipsis: { showTitle: true } },
-    { title: '编码', dataIndex: 'tenantCode', width: 110 },
-    { title: '状态', key: 'enabled', width: 88 },
-    { title: '坐席', key: 'seatCount', width: 80, align: 'right' as const },
-    { title: '线路', key: 'trunkCount', width: 80, align: 'right' as const },
-    { title: 'DID', key: 'didCount', width: 80, align: 'right' as const },
-    { title: '账号额度', key: 'accountNumber', width: 100, align: 'right' as const }
-  ]
-})
 
 function formatCount(value?: number | null) {
   if (value === null || value === undefined || Number.isNaN(value)) return '—'
@@ -735,7 +695,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="xf-page">
-    <a-spin :spinning="loading">
+    <div class="xf-spin-box"  v-loading="loading">
       <div class="board">
         <!-- 开通清单：未完成固定首屏一行；六步全绿后自动淡出，可从顶栏「开通进度」回看 -->
         <Transition name="onboarding-fade">
@@ -745,10 +705,10 @@ onBeforeUnmount(() => {
               <span class="onboarding__why">{{ currentOnboardingStep?.why }}</span>
             </div>
             <div class="onboarding__steps">
-              <a-tooltip v-for="(step, index) in onboardingSteps" :key="step.key" :title="step.why">
+              <el-tooltip v-for="(step, index) in onboardingSteps" :key="step.key" content="step.why">
                 <RouterLink
                   :to="step.to"
-                  class="onboarding__step"
+ class="onboarding__step"
                   :class="{
                     'is-done': step.done,
                     'is-current': step.key === currentOnboardingStep?.key && !step.done,
@@ -756,22 +716,22 @@ onBeforeUnmount(() => {
                   }"
                 >
                   <span class="onboarding__dot">
-                    <CheckOutlined v-if="step.done" />
+                    <Check v-if="step.done" />
                     <template v-else>{{ index + 1 }}</template>
                   </span>
                   <span class="onboarding__label">{{ step.label }}</span>
                 </RouterLink>
-              </a-tooltip>
+              </el-tooltip>
             </div>
-            <a-button
-              v-if="!onboardingDone"
-              type="primary"
-              size="small"
+            <el-button
+ v-if="!onboardingDone"
+ type="primary"
+ size="small"
               @click="router.push(currentOnboardingStep.to)"
             >
               {{ currentOnboardingStep.action }}
-            </a-button>
-            <a-button v-else type="text" size="small" @click="onboardingReopened = false">收起</a-button>
+            </el-button>
+            <el-button v-else type="text" size="small" @click="onboardingReopened = false">收起</el-button>
           </section>
         </Transition>
 
@@ -789,7 +749,7 @@ onBeforeUnmount(() => {
 
         <p v-if="warning" class="note note--warn">{{ warning }}</p>
         <p v-if="aiConfigured === false" class="note">
-          AI 模型未配置，AI 通话与完成率会保持 0
+ AI 模型未配置，AI 通话与完成率会保持 0
           <RouterLink to="/ivr/model" class="note__link">去配置</RouterLink>
         </p>
 
@@ -803,8 +763,8 @@ onBeforeUnmount(() => {
 
             <div v-if="sourceOk.calls && calls.total" class="chart__body">
               <div
-                class="plot"
-                role="img"
+ class="plot"
+ role="img"
                 :aria-label="`今日通话构成：呼入 ${calls.inbound} 通，呼出 ${calls.outbound} 通，内部通话 ${calls.inner} 通`"
               >
                 <div v-for="bar in callBars" :key="bar.key" class="bar">
@@ -870,8 +830,8 @@ onBeforeUnmount(() => {
 
             <div v-if="sourceOk.calls && calls.total" class="trend__body">
               <div
-                class="trend__plot"
-                role="img"
+ class="trend__plot"
+ role="img"
                 :aria-label="`今日 24 小时通话分布，合计 ${calls.total} 通、接通 ${calls.answered} 通，峰值在 ${trendPeak.hour} 点`"
               >
                 <div v-for="row in trend" :key="row.hour" class="hbar">
@@ -971,29 +931,65 @@ onBeforeUnmount(() => {
           <p class="tile__sub">
             {{ sourceOk.trunks ? `启用 ${resources.trunkEnabled} / 共 ${resources.trunk} 条 · 今日呼叫只算落在本线路的通话${unroutedToday ? `，另有 ${unroutedToday} 通未走中继` : ''} · 每 15 秒自动刷新` : '线路数据未取到' }}
           </p>
-          <a-table
-            :columns="lineColumns"
-            :data-source="lines"
-            :pagination="false"
-            :scroll="lineScroll"
-            row-key="id"
-            size="small"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'trunkType'">{{ trunkTypeLabel(record.trunkType) }}</template>
-              <template v-else-if="column.key === 'todayTotal'">{{ record.todayTotal }}</template>
-              <template v-else-if="column.key === 'todayAnswered'">{{ record.todayAnswered }}</template>
-              <template v-else-if="column.key === 'todayMissed'">{{ record.todayMissed }}</template>
-              <template v-else-if="column.key === 'todayAvg'">{{ record.todayAvg ? formatDuration(record.todayAvg) : '—' }}</template>
-              <template v-else-if="column.key === 'todayRate'">{{ formatRate(record.todayRate) }}</template>
-              <template v-else-if="column.key === 'enabled'">
-                <a-tag :color="record.enabled ? 'green' : 'default'">{{ record.enabled ? '启用' : '停用' }}</a-tag>
-              </template>
-            </template>
-            <template #emptyText>
-              <EmptyState compact :description="sourceOk.trunks ? '还没有配置线路' : '线路数据暂时取不到，稍后自动重试'" />
-            </template>
-          </a-table>
+          <el-table :data="lines" row-key="id" size="small" :max-height="lines.length > 7 ? 280 : undefined">
+<el-table-column v-if="narrow" prop="name" label="线路" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="narrow" label="今日呼叫" width="76">
+        <template #default="{ row }">
+        {{ row.todayTotal }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="narrow" label="接通率" width="72">
+        <template #default="{ row }">
+        {{ formatRate(row.todayRate) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="narrow" label="状态" width="64">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.enabled ? 'green' : 'default')">{{ row.enabled ? '启用' : '停用' }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(narrow)" prop="name" label="线路" width="190" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(narrow)" label="类型" width="80">
+        <template #default="{ row }">
+        {{ trunkTypeLabel(row.trunkType) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(narrow)" label="今日呼叫" width="90" align="right">
+        <template #default="{ row }">
+        {{ row.todayTotal }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(narrow)" label="接通" width="80" align="right">
+        <template #default="{ row }">
+        {{ row.todayAnswered }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(narrow)" label="未接" width="80" align="right">
+        <template #default="{ row }">
+        {{ row.todayMissed }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(narrow)" label="均长" width="84" align="right">
+        <template #default="{ row }">
+        {{ row.todayAvg ? formatDuration(row.todayAvg) : '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(narrow)" label="接通率" width="90" align="right">
+        <template #default="{ row }">
+        {{ formatRate(row.todayRate) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="状态" width="80">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.enabled ? 'green' : 'default')">{{ row.enabled ? '启用' : '停用' }}</el-tag>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState compact :description="sourceOk.trunks ? '还没有配置线路' : '线路数据暂时取不到，稍后自动重试'" />
+        </template>
+      </el-table>
         </section>
 
         <!-- 第四屏：最近通话 -->
@@ -1031,29 +1027,57 @@ onBeforeUnmount(() => {
             <h3 class="card__title">租户用量</h3>
             <span class="card__meta">共 {{ tenantTotal }} 个租户 · 启用 {{ tenantEnabled }} 个</span>
           </div>
-          <a-table
-            :columns="tenantColumns"
-            :data-source="tenants"
-            :pagination="false"
-            :scroll="{ y: 240 }"
-            row-key="tenantCode"
-            size="small"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'enabled'">
-                <a-tag :color="record.enabled ? 'green' : 'default'">{{ record.enabled ? '启用' : '停用' }}</a-tag>
-              </template>
-              <template v-else-if="column.key === 'seatCount' || column.key === 'trunkCount' || column.key === 'didCount'">
-                {{ record[column.key] ?? '—' }}
-              </template>
-              <template v-else-if="column.key === 'accountNumber'">
-                {{ record.accountNumber === -1 ? '不限' : record.accountNumber ?? '—' }}
-              </template>
-            </template>
-          </a-table>
+          <el-table :data="tenants" row-key="tenantCode" size="small" max-height="240">
+<el-table-column v-if="narrow" prop="tenantName" label="租户" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="narrow" label="状态" width="64">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.enabled ? 'green' : 'default')">{{ row.enabled ? '启用' : '停用' }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="narrow" label="坐席" width="64">
+        <template #default="{ row, column }">
+        {{ row[column.key] ?? '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="narrow" label="线路" width="64">
+        <template #default="{ row, column }">
+        {{ row[column.key] ?? '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(narrow)" prop="tenantName" label="租户" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(narrow)" prop="tenantCode" label="编码" width="110">
+        </el-table-column>
+        <el-table-column v-if="!(narrow)" label="状态" width="88">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.enabled ? 'green' : 'default')">{{ row.enabled ? '启用' : '停用' }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(narrow)" label="坐席" width="80" align="right">
+        <template #default="{ row, column }">
+        {{ row[column.key] ?? '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(narrow)" label="线路" width="80" align="right">
+        <template #default="{ row, column }">
+        {{ row[column.key] ?? '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(narrow)" label="DID" width="80" align="right">
+        <template #default="{ row, column }">
+        {{ row[column.key] ?? '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="账号额度" width="100" align="right">
+        <template #default="{ row }">
+        {{ row.accountNumber === -1 ? '不限' : row.accountNumber ?? '—' }}
+        </template>
+        </el-table-column>
+      </el-table>
         </section>
       </div>
-    </a-spin>
+    </div>
   </div>
 </template>
 

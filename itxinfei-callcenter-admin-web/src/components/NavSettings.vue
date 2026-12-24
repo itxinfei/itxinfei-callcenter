@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import {
   DEFAULT_PREFS,
   navPrefs,
@@ -41,40 +41,39 @@ function onReset() {
 </script>
 
 <template>
-  <a-drawer
-    :open="open"
-    title="导航设置"
-    :width="isMobile ? '100%' : 480"
-    placement="right"
+  <el-drawer
+ title="导航设置"
+    :size="isMobile ? '100%' : 480"
+ placement="right"
     @close="emit('close')"
-  >
-    <a-form layout="vertical" class="navset">
-      <a-form-item label="侧栏宽度">
-        <a-radio-group v-model:value="draft.collapsed">
-          <a-radio :value="false">展开（240px）</a-radio>
-          <a-radio :value="true">收起为图标条（64px）</a-radio>
-        </a-radio-group>
+   :model-value="open">
+    <el-form label-position="top" class="navset">
+      <el-form-item label="侧栏宽度">
+        <el-radio-group v-model="draft.collapsed">
+          <el-radio :value="false">展开（240px）</el-radio>
+          <el-radio :value="true">收起为图标条（64px）</el-radio>
+        </el-radio-group>
         <p class="navset__hint">
           收起后只留分组图标，点图标即展开侧栏并打开该组；手机端（≤900px）固定用抽屉。
         </p>
-      </a-form-item>
+      </el-form-item>
 
-      <a-form-item label="分组展开方式">
-        <a-radio-group v-model:value="draft.expand">
-          <a-radio value="current">只展开当前分组</a-radio>
-          <a-radio value="all">全部分组展开</a-radio>
-        </a-radio-group>
+      <el-form-item label="分组展开方式">
+        <el-radio-group v-model="draft.expand">
+          <el-radio value="current">只展开当前分组</el-radio>
+          <el-radio value="all">全部分组展开</el-radio>
+        </el-radio-group>
         <p class="navset__hint">只影响侧栏里分组的默认展开状态，点分组标题可随时切换。</p>
-      </a-form-item>
-    </a-form>
+      </el-form-item>
+    </el-form>
 
     <template #footer>
       <div class="navset__footer">
-        <a-button type="text" @click="onReset">重置</a-button>
-        <a-button type="primary" @click="onSave">保存</a-button>
+        <el-button type="text" @click="onReset">重置</el-button>
+        <el-button type="primary" @click="onSave">保存</el-button>
       </div>
     </template>
-  </a-drawer>
+  </el-drawer>
 </template>
 
 <style scoped lang="less">

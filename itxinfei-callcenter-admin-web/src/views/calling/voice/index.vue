@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { FilterOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SoundOutlined, UploadOutlined } from '@ant-design/icons-vue'
+import { Filter, Plus, QuestionFilled, Refresh, Headset, Upload } from '@element-plus/icons-vue'
 import {
   VOICE_FORMAT_OPTIONS,
   VOICE_PURPOSE_OPTIONS,
@@ -27,6 +27,7 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { xfTagType } from '@/consts/status'
 
 const { fail: failField, reset: resetFieldErrors, status: fieldStatus, help: fieldHelp } =
   useFieldErrors()
@@ -49,32 +50,11 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '文件名称', dataIndex: 'name', width: 150, ellipsis: true },
-        { title: '用途', key: 'purpose', width: 90 },
-        { title: '时长', key: 'duration', width: 70, align: 'right' },
-        { title: '启用', key: 'enabled', width: 70 },
-        { title: '操作', key: 'action', width: 140 }
-      ]
-    : [
-        { title: '文件名称', dataIndex: 'name', ellipsis: true },
-        { title: '用途', key: 'purpose' },
-        { title: '格式', key: 'format' },
-        { title: '时长', key: 'duration', align: 'right' },
-        { title: '文件ID', dataIndex: 'fileId', width: 160, ellipsis: true },
-        { title: '启用', key: 'enabled' },
-        { title: '操作', key: 'action', width: 150 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
 }))
 
 const hasFilter = computed(
@@ -119,9 +99,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -214,7 +194,7 @@ async function handleBeforeUpload(file: File) {
   } finally {
     uploading.value = false
   }
-  // 阻止 a-upload 自行再发一次请求
+  // 阻止 el-upload 走默认提交，文件已由 http-request 接管
   return false
 }
 
@@ -383,14 +363,6 @@ const batchProgress = computed(() => {
   return Math.round(((task.successCount + task.failedCount) / task.totalCount) * 100)
 })
 
-const batchColumns = [
-  // key 只是列标识，取值必须写 dataIndex，否则序号列渲染为空
-  { title: '序号', key: 'seq', dataIndex: 'seq', width: 64 },
-  { title: '文本', key: 'content' },
-  { title: '状态', key: 'status', width: 88 },
-  { title: '结果/原因', key: 'result', width: 190 }
-]
-
 const BATCH_STATUS_TEXT: Record<number, string> = {
   0: '待处理',
   1: '执行中',
@@ -537,117 +509,171 @@ onUnmounted(stopBatchPolling)
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <span v-if="!isMobile" class="xf-help">
-          <a-tooltip title="语音文件只登记元数据，音频本体存放在文件服务（fileId 对应 tb_resource_file）。放音链路按用途取用：排队音给队列、转坐席音给转接提示、IVR 放音给流程节点。">
-            <a-button v-if="!isMobile" type="text" aria-label="语音文件说明">
-              <QuestionCircleOutlined />
-            </a-button>
-          </a-tooltip>
+          <el-tooltip content="语音文件只登记元数据，音频本体存放在文件服务（fileId 对应 tb_resource_file）。放音链路按用途取用：排队音给队列、转坐席音给转接提示、IVR 放音给流程节点。">
+            <el-button v-if="!isMobile" type="text" aria-label="语音文件说明">
+              <QuestionFilled />
+            </el-button>
+          </el-tooltip>
         </span>
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">文件名称</span>
-            <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="全部" />
+            <el-input class="xf-w-180" v-model="query.name" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">用途</span>
-            <a-select class="xf-w-140"
-              v-model:value="query.purpose"
-              allow-clear
-              placeholder="全部"
-              :options="VOICE_PURPOSE_OPTIONS"
-            />
+            <el-select class="xf-w-140"
+ v-model="query.purpose"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in VOICE_PURPOSE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启用</span>
-            <a-select class="xf-w-130"
-              v-model:value="query.enabled"
-              allow-clear
-              placeholder="全部"
-              :options="[
+            <el-select class="xf-w-130"
+ v-model="query.enabled"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in [
                 { label: '启用', value: true },
                 { label: '停用', value: false }
-              ]"
-            />
+              ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">查询</a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button @click="openSynth">
-            <SoundOutlined />
+          <el-button @click="openSynth">
+            <Headset />
             {{ isMobile ? '合成' : 'TTS 合成' }}
-          </a-button>
-          <a-button @click="openBatch">{{ isMobile ? '批量' : '批量合成' }}</a-button>
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          </el-button>
+          <el-button @click="openBatch">{{ isMobile ? '批量' : '批量合成' }}</el-button>
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新建' : '新建语音文件' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="name" label="文件名称" width="150" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="用途" width="90">
+        <template #default="{ row }">
+        <el-tag>{{ purposeLabel(row.purpose) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="时长" width="70" align="right">
+        <template #default="{ row }">
+        {{ formatDuration(row.duration) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="启用" width="70">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
+        @change="(checked: boolean) => toggle(row, checked)"
+        inline-prompt />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="140">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-if="row.fileId" key="preview" @click="preview(row)">试听</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="name" label="文件名称" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="用途">
+        <template #default="{ row }">
+        <el-tag>{{ purposeLabel(row.purpose) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="格式">
+        <template #default="{ row }">
+        {{ row.format ? row.format.toUpperCase() : '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="时长" align="right">
+        <template #default="{ row }">
+        {{ formatDuration(row.duration) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="fileId" label="文件ID" width="160" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="启用">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
+        @change="(checked: boolean) => toggle(row, checked)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="150">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-if="row.fileId" key="preview" @click="preview(row)">试听</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">上传语音</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'purpose'">
-            <a-tag>{{ purposeLabel(record.purpose) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'format'">
-            {{ record.format ? record.format.toUpperCase() : '—' }}
-          </template>
-          <template v-else-if="column.key === 'duration'">
-            {{ formatDuration(record.duration) }}
-          </template>
-          <template v-else-if="column.key === 'enabled'">
-            <a-switch
-              :checked="record.enabled !== false"
-              checked-children="启用"
-              un-checked-children="停用"
-              size="small"
-              @change="(checked: boolean) => toggle(record, checked)"
-            />
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item v-if="record.fileId" key="preview" @click="preview(record)">试听</a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">上传语音</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -655,11 +681,11 @@ onUnmounted(stopBatchPolling)
                 <div class="xf-mcard__title">{{ item.name }}</div>
                 <div class="xf-mcard__sub">{{ purposeLabel(item.purpose) }} · {{ item.format ? item.format.toUpperCase() : '—' }}</div>
               </div>
-              <a-switch
-                :checked="item.enabled !== false"
-                checked-children="启用"
-                un-checked-children="停用"
-                size="small"
+              <el-switch
+                :model-value="item.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
                 @change="(checked: boolean) => toggle(item, checked)"
               />
             </div>
@@ -675,14 +701,14 @@ onUnmounted(stopBatchPolling)
             </div>
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
-              <a-dropdown :trigger="['click']" placement="topRight">
+              <el-dropdown trigger="click" placement="top-end">
                 <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item v-if="item.fileId" key="preview" @click="preview(item)">试听</a-menu-item>
-                  </a-menu>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item v-if="item.fileId" key="preview" @click="preview(item)">试听</el-dropdown-item>
+                  </el-dropdown-menu>
                 </template>
-              </a-dropdown>
+              </el-dropdown>
               <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
@@ -696,244 +722,267 @@ onUnmounted(stopBatchPolling)
       </template>
     </div>
 
-    <a-modal
-      v-model:open="formVisible"
+    <el-dialog
+ v-model="formVisible"
       :title="editingId ? '编辑语音文件' : '新建语音文件'"
-      :confirm-loading="formLoading"
-      width="640px"
-      ok-text="保存"
-      @ok="submit"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item
-              label="文件名称"
-              required
-              :validate-status="fieldStatus('name')"
-              :help="fieldHelp('name')"
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item
+ label="文件名称"
+ required
+              
+              :error="fieldHelp('name')"
             >
-              <a-input v-model:value="form.name" placeholder="如 欢迎语-中文女声" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="用途">
-              <a-select v-model:value="form.purpose" :options="VOICE_PURPOSE_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="音频文件"
-              required
-              :validate-status="fieldStatus('fileIdText')"
-              :help="fieldHelp('fileIdText')"
+              <el-input v-model="form.name" placeholder="如 欢迎语-中文女声" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="用途">
+              <el-select v-model="form.purpose"  >
+<el-option v-for="(opt, optIdx) in VOICE_PURPOSE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="音频文件"
+ required
+              
+              :error="fieldHelp('fileIdText')"
             >
-              <a-space class="xf-w-full" direction="vertical">
-                <a-upload
+              <el-space class="xf-w-full" direction="vertical">
+                <el-upload
                   :show-upload-list="false"
                   :before-upload="handleBeforeUpload"
-                  accept=".wav,.mp3,.gsm,.sln"
+ accept=".wav,.mp3,.gsm,.sln"
                   :disabled="uploading"
                 >
-                  <a-button :loading="uploading">
-                    <UploadOutlined />
+                  <el-button :loading="uploading">
+                    <Upload />
                     上传音频
-                  </a-button>
-                </a-upload>
-                <a-input v-model:value="form.fileIdText" placeholder="上传后自动回填，也可手填文件记录ID" />
+                  </el-button>
+                </el-upload>
+                <el-input v-model="form.fileIdText" placeholder="上传后自动回填，也可手填文件记录ID" />
                 <div class="hint">上传走底座文件服务，20 MB 以内，wav/mp3/gsm/sln</div>
-              </a-space>
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="格式">
-              <a-select v-model:value="form.format" :options="VOICE_FORMAT_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="时长（毫秒）">
-              <a-input-number class="xf-w-full" v-model:value="form.duration" :min="0" :precision="0" />
+              </el-space>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="格式">
+              <el-select v-model="form.format"  >
+<el-option v-for="(opt, optIdx) in VOICE_FORMAT_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="时长（毫秒）">
+              <el-input-number class="xf-w-full" v-model="form.duration" :min="0" :precision="0" />
               <div class="hint">留空表示未知，排队音建议填写用于估算等待时长</div>
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="启用">
-              <a-switch v-model:checked="form.enabled" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
-    </a-modal>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="启用">
+              <el-switch v-model="form.enabled" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+        <template #footer>
+        <el-button @click="formVisible = false">取消</el-button>
+        <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      v-model:open="previewVisible"
+    <el-dialog
+ v-model="previewVisible"
       :title="previewTitle"
-      :footer="null"
-      width="480px"
-      @cancel="previewUrl = ''"
+ width="480px"
+      
     >
-      <a-spin :spinning="previewLoading">
+      <div class="xf-spin-box"  v-loading="previewLoading">
         <audio class="xf-w-full" v-if="previewUrl" :src="previewUrl" controls autoplay />
         <p v-else class="hint">正在获取音频地址…</p>
-      </a-spin>
-    </a-modal>
+      </div>
+    <template #footer>
+          <el-button @click="previewUrl = ''">取消</el-button>
+          <el-button type="primary">确定</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      v-model:open="synthVisible"
-      title="TTS 预生成"
-      :confirm-loading="synthLoading"
-      width="640px"
-      ok-text="开始合成"
-      @ok="submitSynth"
+    <el-dialog
+ v-model="synthVisible"
+ title="TTS 预生成"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-form-item
-          label="合成文本"
-          required
-          :validate-status="fieldStatus('synthText')"
-          :help="fieldHelp('synthText')"
+      <el-form label-position="top">
+        <el-form-item
+ label="合成文本"
+ required
+          
+          :error="fieldHelp('synthText')"
         >
-          <a-textarea
-            v-model:value="synthForm.text"
+          <el-input type="textarea"
+ v-model="synthForm.text"
             :rows="4"
             :maxlength="MAX_SYNTH_TEXT"
-            show-count
-            placeholder="如：您好，欢迎致电，请稍候"
+ show-word-limit
+ placeholder="如：您好，欢迎致电，请稍候"
           />
           <div class="hint">离线合成后自动封装成 wav 入库，IVR 流程节点填 voice:&lt;返回的ID&gt; 即可引用</div>
-        </a-form-item>
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item label="文件名称">
-              <a-input v-model:value="synthForm.name" placeholder="留空自动生成" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="用途">
-              <a-select v-model:value="synthForm.purpose" :options="VOICE_PURPOSE_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="模型">
-              <a-input v-model:value="synthForm.model" placeholder="缺省 cosyvoice-v3-flash" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="音色">
-              <a-input v-model:value="synthForm.voice" placeholder="缺省 longanyang" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="采样率">
-              <a-select
-                v-model:value="synthForm.sampleRate"
-                :options="[
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="文件名称">
+              <el-input v-model="synthForm.name" placeholder="留空自动生成" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="用途">
+              <el-select v-model="synthForm.purpose"  >
+<el-option v-for="(opt, optIdx) in VOICE_PURPOSE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="模型">
+              <el-input v-model="synthForm.model" placeholder="缺省 cosyvoice-v3-flash" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="音色">
+              <el-input v-model="synthForm.voice" placeholder="缺省 longanyang" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="采样率">
+              <el-select
+ v-model="synthForm.sampleRate"
+                
+              >
+<el-option v-for="(opt, optIdx) in [
                   { label: '8000 Hz（电话）', value: 8000 },
                   { label: '16000 Hz', value: 16000 },
                   { label: '24000 Hz', value: 24000 }
-                ]"
-              />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
-    </a-modal>
+                ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    <template #footer>
+          <el-button @click="synthVisible = false">取消</el-button>
+          <el-button type="primary" :loading="synthLoading" @click="submitSynth">开始合成</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      v-model:open="batchVisible"
-      title="批量 TTS 预生成"
-      :confirm-loading="batchLoading"
-      width="640px"
-      :ok-text="batchTaskId ? '关闭' : '开始合成'"
-      @ok="batchTaskId ? closeBatch() : submitBatch()"
+    <el-dialog
+ v-model="batchVisible"
+ title="批量 TTS 预生成"
+ width="640px"
+      
+      
     >
       <!-- 提交前：录入文本与参数 -->
-      <a-form v-if="!batchTaskId" layout="vertical">
-        <a-form-item
-          label="合成文本（每行一条）"
-          required
-          :validate-status="fieldStatus('batchText')"
-          :help="fieldHelp('batchText')"
+      <el-form v-if="!batchTaskId" label-position="top">
+        <el-form-item
+ label="合成文本（每行一条）"
+ required
+          
+          :error="fieldHelp('batchText')"
         >
-          <a-textarea
-            v-model:value="batchText"
+          <el-input type="textarea"
+ v-model="batchText"
             :rows="8"
-            placeholder="每行一条，如：&#10;您好，欢迎致电&#10;请稍候，马上为您转接"
+ placeholder="每行一条，如：&#10;您好，欢迎致电&#10;请稍候，马上为您转接"
           />
           <div class="hint">最多 {{ MAX_BATCH_LINES }} 条；提交后在后台逐条合成，成功直接进语音库</div>
-        </a-form-item>
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item label="用途">
-              <a-select v-model:value="batchForm.purpose" :options="VOICE_PURPOSE_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="模型">
-              <a-input v-model:value="batchForm.model" placeholder="缺省 cosyvoice-v3-flash" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="音色">
-              <a-input v-model:value="batchForm.voice" placeholder="缺省 longanyang" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="采样率">
-              <a-select
-                v-model:value="batchForm.sampleRate"
-                :options="[
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="用途">
+              <el-select v-model="batchForm.purpose"  >
+<el-option v-for="(opt, optIdx) in VOICE_PURPOSE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="模型">
+              <el-input v-model="batchForm.model" placeholder="缺省 cosyvoice-v3-flash" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="音色">
+              <el-input v-model="batchForm.voice" placeholder="缺省 longanyang" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="采样率">
+              <el-select
+ v-model="batchForm.sampleRate"
+                
+              >
+<el-option v-for="(opt, optIdx) in [
                   { label: '8000 Hz（电话）', value: 8000 },
                   { label: '16000 Hz', value: 16000 },
                   { label: '24000 Hz', value: 24000 }
-                ]"
-              />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
+                ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
       <!-- 提交后：进度 + 失败明细 + 重试 -->
       <div v-else class="batch-progress">
         <template v-if="batchTask">
-          <a-progress
-            :percent="batchProgress"
+          <el-progress
+ percentage="batchProgress"
             :status="batchTask.status === 2 ? (batchTask.failedCount > 0 ? 'exception' : 'success') : 'active'"
           />
           <div class="batch-progress__summary">
             共 {{ batchTask.totalCount }} 条 · 成功 {{ batchTask.successCount }} 条 · 失败 {{ batchTask.failedCount }} 条
           </div>
-          <a-table
-            class="batch-progress__table"
-            size="small"
-            row-key="seq"
-            :columns="batchColumns"
-            :data-source="batchTask.items"
-            :pagination="false"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'content'">
-                <a-tooltip v-if="record.content" :title="record.content">
-                  <span class="batch-content">{{ record.content }}</span>
-                </a-tooltip>
-              </template>
-              <template v-else-if="column.key === 'status'">
-                <a-tag :color="BATCH_STATUS_COLOR[record.status]">{{ BATCH_STATUS_TEXT[record.status] ?? '未知' }}</a-tag>
-              </template>
-              <template v-else-if="column.key === 'result'">
-                <span v-if="record.voiceName" class="batch-result">{{ record.voiceName }}</span>
-                <span v-else-if="record.status === 3" class="danger-link">{{ record.errorMessage || '合成失败' }}</span>
-                <span v-else>—</span>
-              </template>
-            </template>
-          </a-table>
+          <el-table class="batch-progress__table" size="small" row-key="seq" :data="batchTask.items">
+<el-table-column prop="seq" label="序号" width="64">
+        </el-table-column>
+        <el-table-column label="文本">
+        <template #default="{ row }">
+        <el-tooltip v-if="row.content" content="row.content">
+        <span class="batch-content">{{ row.content }}</span>
+        </el-tooltip>
+        </template>
+        </el-table-column>
+        <el-table-column label="状态" width="88">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(BATCH_STATUS_COLOR[row.status])">{{ BATCH_STATUS_TEXT[row.status] ?? '未知' }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column label="结果/原因" width="190">
+        <template #default="{ row }">
+        <span v-if="row.voiceName" class="batch-result">{{ row.voiceName }}</span>
+        <span v-else-if="row.status === 3" class="danger-link">{{ row.errorMessage || '合成失败' }}</span>
+        <span v-else>—</span>
+        </template>
+        </el-table-column>
+      </el-table>
           <div v-if="batchTask.status === 2 && batchTask.failedCount > 0" class="batch-progress__footer">
-            <a-button :loading="batchRetrying" @click="retryFailed">重试失败项</a-button>
+            <el-button :loading="batchRetrying" @click="retryFailed">重试失败项</el-button>
             <span class="hint">仅重跑失败条目，已成功的不动</span>
           </div>
         </template>
         <div v-else class="hint">正在获取批次进度…</div>
       </div>
-    </a-modal>
+              <template #footer>
+          <el-button @click="batchVisible = false">取消</el-button>
+          <el-button type="primary" :loading="batchLoading" @click="batchTaskId ? closeBatch() : submitBatch()">{{ batchTaskId ? '关闭' : '开始合成' }}</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 
@@ -941,7 +990,7 @@ onUnmounted(stopBatchPolling)
 .toolbar {
   display: flex;
   align-items: center;
-  gap: var(--xf-gap);
+gap: var(--xf-gap);
   margin-bottom: var(--xf-gap-md);
 
   &__right {

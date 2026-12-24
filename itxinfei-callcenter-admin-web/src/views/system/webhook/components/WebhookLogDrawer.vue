@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import {
   WEBHOOK_EVENT_OPTIONS,
   pageWebhookLog,
@@ -14,6 +14,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { xfTagType } from '@/consts/status'
 
 const props = defineProps<{
   open: boolean
@@ -39,16 +40,6 @@ const logQuery = reactive({
   pageNum: 1,
   pageSize: 10
 })
-
-const logColumns = [
-  { title: '事件类型', key: 'eventType', width: 110 },
-  { title: '结果', key: 'success', width: 80 },
-  { title: 'HTTP', dataIndex: 'statusCode', width: 72, align: 'right' as const },
-  { title: '耗时(ms)', key: 'costMs', width: 80, align: 'right' as const },
-  { title: '投递标识', dataIndex: 'deliveryId', width: 130, ellipsis: true },
-  { title: '响应 / 错误', key: 'responseText', width: 150, ellipsis: true },
-  { title: '操作', key: 'action', width: 110 }
-]
 
 const LOG_EVENT_OPTIONS = [{ label: '全部事件', value: '' }, ...WEBHOOK_EVENT_OPTIONS]
 const LOG_SUCCESS_OPTIONS = [
@@ -93,9 +84,9 @@ function resetLogs() {
   fetchLogs()
 }
 
-function onLogTableChange(page: { current?: number; pageSize?: number }) {
-  logQuery.pageNum = page.current ?? 1
-  logQuery.pageSize = page.pageSize ?? 10
+function onLogTableChange(current = 1, pageSize = 20){
+  logQuery.pageNum = current ?? 1
+  logQuery.pageSize = pageSize ?? 10
   fetchLogs()
 }
 
@@ -148,84 +139,97 @@ watch(
 </script>
 
 <template>
-  <a-drawer v-model:open="visible" title="投递记录" :width="isMobile ? '100%' : 720" destroy-on-close @cancel="close">
+  <el-drawer v-model="visible" title="投递记录" :size="isMobile ? '100%' : 720" destroy-on-close @close="close">
     <div class="log-toolbar">
       <div class="xf-field">
         <span class="xf-field__label">订阅</span>
-        <a-select class="xf-w-160" v-model:value="logQuery.webhookId" allow-clear placeholder="全部订阅">
-          <a-select-option v-for="item in webhookOptions" :key="item.id" :value="item.id">{{ item.name }}</a-select-option>
-        </a-select>
+        <el-select class="xf-w-160" v-model="logQuery.webhookId" clearable placeholder="全部订阅">
+          <el-option v-for="item in webhookOptions" :key="item.id" :value="item.id">{{ item.name }}</el-option>
+        </el-select>
       </div>
       <div class="xf-field">
         <span class="xf-field__label">事件</span>
-        <a-select class="xf-w-120" v-model:value="logQuery.eventType" allow-clear placeholder="全部" :options="LOG_EVENT_OPTIONS" />
+        <el-select class="xf-w-120" v-model="logQuery.eventType" clearable placeholder="全部"  >
+<el-option v-for="(opt, optIdx) in LOG_EVENT_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
       </div>
       <div class="xf-field">
         <span class="xf-field__label">结果</span>
-        <a-select class="xf-w-90" v-model:value="logQuery.success" allow-clear placeholder="全部" :options="LOG_SUCCESS_OPTIONS" />
+        <el-select class="xf-w-90" v-model="logQuery.success" clearable placeholder="全部"  >
+<el-option v-for="(opt, optIdx) in LOG_SUCCESS_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
       </div>
-      <a-button type="primary" size="small" @click="searchLogs">查询</a-button>
-      <a-button size="small" @click="resetLogs">重置</a-button>
+      <el-button type="primary" size="small" @click="searchLogs">查询</el-button>
+      <el-button size="small" @click="resetLogs">重置</el-button>
     </div>
 
-    <a-alert
-      v-if="logError"
-      class="log-error"
-      type="error"
-      show-icon
-      message="投递记录取不到，稍后重试"
+    <el-alert
+ v-if="logError"
+ class="log-error"
+ type="error"
+ show-icon
+ title="投递记录取不到，稍后重试"
     />
 
-    <a-table
-      v-if="!isMobile"
-      :columns="logColumns"
-      :data-source="logs"
-      :loading="logLoading"
-      :pagination="{
-        current: logQuery.pageNum,
-        pageSize: logQuery.pageSize,
-        total: logTotal,
-        showSizeChanger: true,
-        showTotal: (v: number) => `共 ${v} 条`
-      }"
-      row-key="id"
-      size="small"
-      @change="onLogTableChange"
-    >
-      <template #bodyCell="{ column, record }">
-        <template v-if="column.key === 'eventType'">
-          <a-tag>{{ webhookEventLabel(record.eventType) || record.eventType || '—' }}</a-tag>
+    <el-table v-if="!isMobile" :data="logs" v-loading="logLoading" row-key="id" size="small">
+<el-table-column label="事件类型" width="110">
+        <template #default="{ row }">
+        <el-tag>{{ webhookEventLabel(row.eventType) || row.eventType || '—' }}</el-tag>
         </template>
-        <template v-else-if="column.key === 'success'">
-          <a-tag :color="record.success ? 'success' : 'error'">{{ record.success ? '成功' : '失败' }}</a-tag>
+        </el-table-column>
+        <el-table-column label="结果" width="80">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.success ? 'success' : 'error')">{{ row.success ? '成功' : '失败' }}</el-tag>
         </template>
-        <template v-else-if="column.key === 'costMs'">{{ record.costMs ?? '—' }}</template>
-        <template v-else-if="column.key === 'responseText'">
-          <span class="resp-text" :title="record.responseText">{{ record.responseText || '—' }}</span>
+        </el-table-column>
+        <el-table-column prop="statusCode" label="HTTP" width="72" align="right">
+        <template #default="{ row }">
+        {{ row.statusCode ?? '—' }}
         </template>
-        <template v-else-if="column.key === 'action'">
-          <a-space>
-            <a v-if="!record.success" @click="retryLog(record)">重发</a>
-            <a @click="showPayload(record)">报文</a>
-          </a-space>
+        </el-table-column>
+        <el-table-column label="耗时(ms)" width="80" align="right">
+        <template #default="{ row }">
+        {{ row.costMs ?? '—' }}
         </template>
-        <template v-else-if="column.dataIndex === 'statusCode'">{{ record.statusCode ?? '—' }}</template>
-      </template>
-      <template #emptyText>
+        </el-table-column>
+        <el-table-column prop="deliveryId" label="投递标识" width="130" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column label="响应 / 错误" width="150" show-overflow-tooltip>
+        <template #default="{ row }">
+        <span class="resp-text" :title="row.responseText">{{ row.responseText || '—' }}</span>
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="110">
+        <template #default="{ row }">
+        <el-space>
+        <a v-if="!row.success" @click="retryLog(row)">重发</a>
+        <a @click="showPayload(row)">报文</a>
+        </el-space>
+        </template>
+        </el-table-column>
+        <template #empty>
         <EmptyState description="还没有投递记录，触发一次呼叫事件或点「测试」试试" />
-      </template>
-    </a-table>
+        </template>
+      </el-table>
+    <el-pagination
+      :current-page="logQuery.pageNum"
+      :page-size="logQuery.pageSize"
+      :total="logTotal"
+      :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
+      @change="onLogTableChange"
+    />
 
-    <template v-else>
+    <template v-if="isMobile">
       <MobileCardList :items="logs" :loading="logLoading" empty-description="还没有投递记录">
         <template #item="{ item }">
           <div class="xf-mcard__head">
             <div class="xf-mcard__title">
-              <a-tag :color="item.success ? 'success' : 'error'">{{ item.success ? '成功' : '失败' }}</a-tag>
+              <el-tag :type="xfTagType(item.success ? 'success' : 'error')">{{ item.success ? '成功' : '失败' }}</el-tag>
               {{ webhookEventLabel(item.eventType) || item.eventType || '—' }}
             </div>
             <div class="xf-mcard__sub">
-              HTTP {{ item.statusCode ?? '—' }} · {{ item.costMs ?? '—' }} ms
+ HTTP {{ item.statusCode ?? '—' }} · {{ item.costMs ?? '—' }} ms
             </div>
           </div>
           <div class="xf-mcard__rows">
@@ -233,8 +237,8 @@ watch(
             <div class="xf-mcard__row"><span>响应</span><b>{{ item.responseText || '—' }}</b></div>
           </div>
           <div class="xf-mcard__actions">
-            <a-button v-if="!item.success" size="small" @click="retryLog(item)">重发</a-button>
-            <a-button size="small" @click="showPayload(item)">报文</a-button>
+            <el-button v-if="!item.success" size="small" @click="retryLog(item)">重发</el-button>
+            <el-button size="small" @click="showPayload(item)">报文</el-button>
           </div>
         </template>
       </MobileCardList>
@@ -247,10 +251,10 @@ watch(
     </template>
 
     <!-- 报文查看 -->
-    <a-modal v-model:open="payloadVisible" title="推送报文" :width="isMobile ? '100%' : 640" :footer="null">
+    <el-dialog v-model="payloadVisible" title="推送报文" :width="isMobile ? '100%' : 640" >
       <pre class="payload-view">{{ payloadText }}</pre>
-    </a-modal>
-  </a-drawer>
+    </el-dialog>
+  </el-drawer>
 </template>
 
 <style scoped lang="less">

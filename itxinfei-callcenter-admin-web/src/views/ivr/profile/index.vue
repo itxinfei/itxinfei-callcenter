@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
 import { formatListTime } from '@/utils/time'
-import { PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { Plus, QuestionFilled, Refresh, Search } from '@element-plus/icons-vue'
 import {
   changeAgentProfileEnabled,
   createAgentProfile,
@@ -45,29 +45,12 @@ const NAME_SAMPLE = '${phone}'
 const FIELD_SAMPLE = '${变量ID.字段}'
 const SAMPLE_VARS = '{"107261456129000138.姓名": "张三", "phone": "13800000000"}'
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '画像标题', dataIndex: 'title', width: 170, ellipsis: true },
-        { title: '姓名占位符', key: 'name', width: 110, ellipsis: true },
-        { title: '启用', key: 'enabled', width: 70 },
-        { title: '操作', key: 'action', width: 170 }
-      ]
-    : [
-        { title: '画像标题', dataIndex: 'title', width: 180, ellipsis: true },
-        { title: '姓名占位符', key: 'name', ellipsis: true },
-        { title: '启用', key: 'enabled' },
-        { title: '创建时间', key: 'createTime' },
-        { title: '操作', key: 'action', width: 190 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const hasFilter = computed(() => Boolean(query.title.trim()) || query.enabled !== undefined)
@@ -109,9 +92,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(pag: { current?: number; pageSize?: number }) {
-  query.pageNum = pag.current ?? 1
-  query.pageSize = pag.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -283,90 +266,131 @@ onMounted(fetchList)
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <span class="xf-help">
-          <a-tooltip title="画像模版是给模型的一段「用户信息」：在智能体提示词里写 {{ PROFILE_PLACEHOLDER }}，通话时整段替换成模版正文；正文里的 {{ FIELD_SAMPLE }} 会按变量取数渲染。姓名占位符命中后落到通话记录的用户画像姓名。">
-            <a-button type="text" shape="circle" aria-label="画像说明"><QuestionCircleOutlined /></a-button>
-          </a-tooltip>
+          <el-tooltip content="画像模版是给模型的一段「用户信息」：在智能体提示词里写 {{ PROFILE_PLACEHOLDER }}，通话时整段替换成模版正文；正文里的 {{ FIELD_SAMPLE }} 会按变量取数渲染。姓名占位符命中后落到通话记录的用户画像姓名。">
+            <el-button type="text" circle aria-label="画像说明"><QuestionFilled /></el-button>
+          </el-tooltip>
         </span>
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">画像</span>
-            <a-input class="xf-w-180" v-model:value="query.title" allow-clear placeholder="标题" />
+            <el-input class="xf-w-180" v-model="query.title" clearable placeholder="标题" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启用</span>
-            <a-select class="xf-w-130"
-              v-model:value="query.enabled"
-              allow-clear
-              placeholder="全部"
-              :options="[
+            <el-select class="xf-w-130"
+ v-model="query.enabled"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in [
                 { label: '已启用', value: true },
                 { label: '已停用', value: false }
-              ]"
-            />
+              ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
+        <el-button type="primary" @click="search">
+          <Search />
           查询
-        </a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        </el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新建' : '新建画像' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="title" label="画像标题" width="170" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="姓名占位符" width="110" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ row.name || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="启用" width="70">
+        <template #default="{ row }">
+        <el-switch :model-value="row.enabled" size="small" @change="(checked: boolean) => toggleEnabled(row, checked)" />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="170">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="preview" @click="openPreview(row)">预览</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="title" label="画像标题" width="180" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="姓名占位符" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ row.name || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="启用">
+        <template #default="{ row }">
+        <el-switch :model-value="row.enabled" size="small" @change="(checked: boolean) => toggleEnabled(row, checked)" />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="创建时间">
+        <template #default="{ row }">
+        {{ formatListTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="190">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="preview" @click="openPreview(row)">预览</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建画像</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'name'">{{ record.name || '—' }}</template>
-          <template v-else-if="column.key === 'enabled'">
-            <a-switch :checked="record.enabled" size="small" @change="(checked: boolean) => toggleEnabled(record, checked)" />
-          </template>
-          <template v-else-if="column.key === 'createTime'">{{ formatListTime(record.createTime) }}</template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="preview" @click="openPreview(record)">预览</a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建画像</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -380,19 +404,19 @@ onMounted(fetchList)
               </div>
               <div class="xf-mcard__row">
                 <span>启用</span>
-                <a-switch :checked="item.enabled" size="small" @change="(checked: boolean) => toggleEnabled(item, checked)" />
+                <el-switch :model-value="item.enabled" size="small" @change="(checked: boolean) => toggleEnabled(item, checked)" />
               </div>
             </div>
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
-              <a-dropdown :trigger="['click']" placement="topRight">
+              <el-dropdown trigger="click" placement="top-end">
                 <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="preview" @click="openPreview(item)">预览</a-menu-item>
-                  </a-menu>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item key="preview" @click="openPreview(item)">预览</el-dropdown-item>
+                  </el-dropdown-menu>
                 </template>
-              </a-dropdown>
+              </el-dropdown>
               <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
@@ -401,72 +425,75 @@ onMounted(fetchList)
       </template>
     </div>
 
-    <a-modal
-      v-model:open="formVisible"
+    <el-dialog
+ v-model="formVisible"
       :title="editingId !== null ? '编辑画像模版' : '新建画像模版'"
-      :confirm-loading="formLoading"
-      width="640px"
-      ok-text="保存"
-      @ok="submit"
+ width="640px"
+      
+      
     >
-      <a-form layout="vertical">
-        <a-row :gutter="16">
-          <a-col :span="14">
-            <a-form-item label="画像标题" required>
-              <a-input v-model:value="form.title" :maxlength="150" placeholder="如 会员用户信息" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item label="启用">
-              <a-switch v-model:checked="form.enabled" checked-children="启用" un-checked-children="停用" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-        <a-form-item label="姓名占位符（可选）">
-          <a-input v-model:value="form.name" :maxlength="150" :placeholder="NAME_SAMPLE" />
-        </a-form-item>
+      <el-form label-position="top">
+        <el-row :gutter="16">
+          <el-col :span="14">
+            <el-form-item label="画像标题" required>
+              <el-input v-model="form.title" :maxlength="150" placeholder="如 会员用户信息" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="启用">
+              <el-switch v-model="form.enabled" active-text="启用" inactive-text="停用" inline-prompt />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="姓名占位符（可选）">
+          <el-input v-model="form.name" :maxlength="150" :placeholder="NAME_SAMPLE" />
+        </el-form-item>
         <div class="section-tip">
           写成一个 ${...} 占位符，如 {{ NAME_SAMPLE }} 或 {{ FIELD_SAMPLE }}；通话时按变量取数，命中后写入通话记录的用户画像姓名。
         </div>
-        <a-form-item label="画像模版正文" required>
-          <a-textarea v-model:value="form.template" :rows="9" placeholder="## 用户信息（通话时按以下信息灵活沟通）&#10;姓名：${变量ID.姓名}&#10;等级：${变量ID.等级}" />
-        </a-form-item>
+        <el-form-item label="画像模版正文" required>
+          <el-input type="textarea" v-model="form.template" :rows="9" placeholder="## 用户信息（通话时按以下信息灵活沟通）&#10;姓名：${变量ID.姓名}&#10;等级：${变量ID.等级}" />
+        </el-form-item>
         <div class="section-tip">
           正文里的占位符按变量配置渲染，取不到统一显示「无」；整段会替换掉提示词里的 {{ PROFILE_PLACEHOLDER }}。
         </div>
-      </a-form>
-    </a-modal>
+      </el-form>
+    <template #footer>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
+        </template>
+</el-dialog>
 
-    <a-modal
-      v-model:open="previewVisible"
-      :title="`渲染预览 · ${previewTarget?.title ?? ''}`"
-      :confirm-loading="previewLoading"
-      width="640px"
-      ok-text="渲染"
-      cancel-text="取消"
-      @ok="submitPreview"
+    <el-dialog
+ v-model="previewVisible"
+         
+     :title="`渲染预览 · ${previewTarget?.title ?? ''}`"
+ width="640px"
+      
+      
+      
     >
       <div class="section-tip">
         用样例变量渲染当前模版正文，不改配置。没给值的占位符按运行期口径显示「无」，方便确认播报内容不会出现原始占位符。
       </div>
-      <a-form layout="vertical">
-        <a-form-item label="样例变量（JSON 对象，可选）">
-          <a-textarea v-model:value="sampleText" :rows="4" :placeholder="SAMPLE_VARS" />
-        </a-form-item>
-      </a-form>
+      <el-form label-position="top">
+        <el-form-item label="样例变量（JSON 对象，可选）">
+          <el-input type="textarea" v-model="sampleText" :rows="4" :placeholder="SAMPLE_VARS" />
+        </el-form-item>
+      </el-form>
       <template v-if="previewResult">
-        <a-alert
-          v-if="previewResult.unresolved.length"
-          type="warning"
-          show-icon
-          message="以下占位符没有提供样例值，已渲染为「无」"
+        <el-alert
+ v-if="previewResult.unresolved.length"
+ type="warning"
+ show-icon
+ title="以下占位符没有提供样例值，已渲染为「无」"
           :description="previewResult.unresolved.join('、')"
         />
-        <a-alert
-          v-else
-          type="success"
-          show-icon
-          message="所有占位符都已取到样例值"
+        <el-alert
+ v-else
+ type="success"
+ show-icon
+ title="所有占位符都已取到样例值"
         />
         <div class="preview-meta">
           引用占位符 {{ previewResult.placeholders.length }} 个
@@ -474,7 +501,11 @@ onMounted(fetchList)
         </div>
         <div class="preview-body">{{ previewResult.rendered }}</div>
       </template>
-    </a-modal>
+    <template #footer>
+          <el-button @click="previewVisible = false">取消</el-button>
+          <el-button type="primary" :loading="previewLoading" @click="submitPreview">渲染</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 

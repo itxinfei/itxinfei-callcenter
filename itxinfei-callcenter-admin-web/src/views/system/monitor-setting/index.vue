@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
-import { ReloadOutlined, SaveOutlined } from '@ant-design/icons-vue'
+import { ElMessage as message } from 'element-plus'
+import { Refresh, Select } from '@element-plus/icons-vue'
 import { confirmAction } from '@/utils/confirm'
 import {
   deleteMonitorSetup,
@@ -49,15 +49,8 @@ const params = ref<MonitorParam[]>([])
 const paramsLoading = ref(false)
 const paramsDirty = ref(false)
 
-const paramColumns = [
-  { title: '类型', key: 'type', width: 120 },
-  { title: '名称', key: 'name' },
-  { title: '值', key: 'value' },
-  { title: '操作', key: 'action', width: 76 }
-]
-
 /**
- * a-tree 需要 title/key 字段，接口返回的是 name/children，这里做一次映射并保留原始节点。
+ * el-tree 通过 props 映射 title/key 字段，接口返回的是 name/children，这里做一次映射并保留原始节点。
  * <br/>
  * 树层级固定为 服务 → 分组(tag) → 请求方式(method) → 接口路径(叶子)。
  */
@@ -141,8 +134,7 @@ async function fetchTree() {
   }
 }
 
-function onTreeSelect(_keys: Array<string | number>, info: { node?: { dataRef?: TreeItem } }) {
-  const item = info?.node?.dataRef
+function onTreeSelect(item: TreeItem) {
   if (!item) return
   // 只有叶子才是可选的接口，分组和请求方式层点了只展开
   if ((item.raw.children ?? []).length) return
@@ -301,18 +293,20 @@ onMounted(() => {
       <div class="toolbar">
         <div class="xf-field">
           <span class="xf-field__label">服务</span>
-          <a-select
-            class="xf-w-190"
-            v-model:value="currentServer"
+          <el-select
+ class="xf-w-190"
+ v-model="currentServer"
             :loading="serverLoading"
-            placeholder="选择服务"
-            :options="servers.map((item) => ({ label: item.name, value: item.name }))"
-          />
+ placeholder="选择服务"
+            
+          >
+<el-option v-for="(opt, optIdx) in servers.map((item) => ({ label: item.name, value: item.name }))" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
         </div>
-        <a-button @click="fetchServers">
-          <ReloadOutlined />
+        <el-button @click="fetchServers">
+          <Refresh />
           刷新服务
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
           <span class="hint">改完即对该服务的日志监控生效</span>
         </div>
@@ -320,120 +314,127 @@ onMounted(() => {
 
       <div class="monitor-layout">
         <div class="tree-panel">
-          <a-spin :spinning="treeLoading">
-            <a-tree
+          <div class="xf-spin-box"  v-loading="treeLoading">
+            <el-tree
               v-if="treeData.length"
-              :tree-data="treeData"
+              node-key="key"
+              :props="{ label: 'title', children: 'children' }"
+              :data="treeData"
               :default-expand-all="!isMobile"
-              block-node
-              @select="onTreeSelect"
+              highlight-current
+              @node-click="onTreeSelect"
             />
             <EmptyState v-else :description="treeEmptyText">
               <template #action>
-                <a-button v-if="treeError" type="link" @click="fetchTree">重新加载</a-button>
+                <el-button v-if="treeError" type="link" @click="fetchTree">重新加载</el-button>
               </template>
             </EmptyState>
-          </a-spin>
+          </div>
           <div v-if="selected" class="selected-path">
             当前接口：<b>{{ selected.path }}</b>
           </div>
         </div>
 
         <div class="setup-panel">
-          <a-empty v-if="!selected" description="先在左侧选一个接口" />
-          <a-spin v-else :spinning="setupLoading">
-            <a-form layout="vertical">
-              <a-form-item label="请求方式">
-                <a-select
-                  v-model:value="setup.method"
-                  :options="MONITOR_METHOD_OPTIONS.map((item) => ({ label: item, value: item }))"
+          <el-empty v-if="!selected" description="先在左侧选一个接口" />
+          <div v-else class="xf-spin-box"  v-loading="setupLoading">
+            <el-form label-position="top">
+              <el-form-item label="请求方式">
+                <el-select
+ v-model="setup.method"
+                  
                   @change="loadSetup"
-                />
-              </a-form-item>
-              <a-form-item label="是否纳入监控">
-                <a-radio-group
-                  v-model:value="setup.isMonitor"
-                  :options="[
+                >
+<el-option v-for="(opt, optIdx) in MONITOR_METHOD_OPTIONS.map((item) => ({ label: item, value: item }))" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+              </el-form-item>
+              <el-form-item label="是否纳入监控">
+                <el-radio-group
+ v-model="setup.isMonitor"
+                  
+                >
+<el-radio v-for="(opt, optIdx) in [
                     { label: '监控', value: 1 },
                     { label: '不监控', value: 0 }
-                  ]"
-                />
-              </a-form-item>
-              <a-form-item label="正确响应码">
-                <a-input
-                  v-model:value="setup.code"
-                  placeholder="多个用逗号分割，如 200,0"
-                  allow-clear
+                  ]" :key="optIdx" :value="opt.value">{{ opt.label }}</el-radio>
+</el-radio-group>
+              </el-form-item>
+              <el-form-item label="正确响应码">
+                <el-input
+ v-model="setup.code"
+ placeholder="多个用逗号分割，如 200,0"
+ clearable
                 />
                 <div class="form-hint">调用结果状态命中这些码才记成功，留空表示只看是否异常。</div>
-              </a-form-item>
-              <a-form-item label="JS 处理代码">
-                <a-textarea
-                  v-model:value="setup.execJs"
-                  :auto-size="{ minRows: 3, maxRows: 8 }"
-                  placeholder="对响应体做二次判断或加工"
+              </el-form-item>
+              <el-form-item label="JS 处理代码">
+                <el-input type="textarea"
+ v-model="setup.execJs"
+                  :autosize="{ minRows: 3, maxRows: 8 }"
+ placeholder="对响应体做二次判断或加工"
                 />
-              </a-form-item>
-              <a-space>
-                <a-button type="primary" :loading="setupSaving" @click="submitSetup">
-                  <SaveOutlined />
+              </el-form-item>
+              <el-space>
+                <el-button type="primary" :loading="setupSaving" @click="submitSetup">
+                  <Select />
                   保存设置
-                </a-button>
-                <a-button danger @click="confirmDeleteSetup">删除设置</a-button>
-              </a-space>
-            </a-form>
+                </el-button>
+                <el-button danger @click="confirmDeleteSetup">删除设置</el-button>
+              </el-space>
+            </el-form>
 
-            <a-divider />
+            <el-divider />
 
             <div class="param-head">
               <span class="param-title">接口参数</span>
-              <a-space>
-                <a-button size="small" @click="addParam">加一行</a-button>
-                <a-button size="small" type="primary" :disabled="!paramsDirty" @click="submitParams">
+              <el-space>
+                <el-button size="small" @click="addParam">加一行</el-button>
+                <el-button size="small" type="primary" :disabled="!paramsDirty" @click="submitParams">
                   保存参数
-                </a-button>
-              </a-space>
+                </el-button>
+              </el-space>
             </div>
-            <a-table
-              :columns="paramColumns"
-              :data-source="params"
-              :loading="paramsLoading"
-              :pagination="false"
-              :row-key="(_record: MonitorParam, index?: number) => String(index)"
-              size="small"
-            >
-              <template #bodyCell="{ column, index, record }">
-                <template v-if="column.key === 'type'">
-                  <a-select
-                    class="xf-w-100"
-                    :value="record.type"
-                    :options="MONITOR_PARAM_TYPES"
-                    @change="(value: string) => updateParam(index, 'type', value)"
-                  />
-                </template>
-                <template v-else-if="column.key === 'name'">
-                  <a-input
-                    :value="record.name"
-                    allow-clear
-                    @change="(event: Event) => updateParam(index, 'name', (event.target as HTMLInputElement).value)"
-                  />
-                </template>
-                <template v-else-if="column.key === 'value'">
-                  <a-input
-                    :value="record.value"
-                    allow-clear
-                    @change="(event: Event) => updateParam(index, 'value', (event.target as HTMLInputElement).value)"
-                  />
-                </template>
-                <template v-else-if="column.key === 'action'">
-                  <a class="danger-link" @click="removeParam(index)">移除</a>
-                </template>
-              </template>
-              <template #emptyText>
-                <span class="hint">还没有参数，点「加一行」补</span>
-              </template>
-            </a-table>
-          </a-spin>
+            <el-table :data="params" v-loading="paramsLoading" :row-key="(_record: MonitorParam, index?: number) => String(index)" size="small">
+<el-table-column label="类型" width="120">
+        <template #default="{ row, index }">
+        <el-select
+ class="xf-w-100"
+        :value="row.type"
+        
+        @change="(value: string) => updateParam(index, 'type', value)"
+        >
+<el-option v-for="(opt, optIdx) in MONITOR_PARAM_TYPES" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+        </template>
+        </el-table-column>
+        <el-table-column label="名称">
+        <template #default="{ row, index }">
+        <el-input
+        :value="row.name"
+ clearable
+        @change="(event: Event) => updateParam(index, 'name', (event.target as HTMLInputElement).value)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column label="值">
+        <template #default="{ row, index }">
+        <el-input
+        :value="row.value"
+ clearable
+        @change="(event: Event) => updateParam(index, 'value', (event.target as HTMLInputElement).value)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="76">
+        <template #default="{ row, index }">
+        <a class="danger-link" @click="removeParam(index)">移除</a>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <span class="hint">还没有参数，点「加一行」补</span>
+        </template>
+      </el-table>
+          </div>
         </div>
       </div>
     </div>

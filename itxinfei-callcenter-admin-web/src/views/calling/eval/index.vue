@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { Refresh, Search } from '@element-plus/icons-vue'
 import {
   EVAL_SCORE_BAND_OPTIONS,
   getEvalSetting,
@@ -18,6 +18,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { xfTagType } from '@/consts/status'
 
 const { isMobile } = useViewport()
 /** 1200 以下先收「模式/原始键」，保证号码与分值不被挤出视口 */
@@ -77,7 +78,7 @@ const detailLoading = ref(false)
 const detailError = ref('')
 const records = ref<EvalRecord[]>([])
 const total = ref(0)
-const dateRange = ref<[Dayjs, Dayjs] | null>(null)
+const dateRange = ref<[string, string] | null>(null)
 const query = reactive({
   phone: '',
   extension: '',
@@ -87,32 +88,12 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '评价时间', key: 'createTime', width: 130 },
-        { title: '客户号码', dataIndex: 'phone', width: 110, ellipsis: true },
-        { title: '分机', dataIndex: 'extension', width: 70, ellipsis: true },
-        { title: '分值', key: 'score', width: 80 },
-        { title: '备注', dataIndex: 'comment', ellipsis: true }
-      ]
-    : [
-        { title: '评价时间', key: 'createTime', width: 160 },
-        { title: '客户号码', dataIndex: 'phone', width: 130, ellipsis: true },
-        { title: '分机', dataIndex: 'extension', width: 100, ellipsis: true },
-        { title: '模式', key: 'mode', width: 90 },
-        { title: '分值', key: 'score', width: 90 },
-        { title: '原始键', dataIndex: 'rawKey', width: 80 },
-        { title: '备注', dataIndex: 'comment', ellipsis: true }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const hasFilter = computed(
@@ -168,8 +149,8 @@ async function fetchRecords() {
     const res = await pageEvalRecords({
       phone: query.phone.trim() || undefined,
       extension: query.extension.trim() || undefined,
-      beginTime: dateRange.value?.[0]?.format('YYYY-MM-DD'),
-      endTime: dateRange.value?.[1]?.format('YYYY-MM-DD'),
+      beginTime: dateRange.value?.[0] ?? '',
+      endTime: dateRange.value?.[1] ?? '',
       pageNum: query.pageNum,
       pageSize: query.pageSize,
       ...score
@@ -199,9 +180,9 @@ function resetQuery() {
   fetchRecords()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchRecords()
 }
 
@@ -218,7 +199,7 @@ onMounted(() => {
 
 <template>
   <!-- 首屏才整页转圈；已有数据时刷新直接替换，不压暗页面 -->
-  <a-spin :spinning="loading && !summary">
+  <div class="xf-spin-box"  v-loading="loading && !summary">
     <div class="xf-page eval-page">
       <div class="xf-card">
         <div class="eval-card__title">本月评价概览</div>
@@ -249,80 +230,109 @@ onMounted(() => {
         <div class="toolbar">
           <div class="xf-field">
             <span class="xf-field__label">客户号码</span>
-            <a-input v-model:value="query.phone" class="xf-w-150" allow-clear placeholder="模糊匹配"
-                     @press-enter="search" />
+            <el-input v-model="query.phone" class="xf-w-150" clearable placeholder="模糊匹配"
+                     @keyup.enter="search" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">坐席/分机</span>
-            <a-input v-model:value="query.extension" class="xf-w-130" allow-clear placeholder="模糊匹配"
-                     @press-enter="search" />
+            <el-input v-model="query.extension" class="xf-w-130" clearable placeholder="模糊匹配"
+                     @keyup.enter="search" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">分值段</span>
-            <a-select v-model:value="query.band" class="xf-w-150" allow-clear placeholder="全部">
-              <a-select-option v-for="opt in EVAL_SCORE_BAND_OPTIONS" :key="String(opt.value)"
+            <el-select v-model="query.band" class="xf-w-150" clearable placeholder="全部">
+              <el-option v-for="opt in EVAL_SCORE_BAND_OPTIONS" :key="String(opt.value)"
                                :value="opt.value">
                 {{ opt.label }}
-              </a-select-option>
-            </a-select>
+              </el-option>
+            </el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">评价日期</span>
-            <a-range-picker v-model:value="dateRange" class="xf-w-260" allow-clear />
+            <el-date-picker type="daterange" v-model="dateRange" class="xf-w-260" value-format="YYYY-MM-DD" />
           </div>
           <div class="toolbar__actions">
-            <a-button type="primary" @click="search">
-              <SearchOutlined />
+            <el-button type="primary" @click="search">
+              <Search />
               查询
-            </a-button>
-            <a-button @click="resetQuery">
-              <ReloadOutlined />
+            </el-button>
+            <el-button @click="resetQuery">
+              <Refresh />
               重置
-            </a-button>
+            </el-button>
           </div>
         </div>
 
-        <a-spin :spinning="detailLoading">
+        <div class="xf-spin-box"  v-loading="detailLoading">
           <EmptyState v-if="detailError && !detailLoading" compact :description="emptyDescription">
             <template #action>
-              <a-button type="link" @click="fetchRecords">重新加载</a-button>
+              <el-button type="link" @click="fetchRecords">重新加载</el-button>
             </template>
           </EmptyState>
           <EmptyState
-            v-else-if="!records.length && !detailLoading"
-            compact
+ v-else-if="!records.length && !detailLoading"
+ compact
             :description="emptyDescription"
           />
 
-          <a-table
-            v-else-if="!isMobile"
-            :columns="columns"
-            :data-source="records"
-            :pagination="pagination"
-            :loading="detailLoading"
-            row-key="id"
-            size="small"
-            @change="(p: { current?: number; pageSize?: number }) => onTableChange(p as { current?: number; pageSize?: number })"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'createTime'">
-                {{ formatTime((record as EvalRecord).createTime) }}
-              </template>
-              <template v-else-if="column.key === 'mode'">
-                {{ modeLabel((record as EvalRecord).mode) }}
-              </template>
-              <template v-else-if="column.key === 'score'">
-                <a-tag :color="scoreColor((record as EvalRecord).score)">
-                  {{ scoreText(record as EvalRecord) }}
-                </a-tag>
-              </template>
-            </template>
-            <template #emptyText>
-              <EmptyState compact :description="emptyDescription" />
-            </template>
-          </a-table>
+          <el-table v-else-if="!isMobile" :data="records" v-loading="detailLoading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" label="评价时间" width="130">
+        <template #default="{ row }">
+        {{ formatTime((row as EvalRecord).createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="phone" label="客户号码" width="110" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="extension" label="分机" width="70" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="分值" width="80">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(scoreColor((row as EvalRecord).score))">
+        {{ scoreText(row as EvalRecord) }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="comment" label="备注" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-else label="评价时间" width="160">
+        <template #default="{ row }">
+        {{ formatTime((row as EvalRecord).createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="phone" label="客户号码" width="130" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="extension" label="分机" width="100" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="模式" width="90">
+        <template #default="{ row }">
+        {{ modeLabel((row as EvalRecord).mode) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="分值" width="90">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(scoreColor((row as EvalRecord).score))">
+        {{ scoreText(row as EvalRecord) }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="rawKey" label="原始键" width="80">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="comment" label="备注" show-overflow-tooltip>
+        </el-table-column>
+        <template #empty>
+        <EmptyState compact :description="emptyDescription" />
+        </template>
+      </el-table>
+          <el-pagination
+            :current-page="pagination.current"
+            :page-size="pagination.pageSize"
+            :total="pagination.total"
+            :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
+            @change="onTableChange"
+          />
 
-          <template v-else>
+          <template v-if="isMobile">
             <MobileCardList :items="records" :empty-description="emptyDescription">
               <template #item="{ item }">
                 <div class="xf-mcard__head">
@@ -333,7 +343,7 @@ onMounted(() => {
                   <div class="xf-mcard__row">
                     <span>分值</span>
                     <b>
-                      <a-tag :color="scoreColor(item.score)">{{ scoreText(item) }}</a-tag>
+                      <el-tag :type="xfTagType(scoreColor(item.score))">{{ scoreText(item) }}</el-tag>
                     </b>
                   </div>
                   <div class="xf-mcard__row"><span>模式</span><b>{{ modeLabel(item.mode) }}</b></div>
@@ -350,65 +360,64 @@ onMounted(() => {
             <MobilePager :page-num="query.pageNum" :page-size="query.pageSize" :total="total"
                          @change="handleMobilePage" />
           </template>
-        </a-spin>
-      </div>
+        </div></div>
 
       <div class="xf-card">
         <div class="eval-card__title">评价方式</div>
-        <a-form layout="vertical">
-          <a-form-item label="模式">
-            <a-radio-group v-model:value="form.mode" button-style="solid">
-              <a-radio-button :value="1">五分制（按 1-5）</a-radio-button>
-              <a-radio-button :value="2">两键制（1 满意 / 2 不满意）</a-radio-button>
-              <a-radio-button :value="3">关闭评价</a-radio-button>
-            </a-radio-group>
-          </a-form-item>
+        <el-form label-position="top">
+          <el-form-item label="模式">
+            <el-radio-group v-model="form.mode" type="button">
+              <el-radio-button :value="1">五分制（按 1-5）</el-radio-button>
+              <el-radio-button :value="2">两键制（1 满意 / 2 不满意）</el-radio-button>
+              <el-radio-button :value="3">关闭评价</el-radio-button>
+            </el-radio-group>
+          </el-form-item>
 
-          <a-form-item>
+          <el-form-item>
             <template #label>
               <span>提示音文件</span>
             </template>
-            <a-input
-              v-model:value="form.promptFile"
-              placeholder="例如 /data/voice/survey5，填到 Asterisk 所在机器的实际文件，不带 .wav 后缀"
-              allow-clear
+            <el-input
+ v-model="form.promptFile"
+ placeholder="例如 /data/voice/survey5，填到 Asterisk 所在机器的实际文件，不带 .wav 后缀"
+ clearable
             />
             <div class="form-hint">
               提示音是客户听到的那句话（"请为本次服务打分，1 到 5 分"）。留空则不播报、也不收键——
               没有提示音时客户不会按键，收上来的只是噪声。
             </div>
-          </a-form-item>
+          </el-form-item>
 
           <div class="form-row">
-            <a-form-item label="等按键秒数">
-              <a-input-number v-model:value="form.keyTimeoutSeconds" :min="2" :max="30" />
-            </a-form-item>
-            <a-form-item label="未按键重播次数">
-              <a-input-number v-model:value="form.repeatTimes" :min="0" :max="3" />
-            </a-form-item>
+            <el-form-item label="等按键秒数">
+              <el-input-number v-model="form.keyTimeoutSeconds" :min="2" :max="30" />
+            </el-form-item>
+            <el-form-item label="未按键重播次数">
+              <el-input-number v-model="form.repeatTimes" :min="0" :max="3" />
+            </el-form-item>
           </div>
 
-          <a-form-item label="再收一段语音留言">
-            <a-switch v-model:checked="form.allowComment" />
+          <el-form-item label="再收一段语音留言">
+            <el-switch v-model="form.allowComment" />
             <span class="form-hint inline">开启后客户可按 # 留言，用于追问不满意的原因</span>
-          </a-form-item>
+          </el-form-item>
 
-          <a-form-item label="低分自动建单">
-            <a-switch
-              :checked="form.autoTicketOnLow === 1"
+          <el-form-item label="低分自动建单">
+            <el-switch
+              :model-value="form.autoTicketOnLow === 1"
               @change="(checked: boolean) => (form.autoTicketOnLow = checked ? 1 : 0)"
             />
             <div class="form-hint">2 分及以下（两键制的"不满意"）自动生成一张高优先级工单，默认关闭</div>
-          </a-form-item>
-          <a-form-item label="是否启用">
-            <a-switch v-model:checked="form.enabled" />
-          </a-form-item>
+          </el-form-item>
+          <el-form-item label="是否启用">
+            <el-switch v-model="form.enabled" />
+          </el-form-item>
 
-          <a-button type="primary" :loading="saving" @click="save">保存</a-button>
-        </a-form>
+          <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+        </el-form>
       </div>
     </div>
-  </a-spin>
+  </div>
 </template>
 
 <style scoped lang="less">

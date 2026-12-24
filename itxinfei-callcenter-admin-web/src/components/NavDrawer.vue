@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { CloseOutlined, DownOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { Close, ArrowDown, Search } from '@element-plus/icons-vue'
 import { groupLeaves, type MenuGroup, type MenuLeaf } from '@/consts/menu'
 import { moduleIcon, type ModuleIconName } from '@/consts/brand'
 import type { NavExpand } from '@/composables/useNavPrefs'
@@ -98,12 +98,12 @@ onBeforeUnmount(() => {
   <div class="navdrawer" :class="{ 'is-open': open }">
     <div class="navdrawer__mask" aria-hidden="true" @click="close" />
     <aside
-      ref="panelEl"
-      class="navdrawer__panel"
-      role="dialog"
-      aria-modal="true"
-      aria-label="主菜单"
-      tabindex="-1"
+ ref="panelEl"
+ class="navdrawer__panel"
+ role="dialog"
+ aria-modal="true"
+ aria-label="主菜单"
+ tabindex="-1"
     >
       <header class="navdrawer__head">
         <div class="brand">
@@ -111,63 +111,63 @@ onBeforeUnmount(() => {
           <span class="brand__name">心飞呼叫</span>
         </div>
         <button class="navdrawer__close" type="button" aria-label="关闭菜单" @click="close">
-          <CloseOutlined />
+          <Close />
         </button>
       </header>
 
       <div class="navdrawer__search">
-        <a-input v-model:value="keyword" allow-clear placeholder="搜索菜单">
-          <template #prefix><SearchOutlined /></template>
-        </a-input>
+        <el-input v-model="keyword" clearable placeholder="搜索菜单">
+          <template #prefix><Search /></template>
+        </el-input>
       </div>
 
       <div ref="bodyEl" class="navdrawer__body">
         <template v-if="!keyword">
           <section v-for="group in groups" :key="group.key" class="navdrawer__group">
             <button
-              v-if="!group.path"
-              class="navdrawer__group-head"
-              type="button"
+ v-if="!group.path"
+ class="navdrawer__group-head"
+ type="button"
               :aria-expanded="expanded.includes(group.key)"
               @click="toggle(group.key)"
             >
               <img
-                v-if="group.icon"
-                class="navdrawer__icon"
+ v-if="group.icon"
+ class="navdrawer__icon"
                 :src="iconOf(group.icon)"
-                alt=""
-                aria-hidden="true"
+ alt=""
+ aria-hidden="true"
               />
               <span class="navdrawer__group-title">{{ group.title }}</span>
-              <DownOutlined
-                class="navdrawer__caret"
+              <ArrowDown
+ class="navdrawer__caret"
                 :class="{ 'is-open': expanded.includes(group.key) }"
               />
             </button>
             <button
-              v-else
-              class="navdrawer__group-head is-leaf"
+ v-else
+ class="navdrawer__group-head is-leaf"
               :class="{ 'is-active': group.path === activePath }"
-              type="button"
+ type="button"
               @click="jump(group.path)"
             >
               <img
-                v-if="group.icon"
-                class="navdrawer__icon"
+ v-if="group.icon"
+ class="navdrawer__icon"
                 :src="iconOf(group.icon)"
-                alt=""
-                aria-hidden="true"
+ alt=""
+ aria-hidden="true"
               />
               <span class="navdrawer__group-title">{{ group.title }}</span>
             </button>
 
             <div v-if="!group.path && expanded.includes(group.key)" class="navdrawer__items">
               <button
-                v-for="leaf in group.items"
+ v-for="leaf in group.items"
                 :key="leaf.key"
-                class="navdrawer__item"
+ class="navdrawer__item"
                 :class="{ 'is-active': leaf.path === activePath }"
-                type="button"
+ type="button"
                 @click="pick(leaf)"
               >
                 {{ leaf.title }}
@@ -181,11 +181,11 @@ onBeforeUnmount(() => {
           <section v-for="group in searchGroups" :key="`search-${group.key}`" class="navdrawer__group">
             <p class="navdrawer__section">{{ group.title }}</p>
             <button
-              v-for="leaf in group.items"
+ v-for="leaf in group.items"
               :key="`search-${leaf.key}`"
-              class="navdrawer__item"
+ class="navdrawer__item"
               :class="{ 'is-active': leaf.path === activePath }"
-              type="button"
+ type="button"
               @click="pick(leaf)"
             >
               {{ leaf.title }}

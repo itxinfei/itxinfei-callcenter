@@ -55,6 +55,45 @@
   --xf-shadow-primary: 0 8px 24px rgba(47, 107, 255, 0.35);
   --xf-focus-ring: 0 0 0 2px rgba(22, 119, 255, 0.12);
   --xf-mask: rgba(7, 21, 40, 0.24);
+
+  /* Element Plus 主题桥：组件库自身的变量在此吸附到设计令牌，页面不再单独写颜色 */
+  --el-color-primary: var(--xf-primary);
+  --el-color-primary-light-3: #6d97ff;
+  --el-color-primary-light-5: #97b5ff;
+  --el-color-primary-light-7: #c1d3ff;
+  --el-color-primary-light-8: #d5e1ff;
+  --el-color-primary-light-9: #eaf0ff;
+  --el-color-primary-dark-2: #2656cc;
+  --el-color-success: var(--xf-success);
+  --el-color-success-light-3: #5cbf80;
+  --el-color-success-light-5: #8bd1a5;
+  --el-color-success-light-7: #b9e3c9;
+  --el-color-success-light-8: #d0eddb;
+  --el-color-success-light-9: #e8f6ed;
+  --el-color-success-dark-2: #12823b;
+  --el-color-warning: var(--xf-warn);
+  --el-color-warning-light-3: #e4a051;
+  --el-color-warning-light-5: #ecbb83;
+  --el-color-warning-light-7: #f4d6b4;
+  --el-color-warning-light-8: #f7e4cd;
+  --el-color-warning-light-9: #fbf1e6;
+  --el-color-warning-dark-2: #ae5f05;
+  --el-color-danger: var(--xf-danger);
+  --el-color-danger-light-3: #e76767;
+  --el-color-danger-light-5: #ee9393;
+  --el-color-danger-light-7: #f5bebe;
+  --el-color-danger-light-8: #f8d4d4;
+  --el-color-danger-light-9: #fce9e9;
+  --el-color-danger-dark-2: #b01e1e;
+  --el-color-info: #909399;
+  --el-color-info-light-3: #b1b3b8;
+  --el-color-info-light-5: #c8c9cc;
+  --el-color-info-light-7: #dedfe0;
+  --el-color-info-light-8: #e9e9eb;
+  --el-color-info-light-9: #f4f4f5;
+  --el-color-info-dark-2: #73767a;
+  --el-font-size-base: var(--xf-font);
+  --el-border-radius-base: var(--xf-radius-sm);
 }
 
 /* 键盘焦点：全站统一 2px 主色描边，只在键盘操作时出现 */
@@ -64,7 +103,7 @@
 }
 
 /* 弹窗：正文超过一屏时在 body 内滚动，标题与底部按钮始终留在视野里；滚动条常显，避免内容被截断却看不出还能滚 */
-.ant-modal-body {
+.el-dialog__body {
   max-height: calc(100vh - 240px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -72,9 +111,9 @@
   scrollbar-color: var(--xf-text-3) transparent;
 }
 
-/* 弹窗与抽屉的关闭 X：antd 默认 22×22，点不准；统一 32×32 并居中图形（两个类名压过 antd 自身规则，不用 !important） */
-.ant-modal .ant-modal-close,
-.ant-drawer .ant-drawer-close {
+/* 弹窗与抽屉的关闭 X：默认热区偏小，统一 32×32 并居中图形（两个类名压过组件自身规则，不用 !important） */
+.el-dialog__headerbtn,
+.el-drawer__close-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -85,24 +124,22 @@
   color: var(--xf-text-3);
 }
 
-.ant-modal .ant-modal-close:hover,
-.ant-drawer .ant-drawer-close:hover {
+.el-dialog__headerbtn:hover,
+.el-drawer__close-btn:hover {
   color: var(--xf-text-1);
   background: var(--xf-bg);
 }
 
-.ant-modal .ant-modal-close-x {
+.el-dialog__headerbtn .el-icon,
+.el-drawer__close-btn .el-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
   line-height: 1;
 }
 
-/* 提示条关闭按钮：antd 默认热区只有 12×13，点不准；统一抬到 32×32 并居中 */
-.ant-alert-close-icon,
-.ant-alert-close-text {
+/* 提示条关闭按钮：默认热区偏小，统一抬到 32×32 并居中 */
+.el-alert__close-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -112,19 +149,17 @@
   color: var(--xf-text-3);
 }
 
-.ant-alert-close-icon:hover,
-.ant-alert-close-text:hover {
+.el-alert__close-btn:hover {
   color: var(--xf-text-1);
 }
 
-/* 输入框清除按钮：默认只有 12×19，横竖都点不准；抬到 24×24，用负外边距抵掉多出来的宽度 */
-.ant-input-clear-icon {
+/* 输入框清除按钮：默认热区偏小，抬到 24×24 */
+.el-input__clear {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 24px;
   min-height: 24px;
-  margin-inline-end: -4px;
   line-height: 1;
   cursor: pointer;
 }
@@ -203,11 +238,11 @@
     flex: 1 1 100%;
   }
 
-  .toolbar .xf-field :where(.ant-input-affix-wrapper, .ant-input, .ant-select, .ant-picker) {
+  .toolbar .xf-field :where(.el-input, .el-select, .el-date-editor) {
     width: 100%;
   }
 
-  .toolbar > .ant-btn {
+  .toolbar > .el-button {
     flex: 0 0 auto;
   }
 
@@ -255,21 +290,16 @@
 }
 
 /* 表格内空态只占一块，不把卡片撑成半屏：表格里只留一句话，插画留给独立空页 */
-.ant-table-placeholder {
+.el-table__empty-block {
   padding: 0;
 }
 
-.ant-table-placeholder .ant-empty {
-  margin: var(--xf-gap-md) 0;
-}
-
-.ant-table-placeholder .xf-empty__img,
-.ant-table-placeholder .ant-empty-image {
+.el-table__empty-block .xf-empty__img {
   display: none;
 }
 
 /* 空表格占位区在视口内撑高并居中，避免卡片停在 1/3 高、下半屏纯背景 */
-.ant-table-placeholder .xf-empty {
+.el-table__empty-block .xf-empty {
   min-height: calc(100vh - 260px);
   padding: var(--xf-gap-md) 0;
   display: flex;
@@ -278,24 +308,10 @@
   justify-content: center;
 }
 
-/* 表格内的 loading 不闪：antd 默认把表体压到 50% 再盖一层白，本地接口几十毫秒就变成「闪一下」。
-   改成表体保持原样，只在表格右上角留一个 14px 的小指示器，数据替换时看不出重绘。 */
-.ant-table-wrapper .ant-spin-container.ant-spin-blur {
-  opacity: 1;
-  pointer-events: none;
-}
-
-.ant-table-wrapper .ant-spin-container.ant-spin-blur::after {
-  opacity: 0;
-}
-
-.ant-table-wrapper .ant-spin-nested-loading > div > .ant-spin .ant-spin-dot {
-  top: 22px;
-  right: 14px;
-  left: auto;
-  margin: 0;
-  transform: scale(0.5);
-  transform-origin: 100% 0;
+/* 表格内的 loading 不闪：v-loading 默认盖一层半透明白，本地接口几十毫秒就变成「闪一下」。
+   改成遮罩透明，表体保持可读，只在表格上方保留旋转指示。 */
+.el-loading-mask {
+  background-color: transparent;
 }
 
 /* ------------------------------------------------------------------
@@ -418,7 +434,7 @@
 }
 
 /* 数值强调：表格数字列、看板数值统一等宽数字，换数据时不跳动（DESIGN.md §4） */
-.ant-table-cell,
+.el-table__cell,
 .stat-card__value,
 .stat__value,
 .kpi__value {
@@ -456,15 +472,15 @@
 /* 表单/弹窗里把控件撑满一行 */
 .xf-w-full { width: 100%; }
 
-/* 弹窗正文不出现横向滚动条：Ant Design 栅格用负外边距实现 gutter，
-   正文右侧会多出 8px 透明可滚动区。clip 只裁这段列间距，不裁正文。 */
-.ant-modal-body {
+/* 弹窗正文不出现横向滚动条：Element Plus 栅格用负外边距实现 gutter，
+   正文右侧会多出一段透明可滚动区。clip 只裁这段列间距，不裁正文。 */
+.el-dialog__body {
   overflow-x: clip;
 }
 
 /* 弹窗正文滚动区：标题与底部按钮固定，只有正文滚。
-   用法：<a-modal wrap-class-name="xf-modal-scroll">（菜单编辑弹窗再加 --short） */
-.xf-modal-scroll .ant-modal-body {
+   用法：给 el-dialog 加 class="xf-modal-scroll"（菜单编辑弹窗再加 --short） */
+.xf-modal-scroll .el-dialog__body {
   max-height: 70vh;
   overflow-y: auto;
 }
@@ -478,8 +494,8 @@
 
 /* 手机上抽屉/弹窗里的多列表单统一改单列：390 宽再切两列，标签和输入框都会挤 */
 @media (max-width: 575px) {
-  .ant-drawer .ant-form .ant-col,
-  .ant-modal .ant-form .ant-col {
+  .el-drawer .el-form .el-col,
+  .el-dialog .el-form .el-col {
     flex: 0 0 100%;
     max-width: 100%;
   }
@@ -491,14 +507,14 @@
 .xf-tone-bad { color: var(--xf-danger); }
 
 /* 页面内说明文字：蓝色横幅太重，收成一行灰字，仍可读但不抢列表首屏 */
-.xf-card .ant-alert-info {
+.xf-card .el-alert--info {
   padding: 4px 0 10px;
   background: transparent;
   border: 0;
 }
 
-.xf-card .ant-alert-info .ant-alert-message,
-.xf-card .ant-alert-info .ant-alert-icon {
+.xf-card .el-alert--info .el-alert__title,
+.xf-card .el-alert--info .el-alert__icon {
   color: var(--xf-text-3);
   font-size: var(--xf-font-xs);
 }
@@ -509,7 +525,7 @@
 }
 
 /* 页面说明入口：用问号气泡替代整条蓝色横幅，别让说明吃掉列表首屏 */
-.xf-help .ant-btn {
+.xf-help .el-button {
   width: 24px;
   min-width: 24px;
   height: 24px;
@@ -531,7 +547,7 @@
 .xf-min-w-240 { min-width: 240px; }
 .xf-max-w-260 { max-width: 260px; }
 
-.xf-modal-scroll--short .ant-modal-body {
+.xf-modal-scroll--short .el-dialog__body {
   max-height: 64vh;
 }
 
@@ -540,7 +556,7 @@
     width: 100%;
   }
 
-  .xf-modal-scroll--short .ant-modal-body {
+  .xf-modal-scroll--short .el-dialog__body {
     max-height: 58vh;
   }
 }
@@ -550,9 +566,93 @@
  * 列存在但这条记录没有值时，显示短横，避免和管理后台在移动端留白挤在一起，
  * 也便于区分「数据没填」和「前端字段没接」：有短横 = 字段通了但库值为空。
  */
-.ant-table-tbody > tr > td:empty::after {
+.el-table__row > td.el-table__cell .cell:empty::after {
   content: '—';
   color: var(--xf-text-3);
+}
+
+/* ------------------------------------------------------------------
+ * 组件库替换补的工具类：原 ant 列表/文本标签形态改用轻量结构与类承载
+ * （纯文本列表、行内代码、表格横向滚动），改用轻量结构与类。
+ * ------------------------------------------------------------------ */
+.xf-plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--xf-border);
+  border-radius: var(--xf-radius-sm);
+  overflow: hidden;
+}
+
+.xf-plain-list__item {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  padding: var(--xf-gap-xs) var(--xf-gap);
+  border-top: 1px solid var(--xf-border);
+}
+
+.xf-plain-list__item:first-child {
+  border-top: 0;
+}
+
+.xf-plain-list__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.xf-plain-list__title {
+  font-size: var(--xf-font);
+  color: var(--xf-text-1);
+  word-break: break-all;
+}
+
+.xf-plain-list__desc {
+  margin-top: var(--xf-gap-hair);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+  word-break: break-all;
+}
+
+.xf-code {
+  padding: 2px 6px;
+  background: var(--xf-bg);
+  border-radius: var(--xf-radius-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 表格横向滚动（替代原 a-table :scroll="{ x }" 的横向口径）：窄屏内部横滚，不撑破页面 */
+.xf-table-scroll {
+  overflow-x: auto;
+}
+
+.xf-table-scroll--x340 { min-width: 340px; }
+.xf-table-scroll--x420 { min-width: 420px; }
+.xf-table-scroll--x640 { min-width: 640px; }
+.xf-table-scroll--x700 { min-width: 700px; }
+.xf-table-scroll--x940 { min-width: 940px; }
+.xf-table-scroll--x1000 { min-width: 1000px; }
+
+/* Element Plus 没有 dashed 按钮档位，虚线按钮靠这个类补 */
+.xf-btn-dashed {
+  border-style: dashed;
+}
+
+/* 二次确认框：宽度沿用原 antd Modal.confirm 的 480 口径 */
+.xf-confirm.el-message-box {
+  width: 480px;
+}
+
+/* 危险操作的确定键走语义红（对齐原 antd okType: 'danger'），悬停用同色加深 */
+.xf-confirm--danger .el-button--primary {
+  --el-button-bg-color: var(--xf-danger);
+  --el-button-border-color: var(--xf-danger);
+  --el-button-text-color: var(--xf-text-inverse);
+  --el-button-hover-bg-color: color-mix(in srgb, var(--xf-danger) 85%, #000000);
+  --el-button-hover-border-color: color-mix(in srgb, var(--xf-danger) 85%, #000000);
+  --el-button-hover-text-color: var(--xf-text-inverse);
+  --el-button-active-bg-color: color-mix(in srgb, var(--xf-danger) 75%, #000000);
+  --el-button-active-border-color: color-mix(in srgb, var(--xf-danger) 75%, #000000);
 }
 
 

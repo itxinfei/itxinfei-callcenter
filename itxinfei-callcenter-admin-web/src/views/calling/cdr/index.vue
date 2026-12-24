@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import dayjs, { type Dayjs } from 'dayjs'
-import { message, Modal } from 'ant-design-vue'
-import { DownloadOutlined, FilterOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import dayjs from 'dayjs'
+import { ElMessage as message } from 'element-plus'
+import { confirmAction } from '@/utils/confirm'
+import { Download, Filter, QuestionFilled, Refresh, Search } from '@element-plus/icons-vue'
 import {
   CALL_OUT_TYPE_OPTIONS,
   CALL_STATE_OPTIONS,
@@ -34,15 +35,19 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { xfTagType } from '@/consts/status'
 
 const today = dayjs()
+/** Element Plus 日期组件绑的是字符串，提交口径与原 dayjs.format() 输出保持一致 */
+const DATETIME_TEXT = 'YYYY-MM-DD HH:mm:ss'
+const DATE_TEXT = 'YYYY-MM-DD'
 const { isMobile } = useViewport()
 /** 1200 以下内容区只剩 950 出头，十列固定宽塞不下，收掉「线路/挂断原因/转人工」三列 —— 它们详情里有 */
 const { isMobile: isNarrowTable } = useViewport(1200)
-const statsDate = ref<Dayjs>(today)
+const statsDate = ref<string>(today.format(DATE_TEXT))
 const stats = ref<CdrStats | null>(null)
 const statsLoading = ref(false)
-const range = ref<[Dayjs, Dayjs]>([today.startOf('day'), today.endOf('day')])
+const range = ref<[string, string]>([today.startOf('day').format(DATETIME_TEXT), today.endOf('day').format(DATETIME_TEXT)])
 
 const loading = ref(false)
 /** 接口挂了和"库里没话单"要分开：前者别劝用户去打测试电话 */
@@ -63,44 +68,19 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '通话时间', key: 'callTime', width: 110 },
-        { title: '类型', key: 'type', width: 80 },
-        { title: '号码', dataIndex: 'phone', key: 'phone', width: 150 },
-        { title: '坐席/分机', dataIndex: 'extension', width: 100 },
-        { title: '状态', key: 'state', width: 96 },
-        { title: '通话时长', key: 'duration', width: 90, align: 'right' },
-        { title: '操作', key: 'action', width: 80 }
-      ]
-    : [
-        { title: '通话时间', key: 'callTime', width: 116 },
-        { title: '类型', key: 'type', width: 88 },
-        { title: '号码', dataIndex: 'phone', key: 'phone', width: 160 },
-        { title: '坐席/分机', dataIndex: 'extension', width: 104 },
-        { title: '线路', dataIndex: 'channelLine', width: 140, ellipsis: true },
-        // 挂断原因并入了状态列（双行主副信息）、转人工下沉到详情，两列减完合计 938，
-        // 在 1280 档内容宽 958 内不再出现横向滚动
-        { title: '状态', key: 'state', width: 150 },
-        { title: '通话时长', key: 'duration', width: 92, align: 'right' },
-        { title: '操作', key: 'action', width: 88 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 function buildParams() {
   return {
     ...query,
-    beginTime: range.value?.[0]?.format('YYYY-MM-DD HH:mm:ss'),
-    endTime: range.value?.[1]?.format('YYYY-MM-DD HH:mm:ss')
+    beginTime: range.value?.[0] ?? '',
+    endTime: range.value?.[1] ?? ''
   }
 }
 
@@ -144,7 +124,7 @@ async function fetchList() {
 async function fetchStats() {
   statsLoading.value = true
   try {
-    const res = await getCdrStats(statsDate.value.format('YYYY-MM-DD'))
+    const res = await getCdrStats(statsDate.value || '')
     stats.value = res.data ?? null
   } catch (e) {
     stats.value = null
@@ -167,13 +147,13 @@ function resetQuery() {
   query.isTransfer = undefined
   query.hasRepeat = undefined
   query.pageNum = 1
-  range.value = [dayjs().startOf('day'), dayjs().endOf('day')]
+  range.value = [dayjs().startOf('day').format(DATETIME_TEXT), dayjs().endOf('day').format(DATETIME_TEXT)]
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -194,11 +174,11 @@ async function exportCsv() {
   const params = buildParams() as CdrQuery
   if (exportPlain.value) {
     try {
-      await Modal.confirm({
+      await confirmAction({
         title: '确认导出完整号码？',
-        content: '本次导出的 CSV 将包含未脱敏的完整手机号，存在泄露风险；请确认已获授权并妥善保管文件。',
-        okText: '继续导出',
-        cancelText: '取消'
+        content:
+          '本次导出的 CSV 将包含未脱敏的完整手机号，存在泄露风险；请确认已获授权并妥善保管文件。',
+        okText: '继续导出'
       })
     } catch {
       return
@@ -463,11 +443,7 @@ onMounted(() => {
       <span class="stats-head__title">通话概览</span>
       <div class="stats-head__right">
         <span class="stats-head__hint">统计日期</span>
-        <a-date-picker
-          v-model:value="statsDate"
-          :allow-clear="false"
-          @change="fetchStats"
-        />
+        <el-date-picker v-model="statsDate" :clearable="false" value-format="YYYY-MM-DD" @change="fetchStats" />
       </div>
     </div>
 
@@ -499,169 +475,242 @@ onMounted(() => {
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <span v-if="!isMobile" class="xf-help">
-          <a-tooltip title="通话记录由 Asterisk 呼叫链路自动写入，这里只读查询。录音数字标识对应文件服务记录，路径标识为 Asterisk 本地录音路径。">
-            <a-button type="text" shape="circle" aria-label="通话记录说明">
-              <QuestionCircleOutlined />
-            </a-button>
-          </a-tooltip>
+          <el-tooltip content="通话记录由 Asterisk 呼叫链路自动写入，这里只读查询。录音数字标识对应文件服务记录，路径标识为 Asterisk 本地录音路径。">
+            <el-button type="text" circle aria-label="通话记录说明">
+              <QuestionFilled />
+            </el-button>
+          </el-tooltip>
         </span>
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">号码</span>
-            <a-input class="xf-w-150" v-model:value="query.phone" allow-clear placeholder="支持模糊" />
+            <el-input class="xf-w-150" v-model="query.phone" clearable placeholder="支持模糊" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">类型</span>
-            <a-select class="xf-w-120"
-              v-model:value="query.type"
-              allow-clear
-              placeholder="全部"
-              :options="CALL_TYPE_OPTIONS"
-            />
+            <el-select class="xf-w-120"
+ v-model="query.type"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in CALL_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
           <div class="xf-field">
             <span class="xf-field__label">时间</span>
-            <a-range-picker
-              v-model:value="range"
-              :show-time="{ format: 'HH:mm' }"
+            <el-date-picker
+              v-model="range"
+              type="datetimerange"
+              value-format="YYYY-MM-DD HH:mm:ss"
               :format="isMobile ? 'MM-DD HH:mm' : 'YYYY-MM-DD HH:mm'"
-              :placeholder="['开始时间', '结束时间']"
+              start-placeholder="开始时间"
+              end-placeholder="结束时间"
               class="xf-w-range"
-              :allow-clear="false"
+              :clearable="false"
             />
           </div>
         </template>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
+        <el-button type="primary" @click="search">
+          <Search />
           查询
-        </a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        </el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
-        <a-button v-if="!isMobile || filtersOpen" type="link" @click="showMore = !showMore">
+        </el-button>
+        <el-button v-if="!isMobile || filtersOpen" type="link" @click="showMore = !showMore">
           {{ showMore ? '收起筛选' : '更多筛选' }}
-        </a-button>
+        </el-button>
         <div class="toolbar__actions">
-          <a-checkbox v-model:checked="exportPlain">
+          <el-checkbox v-model:checked="exportPlain">
             完整号码
-            <a-tooltip title="勾选后导出未脱敏的完整手机号，点击导出需二次确认">
-              <QuestionCircleOutlined />
-            </a-tooltip>
-          </a-checkbox>
-          <a-button :loading="exporting" :aria-label="isMobile ? '导出' : undefined" @click="exportCsv">
-            <DownloadOutlined />
+            <el-tooltip content="勾选后导出未脱敏的完整手机号，点击导出需二次确认">
+              <QuestionFilled />
+            </el-tooltip>
+          </el-checkbox>
+          <el-button :loading="exporting" :aria-label="isMobile ? '导出' : undefined" @click="exportCsv">
+            <Download />
             <span v-if="!isMobile">导出</span>
-          </a-button>
+          </el-button>
         </div>
       </div>
 
       <div v-if="showMore" class="toolbar toolbar--more">
         <div class="xf-field">
           <span class="xf-field__label">状态</span>
-          <a-select class="xf-w-130"
-            v-model:value="query.state"
-            allow-clear
-            placeholder="全部"
-            :options="CALL_STATE_OPTIONS"
-          />
+          <el-select class="xf-w-130"
+ v-model="query.state"
+ clearable
+ placeholder="全部"
+            
+          >
+<el-option v-for="(opt, optIdx) in CALL_STATE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
         </div>
         <div class="xf-field">
           <span class="xf-field__label">挂断</span>
-          <a-select class="xf-w-140"
-            v-model:value="query.hangupState"
-            allow-clear
-            placeholder="全部"
-            :options="HANGUP_STATE_OPTIONS"
-          />
+          <el-select class="xf-w-140"
+ v-model="query.hangupState"
+ clearable
+ placeholder="全部"
+            
+          >
+<el-option v-for="(opt, optIdx) in HANGUP_STATE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
         </div>
         <div class="xf-field">
           <span class="xf-field__label">转人工</span>
-          <a-select class="xf-w-120"
-            v-model:value="query.isTransfer"
-            allow-clear
-            placeholder="全部"
-            :options="[
+          <el-select class="xf-w-120"
+ v-model="query.isTransfer"
+ clearable
+ placeholder="全部"
+            
+          >
+<el-option v-for="(opt, optIdx) in [
               { label: '已转人工', value: true },
               { label: '未转人工', value: false }
-            ]"
-          />
+            ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
         </div>
         <div class="xf-field">
           <span class="xf-field__label">话术重复</span>
-          <a-select class="xf-w-120"
-            v-model:value="query.hasRepeat"
-            allow-clear
-            placeholder="全部"
-            :options="[
+          <el-select class="xf-w-120"
+ v-model="query.hasRepeat"
+ clearable
+ placeholder="全部"
+            
+          >
+<el-option v-for="(opt, optIdx) in [
               { label: '有重复（念稿）', value: true },
               { label: '无重复', value: false }
-            ]"
-          />
+            ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" label="通话时间" width="110">
+        <template #default="{ row }">
+        <el-tooltip :content="formatTime(row.callTime)">{{ formatListTime(row.callTime) }}</el-tooltip>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="类型" width="80">
+        <template #default="{ row }">
+        <el-tag>{{ typeLabel(row.type) }}</el-tag>
+        <el-tag v-if="row.outType" :type="xfTagType('blue')">{{ outTypeLabel(row.outType) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="phone" label="号码" width="150">
+        <template #default="{ row }">
+        {{ row.phone || '—' }}
+        <el-tag v-if="isRepeated(row)" :type="xfTagType('volcano')">念稿×{{ row.repeatCount }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="extension" label="坐席/分机" width="100">
+        <template #default="{ row }">
+        {{ row.extension || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="状态" width="96">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(stateColor(row.state))">{{ stateLabel(row.state) }}</el-tag>
+        <div v-if="hasHangupExtra(row)" class="state-extra">
+        <el-tag v-if="showHangupTag(row)" :type="xfTagType(hangupColor(row.hangupState))">
+        {{ hangupLabel(row.hangupState) }}
+        </el-tag>
+        <span v-if="row.hangupCause" class="cause">{{ row.hangupCause }}</span>
+        <el-tag v-if="amdTag(row.amdStatus)" :type="xfTagType(amdTag(row.amdStatus)!.color)">
+        {{ amdTag(row.amdStatus)!.label }}
+        </el-tag>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="通话时长" width="90" align="right">
+        <template #default="{ row }">
+        {{ callDuration(row) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="80">
+        <template #default="{ row }">
+        <a @click="openDetail(row)">详情</a>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="通话时间" width="116">
+        <template #default="{ row }">
+        <el-tooltip :content="formatTime(row.callTime)">{{ formatListTime(row.callTime) }}</el-tooltip>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="类型" width="88">
+        <template #default="{ row }">
+        <el-tag>{{ typeLabel(row.type) }}</el-tag>
+        <el-tag v-if="row.outType" :type="xfTagType('blue')">{{ outTypeLabel(row.outType) }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="phone" label="号码" width="160">
+        <template #default="{ row }">
+        {{ row.phone || '—' }}
+        <el-tag v-if="isRepeated(row)" :type="xfTagType('volcano')">念稿×{{ row.repeatCount }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="extension" label="坐席/分机" width="104">
+        <template #default="{ row }">
+        {{ row.extension || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="channelLine" label="线路" width="140" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="状态" width="150">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(stateColor(row.state))">{{ stateLabel(row.state) }}</el-tag>
+        <div v-if="hasHangupExtra(row)" class="state-extra">
+        <el-tag v-if="showHangupTag(row)" :type="xfTagType(hangupColor(row.hangupState))">
+        {{ hangupLabel(row.hangupState) }}
+        </el-tag>
+        <span v-if="row.hangupCause" class="cause">{{ row.hangupCause }}</span>
+        <el-tag v-if="amdTag(row.amdStatus)" :type="xfTagType(amdTag(row.amdStatus)!.color)">
+        {{ amdTag(row.amdStatus)!.label }}
+        </el-tag>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="通话时长" width="92" align="right">
+        <template #default="{ row }">
+        {{ callDuration(row) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="88">
+        <template #default="{ row }">
+        <a @click="openDetail(row)">详情</a>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'callTime'">
-            <a-tooltip :title="formatTime(record.callTime)">{{ formatListTime(record.callTime) }}</a-tooltip>
-          </template>
-          <template v-else-if="column.key === 'type'">
-            <a-tag>{{ typeLabel(record.type) }}</a-tag>
-            <a-tag v-if="record.outType" color="blue">{{ outTypeLabel(record.outType) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'phone'">
-            {{ record.phone || '—' }}
-            <a-tag v-if="isRepeated(record)" color="volcano">念稿×{{ record.repeatCount }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'state'">
-            <a-tag :color="stateColor(record.state)">{{ stateLabel(record.state) }}</a-tag>
-            <div v-if="hasHangupExtra(record)" class="state-extra">
-              <a-tag v-if="showHangupTag(record)" :color="hangupColor(record.hangupState)">
-                {{ hangupLabel(record.hangupState) }}
-              </a-tag>
-              <span v-if="record.hangupCause" class="cause">{{ record.hangupCause }}</span>
-              <a-tag v-if="amdTag(record.amdStatus)" :color="amdTag(record.amdStatus)!.color">
-                {{ amdTag(record.amdStatus)!.label }}
-              </a-tag>
-            </div>
-          </template>
-          <template v-else-if="column.key === 'duration'">
-            {{ callDuration(record) }}
-          </template>
-          <template v-else-if="column.dataIndex === 'extension'">{{ record.extension || '—' }}</template>
-          <template v-else-if="column.key === 'action'">
-            <a @click="openDetail(record)">详情</a>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #empty-action>
-            <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-            <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
+            <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+            <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
           </template>
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -669,14 +718,14 @@ onMounted(() => {
                 <div class="xf-mcard__title">{{ item.phone || '—' }}</div>
                 <div class="xf-mcard__sub">{{ formatTime(item.callTime) }}</div>
               </div>
-              <a-space direction="vertical" align="end" :size="4">
-                <a-tag :color="stateColor(item.state)">{{ stateLabel(item.state) }}</a-tag>
-                <a-tag>{{ typeLabel(item.type) }}</a-tag>
-                <a-tag v-if="isRepeated(item)" color="volcano">念稿×{{ item.repeatCount }}</a-tag>
-                <a-tag v-if="amdTag(item.amdStatus)" :color="amdTag(item.amdStatus)!.color">
+              <el-space direction="vertical" align="end" :size="4">
+                <el-tag :type="xfTagType(stateColor(item.state))">{{ stateLabel(item.state) }}</el-tag>
+                <el-tag>{{ typeLabel(item.type) }}</el-tag>
+                <el-tag v-if="isRepeated(item)" :type="xfTagType('volcano')">念稿×{{ item.repeatCount }}</el-tag>
+                <el-tag v-if="amdTag(item.amdStatus)" :type="xfTagType(amdTag(item.amdStatus)!.color)">
                   {{ amdTag(item.amdStatus)!.label }}
-                </a-tag>
-              </a-space>
+                </el-tag>
+              </el-space>
             </div>
             <div class="xf-mcard__rows">
               <div class="xf-mcard__row">
@@ -718,94 +767,94 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-drawer
-      v-model:open="detailVisible"
-      title="通话详情"
-      :width="isMobile ? '100%' : 720"
-      destroy-on-close
+    <el-drawer
+ v-model="detailVisible"
+ title="通话详情"
+      :size="isMobile ? '100%' : 720"
+ destroy-on-close
     >
-      <a-spin :spinning="detailLoading">
+      <div class="xf-spin-box"  v-loading="detailLoading">
         <template v-if="detail">
-          <a-descriptions bordered :column="isMobile ? 1 : 2" size="small" :label-style="mobileLabelStyle">
-            <a-descriptions-item label="通话时间">{{ formatTime(detail.callTime) }}</a-descriptions-item>
-            <a-descriptions-item label="通话类型">
+          <el-descriptions border :column="isMobile ? 1 : 2" size="small" >
+            <el-descriptions-item label="通话时间">{{ formatTime(detail.callTime) }}</el-descriptions-item>
+            <el-descriptions-item label="通话类型">
               {{ typeLabel(detail.type) }}
               <span v-if="detail.outType"> / {{ outTypeLabel(detail.outType) }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="号码">{{ detail.phone || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="坐席/分机">{{ detail.extension || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="线路">{{ detail.channelLine || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="通话链路">{{ detail.linkedId || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="响铃时间">{{ formatTime(detail.ringTime) }}</a-descriptions-item>
-            <a-descriptions-item label="接听时间">{{ formatTime(detail.answerTime) }}</a-descriptions-item>
-            <a-descriptions-item label="挂断时间">{{ formatTime(detail.hangupTime) }}</a-descriptions-item>
-            <a-descriptions-item label="通话时长">{{ callDuration(detail) }}</a-descriptions-item>
-            <a-descriptions-item label="挂断状态">
-              <a-tag :color="hangupColor(detail.hangupState)">{{ hangupLabel(detail.hangupState) }}</a-tag>
-            </a-descriptions-item>
-            <a-descriptions-item label="应答方">
-              <a-tag v-if="detail.amdStatus" :color="amdTag(detail.amdStatus)?.color || 'green'">
+            </el-descriptions-item>
+            <el-descriptions-item label="号码">{{ detail.phone || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="坐席/分机">{{ detail.extension || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="线路">{{ detail.channelLine || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="通话链路">{{ detail.linkedId || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="响铃时间">{{ formatTime(detail.ringTime) }}</el-descriptions-item>
+            <el-descriptions-item label="接听时间">{{ formatTime(detail.answerTime) }}</el-descriptions-item>
+            <el-descriptions-item label="挂断时间">{{ formatTime(detail.hangupTime) }}</el-descriptions-item>
+            <el-descriptions-item label="通话时长">{{ callDuration(detail) }}</el-descriptions-item>
+            <el-descriptions-item label="挂断状态">
+              <el-tag :type="xfTagType(hangupColor(detail.hangupState))">{{ hangupLabel(detail.hangupState) }}</el-tag>
+            </el-descriptions-item>
+            <el-descriptions-item label="应答方">
+              <el-tag v-if="detail.amdStatus" :type="xfTagType(amdTag(detail.amdStatus)?.color || 'green')">
                 {{ amdLabel(detail.amdStatus) }}
-              </a-tag>
+              </el-tag>
               <span v-else class="cdr-ai-hint">未检测（非 AMD 链路或未接通）</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="挂断原因">{{ detail.hangupCause || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="主动挂断方">{{ detail.hangupUser || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="是否转人工">{{ detail.isTransfer ? '是' : '否' }}</a-descriptions-item>
-            <a-descriptions-item label="录音标识" :span="2">
+            </el-descriptions-item>
+            <el-descriptions-item label="挂断原因">{{ detail.hangupCause || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="主动挂断方">{{ detail.hangupUser || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="是否转人工">{{ detail.isTransfer ? '是' : '否' }}</el-descriptions-item>
+            <el-descriptions-item label="录音标识" :span="2">
               <template v-if="recording?.fileId">
                 <a v-if="recording.url" @click="playRecording">{{ recording.fileId }}（打开录音）</a>
                 <span v-else>{{ recording.fileId }}</span>
               </template>
               <span v-else>无录音</span>
-            </a-descriptions-item>
-          </a-descriptions>
+            </el-descriptions-item>
+          </el-descriptions>
 
           <template v-if="hasAiInsight">
-            <a-divider orientation="left">AI 通话</a-divider>
-            <a-descriptions bordered :column="isMobile ? 1 : 2" size="small" :label-style="mobileLabelStyle">
-              <a-descriptions-item label="智能体">{{ detail.agentName || '—' }}</a-descriptions-item>
-              <a-descriptions-item label="模型">{{ detail.modelName || '—' }}</a-descriptions-item>
-              <a-descriptions-item label="接入协议">{{ protocolLabel(detail.modelProtocol) }}</a-descriptions-item>
-              <a-descriptions-item label="音色">{{ detail.voice || '—' }}</a-descriptions-item>
-              <a-descriptions-item label="对话轮次">
+            <el-divider content-position="left">AI 通话</el-divider>
+            <el-descriptions border :column="isMobile ? 1 : 2" size="small" >
+              <el-descriptions-item label="智能体">{{ detail.agentName || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="模型">{{ detail.modelName || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="接入协议">{{ protocolLabel(detail.modelProtocol) }}</el-descriptions-item>
+              <el-descriptions-item label="音色">{{ detail.voice || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="对话轮次">
                 {{ detail.messageCount ?? 0 }} 条
                 <span class="cdr-ai-hint">
                   客户 {{ detail.userMessageCount ?? 0 }} / 机器人 {{ detail.botMessageCount ?? 0 }}
                 </span>
-              </a-descriptions-item>
-              <a-descriptions-item label="当日用量">
+              </el-descriptions-item>
+              <el-descriptions-item label="当日用量">
                 {{ detail.usageDate || '—' }} 已用 {{ formatSeconds(detail.usageSecondsToday) }}，累计 {{ detail.usageCallCountToday ?? 0 }} 通<template
-                  v-if="(detail.usageCostToday ?? 0) > 0"
+ v-if="(detail.usageCostToday ?? 0) > 0"
                 >，成本 {{ formatCost(detail.usageCostToday) }}</template>
-              </a-descriptions-item>
-              <a-descriptions-item label="Token">
+              </el-descriptions-item>
+              <el-descriptions-item label="Token">
                 <template v-if="hasTokens">
                   输入 {{ detail.promptTokens }} / 输出 {{ detail.completionTokens }}，合计 {{ totalTokens }}
                 </template>
                 <span v-else class="cdr-ai-hint">模型未上报用量</span>
-              </a-descriptions-item>
-              <a-descriptions-item label="Token 成本">
+              </el-descriptions-item>
+              <el-descriptions-item label="Token 成本">
                 <template v-if="hasTokens && (detail.tokenCost ?? 0) > 0">{{ formatCost(detail.tokenCost) }}</template>
                 <span v-else class="cdr-ai-hint">{{ hasTokens ? '模型未配置单价' : '—' }}</span>
-              </a-descriptions-item>
-              <a-descriptions-item label="客户打断">{{ detail.interruptCount ?? 0 }} 次</a-descriptions-item>
-              <a-descriptions-item label="话术重复">
+              </el-descriptions-item>
+              <el-descriptions-item label="客户打断">{{ detail.interruptCount ?? 0 }} 次</el-descriptions-item>
+              <el-descriptions-item label="话术重复">
                 <template v-if="(detail.repeatCount ?? 0) > 0">
                   <span class="cdr-ai-warn">{{ detail.repeatCount }} 次</span>
                   <span class="cdr-ai-hint">模型在念稿循环，建议查提示词与模型能力</span>
                 </template>
                 <span v-else>0 次</span>
-              </a-descriptions-item>
-            </a-descriptions>
+              </el-descriptions-item>
+            </el-descriptions>
           </template>
 
           <template v-if="hasAiInsight">
-            <a-divider orientation="left">实时轮次</a-divider>
-            <a-spin v-if="turnsLoading" size="small" />
+            <el-divider content-position="left">实时轮次</el-divider>
+            <div v-if="turnsLoading" class="xf-spin" ></div>
             <EmptyState v-else-if="turnsError" compact description="轮次暂时取不到，稍后重试">
               <template #action>
-                <a-button size="small" @click="retryTurns">重新加载</a-button>
+                <el-button size="small" @click="retryTurns">重新加载</el-button>
               </template>
             </EmptyState>
             <div v-else-if="turns.length" class="turn-list">
@@ -813,7 +862,7 @@ onMounted(() => {
                 <div class="turn-item__head">
                   <span class="turn-item__seq">第 {{ item.seq ?? '—' }} 轮</span>
                   <span class="turn-item__time">{{ formatTime(item.createTime) }}</span>
-                  <a-tag v-if="item.interrupted" color="orange">已打断</a-tag>
+                  <el-tag v-if="item.interrupted" :type="xfTagType('orange')">已打断</el-tag>
                 </div>
                 <div class="turn-item__line">
                   <span class="turn-item__role">客户</span>
@@ -828,18 +877,18 @@ onMounted(() => {
             <EmptyState v-else compact description="还没有实时轮次留档，AI 通话会逐轮记录客户与机器人的对话" />
           </template>
 
-          <a-divider orientation="left">对话明细</a-divider>
+          <el-divider content-position="left">对话明细</el-divider>
           <div v-if="detail.messages?.length" class="message-list">
             <div
-              v-for="item in detail.messages"
+ v-for="item in detail.messages"
               :key="item.id"
-              class="message-item"
+ class="message-item"
               :class="{ 'message-item--agent': item.type === 1 }"
             >
               <div class="message-item__meta">
-                <a-tag :color="item.type === 0 ? 'blue' : item.type === 2 ? 'orange' : 'green'">
+                <el-tag :type="xfTagType(item.type === 0 ? 'blue' : item.type === 2 ? 'orange' : 'green')">
                   {{ messageTypeLabel(item.type) }}
-                </a-tag>
+                </el-tag>
                 <span>{{ formatTime(item.createTime) }}</span>
               </div>
               <div class="message-item__text">{{ item.message || '（无文本）' }}</div>
@@ -847,49 +896,52 @@ onMounted(() => {
           </div>
           <EmptyState v-else compact description="无对话明细" />
 
-          <a-divider orientation="left">转接链路</a-divider>
-          <a-table
-            v-if="detail.transfers?.length"
-            :data-source="detail.transfers"
-            row-key="id"
-            size="small"
-            :pagination="false"
-            :columns="[
-              { title: '时间', key: 'readyTime' },
-              { title: '分机', dataIndex: 'extension' },
-              { title: '队列', dataIndex: 'queue' },
-              { title: '状态', key: 'state' },
-              { title: '挂断状态', key: 'hangupState' }
-            ]"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'readyTime'">{{ formatTime(record.readyTime) }}</template>
-              <template v-else-if="column.key === 'state'">{{ stateLabel(record.state) }}</template>
-              <template v-else-if="column.key === 'hangupState'">
-                {{ hangupLabel(record.hangupState) }}
-              </template>
-              <template v-else-if="column.dataIndex === 'extension'">{{ record.extension || '—' }}</template>
-              <template v-else-if="column.dataIndex === 'queue'">{{ record.queue || '—' }}</template>
-            </template>
-          </a-table>
+          <el-divider content-position="left">转接链路</el-divider>
+          <el-table v-if="detail.transfers?.length" :data="detail.transfers" row-key="id" size="small">
+<el-table-column label="时间">
+        <template #default="{ row }">
+        {{ formatTime(row.readyTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column prop="extension" label="分机">
+        <template #default="{ row }">
+        {{ row.extension || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column prop="queue" label="队列">
+        <template #default="{ row }">
+        {{ row.queue || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column label="状态">
+        <template #default="{ row }">
+        {{ stateLabel(row.state) }}
+        </template>
+        </el-table-column>
+        <el-table-column label="挂断状态">
+        <template #default="{ row }">
+        {{ hangupLabel(row.hangupState) }}
+        </template>
+        </el-table-column>
+      </el-table>
           <EmptyState v-else compact description="无转接记录" />
 
           <template v-if="detail.fileId">
-            <a-divider orientation="left">录音转写</a-divider>
+            <el-divider content-position="left">录音转写</el-divider>
             <div class="transcript-toolbar">
-              <a-button size="small" :loading="transcriptRetrying" @click="retryTranscripts">重新转写</a-button>
+              <el-button size="small" :loading="transcriptRetrying" @click="retryTranscripts">重新转写</el-button>
               <span class="cdr-ai-hint">人工坐席通话由录音 ASR 生成全文；一段录音一条</span>
             </div>
-            <a-spin v-if="transcriptLoading" size="small" />
+            <div v-if="transcriptLoading" class="xf-spin" ></div>
             <EmptyState v-else-if="transcriptError" compact description="转写暂时取不到，稍后重试">
               <template #action>
-                <a-button size="small" @click="loadTranscripts(detail.id)">重新加载</a-button>
+                <el-button size="small" @click="loadTranscripts(detail.id)">重新加载</el-button>
               </template>
             </EmptyState>
             <div v-else-if="transcripts.length" class="transcript-list">
               <div v-for="item in transcripts" :key="item.id" class="transcript-item">
                 <div class="transcript-item__head">
-                  <a-tag :color="transcriptStatusColor(item.status)">{{ transcriptStatusLabel(item.status) }}</a-tag>
+                  <el-tag :type="xfTagType(transcriptStatusColor(item.status))">{{ transcriptStatusLabel(item.status) }}</el-tag>
                   <span class="transcript-item__meta">引擎 {{ item.engine || '—' }}</span>
                   <span v-if="item.sentenceCount" class="transcript-item__meta">{{ item.sentenceCount }} 句</span>
                   <span v-if="item.durationSeconds" class="transcript-item__meta">
@@ -899,32 +951,32 @@ onMounted(() => {
                 </div>
                 <div v-if="item.errorMsg" class="transcript-item__error">{{ item.errorMsg }}</div>
                 <div
-                  class="transcript-item__text"
+ class="transcript-item__text"
                   :class="{ 'transcript-item__text--collapsed': !transcriptExpanded.has(item.id) }"
                 >
                   {{ item.textContent || '（无文本）' }}
                 </div>
-                <a-button
-                  v-if="item.textContent"
-                  type="link"
-                  size="small"
-                  class="transcript-item__toggle"
+                <el-button
+ v-if="item.textContent"
+ type="link"
+ size="small"
+ class="transcript-item__toggle"
                   @click="toggleTranscript(item.id)"
                 >
                   {{ transcriptExpanded.has(item.id) ? '收起' : '展开全部' }}
-                </a-button>
+                </el-button>
               </div>
             </div>
             <EmptyState
-              v-else
-              compact
-              description="暂无转写记录，录音结束后会自动转写；也可以点「重新转写」手动触发"
+ v-else
+ compact
+ description="暂无转写记录，录音结束后会自动转写；也可以点「重新转写」手动触发"
             />
           </template>
         </template>
         <EmptyState v-else-if="!detailLoading" compact description="未获取到通话详情" />
-      </a-spin>
-    </a-drawer>
+      </div>
+    </el-drawer>
   </div>
 </template>
 

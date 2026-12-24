@@ -1,16 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import dayjs, { type Dayjs } from 'dayjs'
-import {
-  ApartmentOutlined,
-  FilterOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  SafetyCertificateOutlined
-} from '@ant-design/icons-vue'
+import dayjs from 'dayjs'
+import { Filter, Plus, Refresh, CircleCheckFilled } from '@element-plus/icons-vue'
 import {
   changeTenantStatus,
   createCoreTenant,
@@ -29,6 +23,7 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
+import { xfTagType } from '@/consts/status'
 
 const router = useRouter()
 const { isMobile } = useViewport()
@@ -65,61 +60,21 @@ const auditQuery = reactive({
 /** 1200 以下内容区不到 960：租户表收掉「账号额度/资源用量」，审计表收掉「原因/令牌指纹」，都不挂表格内滚动 */
 const { isMobile: isNarrowTable } = useViewport(1200)
 
-const tenantColumns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '租户', key: 'tenant', width: 150 },
-        { title: '联系人', key: 'contact', width: 110 },
-        { title: '状态', key: 'enabled', width: 80 },
-        { title: '到期时间', key: 'expireTime', width: 110 },
-        { title: '操作', key: 'action', width: 170 }
-      ]
-    : [
-        { title: '租户', key: 'tenant' },
-        { title: '联系人', key: 'contact' },
-        { title: '状态', key: 'enabled' },
-        { title: '账号额度', key: 'accountNumber', dataIndex: 'accountNumber', align: 'right' },
-        { title: '资源用量', key: 'usage', align: 'right' },
-        { title: '到期时间', key: 'expireTime' },
-        { title: '操作', key: 'action', width: 195 }
-      ]
-)
 
-const auditColumns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '时间', key: 'createTime', width: 150 },
-        { title: '操作人', key: 'operator', width: 100 },
-        { title: '来源 → 目标', key: 'tenant', width: 150 },
-        { title: '动作', key: 'action', width: 90 },
-        { title: '说明', dataIndex: 'detail', ellipsis: true }
-      ]
-    : [
-        { title: '时间', key: 'createTime' },
-        { title: '操作人', key: 'operator' },
-        { title: '来源 → 目标', key: 'tenant' },
-        { title: '动作', key: 'action' },
-        { title: '原因', dataIndex: 'reason', ellipsis: true },
-        { title: '说明', dataIndex: 'detail', ellipsis: true },
-        { title: '令牌指纹', dataIndex: 'tokenFingerprint', ellipsis: true }
-      ]
-)
 
 /** 按断点裁列之后两张表都放得下，不再挂表格内横向滚动（空表格出现滚动条最难看） */
 const tenantPagination = computed(() => ({
   current: tenantQuery.pageNum,
   pageSize: tenantQuery.pageSize,
   total: tenantTotal.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 个租户`
+
 }))
 
 const auditPagination = computed(() => ({
   current: auditQuery.pageNum,
   pageSize: auditQuery.pageSize,
   total: auditTotal.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条审计`
+
 }))
 
 const actionOptions = [
@@ -217,9 +172,9 @@ function resetAudits() {
   fetchAudits()
 }
 
-function handleTenantChange(page: { current?: number; pageSize?: number }) {
-  tenantQuery.pageNum = page.current ?? 1
-  tenantQuery.pageSize = page.pageSize ?? 20
+function handleTenantChange(current = 1, pageSize = 20){
+  tenantQuery.pageNum = current ?? 1
+  tenantQuery.pageSize = pageSize ?? 20
   fetchTenants()
 }
 
@@ -228,9 +183,9 @@ function handleMobileTenantPage(page: number) {
   fetchTenants()
 }
 
-function handleAuditChange(page: { current?: number; pageSize?: number }) {
-  auditQuery.pageNum = page.current ?? 1
-  auditQuery.pageSize = page.pageSize ?? 20
+function handleAuditChange(current = 1, pageSize = 20){
+  auditQuery.pageNum = current ?? 1
+  auditQuery.pageSize = pageSize ?? 20
   fetchAudits()
 }
 
@@ -280,7 +235,7 @@ const quotaLoading = ref(false)
 const quotaTarget = ref<PlatformTenant | null>(null)
 const quotaForm = reactive({
   accountNumber: -1,
-  expireTime: null as Dayjs | null,
+  expireTime: null as string | null,
   reason: ''
 })
 
@@ -303,7 +258,7 @@ async function submitQuota() {
   try {
     await updateTenantQuota(target.tenantCode, {
       accountNumber: quotaForm.accountNumber,
-      expireTime: quotaForm.expireTime?.format('YYYY-MM-DD HH:mm:ss'),
+      expireTime: quotaForm.expireTime ?? undefined,
       reason: quotaForm.reason.trim()
     })
     message.success('配额已更新')
@@ -377,7 +332,7 @@ const createForm = reactive({
   contactPhone: '',
   domain: '',
   accountNumber: -1,
-  expireTime: null as Dayjs | null
+  expireTime: null as string | null
 })
 
 function openCreate() {
@@ -409,7 +364,7 @@ async function submitCreate() {
       ...(createForm.contactName.trim() ? { contactName: createForm.contactName.trim() } : {}),
       ...(createForm.contactPhone.trim() ? { contactPhone: createForm.contactPhone.trim() } : {}),
       ...(createForm.domain.trim() ? { domain: createForm.domain.trim() } : {}),
-      ...(createForm.expireTime ? { expireTime: createForm.expireTime.format('YYYY-MM-DD HH:mm:ss') } : {})
+      ...(createForm.expireTime ? { expireTime: createForm.expireTime } : {})
     })
     message.success('租户已创建，底座同时生成了默认部门、管理员角色与 admin 账号')
     createVisible.value = false
@@ -475,153 +430,216 @@ onMounted(async () => {
 <template>
   <div class="xf-page">
     <div v-if="checking" class="xf-card xf-card--solid state">
-      <a-spin />
+      <div class="xf-spin" ></div>
       <p>正在校验平台权限…</p>
     </div>
 
     <div v-else-if="!allowed" class="xf-card xf-card--solid state">
-      <SafetyCertificateOutlined class="state__icon" />
+      <CircleCheckFilled class="state__icon" />
       <h2>仅平台管理员可访问</h2>
       <p>租户后台只允许平台根角色操作。租户账号可以查看自己的租户信息，但不能管理其他租户。</p>
-      <a-button type="primary" @click="router.push('/dashboard')">返回工作台</a-button>
+      <el-button type="primary" @click="router.push('/dashboard')">返回工作台</el-button>
     </div>
 
     <template v-else>
 
       <div class="xf-card xf-card--solid">
-        <a-tabs v-model:activeKey="activeTab" @change="onTabChange">
-          <a-tab-pane key="tenant" tab="租户列表">
+        <el-tabs v-model="activeTab" @change="onTabChange">
+          <el-tab-pane name="tenant" label="租户列表">
             <div class="toolbar">
-              <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-                <FilterOutlined />
+              <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+                <Filter />
                 {{ filtersOpen ? '收起' : '筛选' }}
-              </a-button>
+              </el-button>
               <template v-if="!isMobile || filtersOpen">
                 <div class="xf-field">
                   <span class="xf-field__label">编码</span>
-                  <a-input class="xf-w-130"
-                    v-model:value="tenantQuery.tenantCode"
-                    allow-clear
-                    placeholder="全部"
-                    @press-enter="searchTenants"
+                  <el-input class="xf-w-130"
+ v-model="tenantQuery.tenantCode"
+ clearable
+ placeholder="全部"
+                    @keyup.enter
                   />
                 </div>
                 <div class="xf-field">
                   <span class="xf-field__label">名称</span>
-                  <a-input class="xf-w-160"
-                    v-model:value="tenantQuery.tenantName"
-                    allow-clear
-                    placeholder="全部"
-                    @press-enter="searchTenants"
+                  <el-input class="xf-w-160"
+ v-model="tenantQuery.tenantName"
+ clearable
+ placeholder="全部"
+                    @keyup.enter
                   />
                 </div>
                 <div class="xf-field">
                   <span class="xf-field__label">状态</span>
-                  <a-select class="xf-w-110"
-                    v-model:value="tenantQuery.enabled"
-                    allow-clear
-                    placeholder="全部"
-                    :options="[
+                  <el-select class="xf-w-110"
+ v-model="tenantQuery.enabled"
+ clearable
+ placeholder="全部"
+                    
+                  >
+<el-option v-for="(opt, optIdx) in [
                       { label: '启用', value: 1 },
                       { label: '停用', value: 0 }
-                    ]"
-                  />
+                    ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
                 </div>
               </template>
-              <a-button type="primary" @click="searchTenants">查询</a-button>
-              <a-button v-if="!isMobile || filtersOpen" @click="resetTenants">重置</a-button>
+              <el-button type="primary" @click="searchTenants">查询</el-button>
+              <el-button v-if="!isMobile || filtersOpen" @click="resetTenants">重置</el-button>
               <div class="toolbar__right">
-                <a-button :aria-label="isMobile ? '刷新' : undefined" @click="fetchTenants(); fetchAudits()">
-                  <ReloadOutlined />
+                <el-button :aria-label="isMobile ? '刷新' : undefined" @click="fetchTenants(); fetchAudits()">
+                  <Refresh />
                   <span v-if="!isMobile">刷新</span>
-                </a-button>
-                <a-button type="primary" @click="openCreate">
-                  <PlusOutlined />
+                </el-button>
+                <el-button type="primary" @click="openCreate">
+                  <Plus />
                   {{ isMobile ? '新建' : '新建租户' }}
-                </a-button>
+                </el-button>
               </div>
             </div>
 
-            <a-table
-              v-if="!isMobile"
-              :columns="tenantColumns"
-              :data-source="tenants"
-              :loading="tenantLoading"
-              :pagination="tenantPagination"
-              row-key="tenantCode"
-              size="small"
+            <el-table v-if="!isMobile" :data="tenants" v-loading="tenantLoading" row-key="tenantCode" size="small">
+<el-table-column v-if="isNarrowTable" label="租户" width="150">
+        <template #default="{ row }">
+        <div class="tenant-name">{{ row.tenantName }}</div>
+        <div class="tenant-code">{{ row.tenantCode }}</div>
+        <div class="tenant-created" :title="formatTime(row.createTime)">
+        创建 {{ formatDate(row.createTime) }}
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="联系人" width="110">
+        <template #default="{ row }">
+        <div>{{ row.contactName || '—' }}</div>
+        <div class="muted">{{ row.contactPhone || '—' }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="状态" width="80">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(isEnabled(row) ? 'green' : 'default')">
+        {{ isEnabled(row) ? '启用' : '停用' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="到期时间" width="110">
+        <template #default="{ row }">
+        {{ formatTime(row.expireTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="170">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="confirmEnter(row)">进入</a>
+        <a @click="openQuota(row)">配额</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item
+ key="status"
+        :disabled="row.tenantCode === '000000' && isEnabled(row)"
+        @click="row.tenantCode !== '000000' && openStatus(row)"
+        >
+        {{ isEnabled(row) ? '停用' : '启用' }}
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmDelete(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="租户">
+        <template #default="{ row }">
+        <div class="tenant-name">{{ row.tenantName }}</div>
+        <div class="tenant-code">{{ row.tenantCode }}</div>
+        <div class="tenant-created" :title="formatTime(row.createTime)">
+        创建 {{ formatDate(row.createTime) }}
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="联系人">
+        <template #default="{ row }">
+        <div>{{ row.contactName || '—' }}</div>
+        <div class="muted">{{ row.contactPhone || '—' }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="状态">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(isEnabled(row) ? 'green' : 'default')">
+        {{ isEnabled(row) ? '启用' : '停用' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="accountNumber" label="账号额度" align="right">
+        <template #default="{ row }">
+        <span>{{ row.accountNumber === -1 ? '不限' : (row.accountNumber ?? '—') }}</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="资源用量" align="right">
+        <template #default="{ row }">
+        <div class="usage">
+        <span>坐席 {{ row.seatCount ?? 0 }}</span>
+        <span>技能组 {{ row.skillCount ?? 0 }}</span>
+        <span>DID {{ row.didCount ?? 0 }}</span>
+        <span>线路 {{ row.trunkCount ?? 0 }}</span>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="到期时间">
+        <template #default="{ row }">
+        {{ formatTime(row.expireTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="操作" width="195">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="confirmEnter(row)">进入</a>
+        <a @click="openQuota(row)">配额</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item
+ key="status"
+        :disabled="row.tenantCode === '000000' && isEnabled(row)"
+        @click="row.tenantCode !== '000000' && openStatus(row)"
+        >
+        {{ isEnabled(row) ? '停用' : '启用' }}
+        </el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmDelete(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="tenantEmptyText">
+        <template #action>
+        <el-button v-if="tenantLoadError" type="link" @click="fetchTenants">重新加载</el-button>
+        <el-button v-else-if="tenantHasFilter" type="link" @click="resetTenants">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建租户</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+            <el-pagination
+              :current-page="tenantPagination.current"
+              :page-size="tenantPagination.pageSize"
+              :total="tenantPagination.total"
+              :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
               @change="handleTenantChange"
-            >
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'tenant'">
-                  <div class="tenant-name">{{ record.tenantName }}</div>
-                  <div class="tenant-code">{{ record.tenantCode }}</div>
-                  <div class="tenant-created" :title="formatTime(record.createTime)">
-                    创建 {{ formatDate(record.createTime) }}
-                  </div>
-                </template>
-                <template v-else-if="column.key === 'contact'">
-                  <div>{{ record.contactName || '—' }}</div>
-                  <div class="muted">{{ record.contactPhone || '—' }}</div>
-                </template>
-                <template v-else-if="column.key === 'enabled'">
-                  <a-tag :color="isEnabled(record) ? 'green' : 'default'">
-                    {{ isEnabled(record) ? '启用' : '停用' }}
-                  </a-tag>
-                </template>
-                <template v-else-if="column.key === 'accountNumber'">
-                  <span>{{ record.accountNumber === -1 ? '不限' : (record.accountNumber ?? '—') }}</span>
-                </template>
-                <template v-else-if="column.key === 'usage'">
-                  <div class="usage">
-                    <span>坐席 {{ record.seatCount ?? 0 }}</span>
-                    <span>技能组 {{ record.skillCount ?? 0 }}</span>
-                    <span>DID {{ record.didCount ?? 0 }}</span>
-                    <span>线路 {{ record.trunkCount ?? 0 }}</span>
-                  </div>
-                </template>
-                <template v-else-if="column.key === 'expireTime'">
-                  {{ formatTime(record.expireTime) }}
-                </template>
-                <template v-else-if="column.key === 'action'">
-                  <div class="action-cell">
-                    <a @click="confirmEnter(record)">进入</a>
-                    <a @click="openQuota(record)">配额</a>
-                    <a-dropdown :trigger="['click']">
-                      <a @click.prevent>更多</a>
-                      <template #overlay>
-                        <a-menu>
-                          <a-menu-item
-                            key="status"
-                            :disabled="record.tenantCode === '000000' && isEnabled(record)"
-                            @click="record.tenantCode !== '000000' && openStatus(record)"
-                          >
-                            {{ isEnabled(record) ? '停用' : '启用' }}
-                          </a-menu-item>
-                        </a-menu>
-                      </template>
-                    </a-dropdown>
-                    <a class="danger-link" @click="confirmDelete(record)">删除</a>
-                  </div>
-                </template>
-              </template>
-              <template #emptyText>
-                <EmptyState :description="tenantEmptyText">
-                  <template #action>
-                    <a-button v-if="tenantLoadError" type="link" @click="fetchTenants">重新加载</a-button>
-                    <a-button v-else-if="tenantHasFilter" type="link" @click="resetTenants">清空筛选</a-button>
-                    <a-button v-else type="primary" @click="openCreate">新建租户</a-button>
-                  </template>
-                </EmptyState>
-              </template>
-            </a-table>
+            />
 
-            <template v-else>
+            <template v-if="isMobile">
               <MobileCardList :items="tenants" :loading="tenantLoading" :empty-description="tenantEmptyText">
                 <template #empty-action>
-                  <a-button v-if="tenantLoadError" type="link" @click="fetchTenants">重新加载</a-button>
-                  <a-button v-else-if="tenantHasFilter" type="link" @click="resetTenants">清空筛选</a-button>
-                  <a-button v-else type="primary" @click="openCreate">新建租户</a-button>
+                  <el-button v-if="tenantLoadError" type="link" @click="fetchTenants">重新加载</el-button>
+                  <el-button v-else-if="tenantHasFilter" type="link" @click="resetTenants">清空筛选</el-button>
+                  <el-button v-else type="primary" @click="openCreate">新建租户</el-button>
                 </template>
                 <template #item="{ item }">
                   <div class="xf-mcard__head">
@@ -629,9 +647,9 @@ onMounted(async () => {
                       <div class="xf-mcard__title">{{ item.tenantName }}</div>
                       <div class="xf-mcard__sub">{{ item.tenantCode }}</div>
                     </div>
-                    <a-tag :color="isEnabled(item) ? 'green' : 'default'">
+                    <el-tag :type="xfTagType(isEnabled(item) ? 'green' : 'default')">
                       {{ isEnabled(item) ? '启用' : '停用' }}
-                    </a-tag>
+                    </el-tag>
                   </div>
                   <div class="xf-mcard__rows">
                     <div class="xf-mcard__row">
@@ -658,20 +676,20 @@ onMounted(async () => {
                   <div class="xf-mcard__actions">
                     <a @click="confirmEnter(item)">进入</a>
                     <a @click="openQuota(item)">配额</a>
-                    <a-dropdown :trigger="['click']" placement="topRight">
+                    <el-dropdown trigger="click" placement="top-end">
                       <a @click.prevent>更多</a>
-                      <template #overlay>
-                        <a-menu>
-                          <a-menu-item
-                            key="status"
+                      <template #dropdown>
+                        <el-dropdown-menu>
+                          <el-dropdown-item
+ key="status"
                             :disabled="item.tenantCode === '000000' && isEnabled(item)"
                             @click="item.tenantCode !== '000000' && openStatus(item)"
                           >
                             {{ isEnabled(item) ? '停用' : '启用' }}
-                          </a-menu-item>
-                        </a-menu>
+                          </el-dropdown-item>
+                        </el-dropdown-menu>
                       </template>
-                    </a-dropdown>
+                    </el-dropdown>
                     <a class="danger-link" @click="confirmDelete(item)">删除</a>
                   </div>
                 </template>
@@ -680,65 +698,106 @@ onMounted(async () => {
                 :page-num="tenantQuery.pageNum"
                 :page-size="tenantQuery.pageSize"
                 :total="tenantTotal"
-                unit="个租户"
+ unit="个租户"
                 @change="handleMobileTenantPage"
               />
             </template>
-          </a-tab-pane>
+          </el-tab-pane>
 
-          <a-tab-pane key="audit" tab="操作审计">
+          <el-tab-pane name="audit" label="操作审计">
             <div class="toolbar">
-              <a-input class="xf-w-150"
-                v-model:value="auditQuery.targetTenant"
-                allow-clear
-                placeholder="目标租户编码"
+              <el-input class="xf-w-150"
+ v-model="auditQuery.targetTenant"
+ clearable
+ placeholder="目标租户编码"
 
-                @press-enter="searchAudits"
+                @keyup.enter
               />
-              <a-select class="xf-w-150"
-                v-model:value="auditQuery.action"
-                allow-clear
-                placeholder="动作"
+              <el-select class="xf-w-150"
+ v-model="auditQuery.action"
+ clearable
+ placeholder="动作"
 
-                :options="actionOptions"
-              />
-              <a-button type="primary" @click="searchAudits">查询</a-button>
-              <a-button @click="resetAudits">重置</a-button>
+                
+              >
+<el-option v-for="(opt, optIdx) in actionOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+              <el-button type="primary" @click="searchAudits">查询</el-button>
+              <el-button @click="resetAudits">重置</el-button>
             </div>
 
-            <a-table
-              v-if="!isMobile"
-              :columns="auditColumns"
-              :data-source="audits"
-              :loading="auditLoading"
-              :pagination="auditPagination"
-              row-key="id"
-              size="small"
+            <el-table v-if="!isMobile" :data="audits" v-loading="auditLoading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" label="时间" width="150">
+        <template #default="{ row }">
+        {{ formatTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作人" width="100">
+        <template #default="{ row }">
+        <div>{{ row.operatorLogin || '—' }}</div>
+        <div class="muted">ID {{ row.operatorId ?? '—' }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="来源 → 目标" width="150">
+        <template #default="{ row }">
+        {{ row.sourceTenant || '—' }} → {{ row.targetTenant || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="动作" width="90">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.action === 'DISABLE_TENANT' ? 'red' : 'blue')">
+        {{ row.action || '—' }}
+        </el-tag>
+        <div v-if="row.expireTime" class="muted">
+        至 {{ formatTime(row.expireTime) }}
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="detail" label="说明" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-else label="时间">
+        <template #default="{ row }">
+        {{ formatTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="操作人">
+        <template #default="{ row }">
+        <div>{{ row.operatorLogin || '—' }}</div>
+        <div class="muted">ID {{ row.operatorId ?? '—' }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="来源 → 目标">
+        <template #default="{ row }">
+        {{ row.sourceTenant || '—' }} → {{ row.targetTenant || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="动作">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.action === 'DISABLE_TENANT' ? 'red' : 'blue')">
+        {{ row.action || '—' }}
+        </el-tag>
+        <div v-if="row.expireTime" class="muted">
+        至 {{ formatTime(row.expireTime) }}
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="reason" label="原因" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="detail" label="说明" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="tokenFingerprint" label="令牌指纹" show-overflow-tooltip>
+        </el-table-column>
+      </el-table>
+            <el-pagination
+              :current-page="auditPagination.current"
+              :page-size="auditPagination.pageSize"
+              :total="auditPagination.total"
+              :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
               @change="handleAuditChange"
-            >
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'createTime'">
-                  {{ formatTime(record.createTime) }}
-                </template>
-                <template v-else-if="column.key === 'operator'">
-                  <div>{{ record.operatorLogin || '—' }}</div>
-                  <div class="muted">ID {{ record.operatorId ?? '—' }}</div>
-                </template>
-                <template v-else-if="column.key === 'tenant'">
-                  {{ record.sourceTenant || '—' }} → {{ record.targetTenant || '—' }}
-                </template>
-                <template v-else-if="column.key === 'action'">
-                  <a-tag :color="record.action === 'DISABLE_TENANT' ? 'red' : 'blue'">
-                    {{ record.action || '—' }}
-                  </a-tag>
-                  <div v-if="record.expireTime" class="muted">
-                    至 {{ formatTime(record.expireTime) }}
-                  </div>
-                </template>
-              </template>
-            </a-table>
+            />
 
-            <template v-else>
+            <template v-if="isMobile">
               <MobileCardList :items="audits" :loading="auditLoading" empty-description="还没有审计记录">
                 <template #item="{ item }">
                   <div class="xf-mcard__head">
@@ -746,9 +805,9 @@ onMounted(async () => {
                       <div class="xf-mcard__title">{{ item.action || '—' }}</div>
                       <div class="xf-mcard__sub">{{ formatTime(item.createTime) }}</div>
                     </div>
-                    <a-tag :color="item.action === 'DISABLE_TENANT' ? 'red' : 'blue'">
+                    <el-tag :type="xfTagType(item.action === 'DISABLE_TENANT' ? 'red' : 'blue')">
                       {{ item.sourceTenant || '—' }} → {{ item.targetTenant || '—' }}
-                    </a-tag>
+                    </el-tag>
                   </div>
                   <div class="xf-mcard__rows">
                     <div class="xf-mcard__row">
@@ -781,130 +840,149 @@ onMounted(async () => {
                 @change="handleMobileAuditPage"
               />
             </template>
-          </a-tab-pane>
-        </a-tabs>
+          </el-tab-pane>
+        </el-tabs>
       </div>
 
-      <a-modal
-        width="480px"
-        v-model:open="statusVisible"
+      <el-dialog
+ width="480px"
+ v-model="statusVisible"
         :title="statusTarget && isEnabled(statusTarget) ? '停用租户' : '启用租户'"
-        :confirm-loading="statusLoading"
-        :ok-text="statusTarget && isEnabled(statusTarget) ? '停用' : '启用'"
-        @ok="submitStatus"
+        
+        
+        
       >
-        <a-form layout="vertical">
-          <a-form-item label="目标租户">
-            <a-input :value="statusTarget ? `${statusTarget.tenantName}（${statusTarget.tenantCode}）` : ''" disabled />
-          </a-form-item>
-          <a-form-item label="操作原因" required>
-            <a-textarea v-model:value="statusReason" :rows="3" placeholder="例如：客户欠费 / 合同结束 / 恢复服务" />
-          </a-form-item>
-        </a-form>
+        <el-form label-position="top">
+          <el-form-item label="目标租户">
+            <el-input :value="statusTarget ? `${statusTarget.tenantName}（${statusTarget.tenantCode}）` : ''" disabled />
+          </el-form-item>
+          <el-form-item label="操作原因" required>
+            <el-input type="textarea" v-model="statusReason" :rows="3" placeholder="例如：客户欠费 / 合同结束 / 恢复服务" />
+          </el-form-item>
+        </el-form>
         <p class="tip">停用后该租户的业务接口立即返回 403，已签发的普通令牌也会被挡住；平台审计会记录操作人、原因和时间。</p>
-      </a-modal>
+      <template #footer>
+          <el-button @click="statusVisible = false">取消</el-button>
+          <el-button type="primary" :loading="statusLoading" @click="submitStatus">{{ statusTarget && isEnabled(statusTarget) ? '停用' : '启用' }}</el-button>
+        </template>
+</el-dialog>
 
-      <a-modal
-        width="640px"
-        v-model:open="quotaVisible"
-        title="调整租户配额"
-        :confirm-loading="quotaLoading"
-        ok-text="保存"
-        @ok="submitQuota"
+      <el-dialog
+ width="640px"
+ v-model="quotaVisible"
+ title="调整租户配额"
+        
+             
+   
+        
       >
-        <a-form layout="vertical">
-          <a-form-item label="目标租户">
-            <a-input :value="quotaTarget ? `${quotaTarget.tenantName}（${quotaTarget.tenantCode}）` : ''" disabled />
-          </a-form-item>
-          <a-form-item label="账号额度">
-            <a-input-number class="xf-w-full" v-model:value="quotaForm.accountNumber" :min="-1" />
+        <el-form label-position="top">
+          <el-form-item label="目标租户">
+            <el-input :value="quotaTarget ? `${quotaTarget.tenantName}（${quotaTarget.tenantCode}）` : ''" disabled />
+          </el-form-item>
+          <el-form-item label="账号额度">
+            <el-input-number class="xf-w-full" v-model="quotaForm.accountNumber" :min="-1" />
             <div class="muted">-1 表示不限；只影响租户账号额度展示，不直接删除已有坐席。</div>
-          </a-form-item>
-          <a-form-item label="到期时间">
-            <a-date-picker class="xf-w-full"
-              v-model:value="quotaForm.expireTime"
-              show-time
+          </el-form-item>
+          <el-form-item label="到期时间">
+            <el-date-picker
+              class="xf-w-full"
+              v-model="quotaForm.expireTime"
+              type="datetime"
               format="YYYY-MM-DD HH:mm:ss"
-
+              value-format="YYYY-MM-DD HH:mm:ss"
               placeholder="留空表示不修改"
             />
-          </a-form-item>
-          <a-form-item label="调整原因" required>
-            <a-textarea v-model:value="quotaForm.reason" :rows="3" placeholder="例如：续费 / 临时扩容" />
-          </a-form-item>
-        </a-form>
-      </a-modal>
+          </el-form-item>
+          <el-form-item label="调整原因" required>
+            <el-input type="textarea" v-model="quotaForm.reason" :rows="3" placeholder="例如：续费 / 临时扩容" />
+          </el-form-item>
+        </el-form>
+      <template #footer>
+          <el-button @click="quotaVisible = false">取消</el-button>
+          <el-button type="primary" :loading="quotaLoading" @click="submitQuota">保存</el-button>
+        </template>
+</el-dialog>
 
-      <a-modal
-        width="640px"
-        v-model:open="createVisible"
-        title="新建租户"
-        :confirm-loading="createLoading"
-        ok-text="创建"
-        @ok="submitCreate"
+      <el-dialog
+ width="640px"
+ v-model="createVisible"
+ title="新建租户"
+        
+        
+        
       >
-        <a-alert
-          type="info"
-          show-icon
-          message="租户生命周期仍由底座负责"
-          description="创建时底座会生成租户编码、默认部门、管理员角色、默认字典和 admin 用户；本页只做入口与审计，不复制一套租户模型。"
+        <el-alert
+ type="info"
+ show-icon
+ title="租户生命周期仍由底座负责"
+ description="创建时底座会生成租户编码、默认部门、管理员角色、默认字典和 admin 用户；本页只做入口与审计，不复制一套租户模型。"
         />
-        <a-form layout="vertical" class="enter-form">
-          <a-form-item label="租户名称" required>
-            <a-input v-model:value="createForm.tenantName" :maxlength="50" placeholder="例如：华东客服中心" />
-          </a-form-item>
-          <a-form-item label="联系人">
-            <a-input v-model:value="createForm.contactName" :maxlength="20" placeholder="选填" />
-          </a-form-item>
-          <a-form-item label="联系电话">
-            <a-input v-model:value="createForm.contactPhone" :maxlength="11" placeholder="选填，11 位手机号" />
-          </a-form-item>
-          <a-form-item label="域名">
-            <a-input v-model:value="createForm.domain" :maxlength="40" placeholder="选填，租户独立域名" />
-          </a-form-item>
-          <a-form-item label="账号额度">
-            <a-input-number class="xf-w-full" v-model:value="createForm.accountNumber" :min="-1" />
+        <el-form label-position="top" class="enter-form">
+          <el-form-item label="租户名称" required>
+            <el-input v-model="createForm.tenantName" :maxlength="50" placeholder="例如：华东客服中心" />
+          </el-form-item>
+          <el-form-item label="联系人">
+            <el-input v-model="createForm.contactName" :maxlength="20" placeholder="选填" />
+          </el-form-item>
+          <el-form-item label="联系电话">
+            <el-input v-model="createForm.contactPhone" :maxlength="11" placeholder="选填，11 位手机号" />
+          </el-form-item>
+          <el-form-item label="域名">
+            <el-input v-model="createForm.domain" :maxlength="40" placeholder="选填，租户独立域名" />
+          </el-form-item>
+          <el-form-item label="账号额度">
+            <el-input-number class="xf-w-full" v-model="createForm.accountNumber" :min="-1" />
             <div class="muted">-1 表示不限；后续可在租户列表继续调整。</div>
-          </a-form-item>
-          <a-form-item label="到期时间">
-            <a-date-picker class="xf-w-full"
-              v-model:value="createForm.expireTime"
-              show-time
+          </el-form-item>
+          <el-form-item label="到期时间">
+            <el-date-picker
+              class="xf-w-full"
+              v-model="createForm.expireTime"
+              type="datetime"
               format="YYYY-MM-DD HH:mm:ss"
-
+              value-format="YYYY-MM-DD HH:mm:ss"
               placeholder="留空表示长期有效"
             />
-          </a-form-item>
-        </a-form>
-      </a-modal>
+          </el-form-item>
+        </el-form>
+      <template #footer>
+          <el-button @click="createVisible = false">取消</el-button>
+          <el-button type="primary" :loading="createLoading" @click="submitCreate">创建</el-button>
+        </template>
+</el-dialog>
 
-      <a-modal
-        width="640px"
-        v-model:open="enterVisible"
-        title="进入租户"
-        :confirm-loading="enterLoading"
-        ok-text="签发作用域令牌"
-        @ok="submitEnter"
+      <el-dialog
+ width="640px"
+ v-model="enterVisible"
+ title="进入租户"
+        
+        
+        
       >
-        <a-alert
-          type="warning"
-          show-icon
-          message="进入租户会切换当前登录令牌"
-          description="新令牌只允许访问目标租户，不能操作平台后台；有效期内可随时从顶栏退出并恢复平台身份。"
+        <el-alert
+ type="warning"
+ show-icon
+ title="进入租户会切换当前登录令牌"
+ description="新令牌只允许访问目标租户，不能操作平台后台；有效期内可随时从顶栏退出并恢复平台身份。"
         />
-        <a-form layout="vertical" class="enter-form">
-          <a-form-item label="目标租户">
-            <a-input :value="enterTarget ? `${enterTarget.tenantName}（${enterTarget.tenantCode}）` : ''" disabled />
-          </a-form-item>
-          <a-form-item label="进入原因" required>
-            <a-textarea v-model:value="enterReason" :rows="3" placeholder="例如：客户工单 20261123-001，排查呼入未进队列" />
-          </a-form-item>
-          <a-form-item label="有效期（分钟）">
-            <a-input-number class="xf-w-full" v-model:value="enterMinutes" :min="5" :max="120" />
+        <el-form label-position="top" class="enter-form">
+          <el-form-item label="目标租户">
+            <el-input :value="enterTarget ? `${enterTarget.tenantName}（${enterTarget.tenantCode}）` : ''" disabled />
+          </el-form-item>
+          <el-form-item label="进入原因" required>
+            <el-input type="textarea" v-model="enterReason" :rows="3" placeholder="例如：客户工单 20261123-001，排查呼入未进队列" />
+          </el-form-item>
+          <el-form-item label="有效期（分钟）">
+            <el-input-number class="xf-w-full" v-model="enterMinutes" :min="5" :max="120" />
             <div class="muted">5–120 分钟，默认 30 分钟；到期后令牌自动失效。</div>
-          </a-form-item>
-        </a-form>
-      </a-modal>
+          </el-form-item>
+        </el-form>
+      <template #footer>
+          <el-button @click="enterVisible = false">取消</el-button>
+          <el-button type="primary" :loading="enterLoading" @click="submitEnter">签发作用域令牌</el-button>
+        </template>
+</el-dialog>
     </template>
   </div>
 </template>

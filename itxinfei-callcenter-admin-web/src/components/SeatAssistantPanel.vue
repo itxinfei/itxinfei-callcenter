@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, h, ref, watch } from 'vue'
-import { ReloadOutlined } from '@ant-design/icons-vue'
+import { Refresh } from '@element-plus/icons-vue'
 import {
   fetchSuggestions,
   openAssistantStream,
@@ -162,17 +162,17 @@ watch(
 </script>
 
 <template>
-  <a-drawer :open="open" :title="`AI 助手 · ${title}`" placement="right" :width="isMobile ? '100%' : 480" @close="close">
+  <el-drawer :title="`AI 助手 · ${title}`" placement="right" :size="isMobile ? '100%' : 480" @close="close" :model-value="open">
     <template #extra>
-      <a-button v-if="linkedId" size="small" :icon="h(ReloadOutlined)" :disabled="connected" @click="connect">
+      <el-button v-if="linkedId" size="small" :icon="h(Refresh)" :disabled="connected" @click="connect">
         重连
-      </a-button>
+      </el-button>
     </template>
 
     <div class="assistant">
       <div v-if="errorText" class="assistant__alert">
         <span>{{ errorText }}</span>
-        <a-button type="link" size="small" @click="connect">重新加载</a-button>
+        <el-button type="link" size="small" @click="connect">重新加载</el-button>
       </div>
       <div v-else-if="connected" class="assistant__status">已连接 · 转写与预警实时推送中</div>
       <div v-else class="assistant__status">连接中…</div>
@@ -203,7 +203,7 @@ watch(
         </div>
       </div>
     </div>
-  </a-drawer>
+  </el-drawer>
 </template>
 
 <style scoped>

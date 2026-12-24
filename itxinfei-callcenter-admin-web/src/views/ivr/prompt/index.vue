@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import {
-  PlusOutlined,
-  SearchOutlined
-} from '@ant-design/icons-vue'
+  Plus,
+  Search
+} from '@element-plus/icons-vue'
 import { confirmAction } from '@/utils/confirm'
 import {
   createPrompt,
@@ -41,20 +41,11 @@ const query = reactive({
 })
 
 /* 列宽预算：1280 视口侧栏展开时内容区约 940px，五列合计 876 <= 它 */
-const columns = [
-  { title: '提示词KEY', dataIndex: 'contextKey', width: 220, ellipsis: true },
-  { title: '内容摘要', dataIndex: 'contentSummary', ellipsis: true },
-  { title: '备注', dataIndex: 'note', width: 180, ellipsis: true },
-  { title: '更新时间', key: 'updateTime', width: 150 },
-  { title: '操作', key: 'action', width: 126 }
-]
-
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const hasFilter = computed(
@@ -102,9 +93,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -227,66 +218,73 @@ onMounted(() => {
       <div class="toolbar">
         <div class="xf-field">
           <span class="xf-field__label">KEY</span>
-          <a-input
-            class="xf-w-170"
-            v-model:value="query.contextKey"
-            allow-clear
-            placeholder="模糊搜索"
+          <el-input
+ class="xf-w-170"
+ v-model="query.contextKey"
+ clearable
+ placeholder="模糊搜索"
           />
         </div>
         <div class="xf-field">
           <span class="xf-field__label">备注</span>
-          <a-input class="xf-w-170" v-model:value="query.note" allow-clear placeholder="模糊搜索" />
+          <el-input class="xf-w-170" v-model="query.note" clearable placeholder="模糊搜索" />
         </div>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
+        <el-button type="primary" @click="search">
+          <Search />
           查询
-        </a-button>
-        <a-button @click="resetQuery">重置</a-button>
+        </el-button>
+        <el-button @click="resetQuery">重置</el-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新增' : '新增提示词' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column prop="contextKey" label="提示词KEY" width="220" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column prop="contentSummary" label="内容摘要" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column prop="note" label="备注" width="180" show-overflow-tooltip>
+        <template #default="{ row }">
+        {{ row.note || '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column label="更新时间" width="150">
+        <template #default="{ row }">
+        {{ formatListTime(row.updateTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="126">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新增提示词</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'updateTime'">
-            {{ formatListTime(record.updateTime) }}
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-          <template v-else-if="column.dataIndex === 'note'">
-            {{ record.note || '—' }}
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新增提示词</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -321,44 +319,45 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-modal
-      v-model:open="formOpen"
+    <el-dialog
+ v-model="formOpen"
       :title="editingId === null ? '新增提示词' : '编辑提示词'"
-      :confirm-loading="formLoading"
-      width="640"
-      ok-text="保存"
-      cancel-text="取消"
-      destroy-on-close
-      @ok="submitForm"
+ width="640px"
+ destroy-on-close
+      
     >
-      <a-form layout="vertical">
-        <a-form-item label="提示词KEY" required :validate-status="fieldStatus('contextKey')" :help="fieldHelp('contextKey')">
-          <a-input
-            v-model:value="form.contextKey"
+      <el-form label-position="top">
+        <el-form-item label="提示词KEY" required  :error="fieldHelp('contextKey')">
+          <el-input
+ v-model="form.contextKey"
             :disabled="editingId !== null"
-            placeholder="如 INTENT_SYSTEM_PROMPT（大写字母、数字、下划线）"
-            allow-clear
+ placeholder="如 INTENT_SYSTEM_PROMPT（大写字母、数字、下划线）"
+ clearable
           />
           <div class="form-hint">
             运行期按这个 KEY 取内容；已被引用的 KEY 不建议改名，会导致原功能取不到内容。
           </div>
-        </a-form-item>
-        <a-form-item label="提示词内容" required :validate-status="fieldStatus('content')" :help="fieldHelp('content')">
-          <a-textarea
-            v-model:value="form.content"
-            :auto-size="{ minRows: 8, maxRows: 20 }"
-            placeholder="支持 {变量} 占位符，由调用方替换"
+        </el-form-item>
+        <el-form-item label="提示词内容" required  :error="fieldHelp('content')">
+          <el-input type="textarea"
+ v-model="form.content"
+            :autosize="{ minRows: 8, maxRows: 20 }"
+ placeholder="支持 {变量} 占位符，由调用方替换"
           />
-        </a-form-item>
-        <a-form-item label="备注">
-          <a-textarea
-            v-model:value="form.note"
-            :auto-size="{ minRows: 2, maxRows: 4 }"
-            placeholder="用在哪、有哪些占位符"
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input type="textarea"
+ v-model="form.note"
+            :autosize="{ minRows: 2, maxRows: 4 }"
+ placeholder="用在哪、有哪些占位符"
           />
-        </a-form-item>
-      </a-form>
-    </a-modal>
+        </el-form-item>
+      </el-form>
+    <template #footer>
+          <el-button @click="formOpen = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submitForm">保存</el-button>
+        </template>
+</el-dialog>
   </div>
 </template>
 

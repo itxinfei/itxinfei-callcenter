@@ -26,7 +26,7 @@ function rowKey(item: T, index: number) {
 <template>
   <div class="mobile-card-list">
     <!-- 只有还没有数据时才转圈：已经有卡片时刷新直接替换，不把内容压暗 -->
-    <a-spin :spinning="loading && !items.length">
+    <div class="xf-spin-box"  v-loading="loading && !items.length">
       <div v-if="items.length" class="mobile-card-list__body">
         <article v-for="(item, index) in items" :key="rowKey(item, index)" class="mobile-card">
           <slot name="item" :item="item" :index="index" />
@@ -37,7 +37,7 @@ function rowKey(item: T, index: number) {
           <slot name="empty-action" />
         </template>
       </EmptyState>
-    </a-spin>
+    </div>
   </div>
 </template>
 

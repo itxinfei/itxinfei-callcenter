@@ -107,7 +107,7 @@ function tip(slot: SlaSlot) {
       <svg :width="VIEW_W" :height="H" :viewBox="`0 0 ${VIEW_W} ${H}`" role="img" aria-label="半小时进队与服务水平趋势">
         <!-- 网格：0% / 80% 目标 / 100% -->
         <line
-          v-for="grid in [
+ v-for="grid in [
             { y: yPercent(0), cls: 'sla-chart__grid' },
             { y: yPercent(TARGET), cls: 'sla-chart__grid sla-chart__grid--target' },
             { y: yPercent(100), cls: 'sla-chart__grid sla-chart__grid--soft' }
@@ -129,47 +129,47 @@ function tip(slot: SlaSlot) {
 
         <!-- 柱子 -->
         <rect
-          v-for="(slot, index) in slots"
+ v-for="(slot, index) in slots"
           :key="`b-${index}`"
           :x="barX(index)"
           :y="slot.total > 0 ? yTotal(slot.total) : yPercent(0)"
           :width="BAR_W"
           :height="slot.total > 0 ? PLOT_H - (yTotal(slot.total) - PAD_T) : 0"
-          rx="2"
-          class="sla-chart__bar-rect"
+ rx="2"
+ class="sla-chart__bar-rect"
         />
 
         <!-- 服务水平折线与数据点 -->
         <path
-          v-for="(seg, index) in segments"
+ v-for="(seg, index) in segments"
           :key="`p-${index}`"
           :d="seg"
-          class="sla-chart__polyline"
-          fill="none"
+ class="sla-chart__polyline"
+ fill="none"
         />
         <circle v-for="(d, index) in dots" :key="`d-${index}`" :cx="d.x" :cy="d.y" r="1.6" class="sla-chart__dot" />
 
         <!-- x 轴刻度 -->
         <text
-          v-for="t in ticks"
+ v-for="t in ticks"
           :key="t.label"
           :x="t.x"
           :y="H - 8"
-          class="sla-chart__axis"
-          text-anchor="middle"
+ class="sla-chart__axis"
+ text-anchor="middle"
         >
           {{ t.label }}
         </text>
 
         <!-- 悬停热区：透明矩形 + title 气泡 -->
         <rect
-          v-for="(slot, index) in slots"
+ v-for="(slot, index) in slots"
           :key="`h-${index}`"
           :x="PAD_L + index * STEP"
           :y="PAD_T"
           :width="STEP"
           :height="PLOT_H"
-          class="sla-chart__hit"
+ class="sla-chart__hit"
         >
           <title>{{ tip(slot) }}</title>
         </rect>

@@ -42,3 +42,32 @@ export const OUTBOUND_PHONE_STATUS_COLOR: Record<number, string> = {
 export function enabledTagColor(enabled?: boolean | number | null) {
   return enabled === false || enabled === 0 ? XF_STATUS_COLOR.inactive : XF_STATUS_COLOR.active
 }
+
+/**
+ * 旧 antd 色板 -> Element Plus tag type（后端仍下发旧色名，映射收在这里）。
+ * undefined = 走默认灰（el-tag 的默认形态），不额外传 type。
+ */
+export function xfTagType(color?: string | null): 'success' | 'warning' | 'danger' | 'primary' | 'info' | undefined {
+  switch (color) {
+    case 'green':
+    case 'success':
+      return 'success'
+    case 'red':
+    case 'error':
+    case 'volcano':
+      return 'danger'
+    case 'orange':
+    case 'warning':
+      return 'warning'
+    case 'blue':
+    case 'processing':
+    case 'geekblue':
+      return 'primary'
+    case 'purple':
+    case 'cyan':
+    case 'magenta':
+      return 'info'
+    default:
+      return undefined
+  }
+}

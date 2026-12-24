@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import {
   WEBHOOK_CALLBACK_URL_HINT,
   WEBHOOK_EVENT_OPTIONS,
@@ -110,44 +110,47 @@ async function submit() {
 </script>
 
 <template>
-  <a-modal
-    v-model:open="visible"
+  <el-dialog
+ v-model="visible"
     :title="editingId === undefined ? '新增事件订阅' : '编辑事件订阅'"
-    :confirm-loading="formLoading"
-    width="640"
-    ok-text="保存"
-    cancel-text="取消"
-    destroy-on-close
-    @ok="submit"
+ width="640px"
+ destroy-on-close
+    
   >
-    <a-form layout="vertical">
-      <a-form-item label="订阅名称" required>
-        <a-input v-model:value="form.name" allow-clear :maxlength="64" placeholder="如：CRM 通话同步" />
-      </a-form-item>
-      <a-form-item label="推送地址" required>
-        <a-input v-model:value="form.url" allow-clear :maxlength="255" :placeholder="WEBHOOK_CALLBACK_URL_HINT" />
+    <el-form label-position="top">
+      <el-form-item label="订阅名称" required>
+        <el-input v-model="form.name" clearable :maxlength="64" placeholder="如：CRM 通话同步" />
+      </el-form-item>
+      <el-form-item label="推送地址" required>
+        <el-input v-model="form.url" clearable :maxlength="255" :placeholder="WEBHOOK_CALLBACK_URL_HINT" />
         <div class="form-hint">必须以 http:// 或 https:// 开头；请求头 X-ITXINFEI-Delivery 带本次投递标识</div>
-      </a-form-item>
-      <a-form-item :label="editingId === undefined ? '签名密钥' : '签名密钥（留空不改）'">
-        <a-input-password v-model:value="form.secret" allow-clear :maxlength="128" placeholder="留空则不签名" />
+      </el-form-item>
+      <el-form-item :label="editingId === undefined ? '签名密钥' : '签名密钥（留空不改）'">
+        <el-input-password v-model="form.secret" clearable :maxlength="128" placeholder="留空则不签名" />
         <div class="form-hint">有值时按 HMAC-SHA256 对报文签名，放在请求头 X-ITXINFEI-Signature</div>
-      </a-form-item>
-      <a-form-item label="订阅事件">
-        <a-select v-model:value="form.events" mode="multiple" allow-clear placeholder="不选表示订阅全部事件" :options="EVENT_OPTIONS" />
-      </a-form-item>
-      <a-form-item label="是否启用">
-        <a-switch v-model:checked="form.enabled" :checked-value="1" :un-checked-value="0" checked-children="启用" un-checked-children="停用" />
-      </a-form-item>
-      <a-form-item label="备注">
-        <a-textarea v-model:value="form.remark" :rows="2" :maxlength="200" placeholder="这个订阅是给谁用的" />
-      </a-form-item>
-    </a-form>
-  </a-modal>
+      </el-form-item>
+      <el-form-item label="订阅事件">
+        <el-select v-model="form.events" multiple clearable placeholder="不选表示订阅全部事件"  >
+<el-option v-for="(opt, optIdx) in EVENT_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+      </el-form-item>
+      <el-form-item label="是否启用">
+        <el-switch v-model="form.enabled" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="停用" inline-prompt />
+      </el-form-item>
+      <el-form-item label="备注">
+        <el-input type="textarea" v-model="form.remark" :rows="2" :maxlength="200" placeholder="这个订阅是给谁用的" />
+      </el-form-item>
+    </el-form>
+  <template #footer>
+          <el-button @click="visible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
+        </template>
+</el-dialog>
 </template>
 
 <style scoped lang="less">
 .form-hint {
-  margin-top: var(--xf-gap-xs);
+    margin-top: var(--xf-gap-xs);
   font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
 }

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { FilterOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { Filter, Plus, Refresh } from '@element-plus/icons-vue'
 import {
   assignSkillSeats,
   changeSkillGroupEnabled,
@@ -25,7 +25,7 @@ import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
-import { SEAT_STATUS_COLOR } from '@/consts/status'
+import { SEAT_STATUS_COLOR, xfTagType } from '@/consts/status'
 
 const STRATEGY_OPTIONS = [
   { label: '随机', value: 0 },
@@ -56,15 +56,6 @@ const OVERFLOW_OPTIONS = [
 const MOH_OPTIONS = [
   { label: 'httpMusic（随机播放，推荐）', value: 'httpMusic' },
   { label: 'default（顺序播放）', value: 'default' }
-]
-
-const seatColumns = [
-  { title: '工号', dataIndex: 'seatNo' },
-  { title: '姓名', dataIndex: 'name' },
-  { title: '分机', dataIndex: 'extension' },
-  { title: '等级', key: 'level' },
-  { title: '状态', key: 'status' },
-  { title: '操作', key: 'action', width: 80 }
 ]
 
 const { fail, reset: resetFieldErrors, status, help } = useFieldErrors()
@@ -100,33 +91,12 @@ const query = reactive({
 /** 1200 以下内容区不到 960，八列塞不下；收掉「全忙处理/成员振铃/最大排队」，编辑弹窗里能改 */
 const { isMobile: isNarrowTable } = useViewport(1200)
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '技能组名称', dataIndex: 'name', width: 130, ellipsis: true },
-        { title: '逻辑队列名', dataIndex: 'queueName', width: 130, ellipsis: true },
-        { title: '分配策略', key: 'strategyType', width: 88 },
-        { title: '状态', key: 'enabled', width: 80 },
-        { title: '操作', key: 'action', width: 220 }
-      ]
-    : [
-        { title: '技能组名称', dataIndex: 'name', ellipsis: true },
-        { title: '逻辑队列名', dataIndex: 'queueName', ellipsis: true },
-        { title: '分配策略', key: 'strategyType' },
-        { title: '全忙处理', key: 'fullBusyType' },
-        { title: '成员振铃', key: 'timeOut' },
-        { title: '最大排队', key: 'queueLength' },
-        { title: '状态', key: 'enabled' },
-        { title: '操作', key: 'action', width: 220 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const hasFilter = computed(
@@ -158,9 +128,9 @@ async function fetchList() {
   }
 }
 
-function handleTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function handleTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -415,114 +385,165 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
-          <FilterOutlined />
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+          <Filter />
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">技能组名称</span>
-            <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="全部" />
+            <el-input class="xf-w-180" v-model="query.name" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">队列名</span>
-            <a-input class="xf-w-160" v-model:value="query.queueName" allow-clear placeholder="全部" />
+            <el-input class="xf-w-160" v-model="query.queueName" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启用</span>
-            <a-select class="xf-w-120"
-              v-model:value="query.enabled"
-              allow-clear
-              placeholder="全部"
-              :options="[
+            <el-select class="xf-w-120"
+ v-model="query.enabled"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in [
                 { label: '启用', value: true },
                 { label: '停用', value: false }
-              ]"
-            />
+              ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">查询</a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新建' : '新建技能组' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="name" label="技能组名称" width="130" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="queueName" label="逻辑队列名" width="130" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="分配策略" width="88">
+        <template #default="{ row }">
+        {{ STRATEGY_OPTIONS.find((item) => item.value === row.strategyType)?.label || '随机' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="状态" width="80">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
+        @change="(checked: boolean) => toggleEnabled(row, checked)"
+        inline-prompt />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="220">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a @click="openSeats(row)">坐席</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="sync" @click="syncToAsterisk(row)">重推队列</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="name" label="技能组名称" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="queueName" label="逻辑队列名" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="分配策略">
+        <template #default="{ row }">
+        {{ STRATEGY_OPTIONS.find((item) => item.value === row.strategyType)?.label || '随机' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="全忙处理">
+        <template #default="{ row }">
+        {{ FULL_BUSY_OPTIONS.find((item) => item.value === row.fullBusyType)?.label || '排队' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="成员振铃">
+        <template #default="{ row }">
+        {{ row.timeOut ? `${row.timeOut} 秒` : '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="最大排队">
+        <template #default="{ row }">
+        {{ row.queueLength ?? '—' }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="状态">
+        <template #default="{ row }">
+        <el-switch
+        :model-value="row.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
+        @change="(checked: boolean) => toggleEnabled(row, checked)"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="220">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a @click="openSeats(row)">坐席</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="sync" @click="syncToAsterisk(row)">重推队列</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="link" @click="openCreate">先建一个</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="handleTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'strategyType'">
-            {{ STRATEGY_OPTIONS.find((item) => item.value === record.strategyType)?.label || '随机' }}
-          </template>
-          <template v-else-if="column.key === 'fullBusyType'">
-            {{ FULL_BUSY_OPTIONS.find((item) => item.value === record.fullBusyType)?.label || '排队' }}
-          </template>
-          <template v-else-if="column.key === 'timeOut'">
-            {{ record.timeOut ? `${record.timeOut} 秒` : '—' }}
-          </template>
-          <template v-else-if="column.key === 'queueLength'">
-            {{ record.queueLength ?? '—' }}
-          </template>
-          <template v-else-if="column.key === 'enabled'">
-            <a-switch
-              :checked="record.enabled !== false"
-              checked-children="启用"
-              un-checked-children="停用"
-              size="small"
-              @change="(checked: boolean) => toggleEnabled(record, checked)"
-            />
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a @click="openSeats(record)">坐席</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="sync" @click="syncToAsterisk(record)">重推队列</a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
+      />
 
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="link" @click="openCreate">先建一个</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
-
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList
           :items="list"
           :loading="loading"
           :empty-description="emptyText"
         >
           <template #empty-action>
-            <a-button v-if="loadError" size="small" @click="fetchList">重新加载</a-button>
-            <a-button v-else-if="hasFilter" size="small" @click="resetQuery">清空筛选</a-button>
+            <el-button v-if="loadError" size="small" @click="fetchList">重新加载</el-button>
+            <el-button v-else-if="hasFilter" size="small" @click="resetQuery">清空筛选</el-button>
           </template>
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -530,11 +551,11 @@ onMounted(() => {
                 <div class="xf-mcard__title">{{ item.name }}</div>
                 <div class="xf-mcard__sub">队列 {{ item.queueName }}</div>
               </div>
-              <a-switch
-                :checked="item.enabled !== false"
-                checked-children="启用"
-                un-checked-children="停用"
-                size="small"
+              <el-switch
+                :model-value="item.enabled !== false"
+ active-text="启用"
+ inactive-text="停用"
+ size="small"
                 @change="(checked: boolean) => toggleEnabled(item, checked)"
               />
             </div>
@@ -559,14 +580,14 @@ onMounted(() => {
             <div class="xf-mcard__actions">
               <a @click="openEdit(item)">编辑</a>
               <a @click="openSeats(item)">坐席</a>
-              <a-dropdown :trigger="['click']" placement="topRight">
+              <el-dropdown trigger="click" placement="top-end">
                 <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="sync" @click="syncToAsterisk(item)">重推队列</a-menu-item>
-                  </a-menu>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item key="sync" @click="syncToAsterisk(item)">重推队列</el-dropdown-item>
+                  </el-dropdown-menu>
                 </template>
-              </a-dropdown>
+              </el-dropdown>
               <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
@@ -580,182 +601,200 @@ onMounted(() => {
       </template>
     </div>
 
-    <a-drawer
-      v-model:open="formVisible"
+    <el-drawer
+ v-model="formVisible"
       :title="editingId ? '编辑技能组' : '新建技能组'"
-      :width="isMobile ? '100%' : 720"
+      :size="isMobile ? '100%' : 720"
     >
-      <a-form layout="vertical">
-        <a-alert
-          type="info"
-          show-icon
-          class="xf-mb-sm"
-          message="分配策略、成员振铃超时、最大排队人数、等待音乐、排队提示音随保存写入 Asterisk 队列；转坐席提示音由呼入分派在进队列前播放；全忙处理与溢出配置由平台执行，不写入队列。"
+      <el-form label-position="top">
+        <el-alert
+ type="info"
+ show-icon
+ class="xf-mb-sm"
+ title="分配策略、成员振铃超时、最大排队人数、等待音乐、排队提示音随保存写入 Asterisk 队列；转坐席提示音由呼入分派在进队列前播放；全忙处理与溢出配置由平台执行，不写入队列。"
         />
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item label="技能组名称" required :validate-status="status('name')" :help="help('name')">
-              <a-input v-model:value="form.name" placeholder="如：售后一组" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="逻辑队列名">
-              <a-input v-model:value="form.queueName" placeholder="租户内唯一；新建留空自动生成，编辑留空保持不变。非默认租户实际队列会自动加 t{租户编码}_ 前缀" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="分配策略">
-              <a-select v-model:value="form.strategyType" :options="STRATEGY_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="全忙处理">
-              <a-select v-model:value="form.fullBusyType" :options="FULL_BUSY_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="溢出策略">
-              <a-select v-model:value="form.overflowType" :options="OVERFLOW_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="溢出值">
-              <a-input v-model:value="form.overflowValue" placeholder="IVR 填路由编码；技能组填组ID；外线填 PJSIP/号码@中继" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="成员振铃超时（秒）"
-              extra="单个坐席响铃多久未接就换下一个，不是呼叫人在队列里的总等待时间"
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="技能组名称" required  :error="help('name')">
+              <el-input v-model="form.name" placeholder="如：售后一组" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="逻辑队列名">
+              <el-input v-model="form.queueName" placeholder="租户内唯一；新建留空自动生成，编辑留空保持不变。非默认租户实际队列会自动加 t{租户编码}_ 前缀" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="分配策略">
+              <el-select v-model="form.strategyType"  >
+<el-option v-for="(opt, optIdx) in STRATEGY_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="全忙处理">
+              <el-select v-model="form.fullBusyType"  >
+<el-option v-for="(opt, optIdx) in FULL_BUSY_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="溢出策略">
+              <el-select v-model="form.overflowType"  >
+<el-option v-for="(opt, optIdx) in OVERFLOW_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="溢出值">
+              <el-input v-model="form.overflowValue" placeholder="IVR 填路由编码；技能组填组ID；外线填 PJSIP/号码@中继" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="成员振铃超时（秒）"
+ 
             >
-              <a-input-number class="xf-w-full" v-model:value="form.timeOut" :min="5" :max="600" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="最大排队人数">
-              <a-input-number class="xf-w-full" v-model:value="form.queueLength" :min="1" :max="1000" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="等待音乐"
-              extra="排队时的背景音，对应 PBX musiconhold.conf 里的类；留空用系统默认 httpMusic"
+              <el-input-number class="xf-w-full" v-model="form.timeOut" :min="5" :max="600" />
+            <div class="form-hint">单个坐席响铃多久未接就换下一个，不是呼叫人在队列里的总等待时间</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="最大排队人数">
+              <el-input-number class="xf-w-full" v-model="form.queueLength" :min="1" :max="1000" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="等待音乐"
+ 
             >
-              <a-select v-model:value="form.musiconhold" :options="MOH_OPTIONS" allow-clear placeholder="默认 httpMusic" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="排队提示音"
-              extra="周期性播放的提示语音，取自语音管理中用途为排队音的启用文件；不选则只放背景音"
+              <el-select v-model="form.musiconhold"  clearable placeholder="默认 httpMusic" >
+<el-option v-for="(opt, optIdx) in MOH_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            <div class="form-hint">排队时的背景音，对应 PBX musiconhold.conf 里的类；留空用系统默认 httpMusic</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="排队提示音"
+ 
             >
-              <a-select
-                v-model:value="form.queueVoice"
-                :options="queueVoiceOptions"
-                allow-clear
-                show-search
-                option-filter-prop="label"
-                placeholder="不放提示音"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item
-              label="转坐席提示音"
-              extra="客户被分到本技能组时、进队列前播的提示语音，取自语音管理中用途为转坐席音的启用文件；不选则直接进队列"
+              <el-select
+ v-model="form.queueVoice"
+                
+ clearable
+ filterable
+ placeholder="不放提示音"
+              >
+<el-option v-for="(opt, optIdx) in queueVoiceOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            <div class="form-hint">周期性播放的提示语音，取自语音管理中用途为排队音的启用文件；不选则只放背景音</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item
+ label="转坐席提示音"
+ 
             >
-              <a-select
-                v-model:value="form.agentVoice"
-                :options="agentVoiceOptions"
-                allow-clear
-                show-search
-                option-filter-prop="label"
-                placeholder="不播放"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="描述">
-              <a-textarea v-model:value="form.description" :rows="2" placeholder="用于说明该技能组的业务范围" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="24">
-            <a-form-item label="启用">
-              <a-switch v-model:checked="form.enabled" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
+              <el-select
+ v-model="form.agentVoice"
+                
+ clearable
+ filterable
+ placeholder="不播放"
+              >
+<el-option v-for="(opt, optIdx) in agentVoiceOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            <div class="form-hint">客户被分到本技能组时、进队列前播的提示语音，取自语音管理中用途为转坐席音的启用文件；不选则直接进队列</div>
+</el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="描述">
+              <el-input type="textarea" v-model="form.description" :rows="2" placeholder="用于说明该技能组的业务范围" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="启用">
+              <el-switch v-model="form.enabled" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
       <template #footer>
         <div class="xf-drawer-footer">
-          <a-button @click="formVisible = false">取消</a-button>
-          <a-button type="primary" :loading="formLoading" @click="submitForm">保存</a-button>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submitForm">保存</el-button>
         </div>
       </template>
-    </a-drawer>
+    </el-drawer>
 
-    <a-drawer
-      v-model:open="seatsVisible"
+    <el-drawer
+ v-model="seatsVisible"
       :title="`坐席分配 · ${currentGroup?.name || ''}`"
-      :width="isMobile ? '100%' : 640"
+      :size="isMobile ? '100%' : 640"
     >
       <div class="seats">
         <div class="seats__hint">
           勾选即为该技能组成员；等级可在下表调整（1 最高）；保存按覆盖式写入，取消勾选会被移出。
         </div>
-        <a-select class="xf-w-full"
-          v-model:value="selectedSeatIds"
-          mode="multiple"
-          allow-clear
-          placeholder="选择坐席"
-          option-filter-prop="label"
+        <el-select class="xf-w-full"
+ v-model="selectedSeatIds"
+ multiple
+ clearable
+ placeholder="选择坐席"
+          
 
-          :options="
-            seatOptions.map((seat) => ({
-              label: `${seat.seatNo} ${seat.name}${seat.extension ? ' · ' + seat.extension : ''}`,
-              value: seat.id as Id
+          
+        >
+<el-option v-for="(opt, optIdx) in 
+ seatOptions.map((seat) => ({
+ label: `${seat.seatNo} ${seat.name}${seat.extension ? ' · ' + seat.extension : ''}`,
+ value: seat.id as Id
             }))
-          "
-        />
+          " :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
         <div class="seats__actions">
-          <a-button type="primary" @click="saveSeats">保存分配</a-button>
-          <a-button :loading="seatsLoading" @click="loadGroupSeats">刷新</a-button>
+          <el-button type="primary" @click="saveSeats">保存分配</el-button>
+          <el-button :loading="seatsLoading" @click="loadGroupSeats">刷新</el-button>
         </div>
 
-        <a-table
-          :columns="seatColumns"
-          :data-source="groupSeats"
-          :loading="seatsLoading"
-          :pagination="false"
-          row-key="seatId"
-          size="small"
-        >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'level'">
-              <a-input-number class="xf-w-80"
-                v-model:value="levelMap[record.seatId]"
-                :min="1"
-                :max="100"
-                :precision="0"
-                size="small"
-
-              />
-            </template>
-            <template v-else-if="column.key === 'status'">
-              <a-tag :color="SEAT_STATUS_COLOR[record.status ?? 0]">
-                {{ SEAT_STATUS_OPTIONS.find((item) => item.value === record.status)?.label || '离线' }}
-              </a-tag>
-            </template>
-            <template v-else-if="column.key === 'action'">
-              <a class="danger-link" @click="deleteSeat(record)">移出</a>
-            </template>
-          </template>
-          <template #emptyText>
-            <EmptyState description="该技能组还没有坐席" />
-          </template>
-        </a-table>
+        <el-table :data="groupSeats" v-loading="seatsLoading" row-key="seatId" size="small">
+<el-table-column prop="seatNo" label="工号">
+        </el-table-column>
+        <el-table-column prop="name" label="姓名">
+        </el-table-column>
+        <el-table-column prop="extension" label="分机">
+        </el-table-column>
+        <el-table-column label="等级">
+        <template #default="{ row }">
+        <el-input-number class="xf-w-80"
+ v-model="levelMap[row.seatId]"
+        :min="1"
+        :max="100"
+        :precision="0"
+ size="small"
+        />
+        </template>
+        </el-table-column>
+        <el-table-column label="状态">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(SEAT_STATUS_COLOR[row.status ?? 0])">
+        {{ SEAT_STATUS_OPTIONS.find((item) => item.value === row.status)?.label || '离线' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="80">
+        <template #default="{ row }">
+        <a class="danger-link" @click="deleteSeat(row)">移出</a>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState description="该技能组还没有坐席" />
+        </template>
+      </el-table>
       </div>
-    </a-drawer>
+    </el-drawer>
   </div>
 </template>
 

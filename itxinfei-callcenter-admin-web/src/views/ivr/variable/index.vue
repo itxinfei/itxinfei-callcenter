@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
 import { formatListTime } from '@/utils/time'
-import { DeleteOutlined, PlusOutlined, QuestionCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { Delete, Plus, QuestionFilled, Refresh, Search } from '@element-plus/icons-vue'
 import {
   VARIABLE_METHOD_OPTIONS,
   VARIABLE_TYPE_LABELS,
@@ -52,31 +52,12 @@ const query = reactive({
   pageSize: 20
 })
 
-const columns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '变量名称', dataIndex: 'name', width: 140, ellipsis: true },
-        { title: '请求方式', key: 'method', width: 90 },
-        { title: '状态', key: 'status', width: 80 },
-        { title: '创建时间', key: 'createTime', width: 140 },
-        { title: '操作', key: 'action', width: 140 }
-      ]
-    : [
-        { title: '变量名称', dataIndex: 'name', width: 140, ellipsis: true },
-        { title: '接口地址', dataIndex: 'url', ellipsis: true },
-        { title: '请求方式', key: 'method', width: 90 },
-        { title: '状态', key: 'status', width: 80 },
-        { title: '创建时间', key: 'createTime', width: 140 },
-        { title: '操作', key: 'action', width: 150 }
-      ]
-)
 
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const hasFilter = computed(() => Boolean(query.name.trim()) || query.status !== undefined)
@@ -118,9 +99,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(pag: { current?: number; pageSize?: number }) {
-  query.pageNum = pag.current ?? 1
-  query.pageSize = pag.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -316,84 +297,122 @@ onMounted(fetchList)
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <span class="xf-help">
-          <a-tooltip title="变量是「提示词取数」：配置一个第三方接口和字段映射，提示词里写 {{ PLACEHOLDER_TIP }}，通话前并发拉取并替换；取不到值统一显示「无」，不会让占位符被原样播报。">
-            <a-button type="text" shape="circle" aria-label="变量说明"><QuestionCircleOutlined /></a-button>
-          </a-tooltip>
+          <el-tooltip content="变量是「提示词取数」：配置一个第三方接口和字段映射，提示词里写 {{ PLACEHOLDER_TIP }}，通话前并发拉取并替换；取不到值统一显示「无」，不会让占位符被原样播报。">
+            <el-button type="text" circle aria-label="变量说明"><QuestionFilled /></el-button>
+          </el-tooltip>
         </span>
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">变量</span>
-            <a-input class="xf-w-180" v-model:value="query.name" allow-clear placeholder="名称" />
+            <el-input class="xf-w-180" v-model="query.name" clearable placeholder="名称" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启用</span>
-            <a-select class="xf-w-130"
-              v-model:value="query.status"
-              allow-clear
-              placeholder="全部"
-              :options="[
+            <el-select class="xf-w-130"
+ v-model="query.status"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in [
                 { label: '已启用', value: true },
                 { label: '已停用', value: false }
-              ]"
-            />
+              ]" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">
-          <SearchOutlined />
+        <el-button type="primary" @click="search">
+          <Search />
           查询
-        </a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">
-          <ReloadOutlined />
+        </el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
+          <Refresh />
           重置
-        </a-button>
+        </el-button>
         <div class="toolbar__right">
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新建' : '新建变量' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="name" label="变量名称" width="140" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="请求方式" width="90">
+        <template #default="{ row }">
+        <el-tag>{{ row.method }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="状态" width="80">
+        <template #default="{ row }">
+        <el-switch :model-value="row.status" size="small" @change="(checked: boolean) => toggleStatus(row, checked)" />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="创建时间" width="140">
+        <template #default="{ row }">
+        {{ formatListTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="140">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="name" label="变量名称" width="140" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="url" label="接口地址" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="请求方式" width="90">
+        <template #default="{ row }">
+        <el-tag>{{ row.method }}</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="状态" width="80">
+        <template #default="{ row }">
+        <el-switch :model-value="row.status" size="small" @change="(checked: boolean) => toggleStatus(row, checked)" />
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="创建时间" width="140">
+        <template #default="{ row }">
+        {{ formatListTime(row.createTime) }}
+        </template>
+        </el-table-column>
+        <el-table-column v-else label="操作" width="150">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openEdit(row)">编辑</a>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新建变量</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'method'">
-            <a-tag>{{ record.method }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'status'">
-            <a-switch :checked="record.status" size="small" @change="(checked: boolean) => toggleStatus(record, checked)" />
-          </template>
-          <template v-else-if="column.key === 'createTime'">{{ formatListTime(record.createTime) }}</template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openEdit(record)">编辑</a>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新建变量</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
@@ -407,7 +426,7 @@ onMounted(fetchList)
               </div>
               <div class="xf-mcard__row">
                 <span>启用</span>
-                <a-switch :checked="item.status" size="small" @change="(checked: boolean) => toggleStatus(item, checked)" />
+                <el-switch :model-value="item.status" size="small" @change="(checked: boolean) => toggleStatus(item, checked)" />
               </div>
             </div>
             <div class="xf-mcard__actions">
@@ -420,56 +439,58 @@ onMounted(fetchList)
       </template>
     </div>
 
-    <a-drawer
-      v-model:open="formVisible"
+    <el-drawer
+ v-model="formVisible"
       :title="editingId !== null ? '编辑变量' : '新建变量'"
-      :width="isMobile ? '100%' : 720"
-      destroy-on-close
+      :size="isMobile ? '100%' : 720"
+ destroy-on-close
     >
-      <a-form layout="vertical">
+      <el-form label-position="top">
         <div class="section-title">接口</div>
-        <a-row :gutter="16">
-          <a-col :span="10">
-            <a-form-item
-              label="变量名称"
-              required
-              :validate-status="fieldStatus('name')"
-              :help="fieldHelp('name')"
+        <el-row :gutter="16">
+          <el-col :span="10">
+            <el-form-item
+ label="变量名称"
+ required
+              
+              :error="fieldHelp('name')"
             >
-              <a-input v-model:value="form.name" :maxlength="30" placeholder="如 用户资料" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item label="请求方式" required>
-              <a-select v-model:value="form.method" :options="VARIABLE_METHOD_OPTIONS" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item label="启用">
-              <a-switch v-model:checked="form.status" checked-children="启用" un-checked-children="停用" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-        <a-form-item
-          label="接口地址"
-          required
-          :validate-status="fieldStatus('url')"
-          :help="fieldHelp('url')"
+              <el-input v-model="form.name" :maxlength="30" placeholder="如 用户资料" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="请求方式" required>
+              <el-select v-model="form.method"  >
+<el-option v-for="(opt, optIdx) in VARIABLE_METHOD_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="启用">
+              <el-switch v-model="form.status" active-text="启用" inactive-text="停用" inline-prompt />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item
+ label="接口地址"
+ required
+          
+          :error="fieldHelp('url')"
         >
-          <a-input v-model:value="form.url" :maxlength="599" :placeholder="URL_SAMPLE" />
-        </a-form-item>
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item label="请求头 JSON（可选）" :validate-status="fieldStatus('headersText')" :help="fieldHelp('headersText')">
-              <a-textarea v-model:value="headersText" :rows="3" placeholder="&#123;&quot;Authorization&quot;: &quot;Bearer xxx&quot;&#125;" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="请求参数 JSON（可选）" :validate-status="fieldStatus('formsText')" :help="fieldHelp('formsText')">
-              <a-textarea v-model:value="formsText" :rows="3" :placeholder="FORMS_SAMPLE" />
-            </a-form-item>
-          </a-col>
-        </a-row>
+          <el-input v-model="form.url" :maxlength="599" :placeholder="URL_SAMPLE" />
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="请求头 JSON（可选）"  :error="fieldHelp('headersText')">
+              <el-input type="textarea" v-model="headersText" :rows="3" placeholder="&#123;&quot;Authorization&quot;: &quot;Bearer xxx&quot;&#125;" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="请求参数 JSON（可选）"  :error="fieldHelp('formsText')">
+              <el-input type="textarea" v-model="formsText" :rows="3" :placeholder="FORMS_SAMPLE" />
+            </el-form-item>
+          </el-col>
+        </el-row>
         <div class="section-tip">
           请求头与请求参数的值支持内置占位符 {{ BUILTIN_TIP }}，请求前替换。
         </div>
@@ -478,32 +499,34 @@ onMounted(fetchList)
         <div class="section-tip">
           路径按接口返回的 JSON 写，例如 data.name；type 决定播报形态，date/datetime 会转成中文日期。
         </div>
-        <a-form-item :validate-status="fieldStatus('fields')" :help="fieldHelp('fields')">
+        <el-form-item  :error="fieldHelp('fields')">
           <div v-for="(field, index) in form.fields" :key="index" class="field-row">
-            <a-input class="xf-w-180" v-model:value="field.label" :maxlength="50" placeholder="字段标签，如 姓名" />
-            <a-input class="xf-w-240" v-model:value="field.value" placeholder="JSON 路径，如 data.name" />
-            <a-select class="xf-w-140" v-model:value="field.type" :options="VARIABLE_TYPE_OPTIONS" />
-            <a-button type="text" danger @click="removeField(index)">
-              <DeleteOutlined />
-            </a-button>
+            <el-input class="xf-w-180" v-model="field.label" :maxlength="50" placeholder="字段标签，如 姓名" />
+            <el-input class="xf-w-240" v-model="field.value" placeholder="JSON 路径，如 data.name" />
+            <el-select class="xf-w-140" v-model="field.type"  >
+<el-option v-for="(opt, optIdx) in VARIABLE_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
+            <el-button type="text" danger @click="removeField(index)">
+              <Delete />
+            </el-button>
           </div>
-          <a-button type="dashed" block @click="addField">
-            <PlusOutlined />
+          <el-button @click="addField" class="xf-btn-dashed xf-w-full" >
+            <Plus />
             添加字段
-          </a-button>
-        </a-form-item>
+          </el-button>
+        </el-form-item>
 
         <div class="section-tip placeholder-tip">
           提示词引用：{{ PLACEHOLDER_TIP }}，例如 {{ SAMPLE_PLACEHOLDER }}；类型标记：{{ form.fields.map((item) => VARIABLE_TYPE_LABELS[item.type] ?? item.type).join(' / ') || '未配置' }}
         </div>
-      </a-form>
+      </el-form>
       <template #footer>
         <div class="xf-drawer-footer">
-          <a-button @click="formVisible = false">取消</a-button>
-          <a-button type="primary" :loading="formLoading" @click="submit">保存</a-button>
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
         </div>
       </template>
-    </a-drawer>
+    </el-drawer>
   </div>
 </template>
 

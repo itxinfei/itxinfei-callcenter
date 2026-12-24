@@ -12,7 +12,7 @@ const notFoundVisual = brandAsset('not-found.png')
       <img class="not-found__visual" :src="notFoundVisual" alt="" aria-hidden="true" />
       <h1 class="not-found__code">404</h1>
       <p class="not-found__desc">页面不存在，可能已被移除或地址有误。</p>
-      <a-button type="primary" @click="router.push('/dashboard')">返回工作台</a-button>
+      <el-button type="primary" @click="router.push('/dashboard')">返回工作台</el-button>
     </div>
   </div>
 </template>

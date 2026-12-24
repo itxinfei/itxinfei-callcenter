@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
-import { ReloadOutlined } from '@ant-design/icons-vue'
+import { ElMessage as message } from 'element-plus'
+import { Refresh } from '@element-plus/icons-vue'
 import {
   checkInSeat,
   checkOutSeat,
@@ -22,7 +22,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import SeatAssistantPanel from '@/components/SeatAssistantPanel.vue'
 import { useViewport } from '@/composables/useViewport'
-import { SEAT_STATUS_COLOR, XF_STATUS_COLOR } from '@/consts/status'
+import { SEAT_STATUS_COLOR, XF_STATUS_COLOR, xfTagType } from '@/consts/status'
 
 
 const { isMobile } = useViewport()
@@ -84,38 +84,6 @@ let streamClosed = false
 /** 1200 以下内容区不到 960，十一列塞不下；收掉「设备注册/今日通话/已接听/接通率」，只留在途状态和时长 */
 const { isMobile: isNarrowTable } = useViewport(1200)
 
-const seatColumns = computed(() =>
-  isNarrowTable.value
-    ? [
-        { title: '工号', dataIndex: 'seatNo', width: 76 },
-        { title: '姓名', dataIndex: 'name', width: 120 },
-        { title: '分机', dataIndex: 'extension', width: 60 },
-        { title: '状态', key: 'status', width: 76 },
-        { title: '技能组', key: 'queues', width: 100, ellipsis: true },
-        { title: '通话时长', key: 'todayTalkSeconds', width: 90, align: 'right' },
-        { title: '操作', key: 'action', width: 180 }
-      ]
-    : [
-        // 八列合计 928 ≤ 1280 档内容宽 958：原先「今日通话/已接听/接通率/通话时长」四列
-        // 只分到 64px 必换行，合并为一列「今日数据」双行主副信息
-        { title: '工号', dataIndex: 'seatNo', width: 80 },
-        { title: '姓名', dataIndex: 'name', width: 112 },
-        { title: '分机', dataIndex: 'extension', width: 72 },
-        { title: '状态', key: 'status', width: 90 },
-        { title: '设备注册', key: 'device', width: 100 },
-        { title: '技能组', key: 'queues', width: 116, ellipsis: true },
-        { title: '今日数据', key: 'today', width: 172 },
-        { title: '操作', key: 'action', width: 192 }
-      ]
-)
-
-const queueColumns = [
-  { title: '技能组', dataIndex: 'showName' },
-  { title: '物理队列', dataIndex: 'queueName' },
-  { title: '成员', dataIndex: 'members', align: 'right' as const },
-  { title: '可接听', dataIndex: 'available', align: 'right' as const },
-  { title: '无停', dataIndex: 'paused', align: 'right' as const }
-]
 
 const summaryCards = computed(() => [
   { label: '坐席总数', value: board.value.summary.total, foot: '本租户 · 含离线' },
@@ -583,35 +551,35 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <a-drawer v-model:open="popVisible" title="来电弹屏" placement="right" :width="isMobile ? '100%' : 480">
-    <a-spin :spinning="popLoading">
+  <el-drawer v-model="popVisible" title="来电弹屏" placement="right" :size="isMobile ? '100%' : 480">
+    <div class="xf-spin-box"  v-loading="popLoading">
       <template v-if="screenPop">
         <div class="pop-phone">{{ screenPop.maskedPhone || '当前没有在途通话' }}</div>
         <div v-if="screenPop.customer" class="pop-customer">
           <div class="pop-customer__head">
             <span class="pop-customer__name">{{ screenPop.customer.name || '已建档（未填姓名）' }}</span>
-            <a-tag :color="CUSTOMER_LEVEL_COLORS[screenPop.customer.level ?? 1]">
+            <el-tag :type="xfTagType(CUSTOMER_LEVEL_COLORS[screenPop.customer.level ?? 1])">
               {{ CUSTOMER_LEVEL_LABELS[screenPop.customer.level ?? 1] }}
-            </a-tag>
+            </el-tag>
           </div>
           <div v-if="screenPop.customer.company" class="pop-meta">{{ screenPop.customer.company }}</div>
-          <a-space v-if="tagList(screenPop.customer.tags).length" wrap size="small" class="pop-tags">
-            <a-tag v-for="tag in tagList(screenPop.customer.tags)" :key="tag">{{ tag }}</a-tag>
-          </a-space>
+          <el-space v-if="tagList(screenPop.customer.tags).length" wrap size="small" class="pop-tags">
+            <el-tag v-for="tag in tagList(screenPop.customer.tags)" :key="tag">{{ tag }}</el-tag>
+          </el-space>
           <div v-if="screenPop.customer.remark" class="pop-remark">{{ screenPop.customer.remark }}</div>
         </div>
         <div v-else class="pop-stranger">
           <span class="pop-meta">陌生号码，还没建档</span>
-          <a-button type="link" size="small" @click="openCustomerForm">建档</a-button>
+          <el-button type="link" size="small" @click="openCustomerForm">建档</el-button>
         </div>
         <div class="pop-meta">
           {{ screenPop.seatName }}
           <span v-if="screenPop.extension">· 分机 {{ screenPop.extension }}</span>
         </div>
         <div v-if="screenPop.callState" class="pop-meta">本次 {{ screenPop.callState }}</div>
-        <a-button type="primary" size="small" class="pop-ticket" @click="createTicketForPop">
+        <el-button type="primary" size="small" class="pop-ticket" @click="createTicketForPop">
           一键建单
-        </a-button>
+        </el-button>
         <div class="pop-stats">
           <div class="pop-stat">
             <b>{{ screenPop.totalCalls }}</b>
@@ -635,86 +603,100 @@ onBeforeUnmount(() => {
         </div>
       </template>
       <EmptyState v-else description="暂无弹屏数据" />
-    </a-spin>
-  </a-drawer>
+    </div>
+  </el-drawer>
 
-  <a-modal v-model:open="custVisible" title="就地建档" :width="isMobile ? '100%' : 640" :confirm-loading="custSaving" @ok="submitCustomer">
-    <a-form layout="vertical">
-      <a-form-item label="号码">
-        <a-input :value="screenPop?.maskedPhone" disabled />
+  <el-dialog v-model="custVisible" title="就地建档" :width="isMobile ? '100%' : '640px'" >
+    <el-form label-position="top">
+      <el-form-item label="号码">
+        <el-input :value="screenPop?.maskedPhone" disabled />
         <div class="form-hint">号码取自这通电话，全号由后端补齐</div>
-      </a-form-item>
-      <a-form-item label="姓名">
-        <a-input v-model:value="custForm.name" placeholder="可留空" />
-      </a-form-item>
-      <a-form-item label="公司">
-        <a-input v-model:value="custForm.company" placeholder="可留空" />
-      </a-form-item>
-      <a-form-item label="标签">
-        <a-input v-model:value="custForm.tags" placeholder="逗号分隔，例如：老客户,催发票" />
-      </a-form-item>
-      <a-form-item label="等级">
-        <a-radio-group v-model:value="custForm.level">
-          <a-radio :value="1">普通</a-radio>
-          <a-radio :value="2">重点</a-radio>
-          <a-radio :value="3">VIP</a-radio>
-        </a-radio-group>
-      </a-form-item>
-      <a-form-item label="备注">
-        <a-textarea v-model:value="custForm.remark" :rows="2" placeholder="客户诉求、忌讳" />
-      </a-form-item>
-    </a-form>
-  </a-modal>
+      </el-form-item>
+      <el-form-item label="姓名">
+        <el-input v-model="custForm.name" placeholder="可留空" />
+      </el-form-item>
+      <el-form-item label="公司">
+        <el-input v-model="custForm.company" placeholder="可留空" />
+      </el-form-item>
+      <el-form-item label="标签">
+        <el-input v-model="custForm.tags" placeholder="逗号分隔，例如：老客户,催发票" />
+      </el-form-item>
+      <el-form-item label="等级">
+        <el-radio-group v-model="custForm.level">
+          <el-radio :value="1">普通</el-radio>
+          <el-radio :value="2">重点</el-radio>
+          <el-radio :value="3">VIP</el-radio>
+        </el-radio-group>
+      </el-form-item>
+      <el-form-item label="备注">
+        <el-input type="textarea" v-model="custForm.remark" :rows="2" placeholder="客户诉求、忌讳" />
+      </el-form-item>
+    </el-form>
+  <template #footer>
+          <el-button @click="custVisible = false">取消</el-button>
+          <el-button type="primary" :loading="custSaving" @click="submitCustomer">确定</el-button>
+        </template>
+</el-dialog>
 
-  <a-modal
-    v-model:open="transferVisible"
+  <el-dialog
+ v-model="transferVisible"        
     :title="transferTitle"
     :width="isMobile ? '100%' : '480px'"
-    :ok-text="transferMode === 'blind' ? '转接' : transferMode === 'consult' ? '发起咨询' : '邀请入会'"
-    :confirm-loading="transferSaving"
-    @ok="submitTransfer"
+    
+    
+    
   >
-    <a-form layout="vertical">
-      <a-form-item :label="transferMode === 'consult' ? '咨询谁' : transferMode === 'conference' ? '邀请谁入会' : '转接给'">
-        <a-auto-complete
-          v-model:value="transferTarget"
-          :options="transferOptions"
+    <el-form label-position="top">
+      <el-form-item :label="transferMode === 'consult' ? '咨询谁' : transferMode === 'conference' ? '邀请谁入会' : '转接给'">
+        <el-select
+ v-model="transferTarget"
+          filterable
+          allow-create
+          clearable
           placeholder="分机号或外部号码"
-          allow-clear
           @change="transferError = ''"
-        />
+        >
+          <el-option v-for="(opt, optIdx) in transferOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
+        </el-select>
         <div class="form-hint">可选本租户已绑分机的坐席，也可以直接填外部号码</div>
         <div v-if="transferError" class="form-error">{{ transferError }}</div>
-      </a-form-item>
-    </a-form>
+      </el-form-item>
+    </el-form>
     <div class="form-hint">{{ transferHint }}</div>
-  </a-modal>
+  <template #footer>
+          <el-button @click="transferVisible = false">取消</el-button>
+          <el-button type="primary" :loading="transferSaving" @click="submitTransfer">{{ transferMode === 'blind' ? '转接' : transferMode === 'consult' ? '发起咨询' : '邀请入会' }}</el-button>
+        </template>
+</el-dialog>
 
-  <a-modal
-    v-model:open="dialVisible"
+  <el-dialog
+ v-model="dialVisible"
     :title="`外呼 · ${dialSeat?.seatNo ?? ''} ${dialSeat?.name ?? ''}`"
-    :width="isMobile ? '100%' : '480px'"
-    ok-text="呼叫"
-    :confirm-loading="dialLoading"
-    @ok="submitDial"
+    :width="isMobile ? '100%' : '480px'"    
+    
+    
   >
-    <a-form layout="vertical">
-      <a-form-item label="用哪个分机拨" required>
-        <a-input :value="dialSeat?.extension ?? ''" disabled />
+    <el-form label-position="top">
+      <el-form-item label="用哪个分机拨" required>
+        <el-input :value="dialSeat?.extension ?? ''" disabled />
         <div class="form-hint">坐席话机先振铃，接起后系统再拨通被叫，两边接通才算一通</div>
-      </a-form-item>
-      <a-form-item label="被叫号码" required>
-        <a-input
-          v-model:value="dialTarget"
+      </el-form-item>
+      <el-form-item label="被叫号码" required>
+        <el-input
+          v-model="dialTarget"
           placeholder="手机号 / 座机号 / 内部分机"
-          allow-clear
-          @press-enter="submitDial"
+          clearable
+          @keyup.enter
           @change="dialError = ''"
         />
         <div v-if="dialError" class="form-error">{{ dialError }}</div>
-      </a-form-item>
-    </a-form>
-  </a-modal>
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="dialVisible = false">取消</el-button>
+      <el-button type="primary" :loading="dialLoading" @click="submitDial">呼叫</el-button>
+    </template>
+  </el-dialog>
 
   <SeatAssistantPanel
     :open="assistantOpen"
@@ -737,176 +719,313 @@ onBeforeUnmount(() => {
         <div class="toolbar__title">坐席在岗与今日话务</div>
         <div class="toolbar__right toolbar__actions">
           <span class="xf-field__label">我的状态</span>
-          <a-tooltip :title="mySeatStatusHint">
-            <a-radio-group
+          <el-tooltip content="mySeatStatusHint">
+            <el-radio-group
               :value="mySeat?.status"
               :disabled="!canSwitchMyStatus || myStatusSubmitting"
-              size="small"
+ size="small"
               @change="onMyStatusChange"
             >
-              <a-radio-button :value="1">空闲</a-radio-button>
-              <a-radio-button :value="3">小休</a-radio-button>
-              <a-radio-button :value="4">话后处理</a-radio-button>
-            </a-radio-group>
-          </a-tooltip>
-          <a-button :loading="loading" @click="fetchBoard()">
-            <ReloadOutlined />
+              <el-radio-button :value="1">空闲</el-radio-button>
+              <el-radio-button :value="3">小休</el-radio-button>
+              <el-radio-button :value="4">话后处理</el-radio-button>
+            </el-radio-group>
+          </el-tooltip>
+          <el-button :loading="loading" @click="fetchBoard()">
+            <Refresh />
             刷新
-          </a-button>
+          </el-button>
         </div>
       </div>
       <div class="hint">每 8 秒自动刷新。签入要求坐席已启用并绑定分机；通话中不允许签出；顶栏「我的状态」可切换空闲 / 小休 / 话后处理，切到小休或话后队列暂停派单。</div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="seatColumns"
-        :data-source="board.seats"
-        :loading="loading"
-        :pagination="false"
-        row-key="id"
-        size="small"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'status'">
-            <div class="seat-status">
-              <a-tag :color="liveStatusColor(record) ?? SEAT_STATUS_COLOR[record.status] ?? 'default'">
-                {{ liveStatusLabel(record) || record.statusName }}
-              </a-tag>
-              <a-button
-                v-if="record.status === 2 && liveCalls[String(record.id)]?.linkedId"
-                type="link"
-                size="small"
-                class="seat-status__ai"
-                @click="openAssistant(record)"
-              >
-                AI 助手
-              </a-button>
-            </div>
-          </template>
-          <template v-else-if="column.key === 'device'">
-            <a-tag v-if="!record.extension" color="default">无分机</a-tag>
-            <a-tag v-else-if="record.registered" color="green">已注册</a-tag>
-            <a-tag v-else color="red">未注册</a-tag>
-          </template>
-          <template v-else-if="column.key === 'queues'">
-            <span v-if="record.queues?.length">{{ record.queues.join('、') }}</span>
-            <span v-else class="muted">未加入技能组</span>
-          </template>
-          <template v-else-if="column.key === 'today'">
-            <div>已接 {{ record.todayAnswered ?? 0 }} / {{ record.todayCalls ?? 0 }}</div>
-            <div class="muted">接通率 {{ pct(record.todayAnswerRate) }} · 通话 {{ formatSeconds(record.todayTalkSeconds) }}</div>
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a-button
-                v-if="record.status === 0"
-                type="link"
-                size="small"
-                :disabled="!record.extension"
-                :loading="actingId === record.id"
-                @click="act(record, 'in')"
-              >
-                签入
-              </a-button>
-              <template v-else-if="record.status === 1">
-                <a-button
-                  type="link"
-                  size="small"
-                  :loading="actingId === record.id"
-                  @click="act(record, 'out')"
-                >
-                  签出
-                </a-button>
-                <a-button
-                  type="link"
-                  size="small"
-                  :disabled="!record.extension"
-                  @click="openDial(record)"
-                >
-                  拨号
-                </a-button>
-              </template>
-              <template v-else-if="record.status === 3 || record.status === 4">
-                <a-button
-                  type="link"
-                  size="small"
-                  :loading="actingId === record.id"
-                  @click="act(record, 'resume')"
-                >
-                  恢复空闲
-                </a-button>
-                <a-button
-                  type="link"
-                  size="small"
-                  danger
-                  :loading="actingId === record.id"
-                  @click="act(record, 'out')"
-                >
-                  签出
-                </a-button>
-              </template>
-              <template v-else-if="record.status === 2">
-                <template v-if="liveStatus(record) === 'CONSULTING'">
-                  <a-button type="link" size="small" :disabled="!liveCalls[String(record.id)]?.thirdJoined" :loading="actingId === record.id" @click="actSpecial(record, 'complete')">
-                    完成咨询
-                  </a-button>
-                  <a-button type="link" size="small" danger :loading="actingId === record.id" @click="actCall(record, 'hangup')">
-                    挂断
-                  </a-button>
-                </template>
-                <template v-else-if="liveStatus(record) === 'CONFERENCE'">
-                  <a-button type="link" size="small" :loading="actingId === record.id" @click="actSpecial(record, 'end')">
-                    结束会议
-                  </a-button>
-                  <a-button type="link" size="small" danger :loading="actingId === record.id" @click="actCall(record, 'hangup')">
-                    挂断
-                  </a-button>
-                </template>
-                <template v-else>
-                  <a-button
-                    type="link"
-                    size="small"
-                    danger
-                    :loading="actingId === record.id"
-                    @click="actCall(record, 'hangup')"
-                  >
-                    挂断
-                  </a-button>
-                </template>
-              </template>
-              <a-dropdown trigger="click" placement="bottomRight">
-                <a-button type="link" size="small">更多</a-button>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item v-if="record.extension" key="profile" @click="openPop(record.id)">资料</a-menu-item>
-                    <template v-if="record.status === 2">
-                      <a-menu-item v-if="liveStatus(record) !== 'CONSULTING'" key="hold" @click="actCall(record, liveCalls[String(record.id)]?.held ? 'unhold' : 'hold')">
-                        {{ liveCalls[String(record.id)]?.held ? '恢复' : '保持' }}
-                      </a-menu-item>
-                      <a-menu-item v-if="liveStatus(record) !== 'CONSULTING'" key="transfer" @click="openTransfer(record)">转接</a-menu-item>
-                      <a-menu-item v-if="liveStatus(record) !== 'CONSULTING'" key="consult" @click="openTransfer(record, 'consult')">咨询转</a-menu-item>
-                      <a-menu-item v-if="liveStatus(record) !== 'CONSULTING'" key="conference" @click="openTransfer(record, 'conference')">三方会议</a-menu-item>
-                      <a-menu-item v-if="liveStatus(record) === 'CONSULTING'" key="cancelConsult" @click="actSpecial(record, 'cancel')">取消咨询</a-menu-item>
-                    </template>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-            </div>
-          </template>
+      <el-table v-if="!isMobile" :data="board.seats" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="seatNo" label="工号" width="76">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="name" label="姓名" width="120">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="extension" label="分机" width="60">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="状态" width="76">
+        <template #default="{ row }">
+        <div class="seat-status">
+        <el-tag :type="xfTagType(liveStatusColor(row) ?? SEAT_STATUS_COLOR[row.status] ?? 'default')">
+        {{ liveStatusLabel(row) || row.statusName }}
+        </el-tag>
+        <el-button
+ v-if="row.status === 2 && liveCalls[String(row.id)]?.linkedId"
+ type="link"
+ size="small"
+ class="seat-status__ai"
+        @click="openAssistant(row)"
+        >
+ AI 助手
+        </el-button>
+        </div>
         </template>
-        <template #emptyText>
-          <EmptyState description="还没有坐席，先在「坐席与技能」新建坐席并绑定分机，签入后这里才有状态" />
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="技能组" width="100" show-overflow-tooltip>
+        <template #default="{ row }">
+        <span v-if="row.queues?.length">{{ row.queues.join('、') }}</span>
+        <span v-else class="muted">未加入技能组</span>
         </template>
-      </a-table>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="通话时长" width="90" align="right">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="180">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <el-button
+ v-if="row.status === 0"
+ type="link"
+ size="small"
+        :disabled="!row.extension"
+        :loading="actingId === row.id"
+        @click="act(row, 'in')"
+        >
+        签入
+        </el-button>
+        <template v-else-if="row.status === 1">
+        <el-button
+ type="link"
+ size="small"
+        :loading="actingId === row.id"
+        @click="act(row, 'out')"
+        >
+        签出
+        </el-button>
+        <el-button
+ type="link"
+ size="small"
+        :disabled="!row.extension"
+        @click="openDial(row)"
+        >
+        拨号
+        </el-button>
+        </template>
+        <template v-else-if="row.status === 3 || row.status === 4">
+        <el-button
+ type="link"
+ size="small"
+        :loading="actingId === row.id"
+        @click="act(row, 'resume')"
+        >
+        恢复空闲
+        </el-button>
+        <el-button
+ type="link"
+ size="small"
+ danger
+        :loading="actingId === row.id"
+        @click="act(row, 'out')"
+        >
+        签出
+        </el-button>
+        </template>
+        <template v-else-if="row.status === 2">
+        <template v-if="liveStatus(row) === 'CONSULTING'">
+        <el-button type="link" size="small" :disabled="!liveCalls[String(row.id)]?.thirdJoined" :loading="actingId === row.id" @click="actSpecial(row, 'complete')">
+        完成咨询
+        </el-button>
+        <el-button type="link" size="small" danger :loading="actingId === row.id" @click="actCall(row, 'hangup')">
+        挂断
+        </el-button>
+        </template>
+        <template v-else-if="liveStatus(row) === 'CONFERENCE'">
+        <el-button type="link" size="small" :loading="actingId === row.id" @click="actSpecial(row, 'end')">
+        结束会议
+        </el-button>
+        <el-button type="link" size="small" danger :loading="actingId === row.id" @click="actCall(row, 'hangup')">
+        挂断
+        </el-button>
+        </template>
+        <template v-else>
+        <el-button
+ type="link"
+ size="small"
+ danger
+        :loading="actingId === row.id"
+        @click="actCall(row, 'hangup')"
+        >
+        挂断
+        </el-button>
+        </template>
+        </template>
+        <el-dropdown trigger="click" placement="bottom-end">
+        <el-button type="link" size="small">更多</el-button>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-if="row.extension" key="profile" @click="openPop(row.id)">资料</el-dropdown-item>
+        <template v-if="row.status === 2">
+        <el-dropdown-item v-if="liveStatus(row) !== 'CONSULTING'" key="hold" @click="actCall(row, liveCalls[String(row.id)]?.held ? 'unhold' : 'hold')">
+        {{ liveCalls[String(row.id)]?.held ? '恢复' : '保持' }}
+        </el-dropdown-item>
+        <el-dropdown-item v-if="liveStatus(row) !== 'CONSULTING'" key="transfer" @click="openTransfer(row)">转接</el-dropdown-item>
+        <el-dropdown-item v-if="liveStatus(row) !== 'CONSULTING'" key="consult" @click="openTransfer(row, 'consult')">咨询转</el-dropdown-item>
+        <el-dropdown-item v-if="liveStatus(row) !== 'CONSULTING'" key="conference" @click="openTransfer(row, 'conference')">三方会议</el-dropdown-item>
+        <el-dropdown-item v-if="liveStatus(row) === 'CONSULTING'" key="cancelConsult" @click="actSpecial(row, 'cancel')">取消咨询</el-dropdown-item>
+        </template>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-else prop="seatNo" label="工号" width="80">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="name" label="姓名" width="112">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="extension" label="分机" width="72">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="状态" width="90">
+        <template #default="{ row }">
+        <div class="seat-status">
+        <el-tag :type="xfTagType(liveStatusColor(row) ?? SEAT_STATUS_COLOR[row.status] ?? 'default')">
+        {{ liveStatusLabel(row) || row.statusName }}
+        </el-tag>
+        <el-button
+ v-if="row.status === 2 && liveCalls[String(row.id)]?.linkedId"
+ type="link"
+ size="small"
+ class="seat-status__ai"
+        @click="openAssistant(row)"
+        >
+ AI 助手
+        </el-button>
+        </div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="设备注册" width="100">
+        <template #default="{ row }">
+        <el-tag v-if="!row.extension" :type="xfTagType('default')">无分机</el-tag>
+        <el-tag v-else-if="row.registered" :type="xfTagType('green')">已注册</el-tag>
+        <el-tag v-else :type="xfTagType('red')">未注册</el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="技能组" width="116" show-overflow-tooltip>
+        <template #default="{ row }">
+        <span v-if="row.queues?.length">{{ row.queues.join('、') }}</span>
+        <span v-else class="muted">未加入技能组</span>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="今日数据" width="172">
+        <template #default="{ row }">
+        <div>已接 {{ row.todayAnswered ?? 0 }} / {{ row.todayCalls ?? 0 }}</div>
+        <div class="muted">接通率 {{ pct(row.todayAnswerRate) }} · 通话 {{ formatSeconds(row.todayTalkSeconds) }}</div>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="操作" width="192">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <el-button
+ v-if="row.status === 0"
+ type="link"
+ size="small"
+        :disabled="!row.extension"
+        :loading="actingId === row.id"
+        @click="act(row, 'in')"
+        >
+        签入
+        </el-button>
+        <template v-else-if="row.status === 1">
+        <el-button
+ type="link"
+ size="small"
+        :loading="actingId === row.id"
+        @click="act(row, 'out')"
+        >
+        签出
+        </el-button>
+        <el-button
+ type="link"
+ size="small"
+        :disabled="!row.extension"
+        @click="openDial(row)"
+        >
+        拨号
+        </el-button>
+        </template>
+        <template v-else-if="row.status === 3 || row.status === 4">
+        <el-button
+ type="link"
+ size="small"
+        :loading="actingId === row.id"
+        @click="act(row, 'resume')"
+        >
+        恢复空闲
+        </el-button>
+        <el-button
+ type="link"
+ size="small"
+ danger
+        :loading="actingId === row.id"
+        @click="act(row, 'out')"
+        >
+        签出
+        </el-button>
+        </template>
+        <template v-else-if="row.status === 2">
+        <template v-if="liveStatus(row) === 'CONSULTING'">
+        <el-button type="link" size="small" :disabled="!liveCalls[String(row.id)]?.thirdJoined" :loading="actingId === row.id" @click="actSpecial(row, 'complete')">
+        完成咨询
+        </el-button>
+        <el-button type="link" size="small" danger :loading="actingId === row.id" @click="actCall(row, 'hangup')">
+        挂断
+        </el-button>
+        </template>
+        <template v-else-if="liveStatus(row) === 'CONFERENCE'">
+        <el-button type="link" size="small" :loading="actingId === row.id" @click="actSpecial(row, 'end')">
+        结束会议
+        </el-button>
+        <el-button type="link" size="small" danger :loading="actingId === row.id" @click="actCall(row, 'hangup')">
+        挂断
+        </el-button>
+        </template>
+        <template v-else>
+        <el-button
+ type="link"
+ size="small"
+ danger
+        :loading="actingId === row.id"
+        @click="actCall(row, 'hangup')"
+        >
+        挂断
+        </el-button>
+        </template>
+        </template>
+        <el-dropdown trigger="click" placement="bottom-end">
+        <el-button type="link" size="small">更多</el-button>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item v-if="row.extension" key="profile" @click="openPop(row.id)">资料</el-dropdown-item>
+        <template v-if="row.status === 2">
+        <el-dropdown-item v-if="liveStatus(row) !== 'CONSULTING'" key="hold" @click="actCall(row, liveCalls[String(row.id)]?.held ? 'unhold' : 'hold')">
+        {{ liveCalls[String(row.id)]?.held ? '恢复' : '保持' }}
+        </el-dropdown-item>
+        <el-dropdown-item v-if="liveStatus(row) !== 'CONSULTING'" key="transfer" @click="openTransfer(row)">转接</el-dropdown-item>
+        <el-dropdown-item v-if="liveStatus(row) !== 'CONSULTING'" key="consult" @click="openTransfer(row, 'consult')">咨询转</el-dropdown-item>
+        <el-dropdown-item v-if="liveStatus(row) !== 'CONSULTING'" key="conference" @click="openTransfer(row, 'conference')">三方会议</el-dropdown-item>
+        <el-dropdown-item v-if="liveStatus(row) === 'CONSULTING'" key="cancelConsult" @click="actSpecial(row, 'cancel')">取消咨询</el-dropdown-item>
+        </template>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState description="还没有坐席，先在「坐席与技能」新建坐席并绑定分机，签入后这里才有状态" />
+        </template>
+      </el-table>
 
       <MobileCardList v-else :items="board.seats" :loading="loading" empty-description="还没有坐席">
         <template #item="{ item }">
           <div class="seat-card">
             <div class="seat-card__head">
               <div class="seat-card__title">{{ item.name }} · {{ item.seatNo }}</div>
-              <a-tag :color="liveStatusColor(item) ?? SEAT_STATUS_COLOR[item.status] ?? 'default'">
+              <el-tag :type="xfTagType(liveStatusColor(item) ?? SEAT_STATUS_COLOR[item.status] ?? 'default')">
                 {{ liveStatusLabel(item) || item.statusName }}
-              </a-tag>
+              </el-tag>
             </div>
             <div class="seat-card__meta">分机 {{ item.extension || '未绑定' }}</div>
             <div class="seat-card__meta">技能组：{{ item.queues?.length ? item.queues.join('、') : '未加入' }}</div>
@@ -914,80 +1033,80 @@ onBeforeUnmount(() => {
               今日 {{ item.todayCalls }} 通 / 接听 {{ item.todayAnswered }} / {{ pct(item.todayAnswerRate) }} / {{ formatSeconds(item.todayTalkSeconds) }}
             </div>
             <div class="seat-card__actions">
-              <a-button
-                v-if="item.status === 0"
-                size="small"
-                type="primary"
+              <el-button
+ v-if="item.status === 0"
+ size="small"
+ type="primary"
                 :disabled="!item.extension"
                 :loading="actingId === item.id"
                 @click="act(item, 'in')"
               >
                 签入
-              </a-button>
+              </el-button>
               <template v-else-if="item.status === 1">
-                <a-button
-                  size="small"
+                <el-button
+ size="small"
                   :loading="actingId === item.id"
                   @click="act(item, 'out')"
                 >
                   签出
-                </a-button>
-                <a-button size="small" :disabled="!item.extension" @click="openDial(item)">拨号</a-button>
+                </el-button>
+                <el-button size="small" :disabled="!item.extension" @click="openDial(item)">拨号</el-button>
               </template>
               <template v-else-if="item.status === 3 || item.status === 4">
-                <a-button
-                  size="small"
+                <el-button
+ size="small"
                   :loading="actingId === item.id"
                   @click="act(item, 'resume')"
                 >
                   恢复空闲
-                </a-button>
-                <a-button
-                  size="small"
-                  danger
+                </el-button>
+                <el-button
+ size="small"
+ danger
                   :loading="actingId === item.id"
                   @click="act(item, 'out')"
                 >
                   签出
-                </a-button>
+                </el-button>
               </template>
               <template v-else-if="item.status === 2">
                 <template v-if="liveStatus(item) === 'CONSULTING'">
-                  <a-button size="small" type="primary" :disabled="!liveCalls[String(item.id)]?.thirdJoined" :loading="actingId === item.id" @click="actSpecial(item, 'complete')">完成咨询</a-button>
-                  <a-button size="small" danger :loading="actingId === item.id" @click="actCall(item, 'hangup')">挂断</a-button>
+                  <el-button size="small" type="primary" :disabled="!liveCalls[String(item.id)]?.thirdJoined" :loading="actingId === item.id" @click="actSpecial(item, 'complete')">完成咨询</el-button>
+                  <el-button size="small" danger :loading="actingId === item.id" @click="actCall(item, 'hangup')">挂断</el-button>
                 </template>
                 <template v-else-if="liveStatus(item) === 'CONFERENCE'">
-                  <a-button size="small" type="primary" :loading="actingId === item.id" @click="actSpecial(item, 'end')">结束会议</a-button>
-                  <a-button size="small" danger :loading="actingId === item.id" @click="actCall(item, 'hangup')">挂断</a-button>
+                  <el-button size="small" type="primary" :loading="actingId === item.id" @click="actSpecial(item, 'end')">结束会议</el-button>
+                  <el-button size="small" danger :loading="actingId === item.id" @click="actCall(item, 'hangup')">挂断</el-button>
                 </template>
                 <template v-else>
-                  <a-button
-                    size="small"
-                    danger
+                  <el-button
+ size="small"
+ danger
                     :loading="actingId === item.id"
                     @click="actCall(item, 'hangup')"
                   >
                     挂断
-                  </a-button>
+                  </el-button>
                 </template>
               </template>
-              <a-dropdown trigger="click" placement="bottomRight">
-                <a-button size="small">更多</a-button>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item v-if="item.extension" key="profile" @click="openPop(item.id)">资料</a-menu-item>
+              <el-dropdown trigger="click" placement="bottom-end">
+                <el-button size="small">更多</el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item v-if="item.extension" key="profile" @click="openPop(item.id)">资料</el-dropdown-item>
                     <template v-if="item.status === 2">
-                      <a-menu-item v-if="liveStatus(item) !== 'CONSULTING'" key="hold" @click="actCall(item, liveCalls[String(item.id)]?.held ? 'unhold' : 'hold')">
+                      <el-dropdown-item v-if="liveStatus(item) !== 'CONSULTING'" key="hold" @click="actCall(item, liveCalls[String(item.id)]?.held ? 'unhold' : 'hold')">
                         {{ liveCalls[String(item.id)]?.held ? '恢复' : '保持' }}
-                      </a-menu-item>
-                      <a-menu-item v-if="liveStatus(item) !== 'CONSULTING'" key="transfer" @click="openTransfer(item)">转接</a-menu-item>
-                      <a-menu-item v-if="liveStatus(item) !== 'CONSULTING'" key="consult" @click="openTransfer(item, 'consult')">咨询转</a-menu-item>
-                      <a-menu-item v-if="liveStatus(item) !== 'CONSULTING'" key="conference" @click="openTransfer(item, 'conference')">三方会议</a-menu-item>
-                      <a-menu-item v-if="liveStatus(item) === 'CONSULTING'" key="cancelConsult" @click="actSpecial(item, 'cancel')">取消咨询</a-menu-item>
+                      </el-dropdown-item>
+                      <el-dropdown-item v-if="liveStatus(item) !== 'CONSULTING'" key="transfer" @click="openTransfer(item)">转接</el-dropdown-item>
+                      <el-dropdown-item v-if="liveStatus(item) !== 'CONSULTING'" key="consult" @click="openTransfer(item, 'consult')">咨询转</el-dropdown-item>
+                      <el-dropdown-item v-if="liveStatus(item) !== 'CONSULTING'" key="conference" @click="openTransfer(item, 'conference')">三方会议</el-dropdown-item>
+                      <el-dropdown-item v-if="liveStatus(item) === 'CONSULTING'" key="cancelConsult" @click="actSpecial(item, 'cancel')">取消咨询</el-dropdown-item>
                     </template>
-                  </a-menu>
+                  </el-dropdown-menu>
                 </template>
-              </a-dropdown>
+              </el-dropdown>
             </div>
           </div>
         </template>
@@ -999,30 +1118,30 @@ onBeforeUnmount(() => {
         <div class="toolbar__title">技能组队列</div>
         <span class="muted">成员与无停状态来自 Asterisk realtime 的 queue_members</span>
       </div>
-      <a-table
-        v-if="!isMobile"
-        :columns="queueColumns"
-        :data-source="board.queues"
-        :pagination="false"
-        row-key="queueName"
-        size="small"
-        :scroll="{ x: 700 }"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.dataIndex === 'available'">
-            <a-tag :color="record.available > 0 ? 'green' : 'red'">{{ record.available }}</a-tag>
-          </template>
+      <el-table v-if="!isMobile" :data="board.queues" row-key="queueName" size="small" class="xf-table-scroll xf-table-scroll--x700">
+<el-table-column prop="showName" label="技能组">
+        </el-table-column>
+        <el-table-column prop="queueName" label="物理队列">
+        </el-table-column>
+        <el-table-column prop="members" label="成员" align="right">
+        </el-table-column>
+        <el-table-column prop="available" label="可接听" align="right">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(row.available > 0 ? 'green' : 'red')">{{ row.available }}</el-tag>
         </template>
-        <template #emptyText>
-          <EmptyState description="还没有技能组队列，先在「坐席与技能」配好技能组，Asterisk 才会报队列状态" />
+        </el-table-column>
+        <el-table-column prop="paused" label="无停" align="right">
+        </el-table-column>
+        <template #empty>
+        <EmptyState description="还没有技能组队列，先在「坐席与技能」配好技能组，Asterisk 才会报队列状态" />
         </template>
-      </a-table>
+      </el-table>
       <div v-else class="queue-list">
         <EmptyState v-if="!board.queues.length" description="还没有技能组队列" />
         <div v-for="row in board.queues" :key="row.queueName" class="queue-card">
           <div class="seat-card__head">
             <div class="seat-card__title">{{ row.showName }}</div>
-            <a-tag :color="row.available > 0 ? 'green' : 'red'">可接听 {{ row.available }}</a-tag>
+            <el-tag :type="xfTagType(row.available > 0 ? 'green' : 'red')">可接听 {{ row.available }}</el-tag>
           </div>
           <div class="seat-card__meta">{{ row.queueName }}</div>
           <div class="seat-card__meta">成员 {{ row.members }} / 无停 {{ row.paused }}</div>

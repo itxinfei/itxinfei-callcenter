@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage as message } from 'element-plus'
 import {
-  PlusOutlined,
-  ReloadOutlined,
-  SendOutlined
-} from '@ant-design/icons-vue'
+  Plus,
+  Refresh,
+  Promotion,
+  Delete,
+  Edit
+} from '@element-plus/icons-vue'
 import { confirmAction } from '@/utils/confirm'
 import {
   pageWebhook,
@@ -22,6 +24,7 @@ import { useViewport } from '@/composables/useViewport'
 import WebhookFormModal from './components/WebhookFormModal.vue'
 import WebhookTestModal from './components/WebhookTestModal.vue'
 import WebhookLogDrawer from './components/WebhookLogDrawer.vue'
+import { xfTagType } from '@/consts/status'
 
 const { isMobile } = useViewport()
 const filtersOpen = ref(false)
@@ -44,20 +47,11 @@ const ENABLED_OPTIONS = [
 ]
 
 /* 列宽预算：1024 视口侧栏展开时内容区约 688px，五列总和 656 <= 它 */
-const columns = [
-  { title: '订阅名称', dataIndex: 'name', width: 150, ellipsis: true },
-  { title: '推送地址', dataIndex: 'url', width: 170, ellipsis: true },
-  { title: '订阅事件', key: 'events', width: 110 },
-  { title: '状态', key: 'enabled', width: 76 },
-  { title: '操作', key: 'action', width: 170 }
-]
-
 const pagination = computed(() => ({
   current: query.pageNum,
   pageSize: query.pageSize,
   total: total.value,
-  showSizeChanger: true,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 const hasFilter = computed(
@@ -113,9 +107,9 @@ function resetQuery() {
   fetchList()
 }
 
-function onTableChange(page: { current?: number; pageSize?: number }) {
-  query.pageNum = page.current ?? 1
-  query.pageSize = page.pageSize ?? 20
+function onTableChange(current = 1, pageSize = 20){
+  query.pageNum = current ?? 1
+  query.pageSize = pageSize ?? 20
   fetchList()
 }
 
@@ -182,111 +176,120 @@ onMounted(() => {
   <div class="xf-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <a-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
+        <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
           {{ filtersOpen ? '收起' : '筛选' }}
-        </a-button>
+        </el-button>
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">名称</span>
-            <a-input class="xf-w-130" v-model:value="query.name" allow-clear placeholder="模糊搜索" />
+            <el-input class="xf-w-130" v-model="query.name" clearable placeholder="模糊搜索" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">地址</span>
-            <a-input class="xf-w-150" v-model:value="query.url" allow-clear placeholder="模糊搜索" />
+            <el-input class="xf-w-150" v-model="query.url" clearable placeholder="模糊搜索" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">状态</span>
-            <a-select
-              class="xf-w-100"
-              v-model:value="query.enabled"
-              allow-clear
-              placeholder="全部"
-              :options="ENABLED_OPTIONS"
-            />
+            <el-select
+ class="xf-w-100"
+ v-model="query.enabled"
+ clearable
+ placeholder="全部"
+              
+            >
+<el-option v-for="(opt, optIdx) in ENABLED_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+</el-select>
           </div>
         </template>
-        <a-button type="primary" @click="search">
-          <ReloadOutlined />
+        <el-button type="primary" @click="search">
+          <Refresh />
           查询
-        </a-button>
-        <a-button v-if="!isMobile || filtersOpen" @click="resetQuery">重置</a-button>
+        </el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">重置</el-button>
         <div class="toolbar__right">
-          <a-button @click="openLogs()">
-            <SendOutlined />
+          <el-button @click="openLogs()">
+            <Promotion />
             投递记录
-          </a-button>
-          <a-button type="primary" @click="openCreate">
-            <PlusOutlined />
+          </el-button>
+          <el-button type="primary" @click="openCreate">
+            <Plus />
             {{ isMobile ? '新增' : '新增订阅' }}
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-table
-        v-if="!isMobile"
-        :columns="columns"
-        :data-source="list"
-        :loading="loading"
-        :pagination="pagination"
-        row-key="id"
-        size="small"
+      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
+<el-table-column prop="name" label="订阅名称" width="150" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column prop="url" label="推送地址" width="170" show-overflow-tooltip>
+        <template #default="{ row }">
+        <a :href="row.url" target="_blank" rel="noopener noreferrer" class="url-link">{{ row.url }}</a>
+        </template>
+        </el-table-column>
+        <el-table-column label="订阅事件" width="110">
+        <template #default="{ row }">
+        <el-tag v-if="!eventCodes(row).length" :type="xfTagType('blue')">全部事件</el-tag>
+        <el-space v-else :size="4" wrap>
+        <el-tag v-for="code in eventCodes(row).slice(0, 2)" :key="code">
+        {{ webhookEventLabel(code) }}
+        </el-tag>
+        <el-tag v-if="eventCodes(row).length > 2">
+        +{{ eventCodes(row).length - 2 }}
+        </el-tag>
+        </el-space>
+        </template>
+        </el-table-column>
+        <el-table-column label="状态" width="76">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(Number(row.enabled) === 1 ? 'success' : 'default')">
+        {{ Number(row.enabled) === 1 ? '启用' : '停用' }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column label="操作" width="170">
+        <template #default="{ row }">
+        <div class="action-cell">
+        <a @click="openTest(row)">测试</a>
+        <el-dropdown trigger="click">
+        <a @click.prevent>更多</a>
+        <template #dropdown>
+        <el-dropdown-menu>
+        <el-dropdown-item key="edit" @click="openEdit(row)">编辑</el-dropdown-item>
+        </el-dropdown-menu>
+        </template>
+        </el-dropdown>
+        <a class="danger-link" @click="confirmRemove(row)">删除</a>
+        </div>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState :description="emptyText">
+        <template #action>
+        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-else type="primary" @click="openCreate">新增订阅</el-button>
+        </template>
+        </EmptyState>
+        </template>
+      </el-table>
+      <el-pagination
+        :current-page="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+ layout="total, sizes, prev, pager, next"
         @change="onTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'events'">
-            <a-tag v-if="!eventCodes(record).length" color="blue">全部事件</a-tag>
-            <a-space v-else :size="4" wrap>
-              <a-tag v-for="code in eventCodes(record).slice(0, 2)" :key="code">
-                {{ webhookEventLabel(code) }}
-              </a-tag>
-              <a-tag v-if="eventCodes(record).length > 2">
-                +{{ eventCodes(record).length - 2 }}
-              </a-tag>
-            </a-space>
-          </template>
-          <template v-else-if="column.key === 'enabled'">
-            <a-tag :color="Number(record.enabled) === 1 ? 'success' : 'default'">
-              {{ Number(record.enabled) === 1 ? '启用' : '停用' }}
-            </a-tag>
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <div class="action-cell">
-              <a @click="openTest(record)">测试</a>
-              <a-dropdown :trigger="['click']">
-                <a @click.prevent>更多</a>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item key="edit" @click="openEdit(record)">编辑</a-menu-item>
-                  </a-menu>
-                </template>
-              </a-dropdown>
-              <a class="danger-link" @click="confirmRemove(record)">删除</a>
-            </div>
-          </template>
-          <template v-else-if="column.dataIndex === 'url'">
-            <a :href="record.url" target="_blank" rel="noopener noreferrer" class="url-link">{{ record.url }}</a>
-          </template>
-        </template>
-        <template #emptyText>
-          <EmptyState :description="emptyText">
-            <template #action>
-              <a-button v-if="loadError" type="link" @click="fetchList">重新加载</a-button>
-              <a-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</a-button>
-              <a-button v-else type="primary" @click="openCreate">新增订阅</a-button>
-            </template>
-          </EmptyState>
-        </template>
-      </a-table>
+      />
 
-      <template v-else>
+      <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div class="xf-mcard__title" :title="item.name">{{ item.name }}</div>
               <div class="xf-mcard__sub">
-                <a-tag :color="Number(item.enabled) === 1 ? 'success' : 'default'" class="xf-mtag">
+                <el-tag :type="xfTagType(Number(item.enabled) === 1 ? 'success' : 'default')" class="xf-mtag">
                   {{ Number(item.enabled) === 1 ? '启用' : '停用' }}
-                </a-tag>
+                </el-tag>
               </div>
             </div>
             <div class="xf-mcard__rows">
@@ -304,15 +307,15 @@ onMounted(() => {
               </div>
             </div>
             <div class="xf-mcard__actions">
-              <a-button size="small" @click="openTest(item)">测试</a-button>
-              <a-button size="small" @click="openEdit(item)">
-                <EditOutlined />
+              <el-button size="small" @click="openTest(item)">测试</el-button>
+              <el-button size="small" @click="openEdit(item)">
+                <Edit />
                 编辑
-              </a-button>
-              <a-button size="small" danger @click="confirmRemove(item)">
-                <DeleteOutlined />
+              </el-button>
+              <el-button size="small" danger @click="confirmRemove(item)">
+                <Delete />
                 删除
-              </a-button>
+              </el-button>
             </div>
           </template>
         </MobileCardList>
@@ -328,7 +331,7 @@ onMounted(() => {
     <WebhookFormModal v-model:open="formOpen" :record="editing" @saved="fetchList" />
     <WebhookTestModal v-model:open="testOpen" :target="testTarget" />
     <WebhookLogDrawer
-      v-model:open="logOpen"
+ v-model:open="logOpen"
       :webhook-id="logWebhookId"
       :webhook-options="list.map((item) => ({ id: item.id, name: item.name }))"
     />

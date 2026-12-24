@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { SearchOutlined } from '@ant-design/icons-vue'
+import { Search } from '@element-plus/icons-vue'
 
 export interface PaletteItem {
   key: string
@@ -96,14 +96,14 @@ function onKeydown(event: KeyboardEvent) {
   <div v-if="open" class="cmd" @click.self="close">
     <div class="cmd__panel" role="dialog" aria-modal="true" aria-label="搜索菜单">
       <div class="cmd__field">
-        <SearchOutlined class="cmd__search-icon" />
+        <Search class="cmd__search-icon" />
         <input
-          ref="inputRef"
-          v-model="keyword"
-          class="cmd__input"
-          type="text"
-          placeholder="搜索菜单：页面名、分组或路径"
-          autocomplete="off"
+ ref="inputRef"
+ v-model="keyword"
+ class="cmd__input"
+ type="text"
+ placeholder="搜索菜单：页面名、分组或路径"
+ autocomplete="off"
           @keydown="onKeydown"
         />
         <span class="cmd__esc">Esc 关闭</span>
@@ -111,9 +111,9 @@ function onKeydown(event: KeyboardEvent) {
 
       <ul v-if="results.length" class="cmd__list">
         <li
-          v-for="(item, index) in results"
+ v-for="(item, index) in results"
           :key="item.path"
-          class="cmd__row"
+ class="cmd__row"
           :class="{ 'cmd__row--active': index === active }"
           @mouseenter="active = index"
           @click="choose(index)"

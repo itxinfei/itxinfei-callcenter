@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { message, Modal } from 'ant-design-vue'
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { ElMessage as message } from 'element-plus'
+import { confirmAction } from '@/utils/confirm'
+import { Refresh, Search } from '@element-plus/icons-vue'
 import {
   getSummaryDetail,
   pageSummary,
@@ -15,6 +16,7 @@ import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
+import { xfTagType } from '@/consts/status'
 
 const { isMobile } = useViewport()
 /** 窄表断点：1280 以下先收「模型」列，保证摘要与操作列不被挤出视口 */
@@ -39,28 +41,12 @@ const levelLabel = (level?: string) => (level && INTENT_LEVEL_LABELS[level]) || 
 const levelColor = (level?: string) => (level && INTENT_LEVEL_COLORS[level]) || 'default'
 
 /** 摘要表：核心列固定，窄屏只收模型列 */
-const columns = computed(() => {
-  const base = [
-    { title: '拨打时间', dataIndex: 'callTime', width: 140 },
-    { title: '客户号码', dataIndex: 'phone', width: 110 },
-    { title: '意向等级', key: 'intentLevel', width: 80 },
-    { title: '意向标签', dataIndex: 'intentLabel', width: 110 },
-    { title: 'AI 摘要', dataIndex: 'summary', ellipsis: true },
-    { title: '模型', dataIndex: 'modelName', width: 120, ellipsis: true },
-    { title: '操作', key: 'action', width: 130 }
-  ]
-  if (isNarrowTable.value) {
-    return base.filter((col) => col.dataIndex !== 'modelName')
-  }
-  return base
-})
 
 const pagination = computed(() => ({
   current: pageNum.value,
   pageSize: pageSize.value,
   total: total.value,
-  showSizeChanger: false,
-  showTotal: (value: number) => `共 ${value} 条`
+
 }))
 
 async function fetchList() {
@@ -96,8 +82,8 @@ function resetQuery() {
   search()
 }
 
-function onTableChange(pag: { current?: number }) {
-  pageNum.value = pag.current ?? 1
+function onTableChange(current = 1){
+  pageNum.value = current ?? 1
   fetchList()
 }
 
@@ -117,11 +103,10 @@ async function openDetail(row: SummaryRow) {
 }
 
 function regenerate(row: SummaryRow) {
-  Modal.confirm({
+  confirmAction({
     title: '重新生成摘要',
     content: '将按最新轮次文本重新调用大模型生成，确定继续？',
     okText: '重新生成',
-    cancelText: '取消',
     onOk: async () => {
       regenerating.value = true
       try {
@@ -153,75 +138,107 @@ onMounted(fetchList)
       <div class="toolbar">
         <div class="xf-field">
           <span class="xf-field__label">客户号码</span>
-          <a-input v-model:value="phone" class="xf-w-160" allow-clear placeholder="模糊匹配" @press-enter="search" />
+          <el-input v-model="phone" class="xf-w-160" clearable placeholder="模糊匹配" @keyup.enter="search" />
         </div>
         <div class="xf-field">
           <span class="xf-field__label">意向等级</span>
-          <a-select v-model:value="intentLevel" class="xf-w-130" allow-clear placeholder="全部">
-            <a-select-option value="A">高意向</a-select-option>
-            <a-select-option value="B">中意向</a-select-option>
-            <a-select-option value="C">低意向</a-select-option>
-            <a-select-option value="N">未识别</a-select-option>
-          </a-select>
+          <el-select v-model="intentLevel" class="xf-w-130" clearable placeholder="全部">
+            <el-option value="A">高意向</el-option>
+            <el-option value="B">中意向</el-option>
+            <el-option value="C">低意向</el-option>
+            <el-option value="N">未识别</el-option>
+          </el-select>
         </div>
         <div class="toolbar__actions">
-          <a-button type="primary" @click="search">
-            <SearchOutlined />
+          <el-button type="primary" @click="search">
+            <Search />
             查询
-          </a-button>
-          <a-button @click="resetQuery">
-            <ReloadOutlined />
+          </el-button>
+          <el-button @click="resetQuery">
+            <Refresh />
             重置
-          </a-button>
+          </el-button>
         </div>
       </div>
 
-      <a-alert
-        type="info"
-        show-icon
-        message="数据来自 call_summary：优先取轮次留档（带打断标注）生成，无轮次时回退对话明细；未配置大模型或无对话文本的通话不会有摘要。"
-        class="xf-mb-md"
+      <el-alert
+ type="info"
+ show-icon
+ title="数据来自 call_summary：优先取轮次留档（带打断标注）生成，无轮次时回退对话明细；未配置大模型或无对话文本的通话不会有摘要。"
+ class="xf-mb-md"
       />
 
-      <a-spin :spinning="loading">
+      <div class="xf-spin-box"  v-loading="loading">
         <EmptyState v-if="loadError && !loading" compact description="摘要数据暂时取不到，请稍后重试">
           <template #action>
-            <a-button type="link" @click="fetchList">重新加载</a-button>
+            <el-button type="link" @click="fetchList">重新加载</el-button>
           </template>
         </EmptyState>
         <EmptyState
-          v-else-if="!rows.length && !loading"
-          description="还没有符合条件的摘要"
+ v-else-if="!rows.length && !loading"
+ description="还没有符合条件的摘要"
         />
 
-        <a-table
-          v-else-if="!isMobile"
-          :columns="columns"
-          :data-source="rows"
-          :pagination="pagination"
-          :loading="loading"
-          row-key="id"
-          size="small"
-          @change="(p: { current?: number }) => onTableChange(p as { current?: number })"
-        >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'intentLevel'">
-              <a-tag :color="levelColor((record as SummaryRow).intentLevel)">
-                {{ levelLabel((record as SummaryRow).intentLevel) }}
-              </a-tag>
-            </template>
-            <template v-else-if="column.key === 'action'">
-              <a @click="openDetail(record as SummaryRow)">详情</a>
-              <a-divider type="vertical" />
-              <a @click="regenerate(record as SummaryRow)">重新生成</a>
-            </template>
-          </template>
-          <template #emptyText>
-            <EmptyState description="还没有符合条件的摘要" />
-          </template>
-        </a-table>
+        <el-table v-else-if="!isMobile" :data="rows" v-loading="loading" row-key="id" size="small">
+<el-table-column v-if="isNarrowTable" prop="callTime" label="拨打时间" width="140">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="phone" label="客户号码" width="110">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="意向等级" width="80">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(levelColor((row as SummaryRow).intentLevel))">
+        {{ levelLabel((row as SummaryRow).intentLevel) }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="intentLabel" label="意向标签" width="110">
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" prop="summary" label="AI 摘要" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="isNarrowTable" label="操作" width="130">
+        <template #default="{ row }">
+        <a @click="openDetail(row as SummaryRow)">详情</a>
+        <el-divider direction="vertical" />
+        <a @click="regenerate(row as SummaryRow)">重新生成</a>
+        </template>
+        </el-table-column>
+        <el-table-column v-else prop="callTime" label="拨打时间" width="140">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="phone" label="客户号码" width="110">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="意向等级" width="80">
+        <template #default="{ row }">
+        <el-tag :type="xfTagType(levelColor((row as SummaryRow).intentLevel))">
+        {{ levelLabel((row as SummaryRow).intentLevel) }}
+        </el-tag>
+        </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="intentLabel" label="意向标签" width="110">
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="summary" label="AI 摘要" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" prop="modelName" label="模型" width="120" show-overflow-tooltip>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="操作" width="130">
+        <template #default="{ row }">
+        <a @click="openDetail(row as SummaryRow)">详情</a>
+        <el-divider direction="vertical" />
+        <a @click="regenerate(row as SummaryRow)">重新生成</a>
+        </template>
+        </el-table-column>
+        <template #empty>
+        <EmptyState description="还没有符合条件的摘要" />
+        </template>
+      </el-table>
+        <el-pagination
+          :current-page="pagination.current"
+          :page-size="pagination.pageSize"
+          :total="pagination.total"
+ layout="total, prev, pager, next"
+          @change="onTableChange"
+        />
 
-        <MobileCardList v-else :items="rows" empty-description="还没有符合条件的摘要">
+        <MobileCardList v-if="isMobile" :items="rows" empty-description="还没有符合条件的摘要">
           <template #item="{ item }">
             <div class="xf-mcard__head">
               <div class="xf-mcard__title">{{ item.phone || '未知号码' }}</div>
@@ -231,7 +248,7 @@ onMounted(fetchList)
               <div class="xf-mcard__row">
                 <span>意向等级</span>
                 <b>
-                  <a-tag :color="levelColor(item.intentLevel)">{{ levelLabel(item.intentLevel) }}</a-tag>
+                  <el-tag :type="xfTagType(levelColor(item.intentLevel))">{{ levelLabel(item.intentLevel) }}</el-tag>
                 </b>
               </div>
               <div class="xf-mcard__row"><span>意向标签</span><b>{{ item.intentLabel || '—' }}</b></div>
@@ -242,26 +259,26 @@ onMounted(fetchList)
               <div class="xf-mcard__row"><span>生成模型</span><b>{{ item.modelName || '—' }}</b></div>
             </div>
             <div class="xf-mcard__actions">
-              <a-button size="small" @click="openDetail(item)">详情</a-button>
-              <a-button size="small" type="primary" ghost :loading="regenerating" @click="regenerate(item)">
+              <el-button size="small" @click="openDetail(item)">详情</el-button>
+              <el-button size="small" type="primary" plain :loading="regenerating" @click="regenerate(item)">
                 重新生成
-              </a-button>
+              </el-button>
             </div>
           </template>
         </MobileCardList>
-      </a-spin>
+      </div>
     </div>
 
     <!-- 摘要详情：完整正文 + 判定依据，列表里被截断的内容都在这里看 -->
-    <a-drawer v-model:open="detailVisible" title="摘要详情" :width="isMobile ? '100%' : 640" placement="right">
-      <a-spin :spinning="detailLoading">
+    <el-drawer v-model="detailVisible" title="摘要详情" :size="isMobile ? '100%' : 640" placement="right">
+      <div class="xf-spin-box"  v-loading="detailLoading">
         <div v-if="current" class="sm-detail">
           <div class="sm-detail__row"><span>客户号码</span><b>{{ current.phone || '—' }}</b></div>
           <div class="sm-detail__row"><span>拨打时间</span><b>{{ current.callTime || '—' }}</b></div>
           <div class="sm-detail__row">
             <span>意向等级</span>
             <b>
-              <a-tag :color="levelColor(current.intentLevel)">{{ levelLabel(current.intentLevel) }}</a-tag>
+              <el-tag :type="xfTagType(levelColor(current.intentLevel))">{{ levelLabel(current.intentLevel) }}</el-tag>
             </b>
           </div>
           <div class="sm-detail__row"><span>意向标签</span><b>{{ current.intentLabel || '—' }}</b></div>
@@ -277,8 +294,8 @@ onMounted(fetchList)
           <div class="sm-detail__row"><span>生成时间</span><b>{{ current.createTime || '—' }}</b></div>
         </div>
         <EmptyState v-else-if="!detailLoading" description="该通话没有摘要" />
-      </a-spin>
-    </a-drawer>
+      </div>
+    </el-drawer>
   </div>
 </template>
 
