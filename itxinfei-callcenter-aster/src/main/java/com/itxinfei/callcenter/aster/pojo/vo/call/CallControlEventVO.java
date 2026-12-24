@@ -1,5 +1,6 @@
 package com.itxinfei.callcenter.aster.pojo.vo.call;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -46,4 +47,10 @@ public class CallControlEventVO {
 
     @Schema(description = "事件时间")
     private LocalDateTime timestamp;
+
+    /**
+     * 租户编码：仅用于服务端按令牌租户过滤（事件队列与 SSE 推送），不参与 API/SSE 序列化。
+     */
+    @JsonIgnore
+    private String tenantCode;
 }

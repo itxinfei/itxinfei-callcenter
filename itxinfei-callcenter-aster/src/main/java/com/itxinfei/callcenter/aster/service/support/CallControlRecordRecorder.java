@@ -14,6 +14,7 @@ import com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker;
 import com.itxinfei.callcenter.platform.util.Fc;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -22,6 +23,7 @@ import java.util.Date;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
 
 /**
  * 点击外呼链路的通话记录落库：把呼叫控制会话（点击外呼/咨询转/三方会议）补写进 call_info，
@@ -51,6 +53,9 @@ public class CallControlRecordRecorder {
 
     private final CallInfoDao callInfoDao;
     private final CallEventPublisher callEventPublisher;
+    /** 落库专用单线程池：保序消费，避免同步写库拖住 AMI 事件派发线程 */
+    @Qualifier("cdrExecutor")
+    private final Executor cdrExecutor;
 
     /**
      * callId -> 已落库的占位记录。computeIfAbsent 保证同一通通话只 insert 一次；
@@ -72,6 +77,16 @@ public class CallControlRecordRecorder {
         if (call == null || Fc.isBlank(call.getCallId())) {
             return;
         }
+        // 会话对象会被后续事件继续改写，先拍快照再入队，否则消费者读到的是“未来”状态
+        final CallControlCallVO snapshot;
+        synchronized (call) {
+            snapshot = copyOf(call);
+        }
+        // 异步落库：emit 跑在 AMI 单线程事件派发上，同步写库会阻塞后续所有通道事件
+        cdrExecutor.execute(() -> handle(snapshot));
+    }
+
+    private void handle(CallControlCallVO call) {
         try {
             String status = call.getStatus();
             if (CallControlServiceImpl.STATUS_ORIGINATING.equals(status)
@@ -88,6 +103,42 @@ public class CallControlRecordRecorder {
             log.warn("[Cdr][CallControl] 通话记录处理失败，不影响呼叫==>>call={}, status={}, error={}",
                     call.getCallId(), call.getStatus(), exception.getMessage());
         }
+    }
+
+    /**
+     * 落库快照：只复制落库相关字段；spyChannel/transferredChannel/thirdAnswerNotified 是通道回收用的内部标记，与落库无关。
+     */
+    private CallControlCallVO copyOf(CallControlCallVO source) {
+        CallControlCallVO target = new CallControlCallVO();
+        target.setCallId(source.getCallId());
+        target.setSeatId(source.getSeatId());
+        target.setSeatNo(source.getSeatNo());
+        target.setSeatName(source.getSeatName());
+        target.setExtension(source.getExtension());
+        target.setAgentEndpoint(source.getAgentEndpoint());
+        target.setDevice(source.getDevice());
+        target.setAgentChannel(source.getAgentChannel());
+        target.setTarget(source.getTarget());
+        target.setTargetChannel(source.getTargetChannel());
+        target.setLinkedId(source.getLinkedId());
+        target.setStatus(source.getStatus());
+        target.setDetail(source.getDetail());
+        target.setHeld(source.getHeld());
+        target.setHeldAt(source.getHeldAt());
+        target.setMonitorMode(source.getMonitorMode());
+        target.setThirdTarget(source.getThirdTarget());
+        target.setThirdChannel(source.getThirdChannel());
+        target.setRoom(source.getRoom());
+        target.setThirdJoined(source.getThirdJoined());
+        target.setConsultDetail(source.getConsultDetail());
+        target.setCreatedAt(source.getCreatedAt());
+        target.setAnsweredAt(source.getAnsweredAt());
+        target.setEndedAt(source.getEndedAt());
+        target.setTenantCode(source.getTenantCode());
+        target.setClosedBy(source.getClosedBy());
+        target.setFileId(source.getFileId());
+        target.setHangupCauseText(source.getHangupCauseText());
+        return target;
     }
 
     /** 会话被回收时同步清理落库状态 */

@@ -22,6 +22,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.call.MonitorTicketVO;
 import com.itxinfei.callcenter.aster.service.ICallControlService;
 import com.itxinfei.callcenter.aster.service.ICallDncService;
 import com.itxinfei.callcenter.aster.service.support.ExtensionProvisioner;
+import com.itxinfei.callcenter.aster.service.support.TenantScope;
 import com.itxinfei.callcenter.aster.internal.ari.AriClient;
 import com.itxinfei.callcenter.aster.internal.properties.AsteriskAriProperties;
 import lombok.RequiredArgsConstructor;
@@ -275,6 +276,9 @@ public class CallControlServiceImpl implements ICallControlService {
     @Override
     public CallControlCallVO hangup(String callId, String channel) {
         CallControlCallVO call = calls.get(callId);
+        if (call != null) {
+            assertOwned(call);
+        }
         if (call == null) {
             CallcenterAssert.notEmpty(channel, CallcenterError.Business, "通话不存在且未提供 channel");
             ManagerResponse response = sendHangup(channel);
@@ -520,7 +524,8 @@ public class CallControlServiceImpl implements ICallControlService {
         asyncContext.setTimeout(0);
         log.debug("[CallControl] SSE 已建立 asyncStarted={}, timeout={}", request.isAsyncStarted(), asyncContext.getTimeout());
         PrintWriter writer = response.getWriter();
-        SseClient client = new SseClient(asyncContext, deferred, writer);
+        // SSE 建连后请求线程即结束，租户上下文不再可用，必须把令牌租户记在连接上供广播过滤
+        SseClient client = new SseClient(asyncContext, deferred, writer, TenantScope.current());
         sseClients.add(client);
         try {
             client.send("ready", null, objectMapper.writeValueAsString(Map.of(
@@ -553,12 +558,15 @@ public class CallControlServiceImpl implements ICallControlService {
         private final AsyncContext asyncContext;
         private final DeferredResult<Void> deferred;
         private final PrintWriter writer;
+        /** 建连时的令牌租户，用于事件广播隔离 */
+        private final String tenantCode;
         private final AtomicBoolean closed = new AtomicBoolean(false);
 
-        private SseClient(AsyncContext asyncContext, DeferredResult<Void> deferred, PrintWriter writer) {
+        private SseClient(AsyncContext asyncContext, DeferredResult<Void> deferred, PrintWriter writer, String tenantCode) {
             this.asyncContext = asyncContext;
             this.deferred = deferred;
             this.writer = writer;
+            this.tenantCode = tenantCode;
         }
 
         private boolean send(String eventName, Long eventId, String data) {
@@ -846,6 +854,11 @@ public class CallControlServiceImpl implements ICallControlService {
         if (seat == null || Fc.isBlank(seat.getExtension())) {
             return new ArrayList<>();
         }
+        // seatId 是公开主键，跨租户指定他人坐席一律视为查不到
+        if (!TenantScope.isCurrentTenant(seat.getTenantCode())) {
+            log.warn("[CallControl] 拒绝跨租户查询在途通话, seat={}, tenant={}", seatId, seat.getTenantCode());
+            return new ArrayList<>();
+        }
         List<String> endpoints = collectEndpoints(seat);
         List<String> channels = listChannelNames();
         List<CallControlCallVO> result = new ArrayList<>();
@@ -854,6 +867,9 @@ public class CallControlServiceImpl implements ICallControlService {
         // 否则页面会看到两条重复行、状态还停在"振铃中"，挂断也拿不到被叫号码。
         Set<String> ownedChannels = new HashSet<>();
         for (CallControlCallVO call : calls.values()) {
+            if (!TenantScope.isCurrentTenant(call.getTenantCode())) {
+                continue;
+            }
             if (isTerminal(call.getStatus()) || call.getCallId().startsWith(LIVE_CALL_ID_PREFIX)) {
                 continue;
             }
@@ -894,6 +910,7 @@ public class CallControlServiceImpl implements ICallControlService {
             call.setSeatNo(seat.getSeatNo());
             call.setSeatName(seat.getName());
             call.setExtension(seat.getExtension());
+            call.setTenantCode(seat.getTenantCode());
             call.setAgentChannel(agentChannel);
             call.setCreatedAt(now());
             calls.put(callId, call);
@@ -974,6 +991,7 @@ public class CallControlServiceImpl implements ICallControlService {
     private CallControlCallVO requireBridged(String callId, String scene) {
         CallControlCallVO call = calls.get(callId);
         CallcenterAssert.notNull(call, CallcenterError.Business, "通话不存在: " + callId);
+        assertOwned(call);
         CallcenterAssert.isTrue(!isTerminal(call.getStatus()), CallcenterError.Business, "通话已结束，无法" + scene);
         synchronized (call) {
             CallcenterAssert.isTrue(STATUS_ANSWERED.equals(call.getStatus()) || STATUS_HOLD.equals(call.getStatus()),
@@ -987,9 +1005,19 @@ public class CallControlServiceImpl implements ICallControlService {
     private CallControlCallVO requireStatus(String callId, String status, String scene) {
         CallControlCallVO call = calls.get(callId);
         CallcenterAssert.notNull(call, CallcenterError.Business, "通话不存在: " + callId);
+        assertOwned(call);
         CallcenterAssert.isTrue(status.equals(call.getStatus()), CallcenterError.Business,
                 "当前通话状态为 " + call.getStatus() + "，无法" + scene);
         return call;
+    }
+
+    /**
+     * 内存会话归属校验：所有 HTTP 入口（操作/查询）都必须先确认会话属于当前令牌租户，
+     * 否则知道 callId 就能跨租户读详情、挂断、转接。AMI 回调线程没有租户上下文，不走这里。
+     */
+    private void assertOwned(CallControlCallVO call) {
+        CallcenterAssert.isTrue(TenantScope.isCurrentTenant(call.getTenantCode()),
+                CallcenterError.Business, "通话不存在");
     }
 
     /**
@@ -1295,6 +1323,7 @@ public class CallControlServiceImpl implements ICallControlService {
     @Override
     public List<CallControlCallVO> calls(boolean includeEnded) {
         return calls.values().stream()
+                .filter(call -> TenantScope.isCurrentTenant(call.getTenantCode()))
                 .filter(call -> includeEnded || !isTerminal(call.getStatus()))
                 .sorted(Comparator.comparing(CallControlCallVO::getCreatedAt,
                         Comparator.nullsLast(Comparator.reverseOrder())))
@@ -1306,6 +1335,7 @@ public class CallControlServiceImpl implements ICallControlService {
     public CallControlCallVO call(String callId) {
         CallControlCallVO call = calls.get(callId);
         CallcenterAssert.notNull(call, CallcenterError.Business, "通话不存在");
+        assertOwned(call);
         return copy(call);
     }
 
@@ -1316,6 +1346,10 @@ public class CallControlServiceImpl implements ICallControlService {
         page.setLastId(afterId);
         synchronized (events) {
             for (CallControlEventVO event : events) {
+                // 事件队列是全局的，轮询只能看到本租户事件
+                if (!TenantScope.isCurrentTenant(event.getTenantCode())) {
+                    continue;
+                }
                 if (event.getId() <= afterId) {
                     continue;
                 }
@@ -1940,6 +1974,7 @@ public class CallControlServiceImpl implements ICallControlService {
         event.setTargetChannel(call.getTargetChannel());
         event.setLinkedId(call.getLinkedId());
         event.setDetail(detail);
+        event.setTenantCode(call.getTenantCode());
         event.setTimestamp(now());
         synchronized (events) {
             events.addLast(event);
@@ -1965,6 +2000,10 @@ public class CallControlServiceImpl implements ICallControlService {
             return;
         }
         for (SseClient client : sseClients) {
+            // 租户隔离：只推给同租户连接；无租户信息的事件（按 channel 挂断的临时会话）不广播，避免跨租户泄露通道名
+            if (!Objects.equals(client.tenantCode, event.getTenantCode())) {
+                continue;
+            }
             client.send("call", event.getId(), data);
         }
     }
