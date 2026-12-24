@@ -50,7 +50,7 @@ import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.HEA
 /**
  * @ClassName AuthFilter
  * @Description BOOT项目鉴权登录
- * @Author 郭丁志
+ * @Author itxinfei
  * @Date 2020-08-31 16:13
  * @Version 1.0
  */

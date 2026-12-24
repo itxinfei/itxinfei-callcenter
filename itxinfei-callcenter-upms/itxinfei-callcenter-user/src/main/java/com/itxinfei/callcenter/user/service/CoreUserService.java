@@ -23,7 +23,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     Pg<UserVO> listPage(Map<String, Object> map);
 
     /**
-     * @Author 郭丁志
+     * @Author itxinfei
      * @Description 新增登录用户
      * @Date 2020-05-19
      * @Param [coreUser]
@@ -33,7 +33,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     boolean save(CoreUser coreUser);
 
     /**
-     * @Author 郭丁志
+     * @Author itxinfei
      * @Description 批量删除用户
      * @Date 11:28 2020-05-19
      * @Param [ids]
@@ -42,7 +42,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     Boolean deleteByIds(List<Long> ids);
 
     /**
-     * @Author 郭丁志
+     * @Author itxinfei
      * @Description 修改用户
      * @Date 11:36 2020-05-19
      * @Param [coreUser]
@@ -51,7 +51,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     Boolean updateUser(CoreUser coreUser);
 
     /**
-     * @Author 郭丁志
+     * @Author itxinfei
      * @Description 该用户名已存在
      * @Date 17:20 2020-05-19
      * @Param [loginId]
@@ -97,7 +97,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     Boolean updateUsersRole(List<Long> userIds, List<Long> roleIds);
 
     /**
-     * @Author 郭丁志
+     * @Author itxinfei
      * @Description 通过手机号查找用户
      * @Date 10:38 2020-07-03
      * @Param [phone]
@@ -122,7 +122,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     Boolean updateLoginCount(Long id);
 
     /**
-     * @Author 郭丁志
+     * @Author itxinfei
      * @Description 查询用户列表
      * @Date 14:49 2020-08-20
      * @Param [coreUser, orgCode]

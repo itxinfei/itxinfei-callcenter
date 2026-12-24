@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * @ClassName TokenGranterBuilder
  * @Description 构造登录查询
- * @Author 郭丁志
+ * @Author itxinfei
  * @Date 2020-07-28 00:34
  * @Version 1.0
  */
