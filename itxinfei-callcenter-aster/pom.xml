@@ -204,6 +204,14 @@
             <version>${nashorn.version}</version>
         </dependency>
 
+        <!-- Webhook 投递：用 DnsResolver 把「已校验的那次 DNS 解析结果」交给连接层，封堵 DNS 重绑定。
+             版本用根 pom 的 httpclient5.version 属性（5.6.3） -->
+        <dependency>
+            <groupId>org.apache.httpcomponents.client5</groupId>
+            <artifactId>httpclient5</artifactId>
+            <version>${httpclient5.version}</version>
+        </dependency>
+
         <!-- 定时任务分布式锁（OPT-25）：多实例只让一个节点执行 @Scheduled -->
         <dependency>
             <groupId>net.javacrumbs.shedlock</groupId>

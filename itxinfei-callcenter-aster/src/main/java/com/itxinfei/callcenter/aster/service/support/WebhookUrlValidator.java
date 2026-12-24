@@ -18,8 +18,9 @@ import java.net.UnknownHostException;
  *         只判字符串前缀挡不住 {@code http://2130706433/} 这类写法，必须先解析。</li>
  * </ul>
  *
- * <p>已知残余风险：DNS 重绑定（校验时解析到公网 IP、真正建连时解析到内网）——
- * 本次先解决「直填内网地址」，彻底封堵需在连接层绑定已校验的 IP，留作后续观察项。</p>
+ * <p>DNS 重绑定（校验时解析到公网 IP、真正建连时解析到内网）由 {@link #resolveVerified} 冻结快照
+ * 并在连接层强制使用同一份地址封堵：{@code WebhookDispatcher} 的 Apache HttpClient 5
+ * 通过 {@code DnsResolver} 只读这份快照，绝不二次解析。</p>
  *
  * @author itxinfei
  */
@@ -45,32 +46,59 @@ public class WebhookUrlValidator {
     }
 
     /**
+     * 校验并通过「本次解析」冻结目标地址。
+     *
+     * <p>拒绝返回 {@code null}（原因用 {@link #rejectReason} 取）。连接层必须使用这里的地址建连，
+     * 不能再解析一次——否则「校验时解析到公网、建连时解析到内网」的 DNS 重绑定窗口又开了。</p>
+     */
+    public ResolvedUrl resolveVerified(String raw) {
+        Evaluated evaluated = evaluate(raw);
+        return evaluated.reason == null ? new ResolvedUrl(evaluated.host, evaluated.addresses) : null;
+    }
+
+    /**
      * 校验通过返回 {@code null}，否则返回可读的拒绝原因。
      */
     public String rejectReason(String raw) {
+        return evaluate(raw).reason;
+    }
+
+    /** 一次解析的完整结论；{@code reason != null} 即拒绝（此时 host/addresses 无意义） */
+    private record Evaluated(String reason, String host, InetAddress[] addresses) {
+
+        static Evaluated rejected(String reason) {
+            return new Evaluated(reason, null, null);
+        }
+    }
+
+    /** 校验通过后的投递目标：主机名 + 本次解析出的地址快照 */
+    public record ResolvedUrl(String host, InetAddress[] addresses) {
+    }
+
+    private Evaluated evaluate(String raw) {
         String url = StrUtil.trim(raw);
         if (StrUtil.isEmpty(url)) {
-            return "推送地址为空";
+            return Evaluated.rejected("推送地址为空");
         }
         URI uri;
         try {
             uri = URI.create(url);
         } catch (Exception exception) {
-            return "推送地址不是合法 URL";
+            return Evaluated.rejected("推送地址不是合法 URL");
         }
         String scheme = uri.getScheme();
         if (scheme == null || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))) {
-            return "推送地址只支持 http/https";
+            return Evaluated.rejected("推送地址只支持 http/https");
         }
         if ("http".equalsIgnoreCase(scheme) && requireHttps) {
-            return "推送地址必须使用 https";
+            return Evaluated.rejected("推送地址必须使用 https");
         }
         String host = uri.getHost();
         if (StrUtil.isEmpty(host)) {
             // IPv6 字面量 URI.getHost() 会带方括号；此时从 authority 里剥出来再试
             host = stripBrackets(uri.getAuthority());
             if (StrUtil.isEmpty(host)) {
-                return "推送地址缺少主机名";
+                return Evaluated.rejected("推送地址缺少主机名");
             }
         } else {
             host = stripBrackets(host);
@@ -79,19 +107,19 @@ public class WebhookUrlValidator {
         try {
             addresses = InetAddress.getAllByName(host);
         } catch (UnknownHostException exception) {
-            return "推送地址无法解析：" + host;
+            return Evaluated.rejected("推送地址无法解析：" + host);
         }
         if (addresses.length == 0) {
-            return "推送地址无法解析：" + host;
+            return Evaluated.rejected("推送地址无法解析：" + host);
         }
         for (InetAddress address : addresses) {
             String reason = rejectAddress(address.getAddress(), host);
             if (reason != null) {
                 log.warn("[Webhook] 拒绝不安全推送地址 url={} ip={} 原因={}", url, address.getHostAddress(), reason);
-                return reason;
+                return Evaluated.rejected(reason);
             }
         }
-        return null;
+        return new Evaluated(null, host, addresses);
     }
 
     /** 校验不过直接抛异常，保存/修改订阅时给出业务错误 */

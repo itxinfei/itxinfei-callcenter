@@ -15,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
@@ -159,6 +160,58 @@ class WebhookDispatcherTest {
         assertTrue(outcome.message() != null && outcome.message().contains("https"),
                 "拒绝原因应提示必须使用 https，实际：" + outcome.message());
         assertEquals(null, receivedBody.get(), "被拒时不应发出任何请求");
+    }
+
+    @Test
+    void postUsesVerifiedAddressSnapshotInsteadOfSystemDns() throws Exception {
+        // DNS 重绑定封堵的核心回归：URL 主机名 example.invalid 本身不可解析，
+        // 只有校验时冻结的 127.0.0.1 快照能把请求送到本地接收端。
+        // 一旦连接层回落到系统 DNS（重绑定窗口重新打开），这次投递必然失败。
+        WebhookUrlValidator validator = mock(WebhookUrlValidator.class);
+        when(validator.rejectReason(any())).thenReturn(null);
+        when(validator.resolveVerified(any())).thenReturn(new WebhookUrlValidator.ResolvedUrl(
+                "example.invalid", new InetAddress[]{InetAddress.getByName("127.0.0.1")}));
+        dispatcher.setUrlValidator(validator);
+
+        String url = "http://example.invalid:" + server.getAddress().getPort() + "/hook";
+        WebhookDispatcher.DeliveryOutcome outcome = dispatcher.testDelivery(url, SECRET, "queue.join");
+
+        assertTrue(outcome.success(), "应使用校验快照里的 127.0.0.1 建连，实际：" + outcome.message());
+        assertEquals(200, outcome.statusCode());
+        assertEquals("sha256=" + hmac(receivedBody.get(), SECRET), receivedSignature.get(),
+                "走快照地址投递同样要带签名");
+    }
+
+    @Test
+    void connectionRefusesSnapshotOfAnotherHost() throws Exception {
+        // 快照主机名与 URL 实际主机名不一致时，连接层必须拒绝解析而不是硬用快照：
+        // 否则校验结果和真实目标脱钩，重绑定防护形同虚设
+        WebhookUrlValidator validator = mock(WebhookUrlValidator.class);
+        when(validator.rejectReason(any())).thenReturn(null);
+        when(validator.resolveVerified(any())).thenReturn(new WebhookUrlValidator.ResolvedUrl(
+                "unrelated.invalid", new InetAddress[]{InetAddress.getByName("127.0.0.1")}));
+        dispatcher.setUrlValidator(validator);
+
+        WebhookDispatcher.DeliveryOutcome outcome = dispatcher.testDelivery(baseUrl, null, "test");
+
+        assertTrue(!outcome.success(), "校验快照与目标主机名不一致时应建连失败，实际：" + outcome.message());
+        assertEquals(null, receivedBody.get(), "不得把请求发到快照地址");
+    }
+
+    @Test
+    void postFailsClosedWhenNoVerifiedSnapshot() {
+        // resolveVerified 返回 null（校验未通过）时直接 blocked，连都不连——绝不能因缺快照而放行
+        WebhookUrlValidator validator = mock(WebhookUrlValidator.class);
+        when(validator.rejectReason(any())).thenReturn(null);
+        when(validator.resolveVerified(any())).thenReturn(null);
+        dispatcher.setUrlValidator(validator);
+
+        WebhookDispatcher.DeliveryOutcome outcome = dispatcher.testDelivery(baseUrl, null, "test");
+
+        assertTrue(!outcome.success(), "没有校验快照时必须失败");
+        assertTrue(outcome.message() != null && outcome.message().startsWith("blocked:"),
+                "应以 blocked: 开头，实际：" + outcome.message());
+        assertEquals(null, receivedBody.get(), "fail-closed 时不应发出任何请求");
     }
 
     private void handle(HttpExchange exchange) throws java.io.IOException {

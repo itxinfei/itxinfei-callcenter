@@ -12,14 +12,22 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import org.apache.hc.client5.http.DnsResolver;
+import org.apache.hc.client5.http.classic.methods.HttpPost;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
+import org.apache.hc.client5.http.impl.classic.HttpClients;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.core5.http.io.entity.EntityUtils;
+import org.apache.hc.core5.http.io.entity.StringEntity;
+import org.apache.hc.core5.util.Timeout;
+
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
@@ -38,7 +46,9 @@ import java.util.concurrent.TimeUnit;
  * <ul>
  *     <li>异步执行，AMI/AGI 线程只负责入队，不被外网慢响应拖住；</li>
  *     <li>签名密钥只在服务端用，报文带 {@code X-ITXINFEI-Signature}，业务方按需校验；</li>
- *     <li>投递失败只记日志，不重试、不抛异常——重试由 {@code POST /webhook/retry/{logId}} 显式触发。</li>
+ *     <li>投递失败只记日志，不重试、不抛异常——重试由 {@code POST /webhook/retry/{logId}} 显式触发；</li>
+ *     <li>出网走 Apache HttpClient 5，DNS 解析由 {@link #VERIFIED_DNS} 接管：只认校验时冻结的地址快照，
+ *         从连接层封堵 DNS 重绑定（校验时公网、建连时内网）。</li>
  * </ul>
  *
  * @author itxinfei
@@ -47,8 +57,8 @@ import java.util.concurrent.TimeUnit;
 @Component
 public class WebhookDispatcher {
 
-    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
+    private static final Timeout CONNECT_TIMEOUT = Timeout.ofSeconds(3);
+    private static final Timeout RESPONSE_TIMEOUT = Timeout.ofSeconds(5);
     private static final int MAX_RESPONSE_CHARS = 1000;
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final String HMAC_ALGORITHM = "HmacSHA256";
@@ -79,8 +89,40 @@ public class WebhookDispatcher {
         }
     }
 
-    private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(CONNECT_TIMEOUT)
+    /** 当前线程正在投递的目标地址快照，{@link #post} 进入时放入、结束必清 */
+    private static final ThreadLocal<WebhookUrlValidator.ResolvedUrl> VERIFIED_ADDRESS =
+            new ThreadLocal<>();
+
+    /**
+     * 连接层专用 DNS 解析器：只返回「本次校验已冻结」的地址快照；没有对应快照就直接拒绝解析。
+     * 绝不回落到系统解析——否则校验与建连用的是两次独立解析，DNS 重绑定窗口重新打开。
+     */
+    private static final DnsResolver VERIFIED_DNS = new DnsResolver() {
+        @Override
+        public InetAddress[] resolve(String host) throws UnknownHostException {
+            WebhookUrlValidator.ResolvedUrl current = VERIFIED_ADDRESS.get();
+            if (current != null && current.host().equals(host)) {
+                return current.addresses();
+            }
+            // 没有对应快照就拒绝解析：绝不回落系统 DNS，否则重绑定窗口重新打开
+            throw new UnknownHostException("拒绝未经验证的地址解析: " + host);
+        }
+
+        @Override
+        public String resolveCanonicalHostname(String host) {
+            return host;
+        }
+    };
+
+    private final CloseableHttpClient httpClient = HttpClients.custom()
+            .setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create()
+                    .setDnsResolver(VERIFIED_DNS)
+                    .build())
+            .setDefaultRequestConfig(RequestConfig.custom()
+                    .setConnectTimeout(CONNECT_TIMEOUT)
+                    .setConnectionRequestTimeout(CONNECT_TIMEOUT)
+                    .setResponseTimeout(RESPONSE_TIMEOUT)
+                    .build())
             .build();
 
     /** 推送地址 SSRF 校验；默认严格（拒回环/私网/元数据），单测需要时可放宽回环 */
@@ -271,26 +313,44 @@ public class WebhookDispatcher {
         if (blocked != null) {
             return new Result(false, null, "blocked: " + blocked);
         }
+        return post(subscriber.getUrl(), subscriber.getSecret(), eventType, deliveryId, payload);
+    }
+
+    /**
+     * 真正发一次 HTTP POST。地址必须先经 {@link WebhookUrlValidator#resolveVerified} 解析并冻结成快照，
+     * 再由 {@link #VERIFIED_DNS} 用这份快照建连——校验与建连共用同一次解析结果，DNS 重绑定无从下手；
+     * 没有快照时连接层直接失败（fail-closed），不会静默回落到系统 DNS。
+     */
+    private Result post(String rawUrl, String secret, String eventType, String deliveryId, String payload) {
+        WebhookUrlValidator.ResolvedUrl target = urlValidator.resolveVerified(rawUrl);
+        if (target == null) {
+            // resolveVerified 与 rejectReason 同源，正常走不到；走到说明地址在两次调用之间被换掉
+            return new Result(false, null, "blocked: 推送地址未通过校验");
+        }
+        VERIFIED_ADDRESS.set(target);
         try {
-            HttpRequest.Builder request = HttpRequest.newBuilder()
-                    .uri(URI.create(subscriber.getUrl()))
-                    .timeout(REQUEST_TIMEOUT)
-                    .header("Content-Type", "application/json; charset=utf-8")
-                    .header("X-ITXINFEI-Event", eventType)
-                    .header("X-ITXINFEI-Delivery", deliveryId)
-                    .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8));
-            if (StrUtil.isNotBlank(subscriber.getSecret())) {
-                request.header("X-ITXINFEI-Signature", "sha256=" + sign(payload, subscriber.getSecret()));
+            HttpPost request = new HttpPost(rawUrl);
+            request.setHeader("Content-Type", "application/json; charset=utf-8");
+            request.setHeader("X-ITXINFEI-Event", StrUtil.blankToDefault(eventType, "test"));
+            request.setHeader("X-ITXINFEI-Delivery", deliveryId);
+            if (StrUtil.isNotBlank(secret)) {
+                request.setHeader("X-ITXINFEI-Signature", "sha256=" + sign(payload, secret));
             }
-            HttpResponse<String> response = httpClient.send(request.build(),
-                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            boolean success = response.statusCode() >= 200 && response.statusCode() < 300;
-            return new Result(success, response.statusCode(), truncate(response.body()));
+            request.setEntity(new StringEntity(payload, StandardCharsets.UTF_8));
+            try (CloseableHttpResponse response = httpClient.execute(request)) {
+                int status = response.getCode();
+                boolean success = status >= 200 && status < 300;
+                String body = response.getEntity() == null
+                        ? null : EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8);
+                return new Result(success, status, truncate(body));
+            }
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             return new Result(false, null, "interrupted: " + exception.getMessage());
         } catch (Exception exception) {
             return new Result(false, null, exception.getClass().getSimpleName() + ": " + exception.getMessage());
+        } finally {
+            VERIFIED_ADDRESS.remove();
         }
     }
 
@@ -312,36 +372,18 @@ public class WebhookDispatcher {
         long start = System.currentTimeMillis();
         String blocked = urlValidator.rejectReason(url);
         if (blocked != null) {
-            return new DeliveryOutcome(false, null, "blocked: " + blocked,
-                    (int) Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - start));
+            return new DeliveryOutcome(false, null, "blocked: " + blocked, cost(start));
         }
-        try {
-            // 报文和签名必须基于同一份 body：各生成一次时 time 跨秒会让签名对不上，接收端验签必然失败
-            String payload = buildTestPayload(eventType);
-            HttpRequest.Builder request = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .timeout(REQUEST_TIMEOUT)
-                    .header("Content-Type", "application/json; charset=utf-8")
-                    .header("X-ITXINFEI-Event", StrUtil.blankToDefault(eventType, "test"))
-                    .header("X-ITXINFEI-Delivery", UUID.randomUUID().toString().replace("-", ""))
-                    .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8));
-            if (StrUtil.isNotBlank(secret)) {
-                request.header("X-ITXINFEI-Signature", "sha256=" + sign(payload, secret));
-            }
-            HttpResponse<String> response = httpClient.send(request.build(),
-                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            boolean success = response.statusCode() >= 200 && response.statusCode() < 300;
-            return new DeliveryOutcome(success, response.statusCode(), truncate(response.body()),
-                    (int) Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - start));
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            return new DeliveryOutcome(false, null, "interrupted: " + exception.getMessage(),
-                    (int) Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - start));
-        } catch (Exception exception) {
-            return new DeliveryOutcome(false, null,
-                    exception.getClass().getSimpleName() + ": " + exception.getMessage(),
-                    (int) Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - start));
-        }
+        // 报文和签名必须基于同一份 body：各生成一次时 time 跨秒会让签名对不上，接收端验签必然失败
+        String payload = buildTestPayload(StrUtil.blankToDefault(eventType, "test"));
+        Result result = post(url, secret, eventType,
+                UUID.randomUUID().toString().replace("-", ""), payload);
+        return new DeliveryOutcome(result.success, result.statusCode, result.message, cost(start));
+    }
+
+    /** 统一投递耗时计算（毫秒，防溢出），避免调用点重复写保护表达式 */
+    private static int cost(long start) {
+        return (int) Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - start);
     }
 
     private String buildTestPayload(String eventType) {
