@@ -99,7 +99,7 @@ public class PlatformTenantDao {
                 """, enabled ? 1 : 0, operatorId, tenantCode, enabled ? 1 : 0);
     }
 
-    public int updateQuota(String tenantCode, Integer accountNumber, Date expireTime, Long operatorId) {
+    public int updateQuota(String tenantCode, Integer accountNumber, Date expireTime, String licenseKey, Long operatorId) {
         StringBuilder sql = new StringBuilder("UPDATE tb_core_tenant SET update_user = ?, update_time = NOW() ");
         List<Object> params = new ArrayList<>();
         params.add(operatorId);
@@ -110,6 +110,11 @@ public class PlatformTenantDao {
         if (expireTime != null) {
             sql.append(", expire_time = ? ");
             params.add(new Timestamp(expireTime.getTime()));
+        }
+        // license_key 是运行时额度/到期的真源，列与 key 必须同批落库（O-T55-01）
+        if (licenseKey != null) {
+            sql.append(", license_key = ? ");
+            params.add(licenseKey);
         }
         sql.append(" WHERE tenant_code = ? AND delete_time = 0 ");
         params.add(tenantCode);

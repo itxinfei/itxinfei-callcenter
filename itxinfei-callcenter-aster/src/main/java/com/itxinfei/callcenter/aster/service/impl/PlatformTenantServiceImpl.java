@@ -34,6 +34,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 import static com.itxinfei.callcenter.platform.auth.utils.constant.RoleConstant.ROOT_ID;
+import static com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant.getLicenseKey;
 
 /**
  * 平台租户服务。
@@ -112,7 +113,10 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
         }
         Integer targetAccounts = accountNumber == null ? tenant.getAccountNumber() : accountNumber;
         Date targetExpire = expireTime == null ? tenant.getExpireTime() : expireTime;
-        CallcenterAssert.isTrue(platformTenantDao.updateQuota(tenantCode, accountNumber, expireTime,
+        // 运行时额度/到期一律以 licenseKey 解密值为准（AuthController 到期校验、CoreUserServiceImpl 建用户额度校验），
+        // 此前只更新列不重算 license_key，平台改配额实际不生效（O-T55-01）
+        String licenseKey = getLicenseKey(targetAccounts, targetExpire);
+        CallcenterAssert.isTrue(platformTenantDao.updateQuota(tenantCode, accountNumber, expireTime, licenseKey,
                 ShieldUtil.getUserIdThrow()) > 0, CallcenterError.Business, "租户配额未变化");
         CacheUtil.clear(CacheNames.TENANT_KEY);
         audit("UPDATE_QUOTA", tenantCode, reason,

@@ -129,7 +129,7 @@ class PlatformTenantServiceImplTest {
                     () -> service.updateQuota("000001", -2, null, "调整"));
 
             assertEquals("参数错误:账号额度不能小于 -1", exception.getMessage());
-            verify(platformTenantDao, never()).updateQuota(any(), any(), any(), any());
+            verify(platformTenantDao, never()).updateQuota(any(), any(), any(), any(), any());
         }
     }
 

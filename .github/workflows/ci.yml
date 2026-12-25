@@ -41,6 +41,9 @@ jobs:
           cache: npm
           cache-dependency-path: itxinfei-callcenter-admin-web/package-lock.json
       - run: npm ci
+      # V-T55-06：样式门禁与生产构建进 CI（此前只有 type-check，裸值/行内样式与产物可构建性无人拦）
+      - run: npm run lint:ui
       - run: npm run type-check
+      - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

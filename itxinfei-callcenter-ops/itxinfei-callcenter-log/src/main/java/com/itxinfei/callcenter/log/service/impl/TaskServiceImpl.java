@@ -340,17 +340,25 @@ public class TaskServiceImpl implements TaskService {
     public List<Map<String, Object>> getParams(MonitorRestfulProperties.Route route, String path, String method) {
         List<Map<String, Object>> list = new ArrayList<>();
 
-        JSONObject json = RestCache.getOrDefault(route);
-        if (json.containsKey(PATHS)){
-            JSONObject paths = json.getJSONObject(PATHS);
-            JSONObject methodsInfo = paths.getJSONObject(path);
-            HttpInfoHandler handler = new HttpInfoHandler(monitorSettingService.queryParamByPath(route.getName(),path),methodsInfo,json.getJSONObject(DEFINITIONS));
-
-            handler.getPathParam(method).forEach((key,val) -> list.add(ChainMap.<String, Object>create().put("name",key).put("value",val).put("type","path").build()));
-            handler.getHeaderParam(method, false).forEach((key,val) -> list.add(ChainMap.<String, Object>create().put("name",key).put("value",val).put("type","header").build()));
-            handler.getFormParam(method,false).forEach((key,val) -> list.add(ChainMap.<String, Object>create().put("name",key).put("value",val).put("type","query").build()));
-            handler.getBodyParam(method).forEach((key,val) -> list.add(ChainMap.<String, Object>create().put("name",key).put("value",val).put("type","body").build()));
+        // 路由、缓存文档、路径或请求方式任一不存在时返回空列表，不抛异常（D-T12-01）
+        if (Fc.isNull(route)) {
+            return list;
         }
+        JSONObject json = RestCache.getOrDefault(route);
+        if (Fc.isNull(json) || !json.containsKey(PATHS)) {
+            return list;
+        }
+        JSONObject paths = json.getJSONObject(PATHS);
+        JSONObject methodsInfo = Fc.isNull(paths) ? null : paths.getJSONObject(path);
+        if (Fc.isNull(methodsInfo) || !methodsInfo.containsKey(method)) {
+            return list;
+        }
+        HttpInfoHandler handler = new HttpInfoHandler(monitorSettingService.queryParamByPath(route.getName(),path),methodsInfo,json.getJSONObject(DEFINITIONS));
+
+        handler.getPathParam(method).forEach((key,val) -> list.add(ChainMap.<String, Object>create().put("name",key).put("value",val).put("type","path").build()));
+        handler.getHeaderParam(method, false).forEach((key,val) -> list.add(ChainMap.<String, Object>create().put("name",key).put("value",val).put("type","header").build()));
+        handler.getFormParam(method,false).forEach((key,val) -> list.add(ChainMap.<String, Object>create().put("name",key).put("value",val).put("type","query").build()));
+        handler.getBodyParam(method).forEach((key,val) -> list.add(ChainMap.<String, Object>create().put("name",key).put("value",val).put("type","body").build()));
         return list;
     }
 }

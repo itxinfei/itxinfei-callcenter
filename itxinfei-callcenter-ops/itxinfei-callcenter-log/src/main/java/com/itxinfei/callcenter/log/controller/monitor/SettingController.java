@@ -155,7 +155,11 @@ public class SettingController {
         CallcenterAssert.notEmpty(param.getPath(),CallcenterError.Arg,"监控地址不为空");
         CallcenterAssert.notEmpty(param.getMethod(),CallcenterError.Arg,"请求方式不为空");
 
-        MonitorRestfulProperties.Route route = properties.getRoutes().stream().filter(rt -> Fc.equals(rt.getName(),param.getServer())).findFirst().get();
+        // 原写法 findFirst().get() 在 routes 未配置/服务名不存在时抛 NoSuchElementException -> 系统码 500（D-T12-01）
+        MonitorRestfulProperties.Route route = properties.getRoutes().stream()
+                .filter(rt -> Fc.equals(rt.getName(), param.getServer()))
+                .findFirst().orElse(null);
+        CallcenterAssert.notNull(route, CallcenterError.Arg, "未配置该服务：" + param.getServer());
         return R.data(taskService.getParams(route,param.getPath(),param.getMethod()));
     }
 
