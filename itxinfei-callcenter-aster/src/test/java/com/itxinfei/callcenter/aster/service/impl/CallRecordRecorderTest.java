@@ -379,6 +379,41 @@ class CallRecordRecorderTest {
         verifyNoInteractions(callCustomerService);
     }
 
+    /** 宏在接通瞬间回传的结果先落库，收尾不能再把它覆盖成空（D-T56-04） */
+    @Test
+    void finishOutboundKeepsMacroAmdResult() {
+        AgiSupport support = variables(Map.of("DIALSTATUS", "ANSWER"));
+        CallInfoDO call = inProgress();
+        call.setId(9L);
+        when(callInfoDao.getById(9L)).thenReturn(new CallInfoDO().setId(9L).setAmdStatus("MACHINE"));
+
+        recorder.finishOutbound(call, support, line("88888888"));
+
+        assertEquals("MACHINE", call.getAmdStatus());
+        assertEquals(CallHangStateEnum.MACHINE, call.getHangupState());
+        verify(callInfoDao).updateById(call);
+    }
+
+    /** 接通即回传：不等挂断，通话中间的查询就能看到机器应答 */
+    @Test
+    void applyAmdResultPersistsImmediately() {
+        CallInfoDO call = inProgress();
+
+        recorder.applyAmdResult(call, "MACHINE");
+
+        assertEquals("MACHINE", call.getAmdStatus());
+        assertEquals(CallHangStateEnum.MACHINE, call.getHangupState());
+        verify(callInfoDao).updateById(call);
+    }
+
+    @Test
+    void applyAmdResultIgnoresBlankAndNullCall() {
+        recorder.applyAmdResult(null, "HUMAN");
+        recorder.applyAmdResult(inProgress(), "   ");
+
+        verifyNoInteractions(callInfoDao);
+    }
+
     private static CallInfoDO inProgress() {
         return new CallInfoDO()
                 .setType(CallTypeEnum.OUT)

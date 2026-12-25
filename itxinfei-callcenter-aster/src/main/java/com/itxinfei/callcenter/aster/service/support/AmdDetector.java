@@ -20,6 +20,21 @@ public final class AmdDetector {
     /** 传真 */
     public static final String FAX = "FAX";
 
+    /**
+     * Dial 的 M() 宏名，对应 {@code extensions.conf} 里的 {@code [macro-itxinfei-callcenter-amd]}。
+     * <p>坐席人工外呼靠它在被叫接通瞬间执行 {@code AMD()}，否则阻塞的 Dial 返回时已经检测不到问候语（D-T56-04）。</p>
+     */
+    public static final String AMD_MACRO = "itxinfei-callcenter-amd";
+
+    /** AMI UserEvent 事件名：宏把 {@code linked_id/状态} 回传给业务侧落库 */
+    public static final String AMD_EVENT = "itxinfei-callcenter-amd";
+
+    /**
+     * 主叫腿注入、被叫腿继承的通道变量名（值=call_info.linked_id）。
+     * <p>双下划线前缀是 Asterisk 的子通道继承约定；宏内同时兼容继承后仍带前缀的版本。</p>
+     */
+    public static final String AMD_LINKED_VARIABLE = "__ITXINFEI_CALLCENTER_AMD_LINKED";
+
     private AmdDetector() {
     }
 

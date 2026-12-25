@@ -17,6 +17,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import com.itxinfei.callcenter.aster.internal.ami.annotation.AmiListener;
 import com.itxinfei.callcenter.aster.internal.properties.AsteriskAmiProperties;
+import com.itxinfei.callcenter.aster.listener.AmdEvent;
+import com.itxinfei.callcenter.aster.listener.AmdResultListener;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.util.Arrays;
@@ -69,6 +71,10 @@ public class AmiConfig {
         } catch (Exception e){
             log.error("AMI 登录异常===>>{}:{} user={} \n {}", amiProperties.getHost(), amiProperties.getPort(), amiProperties.getUsername(), ExceptionUtil.stacktraceToString(e));
         }
+
+        // AMD 结果回传（D-T56-04）：dialplan 宏用 UserEvent 抛回 linked_id/状态，
+        // 不注册具体子类时 asterisk-java 只会给出丢光自定义头的 ManagerEvent，监听器收不到
+        managerConnection.registerUserEventClass(AmdEvent.class);
 
         return managerConnection;
     }

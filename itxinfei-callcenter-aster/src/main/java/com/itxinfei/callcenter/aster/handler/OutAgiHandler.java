@@ -10,6 +10,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.callcenter.aster.handler.service.AgiSupportImpl;
 import com.itxinfei.callcenter.aster.service.IProcessService;
 import com.itxinfei.callcenter.aster.service.impl.CallRecordRecorder;
+import com.itxinfei.callcenter.aster.service.support.AmdDetector;
 import com.itxinfei.callcenter.aster.utils.AsteriskChannelName;
 import com.itxinfei.callcenter.aster.utils.RecordUtil;
 import lombok.RequiredArgsConstructor;
@@ -69,7 +70,7 @@ public class OutAgiHandler extends AgiAbstractScript {
         // 以前外呼完全不落库，通话记录/质检/报表都查不到，录音回传也没地方关联
         String seatExtension = AsteriskChannelName.endpointOf(agiSupport.channel().getName());
         CallInfoDO callRecord = callRecordRecorder.beginOutbound(agiSupport, agiSupport.getPhone(), seatExtension, endpointsDO);
-        // AMD 结果：接通后才跑得起检测；未接通或线路不支持时保持为空
+        // AMD 结果：接通瞬间由 dialplan 宏回传落库，这里只拿挂断后的兜底值（通常为空）
         String amdStatus = null;
         try {
             if (endpointsDO != null) {
@@ -82,10 +83,14 @@ public class OutAgiHandler extends AgiAbstractScript {
                 // 外呼号码设置
                 log.info("外呼号码=={}, 处理后的号码: {}, 外呼显示号码=={}", PhoneMasker.mask(agiSupport.getPhone()), PhoneMasker.mask(phone), PhoneMasker.mask(endpointsDO.getCallerid()));
 
-                // 实现外呼
-                agiSupport.channel().dial("PJSIP/" + phone + "@" + endpointsDO.getId(), Fc.toInt(endpointsDO.getWaitAnswerSeconds(), 60), "g");
-                // 接通后跑 AMD 识别留言信箱/传真：这类「接通」不算真人触达，挂机时按机器应答落库
-                amdStatus = detectAmd(agiSupport);
+                // 实现外呼。M() 宏在被叫接通瞬间跑 AMD：Dial 阻塞到挂断才返回，
+                // 等它返回再检测，对方问候语早放完了，结果必然是 NOTSURE（D-T56-04）
+                agiSupport.setVariable(AmdDetector.AMD_LINKED_VARIABLE, agiSupport.getUniqueId());
+                agiSupport.channel().dial("PJSIP/" + phone + "@" + endpointsDO.getId(),
+                        Fc.toInt(endpointsDO.getWaitAnswerSeconds(), 60),
+                        "gM(" + AmdDetector.AMD_MACRO + ")");
+                // 结果由 dialplan 宏经 AMI UserEvent 回传并直接落库；这里只兜底未升级 dialplan 的场景
+                amdStatus = conclusiveAmd(agiSupport);
             } else {
                 log.error("未找到线路ID: {}", lineId);
             }
@@ -95,16 +100,18 @@ public class OutAgiHandler extends AgiAbstractScript {
     }
 
     /**
-     * 执行 Asterisk AMD 应用并读取识别结果。
-     * <p>没接通的呼叫、通道已挂断、或线路商环境不支持该应用时都会抛错，一律吞掉
-     * 当作「没检测过」，绝不因为检测失败影响通话本身。</p>
+     * 挂断后的 AMD 兜底读取（老 dialplan 未挂 M() 宏时才会真正执行到）。
+     * <p>只有 HUMAN/MACHINE/FAX 算有效结论；NOTSURE/UNKNOWN 说明这时已经听不到问候语了，
+     * 写进库只会把「没检测出来」误记成检测结果。没接通、通道已挂断或线路商环境不支持该应用时
+     * 一律吞掉当作「没检测过」，绝不因为检测失败影响通话本身。</p>
      */
-    private String detectAmd(AgiSupport agiSupport) {
+    private String conclusiveAmd(AgiSupport agiSupport) {
         try {
             agiSupport.exec("AMD");
-            return agiSupport.getVariable("AMDSTATUS");
+            String status = AmdDetector.normalize(agiSupport.getVariable("AMDSTATUS"));
+            return AmdDetector.HUMAN.equals(status) || AmdDetector.isMachine(status) ? status : null;
         } catch (Exception exception) {
-            log.warn("[OutAgi] AMD 检测失败，本次按未检测处理==>>{}", exception.getMessage());
+            log.warn("[OutAgi] AMD 兜底检测失败，本次按未检测处理==>>{}", exception.getMessage());
             return null;
         }
     }

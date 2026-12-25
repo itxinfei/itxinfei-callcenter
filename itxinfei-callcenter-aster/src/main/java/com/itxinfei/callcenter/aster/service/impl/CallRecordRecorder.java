@@ -192,11 +192,19 @@ public class CallRecordRecorder {
         try {
             String dialStatus = safeVariable(support, "DIALSTATUS");
             Date answerTime = resolveAnswerTime(support, dialStatus);
+            // 接通瞬间的 AMD 结果已由 dialplan 宏经 AMI 先落库（D-T56-04）；本地兜底没取到时以库里的为准，
+            // 否则收尾会把宏的结果覆盖成空，机器应答又变回「正常接通」
             String amd = AmdDetector.normalize(amdStatus);
+            if (Fc.isBlank(amd) && call.getId() != null) {
+                CallInfoDO latest = callInfoDao.getById(call.getId());
+                amd = latest == null ? null : AmdDetector.normalize(latest.getAmdStatus());
+            }
             call.setHangupTime(DateUtil.date())
                     .setState(CallStateEnum.HANG)
-                    .setHangupUser(HANGUP_BY_AGENT)
-                    .setAmdStatus(amd);
+                    .setHangupUser(HANGUP_BY_AGENT);
+            if (Fc.isNotBlank(amd)) {
+                call.setAmdStatus(amd);
+            }
             if (answerTime != null) {
                 call.setAnswerTime(answerTime);
                 call.setHangupState(AmdDetector.isMachine(amd)
@@ -230,6 +238,29 @@ public class CallRecordRecorder {
         call.setHangupState(CallHangStateEnum.MACHINE);
         log.warn("[Cdr] 外呼识别为机器应答，按未触达处理==>>linkedId={}, amd={}",
                 call.getLinkedId(), call.getAmdStatus());
+    }
+
+    /**
+     * 接通瞬间的 AMD 结果（dialplan 宏经 AMI UserEvent 回传，D-T56-04）立即落库。
+     *
+     * <p>不等 {@link #finishOutbound}：那要等到挂断，中间的查询都会看到「未检测」的中间态；
+     * 识别为留言信箱/传真时同时置 MACHINE，统计与重呼按未触达处理。</p>
+     */
+    public void applyAmdResult(CallInfoDO call, String amdStatus) {
+        if (call == null) {
+            return;
+        }
+        String amd = AmdDetector.normalize(amdStatus);
+        if (Fc.isBlank(amd)) {
+            log.info("[Cdr] AMD 结果为空，忽略==>>linkedId={}", call.getLinkedId());
+            return;
+        }
+        call.setAmdStatus(amd);
+        if (AmdDetector.isMachine(amd)) {
+            call.setHangupState(CallHangStateEnum.MACHINE);
+        }
+        updateWithRetry(call);
+        log.info("[Cdr] AMD 结果回传落库==>>linkedId={}, amd={}", call.getLinkedId(), amd);
     }
 
     /** 新增记录：短重试后再判定失败 */
