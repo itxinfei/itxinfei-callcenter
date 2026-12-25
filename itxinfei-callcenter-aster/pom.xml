@@ -17,7 +17,7 @@
         <alibaba.nls.sdk.transcriber>2.2.1</alibaba.nls.sdk.transcriber>
         <aliyun.sdk.core>4.5.13</aliyun.sdk.core>
         <aliyun.sdk.alinlp>1.8.14</aliyun.sdk.alinlp>
-        <aliyun.sdk.tts>2.2.14</aliyun.sdk.tts>
+        <aliyun.sdk.tts>2.2.19</aliyun.sdk.tts>
         <groovy-all.version>3.0.25</groovy-all.version>
         <nashorn.version>15.6</nashorn.version>
         <dashscope.version>1.1.2.3</dashscope.version>
