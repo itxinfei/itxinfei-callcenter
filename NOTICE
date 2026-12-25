@@ -1,0 +1,13 @@
+心飞呼叫（itxinfei-callcenter）
+Copyright (C) 2026 心飞为你飞
+
+本产品包含衍生自下列项目的代码，这些项目按 Apache License 2.0 授权：
+
+  - SmartCall
+  - openCallHub
+
+上述项目的原始版权声明与许可条款，依 Apache License 2.0 第 4 条保留，
+可在其各自仓库中查阅。分发本产品时须一并保留本 NOTICE 与上述声明。
+
+本项目在衍生部分与新增部分整体以 GNU Affero General Public License
+v3.0 发布，全文见 LICENSE。

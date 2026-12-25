@@ -9,7 +9,7 @@
   <p>
     <a href="https://gitee.com/itxinfei/itxinfei-callcenter"><img src="https://img.shields.io/badge/Gitee-itxinfei--callcenter-c71d23?style=flat-square&logo=gitee&logoColor=white" alt="Gitee"></a>
     <a href="https://gitee.com/itxinfei/itxinfei-callcenter/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-callcenter/badge/star.svg?theme=gvp" alt="star"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2563eb?style=flat-square" alt="License"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-2563eb?style=flat-square" alt="License"></a>
     <img src="https://img.shields.io/badge/JDK-25-f97316?style=flat-square" alt="JDK 25">
     <img src="https://img.shields.io/badge/Spring%20Boot-4.0.10-6db33f?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot">
     <img src="https://img.shields.io/badge/Asterisk-22%20LTS-0ea5e9?style=flat-square" alt="Asterisk">
@@ -276,7 +276,7 @@ npm run dev        # http://localhost:3008
 | Frontend project | [`itxinfei-callcenter-admin-web/`](itxinfei-callcenter-admin-web/) |
 | Telephony / AI sub-services | `itxinfei-callcenter-aster/src/main/python/` (ASR/TTS, own Dockerfile) |
 | Desktop softphone materials | `docs/MicroSIP-3.23.6/` (see `docs/58-MicroSIP真机验收方案.md`) |
-| License | [`LICENSE`](LICENSE) (Apache-2.0) |
+| License | [`LICENSE`](LICENSE) (AGPL-3.0; upstream notices in [`NOTICE`](NOTICE)) |
 | Chinese README | [`README.md`](README.md) |
 
 ---
@@ -290,13 +290,13 @@ Stated plainly so you don't step on them:
 - **Calls depend on external environment**: real inbound/outbound, queueing, recording, CDR and bidirectional softphone audio need Asterisk 22, a SIP trunk or lines and endpoints. Without a PBX you can start the management and business skeleton, but call-related features are unavailable. Asterisk deployment and carrier lines are your responsibility; the repo ships only a Dockerfile for the Python ASR/TTS sub-service, no full docker-compose orchestration.
 - **AI is an optional enhancement**: without a Bailian key it degrades to rule matching; MaxKB, realtime voice and Python ASR/TTS need extra services and credentials — pages show guidance but that does not mean the AI capability works.
 - **Verification scope is limited**: the 26 tenant-isolation regressions, L6 load baseline and production-readiness review exist in `docs/54`, `docs/60` etc. and were not re-run this round; no independent security audit was performed. Before connecting real numbers, voice and customer data, complete your own security, compliance, backup and capacity assessment.
-- **Upstream licensing**: this repo is Apache-2.0 (see [`LICENSE`](LICENSE)); upstream SmartCall and openCallHub are also Apache-2.0. Secondary development and redistribution must retain original copyright notices, LICENSE and any NOTICE required upstream (no separate NOTICE file is currently provided in the root — keep upstream copyright statements as required). Confirm the license scope of upstream dependencies before commercial use.
+- **Upstream licensing**: this repo is derived from Apache-2.0 upstream projects SmartCall and openCallHub; the derived and added parts are released as a whole under **AGPL-3.0** (see [`LICENSE`](LICENSE)). Upstream copyright notices are retained in [`NOTICE`](NOTICE) as required by Apache-2.0 section 4, and must be kept when redistributing. Confirm the license scope of upstream and third-party dependencies before commercial use.
 - **Screenshots and demo scope**: `docs/screenshots/` are static demo/capture material organized in 2026-12; `docs/demo/` is mock data; neither reflects the 192.168.20.88 runtime, and the demo site does not connect to a real Asterisk or backend.
 - **Multiple service ports and two startup forms**: monolith boot (9010) and split microservices (gateway 9000 etc.) are alternatives; `boot` and `aster` may overlap on their default ports — never start both. The 12 boot classes belong to different modules; start what you need.
 
 ## Open-source edition and commercial delivery
 
-The source is open under **Apache-2.0** (see [`LICENSE`](LICENSE)) — free to learn, modify and use commercially, provided you keep the original copyright notice and license file and confirm the scope of upstream SmartCall / openCallHub and third-party dependencies. There is **no ready-made commercial plan document** in the repository yet (`docs/paid/` is empty); if you need carrier-line integration, Asterisk deployment, AI / MaxKB integration, multi-tenant operations or private delivery on top of this repo, contact us by email.
+The source is open under **AGPL-3.0** (see [`LICENSE`](LICENSE)) — free to learn, modify and self-host; **if you modify it and offer it to third parties over a network, you must publish the corresponding source under AGPL**. Upstream SmartCall / openCallHub Apache-2.0 notices are in [`NOTICE`](NOTICE). Closed-source commercial use or private delivery requires a commercial license. There is **no ready-made commercial plan document** in the repository yet (`docs/paid/` is empty); if you need carrier-line integration, Asterisk deployment, AI / MaxKB integration, multi-tenant operations or private delivery on top of this repo, contact us by email.
 
 | Item | Open-source edition | Commercial delivery (on demand) |
 | --- | --- | --- |
@@ -328,7 +328,7 @@ It is **v1.0.9 alpha**: telephony resources, AI agents, the multi-tenant platfor
 
 ## License and contact
 
-This project is open sourced under the [Apache License 2.0](LICENSE); upstream copyright and license notices are retained as required by Apache-2.0.
+This project is open sourced under the [GNU AGPL v3.0](LICENSE); upstream SmartCall / openCallHub Apache-2.0 copyright and license notices are retained in [NOTICE](NOTICE) as required by that license. Closed-source commercial use and private delivery require a commercial license.
 
 - Email: [itxinfei@gmail.com](mailto:itxinfei@gmail.com)
 - QQ: 747011882 · QQ group: [661543188](https://qm.qq.com/cgi-bin/qm/qr?k=gNgch-wCkfUu-QbI7DZSudrax2BN7vY0)
@@ -347,4 +347,4 @@ Issues and PRs are welcome — agree the direction in an Issue before writing co
 
 ---
 
-<p align="center"><sub>Xinfei Call Center · JDK 25 · Spring Boot 4.0.10 · MyBatis-Flex 1.11.8 · Asterisk 22 LTS · Apache-2.0 · v1.0.9 alpha</sub></p>
+<p align="center"><sub>Xinfei Call Center · JDK 25 · Spring Boot 4.0.10 · MyBatis-Flex 1.11.8 · Asterisk 22 LTS · AGPL-3.0 · v1.0.9 alpha</sub></p>

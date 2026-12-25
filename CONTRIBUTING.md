@@ -4,7 +4,7 @@
 
 ## 项目现状
 
-itxinfei-callcenter 是心飞（itxinfei）系列开源项目之一，主分支为 `master`。本仓库许可证为 **Apache-2.0**（见 [LICENSE](LICENSE)）。
+itxinfei-callcenter 是心飞（itxinfei）系列开源项目之一，主分支为 `master`。本仓库许可证为 **AGPL-3.0**（见 [LICENSE](LICENSE)；上游衍生声明见 [NOTICE](NOTICE)）。
 
 ## 环境准备
 

@@ -9,7 +9,7 @@
   <p>
     <a href="https://gitee.com/itxinfei/itxinfei-callcenter"><img src="https://img.shields.io/badge/Gitee-itxinfei--callcenter-c71d23?style=flat-square&logo=gitee&logoColor=white" alt="Gitee"></a>
     <a href="https://gitee.com/itxinfei/itxinfei-callcenter/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-callcenter/badge/star.svg?theme=gvp" alt="star"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2563eb?style=flat-square" alt="License"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-2563eb?style=flat-square" alt="License"></a>
     <img src="https://img.shields.io/badge/JDK-25-f97316?style=flat-square" alt="JDK 25">
     <img src="https://img.shields.io/badge/Spring%20Boot-4.0.10-6db33f?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot">
     <img src="https://img.shields.io/badge/Asterisk-22%20LTS-0ea5e9?style=flat-square" alt="Asterisk">
@@ -296,7 +296,7 @@ npm run dev        # http://localhost:3008
 | 前端工程 | [`itxinfei-callcenter-admin-web/`](itxinfei-callcenter-admin-web/) |
 | 话务 / AI 子服务 | `itxinfei-callcenter-aster/src/main/python/`（ASR/TTS，含独立 Dockerfile） |
 | 桌面软电话资料 | `docs/MicroSIP-3.23.6/`（MicroSIP 安装与真机验收，见 `docs/58-MicroSIP真机验收方案.md`） |
-| 开源协议 | [`LICENSE`](LICENSE)（Apache-2.0） |
+| 开源协议 | [`LICENSE`](LICENSE)（AGPL-3.0；上游衍生声明见 [`NOTICE`](NOTICE)） |
 | 公众号二维码 | [`wechat-qr.jpg`](wechat-qr.jpg) |
 | 英文 README | [`README.en.md`](README.en.md) |
 
@@ -315,7 +315,7 @@ npm run dev        # http://localhost:3008
 - **通话能力依赖外部环境**：真实呼入呼出、排队、录音、CDR 与浏览器软电话双向音频需要 Asterisk 22、SIP 中继 / 外线与终端；本地无 Asterisk 时只能启动管理与业务骨架，通话相关功能不可用。Asterisk 部署与运营商线路需自行准备，仓库仅含 Python ASR/TTS 子服务的 Dockerfile，无全量 docker-compose 编排。
 - **AI 为可选增强**：缺百炼 Key 时降级为规则匹配；MaxKB 知识库、实时语音与 Python ASR/TTS 需额外服务与凭据，未配置时相关页面给出引导但不代表 AI 能力可用。
 - **验证范围有限**：26 项多租户隔离回归、L6 压测基线与生产就绪评估见 `docs/54`、`docs/60` 等文档，本轮未重跑；未做独立安全审计，接真实号码、语音与客户数据前需自行完成安全、合规、备份与容量评估。
-- **上游许可与版权**：本仓基于 Apache-2.0（见 [`LICENSE`](LICENSE)），上游 SmartCall 与 openCallHub 同为 Apache-2.0；二次开发与分发需保留原版权声明、LICENSE 与上游要求的 NOTICE（本仓根目录当前未单独提供 NOTICE 文件，按上游许可要求保留其版权声明），商用前请自行确认上游依赖的授权范围。
+- **上游许可与版权**：本仓衍生自 Apache-2.0 的上游 SmartCall 与 openCallHub，衍生部分与新增部分整体以 **AGPL-3.0** 发布（见 [`LICENSE`](LICENSE)）；上游版权声明按 Apache-2.0 第 4 条保留在 [`NOTICE`](NOTICE)，分发时须一并保留。商用前请自行确认上游依赖与第三方组件的授权范围。
 - **截图与演示口径**：`docs/screenshots/` 为 2026-12 静态演示 / 实拍整理，`docs/demo/` 为 mock 数据，均非 192.168.20.88 运行环境；演示站不连真实 Asterisk 与后端。
 - **多服务端口与启动形态**：单体 boot（9010）与拆分微服务（网关 9000 等）是两种形态，`boot` 与 `aster` 默认端口可能重叠，不要同时启动；12 个启动类对应不同模块，按需启动。
 
@@ -323,7 +323,7 @@ npm run dev        # http://localhost:3008
 
 ## 开源版与商业交付
 
-本仓源码以 **Apache-2.0** 协议开源（见 [`LICENSE`](LICENSE)），可自由学习、修改与商用，但需保留原版权声明与许可文件，并自行确认上游 SmartCall / openCallHub 及第三方依赖的授权范围。仓库当前**没有现成的商业方案文档**（`docs/paid/` 为空）；若需要在本仓基础上做外线对接、Asterisk 部署、AI / MaxKB 接入、多租户运营或私有化交付，可邮件联系。
+本仓源码以 **AGPL-3.0** 协议开源（见 [`LICENSE`](LICENSE)）：可自由学习、修改与自用；**修改后通过网络向第三方提供服务，须按 AGPL 公开对应源码**。上游 SmartCall / openCallHub 的 Apache-2.0 声明见 [`NOTICE`](NOTICE)。需要闭源商用或私有化交付的，走下方商业授权。
 
 | 项目 | 开源版（本仓库） | 商业交付（按需） |
 | --- | --- | --- |
@@ -338,7 +338,7 @@ npm run dev        # http://localhost:3008
 
 ## 授权与联系
 
-本项目基于 [Apache License 2.0](LICENSE) 开源；上游版权与许可声明按 Apache-2.0 要求保留。
+本项目基于 [GNU AGPL v3.0](LICENSE) 开源；上游 SmartCall / openCallHub 的 Apache-2.0 版权与许可声明按该协议第 4 条保留于 [NOTICE](NOTICE)。闭源商用与私有化交付需取得商业授权。
 
 - 邮箱：[itxinfei@gmail.com](mailto:itxinfei@gmail.com)
 - QQ：747011882 · QQ 群：[661543188](https://qm.qq.com/cgi-bin/qm/qr?k=gNgch-wCkfUu-QbI7DZSudrax2BN7vY0)
@@ -372,7 +372,7 @@ npm run dev        # http://localhost:3008
 当前为 v1.0.9 alpha：话务资源、AI、多租户与管理端已跑通，但外呼 / 呼入的真实运营商外线验收、坐席工作台 WebRTC、报表与 IVR 编排仍在推进（见「边界」与 `docs/60-全量功能测试与生产就绪评估-2026-12-11.md`）。生产使用前需完成外线验收、安全审计、压测与备份方案。
 
 **许可和上游是什么关系？**
-本仓为 Apache-2.0，上游 SmartCall 与 openCallHub 同为 Apache-2.0；二次开发与分发需保留原版权声明、LICENSE 与上游要求的 NOTICE，商用前自行确认上游依赖授权范围。
+本仓衍生部分整体为 AGPL-3.0，上游 SmartCall 与 openCallHub 原为 Apache-2.0。改 AGPL 是防止拿本仓源码做闭源 SaaS 而不回馈；上游声明按要求保留在 NOTICE 里，不违反原许可。内网自用、二次开发都不受影响，只有对外提供网络服务且改动过源码时才需公开改动部分。
 
 **为什么有 12 个启动类？**
 工程同时提供单体聚合（boot）与微服务拆分（gateway / auth / upms / ops / aster / maxkb）两种形态，`*Application.java` 分布在各模块；按需启动，不必全部运行。
@@ -385,4 +385,4 @@ Issue 与 PR 都欢迎，方向先在 Issue 里聊清楚再动手。主分支统
 
 ---
 
-<p align="center"><sub>心飞呼叫 · JDK 25 · Spring Boot 4.0.10 · MyBatis-Flex 1.11.8 · Asterisk 22 LTS · Apache-2.0 · v1.0.9 alpha</sub></p>
+<p align="center"><sub>心飞呼叫 · JDK 25 · Spring Boot 4.0.10 · MyBatis-Flex 1.11.8 · Asterisk 22 LTS · AGPL-3.0 · v1.0.9 alpha</sub></p>
