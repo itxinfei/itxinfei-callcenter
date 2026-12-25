@@ -15,7 +15,7 @@
     <properties>
         <alibaba.nls.sdk.common>2.2.14</alibaba.nls.sdk.common>
         <alibaba.nls.sdk.transcriber>2.2.1</alibaba.nls.sdk.transcriber>
-        <aliyun.sdk.core>4.5.13</aliyun.sdk.core>
+        <aliyun.sdk.core>4.8.0</aliyun.sdk.core>
         <aliyun.sdk.alinlp>1.8.14</aliyun.sdk.alinlp>
         <aliyun.sdk.tts>2.2.14</aliyun.sdk.tts>
         <groovy-all.version>3.0.25</groovy-all.version>
