@@ -12,6 +12,7 @@ import {
   type CdrQuery
 } from '@/apis/cdr'
 import { getErrorMessage } from '@/utils/error'
+import { DATE_RANGE_DAY, DATE_RANGE_DATETIME } from '@/utils/time'
 import BarMeter from '@/components/BarMeter.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
@@ -31,8 +32,8 @@ const share = ref<CdrAiShare | null>(null)
 const shareLoading = ref(false)
 const shareError = ref('')
 const range = ref<[string, string]>([
-  dayjs().startOf('day').format('YYYY-MM-DD HH:mm:ss'),
-  dayjs().endOf('day').format('YYYY-MM-DD HH:mm:ss')
+  dayjs().startOf('day').format(DATE_RANGE_DATETIME),
+  dayjs().endOf('day').format(DATE_RANGE_DATETIME)
 ])
 const query = reactive({
   type: undefined as number | undefined,
@@ -136,8 +137,8 @@ function resetQuery() {
   query.type = undefined
   query.phone = ''
   range.value = [
-    dayjs().startOf('day').format('YYYY-MM-DD HH:mm:ss'),
-    dayjs().endOf('day').format('YYYY-MM-DD HH:mm:ss')
+    dayjs().startOf('day').format(DATE_RANGE_DATETIME),
+    dayjs().endOf('day').format(DATE_RANGE_DATETIME)
   ]
   fetchReport()
 }
@@ -298,7 +299,7 @@ onMounted(fetchReport)
             <el-date-picker
               v-model="range"
               :type="isMobile ? 'daterange' : 'datetimerange'"
-              :value-format="isMobile ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss'"
+              :value-format="isMobile ? DATE_RANGE_DAY : DATE_RANGE_DATETIME"
               :format="isMobile ? 'MM-DD' : 'YYYY-MM-DD HH:mm:ss'"
               class="xf-w-range"
               :clearable="false"

@@ -31,6 +31,7 @@ import { pageAgents, type AgentRow } from '@/apis/agent'
 import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
+import XfTagsInput from '@/components/XfTagsInput.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
 import { useViewport } from '@/composables/useViewport'
@@ -842,41 +843,37 @@ onMounted(() => {
             
             :error="fieldHelp('keywords')"
           >
-            <el-select class="xf-w-full"
- v-model="form.keywords"
- multiple filterable allow-create
- placeholder="输入后回车，如 退换、退款、运费"
-
+            <xf-tags-input
+              v-model="form.keywords"
+              class="xf-w-full"
+              placeholder="输入后按逗号或回车添加，如 退换、退款、运费"
             />
           </el-form-item>
           <el-row :gutter="16">
             <el-col :span="12">
               <el-form-item label="疑问词">
-                <el-select class="xf-w-full"
- v-model="form.questionMarkers"
- multiple filterable allow-create
- placeholder="如 怎么、能不能、多久"
-
+                <xf-tags-input
+                  v-model="form.questionMarkers"
+                  class="xf-w-full"
+                  placeholder="输入后按逗号或回车添加，如 怎么、能不能、多久"
                 />
               </el-form-item>
             </el-col>
             <el-col :span="12">
               <el-form-item label="停用词">
-                <el-select class="xf-w-full"
- v-model="form.stopwords"
- multiple filterable allow-create
- placeholder="出现即不触发，如 你好、谢谢"
-
+                <xf-tags-input
+                  v-model="form.stopwords"
+                  class="xf-w-full"
+                  placeholder="输入后按逗号或回车添加；出现即不触发，如 你好、谢谢"
                 />
               </el-form-item>
             </el-col>
           </el-row>
           <el-form-item label="排除正则">
-            <el-select class="xf-w-full"
- v-model="form.excludePatterns"
- multiple filterable allow-create
- placeholder="命中即跳过，如 转人工、投诉"
-
+            <xf-tags-input
+              v-model="form.excludePatterns"
+              class="xf-w-full"
+              placeholder="输入后按逗号或回车添加；命中即跳过，如 转人工、投诉"
             />
           </el-form-item>
           <el-row :gutter="16">

@@ -10,6 +10,7 @@ import {
   type OperateLog
 } from '@/apis/log'
 import { getErrorMessage } from '@/utils/error'
+import { DATE_RANGE_DAY, DATE_RANGE_DATETIME } from '@/utils/time'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import MobilePager from '@/components/MobilePager.vue'
@@ -173,7 +174,7 @@ onMounted(fetchList)
             <el-date-picker
               v-model="dateRange"
               :type="isMobile ? 'daterange' : 'datetimerange'"
-              :value-format="isMobile ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss'"
+              :value-format="isMobile ? DATE_RANGE_DAY : DATE_RANGE_DATETIME"
               :format="isMobile ? 'MM-DD' : 'YYYY-MM-DD HH:mm'"
               class="xf-w-range"
               start-placeholder="开始时间"

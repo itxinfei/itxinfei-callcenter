@@ -31,3 +31,13 @@ export function formatFullTime(value: TimeValue, fallback = '—'): string {
   if (!date) return fallback
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
+
+/**
+ * 日期范围选择器的值格式（唯一真源）。
+ *
+ * el-date-picker 配了 value-format 后，v-model 拿到的就是字符串而不是 Date/dayjs 对象
+ * （ant-design-vue 迁移后行为变化点），请求参数 beginTime/endTime、createTime_dategt/lt
+ * 都按字符串直传后端。报表与系统日志两处共用这里的常量，避免各页再拼一遍格式串。
+ */
+export const DATE_RANGE_DAY = 'YYYY-MM-DD'
+export const DATE_RANGE_DATETIME = 'YYYY-MM-DD HH:mm:ss'
