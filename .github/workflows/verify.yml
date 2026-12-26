@@ -30,7 +30,7 @@ jobs:
       ITXINFEI_CALLCENTER_VM_PASSWORD: ${{ vars.ITXINFEI_CALLCENTER_VM_PASSWORD }}
       ITXINFEI_CALLCENTER_DB_PASSWORD: ${{ vars.ITXINFEI_CALLCENTER_DB_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 前置探活（本机 9010 与 88）
         shell: pwsh
