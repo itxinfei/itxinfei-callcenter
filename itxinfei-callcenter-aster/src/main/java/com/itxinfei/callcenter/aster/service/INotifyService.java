@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.aster.service;
 
-import com.itxinfei.callcenter.aster.dbs.entity.ticket.CallNotifyDO;
 import com.itxinfei.callcenter.aster.pojo.vo.ticket.NotifyQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.ticket.NotifyVO;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
 import java.util.Collection;
@@ -42,9 +42,9 @@ public interface INotifyService {
     long unreadCount(Long userId);
 
     /**
-     * 我的通知分页。
+     * 我的通知分页，出参为 {@link NotifyVO}（DEC-17：不再裸返实体）。
      */
-    Pg<CallNotifyDO> page(NotifyQueryVO query);
+    Pg<NotifyVO> page(NotifyQueryVO query);
 
     /**
      * 标记一条已读，只能读自己的。

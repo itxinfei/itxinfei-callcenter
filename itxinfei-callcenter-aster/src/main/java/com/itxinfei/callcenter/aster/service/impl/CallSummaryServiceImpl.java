@@ -17,9 +17,11 @@ import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallSummaryDO;
 import com.itxinfei.callcenter.aster.pojo.vo.summary.SummaryListVO;
 import com.itxinfei.callcenter.aster.pojo.vo.summary.SummaryQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.summary.SummaryVO;
 import com.itxinfei.callcenter.aster.service.ICallSummaryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -74,11 +76,13 @@ public class CallSummaryServiceImpl extends BaseServiceImpl<CallSummaryMapper, C
     }
 
     @Override
-    public CallSummaryDO detail(Long callId) {
+    public SummaryVO detail(Long callId) {
         if (callId == null) {
             return null;
         }
-        return callSummaryDao.getByCallId(callId);
+        CallSummaryDO summary = callSummaryDao.getByCallId(callId);
+        // 未生成摘要是正常态（未配模型、无轮次文本），保持返回 null，不抛异常
+        return summary == null ? null : toVO(summary);
     }
 
     @Override
@@ -254,6 +258,15 @@ public class CallSummaryServiceImpl extends BaseServiceImpl<CallSummaryMapper, C
     private String modelName(ChatClients chatClients) {
         ChatModelType primary = chatClients.primaryType();
         return primary == null ? null : primary.name();
+    }
+
+    /**
+     * DEC-17：对外只给 VO，基类内部字段不再出现在响应里。
+     */
+    private SummaryVO toVO(CallSummaryDO summary) {
+        SummaryVO vo = new SummaryVO();
+        BeanUtils.copyProperties(summary, vo);
+        return vo;
     }
 
     /**

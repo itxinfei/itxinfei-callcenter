@@ -5,6 +5,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.ticket.CallNotifyDao;
 import com.itxinfei.callcenter.aster.dbs.dao.ticket.mapper.CallNotifyMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.ticket.CallNotifyDO;
 import com.itxinfei.callcenter.aster.pojo.vo.ticket.NotifyQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.ticket.NotifyVO;
 import com.itxinfei.callcenter.aster.service.INotifyService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import org.junit.jupiter.api.Test;
@@ -90,7 +91,7 @@ class NotifyServiceImplTest {
 
     @Test
     void pageWithoutUserIsEmpty() {
-        Pg<CallNotifyDO> pg = service.page(new NotifyQueryVO());
+        Pg<NotifyVO> pg = service.page(new NotifyQueryVO());
         assertEquals(0L, pg.getTotal());
         assertTrue(pg.getList().isEmpty());
     }

@@ -1,8 +1,8 @@
 package com.itxinfei.callcenter.aster.service;
 
-import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallSummaryDO;
 import com.itxinfei.callcenter.aster.pojo.vo.summary.SummaryListVO;
 import com.itxinfei.callcenter.aster.pojo.vo.summary.SummaryQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.summary.SummaryVO;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
 /**
@@ -21,9 +21,9 @@ public interface ICallSummaryService {
     Pg<SummaryListVO> page(SummaryQueryVO query);
 
     /**
-     * 按通话ID取摘要
+     * 按通话ID取摘要，出参为 {@link SummaryVO}（DEC-17：不再裸返实体）；未生成时返回 null。
      */
-    CallSummaryDO detail(Long callId);
+    SummaryVO detail(Long callId);
 
     /**
      * 手动重新生成（同步执行，失败只记日志）

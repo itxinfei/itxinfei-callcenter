@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import com.itxinfei.callcenter.aster.dbs.entity.prompt.AiPromptDO;
 import com.itxinfei.callcenter.aster.pojo.vo.prompt.AiPromptListVO;
 import com.itxinfei.callcenter.aster.pojo.vo.prompt.AiPromptQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.prompt.AiPromptVO;
 import com.itxinfei.callcenter.aster.service.IAiPromptService;
 import com.itxinfei.callcenter.common.validated.group.Validation;
 import com.itxinfei.callcenter.platform.controller.BaseController;
@@ -40,7 +41,7 @@ public class PromptController extends BaseController {
 
     @Operation(summary = "提示词详情", description = "含提示词全文，用于编辑回填")
     @GetMapping("/{id}")
-    public R<AiPromptDO> detail(@Parameter(description = "提示词ID") @PathVariable("id") @NotNull Long id) {
+    public R<AiPromptVO> detail(@Parameter(description = "提示词ID") @PathVariable("id") @NotNull Long id) {
         return R.data(aiPromptService.detail(id));
     }
 

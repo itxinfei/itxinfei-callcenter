@@ -4,9 +4,11 @@ import cn.hutool.core.util.StrUtil;
 import com.itxinfei.callcenter.aster.dbs.dao.ticket.CallNotifyDao;
 import com.itxinfei.callcenter.aster.dbs.entity.ticket.CallNotifyDO;
 import com.itxinfei.callcenter.aster.pojo.vo.ticket.NotifyQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.ticket.NotifyVO;
 import com.itxinfei.callcenter.aster.service.INotifyService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
@@ -80,7 +82,7 @@ public class NotifyServiceImpl implements INotifyService {
     }
 
     @Override
-    public Pg<CallNotifyDO> page(NotifyQueryVO query) {
+    public Pg<NotifyVO> page(NotifyQueryVO query) {
         if (query == null || query.getUserId() == null || query.getUserId() <= 0) {
             return Pg.of(0, List.of());
         }
@@ -89,7 +91,8 @@ public class NotifyServiceImpl implements INotifyService {
                 .eq(CallNotifyDO::getReadStatus, query.getReadStatus(),
                         query.getReadStatus() != null)
                 .orderBy(CallNotifyDO::getCreateTime, false);
-        return notifyDao.getMapper().pageAs(PaginationContext.page(), wrapper, CallNotifyDO.class);
+        Pg<CallNotifyDO> source = notifyDao.getMapper().pageAs(PaginationContext.page(), wrapper, CallNotifyDO.class);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
     }
 
     @Override
@@ -117,5 +120,14 @@ public class NotifyServiceImpl implements INotifyService {
             log.warn("[Notify] 全部已读失败 user={}: {}", userId, exception.getMessage());
             return 0;
         }
+    }
+
+    /**
+     * DEC-17：对外只给 VO，基类内部字段不再出现在响应里。
+     */
+    private NotifyVO toVO(CallNotifyDO notify) {
+        NotifyVO vo = new NotifyVO();
+        BeanUtils.copyProperties(notify, vo);
+        return vo;
     }
 }

@@ -3,8 +3,8 @@ package com.itxinfei.callcenter.aster.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import com.itxinfei.callcenter.aster.dbs.entity.ticket.CallNotifyDO;
 import com.itxinfei.callcenter.aster.pojo.vo.ticket.NotifyQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.ticket.NotifyVO;
 import com.itxinfei.callcenter.aster.service.INotifyService;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -36,7 +36,7 @@ public class NotifyController {
 
     @Operation(summary = "我的通知分页")
     @GetMapping("/page")
-    public R<Pg<CallNotifyDO>> page(NotifyQueryVO query) {
+    public R<Pg<NotifyVO>> page(NotifyQueryVO query) {
         if (query != null) {
             query.setUserId(ShieldUtil.getUserId());
         }

@@ -5,8 +5,10 @@ import com.itxinfei.callcenter.aster.dbs.dao.prompt.mapper.AiPromptMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.prompt.AiPromptDO;
 import com.itxinfei.callcenter.aster.pojo.vo.prompt.AiPromptListVO;
 import com.itxinfei.callcenter.aster.pojo.vo.prompt.AiPromptQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.prompt.AiPromptVO;
 import com.itxinfei.callcenter.aster.service.IAiPromptService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -35,10 +37,10 @@ public class AiPromptServiceImpl extends BaseServiceImpl<AiPromptMapper, AiPromp
     }
 
     @Override
-    public AiPromptDO detail(Long id) {
+    public AiPromptVO detail(Long id) {
         AiPromptDO prompt = aiPromptDao.getById(id);
         CallcenterAssert.notNull(prompt, CallcenterError.Business, "提示词不存在");
-        return prompt;
+        return toVO(prompt);
     }
 
     @Override
@@ -79,5 +81,14 @@ public class AiPromptServiceImpl extends BaseServiceImpl<AiPromptMapper, AiPromp
         List<AiPromptDO> list = aiPromptDao.list(Wrappers.getQueryWrapper().eq(AiPromptDO::getContextKey, contextKey));
         boolean duplicated = list.stream().anyMatch(prompt -> !Objects.equals(prompt.getId(), selfId));
         CallcenterAssert.isTrue(!duplicated, CallcenterError.Business, "提示词KEY已存在：" + contextKey);
+    }
+
+    /**
+     * DEC-17：对外只给 VO，基类内部字段不再出现在响应里；更新人/更新时间按编辑页需要保留。
+     */
+    private AiPromptVO toVO(AiPromptDO prompt) {
+        AiPromptVO vo = new AiPromptVO();
+        BeanUtils.copyProperties(prompt, vo);
+        return vo;
     }
 }

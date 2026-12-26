@@ -1,8 +1,8 @@
 package com.itxinfei.callcenter.aster.controller;
 
-import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallSummaryDO;
 import com.itxinfei.callcenter.aster.pojo.vo.summary.SummaryListVO;
 import com.itxinfei.callcenter.aster.pojo.vo.summary.SummaryQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.summary.SummaryVO;
 import com.itxinfei.callcenter.aster.service.ICallSummaryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,7 +39,7 @@ public class SummaryController extends BaseController {
 
     @Operation(summary = "摘要详情")
     @GetMapping("/{callId}")
-    public R<CallSummaryDO> detail(@PathVariable Long callId) {
+    public R<SummaryVO> detail(@PathVariable Long callId) {
         return R.data(callSummaryService.detail(callId));
     }
 

@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.controller;
 
 import com.itxinfei.callcenter.aster.dbs.entity.media.CallVoiceFileDO;
+import com.itxinfei.callcenter.aster.pojo.vo.media.VoiceFileVO;
 import com.itxinfei.callcenter.aster.pojo.vo.tts.TtsPregenTaskVO;
 import com.itxinfei.callcenter.aster.pojo.vo.tts.TtsPregenVO;
 import com.itxinfei.callcenter.aster.service.support.TtsPregenService;
@@ -15,6 +16,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -44,8 +46,9 @@ public class TtsController extends BaseController {
 
     @Operation(summary = "预生成一条语音文件", description = "文本经离线合成后封 wav 入库，返回语音库记录；流程节点可填 voice:<返回的ID> 引用")
     @PostMapping("/pregen")
-    public R<CallVoiceFileDO> pregen(@Valid @RequestBody TtsPregenVO vo) {
-        return R.data(ttsPregenService.pregenerate(vo, currentOperator()));
+    public R<VoiceFileVO> pregen(@Valid @RequestBody TtsPregenVO vo) {
+        // DEC-17：入库后仍只把 VO 交给前端，基类内部字段不外泄（TtsPregenService 内部继续用实体）
+        return R.data(toVO(ttsPregenService.pregenerate(vo, currentOperator())));
     }
 
     @Operation(summary = "批量预生成语音文件", description = "提交后立即返回批次ID，合成在后台线程池执行；一次最多 20 条。进度用 /pregen/task/{id} 查询")
@@ -76,5 +79,14 @@ public class TtsController extends BaseController {
         // D-T12-02：登录态缺失统一 CallcenterError.Auth（401），与 PlatformTenantServiceImpl 同口径
         CallcenterAssert.notNull(userId, CallcenterError.Auth, "用户未登录");
         return userId;
+    }
+
+    /**
+     * DEC-17：TTS 预生成返回的语音库记录改走 {@link VoiceFileVO}，与 {@code /voice/*} 同口径。
+     */
+    private VoiceFileVO toVO(CallVoiceFileDO voiceFile) {
+        VoiceFileVO vo = new VoiceFileVO();
+        BeanUtils.copyProperties(voiceFile, vo);
+        return vo;
     }
 }
