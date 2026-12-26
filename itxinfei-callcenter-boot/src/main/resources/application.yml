@@ -6,7 +6,9 @@ server:
     # 注意 Boot 4 字段名为 directory（不是 Undertow 时代的 dir），写 dir 会被静默忽略
     accesslog:
       enabled: true
-      directory: logs
+      # O-T55-10：Tomcat 会把相对目录解析到自己的 base dir（dev 下是系统 temp），这里锚定 JVM 启动目录，
+      # 可用环境变量 ITXINFEI_CALLCENTER_ACCESSLOG_DIR 覆盖成固定路径（容器里即 WORKDIR/logs）
+      directory: ${ITXINFEI_CALLCENTER_ACCESSLOG_DIR:${user.dir}/logs}
 
 # Seata：itxinfei-callcenter 主链路没有分布式事务需求（全仓库无 @GlobalTransactional），starter 由 itxinfei-callcenter-log
 # 的监控回滚拦截器带进来。VM/本机环境没有 TC 服务，客户端启动连不上会 fail-fast 直接拒绝启动，
