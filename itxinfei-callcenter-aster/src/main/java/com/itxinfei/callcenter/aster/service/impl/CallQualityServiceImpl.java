@@ -1,6 +1,5 @@
 package com.itxinfei.callcenter.aster.service.impl;
 
-import cn.hutool.core.thread.ThreadUtil;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.mybatisflex.core.query.QueryWrapper;
@@ -10,6 +9,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.cdr.CallInfoDetailDao;
 import com.itxinfei.callcenter.aster.dbs.dao.model.CallModelDao;
 import com.itxinfei.callcenter.aster.dbs.dao.quality.QualityInspectDao;
 import com.itxinfei.callcenter.aster.dbs.dao.quality.QualitySettingDao;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 import com.itxinfei.callcenter.aster.dbs.dao.quality.mapper.QualityInspectMapper;
 import com.itxinfei.callcenter.aster.dbs.dao.realtime.CallRecordTranscriptDao;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
@@ -438,7 +438,8 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
             // 写库放到异步线程，挂断收尾不被模型响应时间拖住；异步线程没有租户上下文，显式补上
             final String tenantCode = Fc.isBlank(call.getTenantCode()) ? "000000" : call.getTenantCode();
             final Long callId = call.getId();
-            ThreadUtil.execAsync(() -> {
+            // DEC-11：自动质检走音频链路有界池，不再用 Hutool 无界缓存池
+            AudioChainExecutors.executeTask(() -> {
                 try {
                     TenantBroker.runAs(tenantCode, tenant -> autoInspect(callId));
                 } catch (Exception e) {

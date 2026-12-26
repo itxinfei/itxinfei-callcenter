@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.realtime;
 
 import cn.hutool.core.thread.ThreadUtil;
 import com.itxinfei.callcenter.aster.constants.CallMessageTypeEnum;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 import com.itxinfei.callcenter.aster.realtime.SessionEvent.BotAudio;
 import com.itxinfei.callcenter.aster.realtime.SessionEvent.BotAudioDone;
 import com.itxinfei.callcenter.aster.realtime.SessionEvent.BotTranscript;
@@ -1617,7 +1618,8 @@ public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpe
         } catch (Exception e) {
             log.warn("[Realtime] 关闭媒体流会话异常, channel={}==>>{}", channelName, e.getMessage());
         }
-        ThreadUtil.execute(() -> {
+        // DEC-11：退化挂机走音频链路有界池，不再用 Hutool 无界缓存池
+        AudioChainExecutors.executeMedia(() -> {
             try {
                 support.hangup();
             } catch (Exception e) {

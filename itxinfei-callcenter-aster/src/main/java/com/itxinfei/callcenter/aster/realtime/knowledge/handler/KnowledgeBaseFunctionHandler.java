@@ -1,6 +1,5 @@
 package com.itxinfei.callcenter.aster.realtime.knowledge.handler;
 
-import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.itxinfei.callcenter.aster.constants.KbSourceEnum;
@@ -9,6 +8,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentKnowledgeDO;
 import com.itxinfei.callcenter.aster.realtime.function.FunctionCallHandler;
 import com.itxinfei.callcenter.aster.realtime.function.FunctionCallRequest;
 import com.itxinfei.callcenter.aster.realtime.function.FunctionCallResult;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 import com.itxinfei.callcenter.aster.realtime.intercept.TurnContext;
 import com.itxinfei.callcenter.aster.realtime.knowledge.retriever.KbQuery;
 import com.itxinfei.callcenter.aster.realtime.knowledge.retriever.KbResult;
@@ -29,7 +29,7 @@ import java.util.function.Consumer;
  * 注入方式是 {@code submitFunctionResult(triggerResponse=true)}（非 hold+instruct）。
  * <br/>
  * 无状态铁律（红线 R3）：{@code kb}/{@code retrieverFactory} 均 final；handle 运行在模型事件线程，
- * 检索切 {@link ThreadUtil} 业务线程（红线 R2）；回调必须且仅一次。<b>命中/未命中/异常一律
+ * 检索切 {@code AudioChainExecutors} 三方任务池（红线 R2）；回调必须且仅一次。<b>命中/未命中/异常一律
  * {@code success(...).setTriggerResponse(true)}</b>——未命中或失败也回传提示让模型用自身能力自然作答，
  * 绝不让模型干等（fail-open，红线 R6）。
  *
@@ -73,7 +73,7 @@ public class KnowledgeBaseFunctionHandler implements FunctionCallHandler {
     @Override
     public void handle(FunctionCallRequest request, TurnContext context, Consumer<FunctionCallResult> callback) {
         String callId = request.getCallId();
-        ThreadUtil.execAsync(() -> {                        // handle 运行在模型事件线程，检索须切业务线程
+        AudioChainExecutors.executeTask(() -> {             // handle 运行在模型事件线程，检索须切业务线程
             String query = null;
             try {
                 query = extractQuery(request.getArguments());

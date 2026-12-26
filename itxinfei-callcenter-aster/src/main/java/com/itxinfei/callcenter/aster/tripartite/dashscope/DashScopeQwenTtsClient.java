@@ -1,7 +1,6 @@
 package com.itxinfei.callcenter.aster.tripartite.dashscope;
 
 import cn.hutool.core.exceptions.ExceptionUtil;
-import cn.hutool.core.thread.ThreadUtil;
 import com.alibaba.dashscope.audio.qwen_tts_realtime.QwenTtsRealtime;
 import com.alibaba.dashscope.audio.qwen_tts_realtime.QwenTtsRealtimeAudioFormat;
 import com.alibaba.dashscope.audio.qwen_tts_realtime.QwenTtsRealtimeCallback;
@@ -15,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.itxinfei.callcenter.aster.internal.audio.TtsClient;
 import com.itxinfei.callcenter.aster.internal.audio.TtsResult;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.io.IOException;
@@ -285,7 +285,8 @@ public class DashScopeQwenTtsClient implements TtsClient {
         CountDownLatch startLatch = new CountDownLatch(1);
         TtsResult result = new TtsResult(future, startLatch, true);
 
-        ThreadUtil.execute(() -> {
+        // DEC-11：合成任务走音频链路有界池，不再用 Hutool 无界缓存池
+        AudioChainExecutors.executeTask(() -> {
             try {
                 requestSemaphore.acquire();
 

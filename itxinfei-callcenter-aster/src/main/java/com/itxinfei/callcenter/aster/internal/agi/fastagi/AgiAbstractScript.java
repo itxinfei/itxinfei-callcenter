@@ -10,6 +10,7 @@ import org.asteriskjava.fastagi.AgiScript;
 import com.itxinfei.callcenter.aster.constants.AsrAudioConstants;
 import com.itxinfei.callcenter.aster.internal.agi.annotation.Agi;
 import com.itxinfei.callcenter.aster.internal.agi.fastagi.support.AgiSupport;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -50,8 +51,8 @@ public abstract class AgiAbstractScript implements AgiScript {
         // 主路径：AMI 挂机事件到达即毫秒级触发（原先依赖固定 1 秒轮询，最坏延迟 1 秒）
         agiSupport.registerHangupCallback(onHangup);
 
-        // 兜底轮询：事件丢失（AMI 断连/未订阅）时仍能收尾，频率远低于主路径
-        ThreadUtil.execAsync(() -> {
+        // 兜底轮询：事件丢失（AMI 断连/未订阅）时仍能收尾，频率远低于主路径；DEC-11：走有界池而非 Hutool 无界缓存池
+        AudioChainExecutors.executeMedia(() -> {
             while (!hangupHandled.get()) {
                 if (agiSupport.isHangup()) {
                     onHangup.run();
@@ -59,7 +60,7 @@ public abstract class AgiAbstractScript implements AgiScript {
                 }
                 ThreadUtil.safeSleep(HANGUP_POLL_FALLBACK_MS);
             }
-        }, false);
+        });
 
         service(agiSupport);
     }

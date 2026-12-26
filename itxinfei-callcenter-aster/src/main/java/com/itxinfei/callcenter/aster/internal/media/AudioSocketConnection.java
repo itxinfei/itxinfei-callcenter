@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.aster.internal.media;
 
 import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.thread.ThreadUtil;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -75,7 +75,8 @@ public class AudioSocketConnection implements AutoCloseable {
      * 启动接收线程，持续解析对端发来的协议帧
      */
     public void startReader() {
-        ThreadUtil.execute(this::readLoop);
+        // DEC-11：媒体读循环走音频链路有界池，不再用 Hutool 无界缓存池
+        AudioChainExecutors.executeMedia(this::readLoop);
     }
 
     private void readLoop() {

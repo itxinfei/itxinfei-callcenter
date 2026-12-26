@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.itxinfei.callcenter.aster.internal.audio.TtsClient;
 import com.itxinfei.callcenter.aster.internal.audio.TtsResult;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 import com.itxinfei.callcenter.platform.util.BeanUtil;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.util.SpringUtil;
@@ -200,7 +201,8 @@ public class AliTtsClient extends AliToken implements TtsClient {
     @Override
     public synchronized TtsResult process(String say, OutputStream audioOutput) {
         TtsResult result = new TtsResult(new CompletableFuture<>(), new CountDownLatch(1), true);
-        ThreadUtil.execute(() -> {
+        // DEC-11：合成任务走音频链路有界池，不再用 Hutool 无界缓存池
+        AudioChainExecutors.executeTask(() -> {
             try {
                 // 保证阻塞，只有一个请求正在处理
                 requestSemaphore.acquire();

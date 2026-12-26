@@ -1,7 +1,6 @@
 package com.itxinfei.callcenter.aster.realtime.skill.handler;
 
 import cn.hutool.core.collection.ListUtil;
-import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import tools.jackson.core.type.TypeReference;
@@ -10,6 +9,7 @@ import tools.jackson.databind.json.JsonMapper;
 import com.itxinfei.callcenter.aster.constants.SkillActionTypeEnum;
 import com.itxinfei.callcenter.aster.constants.SkillRuleTypeEnum;
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentSkillDO;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 import com.itxinfei.callcenter.aster.realtime.function.FunctionCallHandler;
 import com.itxinfei.callcenter.aster.realtime.function.FunctionCallRequest;
 import com.itxinfei.callcenter.aster.realtime.function.FunctionCallResult;
@@ -92,7 +92,8 @@ public class DynamicFunctionHandler implements FunctionCallHandler {
     @Override
     public void handle(FunctionCallRequest request, TurnContext context, Consumer<FunctionCallResult> callback) {
         String callId = request.getCallId();
-        ThreadUtil.execAsync(() -> {
+        // DEC-11：动作执行走音频链路有界池，不再用 Hutool 无界缓存池
+        AudioChainExecutors.executeTask(() -> {
             try {
                 JSONObject args = Fc.isBlank(request.getArguments())
                         ? new JSONObject() : JSONUtil.parseObj(request.getArguments());

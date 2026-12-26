@@ -1,10 +1,10 @@
 package com.itxinfei.callcenter.aster.realtime.knowledge.interceptor;
 
-import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.core.util.StrUtil;
 import com.itxinfei.callcenter.aster.constants.KbSourceEnum;
 import com.itxinfei.callcenter.aster.constants.SearchModeEnum;
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentKnowledgeDO;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 import com.itxinfei.callcenter.aster.realtime.intercept.RealtimeSpeaker;
 import com.itxinfei.callcenter.aster.realtime.intercept.RealtimeTurnInterceptor;
 import com.itxinfei.callcenter.aster.realtime.intercept.TurnContext;
@@ -75,7 +75,7 @@ public class KnowledgeBaseTurnInterceptor implements RealtimeTurnInterceptor {
     /**
      * 用户转写确定性拦截点：门控命中则请求音频保持 + 切业务线程异步检索，<b>恒不认领</b>（放行模型自答作为兜底）。
      * <br/>
-     * 运行在模型事件线程，仅做纯内存门控（红线 R1）；检索一律切离事件线程——外层 {@link ThreadUtil} 派发、
+     * 运行在模型事件线程，仅做纯内存门控（红线 R1）；检索一律切离事件线程——外层 {@code AudioChainExecutors} 派发、
      * 内层虚拟线程执行器 {@code invokeAll} 并行（红线 R2）。
      */
     @Override
@@ -102,7 +102,8 @@ public class KnowledgeBaseTurnInterceptor implements RealtimeTurnInterceptor {
         }
         long seq = context.getTurnSeq().get();                               // 陈旧守卫锚点
         speaker.requestAudioHold(KbConstants.HOLD_MS);
-        ThreadUtil.execAsync(() -> retrieveAndInject(context, hit, userText, seq));
+        // DEC-11：检索派发走音频链路有界池，不再用 Hutool 无界缓存池
+        AudioChainExecutors.executeTask(() -> retrieveAndInject(context, hit, userText, seq));
         return false;
     }
 

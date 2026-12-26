@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.internal.media;
 
 import cn.hutool.core.thread.ThreadUtil;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
@@ -63,7 +64,8 @@ public class MediaStreamPlayer implements AutoCloseable {
     }
 
     void start() {
-        ThreadUtil.execute(this::sendLoop);
+        // DEC-11：媒体写循环走音频链路有界池，不再用 Hutool 无界缓存池
+        AudioChainExecutors.executeMedia(this::sendLoop);
     }
 
     /** 挂载已发送帧监听器（AEC 参考信号用），须在 {@link #start()} 前调用 */

@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import com.itxinfei.callcenter.aster.constants.AsrAudioConstants;
 import com.itxinfei.callcenter.aster.internal.audio.AsrClient;
 import com.itxinfei.callcenter.aster.internal.audio.AsrResult;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 import com.itxinfei.callcenter.platform.util.BeanUtil;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.util.SpringUtil;
@@ -196,7 +197,8 @@ public class AliAsrClient extends AliToken implements AsrClient {
                 statusReference.set(Status.ERROR);
                 lastTimeReference.set(System.currentTimeMillis());
 
-                ThreadUtil.execute(() -> {
+                // DEC-11：异常兜底走音频链路有界池，不再用 Hutool 无界缓存池
+                AudioChainExecutors.executeTask(() -> {
                     // 连接断了,暂时心跳断了，这里一旦断了，电话后续都有问题，回头再实现重连
                     ThreadUtil.safeSleep(1000);
                     if (!transcriber.getConnection().isActive()) {

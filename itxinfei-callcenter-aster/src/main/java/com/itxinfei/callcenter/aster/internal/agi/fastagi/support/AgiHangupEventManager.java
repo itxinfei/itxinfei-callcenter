@@ -2,10 +2,10 @@ package com.itxinfei.callcenter.aster.internal.agi.fastagi.support;
 
 import cn.hutool.cache.CacheUtil;
 import cn.hutool.cache.impl.LRUCache;
-import cn.hutool.core.thread.ThreadUtil;
 import org.asteriskjava.manager.event.*;
 import com.itxinfei.callcenter.aster.internal.ami.annotation.AmiListener;
 import com.itxinfei.callcenter.aster.internal.ami.listener.EventAbstractListener;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.util.Map;
@@ -104,7 +104,8 @@ public class AgiHangupEventManager extends EventAbstractListener {
         if (Fc.isNull(callback)) {
             return;
         }
-        ThreadUtil.execAsync(callback);
+        // DEC-11：挂机回调走音频链路有界池，不再用 Hutool 无界缓存池
+        AudioChainExecutors.executeMedia(callback);
     }
 
 }

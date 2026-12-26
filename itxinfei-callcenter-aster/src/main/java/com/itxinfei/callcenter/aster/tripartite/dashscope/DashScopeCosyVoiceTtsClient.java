@@ -1,7 +1,6 @@
 package com.itxinfei.callcenter.aster.tripartite.dashscope;
 
 import cn.hutool.core.exceptions.ExceptionUtil;
-import cn.hutool.core.thread.ThreadUtil;
 import com.alibaba.dashscope.audio.tts.SpeechSynthesisResult;
 import com.alibaba.dashscope.audio.ttsv2.SpeechSynthesisAudioFormat;
 import com.alibaba.dashscope.audio.ttsv2.SpeechSynthesisParam;
@@ -13,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.itxinfei.callcenter.aster.internal.audio.TtsClient;
 import com.itxinfei.callcenter.aster.internal.audio.TtsResult;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.io.IOException;
@@ -198,7 +198,8 @@ public class DashScopeCosyVoiceTtsClient implements TtsClient {
     public TtsResult process(String say, OutputStream audioOutput) {
         TtsResult result = new TtsResult(new CompletableFuture<>(), new CountDownLatch(1), true);
 
-        ThreadUtil.execute(() -> {
+        // DEC-11：合成任务走音频链路有界池，不再用 Hutool 无界缓存池
+        AudioChainExecutors.executeTask(() -> {
             try {
                 requestSemaphore.acquire();
                 TTSRequest request = new TTSRequest(result, audioOutput);

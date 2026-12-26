@@ -22,6 +22,7 @@ import com.itxinfei.callcenter.aster.internal.dto.AsrNoInterrupt;
 import com.itxinfei.callcenter.aster.internal.media.AudioSocketConnection;
 import com.itxinfei.callcenter.aster.internal.media.AudioSocketProtocol;
 import com.itxinfei.callcenter.aster.internal.media.AudioSocketSessionManager;
+import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 import com.itxinfei.callcenter.aster.internal.media.MediaStreamSession;
 import com.itxinfei.callcenter.aster.internal.properties.AsteriskMediaProperties;
 import com.itxinfei.callcenter.aster.internal.properties.AsteriskProperties;
@@ -406,8 +407,8 @@ public abstract class AgiSupport {
                 return session;
             }
             String uuid = streamSessionManager.register();
-            // AudioSocket 应用会阻塞直至连接结束，必须异步执行
-            ThreadUtil.execAsync(() -> {
+            // AudioSocket 应用会阻塞直至连接结束，必须异步执行；DEC-11：走有界池而非 Hutool 无界缓存池
+            AudioChainExecutors.executeMedia(() -> {
                 try {
                     exec("AudioSocket", uuid, mediaProperties.getStreamAddress());
                 } catch (Throwable e) {
@@ -453,7 +454,8 @@ public abstract class AgiSupport {
             // 先连接管道再启动合成，避免同步写入的实现撑满默认管道而阻塞
             pipeIn = new PipedInputStream(pipeOut, 1024 * 1024);
             // 合成线程同时写入播放管道与 PCM 缓冲：管道供实时推送（背压控制），缓冲供实时反馈
-            ThreadUtil.execute(() -> {
+            // DEC-11：TTS 合成长阻塞，走三方任务池而非 Hutool 无界缓存池
+            AudioChainExecutors.executeTask(() -> {
                 try {
                     TtsResult result = ttsClient.process(say, new TeeOutputStream(pipeOut, pcmBuffer));
                     if (result != null && result.future() != null) {
@@ -679,16 +681,16 @@ public abstract class AgiSupport {
 
             // 不播放内容就不需要监控
             if (Fc.isNotBlank(say)) {
-                // 后台线程播放（主线程等待识别结果）
-                ThreadUtil.execute(() -> {
+                // 后台线程播放（主线程等待识别结果）；DEC-11：走有界池而非 Hutool 无界缓存池
+                AudioChainExecutors.executeMedia(() -> {
                     log.info("播放内容=={}", say);
                     realtimeData(true, playVoice(session, say, true), say);
                     isVoiceEnd.set(true);
                     voiceStopTime.set(System.currentTimeMillis());
                 });
 
-                // 监控线程：识别到说话立即打断播放（全双工流天然支持，无需 AMI 干预）
-                ThreadUtil.execute(() -> {
+                // 监控线程：识别到说话立即打断播放（全双工流天然支持，无需 AMI 干预）；DEC-11：走有界池
+                AudioChainExecutors.executeMedia(() -> {
                     while (!isHangup() && !result.isDone() && session.isPlaying()) {
                         if (result.isStarted() && isSayInterrupt.get()) {
                             log.info("识别到说话了，进行停止播放==>>{}", channel.getName());
