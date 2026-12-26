@@ -18,6 +18,7 @@ import org.springframework.context.annotation.Bean;
 import com.itxinfei.callcenter.aster.ai.client.ChatClientRequestBuilder;
 import com.itxinfei.callcenter.aster.ai.client.ChatClients;
 import com.itxinfei.callcenter.aster.ai.client.ChatModelRegistry;
+import com.itxinfei.callcenter.aster.ai.client.advisor.TimeoutChatAdvisor;
 import com.itxinfei.callcenter.aster.ai.enums.ChatModelType;
 import com.itxinfei.callcenter.aster.ai.prompt.PromptProcessed;
 import com.itxinfei.callcenter.aster.ai.properties.AiProperties;
@@ -157,13 +158,23 @@ public class ChatClientAutoConfiguration {
                                    ChatClientRequestBuilder chatClientRequestBuilder,
                                    ObjectProvider<ObservationRegistry> observationRegistry,
                                    ObjectProvider<ChatClientObservationConvention> chatClientObservationConvention,
-                                   ObjectProvider<AdvisorObservationConvention> advisorObservationConvention) {
+                                   ObjectProvider<AdvisorObservationConvention> advisorObservationConvention,
+                                   AiProperties aiProperties) {
+        // O-AI-01 / O-T17-02：各 starter 无可用超时配置，统一挂超时顾问；两项都 <=0 时视为关闭
+        AiProperties.ClientTimeout clientTimeout = aiProperties.getClientTimeout();
+        TimeoutChatAdvisor timeoutAdvisor = null;
+        if (clientTimeout != null && (clientTimeout.getCallTimeoutMillis() > 0
+                || clientTimeout.getStreamFirstChunkTimeoutMillis() > 0)) {
+            timeoutAdvisor = new TimeoutChatAdvisor(clientTimeout.getCallTimeoutMillis(),
+                    clientTimeout.getStreamFirstChunkTimeoutMillis());
+        }
         return new ChatClients(registry,
                 chatClientBuilderConfigurer,
                 chatClientRequestBuilder,
                 observationRegistry.getIfUnique(() -> ObservationRegistry.NOOP),
                 chatClientObservationConvention.getIfUnique(() -> null),
-                advisorObservationConvention.getIfUnique(() -> null));
+                advisorObservationConvention.getIfUnique(() -> null),
+                timeoutAdvisor);
     }
 
     /**

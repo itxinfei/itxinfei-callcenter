@@ -123,7 +123,8 @@ public class DianxinAsrClient extends Endpoint implements AsrClient {
                 .build();
 
         //noinspection resource
-        container.connectToServer(this, config, uri);
+        DianxinWebSocketConnector.connect(container, this, config, uri,
+                dianxinProperty.getConnectTimeoutSeconds(), "ASR");
     }
 
     @SneakyThrows

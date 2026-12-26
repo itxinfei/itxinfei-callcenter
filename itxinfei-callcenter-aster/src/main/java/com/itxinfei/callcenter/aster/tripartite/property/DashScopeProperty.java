@@ -132,6 +132,23 @@ public class DashScopeProperty implements Serializable {
          * SDK 层面字段名为 phraseId
          */
         private String phraseId;
+
+        // ***************** 连接超时（O-AI-01 / O-T17-02） ******************
+
+        /**
+         * 建连超时（秒），null 走 SDK 默认（120s）
+         */
+        private Integer connectTimeoutSeconds;
+
+        /**
+         * 写超时（秒），null 走 SDK 默认（60s）
+         */
+        private Integer writeTimeoutSeconds;
+
+        /**
+         * 读超时（秒），null 走 SDK 默认（300s）；实时识别场景建议按需收窄
+         */
+        private Integer readTimeoutSeconds;
     }
 
     @Data

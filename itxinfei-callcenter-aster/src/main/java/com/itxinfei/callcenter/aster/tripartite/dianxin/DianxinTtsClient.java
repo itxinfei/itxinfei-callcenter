@@ -133,7 +133,8 @@ public class DianxinTtsClient extends Endpoint implements TtsClient {
                 .build();
 
         //noinspection resource
-        container.connectToServer(this, config, uri);
+        DianxinWebSocketConnector.connect(container, this, config, uri,
+                dianxinProperty.getConnectTimeoutSeconds(), "TTS");
     }
 
     @Override

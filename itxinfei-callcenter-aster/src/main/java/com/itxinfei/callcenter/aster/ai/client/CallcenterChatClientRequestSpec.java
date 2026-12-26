@@ -19,6 +19,7 @@ import org.springframework.ai.template.TemplateRenderer;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.lang.Nullable;
+import com.itxinfei.callcenter.aster.ai.client.advisor.TimeoutChatAdvisor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,6 +51,12 @@ public class CallcenterChatClientRequestSpec extends DefaultChatClient.DefaultCh
     private final ChatModel chatModel;
 
     private final ChatClientRequestBuilder chatClientRequestBuilder;
+
+    /**
+     * 统一超时顾问（O-AI-01 / O-T17-02）：置于 advisor 链最外层，覆盖模型调用与全部内置/自定义 advisor
+     */
+    @Nullable
+    private final TimeoutChatAdvisor timeoutAdvisor;
 
     private final List<Advisor> advisors = new ArrayList<>();
 
@@ -120,7 +127,7 @@ public class CallcenterChatClientRequestSpec extends DefaultChatClient.DefaultCh
         return this;
     }
 
-    public CallcenterChatClientRequestSpec(ChatModel chatModel, @Nullable String userText, Map<String, Object> userParams, Map<String, Object> userMetadata, @Nullable String systemText, Map<String, Object> systemParams, Map<String, Object> systemMetadata, List<ToolCallback> toolCallbacks, List<ToolCallbackProvider> toolCallbackProviders, List<org.springframework.ai.chat.messages.Message> messages, List<Media> media, List<Advisor> advisors, Map<String, Object> advisorParams, ObservationRegistry observationRegistry, @Nullable ChatClientObservationConvention chatClientObservationConvention, Map<String, Object> toolContext, @Nullable TemplateRenderer templateRenderer, @Nullable AdvisorObservationConvention advisorObservationConvention, ChatClientRequestBuilder chatClientRequestBuilder) {
+    public CallcenterChatClientRequestSpec(ChatModel chatModel, @Nullable String userText, Map<String, Object> userParams, Map<String, Object> userMetadata, @Nullable String systemText, Map<String, Object> systemParams, Map<String, Object> systemMetadata, List<ToolCallback> toolCallbacks, List<ToolCallbackProvider> toolCallbackProviders, List<org.springframework.ai.chat.messages.Message> messages, List<Media> media, List<Advisor> advisors, Map<String, Object> advisorParams, ObservationRegistry observationRegistry, @Nullable ChatClientObservationConvention chatClientObservationConvention, Map<String, Object> toolContext, @Nullable TemplateRenderer templateRenderer, @Nullable AdvisorObservationConvention advisorObservationConvention, ChatClientRequestBuilder chatClientRequestBuilder, @Nullable TimeoutChatAdvisor timeoutAdvisor) {
         // spring-ai 2.x 构造器：toolNames 移除、ChatOptions 改为 Builder、末尾新增 ToolCallingAdvisor.Builder
         super(chatModel, userText, userParams, userMetadata, systemText, systemParams, systemMetadata, toolCallbacks, toolCallbackProviders, messages, media, null, advisors, advisorParams, observationRegistry, chatClientObservationConvention, toolContext, templateRenderer, advisorObservationConvention, ToolCallingAdvisor.builder());
         this.observationRegistry = observationRegistry;
@@ -129,6 +136,7 @@ public class CallcenterChatClientRequestSpec extends DefaultChatClient.DefaultCh
         this.chatModel = chatModel;
         this.chatClientObservationConvention = chatClientObservationConvention != null ? chatClientObservationConvention : DEFAULT_CHAT_CLIENT_OBSERVATION_CONVENTION;
         this.chatClientRequestBuilder = chatClientRequestBuilder;
+        this.timeoutAdvisor = timeoutAdvisor;
     }
 
     @Override
@@ -150,6 +158,10 @@ public class CallcenterChatClientRequestSpec extends DefaultChatClient.DefaultCh
         // They play the role of the last advisors in the advisor chain.
         // 复制成局部链：同一 spec 多次 call()/stream() 不会重复追加 model advisor。
         List<Advisor> chain = new ArrayList<>(this.advisors);
+        // 超时顾问放链首（O-AI-01 / O-T17-02）：预算覆盖检索、记忆、工具调用等全部前置 advisor
+        if (timeoutAdvisor != null) {
+            chain.add(0, timeoutAdvisor);
+        }
         chain.add(ChatModelCallAdvisor.builder().chatModel(this.chatModel).build());
         chain.add(ChatModelStreamAdvisor.builder().chatModel(this.chatModel).build());
 

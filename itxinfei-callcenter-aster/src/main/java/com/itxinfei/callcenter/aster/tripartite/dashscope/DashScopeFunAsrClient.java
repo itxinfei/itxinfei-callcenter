@@ -207,7 +207,21 @@ public class DashScopeFunAsrClient implements AsrClient {
         String websocketUrl = Fc.isNotBlank(property.getWebsocketUrl())
                 ? property.getWebsocketUrl()
                 : Constants.baseWebsocketApiUrl;
-        Recognition recognizer = new Recognition(ConnectionOptions.builder().build(), websocketUrl);
+        // 连接超时可配（O-AI-01 / O-T17-02）：未配置时保持 SDK 默认（connect 120s / write 60s / read 300s），不改变既有行为
+        ConnectionOptions.ConnectionOptionsBuilder<?, ?> optionsBuilder = ConnectionOptions.builder();
+        DashScopeProperty.AsrOption asrOption = property.getAsrOption();
+        if (asrOption != null) {
+            if (Fc.notNull(asrOption.getConnectTimeoutSeconds())) {
+                optionsBuilder.connectTimeout(java.time.Duration.ofSeconds(asrOption.getConnectTimeoutSeconds()));
+            }
+            if (Fc.notNull(asrOption.getWriteTimeoutSeconds())) {
+                optionsBuilder.writeTimeout(java.time.Duration.ofSeconds(asrOption.getWriteTimeoutSeconds()));
+            }
+            if (Fc.notNull(asrOption.getReadTimeoutSeconds())) {
+                optionsBuilder.readTimeout(java.time.Duration.ofSeconds(asrOption.getReadTimeoutSeconds()));
+            }
+        }
+        Recognition recognizer = new Recognition(optionsBuilder.build(), websocketUrl);
 
         log.info("[DashScope-FunASR] 会话已建立，开始识别，model={}, sampleRate={}",
                 property.getAsrOption().getModel(), property.getAsrOption().getSampleRate());

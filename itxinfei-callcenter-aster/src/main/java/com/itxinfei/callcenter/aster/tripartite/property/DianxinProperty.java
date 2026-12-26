@@ -36,6 +36,11 @@ public class DianxinProperty {
      */
     private Integer sessionIdleTimeoutSeconds = 120;
     /**
+     * WebSocket 建连超时秒数：JSR-356 容器默认 connectTimeout=0（无限），TCP 层只能靠操作系统超时兜底；
+     * 这里给 connectToServer 加一道可配上限（O-AI-01 / O-T17-02）。&lt;=0 视为不限。
+     */
+    private Integer connectTimeoutSeconds = 10;
+    /**
      * ttsUrl
      */
     private String ttsUrl;

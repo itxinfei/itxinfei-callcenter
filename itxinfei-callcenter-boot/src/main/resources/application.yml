@@ -302,6 +302,11 @@ itxinfei-callcenter:
     ssl-enable: true
   ai:
     primary: ${ITXINFEI_CALLCENTER_AI_PRIMARY:dashscope}
+    # AI 出网调用超时（O-AI-01 / O-T17-02）：Spring AI 各 starter 无可用连接/读超时配置，
+    # 统一由 TimeoutChatAdvisor 在 advisor 链最外层兜底；<=0 视为不限
+    client-timeout:
+      call-timeout-millis: ${ITXINFEI_CALLCENTER_AI_CALL_TIMEOUT_MS:60000}
+      stream-first-chunk-timeout-millis: ${ITXINFEI_CALLCENTER_AI_STREAM_FIRST_TIMEOUT_MS:30000}
   file:
     # 文件下载链接加密密钥：必须经环境变量注入，无默认值——缺失时启动失败，防止带内置密钥上线后被伪造任意文件下载链接
     des-key: ${ITXINFEI_CALLCENTER_FILE_DES_KEY:}

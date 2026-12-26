@@ -9,6 +9,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
+import com.itxinfei.callcenter.aster.ai.client.advisor.TimeoutChatAdvisor;
 
 /**
  * 自定义 ChatClient 实现
@@ -28,18 +29,26 @@ public class CallcenterChatClient extends DefaultChatClient {
     private final AdvisorObservationConvention advisorObservationConvention;
     private final ChatClientRequestBuilder chatClientRequestBuilder;
 
+    /**
+     * 统一超时顾问（O-AI-01 / O-T17-02），透传给请求 spec
+     */
+    @Nullable
+    private final TimeoutChatAdvisor timeoutAdvisor;
+
     public CallcenterChatClient(DefaultChatClientRequestSpec defaultChatClientRequest,
                             ChatModel chatModel,
                             ChatClientRequestBuilder chatClientRequestBuilder,
                             ObservationRegistry observationRegistry,
                             @Nullable ChatClientObservationConvention chatClientObservationConvention,
-                            @Nullable AdvisorObservationConvention advisorObservationConvention) {
+                            @Nullable AdvisorObservationConvention advisorObservationConvention,
+                            @Nullable TimeoutChatAdvisor timeoutAdvisor) {
         super(defaultChatClientRequest);
         this.chatModel = chatModel;
         this.observationRegistry = observationRegistry;
         this.chatClientObservationConvention = chatClientObservationConvention;
         this.advisorObservationConvention = advisorObservationConvention;
         this.chatClientRequestBuilder = chatClientRequestBuilder;
+        this.timeoutAdvisor = timeoutAdvisor;
     }
 
     @Override
@@ -89,7 +98,8 @@ public class CallcenterChatClient extends DefaultChatClient {
                 spec.getToolContext(),
                 spec.getTemplateRenderer(),
                 advisorObservationConvention,
-                chatClientRequestBuilder
+                chatClientRequestBuilder,
+                timeoutAdvisor
         );
     }
 }

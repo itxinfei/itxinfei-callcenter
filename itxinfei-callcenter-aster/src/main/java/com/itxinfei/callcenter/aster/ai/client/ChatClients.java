@@ -9,7 +9,9 @@ import org.springframework.ai.chat.client.advisor.observation.AdvisorObservation
 import org.springframework.ai.chat.client.observation.ChatClientObservationConvention;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.model.chat.client.autoconfigure.ChatClientBuilderConfigurer;
+import com.itxinfei.callcenter.aster.ai.client.advisor.TimeoutChatAdvisor;
 import com.itxinfei.callcenter.aster.ai.enums.ChatModelType;
+import org.springframework.lang.Nullable;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -52,6 +54,12 @@ public class ChatClients {
     private final AdvisorObservationConvention advisorObservationConvention;
     private final ChatClientRequestBuilder chatClientRequestBuilder;
 
+    /**
+     * 统一超时顾问（O-AI-01 / O-T17-02），可为 null（关闭超时）
+     */
+    @Nullable
+    private final TimeoutChatAdvisor timeoutAdvisor;
+
     private final Map<ChatModelType, ChatClient> clientCache = new ConcurrentHashMap<>();
     private volatile ChatClient defaultClient;
 
@@ -60,13 +68,15 @@ public class ChatClients {
                        ChatClientRequestBuilder chatClientRequestBuilder,
                        ObservationRegistry observationRegistry,
                        ChatClientObservationConvention chatClientObservationConvention,
-                       AdvisorObservationConvention advisorObservationConvention) {
+                       AdvisorObservationConvention advisorObservationConvention,
+                       @Nullable TimeoutChatAdvisor timeoutAdvisor) {
         this.registry = registry;
         this.builderConfigurer = builderConfigurer;
         this.observationRegistry = observationRegistry;
         this.chatClientObservationConvention = chatClientObservationConvention;
         this.advisorObservationConvention = advisorObservationConvention;
         this.chatClientRequestBuilder = chatClientRequestBuilder;
+        this.timeoutAdvisor = timeoutAdvisor;
     }
 
     /**
@@ -205,7 +215,8 @@ public class ChatClients {
                 chatClientRequestBuilder,
                 observationRegistry,
                 chatClientObservationConvention,
-                advisorObservationConvention);
+                advisorObservationConvention,
+                timeoutAdvisor);
     }
 
     /**
