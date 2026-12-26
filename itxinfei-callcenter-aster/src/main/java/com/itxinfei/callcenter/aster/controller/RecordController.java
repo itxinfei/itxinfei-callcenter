@@ -18,6 +18,8 @@ import com.itxinfei.callcenter.platform.controller.BaseController;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.regex.Pattern;
 
@@ -36,15 +38,26 @@ public class RecordController extends BaseController {
      */
     private static final Pattern RECORD_ID_PATTERN = Pattern.compile("^[0-9a-zA-Z._-]{8,64}$");
 
+    /** 录音回传共享令牌请求头，由 Asterisk dialplan 的 curl 携带 */
+    private static final String RECORD_TOKEN_HEADER = "X-Record-Token";
+
     private final FileClient fileClient;
     private final ICallInfoService callInfoService;
 
     /**
      * 允许调用录音回传的来源 IP，逗号分隔。
-     * 接口没有令牌，来源限制是唯一防线：未配置时一律拒绝，避免漏配变成对外裸奔的上传口。
+     * 未配置时一律拒绝，避免漏配变成对外裸奔的上传口；配置后仍需令牌校验（若配了令牌）。
      */
     @Value("${asterisk.record.allow-ips:}")
     private String allowIps;
+
+    /**
+     * 录音回传共享令牌，Asterisk dialplan curl 通过 {@code X-Record-Token} 携带。
+     * 留空 = 不启用（维持仅来源白名单的口径，便于 dialplan 升级期平滑过渡）；
+     * 一旦配置，来源白名单与令牌必须同时通过，白名单不再是唯一的门。
+     */
+    @Value("${asterisk.record.token:}")
+    private String recordToken;
 
     /**
      * 受信代理（前置网关）出口 IP，逗号分隔；只有直连对端命中时才采信 X-Forwarded-For。
@@ -58,7 +71,8 @@ public class RecordController extends BaseController {
     private long maxFileSize;
 
     @SneakyThrows
-    @Operation(summary = "录音回传", description = "Asterisk 录音结束后通过 curl 推送完整录音，上传外部存储并回写文件ID；同一录音ID重复上传不会重复落存储")
+    @Operation(summary = "录音回传", description = "Asterisk 录音结束后通过 curl 推送完整录音，上传外部存储并回写文件ID；同一录音ID重复上传不会重复落存储。<br/>" +
+            "安全：来源 IP 需在 asterisk.record.allow-ips 内；配置了 asterisk.record.token 时还必须携带请求头 X-Record-Token。")
     @PostMapping(value = "upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<Void> upload(@Parameter(description = "录音ID") @RequestParam(value = "recordId", required = true) String recordId,
                           @Parameter(description = "录音文件") @RequestPart("file") MultipartFile file,
@@ -70,6 +84,11 @@ public class RecordController extends BaseController {
         if (!sourceAllowed(source)) {
             log.warn("[Record] 来源不允许，拒绝上传==>>remote={}, source={}, recordId={}", remote, source, rid);
             return R.fail("来源不允许");
+        }
+        if (!tokenAllowed(request)) {
+            log.warn("[Record] 令牌校验未通过，拒绝上传==>>remote={}, source={}, recordId={}, tokenConfigured={}",
+                    remote, source, rid, Fc.isNotBlank(recordToken));
+            return R.fail("录音回传令牌错误");
         }
         if (!RECORD_ID_PATTERN.matcher(rid).matches()) {
             log.warn("[Record] 录音ID格式不对，拒绝上传==>>recordId={}", recordId);
@@ -132,7 +151,7 @@ public class RecordController extends BaseController {
     }
 
     /**
-     * 来源 IP 是否在白名单里。接口没有令牌，来源限制是唯一的门；未配置白名单视为全部拒绝。
+     * 来源 IP 是否在白名单里。未配置白名单视为全部拒绝；配了令牌时还需通过 {@link #tokenAllowed}。
      */
     private boolean sourceAllowed(String source) {
         if (Fc.isBlank(allowIps)) {
@@ -146,6 +165,25 @@ public class RecordController extends BaseController {
                 .map(String::trim)
                 .filter(Fc::isNotBlank)
                 .anyMatch(ip -> ip.equals(source));
+    }
+
+    /**
+     * 录音回传令牌校验。未配置 {@code asterisk.record.token} 时直接放行（平滑过渡）；
+     * 配置后必须携带 {@code X-Record-Token} 且与配置值逐字节相同，与来源白名单构成双因子。
+     *
+     * <p>用 {@link MessageDigest#isEqual} 做常量时间比较，避免按字符短路比较带来的时序侧信道；
+     * 令牌只写日志的「是否已配置」，不回显请求值。</p>
+     */
+    private boolean tokenAllowed(HttpServletRequest request) {
+        if (Fc.isBlank(recordToken)) {
+            return true;
+        }
+        String provided = request.getHeader(RECORD_TOKEN_HEADER);
+        if (Fc.isBlank(provided)) {
+            return false;
+        }
+        return MessageDigest.isEqual(recordToken.getBytes(StandardCharsets.UTF_8),
+                provided.trim().getBytes(StandardCharsets.UTF_8));
     }
 
 }

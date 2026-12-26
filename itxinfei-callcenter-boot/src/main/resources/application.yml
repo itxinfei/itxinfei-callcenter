@@ -416,10 +416,13 @@ mybatis-flex:
 asterisk:
   transport: transport-udp
   record:
-    # 录音回传接口允许的来源 IP，逗号分隔。接口本身没有令牌（Asterisk curl 带不了），
-    # 只能靠来源限制兜住；不要配 0.0.0.0 之类，否则内网任何机器都能往对象存储写文件。
+    # 录音回传接口允许的来源 IP，逗号分隔。不要配 0.0.0.0 之类，否则内网任何机器都能往对象存储写文件。
     # 留空 = 全部拒绝（fail-safe，避免漏配后变成对外裸奔的上传口）
     allow-ips: ${ASTERISK_RECORD_ALLOW_IPS:127.0.0.1,0:0:0:0:0:0:0:1,192.168.20.88,192.168.20.180}
+    # 录音回传共享令牌：Asterisk dialplan 的 curl 带请求头 X-Record-Token。
+    # 留空 = 不启用（仅靠来源白名单，保持历史口径）；配置后来源白名单与令牌必须同时通过。
+    # 生产必须配置：白名单只是网络边界，令牌才证明对端是真正的 Asterisk（DEC-14）
+    token: ${ASTERISK_RECORD_TOKEN:}
     # 前置网关后 getRemoteAddr 恒为网关地址，白名单会失效；配置受信代理（网关出口 IP）后，
     # 仅当直连对端命中时才从 X-Forwarded-For 链尾取 Asterisk 真实来源 IP。
     # 留空 = 完全不看转发头，维持现有“只认真连接口地址”的口径（默认安全）
