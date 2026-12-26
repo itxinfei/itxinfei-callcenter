@@ -1,8 +1,8 @@
 param(
     [string]$BaseUrl = "http://127.0.0.1:9010",
     [string]$LoginId = "admin",
-    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
-    [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '123456' }),
+    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { '' }),
+    [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '' }),
     [string]$TenantCode = "000000"
 )
 
@@ -10,7 +10,10 @@ param(
 # 只动自建测试数据（E2E_CT_ 前缀），结束即清理，不碰现网配置。
 
 $ErrorActionPreference = "Stop"
-if (-not $ClientBasic) { throw "缺少环境变量 ITXINFEI_CALLCENTER_ADMIN_BASIC（客户端 Basic 凭据）" }
+# DEC-01（2026-12-26）：凭据只从环境变量取，脚本不再写死默认值；缺哪个就报哪个。
+foreach ($need in @('ITXINFEI_CALLCENTER_ADMIN_BASIC', 'ITXINFEI_CALLCENTER_LOGIN_PASSWORD')) {
+    if ([string]::IsNullOrEmpty((Get-Item "env:$need" -ErrorAction SilentlyContinue).Value)) { throw "缺少环境变量 $need" }
+}
 $script:failures = 0
 $script:checks = 0
 

@@ -33,6 +33,10 @@ jobs:
     defaults:
       run:
         working-directory: itxinfei-callcenter-admin-web
+    # DEC-01：登录凭据只从仓库变量注入，构建产物里不再有默认值
+    env:
+      VITE_ITXINFEI_CALLCENTER_CLIENT_CODE: ${{ vars.ITXINFEI_CALLCENTER_CLIENT_CODE }}
+      VITE_ITXINFEI_CALLCENTER_CLIENT_SECRET: ${{ vars.ITXINFEI_CALLCENTER_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

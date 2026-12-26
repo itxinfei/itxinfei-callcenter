@@ -39,6 +39,10 @@ param(
 )
 
 $ErrorActionPreference = "Continue"
+# DEC-01（2026-12-26）：凭据只从环境变量取，脚本不再写死默认值；缺哪个就报哪个。
+foreach ($need in @('ITXINFEI_CALLCENTER_ADMIN_BASIC', 'ITXINFEI_CALLCENTER_LOGIN_PASSWORD')) {
+    if ([string]::IsNullOrEmpty((Get-Item "env:$need" -ErrorAction SilentlyContinue).Value)) { throw "缺少环境变量 $need" }
+}
 
 # 脚本位于 <repo>/scripts/test/loadtest/，仓库根需回退三级
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
@@ -64,8 +68,8 @@ function Get-BootProc {
 
 function Get-AppSample {
     try {
-        $loginBody = @{ loginId = 'admin'; passWord = '123456'; grantType = 'password'; tenantCode = '000000' } | ConvertTo-Json
-        $lr = Invoke-RestMethod -Uri "$BaseUrl/itxinfei-callcenter-auth/auth/login" -Method Post -ContentType 'application/json' -Headers @{ 'itxinfei-callcenter-auth' = 'Basic YWRtaW46U0Nld21t' } -Body $loginBody -TimeoutSec 10
+        $loginBody = @{ loginId = 'admin'; passWord = $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD; grantType = 'password'; tenantCode = '000000' } | ConvertTo-Json
+        $lr = Invoke-RestMethod -Uri "$BaseUrl/itxinfei-callcenter-auth/auth/login" -Method Post -ContentType 'application/json' -Headers @{ 'itxinfei-callcenter-auth' = 'Basic ' + $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } -Body $loginBody -TimeoutSec 10
         if ($lr.code -ne 200) { return [pscustomobject]@{ ApiOk = $false; CdrTotal = '' ; Err = "login:$($lr.code)" } }
         $tok = $lr.data.accessToken
         $cr = Invoke-RestMethod -Uri "$BaseUrl/itxinfei-callcenter-aster/cdr/page?pageNum=1&pageSize=1" -Headers @{ Authorization = "itxinfei-callcenter $tok" } -TimeoutSec 10

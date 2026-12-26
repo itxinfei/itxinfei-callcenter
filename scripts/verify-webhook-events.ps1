@@ -1,8 +1,8 @@
 param(
     [string]$BootBase = "http://127.0.0.1:9010",
     [string]$LoginId = "admin",
-    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
-    [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '123456' }),
+    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { '' }),
+    [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '' }),
     [string]$TenantCode = "000000",
     [int]$ReceiverPort = 8899,
     [string]$Secret = "itxinfei-callcenter-webhook-test",
@@ -20,7 +20,10 @@ param(
 #      → 服务端关联通话并触发 ASR → 收到 call.transcript.ready；
 #   4. 校验签名（接收端对原始报文即时验签）、data 关键字段、投递日志，清理订阅。
 $ErrorActionPreference = "Stop"
-if (-not $ClientBasic) { throw "缺少环境变量 ITXINFEI_CALLCENTER_ADMIN_BASIC（客户端 Basic 凭据）" }
+# DEC-01（2026-12-26）：凭据只从环境变量取，脚本不再写死默认值；缺哪个就报哪个。
+foreach ($need in @('ITXINFEI_CALLCENTER_ADMIN_BASIC', 'ITXINFEI_CALLCENTER_LOGIN_PASSWORD')) {
+    if ([string]::IsNullOrEmpty((Get-Item "env:$need" -ErrorAction SilentlyContinue).Value)) { throw "缺少环境变量 $need" }
+}
 $script:checks = 0
 $script:failures = 0
 $script:token = $null

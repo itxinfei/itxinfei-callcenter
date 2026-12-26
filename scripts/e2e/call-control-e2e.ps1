@@ -17,7 +17,7 @@
 param(
     [string]$BaseUrl = "http://127.0.0.1:9010",   # 现行联调口径：boot 9010 / AGI 4573 / 媒体流 18091
     [string]$LoginId = "root_t1",
-    [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '123456' }),
+    [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '' }),
     [string]$TenantCode = "000001",
     [long]$SeatId = 115001224538000151,   # MT0004 / 3002
     [string]$Target = "3002",
@@ -25,7 +25,7 @@ param(
     # ---- UAS 前置自愈参数（默认值即本机测试环境实测配置，一般不用改）----
     [string]$VmHost = "192.168.20.88",
     [string]$VmUser = "itxinfei",
-    [string]$VmPassword = $(if ($env:ITXINFEI_CALLCENTER_VM_PASSWORD) { $env:ITXINFEI_CALLCENTER_VM_PASSWORD } else { '123456' }),
+    [string]$VmPassword = $(if ($env:ITXINFEI_CALLCENTER_VM_PASSWORD) { $env:ITXINFEI_CALLCENTER_VM_PASSWORD } else { '' }),
     [string]$Container = "asterisk",
     [string]$UasScript = (Join-Path $PSScriptRoot "uas.py"),
     [string]$Python = "python",
@@ -39,10 +39,14 @@ param(
     [int]$UasReadyTimeoutSec = 90,
     [switch]$SkipUasCheck,
     # Basic 客户端凭据（admin:xxx 的 base64），经 ITXINFEI_CALLCENTER_ADMIN_BASIC 传入
-    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' })
+    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { '' })
 )
 
 $ErrorActionPreference = "Stop"
+# DEC-01（2026-12-26）：凭据只从环境变量取，脚本不再写死默认值；缺哪个就报哪个。
+foreach ($need in @('ITXINFEI_CALLCENTER_LOGIN_PASSWORD', 'ITXINFEI_CALLCENTER_VM_PASSWORD', 'ITXINFEI_CALLCENTER_ADMIN_BASIC')) {
+    if ([string]::IsNullOrEmpty((Get-Item "env:$need" -ErrorAction SilentlyContinue).Value)) { throw "缺少环境变量 $need" }
+}
 if (-not $SkipUasCheck) {
     if (-not $VmPassword) { throw "缺少环境变量 ITXINFEI_CALLCENTER_VM_PASSWORD（88 SSH 口令）" }
     if (-not $UasPassword) { throw "缺少环境变量 ITXINFEI_CALLCENTER_UAS_PASSWORD（UAS 话机口令）" }

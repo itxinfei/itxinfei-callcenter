@@ -12,8 +12,8 @@ param(
     # 监听模式：listen(ChanSpy bq) / whisper(bwq) / barge(bBq)，由服务端映射为 Asterisk ChanSpy 选项
     [string]$Mode = "listen",
     [string]$LoginId = "root_t1",
-    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
-    [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '123456' }),
+    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { '' }),
+    [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '' }),
     [string]$TenantCode = "000001"
 )
 
@@ -24,7 +24,10 @@ param(
 #   listen → bq / whisper → bwq / barge → bBq；下方断言会核对通道描述里的实际选项。
 # 用法：pwsh -NoProfile -File scripts\verify-monitor-sim.ps1 -BaseUrl http://127.0.0.1:9010 [-Mode whisper]
 $ErrorActionPreference = "Stop"
-if (-not $ClientBasic) { throw "缺少 ITXINFEI_CALLCENTER_ADMIN_BASIC" }
+# DEC-01（2026-12-26）：凭据只从环境变量取，脚本不再写死默认值；缺哪个就报哪个。
+foreach ($need in @('ITXINFEI_CALLCENTER_ADMIN_BASIC', 'ITXINFEI_CALLCENTER_LOGIN_PASSWORD')) {
+    if ([string]::IsNullOrEmpty((Get-Item "env:$need" -ErrorAction SilentlyContinue).Value)) { throw "缺少环境变量 $need" }
+}
 $script:checks = 0
 $script:failures = 0
 $script:callId = $null

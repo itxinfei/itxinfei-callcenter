@@ -8,8 +8,10 @@
 # 使用前提：在本机注册 self-hosted runner（标签包含 self-hosted），并保持 boot 9010 与 88 在线。
 # 触发：GitHub 仓库页 Actions → Verify 真机验收 → Run workflow。
 #
-# 脚本里写死的登录凭据统一为 admin/123456/000000 + itxinfei-callcenter-auth: Basic base64(admin:SCewmm)，
-# 口径与实测见 docs/19 §2.3「自动化脚本的凭据口径」（账号以库为准，root 已不存在）。
+# DEC-01（2026-12-26）：脚本与本文件都不再写死凭据；统一从仓库变量注入，
+# 缺哪个脚本就报哪个。变量需在 GitHub 仓库 Settings → Secrets and variables → Actions → Variables 配置：
+#   ITXINFEI_CALLCENTER_ADMIN_BASIC / LOGIN_PASSWORD / ROOT_PASSWORD / TENANT_PASSWORD /
+#   SECOND_PASSWORD / VM_PASSWORD / DB_PASSWORD
 name: Verify 真机验收
 
 on:
@@ -19,6 +21,14 @@ jobs:
   verify:
     name: 真机验收（self-hosted）
     runs-on: self-hosted
+    env:
+      ITXINFEI_CALLCENTER_ADMIN_BASIC: ${{ vars.ITXINFEI_CALLCENTER_ADMIN_BASIC }}
+      ITXINFEI_CALLCENTER_LOGIN_PASSWORD: ${{ vars.ITXINFEI_CALLCENTER_LOGIN_PASSWORD }}
+      ITXINFEI_CALLCENTER_ROOT_PASSWORD: ${{ vars.ITXINFEI_CALLCENTER_ROOT_PASSWORD }}
+      ITXINFEI_CALLCENTER_TENANT_PASSWORD: ${{ vars.ITXINFEI_CALLCENTER_TENANT_PASSWORD }}
+      ITXINFEI_CALLCENTER_SECOND_PASSWORD: ${{ vars.ITXINFEI_CALLCENTER_SECOND_PASSWORD }}
+      ITXINFEI_CALLCENTER_VM_PASSWORD: ${{ vars.ITXINFEI_CALLCENTER_VM_PASSWORD }}
+      ITXINFEI_CALLCENTER_DB_PASSWORD: ${{ vars.ITXINFEI_CALLCENTER_DB_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 

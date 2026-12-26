@@ -9,8 +9,12 @@ param(
   [int]$DurationSec = 30
 )
 $ErrorActionPreference = 'Continue'
-$loginBody = '{"loginId":"admin","passWord":"123456","grantType":"password","tenantCode":"000000"}'
-$authHeader = @{ 'itxinfei-callcenter-auth' = 'Basic YWRtaW46U0Nld21t' }
+# DEC-01（2026-12-26）：凭据只从环境变量取，脚本不再写死默认值；缺哪个就报哪个。
+foreach ($need in @('ITXINFEI_CALLCENTER_ADMIN_BASIC', 'ITXINFEI_CALLCENTER_LOGIN_PASSWORD')) {
+    if ([string]::IsNullOrEmpty((Get-Item "env:$need" -ErrorAction SilentlyContinue).Value)) { throw "缺少环境变量 $need" }
+}
+$loginBody = '{"loginId":"admin","passWord":"' + $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD + '","grantType":"password","tenantCode":"000000"}'
+$authHeader = @{ 'itxinfei-callcenter-auth' = 'Basic ' + $env:ITXINFEI_CALLCENTER_ADMIN_BASIC }
 
 # 主线程预热：确认服务可用并拿一个 token
 try {
@@ -52,7 +56,7 @@ $scriptBlock = {
   return @{ Ok = $ok; Err = $err; Times = $times }
 }
 
-$authB64 = 'YWRtaW46U0Nld21t'
+$authB64 = $env:ITXINFEI_CALLCENTER_ADMIN_BASIC
 $pool = [runspacefactory]::CreateRunspacePool(1, $Threads)
 $pool.Open()
 $runspaces = @()

@@ -4,8 +4,8 @@ param(
     [string]$Target = "3001",
     [string]$ConsultTarget = "2002",
     [string]$LoginId = "admin",
-    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { 'YWRtaW46U0Nld21t' }),
-    [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '123456' }),
+    [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { '' }),
+    [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '' }),
     [string]$TenantCode = "000000",
     [int]$CallTimeoutSeconds = 120,
     [int]$SseWaitSeconds = 45
@@ -14,7 +14,10 @@ param(
 # 无真机回归：SIPp UAS 模拟 2002/3001 后，跑通外呼 -> 咨询/取消 -> 会议/结束 -> 挂断，
 # 并校验 SSE 事件与收尾状态。脚本只调用 API，不启动/重启应用。
 $ErrorActionPreference = "Stop"
-if (-not $ClientBasic) { throw "缺少环境变量 ITXINFEI_CALLCENTER_ADMIN_BASIC（客户端 Basic 凭据）" }
+# DEC-01（2026-12-26）：凭据只从环境变量取，脚本不再写死默认值；缺哪个就报哪个。
+foreach ($need in @('ITXINFEI_CALLCENTER_ADMIN_BASIC', 'ITXINFEI_CALLCENTER_LOGIN_PASSWORD')) {
+    if ([string]::IsNullOrEmpty((Get-Item "env:$need" -ErrorAction SilentlyContinue).Value)) { throw "缺少环境变量 $need" }
+}
 $script:checks = 0
 $script:failures = 0
 $script:callId = $null
@@ -270,4 +273,3 @@ finally {
     Write-Host "验收通过: $($script:checks) 项，callIds=$firstCallId,$($script:callId)"
     exit 0
 }
-
