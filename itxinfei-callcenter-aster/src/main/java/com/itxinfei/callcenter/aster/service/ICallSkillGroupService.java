@@ -4,6 +4,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.skill.CallSkillGroupDO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SeatSkillAssignVO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SeatSkillVO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillGroupQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillGroupVO;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
@@ -16,7 +17,10 @@ import java.util.List;
  */
 public interface ICallSkillGroupService extends BaseService<CallSkillGroupDO> {
 
-    Pg<CallSkillGroupDO> page(SkillGroupQueryVO query);
+    /**
+     * 技能组分页，出参为 {@link SkillGroupVO}（DEC-17：不再裸返实体）。
+     */
+    Pg<SkillGroupVO> page(SkillGroupQueryVO query);
 
     boolean create(CallSkillGroupDO group);
 
@@ -29,7 +33,15 @@ public interface ICallSkillGroupService extends BaseService<CallSkillGroupDO> {
 
     boolean changeEnabled(Long id, Boolean enabled);
 
-    List<CallSkillGroupDO> listEnabled();
+    /**
+     * 启用中的技能组列表，出参为 {@link SkillGroupVO}
+     */
+    List<SkillGroupVO> listEnabled();
+
+    /**
+     * 技能组详情，出参为 {@link SkillGroupVO}；不存在时抛业务异常
+     */
+    SkillGroupVO detail(Long id);
 
     /**
      * 技能组下的坐席列表

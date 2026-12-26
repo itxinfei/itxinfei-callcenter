@@ -4,6 +4,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.skill.CallSkillGroupDO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SeatSkillAssignVO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SeatSkillVO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillGroupQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillGroupVO;
 import com.itxinfei.callcenter.aster.service.ICallSkillGroupService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -35,20 +36,20 @@ public class SkillGroupController extends BaseController {
 
     @Operation(summary = "技能组分页")
     @GetMapping("/page")
-    public R<Pg<CallSkillGroupDO>> page(SkillGroupQueryVO query) {
+    public R<Pg<SkillGroupVO>> page(SkillGroupQueryVO query) {
         return R.data(callSkillGroupService.page(query));
     }
 
     @Operation(summary = "启用中的技能组列表")
     @GetMapping("/list")
-    public R<List<CallSkillGroupDO>> list() {
+    public R<List<SkillGroupVO>> list() {
         return R.data(callSkillGroupService.listEnabled());
     }
 
     @Operation(summary = "技能组详情")
     @GetMapping("/{id}")
-    public R<CallSkillGroupDO> detail(@Parameter(description = "技能组ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(callSkillGroupService.getById(id));
+    public R<SkillGroupVO> detail(@Parameter(description = "技能组ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callSkillGroupService.detail(id));
     }
 
     @Operation(summary = "新增技能组")

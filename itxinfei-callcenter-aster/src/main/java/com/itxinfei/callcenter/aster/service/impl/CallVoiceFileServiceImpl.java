@@ -8,8 +8,10 @@ import com.itxinfei.callcenter.aster.dbs.dao.route.CallRouteDao;
 import com.itxinfei.callcenter.aster.dbs.dao.skill.CallSkillGroupDao;
 import com.itxinfei.callcenter.aster.dbs.entity.media.CallVoiceFileDO;
 import com.itxinfei.callcenter.aster.pojo.vo.media.VoiceFileQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.media.VoiceFileVO;
 import com.itxinfei.callcenter.aster.service.ICallVoiceFileService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -42,15 +44,21 @@ public class CallVoiceFileServiceImpl extends BaseServiceImpl<CallVoiceFileMappe
     private final CallSkillGroupDao callSkillGroupDao;
 
     @Override
-    public Pg<CallVoiceFileDO> page(VoiceFileQueryVO query) {
-        return callVoiceFileDao.page(query);
+    public Pg<VoiceFileVO> page(VoiceFileQueryVO query) {
+        Pg<CallVoiceFileDO> source = callVoiceFileDao.page(query);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
     }
 
     @Override
-    public List<CallVoiceFileDO> listEnabled(Integer purpose) {
+    public List<VoiceFileVO> listEnabled(Integer purpose) {
         CallcenterAssert.isTrue(Fc.isNull(purpose) || purpose >= 0 && purpose <= 3, CallcenterError.Business,
                 "语音用途只能是 0-3");
-        return callVoiceFileDao.listEnabled(purpose);
+        return callVoiceFileDao.listEnabled(purpose).stream().map(this::toVO).toList();
+    }
+
+    @Override
+    public VoiceFileVO detail(Long id) {
+        return toVO(loadById(id));
     }
 
     @Override
@@ -116,5 +124,20 @@ public class CallVoiceFileServiceImpl extends BaseServiceImpl<CallVoiceFileMappe
             CallcenterAssert.isTrue(voiceFile.getDuration() >= 0 && voiceFile.getDuration() <= MAX_DURATION_MS,
                     CallcenterError.Business, "时长需在 0-" + MAX_DURATION_MS + " 毫秒之间");
         }
+    }
+
+    private CallVoiceFileDO loadById(Long id) {
+        CallVoiceFileDO voiceFile = getById(id);
+        CallcenterAssert.notNull(voiceFile, CallcenterError.Business, "语音文件不存在");
+        return voiceFile;
+    }
+
+    /**
+     * DEC-17：对外只给 VO，基类内部字段不再出现在响应里。
+     */
+    private VoiceFileVO toVO(CallVoiceFileDO voiceFile) {
+        VoiceFileVO vo = new VoiceFileVO();
+        BeanUtils.copyProperties(voiceFile, vo);
+        return vo;
     }
 }

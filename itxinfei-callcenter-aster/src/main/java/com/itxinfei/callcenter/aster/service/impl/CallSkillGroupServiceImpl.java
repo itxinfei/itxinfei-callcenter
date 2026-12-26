@@ -17,6 +17,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.skill.CallSkillGroupDO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SeatSkillAssignVO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SeatSkillVO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillGroupQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillGroupVO;
 import com.itxinfei.callcenter.aster.service.ICallSkillGroupService;
 import com.itxinfei.callcenter.aster.service.support.PhysicalNameResolver;
 import com.itxinfei.callcenter.aster.service.support.QueueProvisioner;
@@ -24,6 +25,7 @@ import com.itxinfei.callcenter.aster.service.support.SeatQueueAvailability;
 import com.itxinfei.callcenter.aster.service.support.TenantScope;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -85,8 +87,9 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     private final SeatQueueAvailability seatQueueAvailability;
 
     @Override
-    public Pg<CallSkillGroupDO> page(SkillGroupQueryVO query) {
-        return callSkillGroupDao.page(query);
+    public Pg<SkillGroupVO> page(SkillGroupQueryVO query) {
+        Pg<CallSkillGroupDO> source = callSkillGroupDao.page(query);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
     }
 
     @Override
@@ -206,8 +209,13 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
     }
 
     @Override
-    public List<CallSkillGroupDO> listEnabled() {
-        return callSkillGroupDao.listEnabled();
+    public List<SkillGroupVO> listEnabled() {
+        return callSkillGroupDao.listEnabled().stream().map(this::toVO).toList();
+    }
+
+    @Override
+    public SkillGroupVO detail(Long id) {
+        return toVO(loadById(id));
     }
 
     @Override
@@ -376,6 +384,21 @@ public class CallSkillGroupServiceImpl extends BaseServiceImpl<CallSkillGroupMap
                     !seatQueueAvailability.acceptable(seat.getStatus())));
         }
         queueProvisioner.syncMembers(physicalQueueName, members);
+    }
+
+    private CallSkillGroupDO loadById(Long id) {
+        CallSkillGroupDO group = getById(id);
+        CallcenterAssert.notNull(group, CallcenterError.Business, "技能组不存在");
+        return group;
+    }
+
+    /**
+     * DEC-17：对外只给 VO，基类内部字段不再出现在响应里。
+     */
+    private SkillGroupVO toVO(CallSkillGroupDO group) {
+        SkillGroupVO vo = new SkillGroupVO();
+        BeanUtils.copyProperties(group, vo);
+        return vo;
     }
 
 }

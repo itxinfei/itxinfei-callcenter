@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.aster.controller;
 import com.itxinfei.callcenter.aster.dbs.entity.media.CallVoiceFileDO;
 import com.itxinfei.callcenter.aster.pojo.vo.media.VoiceDispatchVO;
 import com.itxinfei.callcenter.aster.pojo.vo.media.VoiceFileQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.media.VoiceFileVO;
 import com.itxinfei.callcenter.aster.service.ICallVoiceFileService;
 import com.itxinfei.callcenter.resource.api.feign.FileClient;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,13 +37,13 @@ public class VoiceFileController extends BaseController {
 
     @Operation(summary = "语音文件分页")
     @GetMapping("/page")
-    public R<Pg<CallVoiceFileDO>> page(VoiceFileQueryVO query) {
+    public R<Pg<VoiceFileVO>> page(VoiceFileQueryVO query) {
         return R.data(callVoiceFileService.page(query));
     }
 
     @Operation(summary = "启用中的语音文件列表", description = "可按用途过滤，供排队音/转坐席音/IVR 放音选择")
     @GetMapping("/list")
-    public R<List<CallVoiceFileDO>> list(@Parameter(description = "用途 0:通用 1:排队音 2:转坐席音 3:IVR 放音，缺省取全部")
+    public R<List<VoiceFileVO>> list(@Parameter(description = "用途 0:通用 1:排队音 2:转坐席音 3:IVR 放音，缺省取全部")
                                          @RequestParam(value = "purpose", required = false) Integer purpose) {
         return R.data(callVoiceFileService.listEnabled(purpose));
     }
@@ -50,9 +51,9 @@ public class VoiceFileController extends BaseController {
     @Operation(summary = "语音下发清单", description = "PBX 侧拉取脚本用：返回启用语音的外链与落地路径，逐条失败不中断整个清单")
     @GetMapping("/dispatch")
     public R<List<VoiceDispatchVO>> dispatch() {
-        List<CallVoiceFileDO> files = callVoiceFileService.listEnabled(null);
+        List<VoiceFileVO> files = callVoiceFileService.listEnabled(null);
         List<VoiceDispatchVO> result = new java.util.ArrayList<>();
-        for (CallVoiceFileDO file : files) {
+        for (VoiceFileVO file : files) {
             VoiceDispatchVO item = new VoiceDispatchVO();
             item.setVoiceId(file.getId());
             item.setName(file.getName());
@@ -80,8 +81,8 @@ public class VoiceFileController extends BaseController {
 
     @Operation(summary = "语音文件详情")
     @GetMapping("/{id}")
-    public R<CallVoiceFileDO> detail(@Parameter(description = "语音文件ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(callVoiceFileService.getById(id));
+    public R<VoiceFileVO> detail(@Parameter(description = "语音文件ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callVoiceFileService.detail(id));
     }
 
     @Operation(summary = "新增语音文件")
