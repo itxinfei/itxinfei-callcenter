@@ -19,6 +19,8 @@ import java.util.Optional;
 /**
  * 租户上下文过滤器
  *
+ * <p>只负责从登录上下文写入 tenantCode / tenantSkip / 已认证标记；路径级策略查 {@link TenantPathPolicy}（DEC-04）。</p>
+ *
  * @author itxinfei
  */
 @Slf4j

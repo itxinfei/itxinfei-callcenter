@@ -9,6 +9,9 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 多租户处理
  *
+ * <p>SQL 层的租户过滤开关来自上下文（tenantSkip / tenantCode / 已认证标记）与 excludeTables；
+ * 路径级策略由 {@link TenantPathPolicy} 统一维护（DEC-04），本层只消费上下文结果，不重复判断路径。</p>
+ *
  * @author itxinfei
  */
 @Data
