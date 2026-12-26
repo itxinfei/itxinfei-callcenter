@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -93,9 +95,8 @@ public class CallTicketController {
      */
     private Long currentOperator() {
         Long userId = ShieldUtil.getUserId();
-        if (Fc.isNull(userId)) {
-            throw new IllegalStateException("用户未登录");
-        }
+        // D-T12-02：登录态缺失统一 CallcenterError.Auth（401），与 PlatformTenantServiceImpl 同口径
+        CallcenterAssert.notNull(userId, CallcenterError.Auth, "用户未登录");
         return userId;
     }
 }

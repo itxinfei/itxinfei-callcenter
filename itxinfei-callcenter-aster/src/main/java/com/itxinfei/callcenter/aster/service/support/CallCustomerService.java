@@ -13,6 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -98,18 +100,15 @@ public class CallCustomerService {
      * 按 ID 更新。改了号码要重新查重，不然两个客户能共用一个号。
      */
     public CustomerVO update(CallCustomerDO form, Long operator) {
-        if (Fc.isNull(form) || Fc.isNull(form.getId())) {
-            throw new IllegalStateException("客户ID不能为空");
-        }
+        // D-T12-02：业务校验统一 CallcenterException（Business=300），不再落 500「系统繁忙」
+        CallcenterAssert.isTrue(form != null && Fc.notNull(form.getId()),
+                CallcenterError.Business, "客户ID不能为空");
         CallCustomerDO entity = customerDao.getById(form.getId());
-        if (entity == null) {
-            throw new IllegalStateException("客户档案不存在");
-        }
+        CallcenterAssert.notNull(entity, CallcenterError.Business, "客户档案不存在");
         if (Fc.isNotBlank(form.getPhone()) && !form.getPhone().equals(entity.getPhone())) {
             validPhone(form);
-            if (getByPhone(form.getPhone()) != null) {
-                throw new IllegalStateException("该号码已有档案，不能重复建档");
-            }
+            CallcenterAssert.isNull(getByPhone(form.getPhone()), CallcenterError.Business,
+                    "该号码已有档案，不能重复建档");
         }
         merge(entity, form);
         entity.setUpdateUser(operator);
@@ -257,13 +256,11 @@ public class CallCustomerService {
     }
 
     private void validPhone(CallCustomerDO form) {
-        if (form == null || Fc.isBlank(form.getPhone())) {
-            throw new IllegalStateException("客户号码不能为空");
-        }
+        CallcenterAssert.isTrue(form != null && Fc.isNotBlank(form.getPhone()),
+                CallcenterError.Business, "客户号码不能为空");
         String phone = form.getPhone().trim();
-        if (phone.length() < 7 || phone.length() > 20) {
-            throw new IllegalStateException("号码长度不对，请检查是否多点或少位");
-        }
+        CallcenterAssert.isTrue(phone.length() >= 7 && phone.length() <= 20,
+                CallcenterError.Business, "号码长度不对，请检查是否多点或少位");
         form.setPhone(phone);
     }
 

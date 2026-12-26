@@ -6,6 +6,8 @@ import com.itxinfei.callcenter.aster.internal.audio.WavUtil;
 import com.itxinfei.callcenter.aster.pojo.vo.tts.TtsPregenVO;
 import com.itxinfei.callcenter.aster.service.ICallVoiceFileService;
 import com.itxinfei.callcenter.aster.tripartite.property.DashScopeProperty;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.resource.api.feign.FileClient;
 import org.junit.jupiter.api.Test;
@@ -69,9 +71,12 @@ class TtsPregenServiceTest {
         TtsPregenVO vo = new TtsPregenVO();
         vo.setText("x".repeat(501));
 
+        // D-T12-02：入参校验口径由 IllegalStateException(500) 改为 CallcenterException(Business=300)
         assertThatThrownBy(() -> service.pregenerate(vo, null))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("最长 500");
+                .isInstanceOfSatisfying(CallcenterException.class, e -> {
+                    assertThat(e.getCode()).isEqualTo(CallcenterError.Business.getCode());
+                    assertThat(e).hasMessageContaining("最长 500");
+                });
         verifyNoInteractions(fileClient, callVoiceFileService);
     }
 
@@ -82,8 +87,10 @@ class TtsPregenServiceTest {
         vo.setText("  ");
 
         assertThatThrownBy(() -> service.pregenerate(vo, null))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("文本不能为空");
+                .isInstanceOfSatisfying(CallcenterException.class, e -> {
+                    assertThat(e.getCode()).isEqualTo(CallcenterError.Business.getCode());
+                    assertThat(e).hasMessageContaining("文本不能为空");
+                });
     }
 
     @Test
@@ -94,8 +101,10 @@ class TtsPregenServiceTest {
         vo.setSampleRate(9600);
 
         assertThatThrownBy(() -> service.pregenerate(vo, null))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("采样率仅支持");
+                .isInstanceOfSatisfying(CallcenterException.class, e -> {
+                    assertThat(e.getCode()).isEqualTo(CallcenterError.Business.getCode());
+                    assertThat(e).hasMessageContaining("采样率仅支持");
+                });
     }
 
     @Test

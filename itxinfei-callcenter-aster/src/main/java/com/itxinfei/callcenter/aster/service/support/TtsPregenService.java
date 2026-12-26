@@ -10,6 +10,8 @@ import com.itxinfei.callcenter.aster.internal.audio.WavUtil;
 import com.itxinfei.callcenter.aster.pojo.vo.tts.TtsPregenVO;
 import com.itxinfei.callcenter.aster.service.ICallVoiceFileService;
 import com.itxinfei.callcenter.aster.tripartite.property.DashScopeProperty;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.resource.api.feign.FileClient;
@@ -154,13 +156,11 @@ public class TtsPregenService {
     }
 
     private String requireText(String text) {
-        if (Fc.isBlank(text)) {
-            throw new IllegalStateException("合成文本不能为空");
-        }
+        // D-T12-02：入参校验统一 CallcenterException（Business=300），不再落 500「系统繁忙」
+        CallcenterAssert.isTrue(Fc.isNotBlank(text), CallcenterError.Business, "合成文本不能为空");
         String trimmed = text.trim();
-        if (trimmed.length() > MAX_TEXT_LENGTH) {
-            throw new IllegalStateException("合成文本最长 " + MAX_TEXT_LENGTH + " 字");
-        }
+        CallcenterAssert.isTrue(trimmed.length() <= MAX_TEXT_LENGTH,
+                CallcenterError.Business, "合成文本最长 " + MAX_TEXT_LENGTH + " 字");
         return trimmed;
     }
 
@@ -168,9 +168,7 @@ public class TtsPregenService {
         if (purpose == null) {
             return VoicePurposeEnum.GENERAL;
         }
-        if (purpose < 0 || purpose > 3) {
-            throw new IllegalStateException("语音用途只能是 0-3");
-        }
+        CallcenterAssert.isTrue(purpose >= 0 && purpose <= 3, CallcenterError.Business, "语音用途只能是 0-3");
         return VoicePurposeEnum.of(purpose);
     }
 
@@ -186,9 +184,8 @@ public class TtsPregenService {
         if (sampleRate == null) {
             return DEFAULT_SAMPLE_RATE;
         }
-        if (!SUPPORTED_SAMPLE_RATES.contains(sampleRate)) {
-            throw new IllegalStateException("采样率仅支持 " + SUPPORTED_SAMPLE_RATES);
-        }
+        CallcenterAssert.isTrue(SUPPORTED_SAMPLE_RATES.contains(sampleRate),
+                CallcenterError.Business, "采样率仅支持 " + SUPPORTED_SAMPLE_RATES);
         return sampleRate;
     }
 

@@ -6,6 +6,8 @@ import com.itxinfei.callcenter.aster.pojo.vo.tts.TtsPregenVO;
 import com.itxinfei.callcenter.aster.service.support.TtsPregenService;
 import com.itxinfei.callcenter.aster.service.support.TtsPregenTaskService;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.controller.BaseController;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -71,9 +73,8 @@ public class TtsController extends BaseController {
      */
     private Long currentOperator() {
         Long userId = ShieldUtil.getUserId();
-        if (Fc.isNull(userId)) {
-            throw new IllegalStateException("用户未登录");
-        }
+        // D-T12-02：登录态缺失统一 CallcenterError.Auth（401），与 PlatformTenantServiceImpl 同口径
+        CallcenterAssert.notNull(userId, CallcenterError.Auth, "用户未登录");
         return userId;
     }
 }

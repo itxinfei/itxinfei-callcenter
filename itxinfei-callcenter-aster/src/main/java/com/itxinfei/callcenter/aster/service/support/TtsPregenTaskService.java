@@ -7,6 +7,8 @@ import com.itxinfei.callcenter.aster.dbs.entity.tts.TtsPregenItemDO;
 import com.itxinfei.callcenter.aster.dbs.entity.tts.TtsPregenTaskDO;
 import com.itxinfei.callcenter.aster.pojo.vo.tts.TtsPregenTaskVO;
 import com.itxinfei.callcenter.aster.pojo.vo.tts.TtsPregenVO;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.mybatisflex.core.query.QueryWrapper;
 import lombok.extern.slf4j.Slf4j;
@@ -64,12 +66,10 @@ public class TtsPregenTaskService {
      * @return 批次ID
      */
     public Long submit(List<TtsPregenVO> items, Long operator) {
-        if (items == null || items.isEmpty()) {
-            throw new IllegalStateException("批量合成不能为空");
-        }
-        if (items.size() > MAX_BATCH_SIZE) {
-            throw new IllegalStateException("一次最多批量合成 " + MAX_BATCH_SIZE + " 条");
-        }
+        // D-T12-02：入参/业务校验统一 CallcenterException（Business=300），不再落 500「系统繁忙」
+        CallcenterAssert.isTrue(items != null && !items.isEmpty(), CallcenterError.Business, "批量合成不能为空");
+        CallcenterAssert.isTrue(items.size() <= MAX_BATCH_SIZE,
+                CallcenterError.Business, "一次最多批量合成 " + MAX_BATCH_SIZE + " 条");
 
         // 租户必须显式写入：mybatis-flex 仅在实体字段为空时自动填充，历史批次（tenant_code 为 NULL）
         // 已被证明会在查询侧被租户条件过滤掉，导致批次不可见（D-T5-02）
@@ -110,9 +110,7 @@ public class TtsPregenTaskService {
      */
     public TtsPregenTaskVO getTask(Long taskId) {
         TtsPregenTaskDO task = taskMapper.selectOneById(taskId);
-        if (task == null) {
-            throw new IllegalStateException("批次不存在");
-        }
+        CallcenterAssert.notNull(task, CallcenterError.Business, "批次不存在");
         List<TtsPregenItemDO> items = itemMapper.selectListByQuery(QueryWrapper.create()
                 .where(TtsPregenItemDO::getTaskId).eq(taskId)
                 .orderBy(TtsPregenItemDO::getSeq).asc());
@@ -145,12 +143,9 @@ public class TtsPregenTaskService {
      */
     public void retryFailed(Long taskId, Long operator) {
         TtsPregenTaskDO task = taskMapper.selectOneById(taskId);
-        if (task == null) {
-            throw new IllegalStateException("批次不存在");
-        }
-        if (task.getStatus() != null && task.getStatus() == 1) {
-            throw new IllegalStateException("批次正在执行中，不能重试");
-        }
+        CallcenterAssert.notNull(task, CallcenterError.Business, "批次不存在");
+        CallcenterAssert.isTrue(task.getStatus() == null || task.getStatus() != 1,
+                CallcenterError.Business, "批次正在执行中，不能重试");
         int reset = itemMapper.resetFailedForRetry(taskId);
         if (reset == 0) {
             log.info("[TTS预生成] 没有可重试的失败条目：taskId={}", taskId);

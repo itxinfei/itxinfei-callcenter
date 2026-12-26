@@ -26,6 +26,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -149,9 +151,9 @@ public class CallTicketService {
      */
     public CallTicketDO createFromSeat(Long seatId, String title, Long operator) {
         CallInfoDO call = screenPopService.currentCallBySeat(seatId);
-        if (call == null || Fc.isBlank(call.getPhone())) {
-            throw new IllegalStateException("该坐席当前没有在途通话，无法关联建单");
-        }
+        // D-T12-02：用户可自助修正的业务校验统一走 CallcenterException（Business=300），不再落 500「系统繁忙」
+        CallcenterAssert.isTrue(call != null && Fc.isNotBlank(call.getPhone()),
+                CallcenterError.Business, "该坐席当前没有在途通话，无法关联建单");
         CallTicketDO form = new CallTicketDO();
         form.setTitle(Fc.isBlank(title) ? "来电跟进 " + PhoneMasker.mask(call.getPhone()) : title.trim());
         form.setPhone(call.getPhone());
@@ -165,9 +167,8 @@ public class CallTicketService {
      * 建单。直接指定处理人的视为已认领，跳过待派。
      */
     public CallTicketDO create(CallTicketDO form, Long operator) {
-        if (form == null || Fc.isBlank(form.getTitle())) {
-            throw new IllegalStateException("工单标题不能为空");
-        }
+        CallcenterAssert.isTrue(form != null && Fc.isNotBlank(form.getTitle()),
+                CallcenterError.Business, "工单标题不能为空");
         int priority = Fc.isNull(form.getPriority()) ? PRIORITY_MID : form.getPriority();
         CallTicketDO ticket = new CallTicketDO();
         ticket.setTicketNo(generateNo());
@@ -194,13 +195,10 @@ public class CallTicketService {
      * 派单：把待派或处理中的单子交给另一个人
      */
     public boolean assign(Long id, Long assignee, Long operator) {
-        if (Fc.isNull(assignee)) {
-            throw new IllegalStateException("处理人不能为空");
-        }
+        CallcenterAssert.notNull(assignee, CallcenterError.Business, "处理人不能为空");
         CallTicketDO ticket = require(id);
-        if (ticket.getStatus() == STATUS_CLOSED) {
-            throw new IllegalStateException("工单已关闭，不能再派单");
-        }
+        CallcenterAssert.isTrue(ticket.getStatus() != STATUS_CLOSED,
+                CallcenterError.Business, "工单已关闭，不能再派单");
         int from = ticket.getStatus();
         ticket.setAssignee(assignee);
         ticket.setStatus(STATUS_HANDLING);
@@ -219,16 +217,12 @@ public class CallTicketService {
      * 否则一条单子同时挂着人和组，谁也不清楚该谁做。</p>
      */
     public boolean assignGroup(Long id, Long groupId, Long operator) {
-        if (Fc.isNull(groupId)) {
-            throw new IllegalStateException("处理组不能为空");
-        }
+        CallcenterAssert.notNull(groupId, CallcenterError.Business, "处理组不能为空");
         CallTicketDO ticket = require(id);
-        if (ticket.getStatus() == STATUS_CLOSED) {
-            throw new IllegalStateException("工单已关闭，不能再派单");
-        }
-        if (!Fc.isNull(ticket.getAssignee())) {
-            throw new IllegalStateException("这张单已经有处理人，改派请选人，不要派给组");
-        }
+        CallcenterAssert.isTrue(ticket.getStatus() != STATUS_CLOSED,
+                CallcenterError.Business, "工单已关闭，不能再派单");
+        CallcenterAssert.isTrue(Fc.isNull(ticket.getAssignee()), CallcenterError.Business,
+                "这张单已经有处理人，改派请选人，不要派给组");
         int from = ticket.getStatus();
         ticket.setAssigneeGroup(groupId);
         ticket.setStatus(STATUS_PENDING);
@@ -246,9 +240,8 @@ public class CallTicketService {
      */
     public boolean handle(Long id, String remark, Long operator) {
         CallTicketDO ticket = require(id);
-        if (ticket.getStatus() == STATUS_CLOSED) {
-            throw new IllegalStateException("工单已关闭，不能再处理");
-        }
+        CallcenterAssert.isTrue(ticket.getStatus() != STATUS_CLOSED,
+                CallcenterError.Business, "工单已关闭，不能再处理");
         int from = ticket.getStatus();
         boolean changed = from != STATUS_HANDLING;
         boolean claimed = false;
@@ -279,13 +272,10 @@ public class CallTicketService {
      * 关闭：必须写明处理结果，空说明不给关——关掉的单子以后没人能解释当时怎么处理的
      */
     public boolean close(Long id, String remark, Long operator) {
-        if (Fc.isBlank(remark)) {
-            throw new IllegalStateException("关闭工单必须填写处理结果");
-        }
+        CallcenterAssert.isTrue(Fc.isNotBlank(remark), CallcenterError.Business, "关闭工单必须填写处理结果");
         CallTicketDO ticket = require(id);
-        if (ticket.getStatus() == STATUS_CLOSED) {
-            throw new IllegalStateException("工单已经关闭");
-        }
+        CallcenterAssert.isTrue(ticket.getStatus() != STATUS_CLOSED,
+                CallcenterError.Business, "工单已经关闭");
         int from = ticket.getStatus();
         ticket.setStatus(STATUS_CLOSED);
         ticket.setCloseTime(new Date());
@@ -490,16 +480,13 @@ public class CallTicketService {
         });
         List<CallSeatSkillDO> members = seatSkillDao.listBySkill(groupId);
         boolean inGroup = members.stream().anyMatch(rel -> mySeatIds.contains(rel.getSeatId()));
-        if (!inGroup) {
-            throw new IllegalStateException("你不属于该处理组，不能认领这张工单；请让组内成员处理，或由管理员改派");
-        }
+        CallcenterAssert.isTrue(inGroup, CallcenterError.Business,
+                "你不属于该处理组，不能认领这张工单；请让组内成员处理，或由管理员改派");
     }
 
     private CallTicketDO require(Long id) {
         CallTicketDO ticket = id == null ? null : ticketDao.getById(id);
-        if (ticket == null) {
-            throw new IllegalStateException("工单不存在");
-        }
+        CallcenterAssert.notNull(ticket, CallcenterError.Business, "工单不存在");
         return ticket;
     }
 

@@ -11,6 +11,8 @@ import com.itxinfei.callcenter.aster.dbs.entity.seat.CallSeatDO;
 import com.itxinfei.callcenter.aster.dbs.entity.skill.CallSeatSkillDO;
 import com.itxinfei.callcenter.aster.dbs.entity.ticket.CallTicketDO;
 import com.itxinfei.callcenter.aster.service.INotifyService;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -26,6 +28,7 @@ import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.contains;
@@ -58,6 +61,17 @@ class CallTicketServiceNotifyTest {
     private CallCustomerDao customerDao;
     @InjectMocks
     private CallTicketService service;
+
+    @Test
+    void detailMissingTicketRaisesBusinessNotSystemError() {
+        // D-T12-02：详情查不到工单必须返回 Business(300)，不能是 IllegalStateException → 500「系统繁忙」
+        when(ticketDao.getById(999L)).thenReturn(null);
+
+        CallcenterException ex = assertThrows(CallcenterException.class, () -> service.detail(999L));
+
+        assertEquals(CallcenterError.Business.getCode(), ex.getCode());
+        assertEquals("工单不存在", ex.getMessage());
+    }
 
     @Test
     void createBindsCustomerByPhone() {

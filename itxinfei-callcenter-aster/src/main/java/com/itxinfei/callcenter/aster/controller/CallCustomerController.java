@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -47,9 +49,9 @@ public class CallCustomerController {
     public R<CustomerVO> saveFromSeat(@RequestParam Long seatId,
                                       @Validated @RequestBody CallCustomerDO form) {
         CallInfoDO call = screenPopService.currentCallBySeat(seatId);
-        if (call == null || Fc.isBlank(call.getPhone())) {
-            throw new IllegalStateException("该坐席当前没有在途通话，无法建档");
-        }
+        // D-T12-02：业务校验统一 CallcenterException（Business=300），不再落 500「系统繁忙」
+        CallcenterAssert.isTrue(call != null && Fc.isNotBlank(call.getPhone()),
+                CallcenterError.Business, "该坐席当前没有在途通话，无法建档");
         form.setPhone(call.getPhone());
         return R.data(customerService.save(form, currentOperator()));
     }
@@ -86,14 +88,12 @@ public class CallCustomerController {
                                      @RequestParam Long seatId,
                                      @RequestParam(required = false) String device) {
         CallCustomerDO entity = customerService.getById(id);
-        if (entity == null || Fc.isBlank(entity.getPhone())) {
-            throw new IllegalStateException("客户档案不存在或号码为空");
-        }
+        CallcenterAssert.isTrue(entity != null && Fc.isNotBlank(entity.getPhone()),
+                CallcenterError.Business, "客户档案不存在或号码为空");
         // 档案里的号码可能带空格、横线，拨号前只留可拨字符
         String dialable = entity.getPhone().replaceAll("[^0-9*#+]", "");
-        if (Fc.isBlank(dialable) || dialable.length() < 2) {
-            throw new IllegalStateException("客户号码里没有可拨的字符");
-        }
+        CallcenterAssert.isTrue(Fc.isNotBlank(dialable) && dialable.length() >= 2,
+                CallcenterError.Business, "客户号码里没有可拨的字符");
         CallControlOriginateDTO request = new CallControlOriginateDTO();
         request.setSeatId(seatId);
         request.setTarget(dialable);
@@ -108,9 +108,8 @@ public class CallCustomerController {
      */
     private Long currentOperator() {
         Long userId = ShieldUtil.getUserId();
-        if (Fc.isNull(userId)) {
-            throw new IllegalStateException("用户未登录");
-        }
+        // D-T12-02：登录态缺失统一 CallcenterError.Auth（401），与 PlatformTenantServiceImpl 同口径
+        CallcenterAssert.notNull(userId, CallcenterError.Auth, "用户未登录");
         return userId;
     }
 }
