@@ -5,9 +5,12 @@ import com.itxinfei.callcenter.aster.dbs.dao.eval.ServiceEvalRecordDao;
 import com.itxinfei.callcenter.aster.dbs.dao.eval.ServiceEvalSettingDao;
 import com.itxinfei.callcenter.aster.dbs.entity.eval.ServiceEvalRecordDO;
 import com.itxinfei.callcenter.aster.dbs.entity.eval.ServiceEvalSettingDO;
+import com.itxinfei.callcenter.aster.pojo.vo.eval.ServiceEvalRecordVO;
+import com.itxinfei.callcenter.aster.pojo.vo.eval.ServiceEvalSettingVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -57,8 +60,8 @@ public class ServiceEvalController {
 
     @Operation(summary = "读取当前租户的评价设置")
     @GetMapping("/setting")
-    public R<ServiceEvalSettingDO> setting() {
-        return R.data(settingDao.getEnabled(currentTenant()));
+    public R<ServiceEvalSettingVO> setting() {
+        return R.data(toSettingVO(settingDao.getEnabled(currentTenant())));
     }
 
     @Operation(summary = "保存评价设置")
@@ -116,12 +119,28 @@ public class ServiceEvalController {
     @Operation(summary = "评价明细分页",
             description = "客户按键评分逐条可查：按客户号码/坐席分机/分值段/是否已评价/时间范围筛选；时间支持 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss")
     @GetMapping("/record/page")
-    public R<Pg<ServiceEvalRecordDO>> recordPage(ServiceEvalQueryVO query) {
+    public R<Pg<ServiceEvalRecordVO>> recordPage(ServiceEvalQueryVO query) {
         LocalDateTime begin = parseTime(query.getBeginTime(), false);
         LocalDateTime end = parseTime(query.getEndTime(), true);
         CallcenterAssert.isTrue(begin == null || end == null || !begin.isAfter(end), CallcenterError.Business,
                 "结束时间必须晚于开始时间");
-        return R.data(recordDao.page(query, begin, end));
+        Pg<ServiceEvalRecordDO> source = recordDao.page(query, begin, end);
+        return R.data(Pg.of(source.getTotal(), source.getList().stream().map(this::toRecordVO).toList()));
+    }
+
+    private ServiceEvalSettingVO toSettingVO(ServiceEvalSettingDO setting) {
+        if (setting == null) {
+            return null;
+        }
+        ServiceEvalSettingVO vo = new ServiceEvalSettingVO();
+        BeanUtils.copyProperties(setting, vo);
+        return vo;
+    }
+
+    private ServiceEvalRecordVO toRecordVO(ServiceEvalRecordDO record) {
+        ServiceEvalRecordVO vo = new ServiceEvalRecordVO();
+        BeanUtils.copyProperties(record, vo);
+        return vo;
     }
 
     /** 支持 yyyy-MM-dd 与 yyyy-MM-dd HH:mm:ss；只传日期时开始取当天 0 点、结束取当天 23:59:59 */

@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service;
 
 import com.itxinfei.callcenter.aster.dbs.entity.seat.CallShiftDO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.ShiftQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.seat.ShiftVO;
 
 import java.util.List;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -13,10 +14,10 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
  */
 public interface ICallShiftService {
 
-    Pg<CallShiftDO> page(ShiftQueryVO query);
+    Pg<ShiftVO> page(ShiftQueryVO query);
 
     /** 启用中的班次，供排班下拉选择 */
-    List<CallShiftDO> listEnabled();
+    List<ShiftVO> listEnabled();
 
     boolean create(CallShiftDO shift);
 

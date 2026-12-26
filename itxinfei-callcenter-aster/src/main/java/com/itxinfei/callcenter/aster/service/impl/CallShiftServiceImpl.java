@@ -5,8 +5,10 @@ import com.itxinfei.callcenter.aster.dbs.dao.seat.CallShiftDao;
 import com.itxinfei.callcenter.aster.dbs.dao.seat.mapper.CallShiftMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.seat.CallShiftDO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.ShiftQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.seat.ShiftVO;
 import com.itxinfei.callcenter.aster.service.ICallShiftService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -38,13 +40,14 @@ public class CallShiftServiceImpl extends BaseServiceImpl<CallShiftMapper, CallS
     private final CallSeatScheduleDao callSeatScheduleDao;
 
     @Override
-    public Pg<CallShiftDO> page(ShiftQueryVO query) {
-        return callShiftDao.page(query);
+    public Pg<ShiftVO> page(ShiftQueryVO query) {
+        Pg<CallShiftDO> source = callShiftDao.page(query);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
     }
 
     @Override
-    public List<CallShiftDO> listEnabled() {
-        return callShiftDao.listEnabled();
+    public List<ShiftVO> listEnabled() {
+        return callShiftDao.listEnabled().stream().map(this::toVO).toList();
     }
 
     @Override
@@ -86,6 +89,12 @@ public class CallShiftServiceImpl extends BaseServiceImpl<CallShiftMapper, CallS
         CallcenterAssert.notNull(shift, CallcenterError.Business, "班次不存在");
         shift.setEnabled(enabled);
         return updateById(shift);
+    }
+
+    private ShiftVO toVO(CallShiftDO shift) {
+        ShiftVO vo = new ShiftVO();
+        BeanUtils.copyProperties(shift, vo);
+        return vo;
     }
 
     /**

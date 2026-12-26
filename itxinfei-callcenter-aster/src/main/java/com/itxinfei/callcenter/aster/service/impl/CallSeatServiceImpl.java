@@ -18,6 +18,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.skill.CallSeatSkillDO;
 import com.itxinfei.callcenter.aster.dbs.entity.skill.CallSkillGroupDO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.ExtensionCredentialVO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.SeatQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.seat.SeatVO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.SeatWorkbenchVO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.SipClientProfileVO;
 import com.itxinfei.callcenter.aster.service.ICallSeatService;
@@ -30,6 +31,7 @@ import com.itxinfei.callcenter.aster.service.support.TenantScope;
 import com.itxinfei.callcenter.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -95,10 +97,15 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
             java.util.EnumSet.of(SeatStatusEnum.OFFLINE, SeatStatusEnum.IDLE, SeatStatusEnum.AFTER_CALL);
 
     @Override
-    public Pg<CallSeatDO> page(SeatQueryVO query) {
+    public Pg<SeatVO> page(SeatQueryVO query) {
         Pg<CallSeatDO> page = callSeatDao.page(query);
         applyRegistered(page.getList());
-        return page;
+        return Pg.of(page.getTotal(), page.getList().stream().map(this::toVO).toList());
+    }
+
+    @Override
+    public SeatVO detail(Long id) {
+        return toVO(loadById(id));
     }
 
     @Override
@@ -531,6 +538,18 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
             seatQueueAvailability.sync(seat);
         }
         return updated;
+    }
+
+    private CallSeatDO loadById(Long id) {
+        CallSeatDO seat = getById(id);
+        CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
+        return seat;
+    }
+
+    private SeatVO toVO(CallSeatDO seat) {
+        SeatVO vo = new SeatVO();
+        BeanUtils.copyProperties(seat, vo);
+        return vo;
     }
 
     /**

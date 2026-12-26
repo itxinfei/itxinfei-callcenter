@@ -4,6 +4,7 @@ import com.itxinfei.callcenter.aster.constants.SeatStatusEnum;
 import com.itxinfei.callcenter.aster.dbs.entity.seat.CallSeatDO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.ExtensionCredentialVO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.SeatQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.seat.SeatVO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.SeatWorkbenchVO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.SipClientProfileVO;
 import com.itxinfei.callcenter.aster.service.ICallSeatService;
@@ -43,14 +44,14 @@ public class SeatController extends BaseController {
 
     @Operation(summary = "坐席分页")
     @GetMapping("/page")
-    public R<Pg<CallSeatDO>> page(SeatQueryVO query) {
+    public R<Pg<SeatVO>> page(SeatQueryVO query) {
         return R.data(callSeatService.page(query));
     }
 
     @Operation(summary = "坐席详情")
     @GetMapping("/{id}")
-    public R<CallSeatDO> detail(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(callSeatService.getById(id));
+    public R<SeatVO> detail(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callSeatService.detail(id));
     }
 
     @Operation(summary = "新增坐席")

@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.controller;
 
 import com.itxinfei.callcenter.aster.dbs.entity.seat.CallShiftDO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.ShiftQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.seat.ShiftVO;
 import com.itxinfei.callcenter.aster.service.ICallShiftService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -33,13 +34,13 @@ public class SeatShiftController extends BaseController {
 
     @Operation(summary = "班次分页")
     @GetMapping("/page")
-    public R<Pg<CallShiftDO>> page(ShiftQueryVO query) {
+    public R<Pg<ShiftVO>> page(ShiftQueryVO query) {
         return R.data(callShiftService.page(query));
     }
 
     @Operation(summary = "启用中的班次列表", description = "供排班下拉选择")
     @GetMapping("/list")
-    public R<List<CallShiftDO>> list() {
+    public R<List<ShiftVO>> list() {
         return R.data(callShiftService.listEnabled());
     }
 

@@ -4,6 +4,7 @@ import com.itxinfei.callcenter.aster.constants.SeatStatusEnum;
 import com.itxinfei.callcenter.aster.dbs.entity.seat.CallSeatDO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.ExtensionCredentialVO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.SeatQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.seat.SeatVO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.SeatWorkbenchVO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.SipClientProfileVO;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
@@ -16,7 +17,12 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
  */
 public interface ICallSeatService extends BaseService<CallSeatDO> {
 
-    Pg<CallSeatDO> page(SeatQueryVO query);
+    Pg<SeatVO> page(SeatQueryVO query);
+
+    /**
+     * 坐席详情出参；不存在直接抛业务异常
+     */
+    SeatVO detail(Long id);
 
     boolean create(CallSeatDO seat);
 
