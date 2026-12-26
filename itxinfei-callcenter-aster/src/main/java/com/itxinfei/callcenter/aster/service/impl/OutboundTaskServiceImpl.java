@@ -34,12 +34,16 @@ import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundTaskQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundTaskSaveVO;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundPacingSampleVO;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundTaskStatsVO;
+import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutTaskVO;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.ReCallRule;
 import com.itxinfei.callcenter.aster.pojo.vo.task.PhoneListVO;
+import com.itxinfei.callcenter.aster.pojo.vo.trunk.TrunkVO;
+import com.itxinfei.callcenter.aster.service.ICallTrunkService;
 import com.itxinfei.callcenter.aster.service.IOutboundTaskService;
 import com.itxinfei.callcenter.aster.service.support.PacingPlanner;
 import com.itxinfei.callcenter.aster.service.support.RecallRules;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -111,6 +115,7 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     private final OutboundStatsMapper outboundStatsMapper;
     private final OutboundTaskAdminMapper outboundTaskAdminMapper;
     private final OutTaskLineDao outTaskLineDao;
+    private final ICallTrunkService callTrunkService;
 
     // 预测拨号参数与调度器同 key：管理端只展示，真正生效在 OutboundTaskScheduler
     @Value("${itxinfei-callcenter.outbound.pacing.enabled:false}")
@@ -176,6 +181,11 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     }
 
     @Override
+    public OutTaskVO detailVO(Long id) {
+        return toVO(detail(id));
+    }
+
+    @Override
     public List<OutboundRouteOptionVO> listRoutes() {
         return callRouteDao.list(Wrappers.getQueryWrapper()
                         .eq(CallRouteDO::getProcess, CallRouteProcessEnum.OUTEND.getValue())
@@ -193,9 +203,10 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
     }
 
     @Override
-    public List<CallTrunkDO> listTrunks() {
-        return callTrunkDao.listEnabled().stream()
-                .filter(trunk -> !Fc.isNull(trunk.getTrunkType()) && trunk.getTrunkType().canOutbound())
+    public List<TrunkVO> listTrunks() {
+        // 复用中继服务的列表出参映射，避免同一份转换写两遍
+        return callTrunkService.listEnabled().stream()
+                .filter(trunk -> trunk.getTrunkType() != null && trunk.getTrunkType().canOutbound())
                 .toList();
     }
 
@@ -733,6 +744,15 @@ public class OutboundTaskServiceImpl extends BaseServiceImpl<OutTaskMapper, OutT
         vo.setPlayedCallNum(count == null ? 0L : count.getPlayedCount());
         vo.setPlayingCallNum(count == null ? 0L : count.getPlayingCount());
         vo.setCreateTime(task.getCreateTime());
+        return vo;
+    }
+
+    /**
+     * 详情出参映射：同名同类型整体拷贝，只保留任务自身业务字段与页面在用的 createTime。
+     */
+    private OutTaskVO toVO(OutTaskDO task) {
+        OutTaskVO vo = new OutTaskVO();
+        BeanUtils.copyProperties(task, vo);
         return vo;
     }
 

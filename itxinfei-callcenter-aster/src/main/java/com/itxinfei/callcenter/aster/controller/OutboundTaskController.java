@@ -1,7 +1,5 @@
 package com.itxinfei.callcenter.aster.controller;
 
-import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskDO;
-import com.itxinfei.callcenter.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundCallbackPhoneVO;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundImportResultVO;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundPhoneImportVO;
@@ -11,7 +9,9 @@ import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundTaskPageVO;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundTaskQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundTaskSaveVO;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundTaskStatsVO;
+import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutTaskVO;
 import com.itxinfei.callcenter.aster.pojo.vo.task.PhoneListVO;
+import com.itxinfei.callcenter.aster.pojo.vo.trunk.TrunkVO;
 import com.itxinfei.callcenter.aster.service.IOutboundTaskService;
 import com.itxinfei.callcenter.common.validated.group.Validation;
 import io.swagger.v3.oas.annotations.Operation;
@@ -55,14 +55,14 @@ public class OutboundTaskController extends BaseController {
 
     @Operation(summary = "可选外呼线路", description = "只返回启用且支持呼出的中继")
     @GetMapping("/trunk/list")
-    public R<List<CallTrunkDO>> trunks() {
+    public R<List<TrunkVO>> trunks() {
         return R.data(outboundTaskService.listTrunks());
     }
 
     @Operation(summary = "任务详情")
     @GetMapping("/{id}")
-    public R<OutTaskDO> detail(@Parameter(description = "任务ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(outboundTaskService.detail(id));
+    public R<OutTaskVO> detail(@Parameter(description = "任务ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(outboundTaskService.detailVO(id));
     }
 
     @Operation(summary = "新增任务")
