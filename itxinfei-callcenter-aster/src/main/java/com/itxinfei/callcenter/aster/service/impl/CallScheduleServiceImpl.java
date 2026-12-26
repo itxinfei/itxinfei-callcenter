@@ -6,8 +6,10 @@ import com.itxinfei.callcenter.aster.dbs.dao.schedule.CallScheduleDao;
 import com.itxinfei.callcenter.aster.dbs.dao.schedule.mapper.CallScheduleMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.schedule.CallScheduleDO;
 import com.itxinfei.callcenter.aster.pojo.vo.schedule.ScheduleQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.schedule.ScheduleVO;
 import com.itxinfei.callcenter.aster.service.ICallScheduleService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -44,13 +46,19 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
     private final CallRouteDao callRouteDao;
 
     @Override
-    public Pg<CallScheduleDO> page(ScheduleQueryVO query) {
-        return callScheduleDao.page(query);
+    public Pg<ScheduleVO> page(ScheduleQueryVO query) {
+        Pg<CallScheduleDO> source = callScheduleDao.page(query);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
     }
 
     @Override
-    public List<CallScheduleDO> listEnabled() {
-        return callScheduleDao.listEnabled();
+    public List<ScheduleVO> listEnabled() {
+        return callScheduleDao.listEnabled().stream().map(this::toVO).toList();
+    }
+
+    @Override
+    public ScheduleVO detail(Long id) {
+        return toVO(loadById(id));
     }
 
     @Override
@@ -99,6 +107,18 @@ public class CallScheduleServiceImpl extends BaseServiceImpl<CallScheduleMapper,
         CallcenterAssert.notNull(schedule, CallcenterError.Business, "日程不存在");
         schedule.setEnabled(enabled);
         return updateById(schedule);
+    }
+
+    private CallScheduleDO loadById(Long id) {
+        CallScheduleDO schedule = getById(id);
+        CallcenterAssert.notNull(schedule, CallcenterError.Business, "日程不存在");
+        return schedule;
+    }
+
+    private ScheduleVO toVO(CallScheduleDO schedule) {
+        ScheduleVO vo = new ScheduleVO();
+        BeanUtils.copyProperties(schedule, vo);
+        return vo;
     }
 
     /**

@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.controller;
 
 import com.itxinfei.callcenter.aster.dbs.entity.route.CallRouteDO;
 import com.itxinfei.callcenter.aster.pojo.vo.route.RouteQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.route.RouteVO;
 import com.itxinfei.callcenter.aster.service.ICallRouteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -31,14 +32,14 @@ public class RouteController extends BaseController {
 
     @Operation(summary = "路由分页")
     @GetMapping("/page")
-    public R<Pg<CallRouteDO>> page(RouteQueryVO query) {
+    public R<Pg<RouteVO>> page(RouteQueryVO query) {
         return R.data(callRouteService.page(query));
     }
 
     @Operation(summary = "路由详情")
     @GetMapping("/{id}")
-    public R<CallRouteDO> detail(@Parameter(description = "路由ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(callRouteService.getById(id));
+    public R<RouteVO> detail(@Parameter(description = "路由ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callRouteService.detail(id));
     }
 
     @Operation(summary = "新增路由")
@@ -68,8 +69,8 @@ public class RouteController extends BaseController {
 
     @Operation(summary = "匹配路由", description = "按号码与方向匹配，返回优先级最高且日程生效的路由；无命中 data 为空")
     @GetMapping("/match")
-    public R<CallRouteDO> match(@Parameter(description = "号码") @RequestParam("number") String number,
-                                @Parameter(description = "方向 1:呼入 2:呼出") @RequestParam(value = "type", defaultValue = "1") Integer type) {
-        return R.data(callRouteService.match(number, type));
+    public R<RouteVO> match(@Parameter(description = "号码") @RequestParam("number") String number,
+                            @Parameter(description = "方向 1:呼入 2:呼出") @RequestParam(value = "type", defaultValue = "1") Integer type) {
+        return R.data(callRouteService.matchRoute(number, type));
     }
 }

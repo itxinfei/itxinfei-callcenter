@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service;
 
 import com.itxinfei.callcenter.aster.dbs.entity.schedule.CallScheduleDO;
 import com.itxinfei.callcenter.aster.pojo.vo.schedule.ScheduleQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.schedule.ScheduleVO;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
@@ -14,9 +15,14 @@ import java.util.List;
  */
 public interface ICallScheduleService extends BaseService<CallScheduleDO> {
 
-    Pg<CallScheduleDO> page(ScheduleQueryVO query);
+    Pg<ScheduleVO> page(ScheduleQueryVO query);
 
-    List<CallScheduleDO> listEnabled();
+    List<ScheduleVO> listEnabled();
+
+    /**
+     * 日程详情出参；不存在直接抛业务异常
+     */
+    ScheduleVO detail(Long id);
 
     boolean create(CallScheduleDO schedule);
 

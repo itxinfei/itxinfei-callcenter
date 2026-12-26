@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.controller;
 
 import com.itxinfei.callcenter.aster.dbs.entity.schedule.CallScheduleDO;
 import com.itxinfei.callcenter.aster.pojo.vo.schedule.ScheduleQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.schedule.ScheduleVO;
 import com.itxinfei.callcenter.aster.service.ICallScheduleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -33,20 +34,20 @@ public class ScheduleController extends BaseController {
 
     @Operation(summary = "日程分页")
     @GetMapping("/page")
-    public R<Pg<CallScheduleDO>> page(ScheduleQueryVO query) {
+    public R<Pg<ScheduleVO>> page(ScheduleQueryVO query) {
         return R.data(callScheduleService.page(query));
     }
 
     @Operation(summary = "启用中的日程列表", description = "按优先级倒序，供路由与技能组按时间段选择")
     @GetMapping("/list")
-    public R<List<CallScheduleDO>> list() {
+    public R<List<ScheduleVO>> list() {
         return R.data(callScheduleService.listEnabled());
     }
 
     @Operation(summary = "日程详情")
     @GetMapping("/{id}")
-    public R<CallScheduleDO> detail(@Parameter(description = "日程ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(callScheduleService.getById(id));
+    public R<ScheduleVO> detail(@Parameter(description = "日程ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callScheduleService.detail(id));
     }
 
     @Operation(summary = "新增日程")

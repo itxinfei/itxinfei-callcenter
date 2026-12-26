@@ -18,10 +18,12 @@ import com.itxinfei.callcenter.aster.dbs.entity.skill.CallSkillGroupDO;
 import com.itxinfei.callcenter.aster.dbs.entity.media.CallVoiceFileDO;
 import com.itxinfei.callcenter.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.callcenter.aster.pojo.vo.route.RouteQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.route.RouteVO;
 import com.itxinfei.callcenter.aster.service.ICallRouteService;
 import com.itxinfei.callcenter.aster.service.support.ScheduleMatcher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -63,8 +65,14 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
     private final ScheduleMatcher scheduleMatcher;
 
     @Override
-    public Pg<CallRouteDO> page(RouteQueryVO query) {
-        return callRouteDao.page(query);
+    public Pg<RouteVO> page(RouteQueryVO query) {
+        Pg<CallRouteDO> source = callRouteDao.page(query);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
+    }
+
+    @Override
+    public RouteVO detail(Long id) {
+        return toVO(loadById(id));
     }
 
     @Override
@@ -127,6 +135,12 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
         CallcenterAssert.notNull(route, CallcenterError.Business, "路由不存在");
         route.setEnabled(enabled);
         return updateById(route);
+    }
+
+    @Override
+    public RouteVO matchRoute(String number, Integer direction) {
+        CallRouteDO route = match(number, direction);
+        return route == null ? null : toVO(route);
     }
 
     @Override
@@ -232,6 +246,18 @@ public class CallRouteServiceImpl extends BaseServiceImpl<RouteMapper, CallRoute
                 // SIP 地址与 IVR 编码是自由文本，格式校验等对应模块落地后再补
             }
         }
+    }
+
+    private CallRouteDO loadById(Long id) {
+        CallRouteDO route = getById(id);
+        CallcenterAssert.notNull(route, CallcenterError.Business, "路由不存在");
+        return route;
+    }
+
+    private RouteVO toVO(CallRouteDO route) {
+        RouteVO vo = new RouteVO();
+        BeanUtils.copyProperties(route, vo);
+        return vo;
     }
 
     private Long parseTargetId(String value, CallRouteTargetEnum target) {
