@@ -99,7 +99,8 @@ public class AuthFilter implements Filter {
         if (Fc.isNotBlank(token)){
 
             if (!redisUtil.exist(CacheNames.TOKEN_URL_KEY + token)){
-                R<String> responseData = R.print(HttpStatus.PROXY_AUTHENTICATION_REQUIRED.value(),"令牌已过期，请重新登录",false);
+                // DEC-05：响应体与 HTTP 状态统一为 401（网关侧早已是 401，这里原来 body 用 407 属漂移）
+                R<String> responseData = R.print(HttpStatus.UNAUTHORIZED.value(),"令牌已过期，请重新登录",false);
 				((HttpServletResponse) response).setStatus(HttpStatus.UNAUTHORIZED.value());
                 WebUtil.renderJson((HttpServletResponse) response,responseData);
                 return;

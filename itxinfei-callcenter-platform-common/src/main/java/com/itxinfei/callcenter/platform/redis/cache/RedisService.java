@@ -13,6 +13,7 @@ import com.itxinfei.callcenter.platform.util.SpringUtil;
 
 import java.util.Collection;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -403,6 +404,23 @@ public class RedisService {
      **/
     public Set<String> keys(String pattern) {
         return redisTemplate.keys(pattern);
+    }
+
+    /**
+     * 用 SCAN 按模式取键，替代 KEYS（DEC-13 收口：KEYS 全库扫描会阻塞 Redis）
+     *
+     * @author itxinfei
+     * @param pattern 匹配规则
+     * @return 本次快照命中的 key
+     **/
+    public Set<String> scanKeys(String pattern) {
+        Set<String> keys = new LinkedHashSet<>();
+        try (Cursor<String> cursor = scan(ScanOptions.scanOptions().match(pattern).count(1000).build())) {
+            while (cursor.hasNext()) {
+                keys.add(cursor.next());
+            }
+        }
+        return keys;
     }
 
     /**

@@ -145,7 +145,7 @@ public class UserController extends BaseController {
 	@Operation(summary = "查询用户在线信息")
 	@GetMapping(value = "/online", produces = "application/json")
 	public R<List<Map<String, Object>>> online(@Parameter(description = "用户ID") @NotNull(message = "用户ID不可为空") @RequestParam Long userId) {
-		Set<String> keys = redisService.keys(TOKEN_USER_KEY + userId + StringPool.COLON + StringPool.ASTERISK);
+		Set<String> keys = redisService.scanKeys(TOKEN_USER_KEY + userId + StringPool.COLON + StringPool.ASTERISK);
 		List<Map<String, Object>> list = new ArrayList<>();
 		keys.forEach(key -> {
 			Map<String, Object> map = redisService.valueOps(Map.class).get(key);

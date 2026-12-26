@@ -120,7 +120,7 @@ public class AuthController extends BaseController {
         //判断单端登录
 		ClientDTO client = SystemCache.getClientByClientCode(ShieldUtil.getClientCodeFromHeader());
         if (StringUtil.equalsIgnoreCase(client.getLoginLimit(), LoginLimitEnum.ONE.getValue())){
-            Set<String> keys = redisService.keys(TOKEN_USER_KEY+user.getId()+ StringPool.COLON + StringPool.ASTERISK);
+            Set<String> keys = redisService.scanKeys(TOKEN_USER_KEY+user.getId()+ StringPool.COLON + StringPool.ASTERISK);
             keys.forEach(key->{
                 Map<String,Object> map = (Map<String, Object>) redisService.valueOps().get(key);
                 if (Fc.equalsValue(MapUtil.getStr(map,"client"),client.getClientCode())){
@@ -128,7 +128,7 @@ public class AuthController extends BaseController {
                 }
             });
         } else if(StringUtil.equalsIgnoreCase(client.getLoginLimit(), LoginLimitEnum.SQUEEZE.getValue())){
-            Set<String> keys = redisService.keys(TOKEN_USER_KEY+user.getId()+ StringPool.COLON + StringPool.ASTERISK);
+            Set<String> keys = redisService.scanKeys(TOKEN_USER_KEY+user.getId()+ StringPool.COLON + StringPool.ASTERISK);
             keys.forEach(key->{
                 Map<String,Object> map = (Map<String, Object>) redisService.valueOps().get(key);
                 if (Fc.equalsValue(MapUtil.getStr(map,"client"),client.getClientCode())){
