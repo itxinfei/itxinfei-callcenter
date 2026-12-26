@@ -1,13 +1,13 @@
 package com.itxinfei.callcenter.aster.controller;
 
-import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
-import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDetailDO;
-import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallTransferInfoDO;
-import com.itxinfei.callcenter.aster.dbs.entity.realtime.CallRecordTranscriptDO;
-import com.itxinfei.callcenter.aster.dbs.entity.realtime.CallRealtimeTurnDO;
 import com.itxinfei.callcenter.aster.service.realtime.CallRealtimeTurnService;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrDetailVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.AiShareVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CallInfoVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrMessageVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrTranscriptVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrTurnVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.TransferVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrDimensionStatVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrRecordingVO;
@@ -52,7 +52,7 @@ public class CdrController extends BaseController {
 
     @Operation(summary = "通话记录分页", description = "只读查询，数据由 Asterisk 呼叫链路写入。时间支持 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss")
     @GetMapping("/page")
-    public R<Pg<CallInfoDO>> page(CdrQueryVO query) {
+    public R<Pg<CallInfoVO>> page(CdrQueryVO query) {
         return R.data(callCdrService.page(query));
     }
 
@@ -120,21 +120,21 @@ public class CdrController extends BaseController {
 
     @Operation(summary = "对话明细", description = "type 0 用户、1 客服、2 转接客服")
     @GetMapping("/{id}/messages")
-    public R<List<CallInfoDetailDO>> messages(@Parameter(description = "通话记录ID")
+    public R<List<CdrMessageVO>> messages(@Parameter(description = "通话记录ID")
                                               @PathVariable("id") @NotNull Long id) {
         return R.data(callCdrService.messages(id));
     }
 
     @Operation(summary = "转接链路", description = "按开始时间正序")
     @GetMapping("/{id}/transfers")
-    public R<List<CallTransferInfoDO>> transfers(@Parameter(description = "通话记录ID")
+    public R<List<TransferVO>> transfers(@Parameter(description = "通话记录ID")
                                                  @PathVariable("id") @NotNull Long id) {
         return R.data(callCdrService.transfers(id));
     }
 
     @Operation(summary = "实时对话轮次", description = "AI 通话的轮次级留档：第几句、模型整段应答、是否被打断；按轮次序号升序")
     @GetMapping("/{id}/turns")
-    public R<List<CallRealtimeTurnDO>> turns(@Parameter(description = "通话记录ID")
+    public R<List<CdrTurnVO>> turns(@Parameter(description = "通话记录ID")
                                              @PathVariable("id") @NotNull Long id) {
         return R.data(realtimeTurnService.listByCallId(id));
     }
@@ -148,7 +148,7 @@ public class CdrController extends BaseController {
 
     @Operation(summary = "录音转写文本", description = "人工/纯 IVR 通话的录音 ASR 全文；一段录音一条（主录音+各转接段），未触发或无录音返回空列表")
     @GetMapping("/{id}/transcript")
-    public R<List<CallRecordTranscriptDO>> transcript(
+    public R<List<CdrTranscriptVO>> transcript(
             @Parameter(description = "通话记录ID") @PathVariable("id") @NotNull Long id) {
         return R.data(recordTranscriptService.listByCallId(id));
     }

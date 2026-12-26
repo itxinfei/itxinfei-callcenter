@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.service;
 
 import com.itxinfei.callcenter.aster.dbs.entity.realtime.CallRecordTranscriptDO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrTranscriptVO;
 
 import java.util.List;
 
@@ -28,9 +29,9 @@ public interface IRecordTranscriptService {
      *
      * <p>一段录音一行：多次转接会产生多行；没有（未触发、无录音、已有对话文本被跳过）返回空列表。</p>
      *
-     * @return 转写记录列表，无记录返回空列表
+     * @return 转写记录列表（出参 VO），无记录返回空列表
      */
-    List<CallRecordTranscriptDO> listByCallId(Long callId);
+    List<CdrTranscriptVO> listByCallId(Long callId);
 
     /**
      * 手动重试转写：该通话下所有未成功的录音段重新送一次 ASR，已成功的段落跳过。

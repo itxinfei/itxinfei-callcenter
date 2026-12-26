@@ -5,6 +5,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.cdr.CallInfoDetailDao;
 import com.itxinfei.callcenter.aster.dbs.dao.realtime.CallRecordTranscriptDao;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.callcenter.aster.dbs.entity.realtime.CallRecordTranscriptDO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrTranscriptVO;
 import com.itxinfei.callcenter.aster.service.IRecordTranscriptService;
 import com.itxinfei.callcenter.aster.service.ICallQualityService;
 import com.itxinfei.callcenter.aster.service.support.CallEventPublisher;
@@ -23,6 +24,7 @@ import com.itxinfei.callcenter.resource.api.dto.FileDTO;
 import com.itxinfei.callcenter.resource.api.feign.FileClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.scheduling.annotation.Async;
@@ -99,7 +101,12 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.ca
     }
 
     @Override
-    public List<CallRecordTranscriptDO> listByCallId(Long callId) {
+    public List<CdrTranscriptVO> listByCallId(Long callId) {
+        return listEntities(callId).stream().map(this::toVO).toList();
+    }
+
+    /** 转写记录实体查询：内部链路（重试）需要 DO，出参链路只给 VO */
+    private List<CallRecordTranscriptDO> listEntities(Long callId) {
         if (Fc.isNull(callId)) {
             return List.of();
         }
@@ -109,9 +116,16 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.ca
                 .orderBy(CallRecordTranscriptDO::getCreateTime, true));
     }
 
+    /** DO → 转写出参 VO：只带页面字段，基类内部字段不出网 */
+    private CdrTranscriptVO toVO(CallRecordTranscriptDO row) {
+        CdrTranscriptVO vo = new CdrTranscriptVO();
+        BeanUtils.copyProperties(row, vo);
+        return vo;
+    }
+
     @Override
     public boolean retry(Long callId) {
-        List<CallRecordTranscriptDO> rows = listByCallId(callId);
+        List<CallRecordTranscriptDO> rows = listEntities(callId);
         if (rows.isEmpty()) {
             log.warn("[Transcript] 该通话没有可重试的转写记录==>>callId={}", callId);
             return false;

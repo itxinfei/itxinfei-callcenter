@@ -1,15 +1,16 @@
 package com.itxinfei.callcenter.aster.service;
 
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
-import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDetailDO;
-import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.AiShareVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrDetailVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrDimensionStatVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrMessageVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrStatsVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CallInfoVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.SeatWorktimeVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.TransferVO;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
 import java.util.List;
@@ -21,13 +22,13 @@ import java.util.List;
  */
 public interface ICallCdrService {
 
-    Pg<CallInfoDO> page(CdrQueryVO query);
+    Pg<CallInfoVO> page(CdrQueryVO query);
 
     CdrDetailVO detail(Long id);
 
-    List<CallInfoDetailDO> messages(Long id);
+    List<CdrMessageVO> messages(Long id);
 
-    List<CallTransferInfoDO> transfers(Long id);
+    List<TransferVO> transfers(Long id);
 
     CdrRecordingVO recording(Long id);
 

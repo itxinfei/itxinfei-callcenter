@@ -4,7 +4,9 @@ import com.itxinfei.callcenter.aster.dbs.dao.cdr.CallInfoDao;
 import com.itxinfei.callcenter.aster.dbs.dao.realtime.CallRealtimeTurnDao;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.callcenter.aster.dbs.entity.realtime.CallRealtimeTurnDO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrTurnVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -27,7 +29,7 @@ public class CallRealtimeTurnService {
     /**
      * 某通电话的轮次列表（按轮次序号升序）；通话不存在返回空列表。
      */
-    public List<CallRealtimeTurnDO> listByCallId(Long callId) {
+    public List<CdrTurnVO> listByCallId(Long callId) {
         if (Fc.isNull(callId)) {
             return List.of();
         }
@@ -35,7 +37,15 @@ public class CallRealtimeTurnService {
         if (call == null || Fc.isBlank(call.getLinkedId())) {
             return List.of();
         }
-        return turnDao.listByLinkedId(call.getLinkedId());
+        // DEC-17：出参改 VO，基类内部字段不再外泄（链路排查用的 listByChannelName 仍为实体查询）
+        return turnDao.listByLinkedId(call.getLinkedId()).stream().map(this::toVO).toList();
+    }
+
+    /** DO → 轮次出参 VO */
+    private CdrTurnVO toVO(CallRealtimeTurnDO row) {
+        CdrTurnVO vo = new CdrTurnVO();
+        BeanUtils.copyProperties(row, vo);
+        return vo;
     }
 
     /**

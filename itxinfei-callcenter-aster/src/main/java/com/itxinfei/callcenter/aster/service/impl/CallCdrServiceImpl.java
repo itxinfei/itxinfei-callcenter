@@ -17,14 +17,17 @@ import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDetailDO;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.itxinfei.callcenter.aster.dbs.entity.model.ModelDO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.AiShareVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CallInfoVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrDetailVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrDimensionStatVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrHalfHourStatVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrHourlyStatVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrMessageVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrStatsVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.SeatWorktimeVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.TransferVO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.SeatSchedulePageVO;
 import com.itxinfei.callcenter.aster.service.ICallCdrService;
 import lombok.RequiredArgsConstructor;
@@ -92,13 +95,14 @@ public class CallCdrServiceImpl implements ICallCdrService {
     private final CallSeatScheduleDao callSeatScheduleDao;
 
     @Override
-    public Pg<CallInfoDO> page(CdrQueryVO query) {
+    public Pg<CallInfoVO> page(CdrQueryVO query) {
         prepare(query);
         Date start = parseDateTime(query.getBeginTime(), false);
         Date end = parseDateTime(query.getEndTime(), true);
         CallcenterAssert.isTrue(start == null || end == null || start.before(end), CallcenterError.Business,
                 "结束时间必须晚于开始时间");
-        return cdrDao.page(query, start, end);
+        Pg<CallInfoDO> pg = cdrDao.page(query, start, end);
+        return Pg.of(pg.getTotal(), pg.getList().stream().map(this::toInfoVO).toList());
     }
 
     @Override
@@ -107,8 +111,8 @@ public class CallCdrServiceImpl implements ICallCdrService {
         CdrDetailVO detail = new CdrDetailVO();
         BeanUtils.copyProperties(call, detail);
         List<CallInfoDetailDO> messages = cdrDao.listMessages(id);
-        detail.setMessages(messages);
-        detail.setTransfers(cdrDao.listTransfers(id));
+        detail.setMessages(messages.stream().map(this::toMessageVO).toList());
+        detail.setTransfers(cdrDao.listTransfers(id).stream().map(this::toTransferVO).toList());
         fillAiInsight(detail, call, messages);
         return detail;
     }
@@ -166,15 +170,48 @@ public class CallCdrServiceImpl implements ICallCdrService {
     }
 
     @Override
-    public List<CallInfoDetailDO> messages(Long id) {
+    public List<CdrMessageVO> messages(Long id) {
         requireCall(id);
-        return cdrDao.listMessages(id);
+        return cdrDao.listMessages(id).stream().map(this::toMessageVO).toList();
     }
 
     @Override
-    public List<CallTransferInfoDO> transfers(Long id) {
+    public List<TransferVO> transfers(Long id) {
         requireCall(id);
-        return cdrDao.listTransfers(id);
+        return cdrDao.listTransfers(id).stream().map(this::toTransferVO).toList();
+    }
+
+    /**
+     * DO → 通话记录 VO：只带页面字段，基类内部字段（tenantCode/createOrg/createUser/
+     * updateUser/updateTime/params）不出网；字段类型与注解照抄 DO，序列化形态不变。
+     */
+    private CallInfoVO toInfoVO(CallInfoDO row) {
+        if (row == null) {
+            return null;
+        }
+        CallInfoVO vo = new CallInfoVO();
+        BeanUtils.copyProperties(row, vo);
+        return vo;
+    }
+
+    /** DO → 对话明细 VO */
+    private CdrMessageVO toMessageVO(CallInfoDetailDO row) {
+        if (row == null) {
+            return null;
+        }
+        CdrMessageVO vo = new CdrMessageVO();
+        BeanUtils.copyProperties(row, vo);
+        return vo;
+    }
+
+    /** DO → 转接链路 VO */
+    private TransferVO toTransferVO(CallTransferInfoDO row) {
+        if (row == null) {
+            return null;
+        }
+        TransferVO vo = new TransferVO();
+        BeanUtils.copyProperties(row, vo);
+        return vo;
     }
 
     @Override
