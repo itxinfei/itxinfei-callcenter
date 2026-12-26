@@ -138,8 +138,12 @@ public class WebhookDispatcher {
     private final ExecutorService executor;
 
     /**
-     * 单实例部署足够；队列满了丢最旧的待投递任务并告警，绝不阻塞呼叫链路。
+     * 队列满了丢最旧的待投递任务并告警，绝不阻塞呼叫链路。
      * 线程池参数来自配置，队列有界（无界会让外网慢响应堆爆内存）。
+     *
+     * <p><b>多实例口径</b>：待投递状态与队列都在本 JVM 内，且事件入口是 AMI——两个实例会各自收到
+     * 同一份事件、各自落 PENDING 并重复投递。因此多实例部署必须先解决 AMI 事件选主/按 callId 分区
+     * （docs/64 §十 T56d），本处不单独加锁，避免与事件侧重复扣减。</p>
      */
     private ExecutorService newWebhookExecutor(int corePoolSize, int maxPoolSize, int queueCapacity) {
         return new ThreadPoolExecutor(

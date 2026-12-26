@@ -23,8 +23,9 @@ public class AGIServer  extends DefaultAgiServer implements Runnable {
     public AGIServer(List<? extends AgiScript> scriptList, AsteriskAgiProperties asteriskProperties) {
         CallcenterMappingStrategy mappingStrategy = new CallcenterMappingStrategy(loadAgiScript(scriptList));
 
+        // 同机多实例用 port + portOffset 错开监听端口；dialplan 侧 FastAGI 地址须指向该实例实际端口
         if (asteriskProperties.getPort() != null){
-            setPort(asteriskProperties.getPort());
+            setPort(asteriskProperties.getListenPort());
         }
         if (asteriskProperties.getPoolSize() != null){
             setPoolSize(asteriskProperties.getPoolSize());

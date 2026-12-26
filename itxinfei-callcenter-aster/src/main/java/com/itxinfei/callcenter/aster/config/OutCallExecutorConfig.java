@@ -33,12 +33,16 @@ public class OutCallExecutorConfig {
     /**
      * 应用通用异步线程池。
      */
+    /**
+     * 通用异步池：兜底值必须显式有界（与 application.yml 的 8/32/200 对齐）。
+     * 取 Integer.MAX_VALUE 时队列永不满、maxPoolSize 形同虚设，任务堆积会一直占内存直到 OOM。
+     */
     @Primary
     @Bean("taskExecutor")
     public ThreadPoolTaskExecutor taskExecutor(
             @Value("${spring.task.execution.pool.core-size:8}") int coreSize,
-            @Value("${spring.task.execution.pool.max-size:2147483647}") int maxSize,
-            @Value("${spring.task.execution.pool.queue-capacity:2147483647}") int queueCapacity) {
+            @Value("${spring.task.execution.pool.max-size:32}") int maxSize,
+            @Value("${spring.task.execution.pool.queue-capacity:200}") int queueCapacity) {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(coreSize);
         executor.setMaxPoolSize(maxSize);

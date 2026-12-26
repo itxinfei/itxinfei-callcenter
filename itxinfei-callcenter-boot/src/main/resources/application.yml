@@ -433,6 +433,7 @@ asterisk:
     stream:
       host: ${ASTERISK_MEDIA_HOST:192.168.20.1}    # Asterisk 可访问的本服务地址；VM 同机部署设 192.168.20.88
       port: ${ASTERISK_MEDIA_PORT:18091}            # 监听端口（实例 0 基端口）；8091 已被 VM 上的 Seata 与 ASR 占用，统一用 18091
+      # 注：AsteriskMediaProperties 里 port 的默认值仍是 8091（历史基端口），本行按部署环境覆盖；两套默认值不冲突
       # 同机多实例：实例 N 设 ASTERISK_MEDIA_PORT_OFFSET=N*步长（如 100），实际监听 port+offset；
       # Asterisk 侧 AudioSocket(uuid, host:port) 的地址必须同步改成该实例的 host:listenPort，否则媒体流连不进来
       port-offset: ${ASTERISK_MEDIA_PORT_OFFSET:0}
@@ -456,6 +457,12 @@ asterisk:
     timeout-ms: ${ASTERISK_ARI_TIMEOUT_MS:2000}
   agi:
     port: ${ASTERISK_AGI_PORT:4573}
+    # 同机多实例：实例 N 设 ASTERISK_AGI_PORT_OFFSET=N*步长（如 100），实际监听 port+offset；
+    # dialplan 里 AGI(agi://<host>:<port>/...) 必须指向该实例实际监听端口，否则呼叫进不来
+    port-offset: ${ASTERISK_AGI_PORT_OFFSET:0}
+    # 连接池：默认值与 asterisk-java AbstractAgiServer 的 SDK 默认一致（poolSize=10 / maxPoolSize=500）
+    pool-size: ${ASTERISK_AGI_POOL_SIZE:10}
+    max-pool-size: ${ASTERISK_AGI_MAX_POOL_SIZE:500}
   voice-root-dir: /data/
   context:
     out: outbound-dialer # 呼出上下文名称

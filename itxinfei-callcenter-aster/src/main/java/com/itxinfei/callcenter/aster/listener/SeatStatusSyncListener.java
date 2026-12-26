@@ -28,7 +28,12 @@ import com.itxinfei.callcenter.aster.internal.ami.annotation.AmiEvent;
 import com.itxinfei.callcenter.aster.internal.ami.annotation.AmiListener;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.util.Fc;
+import net.javacrumbs.shedlock.core.DefaultLockingTaskExecutor;
+import net.javacrumbs.shedlock.core.LockConfiguration;
+import net.javacrumbs.shedlock.core.LockProvider;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -73,6 +78,12 @@ public class SeatStatusSyncListener {
     private final SeatQueueAvailability seatQueueAvailability;
     private final SeatStateLogRecorder seatStateLogRecorder;
     private final ObjectProvider<ManagerConnection> managerConnectionProvider;
+    private final LockProvider lockProvider;
+    /**
+     * 多实例只允许一个节点做坐席状态对账：两个实例同时读同一份通道快照、写同一批坐席行，
+     * 会互相覆盖状态（进程内的 busySince/afterCallSince 也只在各自 JVM 里成立）。
+     */
+    private DefaultLockingTaskExecutor lockingTaskExecutor;
     /**
      * 自己拉线程扫描，不依赖 Spring 的 @Scheduled：
      * 定时任务开关挂在 aster 的启动类上，boot 入口不一定加载到，靠它容易静默不跑。
@@ -85,6 +96,7 @@ public class SeatStatusSyncListener {
 
     @PostConstruct
     public void startSeatStatusScan() {
+        this.lockingTaskExecutor = new DefaultLockingTaskExecutor(lockProvider);
         scanner.scheduleWithFixedDelay(this::scanRound, 3000L, scanMillis, TimeUnit.MILLISECONDS);
     }
 
@@ -93,8 +105,23 @@ public class SeatStatusSyncListener {
         scanner.shutdownNow();
     }
 
-    /** 一轮扫描：刷新通话中/话后处理，再回收超时的话后处理 */
+    /** 一轮扫描：刷新通话中/话后处理，再回收超时的话后处理；多实例下只由一个节点执行 */
     private void scanRound() {
+        // 显式按 Runnable 消歧：否则方法引用同时匹配 executeWithLock 的 Runnable / Task 两个重载
+        lockingTaskExecutor.executeWithLock((Runnable) this::scanRoundInLock, lockConfiguration());
+    }
+
+    /**
+     * 对账锁配置：锁名固定，抢不到即跳过本轮。
+     * lockAtLeastFor=1s 防止未抢到锁的节点在锁释放瞬间又立刻反抢，把对账频率放大。
+     */
+    private LockConfiguration lockConfiguration() {
+        Instant now = Instant.now();
+        return new LockConfiguration(now, "SeatStatusSyncListener#scan",
+                Duration.ofMinutes(10), Duration.ofSeconds(1));
+    }
+
+    private void scanRoundInLock() {
         try {
             syncByChannels();
         } catch (Exception exception) {

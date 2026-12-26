@@ -14,11 +14,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import net.javacrumbs.shedlock.core.DefaultLockingTaskExecutor;
+import net.javacrumbs.shedlock.core.LockConfiguration;
+import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.core.SimpleLock;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -54,12 +59,15 @@ class SeatStatusSyncListenerTest {
     @Mock
     private ObjectProvider<ManagerConnection> managerConnectionProvider;
 
+    @Mock
+    private LockProvider lockProvider;
+
     private SeatStatusSyncListener listener;
 
     @BeforeEach
     void setUp() {
         listener = new SeatStatusSyncListener(callSeatDao, seatQueueAvailability,
-                seatStateLogRecorder, managerConnectionProvider);
+                seatStateLogRecorder, managerConnectionProvider, lockProvider);
         // 与 @Value 默认值对齐，避免测试环境未注入时字段为 0（阈值 0 会让兜底立即触发）
         ReflectionTestUtils.setField(listener, "busyTtlSeconds", 900);
         ReflectionTestUtils.setField(listener, "scanFailThreshold", 3);
@@ -305,6 +313,36 @@ class SeatStatusSyncListenerTest {
         assertTrue(busyMarkers().isEmpty(), "清掉 BUSY 计时标记");
         verify(callSeatDao).updateById(seat);
         verify(seatQueueAvailability).sync(seat);
+    }
+
+    /**
+     * 多实例对账锁：抢到锁才执行整轮扫描，且执行完必须解锁，
+     * 否则锁悬挂会让后续每一轮都因抢不到锁而静默跳过。
+     */
+    @Test
+    void scanRoundRunsWholeRoundWhenLockAcquired() {
+        SimpleLock simpleLock = mock(SimpleLock.class);
+        when(lockProvider.lock(any(LockConfiguration.class))).thenReturn(Optional.of(simpleLock));
+        ReflectionTestUtils.setField(listener, "lockingTaskExecutor",
+                new DefaultLockingTaskExecutor(lockProvider));
+
+        ReflectionTestUtils.invokeMethod(listener, "scanRound");
+
+        verify(lockProvider).lock(any(LockConfiguration.class));
+        verify(simpleLock).unlock();
+    }
+
+    /** 没抢到锁就整轮跳过：另一节点正在对账，本轮不得再读同一份快照、写同一批坐席行 */
+    @Test
+    void scanRoundSkipsEverythingWhenLockMissed() {
+        when(lockProvider.lock(any(LockConfiguration.class))).thenReturn(Optional.empty());
+        ReflectionTestUtils.setField(listener, "lockingTaskExecutor",
+                new DefaultLockingTaskExecutor(lockProvider));
+
+        ReflectionTestUtils.invokeMethod(listener, "scanRound");
+
+        verify(lockProvider).lock(any(LockConfiguration.class));
+        verifyNoInteractions(callSeatDao);
     }
 
     /** 快照失败未到阈值时不动 BUSY 坐席，避免瞬时抖动误放真实通话 */
