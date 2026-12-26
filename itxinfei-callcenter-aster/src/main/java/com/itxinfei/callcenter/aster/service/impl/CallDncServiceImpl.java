@@ -7,9 +7,11 @@ import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncDO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportResultVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncVO;
 import com.itxinfei.callcenter.aster.service.ICallDncService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -47,8 +49,14 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
     private final CallDncDao callDncDao;
 
     @Override
-    public Pg<CallDncDO> page(DncQueryVO query) {
-        return callDncDao.page(query);
+    public Pg<DncVO> page(DncQueryVO query) {
+        Pg<CallDncDO> source = callDncDao.page(query);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
+    }
+
+    @Override
+    public DncVO detail(Long id) {
+        return toVO(loadById(id));
     }
 
     @Override
@@ -173,5 +181,17 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
             digits = digits.substring(2);
         }
         return digits;
+    }
+
+    private CallDncDO loadById(Long id) {
+        CallDncDO dnc = getById(id);
+        CallcenterAssert.notNull(dnc, CallcenterError.Business, "名单不存在");
+        return dnc;
+    }
+
+    private DncVO toVO(CallDncDO dnc) {
+        DncVO vo = new DncVO();
+        BeanUtils.copyProperties(dnc, vo);
+        return vo;
     }
 }

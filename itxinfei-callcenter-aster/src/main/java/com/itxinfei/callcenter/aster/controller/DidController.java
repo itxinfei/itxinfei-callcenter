@@ -4,6 +4,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.asterisk.EndpointsDao;
 import com.itxinfei.callcenter.aster.dbs.entity.asterisk.EndpointsDO;
 import com.itxinfei.callcenter.aster.dbs.entity.number.CallDidDO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.DidQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.number.DidVO;
 import com.itxinfei.callcenter.aster.service.ICallDidService;
 import com.itxinfei.callcenter.aster.service.support.InboundDidGuard;
 import io.swagger.v3.oas.annotations.Operation;
@@ -37,14 +38,14 @@ public class DidController extends BaseController {
 
     @Operation(summary = "DID 分页")
     @GetMapping("/page")
-    public R<Pg<CallDidDO>> page(DidQueryVO query) {
+    public R<Pg<DidVO>> page(DidQueryVO query) {
         return R.data(callDidService.page(query));
     }
 
     @Operation(summary = "DID 详情")
     @GetMapping("/{id}")
-    public R<CallDidDO> detail(@PathVariable Long id) {
-        return R.data(callDidService.getById(id));
+    public R<DidVO> detail(@PathVariable Long id) {
+        return R.data(callDidService.detail(id));
     }
 
     @Operation(summary = "新增 DID")

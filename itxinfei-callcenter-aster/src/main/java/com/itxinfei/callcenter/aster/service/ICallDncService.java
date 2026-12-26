@@ -4,6 +4,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncDO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportResultVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncVO;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
@@ -14,7 +15,10 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
  */
 public interface ICallDncService extends BaseService<CallDncDO> {
 
-    Pg<CallDncDO> page(DncQueryVO query);
+    Pg<DncVO> page(DncQueryVO query);
+
+    /** 详情出参只带业务字段，基类内部口径不外泄 */
+    DncVO detail(Long id);
 
     boolean create(CallDncDO dnc);
 

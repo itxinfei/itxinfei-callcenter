@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service;
 
 import com.itxinfei.callcenter.aster.dbs.entity.number.CallNumberDO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.NumberQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.number.NumberVO;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
@@ -12,7 +13,10 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
  */
 public interface ICallNumberService extends BaseService<CallNumberDO> {
 
-    Pg<CallNumberDO> page(NumberQueryVO query);
+    Pg<NumberVO> page(NumberQueryVO query);
+
+    /** 详情出参只带业务字段，基类内部口径不外泄 */
+    NumberVO detail(Long id);
 
     boolean create(CallNumberDO number);
 

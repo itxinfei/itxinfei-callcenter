@@ -4,6 +4,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncDO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportResultVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncVO;
 import com.itxinfei.callcenter.aster.service.ICallDncService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -33,14 +34,14 @@ public class DncController extends BaseController {
 
     @Operation(summary = "名单分页")
     @GetMapping("/page")
-    public R<Pg<CallDncDO>> page(DncQueryVO query) {
+    public R<Pg<DncVO>> page(DncQueryVO query) {
         return R.data(callDncService.page(query));
     }
 
     @Operation(summary = "名单详情")
     @GetMapping("/{id}")
-    public R<CallDncDO> detail(@Parameter(description = "名单ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(callDncService.getById(id));
+    public R<DncVO> detail(@Parameter(description = "名单ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callDncService.detail(id));
     }
 
     @Operation(summary = "新增名单")

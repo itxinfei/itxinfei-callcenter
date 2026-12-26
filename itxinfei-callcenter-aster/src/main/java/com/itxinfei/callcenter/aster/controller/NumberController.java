@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.controller;
 
 import com.itxinfei.callcenter.aster.dbs.entity.number.CallNumberDO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.NumberQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.number.NumberVO;
 import com.itxinfei.callcenter.aster.service.ICallNumberService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -31,14 +32,14 @@ public class NumberController extends BaseController {
 
     @Operation(summary = "号码分页")
     @GetMapping("/page")
-    public R<Pg<CallNumberDO>> page(NumberQueryVO query) {
+    public R<Pg<NumberVO>> page(NumberQueryVO query) {
         return R.data(callNumberService.page(query));
     }
 
     @Operation(summary = "号码详情")
     @GetMapping("/{id}")
-    public R<CallNumberDO> detail(@Parameter(description = "号码ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(callNumberService.getById(id));
+    public R<NumberVO> detail(@Parameter(description = "号码ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callNumberService.detail(id));
     }
 
     @Operation(summary = "新增号码")

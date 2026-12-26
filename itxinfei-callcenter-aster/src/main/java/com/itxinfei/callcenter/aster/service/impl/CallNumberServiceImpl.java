@@ -6,10 +6,12 @@ import com.itxinfei.callcenter.aster.dbs.dao.number.CallNumberPoolRelDao;
 import com.itxinfei.callcenter.aster.dbs.dao.number.mapper.CallNumberMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.number.CallNumberDO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.NumberQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.number.NumberVO;
 import com.itxinfei.callcenter.aster.service.ICallNumberService;
 import com.itxinfei.callcenter.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -32,8 +34,14 @@ public class CallNumberServiceImpl extends BaseServiceImpl<CallNumberMapper, Cal
     private final CallNumberPoolRelDao callNumberPoolRelDao;
 
     @Override
-    public Pg<CallNumberDO> page(NumberQueryVO query) {
-        return callNumberDao.page(query);
+    public Pg<NumberVO> page(NumberQueryVO query) {
+        Pg<CallNumberDO> source = callNumberDao.page(query);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
+    }
+
+    @Override
+    public NumberVO detail(Long id) {
+        return toVO(loadById(id));
     }
 
     @Override
@@ -88,5 +96,17 @@ public class CallNumberServiceImpl extends BaseServiceImpl<CallNumberMapper, Cal
         CallcenterAssert.notNull(number, CallcenterError.Business, "号码不存在");
         number.setEnabled(enabled);
         return updateById(number);
+    }
+
+    private CallNumberDO loadById(Long id) {
+        CallNumberDO number = getById(id);
+        CallcenterAssert.notNull(number, CallcenterError.Business, "号码不存在");
+        return number;
+    }
+
+    private NumberVO toVO(CallNumberDO number) {
+        NumberVO vo = new NumberVO();
+        BeanUtils.copyProperties(number, vo);
+        return vo;
     }
 }

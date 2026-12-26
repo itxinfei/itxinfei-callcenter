@@ -11,11 +11,13 @@ import com.itxinfei.callcenter.aster.dbs.entity.number.CallDidDO;
 import com.itxinfei.callcenter.aster.dbs.entity.route.CallRouteDO;
 import com.itxinfei.callcenter.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.DidQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.number.DidVO;
 import com.itxinfei.callcenter.aster.service.ICallDidService;
 import com.itxinfei.callcenter.aster.service.support.TenantScope;
 import com.itxinfei.callcenter.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,8 @@ import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -42,8 +46,9 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
     private final CallRouteDao callRouteDao;
 
     @Override
-    public Pg<CallDidDO> page(DidQueryVO query) {
+    public Pg<DidVO> page(DidQueryVO query) {
         Pg<CallDidDO> page = callDidDao.page(query);
+        List<DidVO> list = new ArrayList<>(page.getList().size());
         for (CallDidDO did : page.getList()) {
             if (!Fc.isNull(did.getTrunkId())) {
                 CallTrunkDO trunk = callTrunkDao.getById(did.getTrunkId());
@@ -53,8 +58,14 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
                 CallRouteDO route = callRouteDao.getById(did.getRouteId());
                 did.setRouteName(Fc.isNull(route) ? null : route.getName());
             }
+            list.add(toVO(did));
         }
-        return page;
+        return Pg.of(page.getTotal(), list);
+    }
+
+    @Override
+    public DidVO detail(Long id) {
+        return toVO(loadById(id));
     }
 
     @Override
@@ -152,5 +163,15 @@ public class CallDidServiceImpl extends BaseServiceImpl<CallDidMapper, CallDidDO
         return normalized;
     }
 
+    private CallDidDO loadById(Long id) {
+        CallDidDO did = getById(id);
+        CallcenterAssert.notNull(did, CallcenterError.Business, "DID 不存在");
+        return did;
+    }
 
+    private DidVO toVO(CallDidDO did) {
+        DidVO vo = new DidVO();
+        BeanUtils.copyProperties(did, vo);
+        return vo;
+    }
 }
