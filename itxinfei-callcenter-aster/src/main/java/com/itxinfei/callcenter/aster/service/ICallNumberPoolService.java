@@ -5,6 +5,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolNextVO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolRelAssignVO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolRelVO;
+import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolVO;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
@@ -17,7 +18,10 @@ import java.util.List;
  */
 public interface ICallNumberPoolService extends BaseService<CallNumberPoolDO> {
 
-    Pg<CallNumberPoolDO> page(NumberPoolQueryVO query);
+    Pg<NumberPoolVO> page(NumberPoolQueryVO query);
+
+    /** 详情出参只带业务字段，基类内部口径不外泄 */
+    NumberPoolVO detail(Long id);
 
     boolean create(CallNumberPoolDO pool);
 
@@ -30,7 +34,7 @@ public interface ICallNumberPoolService extends BaseService<CallNumberPoolDO> {
 
     boolean changeEnabled(Long id, Boolean enabled);
 
-    List<CallNumberPoolDO> listEnabled();
+    List<NumberPoolVO> listEnabled();
 
     /**
      * 号码池内的号码

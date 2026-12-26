@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.controller;
 
 import com.itxinfei.callcenter.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.callcenter.aster.pojo.vo.trunk.TrunkQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.trunk.TrunkVO;
 import com.itxinfei.callcenter.aster.service.ICallTrunkService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -33,20 +34,20 @@ public class TrunkController extends BaseController {
 
     @Operation(summary = "中继分页")
     @GetMapping("/page")
-    public R<Pg<CallTrunkDO>> page(TrunkQueryVO query) {
+    public R<Pg<TrunkVO>> page(TrunkQueryVO query) {
         return R.data(callTrunkService.page(query));
     }
 
     @Operation(summary = "启用中的中继列表", description = "供路由选择外呼中继")
     @GetMapping("/list")
-    public R<List<CallTrunkDO>> list() {
+    public R<List<TrunkVO>> list() {
         return R.data(callTrunkService.listEnabled());
     }
 
     @Operation(summary = "中继详情")
     @GetMapping("/{id}")
-    public R<CallTrunkDO> detail(@Parameter(description = "中继ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(callTrunkService.getById(id));
+    public R<TrunkVO> detail(@Parameter(description = "中继ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callTrunkService.detail(id));
     }
 
     @Operation(summary = "新增中继")

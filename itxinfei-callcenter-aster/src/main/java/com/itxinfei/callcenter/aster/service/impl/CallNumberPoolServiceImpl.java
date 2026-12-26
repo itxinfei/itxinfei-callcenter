@@ -15,9 +15,11 @@ import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolNextVO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolRelAssignVO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolRelVO;
+import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolVO;
 import com.itxinfei.callcenter.aster.service.ICallNumberPoolService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,8 +66,14 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
     private final CallNumberDao callNumberDao;
 
     @Override
-    public Pg<CallNumberPoolDO> page(NumberPoolQueryVO query) {
-        return callNumberPoolDao.page(query);
+    public Pg<NumberPoolVO> page(NumberPoolQueryVO query) {
+        Pg<CallNumberPoolDO> source = callNumberPoolDao.page(query);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
+    }
+
+    @Override
+    public NumberPoolVO detail(Long id) {
+        return toVO(loadById(id));
     }
 
     @Override
@@ -110,8 +118,8 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
     }
 
     @Override
-    public List<CallNumberPoolDO> listEnabled() {
-        return callNumberPoolDao.listEnabled();
+    public List<NumberPoolVO> listEnabled() {
+        return callNumberPoolDao.listEnabled().stream().map(this::toVO).toList();
     }
 
     @Override
@@ -288,5 +296,20 @@ public class CallNumberPoolServiceImpl extends BaseServiceImpl<CallNumberPoolMap
             }
         }
         return numbers.get(numbers.size() - 1);
+    }
+
+    /**
+     * 详情链路统一走这里：既给控制器出 VO，也保证内部校验失败时报的是同一句业务提示。
+     */
+    private CallNumberPoolDO loadById(Long id) {
+        CallNumberPoolDO pool = getById(id);
+        CallcenterAssert.notNull(pool, CallcenterError.Business, "号码池不存在");
+        return pool;
+    }
+
+    private NumberPoolVO toVO(CallNumberPoolDO pool) {
+        NumberPoolVO vo = new NumberPoolVO();
+        BeanUtils.copyProperties(pool, vo);
+        return vo;
     }
 }

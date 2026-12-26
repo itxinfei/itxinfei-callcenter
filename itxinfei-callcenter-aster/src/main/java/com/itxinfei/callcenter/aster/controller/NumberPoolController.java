@@ -5,6 +5,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolNextVO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolRelAssignVO;
 import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolRelVO;
+import com.itxinfei.callcenter.aster.pojo.vo.number.NumberPoolVO;
 import com.itxinfei.callcenter.aster.service.ICallNumberPoolService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -36,20 +37,20 @@ public class NumberPoolController extends BaseController {
 
     @Operation(summary = "号码池分页")
     @GetMapping("/page")
-    public R<Pg<CallNumberPoolDO>> page(NumberPoolQueryVO query) {
+    public R<Pg<NumberPoolVO>> page(NumberPoolQueryVO query) {
         return R.data(callNumberPoolService.page(query));
     }
 
     @Operation(summary = "启用中的号码池列表")
     @GetMapping("/list")
-    public R<List<CallNumberPoolDO>> list() {
+    public R<List<NumberPoolVO>> list() {
         return R.data(callNumberPoolService.listEnabled());
     }
 
     @Operation(summary = "号码池详情")
     @GetMapping("/{id}")
-    public R<CallNumberPoolDO> detail(@Parameter(description = "号码池ID") @PathVariable("id") @NotNull Long id) {
-        return R.data(callNumberPoolService.getById(id));
+    public R<NumberPoolVO> detail(@Parameter(description = "号码池ID") @PathVariable("id") @NotNull Long id) {
+        return R.data(callNumberPoolService.detail(id));
     }
 
     @Operation(summary = "新增号码池")

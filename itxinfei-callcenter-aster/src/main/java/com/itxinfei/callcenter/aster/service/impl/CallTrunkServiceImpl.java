@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.aster.service.impl;
 import cn.hutool.core.util.StrUtil;
 import com.itxinfei.callcenter.aster.constants.TaskStatusEnum;
 import com.itxinfei.callcenter.aster.constants.TrunkConnectTypeEnum;
+import com.itxinfei.callcenter.aster.constants.TrunkEndpoint;
 import com.itxinfei.callcenter.aster.constants.TrunkTypeEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.ivr.OutTaskDao;
 import com.itxinfei.callcenter.aster.dbs.dao.number.CallDidDao;
@@ -12,12 +13,14 @@ import com.itxinfei.callcenter.aster.dbs.dao.trunk.mapper.CallTrunkMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskDO;
 import com.itxinfei.callcenter.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.callcenter.aster.pojo.vo.trunk.TrunkQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.trunk.TrunkVO;
 import com.itxinfei.callcenter.aster.service.ICallTrunkService;
 import com.itxinfei.callcenter.aster.service.support.TenantScope;
 import com.itxinfei.callcenter.aster.service.support.TrunkProvisioner;
 import com.itxinfei.callcenter.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -67,13 +70,19 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
     private final TrunkProvisioner trunkProvisioner;
 
     @Override
-    public Pg<CallTrunkDO> page(TrunkQueryVO query) {
-        return callTrunkDao.page(query);
+    public Pg<TrunkVO> page(TrunkQueryVO query) {
+        Pg<CallTrunkDO> source = callTrunkDao.page(query);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
     }
 
     @Override
-    public List<CallTrunkDO> listEnabled() {
-        return callTrunkDao.listEnabled();
+    public List<TrunkVO> listEnabled() {
+        return callTrunkDao.listEnabled().stream().map(this::toVO).toList();
+    }
+
+    @Override
+    public TrunkVO detail(Long id) {
+        return toVO(loadById(id));
     }
 
     @Override
@@ -296,5 +305,24 @@ public class CallTrunkServiceImpl extends BaseServiceImpl<CallTrunkMapper, CallT
             CallcenterAssert.notTrue(callTrunkDao.existsAuthUsername(trunk.getAuthUsername(), excludeId),
                     CallcenterError.Business, "该认证账号已被其他中继使用：" + trunk.getAuthUsername());
         }
+    }
+
+    /**
+     * 详情链路统一走这里：既给控制器出 VO，也保证内部校验失败时报的是同一句业务提示。
+     */
+    private CallTrunkDO loadById(Long id) {
+        CallTrunkDO trunk = getById(id);
+        CallcenterAssert.notNull(trunk, CallcenterError.Business, "中继不存在");
+        return trunk;
+    }
+
+    /**
+     * 只带业务字段与派生端点；认证密码与实体一致——只写不回显。
+     */
+    private TrunkVO toVO(CallTrunkDO trunk) {
+        TrunkVO vo = new TrunkVO();
+        BeanUtils.copyProperties(trunk, vo);
+        vo.setEndpoint(TrunkEndpoint.of(vo.getId()));
+        return vo;
     }
 }

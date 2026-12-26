@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service;
 
 import com.itxinfei.callcenter.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.callcenter.aster.pojo.vo.trunk.TrunkQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.trunk.TrunkVO;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
@@ -14,9 +15,12 @@ import java.util.List;
  */
 public interface ICallTrunkService extends BaseService<CallTrunkDO> {
 
-    Pg<CallTrunkDO> page(TrunkQueryVO query);
+    Pg<TrunkVO> page(TrunkQueryVO query);
 
-    List<CallTrunkDO> listEnabled();
+    List<TrunkVO> listEnabled();
+
+    /** 详情出参只带业务字段与派生端点，基类内部口径不外泄 */
+    TrunkVO detail(Long id);
 
     boolean create(CallTrunkDO trunk);
 
