@@ -11,6 +11,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.agent.mapper.KnowledgeAdminMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentDO;
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentKnowledgeDO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentKnowledgeListVO;
+import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentKnowledgeVO;
 import com.itxinfei.callcenter.aster.pojo.vo.knowledge.KnowledgeQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.knowledge.KnowledgeTestDTO;
 import com.itxinfei.callcenter.aster.pojo.vo.knowledge.KnowledgeTestVO;
@@ -22,6 +23,7 @@ import com.itxinfei.callcenter.aster.realtime.knowledge.retriever.KbRetrieverFac
 import com.itxinfei.callcenter.aster.service.IAgentKnowledgeService;
 import com.itxinfei.callcenter.aster.utils.CodeRules;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -64,11 +66,23 @@ public class AgentKnowledgeServiceImpl extends BaseServiceImpl<AgentKnowledgeMap
     }
 
     @Override
-    public AgentKnowledgeDO detail(Long id) {
+    public AgentKnowledgeVO detail(Long id) {
+        return toVO(loadById(id));
+    }
+
+    /** 详情出参与内部链路共用：校验存在后返回 DO，避免内部调用被迫吃 VO */
+    private AgentKnowledgeDO loadById(Long id) {
         CallcenterAssert.notNull(id, CallcenterError.Business, "知识库ID不能为空");
         AgentKnowledgeDO kb = getById(id);
         CallcenterAssert.notNull(kb, CallcenterError.Business, "知识库不存在");
         return kb;
+    }
+
+    /** DEC-17：只带白名单字段，基类内部字段不外泄；同名字段用 BeanUtils 拷贝，枚举/JSON 类型原样保留 */
+    private AgentKnowledgeVO toVO(AgentKnowledgeDO kb) {
+        AgentKnowledgeVO vo = new AgentKnowledgeVO();
+        BeanUtils.copyProperties(kb, vo);
+        return vo;
     }
 
     @Override
@@ -228,7 +242,7 @@ public class AgentKnowledgeServiceImpl extends BaseServiceImpl<AgentKnowledgeMap
 
     @Override
     public KnowledgeTestVO testRetrieve(Long id, KnowledgeTestDTO dto) {
-        AgentKnowledgeDO kb = detail(id);
+        AgentKnowledgeDO kb = loadById(id);
         KnowledgeTestVO vo = new KnowledgeTestVO();
         vo.setSource(kb.getSource());
         KbSourceEnum source = KbSourceEnum.of(kb.getSource());

@@ -12,6 +12,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.agent.mapper.SkillAdminMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentDO;
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentSkillDO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.AgentSkillListVO;
+import com.itxinfei.callcenter.aster.pojo.vo.skill.AgentSkillVO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillSimulateDTO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillSimulateVO;
@@ -25,6 +26,7 @@ import com.itxinfei.callcenter.aster.utils.CodeRules;
 import com.itxinfei.callcenter.user.api.cache.UserCache;
 import com.itxinfei.callcenter.user.api.dto.CoreUserDTO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -99,11 +101,23 @@ public class AgentSkillServiceImpl extends BaseServiceImpl<AgentSkillMapper, Age
     }
 
     @Override
-    public AgentSkillDO detail(Long id) {
+    public AgentSkillVO detail(Long id) {
+        return toDetailVO(loadById(id));
+    }
+
+    /** 详情出参与内部链路共用：校验存在后返回 DO，避免内部调用被迫吃 VO */
+    private AgentSkillDO loadById(Long id) {
         CallcenterAssert.notNull(id, CallcenterError.Business, "技能ID不能为空");
         AgentSkillDO skill = getById(id);
         CallcenterAssert.notNull(skill, CallcenterError.Business, "技能不存在");
         return skill;
+    }
+
+    /** DEC-17：只带白名单字段，基类内部字段不外泄；同名字段用 BeanUtils 拷贝，枚举/JSON 类型原样保留 */
+    private AgentSkillVO toDetailVO(AgentSkillDO skill) {
+        AgentSkillVO vo = new AgentSkillVO();
+        BeanUtils.copyProperties(skill, vo);
+        return vo;
     }
 
     @Override
@@ -142,7 +156,7 @@ public class AgentSkillServiceImpl extends BaseServiceImpl<AgentSkillMapper, Age
 
     @Override
     public SkillSimulateVO simulate(Long id, SkillSimulateDTO dto) {
-        AgentSkillDO skill = detail(id);
+        AgentSkillDO skill = loadById(id);
         SkillSimulateVO vo = new SkillSimulateVO();
         vo.setId(skill.getId());
         vo.setSkillName(skill.getSkillName());

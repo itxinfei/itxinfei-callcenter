@@ -6,10 +6,12 @@ import com.itxinfei.callcenter.aster.dbs.dao.agent.mapper.AgentProfileMapper;
 import com.itxinfei.callcenter.aster.dbs.dao.agent.mapper.ProfileAdminMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentProfileDO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentProfileQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentProfileVO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.ProfilePreviewDTO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.ProfilePreviewVO;
 import com.itxinfei.callcenter.aster.service.IAgentProfileService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -49,16 +51,30 @@ public class AgentProfileServiceImpl extends BaseServiceImpl<AgentProfileMapper,
     private final ProfileAdminMapper profileAdminMapper;
 
     @Override
-    public Pg<AgentProfileDO> page(AgentProfileQueryVO query) {
-        return agentProfileDao.page(query);
+    public Pg<AgentProfileVO> page(AgentProfileQueryVO query) {
+        Pg<AgentProfileDO> source = agentProfileDao.page(query);
+        List<AgentProfileVO> list = source.getList().stream().map(this::toVO).toList();
+        return Pg.of(source.getTotal(), list);
     }
 
     @Override
-    public AgentProfileDO detail(Long id) {
+    public AgentProfileVO detail(Long id) {
+        return toVO(loadById(id));
+    }
+
+    /** 详情出参与内部链路共用：校验存在后返回 DO，避免内部调用被迫吃 VO */
+    private AgentProfileDO loadById(Long id) {
         CallcenterAssert.notNull(id, CallcenterError.Business, "画像模版ID不能为空");
         AgentProfileDO profile = getById(id);
         CallcenterAssert.notNull(profile, CallcenterError.Business, "画像模版不存在");
         return profile;
+    }
+
+    /** DEC-17：只带白名单字段，基类内部字段不外泄 */
+    private AgentProfileVO toVO(AgentProfileDO profile) {
+        AgentProfileVO vo = new AgentProfileVO();
+        BeanUtils.copyProperties(profile, vo);
+        return vo;
     }
 
     @Override
@@ -95,7 +111,7 @@ public class AgentProfileServiceImpl extends BaseServiceImpl<AgentProfileMapper,
 
     @Override
     public ProfilePreviewVO preview(Long id, ProfilePreviewDTO dto) {
-        AgentProfileDO profile = detail(id);
+        AgentProfileDO profile = loadById(id);
         ProfilePreviewVO vo = new ProfilePreviewVO();
         vo.setTemplate(profile.getTemplate());
         vo.setNamePlaceholder(profile.getName());

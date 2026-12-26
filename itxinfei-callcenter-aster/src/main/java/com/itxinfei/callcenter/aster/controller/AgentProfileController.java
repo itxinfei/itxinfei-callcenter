@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.controller;
 
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentProfileDO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentProfileQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentProfileVO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.ProfilePreviewDTO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.ProfilePreviewVO;
 import com.itxinfei.callcenter.aster.service.IAgentProfileService;
@@ -33,13 +34,13 @@ public class AgentProfileController extends BaseController {
 
     @Operation(summary = "画像模版分页", description = "支持标题模糊与启用状态筛选")
     @GetMapping("/page")
-    public R<Pg<AgentProfileDO>> page(AgentProfileQueryVO query) {
+    public R<Pg<AgentProfileVO>> page(AgentProfileQueryVO query) {
         return R.data(agentProfileService.page(query));
     }
 
     @Operation(summary = "画像模版详情", description = "含模版正文与姓名占位符，供编辑回填")
     @GetMapping("/{id}")
-    public R<AgentProfileDO> detail(@Parameter(description = "模版ID") @PathVariable("id") @NotNull Long id) {
+    public R<AgentProfileVO> detail(@Parameter(description = "模版ID") @PathVariable("id") @NotNull Long id) {
         return R.data(agentProfileService.detail(id));
     }
 

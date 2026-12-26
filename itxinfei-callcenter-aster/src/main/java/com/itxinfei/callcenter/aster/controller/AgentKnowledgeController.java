@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.controller;
 
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentKnowledgeDO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentKnowledgeListVO;
+import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentKnowledgeVO;
 import com.itxinfei.callcenter.aster.pojo.vo.knowledge.KnowledgeQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.knowledge.KnowledgeTestDTO;
 import com.itxinfei.callcenter.aster.pojo.vo.knowledge.KnowledgeTestVO;
@@ -43,7 +44,7 @@ public class AgentKnowledgeController extends BaseController {
 
     @Operation(summary = "知识库详情", description = "含 searchConfig 与 triggerConfig，供编辑回填")
     @GetMapping("/{id}")
-    public R<AgentKnowledgeDO> detail(@Parameter(description = "知识库ID") @PathVariable("id") @NotNull Long id) {
+    public R<AgentKnowledgeVO> detail(@Parameter(description = "知识库ID") @PathVariable("id") @NotNull Long id) {
         return R.data(agentKnowledgeService.detail(id));
     }
 

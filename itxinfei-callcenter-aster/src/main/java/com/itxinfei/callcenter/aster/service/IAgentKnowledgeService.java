@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service;
 
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentKnowledgeDO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentKnowledgeListVO;
+import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentKnowledgeVO;
 import com.itxinfei.callcenter.aster.pojo.vo.knowledge.KnowledgeQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.knowledge.KnowledgeTestDTO;
 import com.itxinfei.callcenter.aster.pojo.vo.knowledge.KnowledgeTestVO;
@@ -19,8 +20,8 @@ public interface IAgentKnowledgeService extends BaseService<AgentKnowledgeDO> {
 
     Pg<AgentKnowledgeListVO> page(KnowledgeQueryVO query);
 
-    /** 详情含 searchConfig / triggerConfig，供编辑回填 */
-    AgentKnowledgeDO detail(Long id);
+    /** 详情含 searchConfig / triggerConfig（已按白名单出参），供编辑回填 */
+    AgentKnowledgeVO detail(Long id);
 
     boolean create(AgentKnowledgeDO knowledge);
 

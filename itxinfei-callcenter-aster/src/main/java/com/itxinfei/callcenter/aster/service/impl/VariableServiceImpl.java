@@ -17,10 +17,13 @@ import com.itxinfei.callcenter.aster.pojo.dto.VariableInfoDTO;
 import com.itxinfei.callcenter.aster.pojo.vo.variable.AgentVariableQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.variable.VariableListVO;
 import com.itxinfei.callcenter.aster.pojo.vo.variable.VariableSelectVO;
+import com.itxinfei.callcenter.aster.pojo.vo.variable.VariableVO;
 import com.itxinfei.callcenter.aster.service.IVariableService;
+import com.itxinfei.callcenter.aster.support.crypto.SecretCipher;
 import com.itxinfei.callcenter.aster.utils.VariableUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.aster.internal.agi.fastagi.support.AgiSupport;
@@ -35,6 +38,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.util.StringUtil;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -78,11 +82,70 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
     }
 
     @Override
-    public VariableDO detail(Long id) {
+    public VariableVO detail(Long id) {
         CallcenterAssert.notNull(id, CallcenterError.Business, "变量ID不能为空");
         VariableDO variable = getById(id);
         CallcenterAssert.notNull(variable, CallcenterError.Business, "变量不存在");
-        return variable;
+        return toVO(variable);
+    }
+
+    /**
+     * DEC-17：只带白名单字段，基类内部字段不外泄；headers/forms 的值按掩码回显（键保留）。
+     * <p>掩码与第一批模型 apiKey 同口径：保留头 3 位 + 尾 4 位。提交内容仍是掩码值即视为未修改。</p>
+     */
+    private VariableVO toVO(VariableDO variable) {
+        VariableVO vo = new VariableVO();
+        BeanUtils.copyProperties(variable, vo);
+        vo.setHeaders(maskStringValues(variable.getHeaders()));
+        vo.setForms(maskObjectValues(variable.getForms()));
+        return vo;
+    }
+
+    private Map<String, String> maskStringValues(Map<String, String> source) {
+        if (source == null) {
+            return null;
+        }
+        Map<String, String> masked = new LinkedHashMap<>();
+        source.forEach((key, value) -> masked.put(key, SecretCipher.mask(value)));
+        return masked;
+    }
+
+    private Map<String, Object> maskObjectValues(Map<String, Object> source) {
+        if (source == null) {
+            return null;
+        }
+        Map<String, Object> masked = new LinkedHashMap<>();
+        source.forEach((key, value) -> masked.put(key, SecretCipher.mask(value == null ? null : String.valueOf(value))));
+        return masked;
+    }
+
+    /** 提交的请求头与库内原文逐项掩码后一致 → 判定为「没改」，保存时沿用库内原值 */
+    private boolean isMaskedStringCopy(Map<String, String> original, Map<String, String> submitted) {
+        if (original == null || submitted == null || original.size() != submitted.size()) {
+            return false;
+        }
+        for (Map.Entry<String, String> entry : original.entrySet()) {
+            String value = submitted.get(entry.getKey());
+            if (value == null || !value.equals(SecretCipher.mask(entry.getValue()))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** 同上，用于值为任意 JSON 类型的请求参数 */
+    private boolean isMaskedObjectCopy(Map<String, Object> original, Map<String, Object> submitted) {
+        if (original == null || submitted == null || original.size() != submitted.size()) {
+            return false;
+        }
+        for (Map.Entry<String, Object> entry : original.entrySet()) {
+            Object value = submitted.get(entry.getKey());
+            if (value == null || !String.valueOf(value).equals(
+                    SecretCipher.mask(entry.getValue() == null ? null : String.valueOf(entry.getValue())))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
@@ -97,7 +160,15 @@ public class VariableServiceImpl extends BaseServiceImpl<VariableMapper, Variabl
     @Transactional(rollbackFor = Exception.class)
     public boolean update(VariableDO variable) {
         CallcenterAssert.notNull(variable.getId(), CallcenterError.Business, "变量ID不能为空");
-        CallcenterAssert.notNull(getById(variable.getId()), CallcenterError.Business, "变量不存在");
+        VariableDO existing = getById(variable.getId());
+        CallcenterAssert.notNull(existing, CallcenterError.Business, "变量不存在");
+        // 掩码回显保护：提交值与库内原文的掩码逐项一致时，视为用户没有修改，沿用原值
+        if (isMaskedStringCopy(existing.getHeaders(), variable.getHeaders())) {
+            variable.setHeaders(existing.getHeaders());
+        }
+        if (isMaskedObjectCopy(existing.getForms(), variable.getForms())) {
+            variable.setForms(existing.getForms());
+        }
         normalize(variable);
         return variableAdminMapper.updateAllFields(variable,
                 JSONUtil.toJsonStr(variable.getHeaders()),

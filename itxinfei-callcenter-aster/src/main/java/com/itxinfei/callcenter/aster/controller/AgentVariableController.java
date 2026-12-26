@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.aster.controller;
 import com.itxinfei.callcenter.aster.dbs.entity.variable.VariableDO;
 import com.itxinfei.callcenter.aster.pojo.vo.variable.AgentVariableQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.variable.VariableListVO;
+import com.itxinfei.callcenter.aster.pojo.vo.variable.VariableVO;
 import com.itxinfei.callcenter.aster.service.IVariableService;
 import com.itxinfei.callcenter.common.validated.group.Validation;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,7 +41,7 @@ public class AgentVariableController extends BaseController {
 
     @Operation(summary = "变量详情", description = "含请求头、请求参数、变量定义，供编辑回填")
     @GetMapping("/{id}")
-    public R<VariableDO> detail(@Parameter(description = "变量ID") @PathVariable("id") @NotNull Long id) {
+    public R<VariableVO> detail(@Parameter(description = "变量ID") @PathVariable("id") @NotNull Long id) {
         return R.data(variableService.detail(id));
     }
 

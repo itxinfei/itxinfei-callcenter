@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.controller;
 
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentSkillDO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.AgentSkillListVO;
+import com.itxinfei.callcenter.aster.pojo.vo.skill.AgentSkillVO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillSimulateDTO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillSimulateVO;
@@ -42,7 +43,7 @@ public class AgentSkillController extends BaseController {
 
     @Operation(summary = "技能详情", description = "含触发条件与动作配置，供编辑回填")
     @GetMapping("/{id}")
-    public R<AgentSkillDO> detail(@Parameter(description = "技能ID") @PathVariable("id") @NotNull Long id) {
+    public R<AgentSkillVO> detail(@Parameter(description = "技能ID") @PathVariable("id") @NotNull Long id) {
         return R.data(agentSkillService.detail(id));
     }
 

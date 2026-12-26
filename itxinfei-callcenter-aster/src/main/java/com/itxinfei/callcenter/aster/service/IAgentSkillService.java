@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service;
 
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentSkillDO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.AgentSkillListVO;
+import com.itxinfei.callcenter.aster.pojo.vo.skill.AgentSkillVO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillSimulateDTO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.SkillSimulateVO;
@@ -19,8 +20,8 @@ public interface IAgentSkillService extends BaseService<AgentSkillDO> {
 
     Pg<AgentSkillListVO> page(SkillQueryVO query);
 
-    /** 详情含 conditionJson / actionJson，供编辑回填 */
-    AgentSkillDO detail(Long id);
+    /** 详情含 conditionJson / actionJson（已按白名单出参），供编辑回填 */
+    AgentSkillVO detail(Long id);
 
     boolean create(AgentSkillDO skill);
 

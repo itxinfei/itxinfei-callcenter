@@ -6,6 +6,7 @@ import com.itxinfei.callcenter.aster.pojo.dto.VariableInfoDTO;
 import com.itxinfei.callcenter.aster.pojo.vo.variable.AgentVariableQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.variable.VariableListVO;
 import com.itxinfei.callcenter.aster.pojo.vo.variable.VariableSelectVO;
+import com.itxinfei.callcenter.aster.pojo.vo.variable.VariableVO;
 import com.itxinfei.callcenter.aster.internal.agi.fastagi.support.AgiSupport;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -29,12 +30,12 @@ public interface IVariableService extends BaseService<VariableDO> {
     Pg<VariableListVO> page(AgentVariableQueryVO query);
 
     /**
-     * 变量详情（含请求头/请求参数/变量定义，供编辑回填）
+     * 变量详情（含请求头/请求参数/变量定义，供编辑回填；headers/forms 值已掩码）
      *
      * @param id 变量ID
      * @return 变量配置
      */
-    VariableDO detail(Long id);
+    VariableVO detail(Long id);
 
     /**
      * 新增变量，未填启用状态时默认停用，避免新建即对外发起请求

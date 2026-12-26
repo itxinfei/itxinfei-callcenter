@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service;
 
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentProfileDO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentProfileQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentProfileVO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.ProfilePreviewDTO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.ProfilePreviewVO;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
@@ -20,15 +21,15 @@ public interface IAgentProfileService extends BaseService<AgentProfileDO> {
      * @param query 查询条件
      * @return 分页列表
      */
-    Pg<AgentProfileDO> page(AgentProfileQueryVO query);
+    Pg<AgentProfileVO> page(AgentProfileQueryVO query);
 
     /**
      * 画像模版详情
      *
      * @param id 模版ID
-     * @return 模版配置
+     * @return 模版配置（已按白名单出参）
      */
-    AgentProfileDO detail(Long id);
+    AgentProfileVO detail(Long id);
 
     /**
      * 新增画像模版
