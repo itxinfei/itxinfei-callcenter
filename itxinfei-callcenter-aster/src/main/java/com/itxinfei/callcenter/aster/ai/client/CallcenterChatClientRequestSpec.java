@@ -148,12 +148,14 @@ public class CallcenterChatClientRequestSpec extends DefaultChatClient.DefaultCh
     private BaseAdvisorChain buildAdvisorChain() {
         // At the stack bottom add the model call advisors.
         // They play the role of the last advisors in the advisor chain.
-        this.advisors.add(ChatModelCallAdvisor.builder().chatModel(this.chatModel).build());
-        this.advisors.add(ChatModelStreamAdvisor.builder().chatModel(this.chatModel).build());
+        // 复制成局部链：同一 spec 多次 call()/stream() 不会重复追加 model advisor。
+        List<Advisor> chain = new ArrayList<>(this.advisors);
+        chain.add(ChatModelCallAdvisor.builder().chatModel(this.chatModel).build());
+        chain.add(ChatModelStreamAdvisor.builder().chatModel(this.chatModel).build());
 
         return DefaultAroundAdvisorChain.builder(this.observationRegistry)
                 .observationConvention(this.advisorObservationConvention)
-                .pushAll(this.advisors)
+                .pushAll(chain)
                 .build();
     }
 
