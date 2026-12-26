@@ -8,8 +8,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.servlet.HandlerInterceptor;
-import com.itxinfei.callcenter.platform.auth.config.data.SystemClient;
-import com.itxinfei.callcenter.platform.auth.dto.UserInfo;
 import com.itxinfei.callcenter.platform.auth.properties.AuthProperties;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.constants.TokenConstant;
@@ -40,41 +38,33 @@ public class ClientInterceptor implements HandlerInterceptor {
             return Boolean.TRUE;
         }
 
-        boolean isSkip = clientCodes.stream()
-                .filter(client -> isIntercept(client,request))
-                .map(client -> Boolean.TRUE)
-                .findFirst()
-                .orElse(Boolean.FALSE);
+        // 未配置「按客户端管制的路径」时不介入（默认口径）
+        if (clientCodes == null || clientCodes.isEmpty()) {
+            return Boolean.TRUE;
+        }
 
-        if (!isSkip || !validateClient()){
-            // 密钥或客户端不匹配时必须终止请求；只写响应不放行，否则等于没校验
-            log.warn("客户端认证失败，请求接口：{}，请求IP：{}，clientCode：{}", request.getRequestURI(), WebUtil.getIp(request), ShieldUtil.getClientCodeFromHeader());
+        // 请求期客户端身份取自登录令牌，不再依赖每个请求携带 itxinfei-callcenter-auth 头
+        String tokenClient = ShieldUtil.getClientCodeFromToken();
+        for (AuthProperties.Client client : clientCodes) {
+            if (client.getPath() == null || client.getPath().isEmpty()) {
+                continue;
+            }
+            boolean pathMatched = client.getPath().stream()
+                    .anyMatch(pattern -> antPathMatcher.match(pattern, request.getServletPath()));
+            if (!pathMatched) {
+                continue;
+            }
+            // 命中管制路径：令牌所属客户端必须与配置一致；服务间内部调用走信任头放行
+            if (Fc.equalsValue(client.getCode(), tokenClient)
+                    || Fc.isNotBlank(request.getHeader(TokenConstant.PASS_HEADER_NAME))) {
+                return Boolean.TRUE;
+            }
+            log.warn("客户端认证失败，请求接口：{}，请求IP：{}，要求clientCode：{}，令牌clientCode：{}",
+                    request.getRequestURI(), WebUtil.getIp(request), client.getCode(), tokenClient);
             WebUtil.renderJson(response, R.print(HttpStatus.NOT_ACCEPTABLE.value(),"无效的客户端请求",false));
             return Boolean.FALSE;
         }
         return Boolean.TRUE;
-    }
-
-    /**
-     * 验证密钥是否正确
-     *
-     * @author itxinfei
-     * @return boolean
-     **/
-    private boolean validateClient() {
-        return Fc.equalsValue(SystemClient.client(ShieldUtil.getClientCodeFromHeader()), ShieldUtil.getClientSecretFromHeader());
-    }
-
-    private boolean isIntercept(AuthProperties.Client client,HttpServletRequest request) {
-        UserInfo user = ShieldUtil.getUser(request);
-
-        if (client.getPath().stream().anyMatch(pattern -> antPathMatcher.match(pattern, request.getServletPath()))){
-            return (Fc.notNull(user) && Fc.equalsValue(client.getCode(), user.getClientCode()) && Fc.equalsValue(client.getCode(), ShieldUtil.getClientCodeFromHeader()))
-                    ||
-                   (Fc.equalsValue(client.getCode(), ShieldUtil.getClientCodeFromHeader()) && (Fc.isNotBlank(request.getHeader(TokenConstant.PASS_HEADER_NAME))));
-        }
-
-        return Boolean.FALSE;
     }
 
 }

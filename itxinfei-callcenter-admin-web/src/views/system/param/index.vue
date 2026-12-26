@@ -193,7 +193,7 @@ async function submitForm() {
 function confirmRemove(record: SystemParam) {
   confirmAction({
     title: '删除系统参数',
-    content: `确认删除「${record.name}」？代码里按 ${record.code} 读取的逻辑会拿到空值。`,
+    content: `确认删除「${record.name}」？删除后不再显示，代码按 ${record.code} 读取会拿到空值；库内记录保留。`,
     okText: '删除',
     okType: 'danger',
     async onOk() {

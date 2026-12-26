@@ -78,6 +78,13 @@ public class CallTicketController {
         return R.status(ticketService.close(id, remark, currentOperator()));
     }
 
+    @Operation(summary = "作废工单")
+    @PostMapping("/cancel")
+    public R<Boolean> cancel(@RequestParam Long id,
+                             @RequestParam(required = false) String remark) {
+        return R.status(ticketService.cancel(id, remark, currentOperator()));
+    }
+
     @Operation(summary = "工单分页")
     @GetMapping("/page")
     public R<Pg<CallTicketDO>> page(TicketQueryVO query) {

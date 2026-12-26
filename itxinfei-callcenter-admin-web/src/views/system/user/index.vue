@@ -312,7 +312,7 @@ function confirmRemove(record: SystemUser) {
   }
   confirmAction({
     title: '删除用户',
-    content: `确认删除「${record.loginId}」？删除后不可恢复。`,
+    content: `确认删除「${record.loginId}」？账号会立即失效、列表不再显示，历史记录仍保留。`,
     okText: '删除',
     okType: 'danger',
     async onOk() {

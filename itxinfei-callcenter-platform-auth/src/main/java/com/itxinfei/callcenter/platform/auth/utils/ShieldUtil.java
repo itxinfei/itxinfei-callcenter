@@ -261,6 +261,17 @@ public class ShieldUtil {
     }
 
     /**
+     * 请求期客户端编码：取自当前登录令牌（登录签发时已写入 clientCode）。
+     *
+     * <p>认证前的匿名请求没有令牌，仍须用 {@link #getClientCodeFromHeader()}；
+     * 业务请求不再要求每个请求都携带 {@code itxinfei-callcenter-auth} 头。</p>
+     */
+    public static String getClientCodeFromToken() {
+        UserInfo user = getUser();
+        return Fc.isNull(user) ? null : user.getClientCode();
+    }
+
+    /**
      * 获取请求头中的客户端密钥
      */
     public static String getClientSecretFromHeader() {

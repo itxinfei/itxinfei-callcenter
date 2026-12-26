@@ -332,7 +332,7 @@ function confirmRemoveType() {
   }
   confirmAction({
     title: '删除字典类型',
-    content: `确认删除「${node.dictTypeName}」？该类型下全部字典项会一并删除，引用它的下拉列表将变空。`,
+    content: `确认删除「${node.dictTypeName}」？该类型下全部字典项会一并删除，引用它的下拉列表将变空。彻底删除，不可恢复。`,
     okText: '删除',
     okType: 'danger',
     async onOk() {
@@ -487,7 +487,7 @@ function confirmRemoveItem(record: DictItem) {
   if (record.id === undefined) return
   confirmAction({
     title: '删除字典项',
-    content: `确认删除「${record.name}」？删除后使用该编码的配置会取不到值。`,
+    content: `确认删除「${record.name}」？删除后使用该编码的配置会取不到值。彻底删除，不可恢复。`,
     okText: '删除',
     okType: 'danger',
     async onOk() {

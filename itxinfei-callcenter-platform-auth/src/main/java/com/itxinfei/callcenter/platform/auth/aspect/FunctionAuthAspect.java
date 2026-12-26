@@ -82,12 +82,21 @@ public class FunctionAuthAspect {
             throw new GeneralSecurityException("非法访问！！！");
         }
 
-        boolean is = Arrays.stream(function.menus()).filter(menu -> Fc.equalsValue(menu.client(), ShieldUtil.getClientCodeFromHeader())).anyMatch(menu -> Fc.equalsValue(menuCode,menu.menuCode()));
+        // 客户端身份取自登录令牌，取不到时（服务间调用）退回请求头
+        boolean is = Arrays.stream(function.menus()).filter(menu -> Fc.equalsValue(menu.client(), resolveClientCode())).anyMatch(menu -> Fc.equalsValue(menuCode,menu.menuCode()));
         if (!is){
             log.warn("请求头{}值不匹配，判定为非法访问！！！", CallcenterConstants.HEADER_MENU);
             throw new GeneralSecurityException("非法访问！！！");
         }
 
+    }
+
+    /**
+     * 客户端身份解析：登录令牌优先，服务间调用（无令牌）退回请求头。
+     */
+    private String resolveClientCode() {
+        String clientCode = ShieldUtil.getClientCodeFromToken();
+        return Fc.isBlank(clientCode) ? ShieldUtil.getClientCodeFromHeader() : clientCode;
     }
 
     /**

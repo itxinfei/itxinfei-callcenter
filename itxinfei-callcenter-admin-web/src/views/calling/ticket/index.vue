@@ -11,6 +11,7 @@ import {
   TICKET_STATUS_LABELS,
   assignGroupTicket,
   assignTicket,
+  cancelTicket,
   closeTicket,
   createTicket,
   getTicketDetail,
@@ -122,8 +123,13 @@ function onPageChange(page: number, size = query.pageSize) {
   load()
 }
 
+/** 终态（已关闭 / 已作废）不再显示派单、处理、关闭等流转入口 */
+function isFinished(status?: number) {
+  return status === 3 || status === 4
+}
+
 function overdueOf(row: Ticket) {
-  return row.status !== 3 && row.deadline ? dayjs(row.deadline).isBefore(dayjs()) : false
+  return !isFinished(row.status) && row.deadline ? dayjs(row.deadline).isBefore(dayjs()) : false
 }
 
 function formatTime(value?: string) {
@@ -181,7 +187,7 @@ async function submitCreate() {
 }
 
 /* ── 派单 / 处理 / 关闭 ── */
-type ActionMode = 'assign' | 'handle' | 'close'
+type ActionMode = 'assign' | 'handle' | 'close' | 'cancel'
 const actionVisible = ref(false)
 const actionSaving = ref(false)
 const actionMode = ref<ActionMode>('handle')
@@ -221,13 +227,15 @@ async function loadGroups() {
 const actionTitleMap: Record<ActionMode, string> = {
   assign: '派单',
   handle: '登记处理',
-  close: '关闭工单'
+  close: '关闭工单',
+  cancel: '作废工单'
 }
 
 /** 主按钮文案跟着当前动作走，不固定写"确定" */
 const actionOkText = computed(() => {
   if (actionMode.value === 'assign') return '派单'
   if (actionMode.value === 'close') return '关闭'
+  if (actionMode.value === 'cancel') return '作废'
   return '保存'
 })
 
@@ -262,6 +270,8 @@ async function submitAction() {
     } else if (actionMode.value === 'close') {
       if (!actionRemark.value.trim()) return fail('remark', '关闭必须写处理结果')
       await closeTicket(id, actionRemark.value.trim())
+    } else if (actionMode.value === 'cancel') {
+      await cancelTicket(id, actionRemark.value.trim() || undefined)
     } else {
       await handleTicket(id, actionRemark.value.trim())
     }
@@ -272,7 +282,9 @@ async function submitAction() {
           : '工单已派给技能组'
         : actionMode.value === 'close'
           ? '工单已关闭'
-          : '处理进展已登记'
+          : actionMode.value === 'cancel'
+            ? '工单已作废'
+            : '处理进展已登记'
     )
     actionVisible.value = false
     load()
@@ -354,6 +366,7 @@ onMounted(() => {
             <el-option :value="1">待派</el-option>
             <el-option :value="2">处理中</el-option>
             <el-option :value="3">已关闭</el-option>
+            <el-option :value="4">已作废</el-option>
           </el-select>
           <el-select v-model="query.scope" class="toolbar-status"  >
 <el-option v-for="(opt, optIdx) in SCOPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
@@ -403,19 +416,20 @@ onMounted(() => {
         <div class="action-cell">
         <el-button type="link" size="small" @click="openDetail(row)">详情</el-button>
         <el-button
- v-if="row.status !== 3"
- type="link"
- size="small"
-        @click="openAction(row, 'assign')"
+          v-if="!isFinished(row.status)"
+          type="link"
+          size="small"
+          @click="openAction(row, 'assign')"
         >
         派单
         </el-button>
-        <el-dropdown v-if="row.status !== 3">
+        <el-dropdown v-if="!isFinished(row.status)">
         <a @click.prevent>更多</a>
         <template #dropdown>
         <el-dropdown-menu>
         <el-dropdown-item key="handle" @click="openAction(row, 'handle')">登记处理</el-dropdown-item>
         <el-dropdown-item key="close" danger @click="openAction(row, 'close')">关闭工单</el-dropdown-item>
+        <el-dropdown-item key="cancel" danger @click="openAction(row, 'cancel')">作废工单</el-dropdown-item>
         </el-dropdown-menu>
         </template>
         </el-dropdown>
@@ -471,13 +485,14 @@ onMounted(() => {
             </div>
             <div class="xf-mcard__actions">
               <a @click="openDetail(item)">详情</a>
-              <a v-if="item.status !== 3" @click="openAction(item, 'assign')">派单</a>
-              <el-dropdown v-if="item.status !== 3">
+              <a v-if="!isFinished(item.status)" @click="openAction(item, 'assign')">派单</a>
+              <el-dropdown v-if="!isFinished(item.status)">
                 <a @click.prevent>更多</a>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item key="handle" @click="openAction(item, 'handle')">登记处理</el-dropdown-item>
                     <el-dropdown-item key="close" danger @click="openAction(item, 'close')">关闭工单</el-dropdown-item>
+                    <el-dropdown-item key="cancel" danger @click="openAction(item, 'cancel')">作废工单</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>

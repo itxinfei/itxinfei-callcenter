@@ -10,6 +10,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.customer.CallCustomerDO;
 import com.itxinfei.callcenter.aster.dbs.entity.seat.CallSeatDO;
 import com.itxinfei.callcenter.aster.dbs.entity.skill.CallSeatSkillDO;
 import com.itxinfei.callcenter.aster.dbs.entity.ticket.CallTicketDO;
+import com.itxinfei.callcenter.aster.dbs.entity.ticket.CallTicketLogDO;
 import com.itxinfei.callcenter.aster.service.INotifyService;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.CallcenterException;
@@ -156,6 +157,48 @@ class CallTicketServiceNotifyTest {
         service.close(1L, "已处理", 5L);
         verify(notifyService, never()).send(anyLong(), any(Integer.class),
                 any(), any(), anyLong());
+    }
+
+    @Test
+    void cancelMarksTicketAsCancelledAndWritesLog() {
+        when(ticketDao.getById(1L)).thenReturn(ticket(1L, CallTicketService.STATUS_PENDING, null, null));
+        service.cancel(1L, "重复建单", 9L);
+
+        ArgumentCaptor<CallTicketDO> captor = ArgumentCaptor.forClass(CallTicketDO.class);
+        verify(ticketDao).updateById(captor.capture());
+        assertEquals(Integer.valueOf(CallTicketService.STATUS_CANCELLED), captor.getValue().getStatus());
+        ArgumentCaptor<CallTicketLogDO> logCaptor = ArgumentCaptor.forClass(CallTicketLogDO.class);
+        verify(logDao).save(logCaptor.capture());
+        assertEquals("cancel", logCaptor.getValue().getAction());
+        assertEquals(Integer.valueOf(CallTicketService.STATUS_CANCELLED), logCaptor.getValue().getToStatus());
+        assertEquals("重复建单", logCaptor.getValue().getRemark());
+    }
+
+    @Test
+    void cancelRejectsClosedOrAlreadyCancelledTicket() {
+        when(ticketDao.getById(1L)).thenReturn(ticket(1L, CallTicketService.STATUS_CLOSED, null, null));
+        CallcenterException closedEx = assertThrows(CallcenterException.class,
+                () -> service.cancel(1L, "作废", 9L));
+        assertEquals(CallcenterError.Business.getCode(), closedEx.getCode());
+
+        when(ticketDao.getById(1L)).thenReturn(ticket(1L, CallTicketService.STATUS_CANCELLED, null, null));
+        CallcenterException cancelledEx = assertThrows(CallcenterException.class,
+                () -> service.cancel(1L, "再作废", 9L));
+        assertEquals(CallcenterError.Business.getCode(), cancelledEx.getCode());
+        verify(ticketDao, never()).updateById(any());
+    }
+
+    @Test
+    void cancelledTicketCannotBeAssignedOrClosed() {
+        when(ticketDao.getById(1L)).thenReturn(ticket(1L, CallTicketService.STATUS_CANCELLED, null, null));
+
+        CallcenterException assignEx = assertThrows(CallcenterException.class,
+                () -> service.assign(1L, 8L, 9L));
+        assertEquals(CallcenterError.Business.getCode(), assignEx.getCode());
+        CallcenterException closeEx = assertThrows(CallcenterException.class,
+                () -> service.close(1L, "补关", 9L));
+        assertEquals(CallcenterError.Business.getCode(), closeEx.getCode());
+        verify(ticketDao, never()).updateById(any());
     }
 
     @Test

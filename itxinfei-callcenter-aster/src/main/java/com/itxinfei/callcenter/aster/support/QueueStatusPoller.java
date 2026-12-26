@@ -15,7 +15,8 @@ import org.springframework.stereotype.Service;
  * 定时向 Asterisk 发 {@code QueueStatus}，换取队列实时参数事件。
  *
  * <p>为什么用轮询而不是订阅：Asterisk 的 {@code QueueStatus} 是「发一次 Action 推一轮」的请求式接口，
- * 没有常驻推送；要持续刷新只能定时发。默认关闭——本机没有真实 Asterisk 时不该空转。</p>
+ * 没有常驻推送；要持续刷新只能定时发。默认开启——大屏/监控要直接看到「此刻排队」，
+ * 连接未就绪时静默跳过，不会向 Asterisk 发出任何请求。</p>
  *
  * <p>开关打开后按固定间隔轮询；连接未就绪时静默跳过，不发无关错误日志。</p>
  *

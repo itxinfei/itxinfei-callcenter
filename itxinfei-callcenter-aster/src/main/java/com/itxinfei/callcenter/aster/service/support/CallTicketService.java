@@ -55,6 +55,16 @@ public class CallTicketService {
     public static final int STATUS_PENDING = 1;
     public static final int STATUS_HANDLING = 2;
     public static final int STATUS_CLOSED = 3;
+    /**
+     * 已作废：误建/重复的单子不处理，但保留痕迹可查。
+     * <br/>与已关闭同为终态，不能再派单、处理或关闭。
+     */
+    public static final int STATUS_CANCELLED = 4;
+
+    /** 终态：已关闭或已作废，状态不可再流转 */
+    private static boolean isFinished(int status) {
+        return status == STATUS_CLOSED || status == STATUS_CANCELLED;
+    }
 
     private static final int PRIORITY_LOW = 1;
     private static final int PRIORITY_MID = 2;
@@ -197,8 +207,8 @@ public class CallTicketService {
     public boolean assign(Long id, Long assignee, Long operator) {
         CallcenterAssert.notNull(assignee, CallcenterError.Business, "处理人不能为空");
         CallTicketDO ticket = require(id);
-        CallcenterAssert.isTrue(ticket.getStatus() != STATUS_CLOSED,
-                CallcenterError.Business, "工单已关闭，不能再派单");
+        CallcenterAssert.isTrue(!isFinished(ticket.getStatus()),
+                CallcenterError.Business, "工单已关闭或已作废，不能再派单");
         int from = ticket.getStatus();
         ticket.setAssignee(assignee);
         ticket.setStatus(STATUS_HANDLING);
@@ -219,8 +229,8 @@ public class CallTicketService {
     public boolean assignGroup(Long id, Long groupId, Long operator) {
         CallcenterAssert.notNull(groupId, CallcenterError.Business, "处理组不能为空");
         CallTicketDO ticket = require(id);
-        CallcenterAssert.isTrue(ticket.getStatus() != STATUS_CLOSED,
-                CallcenterError.Business, "工单已关闭，不能再派单");
+        CallcenterAssert.isTrue(!isFinished(ticket.getStatus()),
+                CallcenterError.Business, "工单已关闭或已作废，不能再派单");
         CallcenterAssert.isTrue(Fc.isNull(ticket.getAssignee()), CallcenterError.Business,
                 "这张单已经有处理人，改派请选人，不要派给组");
         int from = ticket.getStatus();
@@ -240,8 +250,8 @@ public class CallTicketService {
      */
     public boolean handle(Long id, String remark, Long operator) {
         CallTicketDO ticket = require(id);
-        CallcenterAssert.isTrue(ticket.getStatus() != STATUS_CLOSED,
-                CallcenterError.Business, "工单已关闭，不能再处理");
+        CallcenterAssert.isTrue(!isFinished(ticket.getStatus()),
+                CallcenterError.Business, "工单已关闭或已作废，不能再处理");
         int from = ticket.getStatus();
         boolean changed = from != STATUS_HANDLING;
         boolean claimed = false;
@@ -276,6 +286,8 @@ public class CallTicketService {
         CallTicketDO ticket = require(id);
         CallcenterAssert.isTrue(ticket.getStatus() != STATUS_CLOSED,
                 CallcenterError.Business, "工单已经关闭");
+        CallcenterAssert.isTrue(ticket.getStatus() != STATUS_CANCELLED,
+                CallcenterError.Business, "工单已作废，不能再关闭");
         int from = ticket.getStatus();
         ticket.setStatus(STATUS_CLOSED);
         ticket.setCloseTime(new Date());
@@ -287,6 +299,26 @@ public class CallTicketService {
                     "工单已关闭：" + ticket.getTitle(),
                     "处理结果：" + remark, ticket.getId());
         }
+        return true;
+    }
+
+    /**
+     * 作废：误建或重复的单子走这里——不处理，但留下痕迹可查，避免测试单越攒越多。
+     *
+     * <p>只能作废还没关掉的单子；已经关闭的说明真处理过，不能悄悄抹掉。
+     * 已作废的重复点作废直接拒绝，不重复写日志。</p>
+     */
+    public boolean cancel(Long id, String remark, Long operator) {
+        CallTicketDO ticket = require(id);
+        CallcenterAssert.isTrue(ticket.getStatus() != STATUS_CLOSED,
+                CallcenterError.Business, "工单已关闭，不能作废");
+        CallcenterAssert.isTrue(ticket.getStatus() != STATUS_CANCELLED,
+                CallcenterError.Business, "工单已是作废状态");
+        int from = ticket.getStatus();
+        ticket.setStatus(STATUS_CANCELLED);
+        ticketDao.updateById(ticket);
+        writeLog(ticket, "cancel", from, STATUS_CANCELLED, operator,
+                Fc.isBlank(remark) ? "作废工单" : remark.trim());
         return true;
     }
 
@@ -305,7 +337,9 @@ public class CallTicketService {
             wrapper.eq(CallTicketDO::getAssignee, query.getAssignee(), !Fc.isNull(query.getAssignee()));
             wrapper.eq(CallTicketDO::getAssigneeGroup, query.getAssigneeGroup(), !Fc.isNull(query.getAssigneeGroup()));
             if (Boolean.TRUE.equals(query.getOverdue())) {
+                // 已关闭、已作废都是终态，不再算逾期
                 wrapper.ne(CallTicketDO::getStatus, STATUS_CLOSED)
+                        .ne(CallTicketDO::getStatus, STATUS_CANCELLED)
                         .lt(CallTicketDO::getDeadline, new Date());
             }
         }
@@ -398,6 +432,7 @@ public class CallTicketService {
             List<CallTicketDO> overdue = TenantManager.withoutTenantCondition(() ->
                     ticketDao.list(Wrappers.getQueryWrapper()
                             .ne(CallTicketDO::getStatus, STATUS_CLOSED)
+                            .ne(CallTicketDO::getStatus, STATUS_CANCELLED)
                             .isNotNull(CallTicketDO::getDeadline)
                             .lt(CallTicketDO::getDeadline, new Date())
                             .limit(200)));

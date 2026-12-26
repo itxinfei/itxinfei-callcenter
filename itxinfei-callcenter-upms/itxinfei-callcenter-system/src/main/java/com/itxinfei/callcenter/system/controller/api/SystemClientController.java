@@ -58,7 +58,7 @@ public class SystemClientController extends BaseController implements SystemClie
     @Override
     @GetMapping("/function/getUrlsByRoleIds")
     public R<List<String>> getUrlsByRoleIds(@RequestParam List<Long> roleIds, @RequestParam(required = false) String clientCode) {
-        clientCode = Fc.isBlank(clientCode) ? ShieldUtil.getClientCodeFromHeader() : clientCode;
+        clientCode = resolveClientCode(clientCode);
         return R.ok("查询成功",coreFunctionService.getUrlsByRoleIds(roleIds,clientCode));
     }
 
@@ -71,8 +71,19 @@ public class SystemClientController extends BaseController implements SystemClie
     @Override
     @GetMapping("/dataScope/getDataScopeByRole")
     public R<List<DataScopeDTO>> getDataScopeByRole(@RequestParam List<Long> roleIds, @RequestParam(required = false) String clientCode) {
-        clientCode = Fc.isBlank(clientCode) ? ShieldUtil.getClientCodeFromHeader() : clientCode;
+        clientCode = resolveClientCode(clientCode);
         return R.data(coreDataScopeService.getDataScopeByRole(roleIds, clientCode));
+    }
+
+    /**
+     * 客户端编码解析顺序：显式入参 → 登录令牌 → 请求头（服务间调用由 Feign 拦截器透传）。
+     */
+    private String resolveClientCode(String clientCode) {
+        if (Fc.isNotBlank(clientCode)) {
+            return clientCode;
+        }
+        String fromToken = ShieldUtil.getClientCodeFromToken();
+        return Fc.isNotBlank(fromToken) ? fromToken : ShieldUtil.getClientCodeFromHeader();
     }
 
     @Override

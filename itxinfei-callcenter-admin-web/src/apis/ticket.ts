@@ -44,13 +44,15 @@ export interface TicketDetail {
 export const TICKET_STATUS_LABELS: Record<number, string> = {
   1: '待派',
   2: '处理中',
-  3: '已关闭'
+  3: '已关闭',
+  4: '已作废'
 }
 
 export const TICKET_STATUS_COLORS: Record<number, string> = {
   1: 'orange',
   2: 'blue',
-  3: 'green'
+  3: 'green',
+  4: 'info'
 }
 
 export const TICKET_PRIORITY_LABELS: Record<number, string> = {
@@ -70,6 +72,7 @@ export const TICKET_ACTION_LABELS: Record<string, string> = {
   assign: '派单',
   handle: '处理',
   close: '关闭',
+  cancel: '作废',
   comment: '备注'
 }
 
@@ -107,6 +110,11 @@ export function handleTicket(id: Id, remark: string) {
 
 export function closeTicket(id: Id, remark: string) {
   return request.post<boolean>('/ticket/close', null, { params: { id, remark } })
+}
+
+/** 作废：误建/重复的单子不再处理，原因写进流转记录；已关闭的不能作废 */
+export function cancelTicket(id: Id, remark?: string) {
+  return request.post<boolean>('/ticket/cancel', null, { params: { id, remark } })
 }
 
 export function getTicketDetail(id: Id) {
