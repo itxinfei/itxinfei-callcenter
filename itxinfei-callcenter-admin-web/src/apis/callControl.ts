@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import { getToken } from '@/utils/auth'
+import { buildAuthorization, getToken } from '@/utils/auth'
 import type { Id } from './types'
 
 export interface CallControlCall {
@@ -104,7 +104,7 @@ export async function streamCallEvents(
   const token = getToken()
   const response = await fetch('/api/itxinfei-callcenter-aster/call-control/stream', {
     method: 'GET',
-    headers: { Authorization: `itxinfei-callcenter ${token}`, Accept: 'text/event-stream' },
+    headers: { Authorization: buildAuthorization(token), Accept: 'text/event-stream' },
     cache: 'no-store',
     signal
   })

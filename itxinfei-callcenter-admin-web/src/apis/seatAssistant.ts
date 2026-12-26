@@ -6,7 +6,7 @@
  * 与 callControl.streamCallEvents 同口径；内部做有限次退避重连，close() 可终止。
  */
 import request from '@/utils/request'
-import { getToken } from '@/utils/auth'
+import { buildAuthorization, getToken } from '@/utils/auth'
 
 export type SeatAssistantEventType = 'USER_TEXT' | 'BOT_TEXT' | 'TURN_DONE' | 'ALERT'
 export type SeatAssistantAlertType = 'BARGE_IN' | 'SILENCE' | 'SILENCE_HANGUP'
@@ -79,8 +79,8 @@ export function openAssistantStream(
         `/api/itxinfei-callcenter-aster/seat-assistant/stream?linkedId=${encodeURIComponent(linkedId)}`,
         {
           method: 'GET',
-          // 前缀必须与 utils/request.ts 拦截器一致：JwtUtil 只认 "itxinfei-callcenter "
-          headers: { Authorization: `itxinfei-callcenter ${token}`, Accept: 'text/event-stream' },
+          // 前缀口径统一由 utils/auth 的 buildAuthorization 生成（DEC-18）
+          headers: { Authorization: buildAuthorization(token), Accept: 'text/event-stream' },
           cache: 'no-store',
           signal: controller.signal
         }

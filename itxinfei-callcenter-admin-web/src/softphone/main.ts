@@ -9,6 +9,9 @@ import {
   type SessionDescriptionHandlerOptions
 } from 'sip.js'
 
+// DEC-18（2026-12-26）：独立页也走统一 Authorization 构造，前缀不再各写一遍
+import { buildAuthorization } from '@/utils/auth'
+
 interface ClientProfile {
   extension: string
   seatId: number
@@ -144,7 +147,7 @@ async function loadProfile() {
     const res = await fetch(`${base}/itxinfei-callcenter-aster/seat/${id}/client-profile`, {
       method: 'POST',
       headers: {
-        Authorization: `itxinfei-callcenter ${token.value.trim()}`,
+        Authorization: buildAuthorization(token.value),
         'Content-Type': 'application/json'
       }
     })
