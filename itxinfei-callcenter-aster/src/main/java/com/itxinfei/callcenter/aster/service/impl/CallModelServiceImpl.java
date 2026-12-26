@@ -13,11 +13,13 @@ import com.itxinfei.callcenter.aster.dbs.entity.model.ModelDO;
 import com.itxinfei.callcenter.aster.dbs.entity.model.ModelVoiceDO;
 import com.itxinfei.callcenter.aster.pojo.vo.SelectCodeVo;
 import com.itxinfei.callcenter.aster.pojo.vo.model.CallModelListVO;
+import com.itxinfei.callcenter.aster.pojo.vo.model.ModelDetailVO;
 import com.itxinfei.callcenter.aster.pojo.vo.model.ModelProbeVO;
 import com.itxinfei.callcenter.aster.pojo.vo.model.ModelQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.model.ModelVerifyVO;
 import com.itxinfei.callcenter.aster.pojo.vo.model.ModelVerifyVO.CheckStep;
 import com.itxinfei.callcenter.aster.pojo.vo.model.ModelVoiceQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.model.ModelVoiceVO;
 import com.itxinfei.callcenter.aster.realtime.cascaded.OpenAiChatClient;
 import com.itxinfei.callcenter.aster.realtime.openaichat.OpenAiChatAdapter;
 import com.itxinfei.callcenter.aster.service.ICallModelService;
@@ -79,13 +81,35 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
     }
 
     @Override
-    public ModelDO detail(Long id) {
+    public ModelDetailVO detail(Long id) {
         CallcenterAssert.notNull(id, CallcenterError.Business, "模型ID不能为空");
         ModelDO model = getById(id);
         CallcenterAssert.notNull(model, CallcenterError.Business, "模型不存在");
-        // 详情不回显明文 Key，只给掩码；前端编辑时留空即表示不修改
-        model.setApiKey(SecretCipher.mask(model.getApiKey()));
-        return model;
+        return toDetailVO(model);
+    }
+
+    /**
+     * DO → 详情 VO：只带页面要用的字段，基类内部字段（tenantCode/createOrg/updateUser/
+     * updateTime/params）一律不出网。{@code apiKey} 只给掩码，编辑时留空即表示不修改。
+     */
+    private ModelDetailVO toDetailVO(ModelDO model) {
+        ModelDetailVO vo = new ModelDetailVO();
+        vo.setId(model.getId());
+        vo.setName(model.getName());
+        vo.setProvider(model.getProvider());
+        vo.setProtocol(model.getProtocol());
+        // 列表 VO 的 type 是字符串（历史映射口径），详情保持一致，避免同一实体两处类型不同
+        vo.setType(Fc.isNull(model.getType()) ? null : String.valueOf(model.getType()));
+        vo.setModel(model.getModel());
+        vo.setUrl(model.getUrl());
+        vo.setApiKey(SecretCipher.mask(model.getApiKey()));
+        vo.setMaxCallSeconds(model.getMaxCallSeconds());
+        vo.setMaxDailySeconds(model.getMaxDailySeconds());
+        vo.setPromptPricePer1k(model.getPromptPricePer1k());
+        vo.setCompletionPricePer1k(model.getCompletionPricePer1k());
+        vo.setCreateUser(model.getCreateUser());
+        vo.setCreateTime(model.getCreateTime());
+        return vo;
     }
 
     @Override
@@ -536,16 +560,32 @@ public class CallModelServiceImpl extends BaseServiceImpl<ModelMapper, ModelDO> 
     }
 
     @Override
-    public Pg<ModelVoiceDO> pageVoices(ModelVoiceQueryVO query) {
-        return modelVoiceDao.page(query);
+    public Pg<ModelVoiceVO> pageVoices(ModelVoiceQueryVO query) {
+        Pg<ModelVoiceDO> pg = modelVoiceDao.page(query);
+        List<ModelVoiceVO> list = pg.getList().stream().map(this::toVoiceVO).toList();
+        return Pg.of(pg.getTotal(), list);
     }
 
     @Override
-    public ModelVoiceDO voiceDetail(Long id) {
+    public ModelVoiceVO voiceDetail(Long id) {
         CallcenterAssert.notNull(id, CallcenterError.Business, "音色ID不能为空");
         ModelVoiceDO voice = modelVoiceDao.getById(id);
         CallcenterAssert.notNull(voice, CallcenterError.Business, "音色不存在");
-        return voice;
+        return toVoiceVO(voice);
+    }
+
+    /** DO → 音色 VO：只带页面字段，基类内部字段不出网 */
+    private ModelVoiceVO toVoiceVO(ModelVoiceDO voice) {
+        ModelVoiceVO vo = new ModelVoiceVO();
+        vo.setId(voice.getId());
+        vo.setName(voice.getName());
+        vo.setDescription(voice.getDescription());
+        vo.setModelId(voice.getModelId());
+        vo.setVoiceFile(voice.getVoiceFile());
+        vo.setVoiceId(voice.getVoiceId());
+        vo.setCreateType(voice.getCreateType());
+        vo.setCreateTime(voice.getCreateTime());
+        return vo;
     }
 
     @Override

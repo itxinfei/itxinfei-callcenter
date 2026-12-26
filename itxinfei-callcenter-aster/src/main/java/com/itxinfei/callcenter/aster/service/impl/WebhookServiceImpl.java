@@ -9,8 +9,10 @@ import com.itxinfei.callcenter.aster.dbs.dao.webhook.WebhookLogDao;
 import com.itxinfei.callcenter.aster.dbs.dao.webhook.mapper.WebhookMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.webhook.WebhookDO;
 import com.itxinfei.callcenter.aster.dbs.entity.webhook.WebhookLogDO;
+import com.itxinfei.callcenter.aster.pojo.vo.webhook.WebhookLogVO;
 import com.itxinfei.callcenter.aster.pojo.vo.webhook.WebhookQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.webhook.WebhookSaveVO;
+import com.itxinfei.callcenter.aster.pojo.vo.webhook.WebhookVO;
 import com.itxinfei.callcenter.aster.pojo.vo.webhook.WebhookTestVO;
 import com.itxinfei.callcenter.aster.pojo.vo.webhook.WebhookTestResultVO;
 import com.itxinfei.callcenter.aster.service.IWebhookService;
@@ -86,30 +88,68 @@ public class WebhookServiceImpl extends BaseServiceImpl<WebhookMapper, WebhookDO
     }
 
     @Override
-    public WebhookDO detail(Long id) {
+    public WebhookVO detail(Long id) {
         WebhookDO entity = getById(id);
         CallcenterAssert.notNull(entity, CallcenterError.Business, "订阅不存在");
-        return entity;
+        return toVO(entity);
     }
 
     @Override
-    public Pg<WebhookDO> page(WebhookQueryVO query) {
+    public Pg<WebhookVO> page(WebhookQueryVO query) {
         QueryWrapper wrapper = QueryWrapper.create()
                 .like(WebhookDO::getName, StrUtil.trimToNull(query.getName()), StrUtil.isNotBlank(query.getName()))
                 .like(WebhookDO::getUrl, StrUtil.trimToNull(query.getUrl()), StrUtil.isNotBlank(query.getUrl()))
                 .eq(WebhookDO::getEnabled, query.getEnabled(), !Fc.isNull(query.getEnabled()))
                 .orderBy(WebhookDO::getCreateTime, false);
-        return getMapper().pageAs(PaginationContext.page(), wrapper, WebhookDO.class);
+        Pg<WebhookDO> pg = getMapper().pageAs(PaginationContext.page(), wrapper, WebhookDO.class);
+        return Pg.of(pg.getTotal(), pg.getList().stream().map(this::toVO).toList());
     }
 
     @Override
-    public Pg<WebhookLogDO> logPage(Long webhookId, String eventType, Boolean success) {
+    public Pg<WebhookLogVO> logPage(Long webhookId, String eventType, Boolean success) {
         QueryWrapper wrapper = QueryWrapper.create()
                 .eq(WebhookLogDO::getWebhookId, webhookId, !Fc.isNull(webhookId))
                 .eq(WebhookLogDO::getEventType, StrUtil.trimToNull(eventType), StrUtil.isNotBlank(eventType))
                 .eq(WebhookLogDO::getSuccess, success, !Fc.isNull(success))
                 .orderBy(WebhookLogDO::getCreateTime, false);
-        return webhookLogDao.getMapper().pageAs(PaginationContext.page(), wrapper, WebhookLogDO.class);
+        Pg<WebhookLogDO> pg = webhookLogDao.getMapper()
+                .pageAs(PaginationContext.page(), wrapper, WebhookLogDO.class);
+        List<WebhookLogVO> list = pg.getList().stream().map(this::toLogVO).toList();
+        return Pg.of(pg.getTotal(), list);
+    }
+
+    /**
+     * DO → 订阅 VO：只带页面字段，基类内部字段（tenantCode/createOrg/createUser/updateTime/
+     * params 等）不出网。secret 保持写侧-only（{@code WebhookVO} 上的 {@code @JsonProperty}），
+     * 编辑表单不回显明文，留空表示不改原密钥。
+     */
+    private WebhookVO toVO(WebhookDO entity) {
+        WebhookVO vo = new WebhookVO();
+        vo.setId(entity.getId());
+        vo.setName(entity.getName());
+        vo.setUrl(entity.getUrl());
+        vo.setSecret(entity.getSecret());
+        vo.setEvents(entity.getEvents());
+        vo.setEnabled(entity.getEnabled());
+        vo.setRemark(entity.getRemark());
+        vo.setCreateTime(entity.getCreateTime());
+        return vo;
+    }
+
+    /** DO → 投递记录 VO：报文与对端响应是排障必需，保留；基类内部字段不出网 */
+    private WebhookLogVO toLogVO(WebhookLogDO entity) {
+        WebhookLogVO vo = new WebhookLogVO();
+        vo.setId(entity.getId());
+        vo.setWebhookId(entity.getWebhookId());
+        vo.setEventType(entity.getEventType());
+        vo.setDeliveryId(entity.getDeliveryId());
+        vo.setPayload(entity.getPayload());
+        vo.setStatusCode(entity.getStatusCode());
+        vo.setSuccess(entity.getSuccess());
+        vo.setResponseText(entity.getResponseText());
+        vo.setCostMs(entity.getCostMs());
+        vo.setCreateTime(entity.getCreateTime());
+        return vo;
     }
 
     @Override

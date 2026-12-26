@@ -5,9 +5,11 @@ import com.itxinfei.callcenter.aster.dbs.entity.model.ModelVoiceDO;
 import com.itxinfei.callcenter.aster.pojo.vo.SelectCodeVo;
 import com.itxinfei.callcenter.aster.pojo.vo.model.CallModelListVO;
 import com.itxinfei.callcenter.aster.pojo.vo.model.ModelQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.model.ModelDetailVO;
 import com.itxinfei.callcenter.aster.pojo.vo.model.ModelProbeVO;
 import com.itxinfei.callcenter.aster.pojo.vo.model.ModelVerifyVO;
 import com.itxinfei.callcenter.aster.pojo.vo.model.ModelVoiceQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.model.ModelVoiceVO;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
@@ -23,8 +25,8 @@ public interface ICallModelService extends BaseService<ModelDO> {
     /** 模型分页列表，不返回 API Key */
     Pg<CallModelListVO> page(ModelQueryVO query);
 
-    /** 模型详情，含 API Key，供编辑回填 */
-    ModelDO detail(Long id);
+    /** 模型详情，apiKey 只给掩码（编辑回填时留空表示不修改） */
+    ModelDetailVO detail(Long id);
 
     /** 连通性探测：解析域名并做 TCP 建连，不发送业务报文 */
     ModelProbeVO probe(Long id);
@@ -50,9 +52,9 @@ public interface ICallModelService extends BaseService<ModelDO> {
     List<SelectCodeVo> dropdown();
 
     /** 音色分页列表 */
-    Pg<ModelVoiceDO> pageVoices(ModelVoiceQueryVO query);
+    Pg<ModelVoiceVO> pageVoices(ModelVoiceQueryVO query);
 
-    ModelVoiceDO voiceDetail(Long id);
+    ModelVoiceVO voiceDetail(Long id);
 
     boolean createVoice(ModelVoiceDO voice);
 

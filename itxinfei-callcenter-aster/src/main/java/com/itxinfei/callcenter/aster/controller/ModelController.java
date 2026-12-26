@@ -5,10 +5,12 @@ import com.itxinfei.callcenter.aster.dbs.entity.model.ModelVoiceDO;
 import com.itxinfei.callcenter.aster.pojo.vo.SelectCodeVo;
 import com.itxinfei.callcenter.aster.pojo.vo.model.AiStatusVO;
 import com.itxinfei.callcenter.aster.pojo.vo.model.CallModelListVO;
+import com.itxinfei.callcenter.aster.pojo.vo.model.ModelDetailVO;
 import com.itxinfei.callcenter.aster.pojo.vo.model.ModelProbeVO;
 import com.itxinfei.callcenter.aster.pojo.vo.model.ModelQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.model.ModelVerifyVO;
 import com.itxinfei.callcenter.aster.pojo.vo.model.ModelVoiceQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.model.ModelVoiceVO;
 import com.itxinfei.callcenter.aster.service.ICallModelService;
 import com.itxinfei.callcenter.common.validated.group.Validation;
 import io.swagger.v3.oas.annotations.Operation;
@@ -90,9 +92,9 @@ public class ModelController extends BaseController {
         return R.data(callModelService.dropdown());
     }
 
-    @Operation(summary = "模型详情", description = "含 API Key，仅用于编辑回填")
+    @Operation(summary = "模型详情", description = "apiKey 只给掩码，仅用于编辑回填；留空表示不修改")
     @GetMapping("/{id}")
-    public R<ModelDO> detail(@Parameter(description = "模型ID") @PathVariable("id") @NotNull Long id) {
+    public R<ModelDetailVO> detail(@Parameter(description = "模型ID") @PathVariable("id") @NotNull Long id) {
         return R.data(callModelService.detail(id));
     }
 
@@ -131,13 +133,13 @@ public class ModelController extends BaseController {
 
     @Operation(summary = "音色分页", description = "支持按所属模型、名称模糊、创建类型筛选")
     @GetMapping("/voice/page")
-    public R<Pg<ModelVoiceDO>> voicePage(ModelVoiceQueryVO query) {
+    public R<Pg<ModelVoiceVO>> voicePage(ModelVoiceQueryVO query) {
         return R.data(callModelService.pageVoices(query));
     }
 
     @Operation(summary = "音色详情")
     @GetMapping("/voice/{id}")
-    public R<ModelVoiceDO> voiceDetail(@Parameter(description = "音色ID") @PathVariable("id") @NotNull Long id) {
+    public R<ModelVoiceVO> voiceDetail(@Parameter(description = "音色ID") @PathVariable("id") @NotNull Long id) {
         return R.data(callModelService.voiceDetail(id));
     }
 

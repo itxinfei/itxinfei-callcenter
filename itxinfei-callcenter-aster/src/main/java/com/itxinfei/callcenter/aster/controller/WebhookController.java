@@ -1,11 +1,11 @@
 package com.itxinfei.callcenter.aster.controller;
 
-import com.itxinfei.callcenter.aster.dbs.entity.webhook.WebhookDO;
-import com.itxinfei.callcenter.aster.dbs.entity.webhook.WebhookLogDO;
+import com.itxinfei.callcenter.aster.pojo.vo.webhook.WebhookLogVO;
 import com.itxinfei.callcenter.aster.pojo.vo.webhook.WebhookQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.webhook.WebhookSaveVO;
 import com.itxinfei.callcenter.aster.pojo.vo.webhook.WebhookTestVO;
 import com.itxinfei.callcenter.aster.pojo.vo.webhook.WebhookTestResultVO;
+import com.itxinfei.callcenter.aster.pojo.vo.webhook.WebhookVO;
 import com.itxinfei.callcenter.aster.service.IWebhookService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -43,13 +43,13 @@ public class WebhookController extends BaseController {
 
     @Operation(summary = "订阅分页")
     @GetMapping("/page")
-    public R<Pg<WebhookDO>> page(WebhookQueryVO query) {
+    public R<Pg<WebhookVO>> page(WebhookQueryVO query) {
         return R.data(webhookService.page(query));
     }
 
     @Operation(summary = "订阅详情")
     @GetMapping("/{id}")
-    public R<WebhookDO> detail(@Parameter(description = "订阅ID") @PathVariable("id") @NotNull Long id) {
+    public R<WebhookVO> detail(@Parameter(description = "订阅ID") @PathVariable("id") @NotNull Long id) {
         return R.data(webhookService.detail(id));
     }
 
@@ -86,7 +86,7 @@ public class WebhookController extends BaseController {
 
     @Operation(summary = "投递记录分页", description = "条件可空；按时间倒序")
     @GetMapping("/log/page")
-    public R<Pg<WebhookLogDO>> logPage(
+    public R<Pg<WebhookLogVO>> logPage(
             @Parameter(description = "订阅ID") @RequestParam(value = "webhookId", required = false) Long webhookId,
             @Parameter(description = "事件类型") @RequestParam(value = "eventType", required = false) String eventType,
             @Parameter(description = "是否成功") @RequestParam(value = "success", required = false) Boolean success) {
