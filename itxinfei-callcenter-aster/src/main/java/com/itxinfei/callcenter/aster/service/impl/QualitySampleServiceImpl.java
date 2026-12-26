@@ -8,8 +8,10 @@ import com.itxinfei.callcenter.aster.dbs.dao.quality.QualitySampleItemDao;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualityInspectDO;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualitySampleDO;
-import com.itxinfei.callcenter.aster.dbs.entity.quality.QualitySettingDO;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualitySampleItemDO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityInspectVO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualitySampleVO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualitySettingVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.SampleItemVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.SampleQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.SampleSaveVO;
@@ -18,6 +20,7 @@ import com.itxinfei.callcenter.aster.service.ICallQualityService;
 import com.itxinfei.callcenter.aster.service.IQualitySampleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
@@ -80,7 +83,7 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
 
     @Override
     public QualitySampleDO autoSampleDaily() {
-        QualitySettingDO setting = callQualityService.getSetting();
+        QualitySettingVO setting = callQualityService.getSetting();
         if (!Fc.equalsValue(setting.getAutoSampleEnabled(), 1)) {
             return null;
         }
@@ -161,7 +164,7 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
         for (Long callId : picked) {
             Long inspectId = null;
             try {
-                QualityInspectDO inspect = callQualityService.autoInspect(callId);
+                QualityInspectVO inspect = callQualityService.autoInspect(callId);
                 inspectId = inspect.getId();
                 success++;
             } catch (Exception exception) {
@@ -180,13 +183,24 @@ public class QualitySampleServiceImpl implements IQualitySampleService {
     }
 
     @Override
-    public Pg<QualitySampleDO> page(SampleQueryVO query) {
-        return qualitySampleDao.getMapper().pageAs(PaginationContext.page(),
+    public Pg<QualitySampleVO> page(SampleQueryVO query) {
+        Pg<QualitySampleDO> source = qualitySampleDao.getMapper().pageAs(PaginationContext.page(),
                 Wrappers.getQueryWrapper()
                         .like(QualitySampleDO::getName, query.getName(), Fc.isNotBlank(query.getName()))
                         .eq(QualitySampleDO::getStatus, query.getStatus(), !Fc.isNull(query.getStatus()))
                         .orderBy(QualitySampleDO::getCreateTime, false),
                 QualitySampleDO.class);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
+    }
+
+    /** 抽检任务出参：只带页面要用的字段；beginTime/endTime 照抄实体的 Date 类型，序列化形态不变 */
+    private QualitySampleVO toVO(QualitySampleDO entity) {
+        if (entity == null) {
+            return null;
+        }
+        QualitySampleVO vo = new QualitySampleVO();
+        BeanUtils.copyProperties(entity, vo);
+        return vo;
     }
 
     @Override

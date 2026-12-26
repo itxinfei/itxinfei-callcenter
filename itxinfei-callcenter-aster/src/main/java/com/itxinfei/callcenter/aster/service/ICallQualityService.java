@@ -4,6 +4,8 @@ import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualityInspectDO;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualitySettingDO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityInspectQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityInspectVO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualitySettingVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.QualitySummaryVO;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -15,9 +17,9 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
  */
 public interface ICallQualityService extends BaseService<QualityInspectDO> {
 
-    Pg<QualityInspectDO> page(QualityInspectQueryVO query);
+    Pg<QualityInspectVO> page(QualityInspectQueryVO query);
 
-    QualityInspectDO detail(Long id);
+    QualityInspectVO detail(Long id);
 
     /** 质检汇总：时间区间内总量、等级分布、五项均分、质检人工作量 */
     QualitySummaryVO summary(String beginTime, String endTime);
@@ -34,7 +36,7 @@ public interface ICallQualityService extends BaseService<QualityInspectDO> {
      *
      * @return 质检设置
      **/
-    QualitySettingDO getSetting();
+    QualitySettingVO getSetting();
 
     /**
      * 保存质检设置：换模型、开关自动质检、改署名与评分要求都走这里
@@ -50,7 +52,7 @@ public interface ICallQualityService extends BaseService<QualityInspectDO> {
      * @param callId 通话记录ID
      * @return 质检记录
      **/
-    QualityInspectDO autoInspect(Long callId);
+    QualityInspectVO autoInspect(Long callId);
 
     /**
      * 挂断后按设置自动质检；不满足条件（未开启/时长不够/模型未配/无对话文本/已质检）直接跳过，不抛异常

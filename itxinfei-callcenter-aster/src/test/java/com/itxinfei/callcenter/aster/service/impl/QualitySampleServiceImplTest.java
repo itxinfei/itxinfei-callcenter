@@ -8,6 +8,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualityInspectDO;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualitySampleDO;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualitySampleItemDO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityInspectVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.ReviewVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.SampleSaveVO;
 import com.itxinfei.callcenter.aster.service.ICallQualityService;
@@ -76,7 +77,7 @@ class QualitySampleServiceImplTest {
         when(qualityInspectDao.list(any(com.mybatisflex.core.query.QueryWrapper.class))).thenReturn(List.of());
         // 其余成功；callId=2 的自动质检失败（后写的具体 stub 优先）
         when(callQualityService.autoInspect(org.mockito.ArgumentMatchers.anyLong()))
-                .thenAnswer(invocation -> new QualityInspectDO().setId(invocation.getArgument(0, Long.class)));
+                .thenAnswer(invocation -> new QualityInspectVO().setId(invocation.getArgument(0, Long.class)));
         when(callQualityService.autoInspect(2L))
                 .thenThrow(new CallcenterException("该通话没有对话文本"));
 

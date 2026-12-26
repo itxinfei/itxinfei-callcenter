@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.aster.controller;
 import com.itxinfei.callcenter.aster.dbs.entity.ticket.CallTicketDO;
 import com.itxinfei.callcenter.aster.pojo.vo.ticket.TicketDetailVO;
 import com.itxinfei.callcenter.aster.pojo.vo.ticket.TicketQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.ticket.TicketVO;
 import com.itxinfei.callcenter.aster.service.support.CallTicketService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,13 +40,13 @@ public class CallTicketController {
 
     @Operation(summary = "建单")
     @PostMapping("/create")
-    public R<CallTicketDO> create(@Validated @RequestBody CallTicketDO form) {
+    public R<TicketVO> create(@Validated @RequestBody CallTicketDO form) {
         return R.data(ticketService.create(form, currentOperator()));
     }
 
     @Operation(summary = "从坐席在途通话建单")
     @PostMapping("/create-from-seat")
-    public R<CallTicketDO> createFromSeat(@RequestParam Long seatId,
+    public R<TicketVO> createFromSeat(@RequestParam Long seatId,
                                           @RequestParam(required = false) String title) {
         return R.data(ticketService.createFromSeat(seatId, title, currentOperator()));
     }
@@ -87,7 +88,7 @@ public class CallTicketController {
 
     @Operation(summary = "工单分页")
     @GetMapping("/page")
-    public R<Pg<CallTicketDO>> page(TicketQueryVO query) {
+    public R<Pg<TicketVO>> page(TicketQueryVO query) {
         return R.data(ticketService.page(query));
     }
 

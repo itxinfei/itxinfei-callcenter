@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.service;
 
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualitySampleDO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualitySampleVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.SampleItemVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.SampleQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.SampleSaveVO;
@@ -35,7 +36,7 @@ public interface IQualitySampleService {
     /**
      * 任务分页
      */
-    Pg<QualitySampleDO> page(SampleQueryVO query);
+    Pg<QualitySampleVO> page(SampleQueryVO query);
 
     /**
      * 明细分页（带号码/分数/复核状态）

@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.aster.service;
 
-import com.itxinfei.callcenter.aster.dbs.entity.quality.QualityAppealDO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityAppealQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityAppealVO;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
 /**
@@ -12,7 +12,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 public interface IQualityAppealService {
 
     /** 申诉分页：按状态与时间区间筛选 */
-    Pg<QualityAppealDO> page(QualityAppealQueryVO query);
+    Pg<QualityAppealVO> page(QualityAppealQueryVO query);
 
     /**
      * 提交申诉：校验质检记录存在；同一记录已有在办申诉时拒绝，避免重复拉扯

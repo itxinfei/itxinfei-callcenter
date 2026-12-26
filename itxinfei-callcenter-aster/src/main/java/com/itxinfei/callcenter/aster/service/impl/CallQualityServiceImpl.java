@@ -19,11 +19,14 @@ import com.itxinfei.callcenter.aster.dbs.entity.quality.QualityInspectDO;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualitySettingDO;
 import com.itxinfei.callcenter.aster.dbs.entity.realtime.CallRecordTranscriptDO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityInspectQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityInspectVO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualitySettingVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.QualitySummaryVO;
 import com.itxinfei.callcenter.aster.realtime.cascaded.OpenAiChatClient;
 import com.itxinfei.callcenter.aster.service.ICallQualityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -96,16 +99,17 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
 
 
     @Override
-    public Pg<QualityInspectDO> page(QualityInspectQueryVO query) {
-        return qualityInspectDao.page(query);
+    public Pg<QualityInspectVO> page(QualityInspectQueryVO query) {
+        Pg<QualityInspectDO> source = qualityInspectDao.page(query);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
     }
 
     @Override
-    public QualityInspectDO detail(Long id) {
+    public QualityInspectVO detail(Long id) {
         CallcenterAssert.notNull(id, CallcenterError.Business, "质检记录ID不能为空");
         QualityInspectDO inspect = getById(id);
         CallcenterAssert.notNull(inspect, CallcenterError.Business, "质检记录不存在");
-        return inspect;
+        return toVO(inspect);
     }
 
     @Override
@@ -292,7 +296,12 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
     // ─────────────────────────── 自动质检 ───────────────────────────
 
     @Override
-    public QualitySettingDO getSetting() {
+    public QualitySettingVO getSetting() {
+        return toVO(currentSetting());
+    }
+
+    /** 读设置实体（含存量空值兜底），内部链路仍按实体口径用；对外只出 VO */
+    private QualitySettingDO currentSetting() {
         QualitySettingDO setting = qualitySettingDao.getCurrent();
         if (setting == null) {
             return defaultSetting();
@@ -351,9 +360,9 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
     }
 
     @Override
-    public QualityInspectDO autoInspect(Long callId) {
+    public QualityInspectVO autoInspect(Long callId) {
         CallcenterAssert.notNull(callId, CallcenterError.Business, "通话记录ID不能为空");
-        QualitySettingDO setting = getSetting();
+        QualitySettingVO setting = getSetting();
         CallcenterAssert.notNull(setting.getModelId(), CallcenterError.Business,
                 "还没有配置质检模型，请先在「质检设置」里选择用于质检的模型");
         ModelDO model = callModelDao.getById(setting.getModelId());
@@ -391,7 +400,9 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
         create(inspect);
         log.info("[Quality] 自动质检完成==>>callId={}, model={}, total={}, level={}",
                 callId, model.getName(), inspect.getTotalScore(), inspect.getLevel());
-        return inspect;
+        // 回读一次再转出参：响应里要带上库里的 createTime，而不是内存里那份
+        QualityInspectDO saved = getById(inspect.getId());
+        return toVO(saved != null ? saved : inspect);
     }
 
     @Override
@@ -400,7 +411,7 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
             return;
         }
         try {
-            QualitySettingDO setting = getSetting();
+            QualitySettingVO setting = getSetting();
             if (Fc.isNull(setting.getEnabled()) || setting.getEnabled() != 1) {
                 return;
             }
@@ -581,7 +592,7 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
      *   <li>ASR：读录音转写表 {@code call_record_transcript} 的全文，供人工/纯 IVR 通话使用。</li>
      * </ul>
      */
-    private String dialogText(Long callId, QualitySettingDO setting) {
+    private String dialogText(Long callId, QualitySettingVO setting) {
         if (setting != null && SOURCE_ASR.equalsIgnoreCase(setting.getSource())) {
             return asrText(callId);
         }
@@ -651,6 +662,26 @@ public class CallQualityServiceImpl extends BaseServiceImpl<QualityInspectMapper
 
     private boolean existsInspect(Long callId) {
         return !qualityInspectDao.list(Wrappers.getQueryWrapper().eq(QualityInspectDO::getCallId, callId)).isEmpty();
+    }
+
+    /** 质检记录出参：只带页面要用的业务字段，基类内部口径不进 VO */
+    private QualityInspectVO toVO(QualityInspectDO entity) {
+        if (entity == null) {
+            return null;
+        }
+        QualityInspectVO vo = new QualityInspectVO();
+        BeanUtils.copyProperties(entity, vo);
+        return vo;
+    }
+
+    /** 质检设置出参：同上，设置没有时间展示需求，故不带 createTime */
+    private QualitySettingVO toVO(QualitySettingDO entity) {
+        if (entity == null) {
+            return null;
+        }
+        QualitySettingVO vo = new QualitySettingVO();
+        BeanUtils.copyProperties(entity, vo);
+        return vo;
     }
 
     private OpenAiChatClient chat() {

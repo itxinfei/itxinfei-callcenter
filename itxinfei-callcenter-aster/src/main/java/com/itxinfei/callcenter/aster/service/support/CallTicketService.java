@@ -16,12 +16,16 @@ import com.itxinfei.callcenter.aster.dbs.entity.skill.CallSeatSkillDO;
 import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.dbs.entity.ticket.CallTicketDO;
 import com.itxinfei.callcenter.aster.dbs.entity.ticket.CallTicketLogDO;
+import com.itxinfei.callcenter.aster.pojo.vo.customer.CustomerVO;
 import com.itxinfei.callcenter.aster.pojo.vo.ticket.TicketDetailVO;
+import com.itxinfei.callcenter.aster.pojo.vo.ticket.TicketLogVO;
 import com.itxinfei.callcenter.aster.pojo.vo.ticket.TicketQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.ticket.TicketVO;
 import com.itxinfei.callcenter.aster.service.INotifyService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.springframework.beans.BeanUtils;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
@@ -77,6 +81,8 @@ public class CallTicketService {
     private final CallSeatSkillDao seatSkillDao;
     private final INotifyService notifyService;
     private final CallCustomerDao customerDao;
+    /** 详情里的客户档案出参复用客户档案服务的脱敏映射，避免同一份字段抄两遍 */
+    private final CallCustomerService customerService;
 
     /**
      * 评价低分自动建单。同一通话只建一次，重复回调不会刷出一串工单。
@@ -103,7 +109,7 @@ public class CallTicketService {
         form.setSource(1);
         form.setCategory("满意度回访");
         form.setPriority(PRIORITY_HIGH);
-        return create(form, null);
+        return createInternal(form, null);
     }
 
     /** 语音留言工单分类，与满意度回访分开，同一通电话两类单子可以并存 */
@@ -146,7 +152,7 @@ public class CallTicketService {
         form.setSource(1);
         form.setCategory(CATEGORY_VOICEMAIL);
         form.setPriority(PRIORITY_HIGH);
-        return create(form, null);
+        return createInternal(form, null);
     }
 
     /**
@@ -159,7 +165,7 @@ public class CallTicketService {
      * @param title    标题，留空时用"来电跟进 + 脱敏号码"
      * @param operator 操作人
      */
-    public CallTicketDO createFromSeat(Long seatId, String title, Long operator) {
+    public TicketVO createFromSeat(Long seatId, String title, Long operator) {
         CallInfoDO call = screenPopService.currentCallBySeat(seatId);
         // D-T12-02：用户可自助修正的业务校验统一走 CallcenterException（Business=300），不再落 500「系统繁忙」
         CallcenterAssert.isTrue(call != null && Fc.isNotBlank(call.getPhone()),
@@ -175,8 +181,15 @@ public class CallTicketService {
 
     /**
      * 建单。直接指定处理人的视为已认领，跳过待派。
+     *
+     * <p>DEC-17：对外只出 {@link TicketVO}；内部自动建单（低分回访、语音留言）仍走 {@link #createInternal} 拿实体。</p>
      */
-    public CallTicketDO create(CallTicketDO form, Long operator) {
+    public TicketVO create(CallTicketDO form, Long operator) {
+        return toSavedVO(createInternal(form, operator));
+    }
+
+    /** 建单落库，返回带主键的实体；出参转换统一走 {@link #toVO(CallTicketDO)} */
+    private CallTicketDO createInternal(CallTicketDO form, Long operator) {
         CallcenterAssert.isTrue(form != null && Fc.isNotBlank(form.getTitle()),
                 CallcenterError.Business, "工单标题不能为空");
         int priority = Fc.isNull(form.getPriority()) ? PRIORITY_MID : form.getPriority();
@@ -322,7 +335,7 @@ public class CallTicketService {
         return true;
     }
 
-    public Pg<CallTicketDO> page(TicketQueryVO query) {
+    public Pg<TicketVO> page(TicketQueryVO query) {
         var wrapper = Wrappers.getQueryWrapper();
         if (query != null) {
             if (Fc.isNotBlank(query.getKeyword())) {
@@ -344,7 +357,9 @@ public class CallTicketService {
             }
         }
         wrapper.orderBy(CallTicketDO::getCreateTime, false);
-        return ticketDao.getMapper().pageAs(PaginationContext.page(), wrapper, CallTicketDO.class);
+        Pg<CallTicketDO> source = ticketDao.getMapper()
+                .pageAs(PaginationContext.page(), wrapper, CallTicketDO.class);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
     }
 
     /**
@@ -407,14 +422,47 @@ public class CallTicketService {
     public TicketDetailVO detail(Long id) {
         CallTicketDO ticket = require(id);
         TicketDetailVO vo = new TicketDetailVO();
-        vo.setTicket(ticket);
+        vo.setTicket(toVO(ticket));
         if (Fc.notNull(ticket.getCustomerId())) {
-            vo.setCustomer(customerDao.getById(ticket.getCustomerId()));
+            CustomerVO customer = customerService.toVO(customerDao.getById(ticket.getCustomerId()));
+            vo.setCustomer(customer);
         }
         List<CallTicketLogDO> logs = logDao.list(Wrappers.getQueryWrapper()
                 .eq(CallTicketLogDO::getTicketId, id)
                 .orderBy(CallTicketLogDO::getCreateTime, true));
-        vo.setLogs(logs);
+        vo.setLogs(logs.stream().map(this::toVO).toList());
+        return vo;
+    }
+
+    /**
+     * 刚落库的工单回读一次再转出参：建单响应里也要带上库里的 {@code createTime}。
+     * 查不到（例如单测里只 mock 了 save）就退回入参实体，接口不因转换而失败。
+     */
+    private TicketVO toSavedVO(CallTicketDO ticket) {
+        if (ticket == null || Fc.isNull(ticket.getId())) {
+            return toVO(ticket);
+        }
+        CallTicketDO fresh = ticketDao.getById(ticket.getId());
+        return toVO(fresh != null ? fresh : ticket);
+    }
+
+    /** 工单出参：只带页面要用的字段，基类内部口径一律不进 VO */
+    private TicketVO toVO(CallTicketDO entity) {
+        if (entity == null) {
+            return null;
+        }
+        TicketVO vo = new TicketVO();
+        BeanUtils.copyProperties(entity, vo);
+        return vo;
+    }
+
+    /** 流转记录出参：同上，只带业务字段 */
+    private TicketLogVO toVO(CallTicketLogDO entity) {
+        if (entity == null) {
+            return null;
+        }
+        TicketLogVO vo = new TicketLogVO();
+        BeanUtils.copyProperties(entity, vo);
         return vo;
     }
 

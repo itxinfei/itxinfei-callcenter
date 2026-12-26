@@ -1,10 +1,12 @@
 package com.itxinfei.callcenter.aster.controller;
 
-import com.itxinfei.callcenter.aster.dbs.entity.quality.QualityAppealDO;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualityInspectDO;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualitySettingDO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityAppealQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityAppealVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityInspectQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityInspectVO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualitySettingVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.QualitySummaryVO;
 import com.itxinfei.callcenter.aster.service.ICallQualityService;
 import com.itxinfei.callcenter.aster.service.IQualityAppealService;
@@ -38,7 +40,7 @@ public class CallQualityController extends BaseController {
 
     @Operation(summary = "质检分页", description = "支持按通话ID、分机号、等级、质检人筛选")
     @GetMapping("/page")
-    public R<Pg<QualityInspectDO>> page(QualityInspectQueryVO query) {
+    public R<Pg<QualityInspectVO>> page(QualityInspectQueryVO query) {
         return R.data(callQualityService.page(query));
     }
 
@@ -52,7 +54,7 @@ public class CallQualityController extends BaseController {
 
     @Operation(summary = "质检详情")
     @GetMapping("/{id}")
-    public R<QualityInspectDO> detail(@Parameter(description = "质检记录ID") @PathVariable("id") @NotNull Long id) {
+    public R<QualityInspectVO> detail(@Parameter(description = "质检记录ID") @PathVariable("id") @NotNull Long id) {
         return R.data(callQualityService.detail(id));
     }
 
@@ -76,7 +78,7 @@ public class CallQualityController extends BaseController {
 
     @Operation(summary = "质检设置", description = "读当前租户的自动质检设置：开关、质检模型、文本来源、署名、时长门槛、评分要求")
     @GetMapping("/setting")
-    public R<QualitySettingDO> setting() {
+    public R<QualitySettingVO> setting() {
         return R.data(callQualityService.getSetting());
     }
 
@@ -88,13 +90,13 @@ public class CallQualityController extends BaseController {
 
     @Operation(summary = "AI 质检", description = "对指定通话按当前设置里的模型自动打分；已有质检记录时不覆盖，返回提示")
     @PostMapping("/auto/{callId}")
-    public R<QualityInspectDO> autoInspect(@Parameter(description = "通话记录ID") @PathVariable("callId") @NotNull Long callId) {
+    public R<QualityInspectVO> autoInspect(@Parameter(description = "通话记录ID") @PathVariable("callId") @NotNull Long callId) {
         return R.data(callQualityService.autoInspect(callId));
     }
 
     @Operation(summary = "质检申诉分页", description = "支持按状态、时间区间筛选；一条质检同一时刻最多一条在办申诉")
     @GetMapping("/appeal/page")
-    public R<Pg<QualityAppealDO>> appealPage(QualityAppealQueryVO query) {
+    public R<Pg<QualityAppealVO>> appealPage(QualityAppealQueryVO query) {
         return R.data(qualityAppealService.page(query));
     }
 

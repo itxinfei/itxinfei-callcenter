@@ -1,6 +1,6 @@
 package com.itxinfei.callcenter.aster.controller;
 
-import com.itxinfei.callcenter.aster.dbs.entity.quality.QualitySampleDO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualitySampleVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.SampleItemVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.SampleQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.SampleSaveVO;
@@ -50,7 +50,7 @@ public class QualitySampleController extends BaseController {
 
     @Operation(summary = "任务分页")
     @GetMapping("/page")
-    public R<Pg<QualitySampleDO>> page(SampleQueryVO query) {
+    public R<Pg<QualitySampleVO>> page(SampleQueryVO query) {
         return R.data(qualitySampleService.page(query));
     }
 

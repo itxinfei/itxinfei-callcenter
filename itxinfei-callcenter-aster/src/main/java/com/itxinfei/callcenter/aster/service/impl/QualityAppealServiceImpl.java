@@ -6,8 +6,10 @@ import com.itxinfei.callcenter.aster.dbs.dao.quality.QualityInspectDao;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualityAppealDO;
 import com.itxinfei.callcenter.aster.dbs.entity.quality.QualityInspectDO;
 import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityAppealQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.quality.QualityAppealVO;
 import com.itxinfei.callcenter.aster.service.ICallQualityService;
 import com.itxinfei.callcenter.aster.service.IQualityAppealService;
+import org.springframework.beans.BeanUtils;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
@@ -39,8 +41,19 @@ public class QualityAppealServiceImpl implements IQualityAppealService {
     private final ICallQualityService callQualityService;
 
     @Override
-    public Pg<QualityAppealDO> page(QualityAppealQueryVO query) {
-        return qualityAppealDao.page(query);
+    public Pg<QualityAppealVO> page(QualityAppealQueryVO query) {
+        Pg<QualityAppealDO> source = qualityAppealDao.page(query);
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toVO).toList());
+    }
+
+    /** 申诉出参：只带页面要用的字段，基类内部口径不进 VO */
+    private QualityAppealVO toVO(QualityAppealDO entity) {
+        if (entity == null) {
+            return null;
+        }
+        QualityAppealVO vo = new QualityAppealVO();
+        BeanUtils.copyProperties(entity, vo);
+        return vo;
     }
 
     @Override
