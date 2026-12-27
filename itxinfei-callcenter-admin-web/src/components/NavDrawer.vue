@@ -301,6 +301,12 @@ onBeforeUnmount(() => {
   font-size: var(--xf-font);
   cursor: pointer;
 
+  /* 裸 SVG（Close）无内建尺寸，约束为 1em 跟随按钮字号 */
+  svg {
+    width: 1em;
+    height: 1em;
+  }
+
   &:hover {
     background: var(--xf-bg);
     color: var(--xf-text-1);
@@ -360,6 +366,10 @@ onBeforeUnmount(() => {
 }
 
 .navdrawer__caret {
+  /* 裸 SVG（element-plus icons）无内建尺寸，必须显式约束，否则撑满父容器（实测 174×174） */
+  width: 1em;
+  height: 1em;
+  flex: none;
   font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
   transition: transform 0.15s ease;

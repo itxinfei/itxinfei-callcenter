@@ -282,6 +282,10 @@ function pick(leaf: MenuLeaf) {
 }
 
 .side__caret {
+  /* 裸 SVG（element-plus icons）无内建尺寸，必须显式约束，否则撑满父容器（实测 174×174） */
+  width: 1em;
+  height: 1em;
+  flex: none;
   font-size: var(--xf-font-xs);
   color: var(--xf-text-3);
   transition: transform 0.15s ease;
@@ -400,6 +404,9 @@ function pick(leaf: MenuLeaf) {
 }
 
 .side__toggle-icon {
+  width: 1em;
+  height: 1em;
+  flex: none;
   font-size: var(--xf-font-xs);
 }
 
