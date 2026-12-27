@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.service.impl;
 
 import cn.hutool.crypto.digest.DigestUtil;
+import com.itxinfei.callcenter.aster.config.TenantScopeFilter;
 import com.itxinfei.callcenter.aster.dbs.dao.platform.PlatformTenantDao;
 import com.itxinfei.callcenter.aster.pojo.vo.platform.PlatformAuditQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.platform.PlatformAuditVO;
@@ -54,6 +55,7 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
 
     private final PlatformTenantDao platformTenantDao;
     private final RedisService redisService;
+    private final TenantScopeFilter tenantScopeFilter;
 
     @Override
     public Pg<PlatformTenantVO> page(PlatformTenantQueryVO query) {
@@ -93,6 +95,8 @@ public class PlatformTenantServiceImpl implements IPlatformTenantService {
         CallcenterAssert.isTrue(platformTenantDao.updateStatus(tenantCode, enabled,
                 ShieldUtil.getUserIdThrow()) > 0, CallcenterError.Business, "租户状态未变化");
         CacheUtil.clear(CacheNames.TENANT_KEY);
+        // 业务请求的租户启用状态走过滤器本地缓存，不失效则停用/启用最长 60s 不生效
+        tenantScopeFilter.invalidate(tenantCode);
         // 停用期间登录会缓存空权限，重新启用时必须清掉，否则新登录仍是 403
         CacheUtil.clear(CacheNames.FUNCTION_KEY);
         CacheUtil.clear(CacheNames.DATASCOPE_KEY);

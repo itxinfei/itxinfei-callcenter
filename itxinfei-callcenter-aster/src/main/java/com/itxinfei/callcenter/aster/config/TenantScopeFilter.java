@@ -42,12 +42,19 @@ public class TenantScopeFilter implements HandlerInterceptor {
 
     /**
      * 租户启用状态本地缓存：原实现每个业务请求都查一次库（租户状态变化不频繁）。
-     * 命中缓存时直接复用；停用最长 60s 后随 TTL 失效重查，极小概率的窗口不影响鉴权主体（令牌校验在登录上下文已完成）。
+     * TTL 60 秒只是兜底，停用/启用必须走 {@link #invalidate(String)} 主动失效。
      */
     private final Cache<String, Integer> tenantEnabledCache = Caffeine.newBuilder()
             .maximumSize(64)
             .expireAfterWrite(Duration.ofSeconds(60))
             .build();
+
+    /** 租户状态变更后调用，避免最长 60s 内旧状态继续生效（含停用后旧令牌仍可访问）。 */
+    public void invalidate(String tenantCode) {
+        if (Fc.isNotBlank(tenantCode)) {
+            tenantEnabledCache.invalidate(tenantCode);
+        }
+    }
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)

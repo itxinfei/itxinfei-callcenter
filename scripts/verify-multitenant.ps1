@@ -78,9 +78,28 @@ function Call($method, $path, $token, $body = $null, $menuCode = $null) {
     }
 }
 
-function GetTenantCodes($result) {
-    $codes = @($result.Json.data.list | ForEach-Object { $_.tenantCode } | Sort-Object -Unique)
-    return ,$codes
+# DEC-17 起 /seat/page 出参是 SeatVO，不再带 tenantCode（基类内部字段不外泄），
+# 因此隔离性改用 endpointId 命名空间判定：默认租户端点不带前缀，其他租户为 t{租户码}_ 前缀。
+function Test-TenantIsolation($result, $tenantCode) {
+    if ($result.Status -ne 200 -or $null -eq $result.Json.data.list) {
+        return @($false, "status=$($result.Status)")
+    }
+    $list = @($result.Json.data.list)
+    if ($list.Count -eq 0) {
+        return @($false, "列表为空")
+    }
+    if ($tenantCode -eq '000000') {
+        $bad = @($list | Where-Object { $_.endpointId -match '^t[0-9]+_' })
+        if ($bad.Count -gt 0) {
+            return @($false, "混入其他租户端点：$(($bad.endpointId | Sort-Object -Unique) -join ',')")
+        }
+    } else {
+        $bad = @($list | Where-Object { $_.endpointId -notmatch ('^t' + $tenantCode + '_') })
+        if ($bad.Count -gt 0) {
+            return @($false, "混入非本租户端点：$(($bad.endpointId | Sort-Object -Unique) -join ',')")
+        }
+    }
+    return @($true, "count=$($list.Count), endpoints=$(($list.endpointId | Sort-Object -Unique) -join ',')")
 }
 
 $rootToken = Login $RootLogin $RootPassword "000000"
@@ -100,12 +119,12 @@ $tenantRoleAliases = @($tenantRoleTree.Json.data | ForEach-Object { $_.alias })
 Record "租户账号角色树" ($tenantRoleTree.Status -eq 200 -and $tenantRoleAliases -contains "tenant_admin") "roles=$($tenantRoleAliases -join ',')"
 
 $rootSeat = Call GET "/itxinfei-callcenter-aster/seat/page?pageNum=1&pageSize=50" $rootToken
-$rootTenants = GetTenantCodes $rootSeat
-Record "root 业务查询只看默认租户" ($rootSeat.Status -eq 200 -and $rootTenants.Count -eq 1 -and $rootTenants[0] -eq "000000") "tenants=$($rootTenants -join ',')"
+$rootIso = Test-TenantIsolation $rootSeat "000000"
+Record "root 业务查询只看默认租户" $rootIso[0] $rootIso[1]
 
 $tenantSeat = Call GET "/itxinfei-callcenter-aster/seat/page?pageNum=1&pageSize=50" $tenantToken
-$tenantTenants = GetTenantCodes $tenantSeat
-Record "租户一业务查询只看本租户" ($tenantSeat.Status -eq 200 -and $tenantTenants.Count -eq 1 -and $tenantTenants[0] -eq "000001") "tenants=$($tenantTenants -join ',')"
+$tenantIso = Test-TenantIsolation $tenantSeat "000001"
+Record "租户一业务查询只看本租户" $tenantIso[0] $tenantIso[1]
 
 $platformPage = Call GET "/itxinfei-callcenter-aster/platform/tenant/page?pageNum=1&pageSize=20" $rootToken
 Record "平台租户分页" ($platformPage.Status -eq 200 -and $platformPage.Json.data.total -ge 2) "total=$($platformPage.Json.data.total)"
@@ -130,8 +149,8 @@ $scopeRoleTree = Call GET "/itxinfei-callcenter-system/core/role/tree" $scopeTok
 Record "作用域令牌角色树" ($scopeRoleTree.Status -eq 200 -and $scopeRoleTree.Json.code -eq 200) "status=$($scopeRoleTree.Status)"
 
 $scopeSeat = Call GET "/itxinfei-callcenter-aster/seat/page?pageNum=1&pageSize=50" $scopeToken
-$scopeTenants = GetTenantCodes $scopeSeat
-Record "作用域令牌业务隔离" ($scopeSeat.Status -eq 200 -and $scopeTenants.Count -eq 1 -and $scopeTenants[0] -eq "000001") "tenants=$($scopeTenants -join ',')"
+$scopeIso = Test-TenantIsolation $scopeSeat "000001"
+Record "作用域令牌业务隔离" $scopeIso[0] $scopeIso[1]
 
 $scopePlatform = Call GET "/itxinfei-callcenter-aster/platform/tenant/page?pageNum=1&pageSize=20" $scopeToken
 Record "作用域令牌禁止平台后台" ($scopePlatform.Status -eq 401) "status=$($scopePlatform.Status)"

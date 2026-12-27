@@ -1,5 +1,6 @@
 package com.itxinfei.callcenter.aster.service.impl;
 
+import com.itxinfei.callcenter.aster.config.TenantScopeFilter;
 import com.itxinfei.callcenter.aster.dbs.dao.platform.PlatformTenantDao;
 import com.itxinfei.callcenter.aster.pojo.vo.platform.PlatformAuditVO;
 import com.itxinfei.callcenter.aster.pojo.vo.platform.PlatformTenantQueryVO;
@@ -54,12 +55,14 @@ class PlatformTenantServiceImplTest {
     private PlatformTenantDao platformTenantDao;
     @Mock
     private RedisService redisService;
+    @Mock
+    private TenantScopeFilter tenantScopeFilter;
 
     private PlatformTenantServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new PlatformTenantServiceImpl(platformTenantDao, redisService);
+        service = new PlatformTenantServiceImpl(platformTenantDao, redisService, tenantScopeFilter);
     }
 
     @Test
