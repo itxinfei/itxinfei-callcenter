@@ -33,6 +33,8 @@ import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
 import com.itxinfei.callcenter.platform.redis.cache.RedisService;
 import com.itxinfei.callcenter.platform.constants.ImportExportConstants;
 import com.itxinfei.callcenter.platform.constants.StringPool;
+import com.itxinfei.callcenter.platform.export.property.ExportProperties;
+import com.itxinfei.callcenter.platform.util.support.excel.ExportFileCleaner;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.support.excel.BeanExcelUtil;
@@ -71,6 +73,8 @@ public class UserController extends BaseController {
     private final CoreUserService coreUserService;
     private final RedisService redisService;
     private final SmsClient smsClient;
+    /** 导出落盘配置（D-T13-06：目录可配 + 过期清理，不再写死 jar 同级目录） */
+    private final ExportProperties exportProperties;
 
     @Operation(summary = "查询当前登录用户信息")
     @GetMapping(value = "/loginInfo")
@@ -192,10 +196,11 @@ public class UserController extends BaseController {
 		CallcenterAssert.isTrue(list.size() <= ImportExportConstants.MAX_EXPORT_ROWS, CallcenterError.Business,
 				ImportExportConstants.exceedMessage());
 
-		BeanExcelUtil<UserVO> beanExcelUtil = new BeanExcelUtil<>(UserVO.class, ImportExportConstants.EXPORT_PATH);
+		BeanExcelUtil<UserVO> beanExcelUtil = new BeanExcelUtil<>(UserVO.class, exportProperties.normalizedDirectory());
 		String str = beanExcelUtil.exportExcel(list, "用户列表");
-		File file = new File(ImportExportConstants.EXPORT_PATH + str);
+		File file = new File(exportProperties.normalizedDirectory() + File.separator + str);
 		FileUtil.download(file, getResponse(), "用户数据.xlsx");
+		cleanExportDir();
 	}
 
 	@Function(value = "模板下载", menus = {
@@ -204,7 +209,7 @@ public class UserController extends BaseController {
 	@Operation(summary = "用户上传模板下载")
 	@GetMapping(value = "/downloadTemplate")
 	public void downloadTemplate() {
-		BeanExcelUtil<CoreUser> beanExcelUtil = new BeanExcelUtil<>(CoreUser.class, ImportExportConstants.EXPORT_TEMPLATE_PATH);
+		BeanExcelUtil<CoreUser> beanExcelUtil = new BeanExcelUtil<>(CoreUser.class, exportProperties.normalizedDirectory());
 		String fileName = beanExcelUtil.template("用户模板");
 
 		CallcenterAssert.notEmpty(fileName, CallcenterError.Business, fileName + GENERATE_FILE_ERROR);
@@ -221,6 +226,19 @@ public class UserController extends BaseController {
 			FileUtil.deleteFile(file);
 		} else {
 			throw new BusinessException(fileName + GENERATE_FILE_ERROR);
+		}
+	}
+
+	/**
+	 * 导出后按保留期清理落盘目录里的过期 .xlsx（D-T13-06）
+	 * <p>
+	 * 清理失败不影响本次导出结果，仅记录日志；保留时长 &lt;=0 时清理器直接跳过。
+	 */
+	private void cleanExportDir() {
+		int deleted = ExportFileCleaner.cleanExpired(
+				new File(exportProperties.normalizedDirectory()), exportProperties.getRetentionHours());
+		if (deleted > 0) {
+			log.info("导出目录清理完成==>>dir={}, deleted={}", exportProperties.normalizedDirectory(), deleted);
 		}
 	}
 

@@ -14,20 +14,17 @@ public class ImportExportConstants {
     /** 导入文件夹 **/
     public static final String IMPORT_FOLDER = "import";
 
-    /** 导出文件夹 **/
-    public static final String EXPORT_FOLDER = "download";
-
-    /** 导出模板文件夹 **/
-    public static final String EXPORT_TEMPLATE_FOLDER = "download";
-
     /** 导入路径 **/
     public static final String IMPORT_PATH = FileUtil.getSysRootResourcePath() + File.separator + IMPORT_FOLDER + File.separator;
 
-    /** 导出路径 **/
-    public static final String EXPORT_PATH = FileUtil.getSysRootResourcePath() + File.separator + EXPORT_FOLDER + File.separator;
-
-    /** 模板导出路径 **/
-    public static final String EXPORT_TEMPLATE_PATH = FileUtil.getSysRootResourcePath() + File.separator + EXPORT_TEMPLATE_FOLDER + File.separator;
+    /**
+     * 导出/模板落盘目录已改为可配：由 {@code ExportProperties#getNormalizedDirectory()} 提供，
+     * 默认锚定 JVM 启动目录、可用环境变量 {@code ITXINFEI_CALLCENTER_EXPORT_DIR} 固定，
+     * 并配合 {@code ExportFileCleaner} 按保留期清理（D-T13-06）。
+     * <p>
+     * 原静态常量 {@code EXPORT_PATH}/{@code EXPORT_TEMPLATE_PATH}（取值 jar 同级 config/download）
+     * 已删除——全仓引用点已切换，避免新代码再写到随部署位置漂移的目录。
+     */
 
     /**
      * 单次导出行数上限：用户导出 / 监控结果导出 / 通话记录导出三处统一口径，

@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,11 +19,13 @@ import com.itxinfei.callcenter.platform.controller.BaseController;
 import com.itxinfei.callcenter.platform.dbs.support.WrapperKeyword;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.constants.ImportExportConstants;
+import com.itxinfei.callcenter.platform.export.property.ExportProperties;
 import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.support.excel.BeanExcelUtil;
+import com.itxinfei.callcenter.platform.util.support.excel.ExportFileCleaner;
 import com.itxinfei.callcenter.platform.util.DateUtil;
 import com.itxinfei.callcenter.platform.util.FileUtil;
 import com.itxinfei.callcenter.log.dbs.entity.LogMonitorResult;
@@ -38,6 +41,7 @@ import java.util.Map;
  * @author itxinfei
  * @Date 2021/4/15 0015 21:06
  */
+@Slf4j
 @Tag(name = "接口监控")
 @RestController
 @RequestMapping("/monitor/log")
@@ -45,6 +49,8 @@ import java.util.Map;
 public class MonitorController extends BaseController {
 
     private final MonitorResultService monitorResultService;
+    /** 导出落盘配置（D-T13-06：目录可配 + 过期清理，不再写死 jar 同级目录） */
+    private final ExportProperties exportProperties;
 
     @Function(value = "监控结果",menus = {
             @Menu(client = "admin",menuCode = "MONITOR_RESULT",code = "MONITOR_RESULTS_LIST",type = Menu.TYPE.INTERFACE)
@@ -95,9 +101,21 @@ public class MonitorController extends BaseController {
         CallcenterAssert.isTrue(list.size() <= ImportExportConstants.MAX_EXPORT_ROWS, CallcenterError.Business,
                 ImportExportConstants.exceedMessage());
 
-        BeanExcelUtil<LogMonitorResult> beanExcelUtil = new BeanExcelUtil<>(LogMonitorResult.class, ImportExportConstants.EXPORT_PATH);
+        BeanExcelUtil<LogMonitorResult> beanExcelUtil = new BeanExcelUtil<>(LogMonitorResult.class, exportProperties.normalizedDirectory());
 		String str = beanExcelUtil.exportExcel(list, "监控结果");
-        File file = new File(ImportExportConstants.EXPORT_PATH + str);
+        File file = new File(exportProperties.normalizedDirectory() + File.separator + str);
         FileUtil.download(file, getResponse(), "接口监控.xlsx");
+        cleanExportDir();
     }
+
+	/**
+	 * 导出后按保留期清理落盘目录里的过期 .xlsx（D-T13-06）
+	 */
+	private void cleanExportDir() {
+		int deleted = ExportFileCleaner.cleanExpired(
+				new File(exportProperties.normalizedDirectory()), exportProperties.getRetentionHours());
+		if (deleted > 0) {
+			log.info("导出目录清理完成==>>dir={}, deleted={}", exportProperties.normalizedDirectory(), deleted);
+		}
+	}
 }
