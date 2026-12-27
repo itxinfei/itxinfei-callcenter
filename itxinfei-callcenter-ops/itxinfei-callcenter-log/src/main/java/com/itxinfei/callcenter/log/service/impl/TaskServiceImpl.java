@@ -1,6 +1,5 @@
 package com.itxinfei.callcenter.log.service.impl;
 
-import cn.hutool.core.thread.ThreadUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -15,6 +14,7 @@ import com.itxinfei.callcenter.common.enums.YN01Enum;
 import com.itxinfei.callcenter.platform.exception.throwable.BusinessException;
 import com.itxinfei.callcenter.platform.constants.StringPool;
 import com.itxinfei.callcenter.platform.util.*;
+import com.itxinfei.callcenter.log.config.LogAsyncExecutors;
 import com.itxinfei.callcenter.log.dbs.dao.LogMonitorResultDao;
 import com.itxinfei.callcenter.log.dbs.entity.LogMonitorParam;
 import com.itxinfei.callcenter.log.dbs.entity.LogMonitorResult;
@@ -111,8 +111,8 @@ public class TaskServiceImpl implements TaskService {
             if (restFulInfo.containsKey(PATHS)){
                 JSONObject paths = restFulInfo.getJSONObject(PATHS);
 
-                //这里异步执行去和数据库比对，把已经不存在配置删除掉
-                ThreadUtil.execAsync(() -> monitorSettingService.deleteSetting(route.getName(),paths,restFulInfo.getJSONArray(TAGS)));
+                //这里异步执行去和数据库比对，把已经不存在配置删除掉（DEC-11：改用 log 模块有界池，不再用 Hutool 无界池）
+                LogAsyncExecutors.execute(() -> monitorSettingService.deleteSetting(route.getName(),paths,restFulInfo.getJSONArray(TAGS)));
 
                 RestCache.set(route.getName(),restFulInfo);
                 log.info("---> [{}] SERVER RESTFUL SUM={}",  route.getName(), paths.size());

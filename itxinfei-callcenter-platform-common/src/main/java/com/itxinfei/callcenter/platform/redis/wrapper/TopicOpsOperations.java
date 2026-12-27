@@ -74,6 +74,8 @@ public class TopicOpsOperations<T> {
 
         byte[][] rawMessage = rawStrings(channels);
 
+        // DEC-11 核过·保留：这里要的是「一条长驻阻塞订阅线程」（subscribe 会一直占用线程收消息），
+        // 不是「每任务一线程」的滥用；换有界池后队列满会退回调用线程，反而把调用方钉死在订阅上。
         ThreadUtil.execute(()->{
             redisTemplate.execute(connection->{
                 connection.subscribe((message, channel)->{
