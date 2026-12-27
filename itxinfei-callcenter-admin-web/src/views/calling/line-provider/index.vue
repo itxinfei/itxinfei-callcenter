@@ -639,7 +639,7 @@ onMounted(fetchAll)
             <el-input v-model="provisionForm.authUsername" placeholder="可选" clearable />
           </el-form-item>
           <el-form-item label="认证密码">
-            <el-input-password v-model="provisionForm.authPassword" placeholder="可选" clearable />
+            <el-input v-model="provisionForm.authPassword" type="password" show-password placeholder="可选" clearable autocomplete="new-password" />
           </el-form-item>
         </template>
         <template v-else>

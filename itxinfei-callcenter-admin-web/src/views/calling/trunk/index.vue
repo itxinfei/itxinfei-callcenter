@@ -662,7 +662,7 @@ onMounted(fetchList)
               
               :error="fieldHelp('authPassword')"
             >
-              <el-input-password v-model="form.authPassword" placeholder="新增必填" />
+              <el-input v-model="form.authPassword" type="password" show-password placeholder="新增必填" autocomplete="new-password" />
             <div class="form-hint">编辑时留空表示沿用原密码</div>
 </el-form-item>
           </el-col>

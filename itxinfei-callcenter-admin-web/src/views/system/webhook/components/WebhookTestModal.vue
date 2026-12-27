@@ -85,7 +85,7 @@ async function submitTest() {
         <el-input v-model="testForm.url" clearable :maxlength="255" :placeholder="WEBHOOK_CALLBACK_URL_HINT" />
       </el-form-item>
       <el-form-item label="签名密钥">
-        <el-input-password v-model="testForm.secret" clearable :maxlength="128" placeholder="留空则不签名" />
+        <el-input v-model="testForm.secret" type="password" show-password clearable :maxlength="128" placeholder="留空则不签名" autocomplete="new-password" />
       </el-form-item>
       <el-form-item label="事件类型">
         <el-select v-model="testForm.event"  >

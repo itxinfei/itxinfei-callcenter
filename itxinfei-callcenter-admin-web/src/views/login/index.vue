@@ -223,14 +223,17 @@ async function onSubmit() {
           </el-form-item>
 
           <el-form-item label="密码" name="passWord"  :error="fieldHelp('passWord')">
-            <el-input-password
- v-model="form.passWord"
- size="large"
- placeholder="请输入密码"
-              @keyup.enter
+            <el-input
+              v-model="form.passWord"
+              type="password"
+              show-password
+              size="large"
+              placeholder="请输入密码"
+              autocomplete="current-password"
+              @keyup.enter="onSubmit"
             >
               <template #prefix><Lock /></template>
-            </el-input-password>
+            </el-input>
           </el-form-item>
 
           <el-form-item label="租户编码" name="tenantCode"  :error="fieldHelp('tenantCode')">

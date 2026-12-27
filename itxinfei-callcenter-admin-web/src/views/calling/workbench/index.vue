@@ -11,7 +11,7 @@ import {
   type WorkbenchQueue,
   type WorkbenchSeat
 } from '@/apis/seatWorkbench'
-import { changeSeatStatus } from '@/apis/seat'
+import { changeSeatStatus, SEAT_STATUS_OPTIONS } from '@/apis/seat'
 import { getUser } from '@/utils/auth'
 import { getErrorMessage } from '@/utils/error'
 import { fetchLiveCalls, hangupCall, holdCall, transferCall as transferCallApi, unholdCall, consultCall, completeConsultCall, cancelConsultCall, conferenceCall, endConferenceCall, originateCall, streamCallEvents, type CallControlCall } from '@/apis/callControl'
@@ -136,6 +136,24 @@ function liveStatusColor(seat: WorkbenchSeat) {
   if (call.status === 'CONSULTING' || call.status === 'CONFERENCE') return XF_STATUS_COLOR.running
   if (call.held || call.status === 'HOLD') return XF_STATUS_COLOR.pending
   return undefined
+}
+
+/** AI 助手只服务「通话中且有实时转写流（linkedId）」的坐席；桌面两处与移动端共用，避免各写一遍 */
+function canOpenAssistant(seat: WorkbenchSeat) {
+  return seat.status === 2 && !!liveCalls.value[String(seat.id)]?.linkedId
+}
+
+/**
+ * 坐席状态文案统一取前端 SEAT_STATUS_OPTIONS（与坐席管理、技能组成员等页同口径），
+ * 后端 statusName 仅作兜底，避免字段缺失时渲染成空标签。
+ */
+function seatStatusLabel(seat: WorkbenchSeat) {
+  return (
+    liveStatusLabel(seat) ||
+    SEAT_STATUS_OPTIONS.find((item) => item.value === seat.status)?.label ||
+    seat.statusName ||
+    '离线'
+  )
 }
 
 /** 百分比字段缺失时给占位符，避免出现 undefined% */
@@ -750,10 +768,10 @@ onBeforeUnmount(() => {
         <template #default="{ row }">
         <div class="seat-status">
         <el-tag :type="xfTagType(liveStatusColor(row) ?? SEAT_STATUS_COLOR[row.status] ?? 'default')">
-        {{ liveStatusLabel(row) || row.statusName }}
+        {{ seatStatusLabel(row) }}
         </el-tag>
         <el-button
- v-if="row.status === 2 && liveCalls[String(row.id)]?.linkedId"
+ v-if="canOpenAssistant(row)"
  type="link"
  size="small"
  class="seat-status__ai"
@@ -881,10 +899,10 @@ onBeforeUnmount(() => {
         <template #default="{ row }">
         <div class="seat-status">
         <el-tag :type="xfTagType(liveStatusColor(row) ?? SEAT_STATUS_COLOR[row.status] ?? 'default')">
-        {{ liveStatusLabel(row) || row.statusName }}
+        {{ seatStatusLabel(row) }}
         </el-tag>
         <el-button
- v-if="row.status === 2 && liveCalls[String(row.id)]?.linkedId"
+ v-if="canOpenAssistant(row)"
  type="link"
  size="small"
  class="seat-status__ai"
@@ -1024,7 +1042,7 @@ onBeforeUnmount(() => {
             <div class="seat-card__head">
               <div class="seat-card__title">{{ item.name }} · {{ item.seatNo }}</div>
               <el-tag :type="xfTagType(liveStatusColor(item) ?? SEAT_STATUS_COLOR[item.status] ?? 'default')">
-                {{ liveStatusLabel(item) || item.statusName }}
+                {{ seatStatusLabel(item) }}
               </el-tag>
             </div>
             <div class="seat-card__meta">分机 {{ item.extension || '未绑定' }}</div>
@@ -1033,6 +1051,15 @@ onBeforeUnmount(() => {
               今日 {{ item.todayCalls }} 通 / 接听 {{ item.todayAnswered }} / {{ pct(item.todayAnswerRate) }} / {{ formatSeconds(item.todayTalkSeconds) }}
             </div>
             <div class="seat-card__actions">
+              <el-button
+                v-if="canOpenAssistant(item)"
+                size="small"
+                type="primary"
+                plain
+                @click="openAssistant(item)"
+              >
+                AI 助手
+              </el-button>
               <el-button
  v-if="item.status === 0"
  size="small"

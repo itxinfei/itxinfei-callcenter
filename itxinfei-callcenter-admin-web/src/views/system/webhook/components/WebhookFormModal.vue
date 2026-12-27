@@ -126,7 +126,7 @@ async function submit() {
         <div class="form-hint">必须以 http:// 或 https:// 开头；请求头 X-ITXINFEI-Delivery 带本次投递标识</div>
       </el-form-item>
       <el-form-item :label="editingId === undefined ? '签名密钥' : '签名密钥（留空不改）'">
-        <el-input-password v-model="form.secret" clearable :maxlength="128" placeholder="留空则不签名" />
+        <el-input v-model="form.secret" type="password" show-password clearable :maxlength="128" placeholder="留空则不签名" autocomplete="new-password" />
         <div class="form-hint">有值时按 HMAC-SHA256 对报文签名，放在请求头 X-ITXINFEI-Signature</div>
       </el-form-item>
       <el-form-item label="订阅事件">

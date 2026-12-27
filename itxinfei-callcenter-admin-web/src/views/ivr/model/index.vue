@@ -685,9 +685,11 @@ onMounted(() => {
           </el-col>
           <el-col :span="24">
             <el-form-item label="模型 Key" :required="!editingId">
-              <el-input-password
- v-model="modelForm.apiKey"
- autocomplete="new-password"
+              <el-input
+                v-model="modelForm.apiKey"
+                type="password"
+                show-password
+                autocomplete="new-password"
                 :placeholder="editingId ? `已加密保存 ${apiKeyMask}，留空表示不修改` : '将加密后保存，页面不再回显明文'"
               />
             </el-form-item>
