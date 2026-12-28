@@ -84,7 +84,7 @@
 | 启动类 | **12 个** | boot 单体聚合 + gateway / auth / upms 三服务 / ops 三服务 / aster / maxkb / platform 等 |
 | Java 源文件 | **1546 个** | 不含 `target/`，2026-12-19 实测 |
 | Controller / Mapper | **74 个 / 102 个** | `*Controller.java`、`*Mapper.java` 实测（持久层为 MyBatis-Flex） |
-| 前端工程 | **1 个（67 个 `.vue`）** | `itxinfei-callcenter-admin-web`，Ant Design Vue + sip.js，dev 端口 3008 |
+| 前端工程 | **1 个（67 个 `.vue`）** | `itxinfei-callcenter-admin-web`，Element Plus + sip.js，dev 端口 3008 |
 | 在线演示端 | **4 个** | 后台 admin、坐席 agent、大屏 screen、静态资源 assets；后台含 H5 软电话页 |
 | 服务端口 | 单体 **9010** · 网关 **9000** · 前端 **3008** | 其余微服务 9001/9002/9003/9004/9011/8868/17000/18000，见[启动](#启动) |
 | 截图资产 | **46 张** | `docs/screenshots/` 多宽度实拍（1024/1440/2560/390），2026-12 整理 |
