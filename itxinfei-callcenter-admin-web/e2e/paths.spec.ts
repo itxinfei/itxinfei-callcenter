@@ -95,8 +95,19 @@ test('路径五：报表页出统计卡与占比并可切维度', async ({ page 
   await expect(labels.filter({ hasText: '接通率' })).toBeVisible()
   await expect(page.locator('.share-card__title')).toHaveText('AI 与人工服务占比')
 
-  // 维度从「按坐席/分机」切到「按线路」：统计卡维度名与表格首列内容随之变化
+  // 维度可切换且数据随维度重算（口径与后端 seat/line/queue 三档聚合一致）：默认按坐席/分机
+  await expect(page.locator('.stat-card__label').filter({ hasText: '覆盖坐席/分机' })).toBeVisible()
+  await expect(page.locator('.el-table__row')).toHaveCount(6) // 5 个分机 + (未分配)
+
+  // 切到按线路：4 条中继线路
   await page.locator('.el-radio-button').filter({ hasText: '按线路' }).click()
   await expect(page.locator('.stat-card__label').filter({ hasText: '覆盖线路' })).toBeVisible()
+  await expect(page.locator('.el-table__row')).toHaveCount(4)
   await expect(page.locator('.el-table__row').first().locator('td').first()).toContainText('移动CMCC')
+
+  // 切到按队列：只统计转接腿（一次转接算一条；演示数据仅 1 次转人工）
+  await page.locator('.el-radio-button').filter({ hasText: '按队列' }).click()
+  await expect(page.locator('.stat-card__label').filter({ hasText: '覆盖转接队列' })).toBeVisible()
+  await expect(page.locator('.el-table__row')).toHaveCount(1)
+  await expect(page.locator('.el-table__row').first().locator('td').first()).toContainText('售后支持组')
 })

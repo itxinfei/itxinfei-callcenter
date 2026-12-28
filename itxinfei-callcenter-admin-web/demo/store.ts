@@ -57,6 +57,8 @@ export interface SeedCdr {
   talkSeconds: number
   isAi: boolean
   hasTransfer: boolean
+  /** 转人工目标队列，仅 hasTransfer 行有；对应后端 call_transfer_info.queue */
+  targetQueue?: string
   repeatCount: number
 }
 

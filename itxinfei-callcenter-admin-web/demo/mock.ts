@@ -26,7 +26,7 @@ const SEED: DemoSeed = {
     { id: '90001', phone: '022-58561234', type: 1, extension: '8001', channelLine: '移动CMCC-Trunk-01', state: 10, hangupState: 1000, amdStatus: 'HUMAN', hangupUser: '客户', callTime: '2026-12-02 09:12:03', answerTime: '2026-12-02 09:12:18', hangupTime: '2026-12-02 09:18:40', talkSeconds: 382, isAi: false, hasTransfer: false, repeatCount: 0 },
     { id: '90002', phone: '138-0000-1234', type: 2, outType: 21, extension: '8002', channelLine: '联通CUCC-Trunk-02', state: 10, hangupState: 1002, hangupUser: '客户', callTime: '2026-12-02 09:20:11', answerTime: '', hangupTime: '2026-12-02 09:20:41', talkSeconds: 0, isAi: true, hasTransfer: false, repeatCount: 1 },
     { id: '90003', phone: '022-58567890', type: 1, extension: '', channelLine: '移动CMCC-Trunk-01', state: 10, hangupState: 1018, hangupUser: '', callTime: '2026-12-02 09:25:44', answerTime: '', hangupTime: '2026-12-02 09:26:03', talkSeconds: 0, isAi: true, hasTransfer: false, repeatCount: 0 },
-    { id: '90004', phone: '139-1111-2222', type: 1, extension: '8003', channelLine: '电信CTCC-Trunk-03', state: 10, hangupState: 1000, amdStatus: 'HUMAN', hangupUser: '客户', callTime: '2026-12-02 09:31:20', answerTime: '2026-12-02 09:31:35', hangupTime: '2026-12-02 09:34:02', talkSeconds: 147, isAi: false, hasTransfer: true, repeatCount: 0 },
+    { id: '90004', phone: '139-1111-2222', type: 1, extension: '8003', channelLine: '电信CTCC-Trunk-03', state: 10, hangupState: 1000, amdStatus: 'HUMAN', hangupUser: '客户', callTime: '2026-12-02 09:31:20', answerTime: '2026-12-02 09:31:35', hangupTime: '2026-12-02 09:34:02', talkSeconds: 147, isAi: false, hasTransfer: true, targetQueue: '售后支持组', repeatCount: 0 },
     { id: '90005', phone: '186-3333-4444', type: 3, extension: '8005', channelLine: '内线-WebRTC', state: 10, hangupState: 1000, hangupUser: '坐席', callTime: '2026-12-02 09:40:00', answerTime: '2026-12-02 09:40:05', hangupTime: '2026-12-02 09:41:12', talkSeconds: 67, isAi: false, hasTransfer: false, repeatCount: 0 },
     { id: '90006', phone: '022-58565566', type: 1, extension: '8001', channelLine: '移动CMCC-Trunk-01', state: 10, hangupState: 1003, amdStatus: 'MACHINE', hangupUser: '客户', callTime: '2026-12-02 09:45:31', answerTime: '2026-12-02 09:45:48', hangupTime: '2026-12-02 09:52:14', talkSeconds: 446, isAi: false, hasTransfer: false, repeatCount: 0 },
     { id: '90007', phone: '137-5555-6666', type: 2, outType: 22, extension: '8004', channelLine: '联通CUCC-Trunk-02', state: 10, hangupState: 1021, hangupUser: '客户', callTime: '2026-12-02 09:50:02', answerTime: '', hangupTime: '2026-12-02 09:50:15', talkSeconds: 0, isAi: false, hasTransfer: false, repeatCount: 0 },
@@ -1021,25 +1021,45 @@ export function resolveDemo(
     })
   }
   if (path === '/cdr/report' && m === 'get') {
-    const byLine: Record<string, { total: number; answered: number; missed: number; inbound: number; outbound: number; transferred: number; talkSeconds: number }> = {}
-    for (const c of S().cdr) {
-      const row = byLine[c.channelLine] ?? { total: 0, answered: 0, missed: 0, inbound: 0, outbound: 0, transferred: 0, talkSeconds: 0 }
+    // 三档口径与后端 CdrStatsMapper.selectSeatReport/selectLineReport/selectQueueReport 对齐：
+    //   seat  按最后处理分机，空分机单列「(未分配)」
+    //   line  按中继线路，空线路单列「(未走中继)」
+    //   queue 只统计转接腿（一次转接算一条，等价 call_transfer_info join call_info），
+    //         空队列单列「(未指定队列)」；未转人工的通话不计入
+    // 缺省/未知维度与后端一致走 seat。
+    const dim = String(query.dimension ?? '').trim().toLowerCase()
+    let pool = S().cdr
+    let keyOf: (c: SeedCdr) => string
+    if (dim === 'line') {
+      keyOf = (c) => c.channelLine || '(未走中继)'
+    } else if (dim === 'queue') {
+      pool = S().cdr.filter((c) => c.hasTransfer)
+      keyOf = (c) => c.targetQueue || '(未指定队列)'
+    } else {
+      keyOf = (c) => c.extension || '(未分配)'
+    }
+    type Bucket = { total: number; answered: number; missed: number; inbound: number; outbound: number; transferred: number; talkSeconds: number }
+    const buckets = new Map<string, Bucket>()
+    for (const c of pool) {
+      const row = buckets.get(keyOf(c)) ?? { total: 0, answered: 0, missed: 0, inbound: 0, outbound: 0, transferred: 0, talkSeconds: 0 }
       row.total++
-      if (c.talkSeconds > 0) row.answered++
+      if (c.answerTime) row.answered++
       else row.missed++
       if (c.type === 1) row.inbound++
       if (c.type === 2) row.outbound++
       if (c.hasTransfer) row.transferred++
       row.talkSeconds += c.talkSeconds
-      byLine[c.channelLine] = row
+      buckets.set(keyOf(c), row)
     }
     return ok(
-      Object.entries(byLine).map(([key, row]) => ({
-        key,
-        ...row,
-        answerRate: row.total === 0 ? 0 : Math.round((row.answered / row.total) * 100),
-        avgSeconds: row.answered === 0 ? 0 : Math.round(row.talkSeconds / row.answered),
-      }))
+      [...buckets.entries()]
+        .map(([key, row]) => ({
+          key,
+          ...row,
+          answerRate: row.total === 0 ? 0 : Math.round((row.answered / row.total) * 100),
+          avgSeconds: row.answered === 0 ? 0 : Math.round(row.talkSeconds / row.answered),
+        }))
+        .sort((a, b) => b.total - a.total)
     )
   }
   if (path === '/cdr/ai-share' && m === 'get') {
