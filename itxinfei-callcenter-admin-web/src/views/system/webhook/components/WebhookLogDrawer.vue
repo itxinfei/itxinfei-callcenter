@@ -12,7 +12,7 @@ import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
-import MobilePager from '@/components/MobilePager.vue'
+import ListPager from '@/components/ListPager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { xfTagType } from '@/consts/status'
 
@@ -87,11 +87,6 @@ function resetLogs() {
 function onLogTableChange(current = 1, pageSize = 20){
   logQuery.pageNum = current ?? 1
   logQuery.pageSize = pageSize ?? 10
-  fetchLogs()
-}
-
-function handleLogMobilePage(page: number) {
-  logQuery.pageNum = page
   fetchLogs()
 }
 
@@ -211,12 +206,10 @@ watch(
         <EmptyState description="还没有投递记录，触发一次呼叫事件或点「测试」试试" />
         </template>
       </el-table>
-    <el-pagination
-      :current-page="logQuery.pageNum"
+    <ListPager
+      :page-num="logQuery.pageNum"
       :page-size="logQuery.pageSize"
       :total="logTotal"
-      :page-sizes="[10, 20, 50, 100]"
- layout="total, sizes, prev, pager, next"
       @change="onLogTableChange"
     />
 
@@ -242,12 +235,6 @@ watch(
           </div>
         </template>
       </MobileCardList>
-      <MobilePager
-        :page-num="logQuery.pageNum"
-        :page-size="logQuery.pageSize"
-        :total="logTotal"
-        @change="handleLogMobilePage"
-      />
     </template>
 
     <!-- 报文查看 -->

@@ -19,7 +19,7 @@ import {
 } from '@/apis/systemDict'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
-import MobilePager from '@/components/MobilePager.vue'
+import ListPager from '@/components/ListPager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
@@ -182,11 +182,6 @@ function resetSearch() {
 function onTableChange(current = 1, pageSize = 20){
   page.pageNum = current ?? 1
   page.pageSize = pageSize ?? 10
-  fetchItems()
-}
-
-function handleMobilePage(target: number) {
-  page.pageNum = target
   fetchItems()
 }
 
@@ -717,13 +712,11 @@ onMounted(() => {
         </EmptyState>
         </template>
       </el-table>
-          <el-pagination
-            :current-page="pagination.current"
+          <ListPager
+            :page-num="pagination.current"
             :page-size="pagination.pageSize"
             :total="pagination.total"
             :page-sizes="[10, 20, 50]"
- layout="total, sizes, prev, pager, next"
- size="small"
             @change="onTableChange"
           />
 
@@ -769,13 +762,6 @@ onMounted(() => {
                 </div>
               </template>
             </MobileCardList>
-            <MobilePager
-              :page-num="page.pageNum"
-              :page-size="page.pageSize"
-              :total="total"
- unit="项"
-              @change="handleMobilePage"
-            />
           </template>
         </section>
       </div>

@@ -23,7 +23,7 @@ import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
-import MobilePager from '@/components/MobilePager.vue'
+import ListPager from '@/components/ListPager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 
@@ -160,11 +160,6 @@ function resetScheduleQuery() {
 function onScheduleTableChange(current = 1, pageSize = 20){
   scheduleQuery.pageNum = current ?? 1
   scheduleQuery.pageSize = pageSize ?? 20
-  fetchScheduleList()
-}
-
-function handleSchedulePage(page: number) {
-  scheduleQuery.pageNum = page
   fetchScheduleList()
 }
 
@@ -313,11 +308,6 @@ function resetShiftQuery() {
 function onShiftTableChange(current = 1, pageSize = 20){
   shiftQuery.pageNum = current ?? 1
   shiftQuery.pageSize = pageSize ?? 20
-  fetchShiftList()
-}
-
-function handleShiftPage(page: number) {
-  shiftQuery.pageNum = page
   fetchShiftList()
 }
 
@@ -616,12 +606,10 @@ onMounted(() => {
         </EmptyState>
         </template>
       </el-table>
-          <el-pagination
-            :current-page="schedulePagination.current"
+          <ListPager
+            :page-num="schedulePagination.current"
             :page-size="schedulePagination.pageSize"
             :total="schedulePagination.total"
-            :page-sizes="[10, 20, 50, 100]"
- layout="total, sizes, prev, pager, next"
             @change="onScheduleTableChange"
           />
 
@@ -667,12 +655,6 @@ onMounted(() => {
                 </div>
               </template>
             </MobileCardList>
-            <MobilePager
-              :page-num="scheduleQuery.pageNum"
-              :page-size="scheduleQuery.pageSize"
-              :total="scheduleTotal"
-              @change="handleSchedulePage"
-            />
           </template>
         </el-tab-pane>
 
@@ -788,12 +770,10 @@ onMounted(() => {
         </EmptyState>
         </template>
       </el-table>
-          <el-pagination
-            :current-page="shiftPagination.current"
+          <ListPager
+            :page-num="shiftPagination.current"
             :page-size="shiftPagination.pageSize"
             :total="shiftPagination.total"
-            :page-sizes="[10, 20, 50, 100]"
- layout="total, sizes, prev, pager, next"
             @change="onShiftTableChange"
           />
 
@@ -837,12 +817,6 @@ onMounted(() => {
                 </div>
               </template>
             </MobileCardList>
-            <MobilePager
-              :page-num="shiftQuery.pageNum"
-              :page-size="shiftQuery.pageSize"
-              :total="shiftTotal"
-              @change="handleShiftPage"
-            />
           </template>
         </el-tab-pane>
       </el-tabs>

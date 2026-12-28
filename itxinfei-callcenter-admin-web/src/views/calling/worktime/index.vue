@@ -6,6 +6,7 @@ import { Refresh, Search } from '@element-plus/icons-vue'
 import { getCdrSeatWorktime, type CdrSeatWorktime } from '@/apis/cdr'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import ListPager from '@/components/ListPager.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import BarMeter from '@/components/BarMeter.vue'
 import { useViewport } from '@/composables/useViewport'
@@ -28,6 +29,11 @@ const worktimePageSize = ref(15)
 const pagedRows = computed(() =>
   rows.value.slice((worktimePage.value - 1) * worktimePageSize.value, worktimePage.value * worktimePageSize.value)
 )
+
+function onWorktimePageChange(current = 1, size = 15) {
+  worktimePage.value = current ?? 1
+  worktimePageSize.value = size ?? 15
+}
 
 function formatSeconds(value?: number) {
   const seconds = Math.max(0, value ?? 0)
@@ -238,13 +244,12 @@ onMounted(fetchWorktime)
         </template>
         </el-table-column>
       </el-table>
-      <el-pagination
-        :current-page="worktimePage"
+      <ListPager
+        :page-num="worktimePage"
         :page-size="worktimePageSize"
+        :page-sizes="[10, 15, 20, 50]"
         :total="rows.length"
- layout="prev, pager, next"
- hide-on-single-page
-        @change="(p: number) => (worktimePage = p)"
+        @change="onWorktimePageChange"
       />
 
       <MobileCardList v-if="isMobile" :items="rows" :loading="loading" empty-description="该时间段没有坐席在线记录">

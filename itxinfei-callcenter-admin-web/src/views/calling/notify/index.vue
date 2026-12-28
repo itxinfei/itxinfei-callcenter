@@ -14,6 +14,7 @@ import {
 } from '@/apis/notify'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import ListPager from '@/components/ListPager.vue'
 import { xfTagType } from '@/consts/status'
 
 const router = useRouter()
@@ -184,13 +185,12 @@ onMounted(async () => {
       </EmptyState>
     </div>
 
-    <el-pagination
+    <ListPager
  v-if="total > 0"
  class="pager"
-      :current-page="query.pageNum"
+      :page-num="query.pageNum"
       :page-size="query.pageSize"
       :total="total"
- layout="total, prev, pager, next"
       @change="onPageChange"
     />
   </div>

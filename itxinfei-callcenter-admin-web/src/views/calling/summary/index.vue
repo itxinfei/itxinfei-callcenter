@@ -14,6 +14,7 @@ import {
 } from '@/apis/summary'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import ListPager from '@/components/ListPager.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
 import { xfTagType } from '@/consts/status'
@@ -82,8 +83,9 @@ function resetQuery() {
   search()
 }
 
-function onTableChange(current = 1){
+function onTableChange(current = 1, size = 15){
   pageNum.value = current ?? 1
+  pageSize.value = size ?? 15
   fetchList()
 }
 
@@ -230,11 +232,11 @@ onMounted(fetchList)
         <EmptyState description="还没有符合条件的摘要" />
         </template>
       </el-table>
-        <el-pagination
-          :current-page="pagination.current"
+        <ListPager
+          :page-num="pagination.current"
           :page-size="pagination.pageSize"
+          :page-sizes="[10, 15, 20, 50]"
           :total="pagination.total"
- layout="total, prev, pager, next"
           @change="onTableChange"
         />
 

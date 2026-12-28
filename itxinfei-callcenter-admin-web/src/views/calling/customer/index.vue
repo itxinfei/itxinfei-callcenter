@@ -17,7 +17,7 @@ import { pageSeats, type Seat } from '@/apis/seat'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
-import MobilePager from '@/components/MobilePager.vue'
+import ListPager from '@/components/ListPager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 import { xfTagType } from '@/consts/status'
@@ -90,11 +90,6 @@ function onPageChange(page: number, size: number) {
   query.pageNum = page
   query.pageSize = size
   load()
-}
-
-/** 手机端只换页码，页长保持 20 */
-function handleMobilePage(page: number) {
-  onPageChange(page, query.pageSize)
 }
 
 function tagList(tags?: string) {
@@ -370,12 +365,10 @@ onMounted(load)
         </EmptyState>
         </template>
       </el-table>
-      <el-pagination
-        :current-page="query.pageNum"
+      <ListPager
+        :page-num="query.pageNum"
         :page-size="query.pageSize"
         :total="total"
-        :page-sizes="[10, 20, 50, 100]"
- layout="total, sizes, prev, pager, next"
         @change="onPageChange"
       />
 
@@ -428,12 +421,6 @@ onMounted(load)
             </div>
           </template>
         </MobileCardList>
-        <MobilePager
-          :page-num="query.pageNum"
-          :page-size="query.pageSize"
-          :total="total"
-          @change="handleMobilePage"
-        />
       </template>
     </div>
 

@@ -19,6 +19,7 @@ import {
   type SystemFunction
 } from '@/apis/systemMenu'
 import EmptyState from '@/components/EmptyState.vue'
+import ListPager from '@/components/ListPager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { getErrorMessage } from '@/utils/error'
 import { useFieldErrors } from '@/composables/useFieldErrors'
@@ -896,12 +897,11 @@ onMounted(fetchTree)
         <EmptyState description="该角色还没有成员" />
         </template>
       </el-table>
-      <el-pagination
-        :current-page="memberPagination.current"
+      <ListPager
+        :page-num="memberPagination.current"
         :page-size="memberPagination.pageSize"
         :total="memberPagination.total"
         :page-sizes="[10, 20, 50]"
- layout="total, sizes, prev, pager, next"
         @change="onMemberTableChange"
       />
     <template #footer>
@@ -967,12 +967,11 @@ onMounted(fetchTree)
         <EmptyState description="没有可添加的用户" />
         </template>
       </el-table>
-      <el-pagination
-        :current-page="candidatePagination.current"
+      <ListPager
+        :page-num="candidatePagination.current"
         :page-size="candidatePagination.pageSize"
         :total="candidatePagination.total"
         :page-sizes="[10, 20, 50]"
- layout="total, sizes, prev, pager, next"
         @change="onCandidateTableChange"
       />
       <template #footer>

@@ -44,7 +44,7 @@ import { getUser } from '@/utils/auth'
 import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
-import MobilePager from '@/components/MobilePager.vue'
+import ListPager from '@/components/ListPager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { xfTagType } from '@/consts/status'
 
@@ -178,11 +178,6 @@ function resetQuery() {
 function onTableChange(current = 1, pageSize = 20){
   query.pageNum = current ?? 1
   query.pageSize = pageSize ?? 20
-  fetchList()
-}
-
-function handleMobilePage(page: number) {
-  query.pageNum = page
   fetchList()
 }
 
@@ -373,12 +368,13 @@ const appealLoading = ref(false)
 const appealList = ref<QualityAppeal[]>([])
 const appealTotal = ref(0)
 const appealPageNum = ref(1)
+const appealPageSize = ref(20)
 const appealStatus = ref<number | undefined>(undefined)
 
 
 const appealPagination = computed(() => ({
   current: appealPageNum.value,
-  pageSize: 20,
+  pageSize: appealPageSize.value,
   total: appealTotal.value,
 
 }))
@@ -416,7 +412,7 @@ async function loadAppeals() {
     const res = await pageQualityAppeal({
       status: appealStatus.value,
       pageNum: appealPageNum.value,
-      pageSize: 20
+      pageSize: appealPageSize.value
     })
     appealList.value = res.data?.list ?? []
     appealTotal.value = res.data?.total ?? 0
@@ -429,8 +425,9 @@ async function loadAppeals() {
   }
 }
 
-function onAppealTableChange(current = 1){
+function onAppealTableChange(current = 1, pageSize = 20){
   appealPageNum.value = current ?? 1
+  appealPageSize.value = pageSize ?? 20
   loadAppeals()
 }
 
@@ -860,12 +857,10 @@ onMounted(() => {
         </EmptyState>
         </template>
       </el-table>
-      <el-pagination
-        :current-page="pagination.current"
+      <ListPager
+        :page-num="pagination.current"
         :page-size="pagination.pageSize"
         :total="pagination.total"
-        :page-sizes="[10, 20, 50, 100]"
- layout="total, sizes, prev, pager, next"
         @change="onTableChange"
       />
 
@@ -899,12 +894,6 @@ onMounted(() => {
             </div>
           </template>
         </MobileCardList>
-        <MobilePager
-          :page-num="query.pageNum"
-          :page-size="query.pageSize"
-          :total="total"
-          @change="handleMobilePage"
-        />
       </template>
     </div>
 
@@ -1091,11 +1080,10 @@ onMounted(() => {
           <EmptyState description="还没有申诉记录" />
         </template>
       </el-table>
-      <el-pagination
-        :current-page="appealPagination.current"
+      <ListPager
+        :page-num="appealPagination.current"
         :page-size="appealPagination.pageSize"
         :total="appealPagination.total"
- layout="total, prev, pager, next"
         @change="onAppealTableChange"
       />
       <div class="setting-hint">一条质检同一时刻最多一条在办申诉；通过后填了修正分会按当前评分规则重算等级。</div>

@@ -21,7 +21,7 @@ import { enterTenantScope } from '@/utils/auth'
 import { getErrorMessage } from '@/utils/error'
 import MobileCardList from '@/components/MobileCardList.vue'
 import EmptyState from '@/components/EmptyState.vue'
-import MobilePager from '@/components/MobilePager.vue'
+import ListPager from '@/components/ListPager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { xfTagType } from '@/consts/status'
 
@@ -178,19 +178,9 @@ function handleTenantChange(current = 1, pageSize = 20){
   fetchTenants()
 }
 
-function handleMobileTenantPage(page: number) {
-  tenantQuery.pageNum = page
-  fetchTenants()
-}
-
 function handleAuditChange(current = 1, pageSize = 20){
   auditQuery.pageNum = current ?? 1
   auditQuery.pageSize = pageSize ?? 20
-  fetchAudits()
-}
-
-function handleMobileAuditPage(page: number) {
-  auditQuery.pageNum = page
   fetchAudits()
 }
 
@@ -625,12 +615,10 @@ onMounted(async () => {
         </EmptyState>
         </template>
       </el-table>
-            <el-pagination
-              :current-page="tenantPagination.current"
+            <ListPager
+              :page-num="tenantPagination.current"
               :page-size="tenantPagination.pageSize"
               :total="tenantPagination.total"
-              :page-sizes="[10, 20, 50, 100]"
- layout="total, sizes, prev, pager, next"
               @change="handleTenantChange"
             />
 
@@ -694,13 +682,6 @@ onMounted(async () => {
                   </div>
                 </template>
               </MobileCardList>
-              <MobilePager
-                :page-num="tenantQuery.pageNum"
-                :page-size="tenantQuery.pageSize"
-                :total="tenantTotal"
- unit="个租户"
-                @change="handleMobileTenantPage"
-              />
             </template>
           </el-tab-pane>
 
@@ -788,12 +769,10 @@ onMounted(async () => {
         <el-table-column v-if="!(isNarrowTable)" prop="tokenFingerprint" label="令牌指纹" show-overflow-tooltip>
         </el-table-column>
       </el-table>
-            <el-pagination
-              :current-page="auditPagination.current"
+            <ListPager
+              :page-num="auditPagination.current"
               :page-size="auditPagination.pageSize"
               :total="auditPagination.total"
-              :page-sizes="[10, 20, 50, 100]"
- layout="total, sizes, prev, pager, next"
               @change="handleAuditChange"
             />
 
@@ -833,12 +812,6 @@ onMounted(async () => {
                   </div>
                 </template>
               </MobileCardList>
-              <MobilePager
-                :page-num="auditQuery.pageNum"
-                :page-size="auditQuery.pageSize"
-                :total="auditTotal"
-                @change="handleMobileAuditPage"
-              />
             </template>
           </el-tab-pane>
         </el-tabs>

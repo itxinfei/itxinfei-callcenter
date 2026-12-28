@@ -33,7 +33,7 @@ import { getErrorMessage } from '@/utils/error'
 import { resourceRequest } from '@/utils/request'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
-import MobilePager from '@/components/MobilePager.vue'
+import ListPager from '@/components/ListPager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { xfTagType } from '@/consts/status'
 
@@ -154,11 +154,6 @@ function resetQuery() {
 function onTableChange(current = 1, pageSize = 20){
   query.pageNum = current ?? 1
   query.pageSize = pageSize ?? 20
-  fetchList()
-}
-
-function handleMobilePage(page: number) {
-  query.pageNum = page
   fetchList()
 }
 
@@ -697,12 +692,10 @@ onMounted(() => {
         </EmptyState>
         </template>
       </el-table>
-      <el-pagination
-        :current-page="pagination.current"
+      <ListPager
+        :page-num="pagination.current"
         :page-size="pagination.pageSize"
         :total="pagination.total"
-        :page-sizes="[10, 20, 50, 100]"
- layout="total, sizes, prev, pager, next"
         @change="onTableChange"
       />
 
@@ -758,12 +751,6 @@ onMounted(() => {
             </div>
           </template>
         </MobileCardList>
-        <MobilePager
-          :page-num="query.pageNum"
-          :page-size="query.pageSize"
-          :total="total"
-          @change="handleMobilePage"
-        />
       </template>
     </div>
 

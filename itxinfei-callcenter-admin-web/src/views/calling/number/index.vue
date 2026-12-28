@@ -28,7 +28,7 @@ import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
-import MobilePager from '@/components/MobilePager.vue'
+import ListPager from '@/components/ListPager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 
@@ -250,16 +250,6 @@ function resetPoolQuery() {
 function onPoolTableChange(current = 1, pageSize = 20){
   poolQuery.pageNum = current ?? 1
   poolQuery.pageSize = pageSize ?? 20
-  fetchPools()
-}
-
-function handleMobileNumberPage(page: number) {
-  numberQuery.pageNum = page
-  fetchNumbers()
-}
-
-function handleMobilePoolPage(page: number) {
-  poolQuery.pageNum = page
   fetchPools()
 }
 
@@ -545,12 +535,10 @@ onMounted(fetchNumbers)
         </EmptyState>
         </template>
       </el-table>
-          <el-pagination
-            :current-page="numberPagination.current"
+          <ListPager
+            :page-num="numberPagination.current"
             :page-size="numberPagination.pageSize"
             :total="numberPagination.total"
-            :page-sizes="[10, 20, 50, 100]"
- layout="total, sizes, prev, pager, next"
             @change="onNumberTableChange"
           />
 
@@ -591,12 +579,6 @@ onMounted(fetchNumbers)
                 </div>
               </template>
             </MobileCardList>
-            <MobilePager
-              :page-num="numberQuery.pageNum"
-              :page-size="numberQuery.pageSize"
-              :total="numberTotal"
-              @change="handleMobileNumberPage"
-            />
           </template>
         </el-tab-pane>
 
@@ -694,12 +676,10 @@ onMounted(fetchNumbers)
         </EmptyState>
         </template>
       </el-table>
-          <el-pagination
-            :current-page="poolPagination.current"
+          <ListPager
+            :page-num="poolPagination.current"
             :page-size="poolPagination.pageSize"
             :total="poolPagination.total"
-            :page-sizes="[10, 20, 50, 100]"
- layout="total, sizes, prev, pager, next"
             @change="onPoolTableChange"
           />
 
@@ -747,12 +727,6 @@ onMounted(fetchNumbers)
                 </div>
               </template>
             </MobileCardList>
-            <MobilePager
-              :page-num="poolQuery.pageNum"
-              :page-size="poolQuery.pageSize"
-              :total="poolTotal"
-              @change="handleMobilePoolPage"
-            />
           </template>
         </el-tab-pane>
       </el-tabs>
