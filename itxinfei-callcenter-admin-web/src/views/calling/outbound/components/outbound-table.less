@@ -1,0 +1,31 @@
+// 外呼任务页表格/卡片类小样式：原 index.vue 的 .sub/.progress-text/.mono/.danger-link/.action-cell 原样迁移。
+.sub {
+  color: var(--xf-text-3);
+  font-size: var(--xf-font-xs);
+}
+
+.progress-text {
+  display: block;
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-2);
+  word-break: break-all;
+}
+
+.danger-link {
+  color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
+}
