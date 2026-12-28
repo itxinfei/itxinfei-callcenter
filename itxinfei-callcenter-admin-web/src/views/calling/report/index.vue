@@ -129,8 +129,8 @@ function switchDimension(value: Dimension) {
   fetchReport()
 }
 
-function onDimensionChange(event: { target: { value: unknown } }) {
-  switchDimension(event.target.value as Dimension)
+function onDimensionChange(value: Dimension) {
+  switchDimension(value)
 }
 
 function resetQuery() {
@@ -272,7 +272,7 @@ onMounted(fetchReport)
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">维度</span>
-            <el-radio-group :value="dimension" type="button" @change="onDimensionChange">
+            <el-radio-group v-model="dimension" type="button" @change="onDimensionChange">
               <el-radio-button value="seat">按坐席</el-radio-button>
               <el-radio-button value="line">按线路</el-radio-button>
               <el-radio-button value="queue">按队列</el-radio-button>

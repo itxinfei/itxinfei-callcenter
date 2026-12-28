@@ -28,14 +28,14 @@ test('字典维护：打开新建类型弹层并关闭', async ({ page }) => {
   await expect(page.locator('.dict-types')).toBeVisible()
   await page.locator('.dict-types header button').first().click()
 
-  const modal = page.locator('.ant-modal-wrap:not([style*="display: none"]) .ant-modal')
-  await expect(modal.locator('.ant-modal-title')).toHaveText('新建字典类型')
-  // 必填项有星号标记
-  await expect(modal.locator('.ant-form-item-required').first()).toBeVisible()
+  // Element Plus 弹层：overlay/对话框关闭后会移出 DOM，统一按 :visible 断言
+  const modal = page.locator('.el-dialog:visible')
+  await expect(modal.locator('.el-dialog__title')).toHaveText('新建字典类型')
+  // 必填项有 is-required 标记
+  await expect(modal.locator('.el-form-item.is-required').first()).toBeVisible()
 
-  await modal.locator('.ant-modal-close').click()
-  // AntDV 关闭后 wrap 节点仍在、只是隐藏，按可见性断言
-  await expect(page.locator('.ant-modal-wrap:not([style*="display: none"])')).toHaveCount(0)
+  await modal.locator('.el-dialog__headerbtn').click()
+  await expect(page.locator('.el-dialog:visible')).toHaveCount(0)
 })
 
 test('租户后台对租户账号展示平台管理员门禁', async ({ page }) => {
@@ -60,8 +60,8 @@ test('操作日志：筛选区可输入可重置，空态提示正确', async ({
   await page.getByRole('button', { name: /重置$/ }).click()
   await expect(operName).toHaveValue('')
 
-  // 演示数据没有日志，空态文案在表格内
-  await expect(page.locator('.ant-table-tbody')).toContainText('还没有操作日志')
+  // 演示数据没有日志，空态文案在表格空态节点里
+  await expect(page.locator('.el-table__empty-text')).toContainText('还没有操作日志')
 })
 
 test('多页面在桌面与手机宽度都无横向滚动', async ({ page }) => {

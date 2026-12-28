@@ -14,7 +14,7 @@ async function login(page: import('@playwright/test').Page) {
   // 用例必须读它再回填，否则 onSubmit 会被 isDemo 分支直接拦下、停在登录页（O-T29-01）
   const code = await page.evaluate(() => (window as any).__DEMO_CAPTCHA_CODE__?.() ?? '')
   await page.getByPlaceholder('输入右图字符').fill(code)
-  // Ant Design Vue 会自动在两个汉字间插空格，accessible name 是「登 录」，按 class 定位最稳
+  // Element Plus 不会给按钮文案插空格，但按 class 定位不依赖文案，最稳
   await page.locator('button.login__submit').click()
   await expect(page).toHaveURL(/#\/dashboard/)
 }
@@ -47,12 +47,13 @@ test('工单详情抽屉可打开并关闭', async ({ page }) => {
   // 「详情」是无障碍树里的 generic[cursor=pointer]（非 button role），按文本点
   await page.locator('article').first().getByText('详情', { exact: true }).click()
 
-  const drawer = page.locator('.ant-drawer-open')
+  // Element Plus 的抽屉关闭后节点可能仍留在 DOM，必须按可见性断言
+  const drawer = page.locator('.el-drawer:visible').first()
   await expect(drawer).toBeVisible()
-  await expect(drawer.locator('.ant-drawer-title')).toHaveText('工单详情')
+  await expect(drawer.locator('.el-drawer__title')).toHaveText('工单详情')
 
-  await drawer.locator('.ant-drawer-close').click()
-  await expect(page.locator('.ant-drawer-open')).toHaveCount(0)
+  await drawer.locator('.el-drawer__close-btn').click()
+  await expect(page.locator('.el-drawer:visible')).toHaveCount(0)
 })
 
 test('外呼任务页渲染出任务列表', async ({ page }) => {
@@ -61,16 +62,16 @@ test('外呼任务页渲染出任务列表', async ({ page }) => {
   await page.goto('/#/calling/outbound')
   await expect(page.getByRole('button', { name: '新建外呼任务' })).toBeVisible()
   // 演示数据有 3 条任务
-  await expect(page.locator('.ant-table-row')).toHaveCount(3)
+  await expect(page.locator('.el-table__row')).toHaveCount(3)
 })
 
 test('IVR 流程管理页渲染出流程列表', async ({ page }) => {
   await login(page)
 
   await page.goto('/#/ivr/flow')
-  // 页头与工具栏各有一个「新建流程」，取精确匹配的那个
-  await expect(page.getByRole('button', { name: '新建流程', exact: true })).toBeVisible()
-  await expect(page.locator('.ant-table-row')).toHaveCount(2)
+  // 页头与工具栏各有一个「新建流程」，accessible name 相同，取第一个
+  await expect(page.getByRole('button', { name: '新建流程', exact: true }).first()).toBeVisible()
+  await expect(page.locator('.el-table__row')).toHaveCount(2)
 })
 
 test('通话记录页渲染出概览与话单', async ({ page }) => {
@@ -79,7 +80,7 @@ test('通话记录页渲染出概览与话单', async ({ page }) => {
   await page.goto('/#/calling/cdr')
   await expect(page.locator('.stats-head__title')).toHaveText('通话概览')
   // 演示数据有 9 条话单
-  await expect(page.locator('.ant-table-row')).toHaveCount(9)
+  await expect(page.locator('.el-table__row')).toHaveCount(9)
 })
 
 test('桌面与手机宽度都没有横向滚动', async ({ page }) => {

@@ -33,7 +33,7 @@ async function freshLogin(page: import('@playwright/test').Page) {
 
 /** 按坐席姓名定位在岗表行 */
 function seatRow(page: import('@playwright/test').Page, name: string) {
-  return page.locator('.ant-table-tbody tr').filter({ hasText: name })
+  return page.locator('.el-table__row').filter({ hasText: name })
 }
 
 test('路径一：登录进入今日运营概览', async ({ page }) => {
@@ -56,7 +56,7 @@ test('路径二：工作台看到在岗坐席并可切换状态', async ({ page 
   await expect(row).toBeVisible()
 
   // 小休(3) → 恢复空闲(1)：恢复后该行出现「签出」，说明状态切换生效
-  // AntDV 给两个汉字的按钮自动插空格（「恢 复」除外，四字不动），这里统一容忍空格
+  // 按钮文案统一容忍插入空格，换组件库也不用心改正则
   await row.getByRole('button', { name: /恢[\s]*复空闲/ }).click()
   await expect(row.getByRole('button', { name: /签[\s]*出/ })).toBeVisible()
 })
@@ -70,17 +70,17 @@ test('路径三+四：外呼发起后卡片转通话中，挂断后回空闲', a
 
   // 外呼：拨号弹层填被叫 → 呼叫 → 提示已发起，卡片出现「挂断」即视为已进入通话中
   await row.getByRole('button', { name: /拨[\s]*号/ }).click()
-  const dial = page.locator('.ant-modal-wrap:not([style*="display: none"]) .ant-modal')
-  await expect(dial.locator('.ant-modal-title')).toContainText('外呼 · 8001')
+  const dial = page.locator('.el-dialog:visible')
+  await expect(dial.locator('.el-dialog__title')).toContainText('外呼 · 8001')
   await dial.getByPlaceholder('手机号 / 座机号 / 内部分机').fill(DIAL_TARGET)
   await dial.getByRole('button', { name: /呼[\s]*叫/ }).click()
-  await expect(page.locator('.ant-message-success').filter({ hasText: '发起呼叫' })).toBeVisible()
+  await expect(page.locator('.el-message--success').filter({ hasText: '发起呼叫' })).toBeVisible()
   await expect(row.getByRole('button', { name: /挂[\s]*断/ })).toBeVisible()
 
   // 挂断：点挂断 → 成功提示 → 刷新后「挂断」消失，回到可签出/拨号的空闲态
   await row.getByRole('button', { name: /挂[\s]*断/ }).click()
   // 上一句提示还在 DOM 里没走，按文案过滤，避免多元素严格模式报错
-  await expect(page.locator('.ant-message-success').filter({ hasText: '已挂断' })).toBeVisible()
+  await expect(page.locator('.el-message--success').filter({ hasText: '已挂断' })).toBeVisible()
   // 挂断后页面自动回拉在岗表，不需要手工刷新；接通时的弹屏抽屉会挡指针，故不走工具栏按钮
   await expect(row.getByRole('button', { name: /挂[\s]*断/ })).toHaveCount(0)
   await expect(row.getByRole('button', { name: /拨[\s]*号/ })).toBeVisible()
@@ -95,7 +95,8 @@ test('路径五：报表页出统计卡与占比并可切维度', async ({ page 
   await expect(labels.filter({ hasText: '接通率' })).toBeVisible()
   await expect(page.locator('.share-card__title')).toHaveText('AI 与人工服务占比')
 
-  // 维度从「按坐席/分机」切到「按线路」，首列表头随维度变化
-  await page.locator('.ant-radio-button-wrapper').filter({ hasText: '按线路' }).click()
-  await expect(page.locator('.ant-table-thead').first()).toContainText('线路')
+  // 维度从「按坐席/分机」切到「按线路」：统计卡维度名与表格首列内容随之变化
+  await page.locator('.el-radio-button').filter({ hasText: '按线路' }).click()
+  await expect(page.locator('.stat-card__label').filter({ hasText: '覆盖线路' })).toBeVisible()
+  await expect(page.locator('.el-table__row').first().locator('td').first()).toContainText('移动CMCC')
 })
