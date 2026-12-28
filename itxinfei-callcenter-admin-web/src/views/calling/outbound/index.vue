@@ -38,8 +38,10 @@ import {
 } from '@/apis/outbound'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import ListPager from '@/components/ListPager.vue'
+import ListTable from '@/components/ListTable.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
-import MobilePager from '@/components/MobilePager.vue'
+import { usePagedList } from '@/composables/usePagedList'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 import { OUTBOUND_PHONE_STATUS_COLOR, OUTBOUND_STATUS_COLOR, xfTagType } from '@/consts/status'
@@ -54,29 +56,31 @@ const { isMobile: isNarrowTable } = useViewport(1200)
 /* 手机端筛选默认收起，首屏优先露出任务列表 */
 const filtersOpen = ref(false)
 
-const loading = ref(false)
-/** 接口失败不当作"还没有外呼任务" */
-const loadError = ref(false)
-const list = ref<OutboundTask[]>([])
-const total = ref(0)
 const routes = ref<OutboundRouteOption[]>([])
 const trunks = ref<OutboundTrunkOption[]>([])
-
-const query = reactive({
-  name: '',
-  startWay: undefined as number | undefined,
-  status: undefined as number | undefined,
-  pageNum: 1,
-  pageSize: 20
+const {
+  loading,
+  loadError,
+  list,
+  total,
+  query,
+  reload: fetchList,
+  search,
+  reset: resetQuery,
+  onPageChange: handleTableChange
+} = usePagedList({
+  initialQuery: {
+    name: '',
+    startWay: undefined as number | undefined,
+    status: undefined as number | undefined,
+    pageNum: 1,
+    pageSize: 20
+  },
+  fetcher: async (q) => {
+    const res = await pageOutboundTasks({ ...q })
+    return { list: res.data?.list ?? [], total: res.data?.total ?? 0 }
+  }
 })
-
-const pagination = computed(() => ({
-  current: query.pageNum,
-  pageSize: query.pageSize,
-  total: total.value,
-
-}))
-
 
 const lineOptions = computed(() =>
   trunks.value.map((item) => ({
@@ -97,23 +101,6 @@ const emptyText = computed(() =>
       : '还没有外呼任务，导入号码就能开始打'
 )
 
-async function fetchList() {
-  loading.value = true
-  loadError.value = false
-  try {
-    const res = await pageOutboundTasks({ ...query })
-    list.value = res.data?.list ?? []
-    total.value = res.data?.total ?? 0
-  } catch (e) {
-    list.value = []
-    total.value = 0
-    loadError.value = true
-    message.error(getErrorMessage(e))
-  } finally {
-    loading.value = false
-  }
-}
-
 async function loadOptions() {
   try {
     const [routeRes, trunkRes] = await Promise.all([listOutboundRoutes(), listOutboundTrunks()])
@@ -124,30 +111,6 @@ async function loadOptions() {
   }
 }
 
-function search() {
-  query.pageNum = 1
-  fetchList()
-}
-
-function resetQuery() {
-  query.name = ''
-  query.startWay = undefined
-  query.status = undefined
-  query.pageNum = 1
-  fetchList()
-}
-
-function handleTableChange(current = 1, pageSize = 20){
-  query.pageNum = current ?? 1
-  query.pageSize = pageSize ?? 20
-  fetchList()
-}
-
-function handleMobilePage(page: number) {
-  query.pageNum = page
-  fetchList()
-}
-
 function statusLabel(status?: number) {
   return OUTBOUND_STATUS_OPTIONS.find((item) => item.value === status)?.label || '未开始'
 }
@@ -155,6 +118,55 @@ function statusLabel(status?: number) {
 function startWayLabel(value?: number) {
   return OUTBOUND_START_WAY_OPTIONS.find((item) => item.value === value)?.label || '手动启动'
 }
+
+/** 列定义：窄屏（<1200）收掉模板/线路，保留完成一屏任务最关键的几列 */
+interface ListColumn {
+  key: string
+  label: string
+  width?: number
+  align?: 'left' | 'center' | 'right'
+  tooltip?: boolean
+}
+
+const taskColumns = computed<ListColumn[]>(() =>
+  isNarrowTable.value
+    ? [
+        { key: 'name', label: '任务名称', width: 130, tooltip: true },
+        { key: 'status', label: '状态', width: 76 },
+        { key: 'progress', label: '号码进度', width: 110 },
+        { key: 'robotNum', label: '并发', width: 66, align: 'right' },
+        { key: 'createTime', label: '创建时间', width: 110 },
+        { key: 'actions', label: '操作', width: 170 }
+      ]
+    : [
+        { key: 'name', label: '任务名称', width: 150, tooltip: true },
+        { key: 'status', label: '状态', width: 120 },
+        { key: 'route', label: '模板/线路', width: 170 },
+        { key: 'progress', label: '号码进度', width: 160 },
+        { key: 'createTime', label: '创建时间', width: 124 },
+        { key: 'actions', label: '操作', width: 190 }
+      ]
+)
+
+const phoneColumns = computed<ListColumn[]>(() =>
+  isNarrowTable.value
+    ? [
+        { key: 'phone', label: '号码', width: 120 },
+        { key: 'status', label: '拨打状态', width: 90 },
+        { key: 'callResult', label: '拨打结果', width: 100 },
+        { key: 'callTime', label: '拨打时间', width: 130 },
+        { key: 'actions', label: '操作', width: 158 }
+      ]
+    : [
+        { key: 'phone', label: '号码' },
+        { key: 'status', label: '拨打状态' },
+        { key: 'callResult', label: '拨打结果' },
+        { key: 'count', label: '次数', align: 'right' },
+        { key: 'callTime', label: '拨打时间' },
+        { key: 'linkedId', label: '链路ID' },
+        { key: 'actions', label: '操作', width: 158 }
+      ]
+)
 
 /** 后端 LocalDateTime 序列化成 [2026,8,14,11,22,19]，直接塞进表格会渲染成空白 */
 function formatTaskTime(value?: string | number[]) {
@@ -419,11 +431,31 @@ function confirmFinish(record: OutboundTask) {
 
 /* ---------------------------- 号码抽屉 ---------------------------- */
 const phoneVisible = ref(false)
-const phoneLoading = ref(false)
 const phoneTask = ref<OutboundTask | null>(null)
-const phoneList = ref<OutboundPhone[]>([])
-const phoneTotal = ref(0)
 const stats = ref<OutboundStats | null>(null)
+const {
+  loading: phoneLoading,
+  list: phoneList,
+  total: phoneTotal,
+  query: phoneQuery,
+  reload: loadPhones,
+  search: searchPhones,
+  reset: resetPhoneQuery,
+  onPageChange: handlePhoneTableChange
+} = usePagedList<OutboundPhoneQuery & { pageNum: number; pageSize: number }, OutboundPhone>({
+  initialQuery: {
+    phone: '',
+    status: undefined as number | undefined,
+    callResult: undefined as number | undefined,
+    pageNum: 1,
+    pageSize: 20
+  },
+  fetcher: async (q) => {
+    if (!phoneTask.value?.id) return { list: [], total: 0 }
+    const res = await pageOutboundPhones(phoneTask.value.id, { ...q })
+    return { list: res.data?.list ?? [], total: res.data?.total ?? 0 }
+  }
+})
 
 // ── 预测拨号展示：数据随 stats 接口下发，这里只做格式化，不重复算公式 ──
 // 任务级开关优先，未配置（null）才回落全局
@@ -464,21 +496,6 @@ const importText = ref('')
 const importParamsText = ref('')
 const importing = ref(false)
 
-const phoneQuery = reactive<OutboundPhoneQuery>({
-  phone: '',
-  status: undefined,
-  callResult: undefined,
-  pageNum: 1,
-  pageSize: 20
-})
-
-const phonePagination = computed(() => ({
-  current: phoneQuery.pageNum,
-  pageSize: phoneQuery.pageSize,
-  total: phoneTotal.value,
-
-}))
-
 async function openPhones(record: OutboundTask) {
   phoneTask.value = record
   phoneVisible.value = true
@@ -486,12 +503,7 @@ async function openPhones(record: OutboundTask) {
   importText.value = ''
   importParamsText.value = ''
   resetFieldErrors()
-  phoneQuery.pageNum = 1
-  phoneQuery.pageSize = 20
-  phoneQuery.phone = ''
-  phoneQuery.status = undefined
-  phoneQuery.callResult = undefined
-  await Promise.all([loadPhones(), loadStats()])
+  await Promise.all([resetPhoneQuery(), loadStats()])
 }
 
 async function loadStats() {
@@ -502,41 +514,6 @@ async function loadStats() {
   } catch (e) {
     stats.value = null
   }
-}
-
-async function loadPhones() {
-  if (!phoneTask.value?.id) return
-  phoneLoading.value = true
-  try {
-    const res = await pageOutboundPhones(phoneTask.value.id, { ...phoneQuery })
-    phoneList.value = res.data?.list ?? []
-    phoneTotal.value = res.data?.total ?? 0
-  } catch (e) {
-    phoneList.value = []
-    phoneTotal.value = 0
-    message.error(getErrorMessage(e))
-  } finally {
-    phoneLoading.value = false
-  }
-}
-
-function searchPhones() {
-  phoneQuery.pageNum = 1
-  loadPhones()
-}
-
-function resetPhoneQuery() {
-  phoneQuery.phone = ''
-  phoneQuery.status = undefined
-  phoneQuery.callResult = undefined
-  phoneQuery.pageNum = 1
-  loadPhones()
-}
-
-function handlePhoneTableChange(current = 1, pageSize = 20){
-  phoneQuery.pageNum = current ?? 1
-  phoneQuery.pageSize = pageSize ?? 20
-  loadPhones()
 }
 
 /* ---------------------------- 预约回拨 ---------------------------- */
@@ -750,123 +727,65 @@ onMounted(() => {
         </div>
       </div>
 
-      <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
-<el-table-column v-if="isNarrowTable" prop="name" label="任务名称" width="130" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="状态" width="76">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(OUTBOUND_STATUS_COLOR[row.status ?? 0])">{{ statusLabel(row.status) }}</el-tag>
-        <div class="sub">{{ startWayLabel(row.startWay) }}</div>
+      <ListTable
+        v-if="!isMobile"
+        :columns="taskColumns"
+        :data="list"
+        :loading="loading"
+        row-key="id"
+        size="small"
+      >
+        <template #status="{ row }">
+          <el-tag :type="xfTagType(OUTBOUND_STATUS_COLOR[row.status ?? 0])">{{ statusLabel(row.status) }}</el-tag>
+          <div class="sub">{{ startWayLabel(row.startWay) }}</div>
         </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="号码进度" width="110">
-        <template #default="{ row }">
-        <el-progress
- percentage="row.totalCallNum ? Math.round(((row.playedCallNum ?? 0) / row.totalCallNum) * 100) : 0"
- size="small"
-        :show-text="false"
-        />
-        <span class="sub progress-text">
-        {{ row.playedCallNum ?? 0 }}/{{ row.totalCallNum ?? 0 }} · 待呼
-        {{ row.waitCallNum ?? 0 }}
-        </span>
-        <div class="sub">并发 {{ row.robotNum ?? 1 }}</div>
+        <template #route="{ row }">
+          <div>{{ row.routeName || '未选模板' }}</div>
+          <div class="sub">{{ row.lineNumber || '未设主叫号' }}<template v-if="row.lineId"> · {{ row.lineId }}</template></div>
         </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" prop="robotNum" label="并发" width="66" align="right">
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" prop="createTime" label="创建时间" width="110">
-        <template #default="{ row }">
-        {{ formatTaskTime(row.createTime) }}
+        <template #progress="{ row }">
+          <el-progress
+            :percentage="row.totalCallNum ? Math.round(((row.playedCallNum ?? 0) / row.totalCallNum) * 100) : 0"
+            size="small"
+            :show-text="false"
+          />
+          <span class="sub progress-text">
+            {{ row.playedCallNum ?? 0 }}/{{ row.totalCallNum ?? 0 }} · 待呼 {{ row.waitCallNum ?? 0 }}
+          </span>
+          <div class="sub">并发 {{ row.robotNum ?? 1 }}</div>
         </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="操作" width="170">
-        <template #default="{ row }">
-        <div class="action-cell">
-        <a @click="openEdit(row)">编辑</a>
-        <a v-if="row.status === 0" @click="confirmStart(row)">启动</a>
-        <a v-else-if="row.status === 1" @click="changeTaskStatus(row, 'pause')">暂停</a>
-        <el-dropdown trigger="click">
-        <a @click.prevent>更多</a>
-        <template #dropdown>
-        <el-dropdown-menu>
-        <el-dropdown-item key="phones" @click="openPhones(row)">号码</el-dropdown-item>
-        <el-dropdown-item v-if="row.status === 1" key="finish" @click="confirmFinish(row)">结束</el-dropdown-item>
-        </el-dropdown-menu>
+        <template #createTime="{ row }">{{ formatTaskTime(row.createTime) }}</template>
+        <template #actions="{ row }">
+          <div class="action-cell">
+            <a @click="openEdit(row)">编辑</a>
+            <a v-if="row.status === 0" @click="confirmStart(row)">启动</a>
+            <a v-else-if="row.status === 1" @click="changeTaskStatus(row, 'pause')">暂停</a>
+            <el-dropdown trigger="click">
+              <a @click.prevent>更多</a>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item key="phones" @click="openPhones(row)">号码</el-dropdown-item>
+                  <el-dropdown-item v-if="row.status === 1" key="finish" @click="confirmFinish(row)">结束</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+            <a class="danger-link" @click="confirmRemove(row)">删除</a>
+          </div>
         </template>
-        </el-dropdown>
-        <a class="danger-link" @click="confirmRemove(row)">删除</a>
-        </div>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="name" label="任务名称" width="150" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="状态" width="120">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(OUTBOUND_STATUS_COLOR[row.status ?? 0])">{{ statusLabel(row.status) }}</el-tag>
-        <div class="sub">{{ startWayLabel(row.startWay) }}</div>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="模板/线路" width="170">
-        <template #default="{ row }">
-        <div>{{ row.routeName || '未选模板' }}</div>
-        <div class="sub">{{ row.lineNumber || '未设主叫号' }}<template v-if="row.lineId"> · {{ row.lineId }}</template></div>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="号码进度" width="160">
-        <template #default="{ row }">
-        <el-progress
- percentage="row.totalCallNum ? Math.round(((row.playedCallNum ?? 0) / row.totalCallNum) * 100) : 0"
- size="small"
-        :show-text="false"
-        />
-        <span class="sub progress-text">
-        {{ row.playedCallNum ?? 0 }}/{{ row.totalCallNum ?? 0 }} · 待呼
-        {{ row.waitCallNum ?? 0 }}
-        </span>
-        <div class="sub">并发 {{ row.robotNum ?? 1 }}</div>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="createTime" label="创建时间" width="124">
-        <template #default="{ row }">
-        {{ formatTaskTime(row.createTime) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-else label="操作" width="190">
-        <template #default="{ row }">
-        <div class="action-cell">
-        <a @click="openEdit(row)">编辑</a>
-        <a v-if="row.status === 0" @click="confirmStart(row)">启动</a>
-        <a v-else-if="row.status === 1" @click="changeTaskStatus(row, 'pause')">暂停</a>
-        <el-dropdown trigger="click">
-        <a @click.prevent>更多</a>
-        <template #dropdown>
-        <el-dropdown-menu>
-        <el-dropdown-item key="phones" @click="openPhones(row)">号码</el-dropdown-item>
-        <el-dropdown-item v-if="row.status === 1" key="finish" @click="confirmFinish(row)">结束</el-dropdown-item>
-        </el-dropdown-menu>
-        </template>
-        </el-dropdown>
-        <a class="danger-link" @click="confirmRemove(row)">删除</a>
-        </div>
-        </template>
-        </el-table-column>
         <template #empty>
-        <EmptyState :description="emptyText">
-        <template #action>
-        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
-        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
-        <el-button v-else type="link" @click="openCreate">创建第一个外呼任务</el-button>
+          <EmptyState :description="emptyText">
+            <template #action>
+              <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
+              <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+              <el-button v-else type="link" @click="openCreate">创建第一个外呼任务</el-button>
+            </template>
+          </EmptyState>
         </template>
-        </EmptyState>
-        </template>
-      </el-table>
-      <el-pagination
-        :current-page="pagination.current"
-        :page-size="pagination.pageSize"
-        :total="pagination.total"
-        :page-sizes="[10, 20, 50, 100]"
- layout="total, sizes, prev, pager, next"
+      </ListTable>
+      <ListPager
+        :page-num="query.pageNum"
+        :page-size="query.pageSize"
+        :total="total"
         @change="handleTableChange"
       />
 
@@ -920,12 +839,6 @@ onMounted(() => {
             </div>
           </template>
         </MobileCardList>
-        <MobilePager
-          :page-num="query.pageNum"
-          :page-size="query.pageSize"
-          :total="total"
-          @change="handleMobilePage"
-        />
       </template>
     </div>
 
@@ -1277,74 +1190,37 @@ onMounted(() => {
         </div>
       </div>
 
-      <el-table :data="phoneList" v-loading="phoneLoading" row-key="id" size="small">
-<el-table-column v-if="isNarrowTable" prop="phone" label="号码" width="120">
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="拨打状态" width="90">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(OUTBOUND_PHONE_STATUS_COLOR[row.status ?? 0])">{{ phoneStatusLabel(row.status) }}</el-tag>
+      <ListTable
+        :columns="phoneColumns"
+        :data="phoneList"
+        :loading="phoneLoading"
+        row-key="id"
+        size="small"
+      >
+        <template #status="{ row }">
+          <el-tag :type="xfTagType(OUTBOUND_PHONE_STATUS_COLOR[row.status ?? 0])">{{ phoneStatusLabel(row.status) }}</el-tag>
         </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="拨打结果" width="100">
-        <template #default="{ row }">
-        {{ callResultLabel(row.callResult) }}
+        <template #callResult="{ row }">{{ callResultLabel(row.callResult) }}</template>
+        <template #linkedId="{ row }"><span class="mono">{{ row.linkedId || '—' }}</span></template>
+        <template #actions="{ row }">
+          <el-space>
+            <a v-if="row.status === 0" class="danger-link" @click="confirmRemovePhone(row)">删除</a>
+            <a v-if="row.status !== 2" @click="openCallback(row)">预约回拨</a>
+            <span v-if="row.status === 2" class="sub">拨打中</span>
+          </el-space>
         </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" prop="callTime" label="拨打时间" width="130">
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="操作" width="158">
-        <template #default="{ row }">
-        <el-space>
-        <a v-if="row.status === 0" class="danger-link" @click="confirmRemovePhone(row)">删除</a>
-        <a v-if="row.status !== 2" @click="openCallback(row)">预约回拨</a>
-        <span v-if="row.status === 2" class="sub">拨打中</span>
-        </el-space>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="phone" label="号码">
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="拨打状态">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(OUTBOUND_PHONE_STATUS_COLOR[row.status ?? 0])">{{ phoneStatusLabel(row.status) }}</el-tag>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="拨打结果">
-        <template #default="{ row }">
-        {{ callResultLabel(row.callResult) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="count" label="次数" align="right">
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="callTime" label="拨打时间">
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="linkedId" label="链路ID">
-        <template #default="{ row }">
-        <span class="mono">{{ row.linkedId || '—' }}</span>
-        </template>
-        </el-table-column>
-        <el-table-column v-else label="操作" width="158">
-        <template #default="{ row }">
-        <el-space>
-        <a v-if="row.status === 0" class="danger-link" @click="confirmRemovePhone(row)">删除</a>
-        <a v-if="row.status !== 2" @click="openCallback(row)">预约回拨</a>
-        <span v-if="row.status === 2" class="sub">拨打中</span>
-        </el-space>
-        </template>
-        </el-table-column>
         <template #empty>
-        <EmptyState description="还没有号码，先导入一批">
-        <template #action>
-        <el-button type="link" :disabled="phoneTask?.status === 1" @click="toggleImport">导入号码</el-button>
+          <EmptyState description="还没有号码，先导入一批">
+            <template #action>
+              <el-button type="link" :disabled="phoneTask?.status === 1" @click="toggleImport">导入号码</el-button>
+            </template>
+          </EmptyState>
         </template>
-        </EmptyState>
-        </template>
-      </el-table>
-      <el-pagination
-        :current-page="phonePagination.current"
-        :page-size="phonePagination.pageSize"
-        :total="phonePagination.total"
-        :page-sizes="[10, 20, 50, 100]"
- layout="total, sizes, prev, pager, next"
+      </ListTable>
+      <ListPager
+        :page-num="phoneQuery.pageNum"
+        :page-size="phoneQuery.pageSize"
+        :total="phoneTotal"
         @change="handlePhoneTableChange"
       />
     </el-drawer>
