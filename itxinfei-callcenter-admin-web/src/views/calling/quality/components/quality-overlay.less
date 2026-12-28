@@ -1,0 +1,40 @@
+/* 质检各覆盖层共用样式：设置项弱提示 + 通话摘要卡。
+   由子组件 scoped <style> @import，随各自组件注入，不泄漏成全局（规则与原 index.vue 一字未改）。 */
+.setting-hint {
+  margin-top: var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.call-summary {
+  padding: var(--xf-gap) var(--xf-gap-md);
+  margin-bottom: var(--xf-gap-md);
+  border: 1px solid var(--xf-border);
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-bg);
+}
+
+.call-summary__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xf-gap-xs) var(--xf-gap-md);
+  font-size: var(--xf-font-sm);
+}
+
+.call-summary__row b {
+  font-weight: 600;
+}
+
+.call-summary__audio {
+  margin-top: var(--xf-gap);
+}
+
+.call-summary__audio audio {
+  width: 100%;
+}
+
+.call-summary__tip {
+  margin-top: var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
