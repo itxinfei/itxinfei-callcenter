@@ -30,6 +30,17 @@ import EmptyState from '@/components/EmptyState.vue'
 import { useRouter } from 'vue-router'
 import { Check } from '@element-plus/icons-vue'
 import { xfTagType } from '@/consts/status'
+import DashboardOnboarding from './components/DashboardOnboarding.vue'
+import DashboardGlance from './components/DashboardGlance.vue'
+import DashboardCallMix from './components/DashboardCallMix.vue'
+import DashboardSeatStatus from './components/DashboardSeatStatus.vue'
+import DashboardTrend from './components/DashboardTrend.vue'
+import DashboardSessionPhases from './components/DashboardSessionPhases.vue'
+import DashboardQueues from './components/DashboardQueues.vue'
+import DashboardResources from './components/DashboardResources.vue'
+import DashboardLines from './components/DashboardLines.vue'
+import DashboardRecentCalls from './components/DashboardRecentCalls.vue'
+import DashboardTenants from './components/DashboardTenants.vue'
 
 const user = getUser()
 const router = useRouter()
@@ -692,390 +703,115 @@ onBeforeUnmount(() => {
   resetDashboardHero()
 })
 </script>
-
 <template>
   <div class="xf-page">
     <div class="xf-spin-box"  v-loading="loading">
       <div class="board">
         <!-- 开通清单：未完成固定首屏一行；六步全绿后自动淡出，可从顶栏「开通进度」回看 -->
-        <Transition name="onboarding-fade">
-          <section v-if="showOnboarding" class="xf-card onboarding">
-            <div class="onboarding__lead">
-              <span class="onboarding__title">开通进度 <b>{{ onboardingDoneCount }}/{{ onboardingSteps.length }}</b></span>
-              <span class="onboarding__why">{{ currentOnboardingStep?.why }}</span>
-            </div>
-            <div class="onboarding__steps">
-              <el-tooltip v-for="(step, index) in onboardingSteps" :key="step.key" content="step.why">
-                <RouterLink
-                  :to="step.to"
- class="onboarding__step"
-                  :class="{
-                    'is-done': step.done,
-                    'is-current': step.key === currentOnboardingStep?.key && !step.done,
-                    'is-started': step.started && !step.done
-                  }"
-                >
-                  <span class="onboarding__dot">
-                    <Check v-if="step.done" />
-                    <template v-else>{{ index + 1 }}</template>
-                  </span>
-                  <span class="onboarding__label">{{ step.label }}</span>
-                </RouterLink>
-              </el-tooltip>
-            </div>
-            <el-button
- v-if="!onboardingDone"
- type="primary"
- size="small"
-              @click="router.push(currentOnboardingStep.to)"
-            >
-              {{ currentOnboardingStep.action }}
-            </el-button>
-            <el-button v-else type="text" size="small" @click="onboardingReopened = false">收起</el-button>
-          </section>
-        </Transition>
+        <DashboardOnboarding
+          :visible="showOnboarding"
+          :steps="onboardingSteps"
+          :done-count="onboardingDoneCount"
+          :total="onboardingSteps.length"
+          :current-key="currentOnboardingStep?.key"
+          :current-why="currentOnboardingStep?.why"
+          :current-action="currentOnboardingStep?.action"
+          :done="onboardingDone"
+          @collapse="onboardingReopened = false"
+          @go="router.push(currentOnboardingStep.to)"
+        />
 
         <!-- 概览条：六个数字一行读完，点哪块进哪页 -->
-        <section class="xf-card glance">
-          <RouterLink v-for="item in glance" :key="item.key" :to="item.to" class="glance__cell">
-            <span class="glance__label">
-              {{ item.label }}
-              <em v-if="item.key === 'seat'" class="glance__scope">· {{ scopeWord }}</em>
-            </span>
-            <span class="glance__value">{{ item.value }}</span>
-            <span class="glance__sub">{{ item.sub }}</span>
-          </RouterLink>
-        </section>
+        <DashboardGlance :items="glance" :scope-word="scopeWord" />
 
         <p v-if="warning" class="note note--warn">{{ warning }}</p>
         <p v-if="aiConfigured === false" class="note">
- AI 模型未配置，AI 通话与完成率会保持 0
+          AI 模型未配置，AI 通话与完成率会保持 0
           <RouterLink to="/ivr/model" class="note__link">去配置</RouterLink>
         </p>
 
         <!-- 第一屏：今天怎么样 + 现在忙不忙 -->
         <div class="row-charts">
-          <section class="xf-card tile chart">
-            <div class="card__head">
-              <h3 class="card__title">今日通话构成</h3>
-              <span class="card__meta">单位：通 · 共 {{ sourceOk.calls ? formatCount(calls.total) : '—' }}</span>
-            </div>
-
-            <div v-if="sourceOk.calls && calls.total" class="chart__body">
-              <div
- class="plot"
- role="img"
-                :aria-label="`今日通话构成：呼入 ${calls.inbound} 通，呼出 ${calls.outbound} 通，内部通话 ${calls.inner} 通`"
-              >
-                <div v-for="bar in callBars" :key="bar.key" class="bar">
-                  <span class="bar__value">{{ formatCount(bar.value) }}</span>
-                  <div class="bar__well">
-                    <div class="bar__fill" :style="{ height: `${bar.height}%` }" />
-                  </div>
-                  <span class="bar__label">
-                    {{ bar.label }}
-                    <em class="bar__share">{{ bar.share }}</em>
-                  </span>
-                </div>
-              </div>
-
-              <div class="splits">
-                <div v-for="item in splits" :key="item.key" class="split">
-                  <div class="split__top">
-                    <span class="split__label">{{ item.label }}</span>
-                    <span class="split__value">{{ formatCount(item.value) }}</span>
-                  </div>
-                  <BarMeter :value="item.value" :max="item.max" :tone="item.tone" />
-                  <div class="split__foot">
-                    <span>{{ item.base }}</span>
-                    <span>{{ item.rate }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <EmptyState v-else class="tile__empty" compact :description="sourceOk.calls ? '今天还没有通话' : '通话数据暂时取不到，稍后自动重试'" />
-          </section>
-
-          <section class="xf-card tile">
-            <div class="card__head">
-              <h3 class="card__title">坐席状态</h3>
-              <span class="card__meta">
-                {{ sourceOk.monitor ? `${scopeWord} · 在线 ${seatSummary.online} / ${seatSummary.total}` : '实时状态未取到' }}
-              </span>
-            </div>
-
-            <div v-if="sourceOk.monitor" class="seats">
-              <div v-for="row in seatRows" :key="row.key" class="seat">
-                <span class="seat__label">{{ row.label }}</span>
-                <BarMeter :value="row.value" :max="seatTotal" :tone="row.tone" />
-                <span class="seat__value">
-                  {{ row.value }}
-                  <em>{{ row.share }}</em>
-                </span>
-              </div>
-            </div>
-            <EmptyState v-else class="tile__empty" compact description="实时坐席状态暂时取不到，稍后自动重试" />
-          </section>
+          <DashboardCallMix
+            :calls="calls"
+            :calls-ok="sourceOk.calls"
+            :bars="callBars"
+            :splits="splits"
+            :format-count="formatCount"
+          />
+          <DashboardSeatStatus
+            :rows="seatRows"
+            :total="seatTotal"
+            :online="seatSummary.online"
+            :monitor-ok="sourceOk.monitor"
+            :scope-word="scopeWord"
+          />
         </div>
 
         <!-- 今日 24 小时分布：整宽，柱内分已接听/未接听两段 -->
         <div class="row-trend">
-          <section class="xf-card tile trend">
-            <div class="card__head">
-              <h3 class="card__title">今日 24 小时通话分布</h3>
-              <span class="card__meta">
-                {{ sourceOk.calls && calls.total ? `单位：通 · 峰值 ${trendPeak.hour}:00 共 ${formatCount(trendPeak.total)} 通` : '单位：通' }}
-              </span>
-            </div>
-
-            <div v-if="sourceOk.calls && calls.total" class="trend__body">
-              <div
- class="trend__plot"
- role="img"
-                :aria-label="`今日 24 小时通话分布，合计 ${calls.total} 通、接通 ${calls.answered} 通，峰值在 ${trendPeak.hour} 点`"
-              >
-                <div v-for="row in trend" :key="row.hour" class="hbar">
-                  <span class="hbar__value">{{ row.total ? formatCount(row.total) : '' }}</span>
-                  <div class="hbar__well">
-                    <div class="hbar__column" :title="`${row.hour}:00 共 ${row.total} 通，接通 ${row.answered} 通`">
-                      <div class="hbar__missed" :style="{ height: `${row.missedHeight}%` }" />
-                      <div class="hbar__answered" :style="{ height: `${row.answeredHeight}%` }" />
-                    </div>
-                  </div>
-                  <span class="hbar__tick" :class="{ 'hbar__tick--on': row.hour % 3 === 0 }">
-                    {{ row.hour % 3 === 0 ? `${row.hour}` : '' }}
-                  </span>
-                </div>
-              </div>
-
-              <div class="trend__legend">
-                <span class="legend"><i class="legend__chip legend__chip--answered" />已接听</span>
-                <span class="legend"><i class="legend__chip legend__chip--missed" />未接听</span>
-                <span class="legend legend--hint">柱高按峰值归一</span>
-              </div>
-            </div>
-            <EmptyState v-else class="tile__empty" compact :description="sourceOk.calls ? '今天还没有通话' : '通话数据暂时取不到，稍后自动重试'" />
-          </section>
+          <DashboardTrend
+            :rows="trend"
+            :peak="trendPeak"
+            :calls-total="calls.total"
+            :calls-answered="calls.answered"
+            :calls-ok="sourceOk.calls"
+            :format-count="formatCount"
+          />
         </div>
 
         <!-- 第二屏：正在发生的事 + 资源水位，三块同一行、同一高度 -->
         <div class="row-live">
-          <section class="xf-card tile">
-            <div class="card__head">
-              <h3 class="card__title">会话阶段</h3>
-              <RouterLink to="/calling/monitor" class="card__link">实时监控</RouterLink>
-            </div>
-            <p v-if="phaseTotal" class="tile__sub">
-              当前 {{ phaseTotal }} 通 AI 会话在进行 · 最长已持续 {{ formatDuration(longestSession) }}
-            </p>
-            <div v-if="sourceOk.monitor && phaseTotal" class="phases">
-              <div v-for="row in phaseGroups" :key="row.key" class="phase">
-                <div class="phase__top">
-                  <span class="phase__label">{{ row.label }}</span>
-                  <span class="phase__value">{{ row.value }}</span>
-                </div>
-                <BarMeter :value="row.value" :max="phaseTotal" :tone="row.tone" />
-              </div>
-            </div>
-            <p v-else class="card__empty">
-              {{ sourceOk.monitor ? '当前没有进行中的 AI 会话' : '实时会话暂时取不到，稍后自动重试' }}
-            </p>
-          </section>
-
-          <section class="xf-card tile">
-            <div class="card__head">
-              <h3 class="card__title">队列负载</h3>
-              <RouterLink to="/calling/skill" class="card__link">技能组</RouterLink>
-            </div>
-            <p class="tile__sub">
-              {{ sourceOk.monitor ? `${live.queues.length} 个队列 · 暂停 ${queuePaused} 人` : '实时数据未取到' }}
-            </p>
-            <div v-if="sourceOk.monitor && queueRows.length" class="queues">
-              <div v-for="row in queueRows" :key="row.skillId" class="queue">
-                <div class="queue__top">
-                  <span class="queue__name">{{ row.showName || row.queueName }}</span>
-                  <span class="queue__meta" :class="{ 'is-starved': row.members > 0 && row.available === 0 }">
-                    可用 {{ row.available }} / {{ row.members }}
-                  </span>
-                </div>
-                <BarMeter :value="row.available" :max="row.members" :tone="row.available > 0 ? 'primary' : 'warn'" />
-              </div>
-            </div>
-            <p v-else class="card__empty">{{ sourceOk.monitor ? '还没有配置技能组队列' : '队列数据暂时取不到，稍后自动重试' }}</p>
-            <RouterLink v-if="queueRest" to="/calling/skill" class="tile__foot">另 {{ queueRest }} 个队列</RouterLink>
-          </section>
-
-          <section class="xf-card tile">
-            <div class="card__head">
-              <h3 class="card__title">资源配置</h3>
-              <RouterLink to="/calling/trunk" class="card__link">线路配置</RouterLink>
-            </div>
-            <div class="resources">
-              <RouterLink v-for="row in resourceRows" :key="row.key" :to="row.to" class="resource">
-                <span class="resource__name">
-                  {{ row.label }}
-                  <em class="resource__note">{{ row.note }}</em>
-                </span>
-                <span class="resource__value">{{ row.value }}</span>
-              </RouterLink>
-            </div>
-          </section>
+          <DashboardSessionPhases
+            :groups="phaseGroups"
+            :total="phaseTotal"
+            :longest="longestSession"
+            :monitor-ok="sourceOk.monitor"
+            :format-duration="formatDuration"
+          />
+          <DashboardQueues
+            :rows="queueRows"
+            :queue-count="live.queues.length"
+            :paused="queuePaused"
+            :rest="queueRest"
+            :monitor-ok="sourceOk.monitor"
+          />
+          <DashboardResources :rows="resourceRows" />
         </div>
 
         <!-- 第三屏：线路明细 -->
-        <section class="xf-card tile">
-          <div class="card__head">
-            <h3 class="card__title">线路运行</h3>
-            <RouterLink to="/calling/trunk" class="card__link">全部线路</RouterLink>
-          </div>
-          <p class="tile__sub">
-            {{ sourceOk.trunks ? `启用 ${resources.trunkEnabled} / 共 ${resources.trunk} 条 · 今日呼叫只算落在本线路的通话${unroutedToday ? `，另有 ${unroutedToday} 通未走中继` : ''} · 每 15 秒自动刷新` : '线路数据未取到' }}
-          </p>
-          <el-table :data="lines" row-key="id" size="small" :max-height="lines.length > 7 ? 280 : undefined">
-<el-table-column v-if="narrow" prop="name" label="线路" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-if="narrow" label="今日呼叫" width="76">
-        <template #default="{ row }">
-        {{ row.todayTotal }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="narrow" label="接通率" width="72">
-        <template #default="{ row }">
-        {{ formatRate(row.todayRate) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="narrow" label="状态" width="64">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(row.enabled ? 'green' : 'default')">{{ row.enabled ? '启用' : '停用' }}</el-tag>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(narrow)" prop="name" label="线路" width="190" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-if="!(narrow)" label="类型" width="80">
-        <template #default="{ row }">
-        {{ trunkTypeLabel(row.trunkType) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(narrow)" label="今日呼叫" width="90" align="right">
-        <template #default="{ row }">
-        {{ row.todayTotal }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(narrow)" label="接通" width="80" align="right">
-        <template #default="{ row }">
-        {{ row.todayAnswered }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(narrow)" label="未接" width="80" align="right">
-        <template #default="{ row }">
-        {{ row.todayMissed }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(narrow)" label="均长" width="84" align="right">
-        <template #default="{ row }">
-        {{ row.todayAvg ? formatDuration(row.todayAvg) : '—' }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(narrow)" label="接通率" width="90" align="right">
-        <template #default="{ row }">
-        {{ formatRate(row.todayRate) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-else label="状态" width="80">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(row.enabled ? 'green' : 'default')">{{ row.enabled ? '启用' : '停用' }}</el-tag>
-        </template>
-        </el-table-column>
-        <template #empty>
-        <EmptyState compact :description="sourceOk.trunks ? '还没有配置线路' : '线路数据暂时取不到，稍后自动重试'" />
-        </template>
-      </el-table>
-        </section>
+        <DashboardLines
+          :rows="lines"
+          :narrow="narrow"
+          :trunks-ok="sourceOk.trunks"
+          :trunk-enabled="resources.trunkEnabled"
+          :trunk-total="resources.trunk"
+          :unrouted="unroutedToday"
+          :format-rate="formatRate"
+          :format-duration="formatDuration"
+          :trunk-type-label="trunkTypeLabel"
+          :xf-tag-type="xfTagType"
+        />
 
         <!-- 第四屏：最近通话 -->
-        <section class="xf-card tile">
-          <div class="card__head">
-            <h3 class="card__title">最近通话</h3>
-            <RouterLink to="/calling/cdr" class="card__link">查看全部</RouterLink>
-          </div>
-          <div v-if="recentCalls.length" class="recent">
-            <div class="recent__head">
-              <span>时间</span>
-              <span>类型</span>
-              <span>号码</span>
-              <span class="recent__ext">分机</span>
-              <span>结果</span>
-              <span class="recent__duration">时长</span>
-            </div>
-            <div v-for="call in recentCalls" :key="call.id" class="recent__row">
-              <span class="recent__time">{{ callTimeLabel(call.callTime) }}</span>
-              <span class="recent__type">{{ callTypeLabel(call.type) }}</span>
-              <span class="recent__phone">{{ call.phone || '—' }}</span>
-              <span class="recent__ext">{{ call.extension || '—' }}</span>
-              <span class="recent__result">{{ callResultLabel(call) }}</span>
-              <span class="recent__duration">{{ callDuration(call) }}</span>
-            </div>
-          </div>
-          <p v-else class="card__empty">
-            {{ sourceOk.recent ? '今天还没有通话记录' : '最近通话暂时取不到，稍后自动重试' }}
-          </p>
-        </section>
+        <DashboardRecentCalls
+          :rows="recentCalls"
+          :recent-ok="sourceOk.recent"
+          :call-time-label="callTimeLabel"
+          :call-type-label="callTypeLabel"
+          :call-result-label="callResultLabel"
+          :call-duration="callDuration"
+        />
 
         <!-- 第五屏：租户用量（平台视角） -->
-        <section v-if="tenants.length" class="xf-card tile">
-          <div class="card__head">
-            <h3 class="card__title">租户用量</h3>
-            <span class="card__meta">共 {{ tenantTotal }} 个租户 · 启用 {{ tenantEnabled }} 个</span>
-          </div>
-          <el-table :data="tenants" row-key="tenantCode" size="small" max-height="240">
-<el-table-column v-if="narrow" prop="tenantName" label="租户" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-if="narrow" label="状态" width="64">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(row.enabled ? 'green' : 'default')">{{ row.enabled ? '启用' : '停用' }}</el-tag>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="narrow" label="坐席" width="64">
-        <template #default="{ row, column }">
-        {{ row[column.key] ?? '—' }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="narrow" label="线路" width="64">
-        <template #default="{ row, column }">
-        {{ row[column.key] ?? '—' }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(narrow)" prop="tenantName" label="租户" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-if="!(narrow)" prop="tenantCode" label="编码" width="110">
-        </el-table-column>
-        <el-table-column v-if="!(narrow)" label="状态" width="88">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(row.enabled ? 'green' : 'default')">{{ row.enabled ? '启用' : '停用' }}</el-tag>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(narrow)" label="坐席" width="80" align="right">
-        <template #default="{ row, column }">
-        {{ row[column.key] ?? '—' }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(narrow)" label="线路" width="80" align="right">
-        <template #default="{ row, column }">
-        {{ row[column.key] ?? '—' }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(narrow)" label="DID" width="80" align="right">
-        <template #default="{ row, column }">
-        {{ row[column.key] ?? '—' }}
-        </template>
-        </el-table-column>
-        <el-table-column v-else label="账号额度" width="100" align="right">
-        <template #default="{ row }">
-        {{ row.accountNumber === -1 ? '不限' : row.accountNumber ?? '—' }}
-        </template>
-        </el-table-column>
-      </el-table>
-        </section>
+        <DashboardTenants
+          v-if="tenants.length"
+          :rows="tenants"
+          :narrow="narrow"
+          :tenant-total="tenantTotal"
+          :tenant-enabled="tenantEnabled"
+          :xf-tag-type="xfTagType"
+        />
       </div>
     </div>
   </div>
@@ -1092,211 +828,6 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--xf-gap);
   min-width: 0;
-}
-
-/* ---------- 开通清单 ---------- */
-.onboarding-fade-enter-active,
-.onboarding-fade-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.onboarding-fade-enter-from,
-.onboarding-fade-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
-}
-
-.xf-page .onboarding {
-  display: flex;
-  align-items: center;
-  gap: var(--xf-gap);
-  min-height: 56px;
-  padding: 0 var(--xf-gap-md);
-  overflow: hidden;
-}
-
-.onboarding__lead {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--xf-gap-hair);
-  width: 208px;
-  min-width: 0;
-}
-
-.onboarding__title {
-  font-size: var(--xf-font-sm);
-  color: var(--xf-text-1);
-  white-space: nowrap;
-}
-
-.onboarding__title b {
-  margin-left: var(--xf-gap-2xs);
-  font-weight: 600;
-  color: var(--xf-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.onboarding__why {
-  min-width: 0;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.onboarding__steps {
-  display: flex;
-  flex: 1 1 0;
-  gap: var(--xf-gap-xs);
-  min-width: 0;
-  padding: var(--xf-gap-xs) 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.onboarding__steps::-webkit-scrollbar {
-  display: none;
-}
-
-.onboarding__step {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--xf-gap-xs);
-  height: 32px;
-  padding: 0 var(--xf-gap-xs);
-  color: var(--xf-text-2);
-  text-decoration: none;
-  border: 1px solid transparent;
-  border-radius: var(--xf-radius-sm);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.onboarding__step:hover {
-  background: var(--xf-bg);
-  border-color: var(--xf-border);
-}
-
-.onboarding__step.is-current {
-  background: var(--xf-primary-tint);
-  border-color: var(--xf-primary);
-  color: var(--xf-primary);
-}
-
-.onboarding__step.is-done {
-  color: var(--xf-success);
-}
-
-.onboarding__dot {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-  background: var(--xf-bg);
-  border-radius: 50%;
-  font-variant-numeric: tabular-nums;
-}
-
-.onboarding__step.is-current .onboarding__dot {
-  color: var(--xf-primary);
-  background: var(--xf-bg);
-}
-
-/* 有数据但没配完：琥珀点表示「进行中」，和蓝色当前步边框区分 */
-.onboarding__step.is-started .onboarding__dot {
-  color: var(--xf-warn);
-  background: var(--xf-warn-tint);
-}
-
-.onboarding__step.is-done .onboarding__dot {
-  color: var(--xf-success);
-  background: var(--xf-success-tint);
-}
-
-.onboarding__label {
-  font-size: var(--xf-font-xs);
-  white-space: nowrap;
-}
-
-/* ---------- 概览条 ---------- */
-.xf-page .glance {
-  padding: 0;
-  overflow: hidden;
-}
-
-.glance {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  min-width: 0;
-}
-
-.glance__cell {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--xf-gap-hair);
-  min-width: 0;
-  padding: var(--xf-gap) var(--xf-gap-md);
-  color: inherit;
-  text-decoration: none;
-  transition: background-color 0.15s ease;
-}
-
-.glance__cell:hover {
-  background: var(--xf-primary-tint);
-}
-
-/* 1px 竖线用伪元素画，不占内容盒宽度，六格数值才能真正对齐 */
-.glance__cell::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 1px;
-  height: 100%;
-  background: var(--xf-border);
-}
-
-.glance__cell:last-child::after {
-  display: none;
-}
-
-.glance__label {
-  font-size: var(--xf-font-xs);
-  line-height: 16px;
-  color: var(--xf-text-3);
-}
-
-.glance__scope {
-  font-style: normal;
-  color: var(--xf-text-3);
-}
-
-.glance__value {
-  font-size: var(--xf-font-xl);
-  line-height: 30px;
-  font-weight: 600;
-  color: var(--xf-text-1);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.glance__sub {
-  font-size: var(--xf-font-xs);
-  line-height: 16px;
-  color: var(--xf-text-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ---------- 说明行 ---------- */
@@ -1320,76 +851,7 @@ onBeforeUnmount(() => {
   color: var(--xf-primary-hover);
 }
 
-/* ---------- 卡片骨架 ---------- */
-.tile {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--xf-gap);
-  min-width: 0;
-}
-
-.card__title {
-  font-size: var(--xf-font-md);
-  color: var(--xf-text-1);
-}
-
-.card__meta {
-  min-width: 0;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.card__link {
-  flex: none;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-primary);
-  text-decoration: none;
-}
-
-.card__link:hover {
-  color: var(--xf-primary-hover);
-}
-
-.card__empty {
-  margin: auto 0;
-  text-align: center;
-  font-size: var(--xf-font-sm);
-  color: var(--xf-text-3);
-}
-
-.tile__sub {
-  margin: var(--xf-gap-xs) 0 0;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-}
-
-.tile__foot {
-  margin-top: auto;
-  padding-top: var(--xf-gap);
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-  text-decoration: none;
-}
-
-.tile__foot:hover {
-  color: var(--xf-primary);
-}
-
-.tile__empty {
-  margin: auto 0;
-}
-
-/* ---------- 第一屏：通话构成 + 坐席状态 ---------- */
+/* ---------- 区块布局：容器留在页面，子组件只填内部 ---------- */
 .row-charts {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -1398,536 +860,18 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-.chart__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  flex: 1;
-  gap: var(--xf-gap-lg);
-  margin-top: var(--xf-gap);
-  min-width: 0;
-}
-
-.plot {
-  display: flex;
-  align-items: stretch;
-  gap: var(--xf-gap-lg);
-  min-width: 0;
-}
-
-.bar {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  gap: var(--xf-gap-2xs);
-  min-width: 0;
-}
-
-.bar__value {
-  font-size: var(--xf-font-sm);
-  color: var(--xf-text-2);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.bar__well {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: 108px;
-}
-
-/* 基线用伪元素，柱底与轴同一条 1px，不被 padding 推开 */
-.bar__well::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 1px;
-  background: var(--xf-border);
-}
-
-.bar__fill {
-  width: 56px;
-  max-width: 100%;
-  background: var(--xf-primary);
-  border-radius: var(--xf-radius-xs) var(--xf-radius-xs) 0 0;
-  transition: height 0.2s ease;
-}
-
-.bar__label {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: var(--xf-gap-2xs);
-  font-size: var(--xf-font-sm);
-  color: var(--xf-text-1);
-  white-space: nowrap;
-}
-
-.bar__share {
-  font-size: var(--xf-font-xs);
-  font-style: normal;
-  color: var(--xf-text-3);
-}
-
-/* 分流面板与柱图同一张卡，靠 1px 竖线分栏，不再单开卡片 */
-.splits {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--xf-gap-md);
-  min-width: 0;
-  padding-left: var(--xf-gap-lg);
-}
-
-.splits::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 1px;
-  background: var(--xf-border);
-}
-
-.split {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xf-gap-2xs);
-  min-width: 0;
-}
-
-.split__top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--xf-gap-xs);
-  min-width: 0;
-}
-
-.split__label {
-  font-size: var(--xf-font-sm);
-  color: var(--xf-text-2);
-}
-
-.split__value {
-  font-size: var(--xf-font-md);
-  font-weight: 600;
-  color: var(--xf-text-1);
-  font-variant-numeric: tabular-nums;
-}
-
-.split__foot {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--xf-gap-xs);
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.seats {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--xf-gap);
-  margin-top: var(--xf-gap);
-  min-width: 0;
-}
-
-.seat {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 64px;
-  align-items: center;
-  gap: var(--xf-gap-xs);
-  min-width: 0;
-}
-
-.seat__label {
-  font-size: var(--xf-font-sm);
-  color: var(--xf-text-2);
-}
-
-.seat__value {
-  font-size: var(--xf-font-sm);
-  color: var(--xf-text-1);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.seat__value em {
-  margin-left: var(--xf-gap-2xs);
-  font-size: var(--xf-font-xs);
-  font-style: normal;
-  color: var(--xf-text-3);
-}
-
-/* ---------- 今日 24 小时通话分布（整宽） ---------- */
 .row-trend {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 
-.trend__body {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--xf-gap-lg);
-  margin-top: var(--xf-gap);
-  min-width: 0;
-}
-
-.trend__plot {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: stretch;
-  gap: var(--xf-gap-2xs);
-  min-width: 0;
-}
-
-/* 一根柱 = 一个小时：上面是数量，中间是两段堆叠，下面是刻度 */
-.hbar {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  gap: var(--xf-gap-2xs);
-  min-width: 0;
-}
-
-.hbar__value {
-  height: 16px;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-2);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.hbar__well {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: 88px;
-}
-
-/* 基线用伪元素，和构成图的轴同一套画法 */
-.hbar__well::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 1px;
-  background: var(--xf-border);
-}
-
-.hbar__column {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  width: 100%;
-  height: 100%;
-  max-width: 20px;
-  min-width: 6px;
-}
-
-.hbar__missed {
-  background: var(--xf-text-3);
-  border-radius: var(--xf-radius-xs) var(--xf-radius-xs) 0 0;
-  transition: height 0.2s ease;
-}
-
-.hbar__answered {
-  background: var(--xf-primary);
-  transition: height 0.2s ease;
-}
-
-.hbar__tick {
-  height: 16px;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.hbar__tick--on {
-  color: var(--xf-text-2);
-}
-
-.trend__legend {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xf-gap-2xs);
-  width: 168px;
-  min-width: 168px;
-  padding-bottom: var(--xf-gap-md);
-}
-
-.legend {
-  display: flex;
-  align-items: center;
-  gap: var(--xf-gap-2xs);
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-2);
-}
-
-.legend__chip {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--xf-radius-xs);
-}
-
-.legend__chip--answered {
-  background: var(--xf-primary);
-}
-
-.legend__chip--missed {
-  background: var(--xf-text-3);
-}
-
-.legend--hint {
-  margin-top: var(--xf-gap-2xs);
-  color: var(--xf-text-3);
-  line-height: 1.5;
-}
-
-/* ---------- 第二屏：实时会话 + 队列 + 资源 ---------- */
 .row-live {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
   gap: var(--xf-gap);
   min-width: 0;
-}
-
-.phases {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--xf-gap);
-  margin-top: var(--xf-gap);
-  min-width: 0;
-}
-
-.phase {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xf-gap-2xs);
-  min-width: 0;
-}
-
-.phase__top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--xf-gap-xs);
-  min-width: 0;
-}
-
-.phase__label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--xf-font-sm);
-  color: var(--xf-text-1);
-}
-
-.phase__value {
-  flex: none;
-  font-size: var(--xf-font-sm);
-  font-weight: 600;
-  color: var(--xf-text-1);
-  font-variant-numeric: tabular-nums;
-}
-
-.queues {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--xf-gap);
-  margin-top: var(--xf-gap);
-  min-width: 0;
-}
-
-.queue {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xf-gap-2xs);
-  min-width: 0;
-}
-
-.queue__top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--xf-gap-xs);
-  min-width: 0;
-}
-
-.queue__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--xf-font-sm);
-  color: var(--xf-text-1);
-}
-
-.queue__meta {
-  flex: none;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.queue__meta.is-starved {
-  color: var(--xf-warn);
-}
-
-.resources {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: space-between;
-  margin-top: var(--xf-gap);
-  min-width: 0;
-}
-
-.resource {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--xf-gap-xs);
-  min-width: 0;
-  padding: var(--xf-gap-2xs) var(--xf-gap-2xs);
-  border-radius: var(--xf-radius-sm);
-  color: inherit;
-  text-decoration: none;
-  transition: background-color 0.15s ease;
-}
-
-.resource:hover {
-  background: var(--xf-primary-tint);
-}
-
-.resource__name {
-  display: flex;
-  align-items: baseline;
-  gap: var(--xf-gap-2xs);
-  min-width: 0;
-  font-size: var(--xf-font-sm);
-  color: var(--xf-text-1);
-}
-
-.resource__note {
-  font-size: var(--xf-font-xs);
-  font-style: normal;
-  color: var(--xf-text-3);
-}
-
-.resource__value {
-  flex: none;
-  font-size: var(--xf-font-sm);
-  font-weight: 600;
-  color: var(--xf-text-1);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------- 第三、四屏：表格 ---------- */
-.recent {
-  display: flex;
-  flex-direction: column;
-  margin-top: var(--xf-gap);
-  min-width: 0;
-}
-
-.recent__head,
-.recent__row {
-  display: grid;
-  /* 最后一列留白吸收宽屏余量，数据整体左对齐，不把「时长」甩到屏幕最右 */
-  grid-template-columns: 88px 72px 200px 88px 120px 88px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--xf-gap-xs);
-  min-width: 0;
-}
-
-.recent__head {
-  position: relative;
-  padding-bottom: var(--xf-gap-xs);
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-}
-
-.recent__row {
-  position: relative;
-  padding: var(--xf-gap-xs) 0;
-  font-size: var(--xf-font-sm);
-  color: var(--xf-text-2);
-}
-
-/* 表头与行分隔用 1px 伪元素，不占内容盒，六列才能和表头逐列对齐 */
-.recent__head::after,
-.recent__row::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 1px;
-  background: var(--xf-border);
-}
-
-.recent__row:last-child::after {
-  display: none;
-}
-
-.recent__time,
-.recent__duration {
-  font-variant-numeric: tabular-nums;
-}
-
-.recent__time {
-  color: var(--xf-text-3);
-}
-
-.recent__phone {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--xf-text-1);
-}
-
-.recent__ext {
-  color: var(--xf-text-3);
-}
-
-.recent__duration {
-  text-align: right;
-}
-
-/* ---------- 断点 ---------- */
-@media (max-width: 1400px) {
-  .glance {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .glance__cell:nth-child(3n)::after {
-    display: none;
-  }
 }
 
 @media (max-width: 1100px) {
@@ -1937,100 +881,6 @@ onBeforeUnmount(() => {
 
   .row-live {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 900px) {
-  .onboarding__lead {
-    width: 148px;
-  }
-
-  .onboarding__why {
-    display: none;
-  }
-
-  .glance {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  /* 两列时只有偶数格在行尾；三列规则要还原，否则第 3 格的分隔线会缺 */
-  .glance__cell:nth-child(3n)::after {
-    display: block;
-  }
-
-  .glance__cell:nth-child(2n)::after {
-    display: none;
-  }
-
-  .chart__body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* 手机宽：24 根柱平均只剩 10px 出头，图例挪到图下方一行，柱子保持等高不换行 */
-  .trend__body {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--xf-gap-xs);
-  }
-
-  .trend__legend {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    width: 100%;
-    min-width: 0;
-    padding-bottom: 0;
-  }
-
-  .hbar__well {
-    height: 72px;
-  }
-
-  .hbar__column {
-    max-width: 14px;
-  }
-
-  /* 手机宽每根柱只有 13px：隐藏柱顶数字（会互相挤成一片），峰值改由图例行读 */
-  .hbar__value {
-    display: none;
-  }
-
-  /* 卡片头在窄屏允许折行，标题不被「单位/峰值」挤成两行 */
-  .trend .card__head {
-    flex-wrap: wrap;
-  }
-
-  .trend .card__meta {
-    white-space: normal;
-  }
-
-  /* 两列时格子只有 160 出头，口径说明允许折行，不要省略成「内部 …」 */
-  .glance__sub {
-    white-space: normal;
-    overflow: visible;
-  }
-
-  .splits {
-    padding-top: var(--xf-gap);
-    padding-left: 0;
-  }
-
-  .splits::before {
-    top: 0;
-    bottom: auto;
-    left: 0;
-    width: 100%;
-    height: 1px;
-  }
-
-  .recent__head,
-  .recent__row {
-    grid-template-columns: 64px 52px minmax(0, 1fr) 88px;
-  }
-
-  .recent__ext,
-  .recent__duration {
-    display: none;
   }
 }
 </style>
