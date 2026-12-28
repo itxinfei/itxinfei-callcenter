@@ -57,7 +57,7 @@ function Invoke-MysqlScript([string]$sql) {
 
 function Login {
     # 认证客户端头：按当前工作区/新构建 jar 的口径用 itxinfei-callcenter-auth
-    # （master 旧 jar 曾认 jpower-auth，20:31 重编后已统一到 itxinfei-callcenter-auth）
+    # （旧构建 jar 的认证头口径已统一到 itxinfei-callcenter-auth）
     $basic = $ClientBasic
     $headers = @{ "Content-Type" = "application/json"; "itxinfei-callcenter-auth" = "Basic $basic" }
     $body = @{ loginId = $LoginId; passWord = $Password; grantType = "password"; tenantCode = $TenantCode } | ConvertTo-Json

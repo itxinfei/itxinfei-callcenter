@@ -10,7 +10,6 @@ import java.util.Set;
 /**
  * 日志服务名常量契约，语义同 {@link ClientNameConstant}。
  * <p>
- * 由 jpower {@code top.jpower.core.exception.enums.constants.LogConstant} 内化而来。
  *
  * @author itxinfei
  * @date 2024/4/30 4:38 PM

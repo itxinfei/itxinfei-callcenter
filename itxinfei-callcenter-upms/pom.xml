@@ -20,7 +20,7 @@
 
     <dependencies>
 
-        <!-- 原 jpower-core-redis 已内化删除；Redis/Redisson 能力改为显式声明 -->
+        <!-- Redis/Redisson 能力在此显式声明 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
@@ -37,7 +37,7 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- 原 jpower-core-dbs 已内化删除；dbs 能力由 itxinfei-callcenter-platform-common 传递 -->
+        <!-- dbs 能力由 itxinfei-callcenter-platform-common 统一提供 -->
     </dependencies>
 
     <build>

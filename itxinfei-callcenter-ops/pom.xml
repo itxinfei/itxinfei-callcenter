@@ -26,7 +26,7 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- 原 jpower-core-dbs 已内化删除；dbs 能力由 itxinfei-callcenter-platform-common 传递 -->
+        <!-- dbs 能力由 itxinfei-callcenter-platform-common 统一提供 -->
     </dependencies>
 
     <build>

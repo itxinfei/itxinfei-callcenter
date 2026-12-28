@@ -51,7 +51,7 @@ public class AiAutoConfigGuard implements EnvironmentPostProcessor, Ordered {
     /**
      * 包结构第 5 段如果是「能力段」而不是厂商名，说明这是 Spring AI 自己的基础设施
      * （ChatClient 构建器、向量库、记忆、重试等），不依赖任何 API key，必须保留。
-     * 早期版本漏了这一层，把 chat.client 一并排掉，jpower 的 ChatClients 就缺依赖装不起来。
+     * 早期版本漏了这一层，把 chat.client 一并排掉，ChatClients 会缺依赖装不起来。
      */
     private static final java.util.Set<String> INFRA_SEGMENTS = java.util.Set.of(
             "chat", "embedding", "image", "audio", "moderation", "tool",

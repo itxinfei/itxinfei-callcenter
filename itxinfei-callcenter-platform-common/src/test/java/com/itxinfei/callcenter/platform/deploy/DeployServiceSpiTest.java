@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * DeployService SPI 装载回归：文件名与实现类名必须一致，否则 ServiceLoader 静默加载 0 个实现，
  * 部署属性（itxinfei-callcenter-deploy.yml、itxinfei-callcenter.*、logback 配置）全部失效且不报错，是最隐蔽的失效方式。
  *
- * <p>历史事故：去 jpower 化时接口已改 com.itxinfei.*，但 META-INF/services 文件名与内容仍是
+ * <p>历史事故：接口包名改为 com.itxinfei.* 时，META-INF/services 文件名与内容仍是
  * com.qidiangk.*，导致五个入口（boot/aster/auth/gateway/maxkb）的扩展都没生效。</p>
  */
 class DeployServiceSpiTest {

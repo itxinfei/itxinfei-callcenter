@@ -13,7 +13,7 @@
     <packaging>jar</packaging>
 
     <dependencies>
-        <!-- 原 jpower-core-dbs 已内化删除；分页/拦截器等能力由 itxinfei-callcenter-platform-common 传递 -->
+        <!-- 分页/拦截器等持久层能力由 itxinfei-callcenter-platform-common 统一提供 -->
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

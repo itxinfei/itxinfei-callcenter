@@ -18,8 +18,7 @@ import java.io.IOException;
 /**
  * 分页过滤器
  * <p>
- * 由 jpower top.jpower.core.dbs.page.PageFilter 内化而来：写入 platform 版
- * {@link PaginationContext}，避免与 jpower 自带的 PageFilter 各写一份
+ * 写入 platform 版 {@link PaginationContext}，避免与其他分页过滤器各写一份
  * ThreadLocal 导致分页参数读不到（pageNumber 恒为 0）。
  *
  * @author itxinfei

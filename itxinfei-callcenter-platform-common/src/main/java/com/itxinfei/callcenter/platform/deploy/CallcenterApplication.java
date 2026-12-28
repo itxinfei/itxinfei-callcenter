@@ -26,7 +26,6 @@ import java.util.ServiceLoader;
 
 /**
  * 单体/微服务统一启动器：负责环境归一、本机信息注入与部署扩展点加载。
- * 替代原 jpower JpowerApplication，语义保持一致。
  *
  * @author itxinfei
  */
@@ -91,7 +90,7 @@ public final class CallcenterApplication {
             if (properties.getProperty("spring.main.allow-bean-definition-overriding") == null) {
                 properties.setProperty("spring.main.allow-bean-definition-overriding", "true");
             }
-            // 接口文档：原 jpower SwaggerDeployServiceImpl 通过 DeployService SPI 注入，现由启动器直接注入
+            // 接口文档：由启动器直接开启，不经 DeployService SPI
             properties.setProperty("knife4j.enable", "true");
             if ("prod".equals(effectiveProfile)) {
                 properties.setProperty("knife4j.production", "true");

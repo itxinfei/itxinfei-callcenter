@@ -1,5 +1,5 @@
 # 平台级部署默认配置。
-# 原 jpower-core-deploy 的 jpower-deploy.yml 随依赖内化删除，这里承接其默认值。
+# 部署相关默认值集中在本文件（原随公共依赖引入的 deploy 配置已并入）。
 spring:
   main:
     # 各业务模块的 *StartApplication 都会被 scanBasePackages 扫成配置类，

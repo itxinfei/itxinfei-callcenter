@@ -36,7 +36,7 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- 原 jpower-core-redis 已内化删除；Redis/Redisson 能力改为显式声明 -->
+        <!-- Redis/Redisson 能力在此显式声明 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>

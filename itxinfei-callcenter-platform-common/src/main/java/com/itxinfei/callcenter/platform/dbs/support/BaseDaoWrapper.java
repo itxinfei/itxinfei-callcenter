@@ -12,7 +12,6 @@ import java.util.stream.Collectors;
 /**
  * Dao 层转换约定：实体与 VO/BO 互转、分页结果转换。
  * <p>
- * 由 jpower {@code com.itxinfei.callcenter.platform.dbs.support.BaseDaoWrapper} 内化而来，方法签名一致。
  *
  * @author itxinfei
  */

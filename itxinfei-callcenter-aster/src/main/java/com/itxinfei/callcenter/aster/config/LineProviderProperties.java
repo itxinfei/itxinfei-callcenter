@@ -35,7 +35,7 @@ public class LineProviderProperties {
      * <p>
      * 之所以不用 spring.profiles.active 判定：当前 Boot 实际仍以 dev profile 启动，prod profile 尚未切
      * （见《部署手册-中间件与数据》鉴权收口条目），按 profile 判断会让生产部署继续走兜底。
-     * 与 {@code jpower.auth.dev-bypass} 同口径：显式开关，而非依赖 profile。
+     * 与鉴权开发放行开关同口径：显式开关，而非依赖 profile。
      */
     private Boolean providerRequired = Boolean.FALSE;
 

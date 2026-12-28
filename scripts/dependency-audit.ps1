@@ -29,7 +29,7 @@ New-Item -ItemType Directory -Path $work -Force | Out-Null
 
 # 常见误报白名单：自动配置 / SPI / 反射加载 / 编译期注解 / 运行期替换实现
 $warnWhitelist = @(
-    'spring-boot-', 'spring-cloud-', 'spring-', 'jakarta.', 'jpower-core-',
+    'spring-boot-', 'spring-cloud-', 'spring-', 'jakarta.',
     'nacos-', 'mybatis-flex-', 'jackson-', 'lombok', 'knife4j', 'springdoc-',
     'mysql-connector', 'HikariCP', 'druid', 'sharding', 'seata', 'spring-boot-admin',
     'micrometer', 'logback', 'slf4j', 'log4j', 'hutool', 'fastjson', 'gson',

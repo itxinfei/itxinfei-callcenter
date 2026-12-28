@@ -36,7 +36,7 @@
         <!-- ShedLock：SCA BOM 仍管理 5.10.0（不兼容 Spring 7/Boot 4），此处显式覆盖；
              离线仓库现有最高 7.10.1（7.0.0 起面向 Spring 7）。仅定时任务用，见 aster/config/ShedLockConfig.java -->
         <shedlock.version>7.10.1</shedlock.version>
-        <!-- 原 jpower-core-nacos / jpower-core-seata 传递的 SCA 版本，删除后显式承接 -->
+        <!-- 原由公共 starter 传递的 SCA 版本，现显式承接 -->
         <spring-cloud-alibaba.version>2025.1.0.0</spring-cloud-alibaba.version>
         <auto.service.version>1.1.1</auto.service.version>
 
@@ -142,7 +142,7 @@
                 <scope>import</scope>
             </dependency>
 
-            <!-- Spring Cloud Alibaba BOM：原先 nacos/seata starter 靠 jpower-core-nacos/seata 传递，
+            <!-- Spring Cloud Alibaba BOM：nacos/seata starter 的版本此前由公共依赖统一传递，
                  现改为显式依赖 + 此 BOM 统一管理版本 -->
             <dependency>
                 <groupId>com.alibaba.cloud</groupId>
@@ -152,7 +152,7 @@
                 <scope>import</scope>
             </dependency>
 
-            <!-- 以下 6 项原由 jpower-core-dependencies BOM 统一管理，BOM 移除后在此显式承接 -->
+            <!-- 以下 6 项原由公共依赖 BOM 统一管理，现在此显式承接 -->
             <dependency>
                 <groupId>io.swagger.core.v3</groupId>
                 <artifactId>swagger-annotations</artifactId>
@@ -185,10 +185,10 @@
             </dependency>
 
             <!-- Nacos 客户端与服务端（192.168.20.88）对齐到 3.3.1。
-                 SCA 2025.1.0.0 由 jpower-core-nacos 传递，其编译期配的是 nacos-client 3.1.1；
+                 SCA 2025.1.0.0 此前由公共 nacos starter 传递，其编译期配的是 nacos-client 3.1.1；
                  3.3.1 对 3.1.1 的签名完全覆盖（NamingService 64/64、ConfigService 19⊆23、
                  NamingMaintainService 16/16、Instance 33/33、NamingFactory/NacosFactory 全方法），
-                 jpower-core-nacos 与本项目源码引用的类均保留。
+                 公共 nacos starter 与本项目源码引用的类均保留。
                  成套锁定：只锁 nacos-client 会导致 client-basic/auth-plugin 等混搭版本。
                  注：nacos-client 3.3.1 已内嵌全部 api 类（568 个与 nacos-api 重叠），
                  不要再额外引入 nacos-api，否则重复类 -->
@@ -248,7 +248,7 @@
                 <version>${shedlock.version}</version>
             </dependency>
 
-            <!-- jpower BOM 管理着 MyBatis-Flex 的版本，这里直接声明覆盖 -->
+            <!-- 公共依赖 BOM 管理着 MyBatis-Flex 的版本，这里直接声明覆盖 -->
             <dependency>
                 <groupId>com.mybatis-flex</groupId>
                 <artifactId>mybatis-flex-core</artifactId>

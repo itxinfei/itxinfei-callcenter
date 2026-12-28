@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.config.properties.MybatisProperties;
 /**
  * 分页过滤器注册
  * <p>
- * 由 jpower top.jpower.core.dbs.page.PageConfig 内化而来，注册 platform 版
+ * 分页过滤器注册并装配 platform 版
  * {@link PageFilter}。
  *
  * @author itxinfei

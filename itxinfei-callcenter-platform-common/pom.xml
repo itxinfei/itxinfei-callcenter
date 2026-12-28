@@ -14,7 +14,7 @@
     <artifactId>itxinfei-callcenter-platform-common</artifactId>
     <packaging>jar</packaging>
     <name>itxinfei-callcenter-platform-common</name>
-    <description>平台语义层：内化 jpower 的工具、响应、错误码与断言，底层不依赖任何 jpower 包</description>
+    <description>平台语义层：统一工具、响应、错误码与断言，底层自持实现</description>
 
     <dependencies>
         <dependency>
@@ -26,7 +26,7 @@
             <artifactId>hutool-all</artifactId>
             <version>5.8.48</version>
         </dependency>
-        <!-- 持久层语义：原 jpower-core-dbs 以 compile 传递 mybatis-flex，业务实体/Mapper 直接使用其注解与基类，故保持 compile -->
+        <!-- 持久层语义：mybatis-flex 以 compile 传递，业务实体/Mapper 直接使用其注解与基类，故保持 compile -->
         <dependency>
             <groupId>com.mybatis-flex</groupId>
             <artifactId>mybatis-flex-core</artifactId>
@@ -47,7 +47,7 @@
             <artifactId>jsqlparser</artifactId>
             <version>5.3</version>
         </dependency>
-        <!-- mybatis 原生 API：拦截器链、MetaObject；原 jpower-core-dbs 以 compile 传递，
+        <!-- mybatis 原生 API：拦截器链、MetaObject；以 compile 传递，
              各业务模块的 Mapper 直接使用 ibatis 注解/类，故保持 compile -->
         <dependency>
             <groupId>org.mybatis</groupId>
@@ -92,7 +92,7 @@
             <version>3.0.0</version>
             <scope>provided</scope>
         </dependency>
-        <!-- 接口文档：原 jpower-core-swagger 传递，现显式声明；
+        <!-- 接口文档：knife4j/springdoc 能力显式声明；
              作用域 compile 以便下游模块直接获得 knife4j/springdoc 能力 -->
         <dependency>
             <groupId>com.github.xiaoymin</groupId>
@@ -116,7 +116,7 @@
             <scope>provided</scope>
         </dependency>
         <!-- mybatis-flex starter：DefaultDataSourceProcessor 引用 MybatisFlexProperties；
-             原 jpower-core-dbs 以 compile 传递，业务模块依赖其自动配置 -->
+             业务模块依赖其自动配置 -->
         <dependency>
             <groupId>com.mybatis-flex</groupId>
             <artifactId>mybatis-flex-spring-boot4-starter</artifactId>
@@ -124,12 +124,12 @@
         </dependency>
         <!-- mybatis-flex starter 把 spring-boot-jdbc 声明为 optional，不会传递；
              其自动配置引用 org.springframework.boot.jdbc.autoconfigure.DataSourceProperties / DataSourceAutoConfiguration，
-             原 jpower-core-dbs 经 spring-boot-starter-jdbc 传递，内化后必须显式声明，否则启动即 ClassNotFoundException -->
+             此前经公共依赖传递，现必须显式声明，否则启动即 ClassNotFoundException -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-jdbc</artifactId>
         </dependency>
-        <!-- Excel：BeanExcelUtil/Excel 直接 import poi 类，运行期必需；原 jpower-core-exception 以 compile 传递 -->
+        <!-- Excel：BeanExcelUtil/Excel 直接 import poi 类，运行期必需；poi 以 compile 显式声明 -->
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
@@ -141,14 +141,14 @@
             <artifactId>spring-boot-servlet</artifactId>
             <scope>provided</scope>
         </dependency>
-        <!-- 嵌入式 Servlet 容器：原 jpower-core-web 以 compile 传递；
+        <!-- 嵌入式 Servlet 容器：compile 显式声明；
              Boot 4 已移除 Undertow 支持，平台统一回到 Tomcat，
              缺失会导致启动报 "no ServletWebServerFactory bean defined in the context" -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-tomcat</artifactId>
         </dependency>
-        <!-- MySQL 驱动：原 jpower-core-dependencies BOM 以 compile 传递；
+        <!-- MySQL 驱动：compile 显式声明；
              缺失时 Druid 初始化抛 ClassNotFoundException: com.mysql.cj.jdbc.Driver -->
         <dependency>
             <groupId>com.mysql</groupId>
@@ -277,7 +277,7 @@
             <artifactId>spring-webmvc</artifactId>
             <scope>provided</scope>
         </dependency>
-        <!-- OkHttp 工具类编译需要；原先靠 jpower-core-util 传递，现由本模块直接提供 -->
+        <!-- OkHttp 工具类编译需要；由本模块直接提供 -->
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>okhttp</artifactId>
@@ -288,7 +288,7 @@
             <artifactId>okio-jvm</artifactId>
             <version>3.6.0</version>
         </dependency>
-        <!-- 服务调用：原 jpower-core-feign 传递，现显式声明；compile 以便下游模块直接获得 Feign/RestTemplate/Sentinel 能力 -->
+        <!-- 服务调用：显式声明；compile 以便下游模块直接获得 Feign/RestTemplate/Sentinel 能力 -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-openfeign</artifactId>
@@ -326,7 +326,7 @@
             <artifactId>spring-jdbc</artifactId>
             <scope>provided</scope>
         </dependency>
-        <!-- Druid：DruidConfig 与原数据源配置需要；原 jpower-core-dbs 传递，现显式声明 -->
+        <!-- Druid：DruidConfig 与原数据源配置需要；显式声明 -->
         <dependency>
             <groupId>com.alibaba</groupId>
             <artifactId>druid-spring-boot-4-starter</artifactId>

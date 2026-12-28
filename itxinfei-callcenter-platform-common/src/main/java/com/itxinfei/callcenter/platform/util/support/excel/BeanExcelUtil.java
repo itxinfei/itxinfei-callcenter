@@ -564,7 +564,7 @@ public class BeanExcelUtil<T> {
     }
 
     /**
-     * 按文件路径打开工作簿（替代原 jpower ExcelUtil.getExcel）
+     * 按文件路径打开工作簿
      */
     private static Workbook getExcel(String path) throws IOException {
         return WorkbookFactory.create(new File(path));

@@ -11,8 +11,7 @@ import com.itxinfei.callcenter.platform.dbs.config.interceptor.chain.MybatisInte
 import java.util.stream.Collectors;
 
 /**
- * platform 侧 mybatis 拦截器聚合：收集 platform 的 {@link MybatisInterceptor}（如字典翻译），
- * 与 jpower 版各自注册，互不影响。待 jpower-core-dbs 移除后由本配置独立承担。
+ * platform 侧 mybatis 拦截器聚合：收集 platform 的 {@link MybatisInterceptor}（如字典翻译），统一注册。
  *
  * @author itxinfei
  */
@@ -21,7 +20,7 @@ import java.util.stream.Collectors;
 public class PlatformMybatisInterceptorConfig {
 
     /**
-     * 聚合 platform 拦截器链。bean 名带前缀，避免与 jpower 同名 bean 冲突。
+     * 聚合 platform 拦截器链。bean 名带前缀，避免同名冲突。
      */
     @Bean("callcenterMybatisInterceptor")
     @ConditionalOnMissingBean(name = "callcenterMybatisInterceptor")

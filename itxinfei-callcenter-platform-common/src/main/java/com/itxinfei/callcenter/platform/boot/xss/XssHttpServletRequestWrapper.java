@@ -17,7 +17,7 @@ public class XssHttpServletRequestWrapper extends HttpServletRequestWrapper {
 
     private static final String HTML = "html";
 
-    /** 标准请求头（与 jpower Header 枚举同口径），这些头做名字过滤但值不再过滤 */
+    /** 标准请求头（平台统一口径），这些头做名字过滤但值不再过滤 */
     private static final Set<String> STANDARD_HEADERS = Set.of(
             "Date", "Connection", "MIME-Version", "Trailer", "Transfer-Encoding",
             "Upgrade", "Via", "Cache-Control", "Pragma", "Content-Type", "Host",

@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 /**
- * 客户端凭据解析：替代 jpower ShieldUtil 的 getClientInfo / extractClient。
+ * 客户端凭据解析：提供 getClientInfo / extractClient。
  * 只负责把 Authorization 头解成 clientCode + clientSecret，是否合法由调用方用 ClientDTO 校验。
  */
 public class ClientAuthenticator {

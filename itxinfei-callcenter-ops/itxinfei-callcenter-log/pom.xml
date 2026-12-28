@@ -13,7 +13,7 @@
     <packaging>jar</packaging>
 
     <dependencies>
-        <!-- 原 jpower-core-redis 已内化删除；Redis/Redisson 能力改为显式声明 -->
+        <!-- Redis/Redisson 能力在此显式声明 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
@@ -23,7 +23,7 @@
             <artifactId>redisson-spring-boot-starter</artifactId>
             <version>4.8.0</version>
         </dependency>
-        <!-- 原 jpower-core-seata 已内化删除，Seata starter 显式声明（版本见根 pom SCA BOM） -->
+        <!-- Seata starter 显式声明（版本见根 pom SCA BOM） -->
         <dependency>
             <groupId>com.alibaba.cloud</groupId>
             <artifactId>spring-cloud-starter-alibaba-seata</artifactId>

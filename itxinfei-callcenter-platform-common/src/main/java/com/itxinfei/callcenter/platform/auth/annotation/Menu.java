@@ -5,7 +5,6 @@ import java.lang.annotation.*;
 /**
  * 菜单/功能节点声明注解，供 FunctionGenerate 扫描生成权限节点。
  * <p>
- * 由 jpower {@code com.itxinfei.callcenter.platform.auth.annotation.Menu} 内化而来，语义完全一致。
  *
  * @author itxinfei
  * @date 2022-09-30 16:40

@@ -37,7 +37,7 @@ import java.util.function.Consumer;
 /**
  * Swagger配置
  * <p>
- * 由原 jpower-core-swagger 内化而来；额外增加 {@link ConditionalOnWebApplication} 约束，
+ * 平台统一的接口文档配置；额外增加 {@link ConditionalOnWebApplication} 约束，
  * 避免响应式（WebFlux）网关加载 SpringMVC 体系的文档 bean。
  *
  * @author itxinfei

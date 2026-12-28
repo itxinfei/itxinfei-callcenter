@@ -14,7 +14,7 @@
     <artifactId>itxinfei-callcenter-platform-auth</artifactId>
     <packaging>jar</packaging>
     <name>itxinfei-callcenter-platform-auth</name>
-    <description>认证与权限语义层：JWT 登录态（ShieldUtil）、@Function 切面，替代 jpower 体系</description>
+    <description>认证与权限语义层：JWT 登录态（ShieldUtil）、@Function 切面</description>
 
     <dependencies>
         <dependency>

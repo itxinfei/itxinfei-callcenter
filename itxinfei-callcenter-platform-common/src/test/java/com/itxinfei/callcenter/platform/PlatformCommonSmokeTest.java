@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 平台语义层冒烟测试：确认内化后的 R、断言、Fc 行为与 jpower 原实现一致。
- * 该模块不依赖任何 jpower 包，测试通过即证明这 19 个类可独立承载。
+ * 平台语义层冒烟测试：确认平台内 R、断言、Fc 的行为稳定一致。
+ * 该模块自持实现，测试通过即证明这 19 个类可独立承载。
  */
 class PlatformCommonSmokeTest {
 
