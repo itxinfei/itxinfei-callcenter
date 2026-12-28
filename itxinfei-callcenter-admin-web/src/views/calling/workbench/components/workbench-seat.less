@@ -1,0 +1,45 @@
+/* 坐席行（桌面表格）与移动卡片、队列卡片共用的展示样式 */
+.muted {
+  color: var(--xf-text-2);
+}
+
+.seat-status {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  flex-wrap: wrap;
+}
+
+.seat-status__ai {
+  padding: 0;
+  height: auto;
+}
+
+.seat-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-2xs);
+  font-size: var(--xf-font-sm);
+}
+
+.seat-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xf-gap-xs);
+}
+
+.seat-card__title {
+  font-weight: 600;
+}
+
+.seat-card__meta {
+  color: var(--xf-text-2);
+}
+
+.seat-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xf-gap-xs);
+  margin-top: var(--xf-gap-xs);
+}
