@@ -83,7 +83,9 @@ try {
     }
 
     $missingSeat = Call GET "/itxinfei-callcenter-aster/seat/999999999" $script:token
-    Record "不存在坐席返回可解析结构" ($missingSeat.Status -eq 200 -and $missingSeat.Json.code -eq 200 -and $null -eq $missingSeat.Json.data) `
+    # 口径与 verify-api-contract-outbound.ps1 的「不存在任务」一致：资源不存在由全局异常包成 HTTP 200 + 业务码非 200。
+    # 原断言期望 code=200/data=null，与实现惯例矛盾，导致每次抽验固定挂一条假 FAIL。
+    Record "不存在坐席返回业务码" ($missingSeat.Status -eq 200 -and $missingSeat.Json.code -ne 200) `
         "code=$($missingSeat.Json.code)"
 
     # ================= 通话记录（只读） =================
