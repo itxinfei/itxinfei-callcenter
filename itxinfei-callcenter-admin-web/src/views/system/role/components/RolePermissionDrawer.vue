@@ -114,7 +114,7 @@ const permKeyword = computed({
       <div v-if="permLoadError" class="perm-empty">
         <EmptyState description="菜单资源没取到，先确认后端菜单接口可用">
           <template #action>
-            <el-button type="link" @click="loadPermTree">重新加载</el-button>
+            <el-button link @click="loadPermTree">重新加载</el-button>
           </template>
         </EmptyState>
       </div>

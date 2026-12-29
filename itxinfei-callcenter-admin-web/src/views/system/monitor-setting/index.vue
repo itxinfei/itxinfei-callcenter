@@ -326,7 +326,7 @@ onMounted(() => {
             />
             <EmptyState v-else :description="treeEmptyText">
               <template #action>
-                <el-button v-if="treeError" type="link" @click="fetchTree">重新加载</el-button>
+                <el-button v-if="treeError" link @click="fetchTree">重新加载</el-button>
               </template>
             </EmptyState>
           </div>

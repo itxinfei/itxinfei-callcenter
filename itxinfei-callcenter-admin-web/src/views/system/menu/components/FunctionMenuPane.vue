@@ -185,8 +185,8 @@ function typeMeta(value: FunctionType) {
         "
         >
         <template #action>
-        <el-button v-if="loadError" type="link" @click="fetchMenus">重新加载</el-button>
-        <el-button v-else-if="keyword.trim()" type="link" @click="keyword = ''">清空搜索</el-button>
+        <el-button v-if="loadError" link @click="fetchMenus">重新加载</el-button>
+        <el-button v-else-if="keyword.trim()" link @click="keyword = ''">清空搜索</el-button>
         <el-button v-else type="primary" @click="openCreate()">新建一级菜单</el-button>
         </template>
         </EmptyState>

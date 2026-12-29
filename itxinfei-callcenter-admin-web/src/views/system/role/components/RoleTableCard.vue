@@ -205,7 +205,7 @@ defineProps<{
         "
       >
         <template #action>
-          <el-button v-if="loadError" type="link" @click="fetchTree">重新加载</el-button>
+          <el-button v-if="loadError" link @click="fetchTree">重新加载</el-button>
           <el-button v-else type="primary" @click="openCreate()">新建角色</el-button>
         </template>
       </EmptyState>

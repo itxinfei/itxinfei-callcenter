@@ -232,8 +232,8 @@ const filtersOpen = computed({
         <template #empty>
         <EmptyState :description="tenantEmptyText">
         <template #action>
-        <el-button v-if="tenantLoadError" type="link" @click="fetchTenants">重新加载</el-button>
-        <el-button v-else-if="tenantHasFilter" type="link" @click="resetTenants">清空筛选</el-button>
+        <el-button v-if="tenantLoadError" link @click="fetchTenants">重新加载</el-button>
+        <el-button v-else-if="tenantHasFilter" link @click="resetTenants">清空筛选</el-button>
         <el-button v-else type="primary" @click="openCreate">新建租户</el-button>
         </template>
         </EmptyState>
@@ -249,8 +249,8 @@ const filtersOpen = computed({
             <template v-if="isMobile">
               <MobileCardList :items="tenants" :loading="tenantLoading" :empty-description="tenantEmptyText">
                 <template #empty-action>
-                  <el-button v-if="tenantLoadError" type="link" @click="fetchTenants">重新加载</el-button>
-                  <el-button v-else-if="tenantHasFilter" type="link" @click="resetTenants">清空筛选</el-button>
+                  <el-button v-if="tenantLoadError" link @click="fetchTenants">重新加载</el-button>
+                  <el-button v-else-if="tenantHasFilter" link @click="resetTenants">清空筛选</el-button>
                   <el-button v-else type="primary" @click="openCreate">新建租户</el-button>
                 </template>
                 <template #item="{ item }">
