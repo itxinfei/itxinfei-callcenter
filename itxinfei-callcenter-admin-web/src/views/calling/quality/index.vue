@@ -144,6 +144,7 @@ function resetQuery() {
   query.level = undefined
   query.inspector = ''
   query.pageNum = 1
+  query.pageSize = 20
   fetchList()
 }
 

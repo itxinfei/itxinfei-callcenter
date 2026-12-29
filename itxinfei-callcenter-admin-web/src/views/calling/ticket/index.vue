@@ -84,6 +84,7 @@ function resetFilter() {
   query.overdue = false
   query.scope = 'all'
   query.pageNum = 1
+  query.pageSize = 20
   reload()
 }
 

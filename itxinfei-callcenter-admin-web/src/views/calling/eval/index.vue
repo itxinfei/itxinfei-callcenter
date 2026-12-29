@@ -177,6 +177,7 @@ function resetQuery() {
   query.band = undefined
   dateRange.value = null
   query.pageNum = 1
+  query.pageSize = 20
   fetchRecords()
 }
 

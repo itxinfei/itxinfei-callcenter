@@ -90,6 +90,7 @@ function resetQuery() {
   query.contextKey = ''
   query.note = ''
   query.pageNum = 1
+  query.pageSize = 20
   fetchList()
 }
 

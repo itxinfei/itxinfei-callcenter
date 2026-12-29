@@ -83,6 +83,7 @@ function resetNumberQuery() {
   numberQuery.type = undefined
   numberQuery.enabled = undefined
   numberQuery.pageNum = 1
+  numberQuery.pageSize = 20
   fetchNumbers()
 }
 

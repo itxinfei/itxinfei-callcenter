@@ -186,6 +186,7 @@ function resetQuery() {
   query.protocol = undefined
   query.type = undefined
   query.pageNum = 1
+  query.pageSize = 20
   fetchList()
 }
 

@@ -119,6 +119,7 @@ function resetQuery() {
   query.trunkId = undefined
   query.enabled = undefined
   query.pageNum = 1
+  query.pageSize = 20
   fetchList()
 }
 

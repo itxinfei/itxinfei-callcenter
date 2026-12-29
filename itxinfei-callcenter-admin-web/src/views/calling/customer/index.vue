@@ -48,6 +48,7 @@ function resetFilter() {
   query.keyword = ''
   query.level = undefined
   query.pageNum = 1
+  query.pageSize = 20
   load()
 }
 

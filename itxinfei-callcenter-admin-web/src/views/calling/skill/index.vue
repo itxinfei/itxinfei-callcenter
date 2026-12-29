@@ -30,6 +30,11 @@ function onFormSaved() {
   listPaneRef.value?.fetchList()
 }
 
+/** 坐席分配保存/移出后，技能组列表的成员数等要跟着刷新 */
+function onSeatsSaved() {
+  listPaneRef.value?.fetchList()
+}
+
 /* ---------------------------- 坐席分配 ---------------------------- */
 const seatsVisible = ref(false)
 const currentGroup = ref<SkillGroup | null>(null)
@@ -66,6 +71,7 @@ function openSeats(record: SkillGroup) {
       :current-group="currentGroup"
       :is-mobile="isMobile"
       @update:open="seatsVisible = $event"
+      @saved="onSeatsSaved"
     />
   </div>
 </template>

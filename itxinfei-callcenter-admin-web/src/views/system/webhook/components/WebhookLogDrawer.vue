@@ -51,6 +51,7 @@ function resetQuery() {
   logQuery.eventType = undefined
   logQuery.success = undefined
   logQuery.pageNum = 1
+  logQuery.pageSize = 10
 }
 
 async function fetchLogs() {

@@ -136,6 +136,7 @@ function resetQuery() {
   query.isTransfer = undefined
   query.hasRepeat = undefined
   query.pageNum = 1
+  query.pageSize = 20
   range.value = [dayjs().startOf('day').format(DATETIME_TEXT), dayjs().endOf('day').format(DATETIME_TEXT)]
   fetchList()
 }

@@ -101,6 +101,7 @@ function resetQuery() {
   query.provider = ''
   query.status = undefined
   query.pageNum = 1
+  query.pageSize = 20
   fetchList()
 }
 

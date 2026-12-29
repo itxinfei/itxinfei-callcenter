@@ -129,6 +129,7 @@ function resetQuery() {
   query.name = ''
   query.createType = undefined
   query.pageNum = 1
+  query.pageSize = 20
   fetchList()
 }
 

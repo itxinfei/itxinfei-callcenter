@@ -90,6 +90,7 @@ function resetQuery() {
   query.name = ''
   query.value = ''
   query.pageNum = 1
+  query.pageSize = 20
   fetchList()
 }
 

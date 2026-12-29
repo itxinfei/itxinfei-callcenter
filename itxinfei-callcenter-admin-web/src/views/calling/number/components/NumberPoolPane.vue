@@ -84,6 +84,7 @@ function resetPoolQuery() {
   poolQuery.type = undefined
   poolQuery.enabled = undefined
   poolQuery.pageNum = 1
+  poolQuery.pageSize = 20
   fetchPools()
 }
 

@@ -175,6 +175,7 @@ function resetSearch() {
   if (!keyword.value) return
   keyword.value = ''
   page.pageNum = 1
+  page.pageSize = 10
   fetchItems()
 }
 

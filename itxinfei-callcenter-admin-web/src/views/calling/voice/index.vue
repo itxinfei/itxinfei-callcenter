@@ -79,6 +79,7 @@ function resetQuery() {
   query.purpose = undefined
   query.enabled = undefined
   query.pageNum = 1
+  query.pageSize = 20
   fetchList()
 }
 

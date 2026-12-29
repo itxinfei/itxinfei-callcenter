@@ -159,6 +159,7 @@ function resetTenants() {
   tenantQuery.tenantName = ''
   tenantQuery.enabled = undefined
   tenantQuery.pageNum = 1
+  tenantQuery.pageSize = 20
   fetchTenants()
 }
 
@@ -171,6 +172,7 @@ function resetAudits() {
   auditQuery.targetTenant = ''
   auditQuery.action = undefined
   auditQuery.pageNum = 1
+  auditQuery.pageSize = 20
   fetchAudits()
 }
 

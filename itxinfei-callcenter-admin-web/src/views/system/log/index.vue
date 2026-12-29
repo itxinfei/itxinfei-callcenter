@@ -107,6 +107,7 @@ function resetQuery() {
   query.operName = ''
   dateRange.value = undefined
   query.pageNum = 1
+  query.pageSize = 20
   fetchList()
 }
 

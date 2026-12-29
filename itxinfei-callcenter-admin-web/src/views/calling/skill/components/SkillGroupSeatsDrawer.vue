@@ -23,6 +23,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
+  (e: 'saved'): void
 }>()
 
 /* ---------------------------- 坐席分配 ---------------------------- */
@@ -103,6 +104,7 @@ async function saveSeats() {
       selectedSeatIds.value.map((seatId) => ({ seatId, level: normalizeLevel(levelMap[seatId]) }))
     )
     message.success('已保存坐席分配')
+    emit('saved')
     await loadGroupSeats()
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -122,6 +124,7 @@ function deleteSeat(item: SeatSkill) {
         await removeSkillSeat(groupId, item.seatId)
         delete levelMap[item.seatId]
         message.success('已移出技能组')
+        emit('saved')
         await loadGroupSeats()
       } catch (e) {
         message.error(getErrorMessage(e))
