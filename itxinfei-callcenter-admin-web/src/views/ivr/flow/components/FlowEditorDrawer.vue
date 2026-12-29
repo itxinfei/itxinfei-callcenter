@@ -535,7 +535,7 @@ defineExpose({ openCreate, openEdit })
           </el-row>
         </el-form>
 
-        <el-tabs v-model:active-key="activeTab" type="card">
+        <el-tabs v-model="activeTab" type="card">
           <el-tab-pane name="design" label="节点编排">
             <div class="flow-editor">
               <div class="flow-editor__list">

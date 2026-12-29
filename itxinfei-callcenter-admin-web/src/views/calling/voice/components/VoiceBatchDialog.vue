@@ -248,7 +248,7 @@ onUnmounted(stopBatchPolling)
       <div v-else class="batch-progress">
         <template v-if="batchTask">
           <el-progress
- percentage="batchProgress"
+            :percentage="batchProgress"
             :status="batchTask.status === 2 ? (batchTask.failedCount > 0 ? 'exception' : 'success') : 'active'"
           />
           <div class="batch-progress__summary">
@@ -259,7 +259,7 @@ onUnmounted(stopBatchPolling)
         </el-table-column>
         <el-table-column label="文本">
         <template #default="{ row }">
-        <el-tooltip v-if="row.content" content="row.content">
+        <el-tooltip v-if="row.content" :content="row.content">
         <span class="batch-content">{{ row.content }}</span>
         </el-tooltip>
         </template>

@@ -30,7 +30,7 @@ const emit = defineEmits<{
         <span class="onboarding__why">{{ currentWhy }}</span>
       </div>
       <div class="onboarding__steps">
-        <el-tooltip v-for="(step, index) in steps" :key="step.key" content="step.why">
+        <el-tooltip v-for="(step, index) in steps" :key="step.key" :content="step.why">
           <RouterLink
             :to="step.to"
             class="onboarding__step"

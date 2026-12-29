@@ -157,7 +157,7 @@ function canMonitor(call: CallControlCall) {
         {{ formatClock(row.answeredAt || row.createdAt) }}
         </template>
         </el-table-column>
-        <el-table-column v-else label="操作" width="240">
+        <el-table-column v-if="!(isNarrowTable)" label="操作" width="240">
         <template #default="{ row }">
         <template v-if="canMonitor(row)">
         <el-button

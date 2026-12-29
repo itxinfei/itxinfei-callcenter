@@ -92,7 +92,7 @@ function formatSeconds(seconds?: number) {
         </el-table-column>
         <el-table-column v-if="!(isNarrowTable)" prop="lastUserText" label="用户最后一句话" show-overflow-tooltip>
         </el-table-column>
-        <el-table-column v-else label="操作" width="80">
+        <el-table-column v-if="!(isNarrowTable)" label="操作" width="80">
         <template #default="{ row }">
         <a
  class="danger-link"

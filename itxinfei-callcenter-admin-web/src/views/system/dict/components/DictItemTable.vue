@@ -78,7 +78,7 @@ const emit = defineEmits<{
     </el-table-column>
     <el-table-column v-if="!(isNarrowTable)" prop="note" label="备注" show-overflow-tooltip>
     </el-table-column>
-    <el-table-column v-else label="操作" width="170">
+    <el-table-column v-if="!(isNarrowTable)" label="操作" width="170">
       <template #default="{ row }">
         <div class="action-cell">
           <a v-permission="'SYSTEM_DICT_SAVE'" @click="emit('edit', row as DictItem)">编辑</a>

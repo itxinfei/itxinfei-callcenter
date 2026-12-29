@@ -110,7 +110,7 @@ defineProps<{
         <span v-else class="muted">—</span>
         </template>
         </el-table-column>
-        <el-table-column v-else label="操作" width="170">
+        <el-table-column v-if="!(isNarrowTable)" label="操作" width="170">
         <template #default="{ row }">
         <div class="action-cell">
         <a v-permission="'CALL_ROUTER_CONFIG'" @click="openEdit(row)">设计流程</a>

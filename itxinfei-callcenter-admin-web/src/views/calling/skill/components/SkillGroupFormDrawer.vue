@@ -27,20 +27,24 @@ const { fail, reset: resetFieldErrors, status, help } = useFieldErrors()
 
 const formLoading = ref(false)
 const editingId = computed(() => props.record?.id ?? null)
-const form = reactive<SkillGroup>({
-  name: '',
-  queueName: '',
-  strategyType: 0,
-  fullBusyType: 0,
-  overflowType: 0,
-  overflowValue: '',
-  timeOut: 60,
-  queueLength: 50,
-  musiconhold: '',
-  agentVoice: undefined,
-  description: '',
-  enabled: true
-})
+function emptyForm(): SkillGroup {
+  return {
+    name: '',
+    queueName: '',
+    strategyType: 0,
+    fullBusyType: 0,
+    overflowType: 0,
+    overflowValue: '',
+    timeOut: 60,
+    queueLength: 50,
+    queueVoice: undefined,
+    musiconhold: '',
+    agentVoice: undefined,
+    description: '',
+    enabled: true
+  }
+}
+const form = reactive<SkillGroup>(emptyForm())
 
 /* 语音库启用文件候选：一次拉全量，按用途分组给「排队提示音」「转坐席提示音」两个下拉 */
 const voiceFiles = ref<VoiceFile[]>([])
@@ -59,25 +63,7 @@ watch(
   (open) => {
     if (!open) return
     resetFieldErrors()
-    Object.assign(
-      form,
-      props.record
-        ? props.record
-        : {
-            name: '',
-            queueName: '',
-            strategyType: 0,
-            fullBusyType: 0,
-            overflowType: 0,
-            overflowValue: '',
-            timeOut: 60,
-            queueLength: 50,
-            queueVoice: undefined,
-            musiconhold: '',
-            description: '',
-            enabled: true
-          }
-    )
+    Object.assign(form, props.record ? props.record : emptyForm())
   }
 )
 

@@ -77,19 +77,19 @@ defineProps<{
         </div>
       </template>
     </el-table-column>
-    <el-table-column v-else-if="isNarrowTable" prop="name" label="角色名称" width="130" show-overflow-tooltip>
+    <el-table-column v-if="isNarrowTable && !isMobile" prop="name" label="角色名称" width="130" show-overflow-tooltip>
     </el-table-column>
-    <el-table-column v-else-if="isNarrowTable" prop="alias" label="别名" show-overflow-tooltip>
+    <el-table-column v-if="isNarrowTable && !isMobile" prop="alias" label="别名" show-overflow-tooltip>
     </el-table-column>
-    <el-table-column v-else-if="isNarrowTable" label="类型" width="80">
+    <el-table-column v-if="isNarrowTable && !isMobile" label="类型" width="80">
       <template #default="{ row }">
         <el-tag v-if="row.isSysRole === true || row.isSysRole === 1" :type="xfTagType('orange')">系统内置</el-tag>
         <el-tag v-else :type="xfTagType('blue')">业务角色</el-tag>
       </template>
     </el-table-column>
-    <el-table-column v-else-if="isNarrowTable" prop="sort" label="排序" width="60" align="right">
+    <el-table-column v-if="isNarrowTable && !isMobile" prop="sort" label="排序" width="60" align="right">
     </el-table-column>
-    <el-table-column v-else-if="isNarrowTable" label="操作" width="200">
+    <el-table-column v-if="isNarrowTable && !isMobile" label="操作" width="200">
       <template #default="{ row }">
         <div v-if="!isMobile" class="action-cell">
           <a v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(row)">新增下级</a>
@@ -134,26 +134,26 @@ defineProps<{
         </div>
       </template>
     </el-table-column>
-    <el-table-column v-if="!(isMobile)" prop="name" label="角色名称">
+    <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="name" label="角色名称">
     </el-table-column>
-    <el-table-column v-if="!(isMobile)" prop="alias" label="别名" show-overflow-tooltip>
+    <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="alias" label="别名" show-overflow-tooltip>
     </el-table-column>
-    <el-table-column v-if="!(isMobile)" prop="tenantName" label="租户" show-overflow-tooltip>
+    <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="tenantName" label="租户" show-overflow-tooltip>
     </el-table-column>
-    <el-table-column v-if="!(isMobile)" label="类型">
+    <el-table-column v-if="!(isMobile) && !isNarrowTable" label="类型">
       <template #default="{ row }">
         <el-tag v-if="row.isSysRole === true || row.isSysRole === 1" :type="xfTagType('orange')">系统内置</el-tag>
         <el-tag v-else :type="xfTagType('blue')">业务角色</el-tag>
       </template>
     </el-table-column>
-    <el-table-column v-if="!(isMobile)" prop="sort" label="排序" align="right">
+    <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="sort" label="排序" align="right">
     </el-table-column>
-    <el-table-column v-if="!(isMobile)" prop="remark" label="备注" show-overflow-tooltip>
+    <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="remark" label="备注" show-overflow-tooltip>
       <template #default="{ row }">
         {{ row.remark || '—' }}
       </template>
     </el-table-column>
-    <el-table-column v-else label="操作" width="240">
+    <el-table-column v-if="!(isMobile) && !isNarrowTable" label="操作" width="240">
       <template #default="{ row }">
         <div v-if="!isMobile" class="action-cell">
           <a v-permission="'SYSTEM_ROLE_ADD'" @click="openCreate(row)">新增下级</a>

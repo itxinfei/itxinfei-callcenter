@@ -59,9 +59,9 @@ watch(
         <p v-else class="hint">正在获取音频地址…</p>
       </div>
     <template #footer>
-          <el-button @click="previewUrl = ''">取消</el-button>
-          <el-button type="primary">确定</el-button>
-        </template>
+      <el-button @click="visible = false">取消</el-button>
+      <el-button type="primary" @click="visible = false">确定</el-button>
+    </template>
 </el-dialog>
 </template>
 
