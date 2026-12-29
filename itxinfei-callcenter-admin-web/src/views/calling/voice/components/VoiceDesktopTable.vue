@@ -117,8 +117,8 @@ const { isMobile: isNarrowTable } = useViewport(1200)
         <template #empty>
         <EmptyState :description="emptyText">
         <template #action>
-        <el-button v-if="loadError" type="link" @click="emit('reload')">重新加载</el-button>
-        <el-button v-else-if="hasFilter" type="link" @click="emit('reset')">清空筛选</el-button>
+        <el-button v-if="loadError" link @click="emit('reload')">重新加载</el-button>
+        <el-button v-else-if="hasFilter" link @click="emit('reset')">清空筛选</el-button>
         <el-button v-else type="primary" @click="emit('create')">上传语音</el-button>
         </template>
         </EmptyState>

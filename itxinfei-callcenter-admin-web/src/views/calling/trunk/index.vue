@@ -357,7 +357,7 @@ onMounted(fetchList)
           <Refresh />
           重置
         </el-button>
-        <el-button v-if="!isMobile" type="link" @click="showMore = !showMore">
+        <el-button v-if="!isMobile" link @click="showMore = !showMore">
           {{ showMore ? '收起筛选' : '更多筛选' }}
         </el-button>
         <div class="toolbar__right">
@@ -494,8 +494,8 @@ onMounted(fetchList)
         <template #empty>
         <EmptyState :description="emptyText">
         <template #action>
-        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
-        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-if="loadError" link @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" link @click="resetQuery">清空筛选</el-button>
         <el-button v-else type="primary" @click="openCreate">新建线路</el-button>
         </template>
         </EmptyState>

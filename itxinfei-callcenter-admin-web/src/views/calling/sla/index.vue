@@ -250,7 +250,7 @@ onMounted(fetchReport)
 
       <EmptyState v-if="loadError" description="报表暂时取不到，稍后重试">
         <template #action>
-          <el-button type="link" @click="fetchReport">重新加载</el-button>
+          <el-button link @click="fetchReport">重新加载</el-button>
         </template>
       </EmptyState>
 
@@ -360,7 +360,7 @@ onMounted(fetchReport)
       <div class="xf-spin-box"  v-loading="worktimeLoading">
         <EmptyState v-if="worktimeError" compact description="工时数据暂时取不到，请稍后重试">
           <template #action>
-            <el-button type="link" @click="retryWorktime">重新加载</el-button>
+            <el-button link @click="retryWorktime">重新加载</el-button>
           </template>
         </EmptyState>
         <EmptyState v-else-if="!worktimeRows.length" description="该时间段没有坐席在线记录" />

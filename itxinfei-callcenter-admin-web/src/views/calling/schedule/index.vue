@@ -416,8 +416,8 @@ onMounted(fetchList)
         <template #empty>
         <EmptyState :description="emptyText">
         <template #action>
-        <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
-        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-if="loadError" link @click="fetchList">重新加载</el-button>
+        <el-button v-else-if="hasFilter" link @click="resetQuery">清空筛选</el-button>
         <el-button v-else type="primary" @click="openCreate">新建日程</el-button>
         </template>
         </EmptyState>
@@ -433,8 +433,8 @@ onMounted(fetchList)
       <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #empty-action>
-            <el-button v-if="loadError" type="link" @click="fetchList">重新加载</el-button>
-            <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+            <el-button v-if="loadError" link @click="fetchList">重新加载</el-button>
+            <el-button v-else-if="hasFilter" link @click="resetQuery">清空筛选</el-button>
             <el-button v-else type="primary" @click="openCreate">新建日程</el-button>
           </template>
           <template #item="{ item }">

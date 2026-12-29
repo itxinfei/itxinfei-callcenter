@@ -379,8 +379,8 @@ onMounted(fetchReport)
         <template #empty>
         <EmptyState :description="emptyText">
         <template #action>
-        <el-button v-if="loadError" type="link" @click="fetchReport">重新加载</el-button>
-        <el-button v-else-if="hasFilter" type="link" @click="resetQuery">清空筛选</el-button>
+        <el-button v-if="loadError" link @click="fetchReport">重新加载</el-button>
+        <el-button v-else-if="hasFilter" link @click="resetQuery">清空筛选</el-button>
         </template>
         </EmptyState>
         </template>

@@ -415,10 +415,10 @@ onMounted(() => {
         <el-table-column label="操作" width="150">
         <template #default="{ row }">
         <div class="action-cell">
-        <el-button type="link" size="small" @click="openDetail(row)">详情</el-button>
+        <el-button link size="small" @click="openDetail(row)">详情</el-button>
         <el-button
           v-if="!isFinished(row.status)"
-          type="link"
+          link
           size="small"
           @click="openAction(row, 'assign')"
         >
@@ -440,8 +440,8 @@ onMounted(() => {
         <template #empty>
         <EmptyState :description="emptyText">
         <template #action>
-        <el-button v-if="loadError" type="link" @click="load">重新加载</el-button>
-        <el-button v-else-if="hasFilter" type="link" @click="resetFilter">清空筛选</el-button>
+        <el-button v-if="loadError" link @click="load">重新加载</el-button>
+        <el-button v-else-if="hasFilter" link @click="resetFilter">清空筛选</el-button>
         <el-button v-else type="primary" @click="openCreate">新建工单</el-button>
         </template>
         </EmptyState>

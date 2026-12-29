@@ -196,7 +196,7 @@ onMounted(fetchWorktime)
 
       <EmptyState v-if="loadError && !loading" compact description="工时数据暂时取不到，请稍后重试">
         <template #action>
-          <el-button type="link" @click="fetchWorktime">重新加载</el-button>
+          <el-button link @click="fetchWorktime">重新加载</el-button>
         </template>
       </EmptyState>
       <EmptyState
@@ -204,7 +204,7 @@ onMounted(fetchWorktime)
  description="该时间段没有坐席在线记录"
       >
         <template #action>
-          <el-button type="link" @click="fetchWorktime">重新加载</el-button>
+          <el-button link @click="fetchWorktime">重新加载</el-button>
         </template>
       </EmptyState>
 
