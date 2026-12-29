@@ -164,7 +164,7 @@ const filtersOpen = computed({
         </div>
         </template>
         </el-table-column>
-        <el-table-column v-else label="租户">
+        <el-table-column v-if="!(isNarrowTable)" label="租户">
         <template #default="{ row }">
         <div class="tenant-name">{{ row.tenantName }}</div>
         <div class="tenant-code">{{ row.tenantCode }}</div>

@@ -86,11 +86,6 @@ defineProps<{
           {{ formatRate(row.todayRate) }}
         </template>
       </el-table-column>
-      <el-table-column v-else label="状态" width="80">
-        <template #default="{ row }">
-          <el-tag :type="xfTagType(row.enabled ? 'green' : 'default')">{{ row.enabled ? '启用' : '停用' }}</el-tag>
-        </template>
-      </el-table-column>
       <template #empty>
         <EmptyState compact :description="trunksOk ? '还没有配置线路' : '线路数据暂时取不到，稍后自动重试'" />
       </template>

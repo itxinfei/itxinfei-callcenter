@@ -53,7 +53,7 @@ const { isMobile: isNarrow } = useViewport(1200)
       </el-table-column>
       <el-table-column v-if="!(isNarrow)" prop="monthlyFeeFen" label="月租(分)" width="100">
       </el-table-column>
-      <el-table-column v-else label="操作" width="150">
+      <el-table-column v-if="!(isNarrow)" label="操作" width="150">
       <template #default="{ row }">
       <el-button size="small" type="link" @click="emit('confirm', row as LineNumberInfo, 'reserve')">预留</el-button>
       <el-button size="small" type="link" @click="emit('confirm', row as LineNumberInfo, 'release')">释放</el-button>

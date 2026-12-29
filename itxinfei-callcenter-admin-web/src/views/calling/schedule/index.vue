@@ -404,7 +404,7 @@ onMounted(fetchList)
         />
         </template>
         </el-table-column>
-        <el-table-column v-else label="操作" width="150">
+        <el-table-column v-if="!(isNarrowTable)" label="操作" width="150">
         <template #default="{ row }">
         <div class="action-cell">
         <a @click="openEdit(row)">编辑</a>

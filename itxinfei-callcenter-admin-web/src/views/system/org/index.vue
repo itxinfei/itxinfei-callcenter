@@ -261,19 +261,19 @@ onMounted(fetchTree)
         </div>
         </template>
         </el-table-column>
-        <el-table-column v-else-if="isNarrowTable" prop="name" label="机构名称" width="150" show-overflow-tooltip>
+        <el-table-column v-if="isNarrowTable && !isMobile" prop="name" label="机构名称" width="150" show-overflow-tooltip>
         </el-table-column>
-        <el-table-column v-else-if="isNarrowTable" label="类型" width="80">
+        <el-table-column v-if="isNarrowTable && !isMobile" label="类型" width="80">
         <template #default="{ row }">
         <el-tag :type="xfTagType(row.type === 1 ? 'blue' : 'green')">{{ typeLabel(row.type) }}</el-tag>
         </template>
         </el-table-column>
-        <el-table-column v-else-if="isNarrowTable" prop="contactPhone" label="联系电话" width="120">
+        <el-table-column v-if="isNarrowTable && !isMobile" prop="contactPhone" label="联系电话" width="120">
         <template #default="{ row }">
         {{ row.contactPhone || '—' }}
         </template>
         </el-table-column>
-        <el-table-column v-else-if="isNarrowTable" label="操作" width="170">
+        <el-table-column v-if="isNarrowTable && !isMobile" label="操作" width="170">
         <template #default="{ row }">
         <div class="action-cell">
         <a v-permission="'SYSTEM_ORG_ADD'" @click="openCreate(row)">新增下级</a>
@@ -282,33 +282,33 @@ onMounted(fetchTree)
         </div>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isMobile)" prop="name" label="机构名称">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="name" label="机构名称">
         </el-table-column>
-        <el-table-column v-if="!(isMobile)" prop="code" label="编码">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="code" label="编码">
         </el-table-column>
-        <el-table-column v-if="!(isMobile)" label="类型">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" label="类型">
         <template #default="{ row }">
         <el-tag :type="xfTagType(row.type === 1 ? 'blue' : 'green')">{{ typeLabel(row.type) }}</el-tag>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isMobile)" label="负责人">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" label="负责人">
         <template #default="{ row }">
         <div>{{ row.headName || '—' }}</div>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isMobile)" label="联系人">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" label="联系人">
         <template #default="{ row }">
         <div>{{ row.contactName || '—' }}</div>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isMobile)" prop="contactPhone" label="联系电话">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="contactPhone" label="联系电话">
         <template #default="{ row }">
         {{ row.contactPhone || '—' }}
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isMobile)" prop="sort" label="排序">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="sort" label="排序">
         </el-table-column>
-        <el-table-column v-else label="操作" width="190">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" label="操作" width="190">
         <template #default="{ row }">
         <div class="action-cell">
         <a v-permission="'SYSTEM_ORG_ADD'" @click="openCreate(row)">新增下级</a>

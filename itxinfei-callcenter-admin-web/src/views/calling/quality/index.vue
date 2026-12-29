@@ -424,7 +424,7 @@ onMounted(() => {
         {{ formatTime(row.createTime) }}
         </template>
         </el-table-column>
-        <el-table-column v-else label="操作" width="160">
+        <el-table-column v-if="!(isNarrowTable)" label="操作" width="160">
         <template #default="{ row }">
         <div class="action-cell">
         <a @click="openEdit(row)">编辑</a>

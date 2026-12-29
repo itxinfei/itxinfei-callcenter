@@ -339,7 +339,7 @@ onMounted(load)
         <span class="muted">{{ formatTime(row.updateTime) }}</span>
         </template>
         </el-table-column>
-        <el-table-column v-else label="操作" width="170">
+        <el-table-column v-if="!(isNarrowTable)" label="操作" width="170">
         <template #default="{ row }">
         <div class="action-cell">
         <el-button type="link" size="small" @click="openDial(row)">回拨</el-button>

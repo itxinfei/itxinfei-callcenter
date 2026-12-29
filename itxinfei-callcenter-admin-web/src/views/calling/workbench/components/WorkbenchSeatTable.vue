@@ -163,7 +163,7 @@ const emit = defineEmits<{
         </div>
         </template>
         </el-table-column>
-        <el-table-column v-else prop="seatNo" label="工号" width="80">
+        <el-table-column v-if="!(narrow)" prop="seatNo" label="工号" width="80">
         </el-table-column>
         <el-table-column v-if="!(narrow)" prop="name" label="姓名" width="112">
         </el-table-column>

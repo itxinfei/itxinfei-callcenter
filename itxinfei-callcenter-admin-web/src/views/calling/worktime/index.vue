@@ -221,7 +221,7 @@ onMounted(fetchWorktime)
         </div>
         </template>
         </el-table-column>
-        <el-table-column v-else label="空闲" width="90" align="right">
+        <el-table-column v-if="!(isNarrowTable)" label="空闲" width="90" align="right">
         <template #default="{ row }">
         {{ formatSeconds((row as CdrSeatWorktime).idleSeconds) }}
         </template>

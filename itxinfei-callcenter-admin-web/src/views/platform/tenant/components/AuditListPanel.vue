@@ -85,7 +85,7 @@ defineProps<{
         </el-table-column>
         <el-table-column v-if="isNarrowTable" prop="detail" label="说明" show-overflow-tooltip>
         </el-table-column>
-        <el-table-column v-else label="时间">
+        <el-table-column v-if="!(isNarrowTable)" label="时间">
         <template #default="{ row }">
         {{ formatTime(row.createTime) }}
         </template>

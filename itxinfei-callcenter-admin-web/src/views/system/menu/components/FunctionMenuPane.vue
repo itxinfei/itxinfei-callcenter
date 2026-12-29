@@ -97,23 +97,23 @@ function typeMeta(value: FunctionType) {
         </div>
         </template>
         </el-table-column>
-        <el-table-column v-else-if="isNarrowTable" label="功能名称" width="190" show-overflow-tooltip>
+        <el-table-column v-if="isNarrowTable && !isMobile" label="功能名称" width="190" show-overflow-tooltip>
         <template #default="{ row }">
         <el-tooltip :content="row.alias || row.functionName">
         <span class="menu-name">{{ row.alias || row.functionName }}</span>
         </el-tooltip>
         </template>
         </el-table-column>
-        <el-table-column v-else-if="isNarrowTable" label="类型" width="70">
+        <el-table-column v-if="isNarrowTable && !isMobile" label="类型" width="70">
         <template #default="{ row }">
         <el-tag :type="xfTagType(typeMeta(row.functionType).color)">{{ typeMeta(row.functionType).label }}</el-tag>
         </template>
         </el-table-column>
-        <el-table-column v-else-if="isNarrowTable" prop="url" label="页面 / 接口地址" width="150" show-overflow-tooltip>
+        <el-table-column v-if="isNarrowTable && !isMobile" prop="url" label="页面 / 接口地址" width="150" show-overflow-tooltip>
         </el-table-column>
-        <el-table-column v-else-if="isNarrowTable" prop="sort" label="排序" width="56">
+        <el-table-column v-if="isNarrowTable && !isMobile" prop="sort" label="排序" width="56">
         </el-table-column>
-        <el-table-column v-else-if="isNarrowTable" label="操作" width="200">
+        <el-table-column v-if="isNarrowTable && !isMobile" label="操作" width="200">
         <template #default="{ row }">
         <div class="action-cell">
         <a v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(row)">新增下级</a>
@@ -132,30 +132,30 @@ function typeMeta(value: FunctionType) {
         </div>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isMobile)" label="功能名称" width="250">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" label="功能名称" width="250">
         <template #default="{ row }">
         <el-tooltip :content="row.alias || row.functionName">
         <span class="menu-name">{{ row.alias || row.functionName }}</span>
         </el-tooltip>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isMobile)" prop="code" label="编码" width="200" show-overflow-tooltip>
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="code" label="编码" width="200" show-overflow-tooltip>
         </el-table-column>
-        <el-table-column v-if="!(isMobile)" label="类型" width="80">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" label="类型" width="80">
         <template #default="{ row }">
         <el-tag :type="xfTagType(typeMeta(row.functionType).color)">{{ typeMeta(row.functionType).label }}</el-tag>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isMobile)" prop="url" label="页面 / 接口地址" width="170" show-overflow-tooltip>
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="url" label="页面 / 接口地址" width="170" show-overflow-tooltip>
         </el-table-column>
-        <el-table-column v-if="!(isMobile)" prop="sort" label="排序" width="60">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="sort" label="排序" width="60">
         </el-table-column>
-        <el-table-column v-if="!(isMobile)" label="显示" width="76">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" label="显示" width="76">
         <template #default="{ row }">
         <el-tag :type="xfTagType(row.isHide ? 'default' : 'green')">{{ row.isHide ? '隐藏' : '显示' }}</el-tag>
         </template>
         </el-table-column>
-        <el-table-column v-else label="操作" width="230">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" label="操作" width="230">
         <template #default="{ row }">
         <div class="action-cell">
         <a v-permission="'SYSTEM_FUNCTION_ADD'" @click="openCreate(row)">新增下级</a>

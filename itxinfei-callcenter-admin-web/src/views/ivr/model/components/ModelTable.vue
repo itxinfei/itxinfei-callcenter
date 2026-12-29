@@ -93,7 +93,7 @@ const { isMobile: isNarrowTable } = useViewport(1200)
         <span v-else class="price-empty">未配置</span>
         </template>
         </el-table-column>
-        <el-table-column v-else label="操作" width="150">
+        <el-table-column v-if="!(isNarrowTable)" label="操作" width="150">
         <template #default="{ row }">
         <div class="action-cell">
         <a @click="verify(row)">{{ verifyingId === row.id ? '检测中' : '检测' }}</a>

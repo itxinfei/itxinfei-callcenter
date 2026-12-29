@@ -468,7 +468,7 @@ onMounted(() => {
         <span v-else class="muted">—</span>
         </template>
         </el-table-column>
-        <el-table-column v-else label="操作" width="160">
+        <el-table-column v-if="!(isNarrowTable)" label="操作" width="160">
         <template #default="{ row }">
         <div class="action-cell">
         <a v-permission="'SYSTEM_USER_UPDATE'" @click="openEdit(row)">编辑</a>

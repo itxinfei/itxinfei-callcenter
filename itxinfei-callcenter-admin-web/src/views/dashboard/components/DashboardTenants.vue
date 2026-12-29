@@ -61,7 +61,7 @@ defineProps<{
           {{ row[column.key] ?? '—' }}
         </template>
       </el-table-column>
-      <el-table-column v-else label="账号额度" width="100" align="right">
+      <el-table-column v-if="narrow" label="账号额度" width="100" align="right">
         <template #default="{ row }">
           {{ row.accountNumber === -1 ? '不限' : row.accountNumber ?? '—' }}
         </template>

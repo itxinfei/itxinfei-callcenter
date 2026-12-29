@@ -289,7 +289,7 @@ onMounted(() => {
         </el-table-column>
         <el-table-column v-if="isNarrowTable" prop="comment" label="备注" show-overflow-tooltip>
         </el-table-column>
-        <el-table-column v-else label="评价时间" width="160">
+        <el-table-column v-if="!(isNarrowTable)" label="评价时间" width="160">
         <template #default="{ row }">
         {{ formatTime((row as EvalRecord).createTime) }}
         </template>

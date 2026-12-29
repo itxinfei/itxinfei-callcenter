@@ -139,7 +139,7 @@ function clearFilters() {
         {{ callDuration(row) }}
       </template>
     </el-table-column>
-    <el-table-column v-else label="操作" width="88">
+    <el-table-column v-if="!(isNarrowTable)" label="操作" width="88">
       <template #default="{ row }">
         <a @click="viewDetail(row)">详情</a>
       </template>

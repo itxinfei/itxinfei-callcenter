@@ -204,7 +204,7 @@ onMounted(fetchList)
         <a @click="regenerate(row as SummaryRow)">重新生成</a>
         </template>
         </el-table-column>
-        <el-table-column v-else prop="callTime" label="拨打时间" width="140">
+        <el-table-column v-if="!(isNarrowTable)" prop="callTime" label="拨打时间" width="140">
         </el-table-column>
         <el-table-column v-if="!(isNarrowTable)" prop="phone" label="客户号码" width="110">
         </el-table-column>

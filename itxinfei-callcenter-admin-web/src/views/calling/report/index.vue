@@ -371,7 +371,7 @@ onMounted(fetchReport)
         {{ formatSeconds(row.talkSeconds) }}
         </template>
         </el-table-column>
-        <el-table-column v-else label="平均时长" width="105" align="right">
+        <el-table-column v-if="isNarrowTable" label="平均时长" width="105" align="right">
         <template #default="{ row }">
         {{ formatSeconds(row.avgSeconds) }}
         </template>

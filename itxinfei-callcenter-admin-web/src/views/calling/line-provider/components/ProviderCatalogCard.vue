@@ -53,7 +53,7 @@ const capabilityText = (row: LineProviderDescriptor) => {
       {{ capabilityText(row as LineProviderDescriptor) }}
       </template>
       </el-table-column>
-      <el-table-column v-else label="接入模式" width="110">
+      <el-table-column v-if="isNarrow" label="接入模式" width="110">
       <template #default="{ row }">
       {{ (row as LineProviderDescriptor).implemented === false ? '预留' : (row as LineProviderDescriptor).testMode ? '测试' : '正式' }}
       </template>

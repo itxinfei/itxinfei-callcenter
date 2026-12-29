@@ -274,7 +274,7 @@ onMounted(fetchReport)
         </el-table-column>
         <el-table-column v-if="isNarrowTable" label="示忙" width="100" align="right">
         </el-table-column>
-        <el-table-column v-else prop="slaAnswered" label="20s 内接通" width="100" align="right">
+        <el-table-column v-if="!(isNarrowTable)" prop="slaAnswered" label="20s 内接通" width="100" align="right">
         </el-table-column>
         <el-table-column v-if="!(isNarrowTable)" label="服务水平" width="100" align="right">
         <template #default="{ row }">
@@ -296,7 +296,7 @@ onMounted(fetchReport)
         <span v-else class="sla-empty">—</span>
         </template>
         </el-table-column>
-        <el-table-column v-else prop="abandonRate" label="放弃率" width="90" align="right">
+        <el-table-column v-if="!(isNarrowTable)" prop="abandonRate" label="放弃率" width="90" align="right">
         </el-table-column>
         <el-table-column v-if="!(isNarrowTable)" label="平均等待" width="100" align="right">
         <template #default="{ row }">
@@ -378,7 +378,7 @@ onMounted(fetchReport)
         </div>
         </template>
         </el-table-column>
-        <el-table-column v-else label="空闲" width="100" align="right">
+        <el-table-column v-if="!(isNarrowTable)" label="空闲" width="100" align="right">
         <template #default="{ row }">
         {{ formatSeconds((row as CdrSeatWorktime).idleSeconds) }}
         </template>
