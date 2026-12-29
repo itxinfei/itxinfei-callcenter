@@ -41,6 +41,7 @@ import DashboardResources from './components/DashboardResources.vue'
 import DashboardLines from './components/DashboardLines.vue'
 import DashboardRecentCalls from './components/DashboardRecentCalls.vue'
 import DashboardTenants from './components/DashboardTenants.vue'
+import DashboardNotice from './components/DashboardNotice.vue'
 
 const user = getUser()
 const router = useRouter()
@@ -724,11 +725,7 @@ onBeforeUnmount(() => {
         <!-- 概览条：六个数字一行读完，点哪块进哪页 -->
         <DashboardGlance :items="glance" :scope-word="scopeWord" />
 
-        <p v-if="warning" class="note note--warn">{{ warning }}</p>
-        <p v-if="aiConfigured === false" class="note">
-          AI 模型未配置，AI 通话与完成率会保持 0
-          <RouterLink to="/ivr/model" class="note__link">去配置</RouterLink>
-        </p>
+        <DashboardNotice :warning="warning" :ai-configured="aiConfigured" />
 
         <!-- 第一屏：今天怎么样 + 现在忙不忙 -->
         <div class="row-charts">
@@ -828,27 +825,6 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--xf-gap);
   min-width: 0;
-}
-
-/* ---------- 说明行 ---------- */
-.note {
-  margin: 0;
-  font-size: var(--xf-font-xs);
-  line-height: 18px;
-  color: var(--xf-text-3);
-}
-
-.note--warn {
-  color: var(--xf-warn);
-}
-
-.note__link {
-  color: var(--xf-primary);
-  text-decoration: none;
-}
-
-.note__link:hover {
-  color: var(--xf-primary-hover);
 }
 
 /* ---------- 区块布局：容器留在页面，子组件只填内部 ---------- */
