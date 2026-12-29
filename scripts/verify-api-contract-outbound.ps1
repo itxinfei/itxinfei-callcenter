@@ -41,12 +41,22 @@ function Call($method, $path, $token, $body = $null) {
     }
     try {
         $resp = Invoke-WebRequest @params
-        return [pscustomobject]@{ Status = [int]$resp.StatusCode; Json = $resp.Content | ConvertFrom-Json }
+        # 口径与 verify-api-contract.ps1 / smoke-test.ps1 一致：响应体不强制解析
+        $json = $null
+        try { $json = $resp.Content | ConvertFrom-Json } catch { }
+        return [pscustomobject]@{ Status = [int]$resp.StatusCode; Json = $json; Content = $resp.Content }
     } catch {
-        # PowerShell 7 的 Invoke-WebRequest 经 HttpClient，异常体与响应体取法与 5.1 不同
-        $status = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { 0 }
-        $txt = if ($_.ErrorDetails) { $_.ErrorDetails.Message } else { $_.Exception.Message }
-        return [pscustomobject]@{ Status = $status; Json = ($txt | ConvertFrom-Json) }
+        # 服务不可达或返回非 JSON 错误体时：保留原始状态码与原文，Json=null，断言记 FAIL；
+        # 不再把异常文案直接喂给 ConvertFrom-Json（原实现遇到「连接被拒」会崩在解析上，掩盖真实原因）
+        $status = 0
+        if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode.value__ }
+        $text = $_.ErrorDetails.Message
+        if (-not $text -and $_.Exception.Response) {
+            try { $text = $_.Exception.Response.Content.ReadAsStringAsync().Result } catch { }
+        }
+        $json = $null
+        if ($text) { try { $json = $text | ConvertFrom-Json } catch { } }
+        return [pscustomobject]@{ Status = $status; Json = $json; Content = $text }
     }
 }
 
