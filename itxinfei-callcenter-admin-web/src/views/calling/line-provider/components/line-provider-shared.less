@@ -1,0 +1,30 @@
+/* 线路供应商页共用骨架：分节标题、工具条两端对齐、行内告警（原 index.vue <style> 下沉） */
+.block-title {
+  margin: 0;
+  font-size: var(--xf-font-md);
+  font-weight: 600;
+  color: var(--xf-text-1);
+}
+
+.toolbar--between {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.alert {
+  margin-top: var(--xf-gap-xs);
+  padding: var(--xf-gap-xs) var(--xf-gap-sm);
+  border-radius: var(--xf-radius-sm);
+  font-size: var(--xf-font-sm);
+  line-height: 1.7;
+
+  &--error {
+    background: var(--xf-danger-tint);
+    color: var(--xf-danger);
+  }
+
+  &--success {
+    background: var(--xf-primary-tint);
+    color: var(--xf-primary-ink);
+  }
+}
