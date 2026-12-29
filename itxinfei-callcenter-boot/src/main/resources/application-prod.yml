@@ -1,0 +1,42 @@
+# 生产 profile：仅覆盖「dev/test 默认值在生产不安全或不匹配」的条目。
+#
+# 用法（缺一不可，缺省会按 dev 启动）：
+#   java -jar app.jar --spring.profiles.active=prod
+#   （CallcenterApplication 只认 dev/test/prod 三个 profile，识别不到有效 profile 时会自动补 dev）
+#
+# 边界：
+#   1) 本文件不放任何明文口令。所有凭据沿用 application.yml 的环境变量占位，由部署环境注入。
+#   2) 未在此出现的键一律回落 application.yml，不要在两个文件里维护同一份默认值。
+#   3) 本仓库为单体交付形态，boot 未引入 spring-cloud/nacos（见 pom），
+#      因此不存在 bootstrap 导入与 nacos dataId；拆微服务形态（gateway/aster/upms-*）的
+#      生产配置源见 docs/70 §动作 2。
+
+itxinfei-callcenter:
+  # 声明用途：真实 env 由启动器按 active profile 写入 systemProperties（优先级高于本行），
+  # 此处写死只是让排查配置时能一眼看到口径，改了不生效。
+  env: prod
+
+  # 免登录联调开关：application.yml 默认 true（本地/测试直接进接口）。
+  # 生产必须关闭，否则接口可被无令牌访问。写成字面量而非占位符，防止误注入又打开。
+  test:
+    is-login: false
+
+  # 跨域来源：application.yml 默认放行 localhost:5173（前端 dev server）。
+  # 生产置空 = 不接受任何来源，必须由部署注入 ITXINFEI_CALLCENTER_CORS_ORIGINS（逗号分隔的真实域名）。
+  cors:
+    origins: ${ITXINFEI_CALLCENTER_CORS_ORIGINS:}
+
+  line:
+    # 默认 false：provider 为空也放行并静默回落 mock。生产默认置 true，
+    # 供应商缺失即启动失败；确需演示部署时可由 XFJ_LINE_PROVIDER_REQUIRED=false 显式放开。
+    provider-required: ${XFJ_LINE_PROVIDER_REQUIRED:true}
+    # 真实供应商标识（sip-trunk / api），留空会被上一行的 required 拦截。
+    provider: ${XFJ_LINE_PROVIDER:}
+    # 模拟线路装配开关：application.yml 默认 true。生产默认关闭，
+    # 需要压测替身时用 XFJ_LINE_MOCK_ENABLED=true 显式打开。
+    mock-enabled: ${XFJ_LINE_MOCK_ENABLED:false}
+
+  webhook:
+    # 事件报文含通话摘要与 HMAC 签名，禁止明文过网；默认 true，
+    # 纯内网演示可由 WEBHOOK_REQUIRE_HTTPS=false 显式放开。
+    require-https: ${WEBHOOK_REQUIRE_HTTPS:true}

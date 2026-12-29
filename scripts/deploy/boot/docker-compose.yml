@@ -3,6 +3,10 @@ services:
     image: itxinfei-callcenter/itxinfei-callcenter-boot:1.0.9
     container_name: itxinfei-callcenter-boot
     restart: always
+    # 镜像 CMD 默认 --spring.profiles.active=test（联调口径）；生产必须切 prod，
+    # 否则 test.is-login=true 会开放免登录接口。CallcenterApplication 只认 dev/test/prod，
+    # 识别不到有效 profile 时会自动补 dev，所以这里必须显式指定。
+    command: ["--spring.profiles.active=prod"]
     ulimits:
       nofile:
         soft: 65535
@@ -10,30 +14,69 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
-      - ./logs/:/app/springboot/logs/
+      # accesslog 落 ${user.dir}/logs，镜像 WORKDIR=/smart/boot，故宿主机 ./logs 挂到 /smart/boot/logs
+      - ./logs/:/smart/boot/logs/
       - ./file/:/data/file/
       - itxinfei-callcenter_voice_data:/data/
     environment:
-      - REDIS_HOST=192.168.20.88
-      - REDIS_PASSWORD=${REDIS_PASSWORD:?need REDIS_PASSWORD}
-      - REDIS_PORT=6379
-      - REDIS_DATABASE=1
-      - DASHSCOPE_API_KEY=${DASHSCOPE_API_KEY:-}
-      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
-      - DB_MASTER_ADDRESS=192.168.20.88:3306
+      # ---- 连接目标：必填（:?）----
+      # 不用默认值指向开发库：漏配时报错优于静默连错环境
+      - DB_MASTER_ADDRESS=${DB_MASTER_ADDRESS:?need DB_MASTER_ADDRESS}
+      - DB_MASTER_NAME=${DB_MASTER_NAME:-itxinfei_callcenter}
+      - DB_MASTER_USERNAME=${DB_MASTER_USERNAME:-xf}
       - DB_MASTER_PASSWORD=${DB_MASTER_PASSWORD:?need DB_MASTER_PASSWORD}
-      - DB_ASTERISK_ADDRESS=192.168.20.88:3306
+      - DB_ASTERISK_ADDRESS=${DB_ASTERISK_ADDRESS:?need DB_ASTERISK_ADDRESS}
+      - DB_ASTERISK_NAME=${DB_ASTERISK_NAME:-itxinfei_callcenter_asterisk}
+      - DB_ASTERISK_USERNAME=${DB_ASTERISK_USERNAME:-xf}
       - DB_ASTERISK_PASSWORD=${DB_ASTERISK_PASSWORD:?need DB_ASTERISK_PASSWORD}
-      - ASTERISK_AMI_HOST=192.168.20.88
-      # 与 Asterisk 同机部署：Asterisk 经宿主 IP 访问容器映射的 18091（8091 被同机 Seata 占用）
-      - ASTERISK_MEDIA_HOST=${ASTERISK_MEDIA_HOST:-192.168.20.88}
+      - REDIS_HOST=${REDIS_HOST:?need REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_DATABASE=${REDIS_DATABASE:-1}
+      - REDIS_PASSWORD=${REDIS_PASSWORD:?need REDIS_PASSWORD}
+      - ASTERISK_AMI_HOST=${ASTERISK_AMI_HOST:?need ASTERISK_AMI_HOST}
+      - ASTERISK_AMI_PORT=${ASTERISK_AMI_PORT:-5038}
+      - ASTERISK_AMI_USERNAME=${ASTERISK_AMI_USERNAME:-admin}
+      - ASTERISK_AMI_PASSWORD=${ASTERISK_AMI_PASSWORD:?need ASTERISK_AMI_PASSWORD}
+      - ASTERISK_ARI_ENABLED=${ASTERISK_ARI_ENABLED:-true}
+      - ASTERISK_ARI_HOST=${ASTERISK_ARI_HOST:-}
+      - ASTERISK_ARI_PORT=${ASTERISK_ARI_PORT:-8092}
+      - ASTERISK_ARI_USERNAME=${ASTERISK_ARI_USERNAME:-itxinfei-callcenter}
+      - ASTERISK_ARI_PASSWORD=${ASTERISK_ARI_PASSWORD:-}
+      # Asterisk 回调本服务的地址（媒体流 / 语音留档），必须是 Asterisk 可达的宿主地址
+      - ASTERISK_MEDIA_HOST=${ASTERISK_MEDIA_HOST:?need ASTERISK_MEDIA_HOST}
       - ASTERISK_MEDIA_PORT=${ASTERISK_MEDIA_PORT:-18091}
       - ASTERISK_MEDIA_CAPTURE=${ASTERISK_MEDIA_CAPTURE:-true}
+      - ASTERISK_AGI_PORT=${ASTERISK_AGI_PORT:-4573}
+      # ---- 应用密钥：必填 ----
+      # JWT 签名 / 文件下载链接加密：代码侧已强制无默认值，缺失即启动失败
+      - ITXINFEI_CALLCENTER_JWT_SECRET=${ITXINFEI_CALLCENTER_JWT_SECRET:?need ITXINFEI_CALLCENTER_JWT_SECRET}
+      - ITXINFEI_CALLCENTER_FILE_DES_KEY=${ITXINFEI_CALLCENTER_FILE_DES_KEY:?need ITXINFEI_CALLCENTER_FILE_DES_KEY}
+      # Actuator 基础认证，空密码不允许
+      - ACTUATOR_PASSWORD=${ACTUATOR_PASSWORD:?need ACTUATOR_PASSWORD}
+      # 跨域来源：生产置空即拒绝一切来源（application-prod.yml 同口径）
+      - ITXINFEI_CALLCENTER_CORS_ORIGINS=${ITXINFEI_CALLCENTER_CORS_ORIGINS:?need ITXINFEI_CALLCENTER_CORS_ORIGINS}
+      # ---- 生产行为开关：默认值与 application-prod.yml 对齐 ----
+      - XFJ_LINE_PROVIDER_REQUIRED=${XFJ_LINE_PROVIDER_REQUIRED:-true}
+      - XFJ_LINE_MOCK_ENABLED=${XFJ_LINE_MOCK_ENABLED:-false}
+      - XFJ_LINE_PROVIDER=${XFJ_LINE_PROVIDER:-}
+      - WEBHOOK_REQUIRE_HTTPS=${WEBHOOK_REQUIRE_HTTPS:-true}
+      # ---- 录音回传（DEC-14）----
+      # 令牌未配置时仅靠来源白名单，属上线准出阻断项；dialplan 需同步下发 X-Record-Token
+      - ASTERISK_RECORD_TOKEN=${ASTERISK_RECORD_TOKEN:-}
+      - ASTERISK_RECORD_ALLOW_IPS=${ASTERISK_RECORD_ALLOW_IPS:-}
+      - ASTERISK_RECORD_TRUSTED_PROXIES=${ASTERISK_RECORD_TRUSTED_PROXIES:-}
+      - ASTERISK_RECORD_URL=${ASTERISK_RECORD_URL:-}
+      # ---- AI / 邮件 / MaxKB：可选 ----
+      - DASHSCOPE_API_KEY=${DASHSCOPE_API_KEY:-}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+      - MAIL_PASS=${MAIL_PASS:-}
+      - MAXKB_BASE_URL=${MAXKB_BASE_URL:-http://host.docker.internal:5001/}
+      - MAXKB_EXTERNAL_BASE_URL=${MAXKB_EXTERNAL_BASE_URL:-https://maxkb.xxxx.com/}
+      - ITXINFEI_CALLCENTER_FILE_SERVER_PATH=/data/file/
+      # ---- 日志与 JVM ----
+      - ITXINFEI_CALLCENTER_ACCESSLOG_DIR=/smart/boot/logs
       # 200 路基线：堆 2G、栈 512K，按实测再调
       - JAVA_TOOL_OPTIONS=-Xmx2g -Xss512k -XX:+UseG1GC
-      - MAXKB_BASE_URL=http://host.docker.internal:5001/
-      - MAXKB_EXTERNAL_BASE_URL=https://maxkb.xxxx.com/
-      - ITXINFEI_CALLCENTER_FILE_SERVER_PATH=/data/file/
     ports:
       - "9010:9010"
       - "4573:4573"
