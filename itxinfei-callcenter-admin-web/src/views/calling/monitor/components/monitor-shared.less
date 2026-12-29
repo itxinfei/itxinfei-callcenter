@@ -1,0 +1,50 @@
+/* 实时监控页共用骨架：工具栏、弱提示、移动端卡片 */
+.toolbar {
+  justify-content: space-between;
+}
+
+.toolbar__title {
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--xf-text-2);
+  font-size: var(--xf-font-xs);
+}
+
+.mono-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-2xs);
+  font-size: var(--xf-font-sm);
+}
+
+.mono-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xf-gap-xs);
+}
+
+.mono-card__title {
+  font-weight: 600;
+}
+
+.mono-card__meta {
+  color: var(--xf-text-2);
+}
+
+.mono-card__text {
+  margin-top: var(--xf-gap-2xs);
+  padding: var(--xf-gap-xs) var(--xf-gap-xs);
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-bg);
+  color: var(--xf-text-2);
+}
+
+.mono-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xf-gap-xs);
+  margin-top: var(--xf-gap-xs);
+}

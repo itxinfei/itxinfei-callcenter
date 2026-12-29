@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { Refresh } from '@element-plus/icons-vue'
 import {
   fetchRealtimeMonitor,
   hangupRealtimeSession,
@@ -10,14 +9,14 @@ import {
   type RealtimeSession
 } from '@/apis/monitor'
 import { fetchLiveCalls, monitorCall, applyMonitorTicket, streamCallEvents, hangupCall, type CallControlCall } from '@/apis/callControl'
-import type { WorkbenchSeat } from '@/apis/seatWorkbench'
 import { getErrorMessage } from '@/utils/error'
 import { getUser, isTenantScope } from '@/utils/auth'
-import EmptyState from '@/components/EmptyState.vue'
-import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
-import { XF_STATUS_COLOR, SEAT_STATUS_COLOR, xfTagType } from '@/consts/status'
-import { phaseLabel } from '@/consts/realtime'
+import MonitorStatCards from './components/MonitorStatCards.vue'
+import MonitorSessionsCard from './components/MonitorSessionsCard.vue'
+import MonitorLiveCallsCard from './components/MonitorLiveCallsCard.vue'
+import MonitorSeatsCard from './components/MonitorSeatsCard.vue'
+import MonitorQueuesCard from './components/MonitorQueuesCard.vue'
 
 const { isMobile } = useViewport()
 /** 1200 以下内容区不到 960：三张表各自收掉次要列，取消表格内横向滚动 */
@@ -259,10 +258,6 @@ function forceHangupLive(call: CallControlCall) {
   })
 }
 
-function seatQueues(seat: WorkbenchSeat) {
-  return seat.queues?.length ? seat.queues.join('、') : '未加入'
-}
-
 function hangup(row: RealtimeSession) {
   confirmAction({
     title: '强制挂断会话',
@@ -328,542 +323,41 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="xf-page monitor-page">
-    <div class="stat-grid">
-      <div v-for="card in summaryCards" :key="card.label" class="xf-card stat-card">
-        <div class="stat-card__label">{{ card.label }}</div>
-        <div class="stat-card__value">{{ card.value }}</div>
-        <div class="stat-card__foot">{{ card.foot }}</div>
-      </div>
-    </div>
+    <MonitorStatCards :summary-cards="summaryCards" />
 
-    <div class="xf-card xf-card--solid">
-      <div class="toolbar">
-        <div>
-          <div class="toolbar__title">AI 实时会话</div>
-          <div class="muted">快照时间 {{ snapshot.generatedAt || '—' }} · 每 10 秒轮询</div>
-        </div>
-        <el-button :loading="loading" @click="fetchSnapshot()">
-          <Refresh />
-          刷新
-        </el-button>
-      </div>
+    <MonitorSessionsCard
+      :loading="loading"
+      :snapshot="snapshot"
+      :is-mobile="isMobile"
+      :is-narrow-table="isNarrowTable"
+      :acting-channel="actingChannel"
+      :hangup="hangup"
+      :fetch-snapshot="fetchSnapshot"
+    />
 
-      <el-table v-if="!isMobile" :data="snapshot.sessions" v-loading="loading" row-key="channel" size="small">
-<el-table-column v-if="isNarrowTable" prop="channel" label="通道" width="130" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="智能体" width="100">
-        <template #default="{ row }">
-        {{ row.agentId || '—' }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="阶段" width="80">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType('blue')">{{ phaseLabel(row.phase) }}</el-tag>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" prop="startedAt" label="开始" width="110">
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="已持续" width="90">
-        <template #default="{ row }">
-        {{ formatSeconds(row.durationSeconds) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="操作" width="80">
-        <template #default="{ row }">
-        <a
- class="danger-link"
-        :class="{ disabled: actingChannel === row.channel }"
-        @click="actingChannel ? undefined : hangup(row)"
-        >
-        挂断
-        </a>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="channel" label="通道" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="智能体">
-        <template #default="{ row }">
-        {{ row.agentId || '—' }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="model" label="模型" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="阶段">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType('blue')">{{ phaseLabel(row.phase) }}</el-tag>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="startedAt" label="开始">
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="已持续">
-        <template #default="{ row }">
-        {{ formatSeconds(row.durationSeconds) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="lastUserText" label="用户最后一句话" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-else label="操作" width="80">
-        <template #default="{ row }">
-        <a
- class="danger-link"
-        :class="{ disabled: actingChannel === row.channel }"
-        @click="actingChannel ? undefined : hangup(row)"
-        >
-        挂断
-        </a>
-        </template>
-        </el-table-column>
-        <template #empty>
-        <EmptyState compact description="当前没有 AI 实时会话；来电接通后会在这里出现" />
-        </template>
-      </el-table>
+    <MonitorLiveCallsCard
+      v-model:supervisorSeatId="supervisorSeatId"
+      :supervisor-options="supervisorOptions"
+      :active-live-calls="activeLiveCalls"
+      :live-error="liveError"
+      :monitor-acting="monitorActing"
+      :hangup-acting-id="hangupActingId"
+      :is-mobile="isMobile"
+      :is-narrow-table="isNarrowTable"
+      :on-supervisor-change="onSupervisorChange"
+      :monitor-live-call="monitorLiveCall"
+      :force-hangup-live="forceHangupLive"
+      :fetch-snapshot="fetchSnapshot"
+    />
 
-      <MobileCardList
- v-else
-        :items="snapshot.sessions"
-        :loading="loading"
- empty-description="当前没有 AI 实时会话"
-      >
-        <template #item="{ item }">
-          <div class="mono-card">
-            <div class="mono-card__head">
-              <div class="mono-card__title">智能体 {{ item.agentId || '—' }}</div>
-              <el-tag :type="xfTagType('blue')">{{ phaseLabel(item.phase) }}</el-tag>
-            </div>
-            <div class="mono-card__meta">{{ item.model || '未知模型' }}</div>
-            <div class="mono-card__meta">通道 {{ item.channel }}</div>
-            <div class="mono-card__meta">
-              开始 {{ item.startedAt || '—' }} · 已持续 {{ formatSeconds(item.durationSeconds) }}
-            </div>
-            <div class="mono-card__text">{{ item.lastUserText || '用户尚未说话' }}</div>
-            <div class="mono-card__actions">
-              <el-button size="small" danger :loading="actingChannel === item.channel" @click="hangup(item)">
-                挂断
-              </el-button>
-            </div>
-          </div>
-        </template>
-      </MobileCardList>
-    </div>
+    <MonitorSeatsCard :snapshot="snapshot" :is-mobile="isMobile" :is-narrow-table="isNarrowTable" />
 
-    <div class="xf-card xf-card--solid">
-      <div class="toolbar">
-        <div>
-          <div class="toolbar__title">坐席在途通话</div>
-          <div class="muted">监听 / 耳语 / 强插会先振铃主管分机，接听后进入；强插后主管直接加入通话</div>
-        </div>
-        <div class="supervisor">
-          <span class="supervisor__label">主管分机</span>
-          <el-select
- v-model="supervisorSeatId"
- class="supervisor__select"
-            
- placeholder="选择一台在线分机"
- filterable
- clearable
-            
-            @change="onSupervisorChange"
-          >
-<el-option v-for="(opt, optIdx) in supervisorOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
-</el-select>
-        </div>
-      </div>
-
-      <el-table v-if="!isMobile" :data="activeLiveCalls" row-key="callId" size="small">
-<el-table-column v-if="isNarrowTable" label="坐席" width="130">
-        <template #default="{ row }">
-        {{ seatLabel(row) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="客户号码" width="110">
-        <template #default="{ row }">
-        {{ row.target || '—' }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="状态" width="80">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(row.held || row.status === 'HOLD' ? 'orange' : 'blue')">
-        {{ callStatusText(row) }}
-        </el-tag>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="开始" width="100">
-        <template #default="{ row }">
-        {{ formatClock(row.answeredAt || row.createdAt) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="操作" width="240">
-        <template #default="{ row }">
-        <template v-if="canMonitor(row)">
-        <el-button
- type="link"
- size="small"
-        :loading="monitorActing === `${row.callId}:listen`"
-        @click="monitorLiveCall(row, 'listen')"
-        >
-        监听
-        </el-button>
-        <el-button
- type="link"
- size="small"
-        :loading="monitorActing === `${row.callId}:whisper`"
-        @click="monitorLiveCall(row, 'whisper')"
-        >
-        耳语
-        </el-button>
-        <el-button
- type="link"
- size="small"
- danger
-        :loading="monitorActing === `${row.callId}:barge`"
-        @click="monitorLiveCall(row, 'barge')"
-        >
-        强插
-        </el-button>
-        <el-button
- type="link"
- size="small"
- danger
-        :loading="hangupActingId === row.callId"
-        @click="forceHangupLive(row)"
-        >
-        强挂
-        </el-button>
-        </template>
-        <span v-else class="muted">咨询/会议中不监听</span>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="坐席" width="150">
-        <template #default="{ row }">
-        {{ seatLabel(row) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="extension" label="分机" width="80">
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="客户号码">
-        <template #default="{ row }">
-        {{ row.target || '—' }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="状态" width="90">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(row.held || row.status === 'HOLD' ? 'orange' : 'blue')">
-        {{ callStatusText(row) }}
-        </el-tag>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="开始" width="120">
-        <template #default="{ row }">
-        {{ formatClock(row.answeredAt || row.createdAt) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-else label="操作" width="240">
-        <template #default="{ row }">
-        <template v-if="canMonitor(row)">
-        <el-button
- type="link"
- size="small"
-        :loading="monitorActing === `${row.callId}:listen`"
-        @click="monitorLiveCall(row, 'listen')"
-        >
-        监听
-        </el-button>
-        <el-button
- type="link"
- size="small"
-        :loading="monitorActing === `${row.callId}:whisper`"
-        @click="monitorLiveCall(row, 'whisper')"
-        >
-        耳语
-        </el-button>
-        <el-button
- type="link"
- size="small"
- danger
-        :loading="monitorActing === `${row.callId}:barge`"
-        @click="monitorLiveCall(row, 'barge')"
-        >
-        强插
-        </el-button>
-        <el-button
- type="link"
- size="small"
- danger
-        :loading="hangupActingId === row.callId"
-        @click="forceHangupLive(row)"
-        >
-        强挂
-        </el-button>
-        </template>
-        <span v-else class="muted">咨询/会议中不监听</span>
-        </template>
-        </el-table-column>
-        <template #empty>
-        <EmptyState
- compact
-        :description="liveError ? '在途通话暂时取不到，点重新加载再试' : '当前没有坐席在通话'"
-        >
-        <template v-if="liveError" #action>
-        <el-button size="small" type="link" @click="fetchSnapshot">重新加载</el-button>
-        </template>
-        </EmptyState>
-        </template>
-      </el-table>
-
-      <MobileCardList
- v-else
-        :items="activeLiveCalls"
-        :empty-description="liveError ? '在途通话暂时取不到，点重新加载再试' : '当前没有坐席在通话'"
-      >
-        <template v-if="liveError" #empty-action>
-          <el-button size="small" type="link" @click="fetchSnapshot">重新加载</el-button>
-        </template>
-        <template #item="{ item }">
-          <div class="mono-card">
-            <div class="mono-card__head">
-              <div class="mono-card__title">{{ seatLabel(item) }}</div>
-              <el-tag :type="xfTagType(item.held || item.status === 'HOLD' ? 'orange' : 'blue')">
-                {{ callStatusText(item) }}
-              </el-tag>
-            </div>
-            <div class="mono-card__meta">分机 {{ item.extension || '—' }} · 客户 {{ item.target || '—' }}</div>
-            <div class="mono-card__meta">开始 {{ formatClock(item.answeredAt || item.createdAt) }}</div>
-            <div class="mono-card__actions">
-              <template v-if="canMonitor(item)">
-                <el-button size="small" @click="monitorLiveCall(item, 'listen')">监听</el-button>
-                <el-button size="small" @click="monitorLiveCall(item, 'whisper')">耳语</el-button>
-                <el-button size="small" danger @click="monitorLiveCall(item, 'barge')">强插</el-button>
-                <el-button size="small" danger :loading="hangupActingId === item.callId" @click="forceHangupLive(item)">
-                  强挂
-                </el-button>
-              </template>
-              <span v-else class="muted">咨询/会议中不监听</span>
-            </div>
-          </div>
-        </template>
-      </MobileCardList>
-    </div>
-
-    <div class="xf-card xf-card--solid">
-      <div class="toolbar">
-        <div class="toolbar__title">坐席在岗</div>
-        <span class="muted">状态来自库内坐席表，话务量为今日口径</span>
-      </div>
-      <el-table v-if="!isMobile" :data="snapshot.seats" row-key="id" size="small">
-<el-table-column v-if="isNarrowTable" prop="seatNo" label="工号" width="80">
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" prop="name" label="姓名" width="110">
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" prop="extension" label="分机" width="70">
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="状态" width="80">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(SEAT_STATUS_COLOR[row.status] ?? 'default')">{{ row.statusName }}</el-tag>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" prop="todayCalls" label="今日通话" width="90" align="right">
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="seatNo" label="工号">
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="name" label="姓名">
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="extension" label="分机">
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="状态">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(SEAT_STATUS_COLOR[row.status] ?? 'default')">{{ row.statusName }}</el-tag>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="技能组" show-overflow-tooltip>
-        <template #default="{ row }">
-        <span :class="{ muted: !row.queues?.length }">{{ seatQueues(row) }}</span>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="todayCalls" label="今日通话" align="right">
-        </el-table-column>
-        <el-table-column v-else label="接通率" align="right">
-        <template #default="{ row }">
-        {{ row.todayAnswerRate }}%
-        </template>
-        </el-table-column>
-        <template #empty>
-        <EmptyState description="还没有坐席" />
-        </template>
-      </el-table>
-      <MobileCardList v-else :items="snapshot.seats" empty-description="还没有坐席">
-        <template #item="{ item }">
-          <div class="mono-card">
-            <div class="mono-card__head">
-              <div class="mono-card__title">{{ item.name }} · {{ item.seatNo }}</div>
-              <el-tag :type="xfTagType(SEAT_STATUS_COLOR[item.status] ?? 'default')">{{ item.statusName }}</el-tag>
-            </div>
-            <div class="mono-card__meta">分机 {{ item.extension || '未绑定' }} · {{ seatQueues(item) }}</div>
-            <div class="mono-card__meta">
-              今日 {{ item.todayCalls }} 通 · 接通率 {{ item.todayAnswerRate }}%
-            </div>
-          </div>
-        </template>
-      </MobileCardList>
-    </div>
-
-    <div class="xf-card xf-card--solid">
-      <div class="toolbar">
-        <div class="toolbar__title">技能组队列</div>
-        <span class="muted">成员与暂停来自 queue_members</span>
-      </div>
-      <el-table v-if="!isMobile" :data="snapshot.queues" row-key="queueName" size="small">
-<el-table-column prop="showName" label="技能组">
-        </el-table-column>
-        <el-table-column prop="queueName" label="物理队列">
-        </el-table-column>
-        <el-table-column prop="members" label="成员" align="right">
-        </el-table-column>
-        <el-table-column prop="available" label="可接听" align="right">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(row.available > 0 ? XF_STATUS_COLOR.active : XF_STATUS_COLOR.error)">
-        {{ row.available }}
-        </el-tag>
-        </template>
-        </el-table-column>
-        <el-table-column prop="paused" label="暂停" align="right">
-        </el-table-column>
-        <template #empty>
-        <EmptyState description="还没有技能组队列" />
-        </template>
-      </el-table>
-      <MobileCardList v-else :items="snapshot.queues" empty-description="还没有技能组队列">
-        <template #item="{ item }">
-          <div class="mono-card">
-            <div class="mono-card__head">
-              <div class="mono-card__title">{{ item.showName }}</div>
-              <el-tag :type="xfTagType(item.available > 0 ? XF_STATUS_COLOR.active : XF_STATUS_COLOR.error)">
-                可接听 {{ item.available }}
-              </el-tag>
-            </div>
-            <div class="mono-card__meta">{{ item.queueName }}</div>
-            <div class="mono-card__meta">成员 {{ item.members }} / 暂停 {{ item.paused }}</div>
-          </div>
-        </template>
-      </MobileCardList>
-    </div>
+    <MonitorQueuesCard :snapshot="snapshot" :is-mobile="isMobile" />
   </div>
 </template>
 
 <style scoped lang="less">
 .monitor-page {
   gap: var(--xf-gap-md);
-}
-
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--xf-gap);
-}
-
-.stat-card {
-  padding: var(--xf-gap-md);
-}
-
-.stat-card__label {
-  color: var(--xf-text-2);
-  font-size: var(--xf-font-xs);
-}
-
-.stat-card__value {
-  margin: var(--xf-gap-xs) 0 var(--xf-gap-hair);
-  font-size: var(--xf-font-xl);
-  font-weight: 600;
-}
-
-.stat-card__foot {
-  color: var(--xf-text-2);
-  font-size: var(--xf-font-xs);
-}
-
-.toolbar {
-  justify-content: space-between;
-}
-
-.toolbar__title {
-  font-weight: 600;
-}
-
-.supervisor {
-  display: flex;
-  align-items: center;
-  gap: var(--xf-gap-xs);
-}
-
-.supervisor__label {
-  flex: none;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-2);
-}
-
-.supervisor__select {
-  width: 240px;
-}
-
-.muted {
-  color: var(--xf-text-2);
-  font-size: var(--xf-font-xs);
-}
-
-.mono-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xf-gap-2xs);
-  font-size: var(--xf-font-sm);
-}
-
-.mono-card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--xf-gap-xs);
-}
-
-.mono-card__title {
-  font-weight: 600;
-}
-
-.mono-card__meta {
-  color: var(--xf-text-2);
-}
-
-.mono-card__text {
-  margin-top: var(--xf-gap-2xs);
-  padding: var(--xf-gap-xs) var(--xf-gap-xs);
-  border-radius: var(--xf-radius-sm);
-  background: var(--xf-bg);
-  color: var(--xf-text-2);
-}
-
-.danger-link {
-  color: var(--xf-danger);
-}
-
-.danger-link.disabled {
-  color: var(--xf-text-3);
-  cursor: not-allowed;
-}
-
-.mono-card__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--xf-gap-xs);
-  margin-top: var(--xf-gap-xs);
-}
-
-@media (max-width: 900px) {
-  .supervisor {
-    width: 100%;
-  }
-
-  .supervisor__select {
-    flex: 1 1 0;
-    width: 0;
-    min-width: 0;
-  }
 }
 </style>
