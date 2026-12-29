@@ -1,0 +1,21 @@
+/* 号码管理页共用骨架：工具条右侧操作区、危险链接、表格行内操作区（原 index.vue 样式下沉） */
+.toolbar {
+  &__right {
+    margin-left: auto;
+  }
+}
+
+.danger,
+.danger-link {
+  color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
+}
