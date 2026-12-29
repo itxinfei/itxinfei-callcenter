@@ -42,6 +42,258 @@ const SEED: DemoSeed = {
 
 bootstrap(() => SEED)
 
+/* ---------- 线路供应商 / 大模型 / 智能体技能：演示站补齐 ----------
+   这三个域原先无 mock 实现，页面在演示环境呈空态甚至半崩（line-provider 缺 catalog/status
+   曾导致渲染报错）。以下按各自接口契约补种子；写操作只改内存态，刷新即复位（与 customers/
+   tickets 同口径），不并入持久层。 */
+
+/* ----- 线路供应商 ----- */
+interface DemoLineNumber {
+  provider: string
+  number: string
+  providerRef: string
+  status: string
+  numberType: string
+  region: string
+  monthlyFeeFen: number
+}
+
+const LINE_PROVIDERS = [
+  {
+    code: 'cmcc',
+    name: '中国移动（演示）',
+    description: '移动固话接入：开通/回收、号码预留与释放、话单汇总',
+    testMode: true,
+    implemented: true,
+    capabilities: { provision: true, deprovision: true, test: true, listNumbers: true, reserveNumber: true, releaseNumber: true, usage: true }
+  },
+  {
+    code: 'cucc',
+    name: '中国联通（演示）',
+    description: '联通固话接入，能力与移动一致',
+    testMode: true,
+    implemented: true,
+    capabilities: { provision: true, deprovision: true, test: true, listNumbers: true, reserveNumber: true, releaseNumber: true, usage: true }
+  },
+  {
+    code: 'ctcc',
+    name: '中国电信（预留）',
+    description: '尚未装配适配器，仅占位展示，开通/测试按钮不可用',
+    testMode: false,
+    implemented: false,
+    capabilities: {}
+  }
+]
+
+let demoLineNumbers: DemoLineNumber[] = [
+  { provider: 'cmcc', number: '022-58560001', providerRef: 'CMCC-REF-0001', status: 'assigned', numberType: '固话', region: '天津', monthlyFeeFen: 2600 },
+  { provider: 'cmcc', number: '022-58560002', providerRef: 'CMCC-REF-0002', status: 'reserved', numberType: '固话', region: '天津', monthlyFeeFen: 2600 },
+  { provider: 'cucc', number: '022-58560003', providerRef: 'CUCC-REF-0003', status: 'assigned', numberType: '固话', region: '天津', monthlyFeeFen: 2400 },
+  { provider: 'cucc', number: '022-58560004', providerRef: 'CUCC-REF-0004', status: 'released', numberType: '固话', region: '天津', monthlyFeeFen: 2400 },
+  { provider: 'ctcc', number: '022-58560005', providerRef: 'CTCC-REF-0005', status: 'assigned', numberType: '固话', region: '天津', monthlyFeeFen: 2200 },
+  { provider: 'cmcc', number: '022-58560006', providerRef: 'CMCC-REF-0006', status: 'reserved', numberType: '固话', region: '天津', monthlyFeeFen: 2600 }
+]
+
+/* ----- 大模型与音色 ----- */
+interface DemoModel {
+  id: string
+  name: string
+  provider: string
+  protocol: string
+  type: number
+  model: string
+  url: string
+  maxCallSeconds: number | null
+  maxDailySeconds: number | null
+  promptPricePer1k: number | null
+  completionPricePer1k: number | null
+  createTime: string
+}
+
+let demoModels: DemoModel[] = [
+  {
+    id: 'mm1',
+    name: '通义千问 Qwen3.8-Flash（演示）',
+    provider: 'dashscope',
+    protocol: 'openai-realtime',
+    type: 4,
+    model: 'qwen3.8-flash-realtime',
+    url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    maxCallSeconds: 600,
+    maxDailySeconds: 3600,
+    promptPricePer1k: 0.3,
+    completionPricePer1k: 0.6,
+    createTime: '2026-11-20 10:12:00'
+  },
+  {
+    id: 'mm2',
+    name: 'DeepSeek-V3（演示）',
+    provider: 'deepseek',
+    protocol: 'openai-chat',
+    type: 4,
+    model: 'deepseek-flash',
+    url: 'https://api.deepseek.com',
+    maxCallSeconds: 900,
+    maxDailySeconds: 1800,
+    promptPricePer1k: 0.5,
+    completionPricePer1k: 1.2,
+    createTime: '2026-11-22 16:40:00'
+  },
+  {
+    id: 'mm3',
+    name: 'Kimi-K3.1-Pro（演示）',
+    provider: 'moonshot',
+    protocol: 'openai-realtime',
+    type: 4,
+    model: 'kimi-k3.1-pro',
+    url: 'https://api.moonshot.cn/v1',
+    maxCallSeconds: 600,
+    maxDailySeconds: 7200,
+    promptPricePer1k: 0.8,
+    completionPricePer1k: 2.4,
+    createTime: '2026-11-25 09:05:00'
+  }
+]
+
+interface DemoVoice {
+  id: string
+  name: string
+  description?: string
+  modelId: string
+  voiceFile: string
+  voiceId: string
+  createType: number
+  createTime: string
+}
+
+let demoVoices: DemoVoice[] = [
+  { id: 'vv1', name: '云溪（女声）', description: '中文女声，适合客服开场与答疑', modelId: 'mm1', voiceFile: '/demo/voice/yunxi.mp3', voiceId: 'qwen-voice-yunxi', createType: 0, createTime: '2026-11-21 11:00:00' },
+  { id: 'vv2', name: '云霆（男声）', description: '中文男声，语速偏慢，适合通知类播报', modelId: 'mm1', voiceFile: '/demo/voice/yunting.mp3', voiceId: 'qwen-voice-yunting', createType: 0, createTime: '2026-11-21 11:20:00' },
+  { id: 'vv3', name: '克隆示例-店长声线', description: '音色克隆样例，演示上传与绑定流程', modelId: 'mm3', voiceFile: '/demo/voice/clone-demo.mp3', voiceId: 'kimi-voice-clone-demo', createType: 1, createTime: '2026-11-26 15:30:00' }
+]
+
+/** 新增行 id 生成：毫秒时间戳后四位，避免与种子冲突 */
+function nextId(prefix: string): string {
+  return `${prefix}${String(Date.now()).slice(-4)}`
+}
+
+/* ----- 智能体与智能体技能 ----- */
+interface DemoAgentRow {
+  id: string
+  name: string
+  provider: string
+  description?: string
+  model?: string
+  voice?: string
+  status: boolean
+  createTime?: string
+  createUserName?: string
+}
+
+const DEMO_AGENTS: DemoAgentRow[] = [
+  {
+    id: 'ag1',
+    name: '会员服务智能体（演示）',
+    provider: 'dashscope',
+    description: '会员咨询、活动通知与满意度回访',
+    model: 'qwen3.8-flash-realtime',
+    voice: 'qwen-voice-yunxi',
+    status: true,
+    createTime: '2026-11-18 09:00:00',
+    createUserName: 'admin'
+  },
+  {
+    id: 'ag2',
+    name: '售后支持智能体（演示）',
+    provider: 'moonshot',
+    description: '售后报修、退换货与投诉预处理',
+    model: 'kimi-k3.1-pro',
+    voice: 'qwen-voice-yunting',
+    status: true,
+    createTime: '2026-11-19 10:30:00',
+    createUserName: 'admin'
+  }
+]
+
+interface DemoSkillRow {
+  id: string
+  agentId: string
+  skillName: string
+  skillCode?: string
+  description?: string
+  skillType: 'INTERCEPTOR' | 'FUNCTION'
+  hookPoint?: string
+  actionType?: string
+  orderNo?: number
+  enabled: boolean
+  createTime?: string
+  conditionJson?: unknown
+  actionJson?: unknown
+}
+
+let demoSkills: DemoSkillRow[] = [
+  {
+    id: 'sk1',
+    agentId: 'ag1',
+    skillName: '退款关键词拦截',
+    skillCode: 'KW-REFUND',
+    description: '用户提到退款/退货时转人工售后组',
+    skillType: 'INTERCEPTOR',
+    hookPoint: 'interceptUserText',
+    actionType: 'TRANSFER',
+    orderNo: 1,
+    enabled: true,
+    createTime: '2026-11-21 14:00:00',
+    conditionJson: { logic: 'OR', rules: [{ type: 'KEYWORD', keyword: ['退款', '退货', '退钱'], matchType: 1 }] },
+    actionJson: { type: 'TRANSFER', transfer: { seatName: '售后支持组', ringTime: 15 } }
+  },
+  {
+    id: 'sk2',
+    agentId: 'ag1',
+    skillName: '结束前满意度播报',
+    skillCode: 'SAY-CSAT',
+    description: '电话结束前播报满意度评价引导',
+    skillType: 'FUNCTION',
+    hookPoint: 'afterTurn',
+    actionType: 'SAY',
+    orderNo: 2,
+    enabled: true,
+    createTime: '2026-11-21 15:10:00',
+    conditionJson: { logic: 'AND', rules: [] },
+    actionJson: { type: 'SAY', say: { content: '感谢您的来电，请稍后为本次服务评价，再见。' } }
+  },
+  {
+    id: 'sk3',
+    agentId: 'ag2',
+    skillName: '骚扰来电挂断',
+    skillCode: 'HANGUP-SPAM',
+    description: '命中黑名单关键词直接挂断',
+    skillType: 'INTERCEPTOR',
+    hookPoint: 'onSessionStart',
+    actionType: 'HANGUP',
+    orderNo: 1,
+    enabled: false,
+    createTime: '2026-11-22 09:40:00',
+    conditionJson: { logic: 'OR', rules: [{ type: 'KEYWORD', keyword: ['推销', '贷款'], matchType: 0, regex: '(推销|贷款)' }] },
+    actionJson: { type: 'HANGUP', hangup: { message: '抱歉，这里不需要。' } }
+  },
+  {
+    id: 'sk4',
+    agentId: 'ag2',
+    skillName: '写入会员等级变量',
+    skillCode: 'VAR-LEVEL',
+    description: '回复前把客户等级写入会话变量供话术引用',
+    skillType: 'FUNCTION',
+    hookPoint: 'beforeTurn',
+    actionType: 'VARIABLE',
+    orderNo: 2,
+    enabled: true,
+    createTime: '2026-11-23 10:00:00',
+    conditionJson: { logic: 'AND', rules: [] },
+    actionJson: { type: 'VARIABLE', variable: { variables: [{ name: 'memberLevel', value: 'gold' }] } }
+  }
+]
+
 const S = () => getState()
 
 /* ---------- 在途通话：演示编排，由「拨号」动作驱动 ----------
@@ -710,10 +962,7 @@ export function resolveDemo(
     return ok(true)
   }
   if (path === '/model/dropdown' && m === 'get') {
-    return ok([
-      { id: 'm1', name: '通义千问-Max（演示）', code: 'qwen-max' },
-      { id: 'm2', name: 'DeepSeek-V3（演示）', code: 'deepseek-v3' }
-    ])
+    return ok(demoModels.map((row) => ({ id: row.id, name: row.name, code: row.model })))
   }
 
   // ---------- 质检申诉 ----------
@@ -1186,7 +1435,7 @@ export function resolveDemo(
     })
   }
 
-  if (path === '/model/ai-status' && m === 'get') return ok({ loaded: true, models: [{ name: 'itxinfei-callcenter-model-demo', status: 'ready' }] })
+  if (path === '/model/ai-status' && m === 'get') return ok({ configured: true, loaded: true, models: [{ name: 'itxinfei-callcenter-model-demo', status: 'ready' }] })
   const buildRealtime = () => {
     const summary = {
       total: S().seats.length,
@@ -2013,6 +2262,337 @@ export function resolveDemo(
       { id: 'f1', name: '会员咨询流程', version: 3, status: 1, updatedAt: '2026-11-28 14:20:00' },
       { id: 'f2', name: '售后报修流程', version: 2, status: 1, updatedAt: '2026-11-25 09:10:00' },
     ], query))
+  }
+
+  // ---------- 线路供应商 ----------
+  if (path === '/line-provider/catalog' && m === 'get') {
+    return ok({ activeProvider: 'cmcc', testMode: true, providers: LINE_PROVIDERS })
+  }
+  if (path === '/line-provider/status' && m === 'get') {
+    const provider = String(query.provider ?? 'cmcc')
+    const found = LINE_PROVIDERS.find((item) => item.code === provider)
+    return ok({
+      provider,
+      providerName: found?.name ?? provider,
+      configured: found?.implemented === true,
+      healthy: found?.implemented !== false,
+      message: found?.implemented === false ? '该供应商尚未装配适配器' : '连接正常（演示）',
+      checkedAt: now(),
+      latencyMs: 38,
+      details: { testMode: found?.testMode ?? true }
+    })
+  }
+  if (path === '/line-provider/test' && m === 'post') {
+    const provider = String(query.provider ?? 'cmcc')
+    const mode = String(query.mode ?? 'connectivity')
+    return ok({
+      provider,
+      mode,
+      success: true,
+      simulated: true,
+      latencyMs: 42,
+      message: `${mode} 测试通过（模拟）`,
+      details: {}
+    })
+  }
+  if ((path === '/line-provider/provision' || path === '/line-provider/deprovision') && m === 'post') {
+    const isCreate = path === '/line-provider/provision'
+    return ok({
+      provider: String(query.provider ?? 'cmcc'),
+      success: true,
+      simulated: true,
+      providerRef: `DEMO-REF-${String(Date.now()).slice(-6)}`,
+      endpoint: 'sip://demo.invalid:5060',
+      dids: ['022-58560001'],
+      message: isCreate ? '开通请求已提交（干跑，无真实副作用）' : '回收请求已提交（干跑，无真实副作用）',
+      details: {}
+    })
+  }
+  if (path === '/line-provider/numbers' && m === 'get') {
+    const provider = String(query.provider ?? '').trim()
+    let list = demoLineNumbers.slice()
+    if (provider) list = list.filter((row) => row.provider === provider)
+    return ok(list.map((row) => ({ ...row, simulated: true })))
+  }
+  if (path === '/line-provider/numbers/reserve' && m === 'post') {
+    const number = String(query.number ?? '')
+    const row = demoLineNumbers.find((item) => item.number === number)
+    if (row) row.status = 'reserved'
+    return ok({
+      provider: String(query.provider ?? ''),
+      number,
+      success: true,
+      simulated: true,
+      message: '预留成功（干跑，无真实费用）',
+      details: {}
+    })
+  }
+  if (path === '/line-provider/numbers/release' && m === 'post') {
+    const number = String(query.number ?? '')
+    const row = demoLineNumbers.find((item) => item.number === number)
+    if (row) row.status = 'released'
+    return ok({
+      provider: String(query.provider ?? ''),
+      number,
+      success: true,
+      simulated: true,
+      message: '释放成功（干跑）',
+      details: {}
+    })
+  }
+  if (path === '/line-provider/usage' && m === 'post') {
+    return ok({
+      provider: String(query.provider ?? 'cmcc'),
+      success: true,
+      simulated: true,
+      totalCalls: 128,
+      connectedCalls: 96,
+      totalDurationSeconds: 7540,
+      totalFeeFen: 9230,
+      currency: 'CNY',
+      message: '按近 7 天汇总（模拟）',
+      details: {}
+    })
+  }
+
+  // ---------- 大模型与音色 ----------
+  if (path === '/model/page' && m === 'get') {
+    let list = demoModels.slice()
+    const name = String(query.name ?? '').trim()
+    if (name) list = list.filter((row) => row.name.includes(name))
+    const provider = String(query.provider ?? '').trim()
+    if (provider) list = list.filter((row) => row.provider === provider)
+    const protocol = String(query.protocol ?? '').trim()
+    if (protocol) list = list.filter((row) => row.protocol === protocol)
+    list.sort((a, b) => String(b.createTime).localeCompare(String(a.createTime)))
+    return ok(pageOf(
+      list.map((row) => ({ ...row, createUserName: 'admin' })),
+      query
+    ))
+  }
+  if (path === '/model' && m === 'post') {
+    const numOrNull = (value: unknown) => (value === undefined || value === null || value === '' ? null : Number(value))
+    demoModels.push({
+      id: nextId('mm'),
+      name: String(query.name ?? ''),
+      provider: String(query.provider ?? ''),
+      protocol: String(query.protocol ?? 'openai-realtime'),
+      type: Number(query.type ?? 4),
+      model: String(query.model ?? ''),
+      url: String(query.url ?? ''),
+      maxCallSeconds: numOrNull(query.maxCallSeconds),
+      maxDailySeconds: numOrNull(query.maxDailySeconds),
+      promptPricePer1k: numOrNull(query.promptPricePer1k),
+      completionPricePer1k: numOrNull(query.completionPricePer1k),
+      createTime: now()
+    })
+    return ok(true)
+  }
+  if (path === '/model' && m === 'put') {
+    const id = String(query.id ?? '')
+    const row = demoModels.find((item) => item.id === id)
+    if (!row) return miss()
+    const numOrNull = (value: unknown) => (value === undefined || value === null || value === '' ? null : Number(value))
+    Object.assign(row, {
+      name: String(query.name ?? row.name),
+      provider: String(query.provider ?? row.provider),
+      protocol: String(query.protocol ?? row.protocol),
+      type: query.type === undefined ? row.type : Number(query.type),
+      model: String(query.model ?? row.model),
+      url: String(query.url ?? row.url),
+      maxCallSeconds: numOrNull(query.maxCallSeconds ?? row.maxCallSeconds),
+      maxDailySeconds: numOrNull(query.maxDailySeconds ?? row.maxDailySeconds),
+      promptPricePer1k: numOrNull(query.promptPricePer1k ?? row.promptPricePer1k),
+      completionPricePer1k: numOrNull(query.completionPricePer1k ?? row.completionPricePer1k)
+    })
+    return ok(true)
+  }
+  if (path.startsWith('/model/voice')) {
+    if (path === '/model/voice/page' && m === 'get') {
+      let list = demoVoices.slice()
+      const modelId = String(query.modelId ?? '').trim()
+      if (modelId) list = list.filter((row) => row.modelId === modelId)
+      const name = String(query.name ?? '').trim()
+      if (name) list = list.filter((row) => row.name.includes(name))
+      const createType = String(query.createType ?? '').trim()
+      if (createType) list = list.filter((row) => Number(row.createType) === Number(createType))
+      return ok(pageOf(list, query))
+    }
+    if (path === '/model/voice' && m === 'post') {
+      demoVoices.push({
+        id: nextId('vv'),
+        name: String(query.name ?? ''),
+        description: String(query.description ?? ''),
+        modelId: String(query.modelId ?? ''),
+        voiceFile: String(query.voiceFile ?? ''),
+        voiceId: String(query.voiceId ?? ''),
+        createType: Number(query.createType ?? 0),
+        createTime: now()
+      })
+      return ok(true)
+    }
+    if (path === '/model/voice' && m === 'put') {
+      const id = String(query.id ?? '')
+      const row = demoVoices.find((item) => item.id === id)
+      if (!row) return miss()
+      Object.assign(row, {
+        name: String(query.name ?? row.name),
+        description: String(query.description ?? row.description),
+        modelId: String(query.modelId ?? row.modelId),
+        voiceFile: String(query.voiceFile ?? row.voiceFile),
+        voiceId: String(query.voiceId ?? row.voiceId),
+        createType: query.createType === undefined ? row.createType : Number(query.createType)
+      })
+      return ok(true)
+    }
+    const voiceIdMatch = /^\/model\/voice\/([^/]+)$/.exec(path)
+    if (voiceIdMatch && m === 'get') {
+      const row = demoVoices.find((item) => item.id === voiceIdMatch[1])
+      return row ? ok(row) : miss()
+    }
+    if (voiceIdMatch && m === 'delete') {
+      demoVoices = demoVoices.filter((item) => item.id !== voiceIdMatch[1])
+      return ok(true)
+    }
+    return miss()
+  }
+  const modelProbe = /^\/model\/([^/]+)\/(probe|verify)$/.exec(path)
+  if (modelProbe && m === 'post') {
+    const row = demoModels.find((item) => item.id === modelProbe[1])
+    if (!row) return miss()
+    if (modelProbe[2] === 'probe') {
+      return ok({
+        id: row.id,
+        name: row.name,
+        url: row.url,
+        host: row.url.replace(/^https?:\/\//, '').split('/')[0],
+        port: 443,
+        reachable: true,
+        dnsMillis: 21,
+        connectMillis: 33,
+        message: '连通性正常（演示）',
+        checkedAt: now()
+      })
+    }
+    return ok({
+      id: row.id,
+      name: row.name,
+      provider: row.provider,
+      protocol: row.protocol,
+      model: row.model,
+      url: row.url,
+      steps: [
+        { code: 'dns', title: '域名解析', ok: true, millis: 21 },
+        { code: 'tcp', title: 'TCP 建连', ok: true, millis: 33 },
+        { code: 'auth', title: 'Key 鉴权', ok: true, millis: 88 },
+        { code: 'model', title: '模型名校验', ok: true, millis: 120 }
+      ],
+      conclusion: '接入检测通过（演示）',
+      healthy: true,
+      advice: '可绑定智能体使用',
+      checkedAt: now()
+    })
+  }
+  const modelIdMatch = /^\/model\/([^/]+)$/.exec(path)
+  if (modelIdMatch && m !== 'post' && m !== 'put') {
+    const row = demoModels.find((item) => item.id === modelIdMatch[1])
+    if (!row) return miss()
+    if (m === 'get') return ok({ ...row, apiKeyMask: 'sk-****（演示密钥）', createUserName: 'admin' })
+    if (m === 'delete') {
+      demoModels = demoModels.filter((item) => item.id !== row.id)
+      return ok(true)
+    }
+  }
+
+  // ---------- 智能体与智能体技能 ----------
+  if (path === '/agent/page' && m === 'get') {
+    let list = DEMO_AGENTS.slice()
+    const name = String(query.name ?? '').trim()
+    if (name) list = list.filter((row) => row.name.includes(name))
+    return ok(pageOf(list, query))
+  }
+  if (path === '/agent-skill/page' && m === 'get') {
+    let list = demoSkills.slice()
+    const agentId = String(query.agentId ?? '').trim()
+    if (agentId) list = list.filter((row) => row.agentId === agentId)
+    const skillName = String(query.skillName ?? '').trim()
+    if (skillName) list = list.filter((row) => row.skillName.includes(skillName))
+    const skillType = String(query.skillType ?? '').trim()
+    if (skillType) list = list.filter((row) => row.skillType === skillType)
+    const hookPoint = String(query.hookPoint ?? '').trim()
+    if (hookPoint) list = list.filter((row) => row.hookPoint === hookPoint)
+    if (query.enabled !== undefined) {
+      const enabled = String(query.enabled) !== 'false'
+      list = list.filter((row) => row.enabled === enabled)
+    }
+    list.sort((a, b) => Number(a.orderNo ?? 0) - Number(b.orderNo ?? 0))
+    return ok(pageOf(list, query))
+  }
+  if (path === '/agent-skill' && m === 'post') {
+    demoSkills.push({
+      id: nextId('sk'),
+      agentId: String(query.agentId ?? ''),
+      skillName: String(query.skillName ?? ''),
+      skillCode: String(query.skillCode ?? ''),
+      description: String(query.description ?? ''),
+      skillType: String(query.skillType ?? 'INTERCEPTOR') as DemoSkillRow['skillType'],
+      hookPoint: query.hookPoint ? String(query.hookPoint) : undefined,
+      actionType: query.actionType ? String(query.actionType) : undefined,
+      orderNo: Number(query.orderNo ?? 0),
+      enabled: query.enabled === undefined ? true : String(query.enabled) !== 'false',
+      createTime: now(),
+      conditionJson: query.conditionJson ?? null,
+      actionJson: query.actionJson ?? null
+    })
+    return ok(true)
+  }
+  if (path === '/agent-skill' && m === 'put') {
+    const id = String(query.id ?? '')
+    const row = demoSkills.find((item) => item.id === id)
+    if (!row) return miss()
+    Object.assign(row, {
+      agentId: String(query.agentId ?? row.agentId),
+      skillName: String(query.skillName ?? row.skillName),
+      skillCode: String(query.skillCode ?? row.skillCode ?? ''),
+      description: String(query.description ?? row.description ?? ''),
+      skillType: String(query.skillType ?? row.skillType) as DemoSkillRow['skillType'],
+      hookPoint: query.hookPoint === undefined ? row.hookPoint : String(query.hookPoint),
+      actionType: query.actionType === undefined ? row.actionType : String(query.actionType),
+      orderNo: query.orderNo === undefined ? row.orderNo : Number(query.orderNo),
+      enabled: query.enabled === undefined ? row.enabled : String(query.enabled) !== 'false',
+      conditionJson: query.conditionJson ?? row.conditionJson,
+      actionJson: query.actionJson ?? row.actionJson
+    })
+    return ok(true)
+  }
+  const skillIdMatch = /^\/agent-skill\/([^/]+)$/.exec(path)
+  if (skillIdMatch && m === 'get') {
+    const row = demoSkills.find((item) => item.id === skillIdMatch[1])
+    return row ? ok(row) : miss()
+  }
+  if (skillIdMatch && m === 'delete') {
+    demoSkills = demoSkills.filter((item) => item.id !== skillIdMatch[1])
+    return ok(true)
+  }
+  const skillActionMatch = /^\/agent-skill\/([^/]+)\/(enabled|simulate)$/.exec(path)
+  if (skillActionMatch && m === 'post') {
+    const row = demoSkills.find((item) => item.id === skillActionMatch[1])
+    if (!row) return miss()
+    if (skillActionMatch[2] === 'enabled') {
+      row.enabled = String(query.enabled) !== 'false'
+      return ok(true)
+    }
+    return ok({
+      id: row.id,
+      skillName: row.skillName,
+      skillType: row.skillType,
+      hookPoint: row.hookPoint,
+      actionType: row.actionType,
+      enabled: row.enabled,
+      matched: true,
+      ruleSummary: ['命中关键词「退款」', `动作：${row.actionType ?? '未配置'}`],
+      note: '仅评估触发条件，不执行动作（演示）'
+    })
   }
 
   return miss()
