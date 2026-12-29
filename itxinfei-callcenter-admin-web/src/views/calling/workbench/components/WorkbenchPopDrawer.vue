@@ -49,7 +49,7 @@ async function createTicketForPop() {
         </div>
         <div v-else class="pop-stranger">
           <span class="pop-meta">陌生号码，还没建档</span>
-          <el-button type="link" size="small" @click="emit('open-customer')">建档</el-button>
+          <el-button link size="small" @click="emit('open-customer')">建档</el-button>
         </div>
         <div class="pop-meta">
           {{ pop.seatName }}

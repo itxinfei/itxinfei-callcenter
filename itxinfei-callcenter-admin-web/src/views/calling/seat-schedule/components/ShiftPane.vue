@@ -198,10 +198,10 @@ defineExpose({ fetchShiftList })
     <template #empty>
       <EmptyState :description="shiftEmptyText">
         <template #action>
-          <el-button v-if="shiftError" type="link" @click="fetchShiftList">
+          <el-button v-if="shiftError" link @click="fetchShiftList">
             重新加载
           </el-button>
-          <el-button v-else-if="hasShiftFilter" type="link" @click="resetShiftQuery">
+          <el-button v-else-if="hasShiftFilter" link @click="resetShiftQuery">
             清空筛选
           </el-button>
           <el-button v-else type="primary" @click="openShiftCreate">新建班次</el-button>
@@ -223,10 +223,10 @@ defineExpose({ fetchShiftList })
       :empty-description="shiftEmptyText"
     >
       <template #empty-action>
-        <el-button v-if="shiftError" type="link" @click="fetchShiftList">
+        <el-button v-if="shiftError" link @click="fetchShiftList">
           重新加载
         </el-button>
-        <el-button v-else-if="hasShiftFilter" type="link" @click="resetShiftQuery">
+        <el-button v-else-if="hasShiftFilter" link @click="resetShiftQuery">
           清空筛选
         </el-button>
         <el-button v-else type="primary" @click="openShiftCreate">新建班次</el-button>

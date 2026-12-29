@@ -46,7 +46,7 @@ const emit = defineEmits<{
         </el-tag>
         <el-button
  v-if="canOpenAssistant(row)"
- type="link"
+ link
  size="small"
  class="seat-status__ai"
         @click="emit('open-assistant', row)"
@@ -69,7 +69,7 @@ const emit = defineEmits<{
         <div class="action-cell">
         <el-button
  v-if="row.status === 0"
- type="link"
+ link
  size="small"
         :disabled="!row.extension"
         :loading="actingId === row.id"
@@ -79,7 +79,7 @@ const emit = defineEmits<{
         </el-button>
         <template v-else-if="row.status === 1">
         <el-button
- type="link"
+ link
  size="small"
         :loading="actingId === row.id"
         @click="emit('act', row, 'out')"
@@ -87,7 +87,7 @@ const emit = defineEmits<{
         签出
         </el-button>
         <el-button
- type="link"
+ link
  size="small"
         :disabled="!row.extension"
         @click="emit('open-dial', row)"
@@ -97,7 +97,7 @@ const emit = defineEmits<{
         </template>
         <template v-else-if="row.status === 3 || row.status === 4">
         <el-button
- type="link"
+ link
  size="small"
         :loading="actingId === row.id"
         @click="emit('act', row, 'resume')"
@@ -105,7 +105,7 @@ const emit = defineEmits<{
         恢复空闲
         </el-button>
         <el-button
- type="link"
+ link
  size="small"
  danger
         :loading="actingId === row.id"
@@ -116,24 +116,24 @@ const emit = defineEmits<{
         </template>
         <template v-else-if="row.status === 2">
         <template v-if="liveStatus(row) === 'CONSULTING'">
-        <el-button type="link" size="small" :disabled="!liveCalls[String(row.id)]?.thirdJoined" :loading="actingId === row.id" @click="emit('act-special', row, 'complete')">
+        <el-button link size="small" :disabled="!liveCalls[String(row.id)]?.thirdJoined" :loading="actingId === row.id" @click="emit('act-special', row, 'complete')">
         完成咨询
         </el-button>
-        <el-button type="link" size="small" danger :loading="actingId === row.id" @click="emit('act-call', row, 'hangup')">
+        <el-button link size="small" danger :loading="actingId === row.id" @click="emit('act-call', row, 'hangup')">
         挂断
         </el-button>
         </template>
         <template v-else-if="liveStatus(row) === 'CONFERENCE'">
-        <el-button type="link" size="small" :loading="actingId === row.id" @click="emit('act-special', row, 'end')">
+        <el-button link size="small" :loading="actingId === row.id" @click="emit('act-special', row, 'end')">
         结束会议
         </el-button>
-        <el-button type="link" size="small" danger :loading="actingId === row.id" @click="emit('act-call', row, 'hangup')">
+        <el-button link size="small" danger :loading="actingId === row.id" @click="emit('act-call', row, 'hangup')">
         挂断
         </el-button>
         </template>
         <template v-else>
         <el-button
- type="link"
+ link
  size="small"
  danger
         :loading="actingId === row.id"
@@ -144,7 +144,7 @@ const emit = defineEmits<{
         </template>
         </template>
         <el-dropdown trigger="click" placement="bottom-end">
-        <el-button type="link" size="small">更多</el-button>
+        <el-button link size="small">更多</el-button>
         <template #dropdown>
         <el-dropdown-menu>
         <el-dropdown-item v-if="row.extension" key="profile" @click="emit('open-pop', row.id)">资料</el-dropdown-item>
@@ -177,7 +177,7 @@ const emit = defineEmits<{
         </el-tag>
         <el-button
  v-if="canOpenAssistant(row)"
- type="link"
+ link
  size="small"
  class="seat-status__ai"
         @click="emit('open-assistant', row)"
@@ -211,7 +211,7 @@ const emit = defineEmits<{
         <div class="action-cell">
         <el-button
  v-if="row.status === 0"
- type="link"
+ link
  size="small"
         :disabled="!row.extension"
         :loading="actingId === row.id"
@@ -221,7 +221,7 @@ const emit = defineEmits<{
         </el-button>
         <template v-else-if="row.status === 1">
         <el-button
- type="link"
+ link
  size="small"
         :loading="actingId === row.id"
         @click="emit('act', row, 'out')"
@@ -229,7 +229,7 @@ const emit = defineEmits<{
         签出
         </el-button>
         <el-button
- type="link"
+ link
  size="small"
         :disabled="!row.extension"
         @click="emit('open-dial', row)"
@@ -239,7 +239,7 @@ const emit = defineEmits<{
         </template>
         <template v-else-if="row.status === 3 || row.status === 4">
         <el-button
- type="link"
+ link
  size="small"
         :loading="actingId === row.id"
         @click="emit('act', row, 'resume')"
@@ -247,7 +247,7 @@ const emit = defineEmits<{
         恢复空闲
         </el-button>
         <el-button
- type="link"
+ link
  size="small"
  danger
         :loading="actingId === row.id"
@@ -258,24 +258,24 @@ const emit = defineEmits<{
         </template>
         <template v-else-if="row.status === 2">
         <template v-if="liveStatus(row) === 'CONSULTING'">
-        <el-button type="link" size="small" :disabled="!liveCalls[String(row.id)]?.thirdJoined" :loading="actingId === row.id" @click="emit('act-special', row, 'complete')">
+        <el-button link size="small" :disabled="!liveCalls[String(row.id)]?.thirdJoined" :loading="actingId === row.id" @click="emit('act-special', row, 'complete')">
         完成咨询
         </el-button>
-        <el-button type="link" size="small" danger :loading="actingId === row.id" @click="emit('act-call', row, 'hangup')">
+        <el-button link size="small" danger :loading="actingId === row.id" @click="emit('act-call', row, 'hangup')">
         挂断
         </el-button>
         </template>
         <template v-else-if="liveStatus(row) === 'CONFERENCE'">
-        <el-button type="link" size="small" :loading="actingId === row.id" @click="emit('act-special', row, 'end')">
+        <el-button link size="small" :loading="actingId === row.id" @click="emit('act-special', row, 'end')">
         结束会议
         </el-button>
-        <el-button type="link" size="small" danger :loading="actingId === row.id" @click="emit('act-call', row, 'hangup')">
+        <el-button link size="small" danger :loading="actingId === row.id" @click="emit('act-call', row, 'hangup')">
         挂断
         </el-button>
         </template>
         <template v-else>
         <el-button
- type="link"
+ link
  size="small"
  danger
         :loading="actingId === row.id"
@@ -286,7 +286,7 @@ const emit = defineEmits<{
         </template>
         </template>
         <el-dropdown trigger="click" placement="bottom-end">
-        <el-button type="link" size="small">更多</el-button>
+        <el-button link size="small">更多</el-button>
         <template #dropdown>
         <el-dropdown-menu>
         <el-dropdown-item v-if="row.extension" key="profile" @click="emit('open-pop', row.id)">资料</el-dropdown-item>

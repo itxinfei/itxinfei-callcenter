@@ -173,7 +173,7 @@ onMounted(fetchList)
       <div class="xf-spin-box"  v-loading="loading">
         <EmptyState v-if="loadError && !loading" compact description="摘要数据暂时取不到，请稍后重试">
           <template #action>
-            <el-button type="link" @click="fetchList">重新加载</el-button>
+            <el-button link @click="fetchList">重新加载</el-button>
           </template>
         </EmptyState>
         <EmptyState

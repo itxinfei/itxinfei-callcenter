@@ -112,7 +112,7 @@ const visible = computed({
       <div v-if="skillLoadError" class="skill-empty">
         <EmptyState description="技能组没取到，稍后重试">
           <template #action>
-            <el-button type="link" @click="loadSkills(seat as Seat)">重新加载</el-button>
+            <el-button link @click="loadSkills(seat as Seat)">重新加载</el-button>
           </template>
         </EmptyState>
       </div>

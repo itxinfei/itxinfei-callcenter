@@ -267,10 +267,10 @@ defineExpose({ fetchScheduleList })
     <template #empty>
       <EmptyState :description="scheduleEmptyText">
         <template #action>
-          <el-button v-if="scheduleError" type="link" @click="fetchScheduleList">
+          <el-button v-if="scheduleError" link @click="fetchScheduleList">
             重新加载
           </el-button>
-          <el-button v-else-if="hasScheduleFilter" type="link" @click="resetScheduleQuery">
+          <el-button v-else-if="hasScheduleFilter" link @click="resetScheduleQuery">
             清空筛选
           </el-button>
           <el-button v-else type="primary" @click="openCreate">新建排班</el-button>
@@ -292,10 +292,10 @@ defineExpose({ fetchScheduleList })
       :empty-description="scheduleEmptyText"
     >
       <template #empty-action>
-        <el-button v-if="scheduleError" type="link" @click="fetchScheduleList">
+        <el-button v-if="scheduleError" link @click="fetchScheduleList">
           重新加载
         </el-button>
-        <el-button v-else-if="hasScheduleFilter" type="link" @click="resetScheduleQuery">
+        <el-button v-else-if="hasScheduleFilter" link @click="resetScheduleQuery">
           清空筛选
         </el-button>
         <el-button v-else type="primary" @click="openCreate">新建排班</el-button>

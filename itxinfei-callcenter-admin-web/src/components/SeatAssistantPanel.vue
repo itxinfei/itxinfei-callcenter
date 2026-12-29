@@ -172,7 +172,7 @@ watch(
     <div class="assistant">
       <div v-if="errorText" class="assistant__alert">
         <span>{{ errorText }}</span>
-        <el-button type="link" size="small" @click="connect">重新加载</el-button>
+        <el-button link size="small" @click="connect">重新加载</el-button>
       </div>
       <div v-else-if="connected" class="assistant__status">已连接 · 转写与预警实时推送中</div>
       <div v-else class="assistant__status">连接中…</div>
