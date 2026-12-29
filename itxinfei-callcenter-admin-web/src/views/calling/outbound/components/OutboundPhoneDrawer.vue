@@ -423,7 +423,7 @@ const phoneColumns = computed<ListColumn[]>(() =>
       <template #empty>
         <EmptyState description="还没有号码，先导入一批">
           <template #action>
-            <el-button type="link" :disabled="task?.status === 1" @click="toggleImport">导入号码</el-button>
+            <el-button link :disabled="task?.status === 1" @click="toggleImport">导入号码</el-button>
           </template>
         </EmptyState>
       </template>

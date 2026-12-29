@@ -293,7 +293,7 @@ onMounted(load)
         <el-table-column v-if="isNarrowTable" label="操作" width="170">
         <template #default="{ row }">
         <div class="action-cell">
-        <el-button type="link" size="small" @click="openDial(row)">回拨</el-button>
+        <el-button link size="small" @click="openDial(row)">回拨</el-button>
         <el-dropdown trigger="click">
         <a @click.prevent>更多</a>
         <template #dropdown>
@@ -343,7 +343,7 @@ onMounted(load)
         <el-table-column v-if="!(isNarrowTable)" label="操作" width="170">
         <template #default="{ row }">
         <div class="action-cell">
-        <el-button type="link" size="small" @click="openDial(row)">回拨</el-button>
+        <el-button link size="small" @click="openDial(row)">回拨</el-button>
         <el-dropdown trigger="click">
         <a @click.prevent>更多</a>
         <template #dropdown>
@@ -359,8 +359,8 @@ onMounted(load)
         <template #empty>
         <EmptyState :description="emptyText">
         <template #action>
-        <el-button v-if="loadError" type="link" @click="load">重新加载</el-button>
-        <el-button v-else-if="hasFilter" type="link" @click="resetFilter">清空筛选</el-button>
+        <el-button v-if="loadError" link @click="load">重新加载</el-button>
+        <el-button v-else-if="hasFilter" link @click="resetFilter">清空筛选</el-button>
         <el-button v-else type="primary" @click="openCreate">新建档案</el-button>
         </template>
         </EmptyState>
@@ -376,8 +376,8 @@ onMounted(load)
       <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
           <template #empty-action>
-            <el-button v-if="loadError" type="link" @click="load">重新加载</el-button>
-            <el-button v-else-if="hasFilter" type="link" @click="resetFilter">清空筛选</el-button>
+            <el-button v-if="loadError" link @click="load">重新加载</el-button>
+            <el-button v-else-if="hasFilter" link @click="resetFilter">清空筛选</el-button>
             <el-button v-else type="primary" @click="openCreate">新建档案</el-button>
           </template>
           <template #item="{ item }">

@@ -96,7 +96,7 @@ function canMonitor(call: CallControlCall) {
         <template #default="{ row }">
         <template v-if="canMonitor(row)">
         <el-button
- type="link"
+ link
  size="small"
         :loading="monitorActing === `${row.callId}:listen`"
         @click="monitorLiveCall(row, 'listen')"
@@ -104,7 +104,7 @@ function canMonitor(call: CallControlCall) {
         监听
         </el-button>
         <el-button
- type="link"
+ link
  size="small"
         :loading="monitorActing === `${row.callId}:whisper`"
         @click="monitorLiveCall(row, 'whisper')"
@@ -112,7 +112,7 @@ function canMonitor(call: CallControlCall) {
         耳语
         </el-button>
         <el-button
- type="link"
+ link
  size="small"
  danger
         :loading="monitorActing === `${row.callId}:barge`"
@@ -121,7 +121,7 @@ function canMonitor(call: CallControlCall) {
         强插
         </el-button>
         <el-button
- type="link"
+ link
  size="small"
  danger
         :loading="hangupActingId === row.callId"
@@ -161,7 +161,7 @@ function canMonitor(call: CallControlCall) {
         <template #default="{ row }">
         <template v-if="canMonitor(row)">
         <el-button
- type="link"
+ link
  size="small"
         :loading="monitorActing === `${row.callId}:listen`"
         @click="monitorLiveCall(row, 'listen')"
@@ -169,7 +169,7 @@ function canMonitor(call: CallControlCall) {
         监听
         </el-button>
         <el-button
- type="link"
+ link
  size="small"
         :loading="monitorActing === `${row.callId}:whisper`"
         @click="monitorLiveCall(row, 'whisper')"
@@ -177,7 +177,7 @@ function canMonitor(call: CallControlCall) {
         耳语
         </el-button>
         <el-button
- type="link"
+ link
  size="small"
  danger
         :loading="monitorActing === `${row.callId}:barge`"
@@ -186,7 +186,7 @@ function canMonitor(call: CallControlCall) {
         强插
         </el-button>
         <el-button
- type="link"
+ link
  size="small"
  danger
         :loading="hangupActingId === row.callId"
@@ -204,7 +204,7 @@ function canMonitor(call: CallControlCall) {
         :description="liveError ? '在途通话暂时取不到，点重新加载再试' : '当前没有坐席在通话'"
         >
         <template v-if="liveError" #action>
-        <el-button size="small" type="link" @click="fetchSnapshot">重新加载</el-button>
+        <el-button size="small" link @click="fetchSnapshot">重新加载</el-button>
         </template>
         </EmptyState>
         </template>
@@ -216,7 +216,7 @@ function canMonitor(call: CallControlCall) {
         :empty-description="liveError ? '在途通话暂时取不到，点重新加载再试' : '当前没有坐席在通话'"
       >
         <template v-if="liveError" #empty-action>
-          <el-button size="small" type="link" @click="fetchSnapshot">重新加载</el-button>
+          <el-button size="small" link @click="fetchSnapshot">重新加载</el-button>
         </template>
         <template #item="{ item }">
           <div class="mono-card">

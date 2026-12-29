@@ -274,7 +274,7 @@ function onToggleTranscript(id: string) {
               </div>
               <el-button
                 v-if="item.textContent"
-                type="link"
+                link
                 size="small"
                 class="transcript-item__toggle"
                 @click="onToggleTranscript(item.id)"

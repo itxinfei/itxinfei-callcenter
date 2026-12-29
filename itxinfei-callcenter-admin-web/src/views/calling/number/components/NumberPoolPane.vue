@@ -229,8 +229,8 @@ defineExpose({ fetchPools })
       <template #empty>
         <EmptyState :description="poolEmptyText">
           <template #action>
-            <el-button v-if="poolLoadError" type="link" @click="fetchPools">重新加载</el-button>
-            <el-button v-else-if="poolHasFilter" type="link" @click="resetPoolQuery">清空筛选</el-button>
+            <el-button v-if="poolLoadError" link @click="fetchPools">重新加载</el-button>
+            <el-button v-else-if="poolHasFilter" link @click="resetPoolQuery">清空筛选</el-button>
             <el-button v-else type="primary" @click="emit('create')">新建号码池</el-button>
           </template>
         </EmptyState>

@@ -262,7 +262,7 @@ onMounted(() => {
         <div class="xf-spin-box"  v-loading="detailLoading">
           <EmptyState v-if="detailError && !detailLoading" compact :description="emptyDescription">
             <template #action>
-              <el-button type="link" @click="fetchRecords">重新加载</el-button>
+              <el-button link @click="fetchRecords">重新加载</el-button>
             </template>
           </EmptyState>
           <EmptyState

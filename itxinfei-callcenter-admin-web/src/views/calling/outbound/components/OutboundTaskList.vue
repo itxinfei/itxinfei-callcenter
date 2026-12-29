@@ -154,9 +154,9 @@ const taskColumns = computed<ListColumn[]>(() =>
     <template #empty>
       <EmptyState :description="emptyText">
         <template #action>
-          <el-button v-if="loadError" type="link" @click="emit('reload')">重新加载</el-button>
-          <el-button v-else-if="hasFilter" type="link" @click="emit('reset')">清空筛选</el-button>
-          <el-button v-else type="link" @click="emit('create')">创建第一个外呼任务</el-button>
+          <el-button v-if="loadError" link @click="emit('reload')">重新加载</el-button>
+          <el-button v-else-if="hasFilter" link @click="emit('reset')">清空筛选</el-button>
+          <el-button v-else link @click="emit('create')">创建第一个外呼任务</el-button>
         </template>
       </EmptyState>
     </template>
@@ -171,9 +171,9 @@ const taskColumns = computed<ListColumn[]>(() =>
   <template v-if="isMobile">
     <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
       <template #empty-action>
-        <el-button v-if="loadError" type="link" @click="emit('reload')">重新加载</el-button>
-        <el-button v-else-if="hasFilter" type="link" @click="emit('reset')">清空筛选</el-button>
-        <el-button v-else type="link" @click="emit('create')">新建外呼任务</el-button>
+        <el-button v-if="loadError" link @click="emit('reload')">重新加载</el-button>
+        <el-button v-else-if="hasFilter" link @click="emit('reset')">清空筛选</el-button>
+        <el-button v-else link @click="emit('create')">新建外呼任务</el-button>
       </template>
       <template #item="{ item }">
         <div class="xf-mcard__head">

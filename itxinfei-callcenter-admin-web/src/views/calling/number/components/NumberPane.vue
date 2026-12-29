@@ -219,8 +219,8 @@ defineExpose({ fetchNumbers })
       <template #empty>
         <EmptyState :description="numberEmptyText">
           <template #action>
-            <el-button v-if="numberLoadError" type="link" @click="fetchNumbers">重新加载</el-button>
-            <el-button v-else-if="numberHasFilter" type="link" @click="resetNumberQuery">清空筛选</el-button>
+            <el-button v-if="numberLoadError" link @click="fetchNumbers">重新加载</el-button>
+            <el-button v-else-if="numberHasFilter" link @click="resetNumberQuery">清空筛选</el-button>
             <el-button v-else type="primary" @click="emit('create')">新建号码</el-button>
           </template>
         </EmptyState>

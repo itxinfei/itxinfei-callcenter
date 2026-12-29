@@ -147,8 +147,8 @@ function clearFilters() {
     <template #empty>
       <EmptyState :description="emptyText">
         <template #action>
-          <el-button v-if="loadError" type="link" @click="refreshList">重新加载</el-button>
-          <el-button v-else-if="hasFilter" type="link" @click="clearFilters">清空筛选</el-button>
+          <el-button v-if="loadError" link @click="refreshList">重新加载</el-button>
+          <el-button v-else-if="hasFilter" link @click="clearFilters">清空筛选</el-button>
         </template>
       </EmptyState>
     </template>

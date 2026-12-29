@@ -42,8 +42,8 @@ function clearItemFilters() {
 <template>
   <MobileCardList :items="items" :loading="loading" :empty-description="emptyDescription">
     <template #empty-action>
-      <el-button v-if="loadError" type="link" @click="refreshItems">重新加载</el-button>
-      <el-button v-else-if="hasFilter" type="link" @click="clearItemFilters">清空筛选</el-button>
+      <el-button v-if="loadError" link @click="refreshItems">重新加载</el-button>
+      <el-button v-else-if="hasFilter" link @click="clearItemFilters">清空筛选</el-button>
     </template>
     <template #item="{ item }">
       <div class="xf-mcard__head">

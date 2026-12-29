@@ -178,9 +178,9 @@ onMounted(async () => {
       </div>
       <EmptyState v-else-if="!loading" :description="emptyText">
         <template #action>
-          <el-button v-if="loadError" type="link" @click="load">重新加载</el-button>
-          <el-button v-else-if="readFilter === 0" type="link" @click="clearFilter">清空筛选</el-button>
-          <el-button v-else type="link" @click="load">刷新</el-button>
+          <el-button v-if="loadError" link @click="load">重新加载</el-button>
+          <el-button v-else-if="readFilter === 0" link @click="clearFilter">清空筛选</el-button>
+          <el-button v-else link @click="load">刷新</el-button>
         </template>
       </EmptyState>
     </div>
