@@ -47,7 +47,7 @@ const showMore = ref(false)
           <Refresh />
           重置
         </el-button>
-        <el-button v-if="!isMobile" type="link" @click="showMore = !showMore">
+        <el-button v-if="!isMobile" link @click="showMore = !showMore">
           {{ showMore ? '收起筛选' : '更多筛选' }}
         </el-button>
         <div class="toolbar__right">

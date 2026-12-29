@@ -37,8 +37,8 @@ const { isMobile: isNarrow } = useViewport(1200)
       </el-table-column>
       <el-table-column v-if="isNarrow" label="操作" width="120">
       <template #default="{ row }">
-      <el-button size="small" type="link" @click="emit('confirm', row as LineNumberInfo, 'reserve')">预留</el-button>
-      <el-button size="small" type="link" @click="emit('confirm', row as LineNumberInfo, 'release')">释放</el-button>
+      <el-button size="small" link @click="emit('confirm', row as LineNumberInfo, 'reserve')">预留</el-button>
+      <el-button size="small" link @click="emit('confirm', row as LineNumberInfo, 'release')">释放</el-button>
       </template>
       </el-table-column>
       <el-table-column v-if="!(isNarrow)" prop="number" label="号码" width="170">
@@ -55,8 +55,8 @@ const { isMobile: isNarrow } = useViewport(1200)
       </el-table-column>
       <el-table-column v-if="!(isNarrow)" label="操作" width="150">
       <template #default="{ row }">
-      <el-button size="small" type="link" @click="emit('confirm', row as LineNumberInfo, 'reserve')">预留</el-button>
-      <el-button size="small" type="link" @click="emit('confirm', row as LineNumberInfo, 'release')">释放</el-button>
+      <el-button size="small" link @click="emit('confirm', row as LineNumberInfo, 'reserve')">预留</el-button>
+      <el-button size="small" link @click="emit('confirm', row as LineNumberInfo, 'release')">释放</el-button>
       </template>
       </el-table-column>
       <template #empty>
