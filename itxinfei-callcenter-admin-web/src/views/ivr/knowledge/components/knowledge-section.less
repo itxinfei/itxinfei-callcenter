@@ -1,0 +1,28 @@
+/* 知识库弹层（编辑抽屉 / 检索试搜）共用的分节骨架 */
+
+.section-title {
+  font-size: var(--xf-font);
+  font-weight: 600;
+  color: var(--xf-text-1);
+  margin: var(--xf-gap-xs) 0 var(--xf-gap);
+}
+
+.section-body {
+  padding: var(--xf-gap) var(--xf-gap-md);
+  margin-bottom: var(--xf-gap);
+  border: 1px solid var(--xf-border);
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-bg);
+}
+
+.section-tip {
+  margin: 0 0 var(--xf-gap-md);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+@media (max-width: 900px) {
+  .section-body {
+    padding: var(--xf-gap);
+  }
+}
