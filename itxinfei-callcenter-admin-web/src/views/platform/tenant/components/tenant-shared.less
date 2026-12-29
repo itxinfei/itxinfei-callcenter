@@ -1,0 +1,35 @@
+/* 租户页共用骨架：两个列表页的工具条、次要说明文字、危险链接与弹层表单间距 */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap);
+  flex-wrap: wrap;
+  margin-bottom: var(--xf-gap);
+
+  &__right {
+    display: flex;
+    align-items: center;
+    gap: var(--xf-gap-xs);
+    margin-left: auto;
+  }
+}
+
+.muted {
+  margin-top: var(--xf-gap-hair);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.danger,
+.danger-link {
+  color: var(--xf-danger);
+}
+
+.disabled {
+  color: var(--xf-text-3);
+  cursor: not-allowed;
+}
+
+.enter-form {
+  margin-top: var(--xf-gap-md);
+}
