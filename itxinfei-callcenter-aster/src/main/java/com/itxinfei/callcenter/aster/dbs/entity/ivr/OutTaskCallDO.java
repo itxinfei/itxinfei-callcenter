@@ -90,6 +90,12 @@ public class OutTaskCallDO extends TenantEntity {
     private Boolean dncBlocked;
 
     /**
+     * 被拦原因（M3）：DNC / QUIET_PERIOD / BUDGET_STOP / RATE_LIMIT；NULL 表示正常发起。
+     */
+    @Schema(description = "被拦原因 DNC/QUIET_PERIOD/BUDGET_STOP/RATE_LIMIT")
+    private String interceptRule;
+
+    /**
      * 本次发起实际使用的外呼线路端点标识（trunk_*），按线路统计接通率时以此为准。
      */
     @Schema(description = "本次发起使用的外呼线路端点标识")

@@ -1,8 +1,12 @@
 package com.itxinfei.callcenter.aster.service.impl;
 
+import com.itxinfei.callcenter.aster.constants.DncScopeEnum;
 import com.itxinfei.callcenter.aster.constants.DncSourceEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.dnc.CallDncDao;
+import com.itxinfei.callcenter.aster.dbs.dao.dnc.CallDncOverrideDao;
 import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncDO;
+import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncOverrideDO;
+import com.itxinfei.callcenter.aster.pojo.dto.DncCheckResult;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportResultVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportVO;
 import com.itxinfei.callcenter.platform.exception.CallcenterException;
@@ -13,6 +17,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,7 +35,8 @@ import static org.mockito.Mockito.when;
 class CallDncServiceImplTest {
 
     private final CallDncDao dao = mock(CallDncDao.class);
-    private final CallDncServiceImpl service = new CallDncServiceImpl(dao);
+    private final CallDncOverrideDao overrideDao = mock(CallDncOverrideDao.class);
+    private final CallDncServiceImpl service = new CallDncServiceImpl(dao, overrideDao);
 
     private static DncImportVO request(String phones) {
         DncImportVO vo = new DncImportVO();
@@ -97,5 +103,66 @@ class CallDncServiceImplTest {
         assertEquals(2, result.getImported());
         assertEquals(0, result.getDuplicateSkipped());
         verify(dao).saveBatch(any());
+    }
+
+    // ---------------- check 三层判定（C2） ----------------
+
+    @Test
+    void checkBlocksOnTenantList() {
+        when(overrideDao.listActive(any(), any())).thenReturn(List.of());
+        when(dao.listEnabledForTenant(any(), any())).thenReturn(List.of(
+                dnc("13800001234", DncScopeEnum.TENANT, "000001")));
+
+        DncCheckResult result = service.check("+86 138-0000-1234", "000001");
+
+        assertTrue(result.isBlocked());
+        assertEquals("TENANT", result.getRuleLevel());
+    }
+
+    @Test
+    void checkGlobalBeatsTenantAndAllowOverrideConsumesSingle() {
+        when(overrideDao.listActive(any(), any())).thenReturn(List.of(
+                override(7L, CallDncOverrideDO.MODE_ALLOW, CallDncOverrideDO.EFFECT_SINGLE)));
+        when(dao.listEnabledForTenant(any(), any())).thenReturn(List.of(
+                dnc("13800001234", DncScopeEnum.GLOBAL, "GLOBAL")));
+
+        DncCheckResult result = service.check("13800001234", "000001");
+
+        // 人工放行压过全局名单；单次例外应被消费，下一通重新按名单判定
+        org.junit.jupiter.api.Assertions.assertFalse(result.isBlocked());
+        verify(overrideDao).consume(7L);
+    }
+
+    @Test
+    void checkBlockOverrideBeatsGlobal() {
+        when(overrideDao.listActive(any(), any())).thenReturn(List.of(
+                override(8L, CallDncOverrideDO.MODE_BLOCK, CallDncOverrideDO.EFFECT_PERMANENT)));
+
+        DncCheckResult result = service.check("13800001234", "000001");
+
+        assertTrue(result.isBlocked());
+        assertEquals("OVERRIDE", result.getRuleLevel());
+        verify(overrideDao, never()).consume(any());
+    }
+
+    @Test
+    void checkAllowsWhenNothingMatches() {
+        when(overrideDao.listActive(any(), any())).thenReturn(List.of());
+        when(dao.listEnabledForTenant(any(), any())).thenReturn(List.of());
+
+        assertFalse(service.check("13800001234", "000001").isBlocked());
+    }
+
+    private static CallDncDO dnc(String phone, DncScopeEnum scope, String tenantCode) {
+        // 逐行 set：父类 TenantEntity 的链式 setter 返回父类型，一路 chain 下来会丢子类方法
+        CallDncDO row = new CallDncDO();
+        row.setPhone(phone);
+        row.setScope(scope);
+        row.setTenantCode(tenantCode);
+        return row;
+    }
+
+    private static CallDncOverrideDO override(Long id, String mode, String effect) {
+        return new CallDncOverrideDO().setId(id).setPhone("13800001234").setMode(mode).setEffect(effect);
     }
 }

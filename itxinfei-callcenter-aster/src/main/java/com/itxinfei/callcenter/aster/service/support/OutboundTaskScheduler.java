@@ -22,8 +22,10 @@ import com.itxinfei.callcenter.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.callcenter.aster.constants.TrunkEndpoint;
 import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundPacingSampleVO;
-import com.itxinfei.callcenter.aster.service.ICallDncService;
 import com.itxinfei.callcenter.aster.service.IProcessService;
+import com.itxinfei.callcenter.aster.service.guard.GuardContext;
+import com.itxinfei.callcenter.aster.service.guard.GuardDecision;
+import com.itxinfei.callcenter.aster.service.guard.OutboundCallGuard;
 import com.itxinfei.callcenter.aster.service.line.OutboundDialPlan;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -90,7 +92,7 @@ public class OutboundTaskScheduler {
     private final CallTrunkDao callTrunkDao;
     private final EndpointsDao endpointsDao;
     private final IProcessService processService;
-    private final ICallDncService callDncService;
+    private final OutboundCallGuard outboundCallGuard;
     private final OutboundStatsMapper outboundStatsMapper;
     private final OutTaskLineDao outTaskLineDao;
     private final OutboundDialPlan outboundDialPlan;
@@ -258,10 +260,10 @@ public class OutboundTaskScheduler {
                 lineBusy.put(option.lineId(), outTaskCallDao.countPlayingByLine(option.lineId()));
             }
             RAtomicLong lineCursor = redissonClient.getAtomicLong(LINE_CURSOR_PREFIX + task.getId());
-            // 禁呼跳过不消耗并发位，所以用 while：命中后标记并继续取下一个号码；
+            // 守卫拦截不消耗并发位，所以用 while：命中后标记并继续取下一个号码；
             // 普通发起和 CAS 失败（已被其他实例占用）都计入 dispatched，保持原有推进语义。
             int dispatched = 0;
-            int dncSkipped = 0;
+            int intercepted = 0;
             while (dispatched < slots) {
                 if (!acquirePace(task)) {
                     break;
@@ -270,15 +272,24 @@ public class OutboundTaskScheduler {
                 if (call == null) {
                     break;
                 }
-                if (callDncService.isBlocked(call.getPhone())) {
-                    if (!outTaskCallDao.markDncBlocked(call.getId())) {
+                // 发起前守卫（M3）：禁呼三层 → 禁呼时段 → 限流；命中不消耗并发位，标记后继续取下一个号码
+                GuardDecision decision = outboundCallGuard.check(GuardContext.builder()
+                        .scene(GuardContext.SCENE_PREDICTIVE)
+                        .tenantCode(task.getTenantCode())
+                        .phone(call.getPhone())
+                        .taskId(task.getId())
+                        .operator(task.getCreateUser())
+                        .build());
+                if (!decision.isAllowed()) {
+                    if (!outTaskCallDao.markIntercepted(call.getId(), decision.getRuleType().getValue())) {
                         // 记录状态已变化（被占用或已回写），原地重取会拿到同一条，直接退出本轮
                         break;
                     }
-                    dncSkipped++;
+                    intercepted++;
                     // 号码脱敏后再入日志，口径同 CDR 导出（PhoneMasker）；轮末另有汇总计数
-                    log.info("[OutboundScheduler] 命中禁呼名单，跳过, task={}, call={}, phone={}",
-                            task.getId(), call.getId(), PhoneMasker.mask(call.getPhone()));
+                    log.info("[OutboundScheduler] 守卫拦截，跳过, task={}, call={}, phone={}, rule={}/{}",
+                            task.getId(), call.getId(), PhoneMasker.mask(call.getPhone()),
+                            decision.getRuleType().getValue(), decision.getRuleLevel());
                     continue;
                 }
                 String lineId = pickLine(task, lineOptions, lineBusy, lineCursor.getAndIncrement());
@@ -312,8 +323,8 @@ public class OutboundTaskScheduler {
                     break;
                 }
             }
-            if (dncSkipped > 0) {
-                log.info("[OutboundScheduler] 本轮禁呼跳过 {} 个号码, task={}", dncSkipped, task.getId());
+            if (intercepted > 0) {
+                log.info("[OutboundScheduler] 本轮守卫拦截 {} 个号码, task={}", intercepted, task.getId());
             }
             // 号码全部处理完（含重呼候选）后收尾，避免任务永远停在“进行中”
             if (autoFinish && !outTaskCallDao.hasPendingWork(task)) {

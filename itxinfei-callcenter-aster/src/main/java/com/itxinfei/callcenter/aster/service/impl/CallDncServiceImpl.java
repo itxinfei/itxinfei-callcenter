@@ -1,14 +1,19 @@
 package com.itxinfei.callcenter.aster.service.impl;
 
+import com.itxinfei.callcenter.aster.constants.DncScopeEnum;
 import com.itxinfei.callcenter.aster.constants.DncSourceEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.dnc.CallDncDao;
+import com.itxinfei.callcenter.aster.dbs.dao.dnc.CallDncOverrideDao;
 import com.itxinfei.callcenter.aster.dbs.dao.dnc.mapper.CallDncMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncDO;
+import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncOverrideDO;
+import com.itxinfei.callcenter.aster.pojo.dto.DncCheckResult;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportResultVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncVO;
 import com.itxinfei.callcenter.aster.service.ICallDncService;
+import com.itxinfei.callcenter.aster.utils.PhoneUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -16,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
+import com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -25,7 +31,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * 禁呼名单服务实现
@@ -37,16 +42,12 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO> implements ICallDncService {
 
-    /**
-     * 号码规范化：只保留数字。外呼导入的号码可能带空格/横线/括号/+86 前缀里的分隔符，
-     * 名单录入也可能手滑，不统一就会漏判。
-     */
-    private static final Pattern NON_DIGIT = Pattern.compile("\\D");
-
     /** 单次导入上限，与外呼号码池保持一致，避免一次贴入几十万行 */
     private static final int MAX_IMPORT_PHONES = 5000;
 
     private final CallDncDao callDncDao;
+
+    private final CallDncOverrideDao callDncOverrideDao;
 
     @Override
     public Pg<DncVO> page(DncQueryVO query) {
@@ -71,6 +72,10 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
         }
         if (Fc.isNull(dnc.getEnabled())) {
             dnc.setEnabled(Boolean.TRUE);
+        }
+        // 层级默认「租户」：管理端录入的名单只对本租户生效，全局名单由平台侧单独维护（C2）
+        if (Fc.isNull(dnc.getScope())) {
+            dnc.setScope(DncScopeEnum.TENANT);
         }
         return save(dnc);
     }
@@ -174,13 +179,59 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
         return callDncDao.existsEnabledPhone(normalized);
     }
 
-    private String normalize(String phone) {
-        String digits = NON_DIGIT.matcher(phone.trim()).replaceAll("");
-        // 国内手机号可能手工加 86 前缀，名单与外呼侧都可能出现，统一剥掉
-        if (digits.length() == 13 && digits.startsWith("86")) {
-            digits = digits.substring(2);
+    /**
+     * 三层判定实现：覆盖优先于名单；全局行 tenant_code=GLOBAL。
+     * <p>整段跑在 {@link TenantBroker#noneAs} 里——自动租户过滤是等值条件，会把 GLOBAL 行挡掉（见 docs/74 §〇）。</p>
+     */
+    @Override
+    public DncCheckResult check(String phone, String tenantCode) {
+        String normalized = normalize(phone);
+        if (Fc.isBlank(normalized)) {
+            return DncCheckResult.allow();
         }
-        return digits;
+        return TenantBroker.noneAs(() -> {
+            // 1) 人工覆盖：单条即裁决，不再往下看名单
+            for (CallDncOverrideDO override : callDncOverrideDao.listActive(tenantCode, normalized)) {
+                consumeIfSingle(override);
+                if (CallDncOverrideDO.MODE_ALLOW.equals(override.getMode())) {
+                    return DncCheckResult.allow();
+                }
+                return DncCheckResult.block("OVERRIDE", "命中人工拉黑");
+            }
+
+            // 2) 名单：全局行优先于租户行（租户想放行走「覆盖」）
+            List<CallDncDO> hits = callDncDao.listEnabledForTenant(tenantCode, normalized);
+            for (CallDncDO hit : hits) {
+                if (DncScopeEnum.GLOBAL == hit.getScope()
+                        || DncScopeEnum.GLOBAL_TENANT_CODE.equals(hit.getTenantCode())) {
+                    return DncCheckResult.block("GLOBAL", "命中全局禁呼名单");
+                }
+            }
+            if (!hits.isEmpty()) {
+                CallDncDO hit = hits.get(0);
+                return DncCheckResult.block("TENANT", "命中租户禁呼名单");
+            }
+            return DncCheckResult.allow();
+        });
+    }
+
+    /** 单次例外命中即消费；日清/永久不动。消费失败不阻塞判定，最坏结果是下一通再放一次。 */
+    private void consumeIfSingle(CallDncOverrideDO override) {
+        if (!CallDncOverrideDO.EFFECT_SINGLE.equals(override.getEffect())) {
+            return;
+        }
+        try {
+            callDncOverrideDao.consume(override.getId());
+        } catch (Exception e) {
+            log.warn("[禁呼名单] 单次例外消费失败 id={}", override.getId(), e);
+        }
+    }
+
+    /**
+     * 号码规范化统一走 {@link PhoneUtils#normalize}，拦截守卫（CallDncServiceImpl 之外的调用方）不再各写一份。
+     */
+    private String normalize(String phone) {
+        return PhoneUtils.normalize(phone);
     }
 
     private CallDncDO loadById(Long id) {

@@ -119,7 +119,7 @@ class Dec17NumberResourceVoContractTest {
         assertEquals(Long.valueOf(9L), didVO.getTrunkId());
         assertEquals(LocalDateTime.of(2026, 12, 26, 10, 0), didVO.getCreateTime(), "创建时间不能丢");
 
-        CallDncServiceImpl dncService = new CallDncServiceImpl(null);
+        CallDncServiceImpl dncService = new CallDncServiceImpl(null, null);
         CallDncDO dnc = new CallDncDO()
                 .setPhone("13900000000")
                 .setSource(DncSourceEnum.MANUAL)

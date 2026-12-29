@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.service;
 
 import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncDO;
+import com.itxinfei.callcenter.aster.pojo.dto.DncCheckResult;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportResultVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncQueryVO;
@@ -36,6 +37,16 @@ public interface ICallDncService extends BaseService<CallDncDO> {
      * @return true=命中，应拦截
      */
     boolean isBlocked(String phone);
+
+    /**
+     * 外呼发起前的三层判定（C2）：人工覆盖 &gt; 全局名单 &gt; 租户名单。
+     * <p>与 {@link #isBlocked(String)} 的区别：本方法会应用「人工覆盖」，且返回命中层级供拦截记录使用；
+     * 单次生效的覆盖在放行/拉黑后即被消费。</p>
+     *
+     * @param phone      待校验号码（原始写法）
+     * @param tenantCode 租户编码，可为空（按全局名单判定）
+     */
+    DncCheckResult check(String phone, String tenantCode);
 
     /**
      * 批量导入禁呼号码：解析并规范化（纯数字、剥 86 前缀），批内与库内去重后入库。

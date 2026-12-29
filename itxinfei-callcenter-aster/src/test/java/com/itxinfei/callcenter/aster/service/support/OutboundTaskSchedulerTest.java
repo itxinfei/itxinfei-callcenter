@@ -4,6 +4,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import com.mybatisflex.core.tenant.TenantManager;
 import com.itxinfei.callcenter.aster.constants.CallRouteProcessEnum;
+import com.itxinfei.callcenter.aster.constants.InterceptRuleEnum;
 import com.itxinfei.callcenter.aster.constants.OutCallStatusEnum;
 import com.itxinfei.callcenter.aster.constants.TaskStatusEnum;
 import com.itxinfei.callcenter.aster.constants.TrunkEndpoint;
@@ -22,8 +23,9 @@ import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskDO;
 import com.itxinfei.callcenter.aster.dbs.entity.trunk.CallTrunkDO;
 import com.itxinfei.callcenter.aster.internal.properties.AsteriskProperties;
 import com.itxinfei.callcenter.aster.pojo.vo.outbound.OutboundPacingSampleVO;
-import com.itxinfei.callcenter.aster.service.ICallDncService;
 import com.itxinfei.callcenter.aster.service.IProcessService;
+import com.itxinfei.callcenter.aster.service.guard.GuardDecision;
+import com.itxinfei.callcenter.aster.service.guard.OutboundCallGuard;
 import com.itxinfei.callcenter.aster.service.line.PjsipOutboundDialPlan;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -85,7 +87,7 @@ class OutboundTaskSchedulerTest {
     @Mock
     private IProcessService processService;
     @Mock
-    private ICallDncService callDncService;
+    private OutboundCallGuard outboundCallGuard;
     @Mock
     private OutboundStatsMapper outboundStatsMapper;
     @Mock
@@ -108,7 +110,7 @@ class OutboundTaskSchedulerTest {
     @BeforeEach
     void setUp() {
         scheduler = new OutboundTaskScheduler(outTaskDao, outTaskCallDao, callRouteDao, callTrunkDao,
-                endpointsDao, processService, callDncService, outboundStatsMapper, outTaskLineDao,
+                endpointsDao, processService, outboundCallGuard, outboundStatsMapper, outTaskLineDao,
                 new PjsipOutboundDialPlan(), redissonClient, managerConnectionProvider,
                 new AsteriskProperties(), JsonMapper.builder().build());
         ReflectionTestUtils.setField(scheduler, "staleMinutes", 60L);
@@ -121,6 +123,8 @@ class OutboundTaskSchedulerTest {
         lenient().when(redissonClient.getAtomicLong(anyString())).thenReturn(lineCursor);
         lenient().when(redissonClient.getBucket(anyString())).thenReturn(bucket);
         lenient().when(managerConnectionProvider.getIfAvailable()).thenReturn(managerConnection);
+        // 调度链路每个号码都会先过守卫；默认放行，各用例按需覆盖成拦截
+        lenient().when(outboundCallGuard.check(any())).thenReturn(GuardDecision.allow());
         // finally 里用 isHeldByCurrentThread 兜底，mock 默认 false 会让 unlock 永远不执行
         lenient().when(lock.isHeldByCurrentThread()).thenReturn(true);
     }
@@ -309,19 +313,20 @@ class OutboundTaskSchedulerTest {
     }
 
     @Test
-    void dispatchSkipsDncNumberWithoutConsumingSlot() throws Exception {
+    void dispatchSkipsInterceptedNumberWithoutConsumingSlot() throws Exception {
         when(lock.tryLock(0, -1, java.util.concurrent.TimeUnit.SECONDS)).thenReturn(true);
         readyRouteAndLines();
         when(outTaskCallDao.countPlaying(1L)).thenReturn(0);
         when(outTaskCallDao.nextCallable(any(), any())).thenReturn(call("13900139000"));
-        when(callDncService.isBlocked("13900139000")).thenReturn(true);
-        when(outTaskCallDao.markDncBlocked(10L)).thenReturn(true);
+        when(outboundCallGuard.check(any())).thenReturn(
+                GuardDecision.block(InterceptRuleEnum.DNC, "TENANT", "命中租户禁呼名单"));
+        when(outTaskCallDao.markIntercepted(10L, "DNC")).thenReturn(true);
         when(outTaskCallDao.nextCallable(any(), any())).thenReturn(call("13900139000"), null);
         when(outTaskCallDao.hasPendingWork(any())).thenReturn(false);
 
         dispatch(task());
 
-        verify(outTaskCallDao).markDncBlocked(10L);
+        verify(outTaskCallDao).markIntercepted(10L, "DNC");
         verify(outTaskCallDao, never()).markPlaying(anyLong(), anyString());
         verify(managerConnection, never()).sendAction(any());
         verify(outTaskDao).finishRunning(1L);

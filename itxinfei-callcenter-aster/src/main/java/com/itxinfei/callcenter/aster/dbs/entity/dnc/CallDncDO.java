@@ -10,6 +10,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
+import com.itxinfei.callcenter.aster.constants.DncScopeEnum;
 import com.itxinfei.callcenter.aster.constants.DncSourceEnum;
 
 /**
@@ -30,6 +31,9 @@ public class CallDncDO extends TenantEntity {
     @Schema(description = "被禁呼号码，统一为纯数字")
     @NotBlank(message = "号码不能为空")
     private String phone;
+
+    @Schema(description = "层级 1:全局 2:租户；全局行 tenant_code=GLOBAL")
+    private DncScopeEnum scope;
 
     @Schema(description = "来源 1:手动录入 2:通话标记拉黑 3:名单导入")
     private DncSourceEnum source;

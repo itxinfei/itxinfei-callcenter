@@ -251,6 +251,13 @@ itxinfei-callcenter:
     cron: "${ITXINFEI_CALLCENTER_RECORD_RETENTION_CRON:0 20 3 * * ?}"
     sample-limit: ${ITXINFEI_CALLCENTER_RECORD_RETENTION_SAMPLE_LIMIT:50}
 
+  # 外呼发起前守卫：禁呼三层 + 禁呼时段 + 建连限流；enabled=false 为应急逃生口
+  outbound-guard:
+    enabled: ${ITXINFEI_CALLCENTER_OUTBOUND_GUARD_ENABLED:true}
+    quiet-period-enabled: ${ITXINFEI_CALLCENTER_OUTBOUND_GUARD_QUIET_PERIOD_ENABLED:true}
+    rate-limit-enabled: ${ITXINFEI_CALLCENTER_OUTBOUND_GUARD_RATE_LIMIT_ENABLED:true}
+    max-calls-per-minute: ${ITXINFEI_CALLCENTER_OUTBOUND_GUARD_MAX_CALLS_PER_MINUTE:60}
+
   server: BOOT
   # 实际 env 由 active profile 推导；是否跳过鉴权由 itxinfei-callcenter.auth.dev-bypass 决定
   env: ${ITXINFEI_CALLCENTER_ENV:test}

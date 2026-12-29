@@ -1,7 +1,9 @@
 package com.itxinfei.callcenter.aster.dbs.dao.dnc;
 
 import com.itxinfei.callcenter.aster.dbs.dao.dnc.mapper.CallDncMapper;
+import com.itxinfei.callcenter.aster.constants.DncScopeEnum;
 import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncDO;
+import com.mybatisflex.core.query.QueryWrapper;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncQueryVO;
 import org.springframework.stereotype.Repository;
 import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
@@ -11,6 +13,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -49,6 +52,27 @@ public class CallDncDao extends CallcenterCrudService<CallDncMapper, CallDncDO> 
         return super.getOne(Wrappers.getQueryWrapper()
                 .eq(CallDncDO::getPhone, phone)
                 .eq(CallDncDO::getEnabled, Boolean.TRUE)) != null;
+    }
+
+    /**
+     * 跨层级命中查询（C2 三层判定用）：启用中的全局行 + 指定租户行。
+     * <p><b>必须在 {@link com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker#noneAs} 里调用</b>——
+     * SQL 层的自动租户过滤是等值条件 {@code tenant_code = ?}，与这里的 OR 条件 AND 之后会把 GLOBAL 行挡掉。</p>
+     *
+     * @param tenantCode 租户编码
+     * @param phone      归一化后的号码
+     */
+    public List<CallDncDO> listEnabledForTenant(String tenantCode, String phone) {
+        if (Fc.isBlank(phone)) {
+            return List.of();
+        }
+        return super.list(Wrappers.getQueryWrapper()
+                .eq(CallDncDO::getPhone, phone)
+                .eq(CallDncDO::getEnabled, Boolean.TRUE)
+                .and((java.util.function.Consumer<QueryWrapper>) w -> w
+                        .eq(CallDncDO::getTenantCode, tenantCode)
+                        .or((java.util.function.Consumer<QueryWrapper>) q ->
+                                q.eq(CallDncDO::getTenantCode, DncScopeEnum.GLOBAL_TENANT_CODE))));
     }
 
     /**

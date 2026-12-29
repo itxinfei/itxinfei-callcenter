@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.ivr;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.update.UpdateWrapper;
 import com.itxinfei.callcenter.aster.constants.CallHangStateEnum;
+import com.itxinfei.callcenter.aster.constants.InterceptRuleEnum;
 import com.itxinfei.callcenter.aster.constants.OutCallStatusEnum;
 import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskCallDO;
 import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskDO;
@@ -54,6 +55,24 @@ public class OutTaskCallDao extends CallcenterCrudService<OutTaskCallMapper, Out
         return getMapper().updateByQuery(UpdateWrapper.of(OutTaskCallDO.class)
                         .set(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
                         .set(OutTaskCallDO::getDncBlocked, Boolean.TRUE).toEntity(),
+                Wrappers.getQueryWrapper()
+                        .eq(OutTaskCallDO::getId, id)
+                        .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.UN_PLAYING.getValue())) > 0;
+    }
+
+    /**
+     * 标记被守卫拦截（M3）：除禁呼名单外还可能是禁呼时段/预算/限流。
+     * <p>同时写 intercept_rule，让号码池列表能直接看到被拦原因；仅当记录仍是「未拨打」时生效。</p>
+     *
+     * @param id          号码记录ID
+     * @param interceptRule 命中规则 DNC/QUIET_PERIOD/BUDGET_STOP/RATE_LIMIT
+     * @return true=标记成功
+     */
+    public boolean markIntercepted(Long id, String interceptRule) {
+        return getMapper().updateByQuery(UpdateWrapper.of(OutTaskCallDO.class)
+                        .set(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
+                        .set(OutTaskCallDO::getDncBlocked, InterceptRuleEnum.DNC.getValue().equals(interceptRule))
+                        .set(OutTaskCallDO::getInterceptRule, interceptRule).toEntity(),
                 Wrappers.getQueryWrapper()
                         .eq(OutTaskCallDO::getId, id)
                         .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.UN_PLAYING.getValue())) > 0;

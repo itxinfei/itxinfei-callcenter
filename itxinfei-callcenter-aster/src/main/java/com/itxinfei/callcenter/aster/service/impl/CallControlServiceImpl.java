@@ -20,7 +20,9 @@ import com.itxinfei.callcenter.aster.pojo.vo.call.CallControlEventPageVO;
 import com.itxinfei.callcenter.aster.pojo.vo.call.CallControlEventVO;
 import com.itxinfei.callcenter.aster.pojo.vo.call.MonitorTicketVO;
 import com.itxinfei.callcenter.aster.service.ICallControlService;
-import com.itxinfei.callcenter.aster.service.ICallDncService;
+import com.itxinfei.callcenter.aster.service.guard.GuardContext;
+import com.itxinfei.callcenter.aster.service.guard.GuardDecision;
+import com.itxinfei.callcenter.aster.service.guard.OutboundCallGuard;
 import com.itxinfei.callcenter.aster.service.support.ExtensionProvisioner;
 import com.itxinfei.callcenter.aster.service.support.TenantScope;
 import com.itxinfei.callcenter.aster.internal.ari.AriClient;
@@ -145,7 +147,7 @@ public class CallControlServiceImpl implements ICallControlService {
     private final ContactsDao contactsDao;
     private final AorsDao aorsDao;
     private final ExtensionProvisioner extensionProvisioner;
-    private final ICallDncService callDncService;
+    private final OutboundCallGuard outboundCallGuard;
     private final CallMonitorTicketDao monitorTicketDao;
     private final CallSeatSkillDao callSeatSkillDao;
     private final ObjectMapper objectMapper;
@@ -192,8 +194,16 @@ public class CallControlServiceImpl implements ICallControlService {
         String device = Fc.isBlank(request.getDevice()) ? "auto" : request.getDevice().trim().toLowerCase();
         String endpoint = resolveAgentEndpoint(seat, device);
         String target = request.getTarget().trim();
-        // 禁呼名单对手动点击外呼同样生效，命中直接拒绝，避免占线路和封号风险
-        CallcenterAssert.notTrue(callDncService.isBlocked(target), CallcenterError.Business, "被叫号码在禁呼名单中");
+        // 发起前守卫（M3）：禁呼名单三层判定 + 禁呼时段 + 建连限流，命中直接拒绝，避免占线路和封号风险；
+        // 拦截原因会写入 call_intercept_log（号码掩码）
+        GuardDecision guardDecision = outboundCallGuard.check(GuardContext.builder()
+                .scene(GuardContext.SCENE_MANUAL)
+                .tenantCode(seat.getTenantCode())
+                .phone(target)
+                .operator(seat.getId())
+                .build());
+        CallcenterAssert.isTrue(guardDecision.isAllowed(), CallcenterError.Business,
+                Fc.isBlank(guardDecision.getReason()) ? "被叫号码被外呼守卫拦截" : guardDecision.getReason());
         String callerId = Fc.isBlank(request.getCallerId()) ? seat.getExtension() : request.getCallerId().trim();
         int timeout = request.getTimeout() == null ? 30 : request.getTimeout();
 
