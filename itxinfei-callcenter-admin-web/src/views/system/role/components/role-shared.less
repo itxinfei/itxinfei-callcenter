@@ -1,0 +1,18 @@
+/* 角色页弹层共用骨架：成员 / 添加成员两个抽屉的工具条，以及表格行内的危险链接。
+   index.vue 只保留父页布局，具体弹层样式随各自子组件走。 */
+
+.member-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--xf-gap);
+  margin-bottom: var(--xf-gap);
+}
+
+.danger-link {
+  color: var(--xf-danger);
+
+  &.disabled {
+    color: var(--xf-text-2);
+    cursor: not-allowed;
+  }
+}
