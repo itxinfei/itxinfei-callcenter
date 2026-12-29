@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage as message } from 'element-plus'
 import { confirmAction } from '@/utils/confirm'
-import { Plus, Refresh, Search } from '@element-plus/icons-vue'
+import { Refresh } from '@element-plus/icons-vue'
 import {
   addDictType,
   deleteDictTypes,
@@ -17,13 +17,17 @@ import {
   type DictQuery,
   type DictTypeNode
 } from '@/apis/systemDict'
-import EmptyState from '@/components/EmptyState.vue'
-import MobileCardList from '@/components/MobileCardList.vue'
 import ListPager from '@/components/ListPager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { getErrorMessage } from '@/utils/error'
 import type { Id } from '@/apis/types'
-import { xfTagType } from '@/consts/status'
+import DictItemsToolbar from './components/DictItemsToolbar.vue'
+import DictTypePanel from './components/DictTypePanel.vue'
+import DictTypeDialog from './components/DictTypeDialog.vue'
+import DictItemTable from './components/DictItemTable.vue'
+import DictItemMobileList from './components/DictItemMobileList.vue'
+import DictItemDialog from './components/DictItemDialog.vue'
+import type { FlatType } from './components/dictTypes'
 
 const { isMobile } = useViewport()
 /** 页面是「左栏字典类型 300 + 右侧字典项表」：七列合计 940，左栏让不开，视口要到 1520 才放得下 */
@@ -36,11 +40,6 @@ const typeLoading = ref(false)
 const typeLoadError = ref(false)
 const typeKeyword = ref('')
 const currentCode = ref('')
-
-interface FlatType {
-  node: DictTypeNode
-  depth: number
-}
 
 const flatTypes = computed<FlatType[]>(() => {
   const list: FlatType[] = []
@@ -516,10 +515,10 @@ onMounted(() => {
     <div class="xf-card xf-card--solid dict-shell">
       <div class="dict-toolbar">
         <el-alert
- type="info"
- show-icon
- title="字典是全局下拉选项的唯一来源：模型协议、厂商、语言等都取自这里，改完立即对相关页面生效，不需要改代码。"
- class="xf-grow-1 xf-min-w-240"
+          type="info"
+          show-icon
+          title="字典是全局下拉选项的唯一来源：模型协议、厂商、语言等都取自这里，改完立即对相关页面生效，不需要改代码。"
+          class="xf-grow-1 xf-min-w-240"
         />
         <el-button @click="reloadAll">
           <Refresh />
@@ -528,190 +527,51 @@ onMounted(() => {
       </div>
 
       <div class="dict-layout">
-        <aside class="dict-types">
-          <header class="dict-types__head">
-            <div>
-              <p class="dict-types__title">字典类型</p>
-              <p class="dict-types__hint">{{ flatTypes.length }} 个类型 · {{ visibleTypes.length }} 个可见</p>
-            </div>
-            <el-tooltip content="新增字典类型">
-              <el-button v-permission="'SYSTEM_DICT_TYPE_ADD'" type="text" @click="openTypeForm()">
-                <Plus />
-              </el-button>
-            </el-tooltip>
-          </header>
-
-          <el-input v-model="typeKeyword" clearable placeholder="搜索类型名称或编码" class="dict-types__search">
-            <template #prefix>
-              <Search />
-            </template>
-          </el-input>
-
-          <div class="dict-types__list">
-            <p v-if="typeLoading" class="dict-types__loading">加载中…</p>
-            <button
- v-for="entry in visibleTypes"
-              :key="String(entry.node.id ?? entry.node.dictTypeCode)"
- type="button"
- class="dict-type"
-              :class="[depthClass(entry.depth), { 'dict-type--active': entry.node.dictTypeCode === currentCode }]"
-              @click="selectType(entry.node)"
-            >
-              <span class="dict-type__name">{{ entry.node.dictTypeName || entry.node.dictTypeCode }}</span>
-              <span class="dict-type__code">{{ entry.node.dictTypeCode }}</span>
-            </button>
-            <EmptyState
- v-if="!typeLoading && !visibleTypes.length"
- compact
-              :description="
- typeLoadError
-                  ? '字典类型取不到，稍后重试'
-                  : typeKeyword
-                    ? '没有匹配的字典类型，换个关键词再试'
-                    : '还没有字典类型'
-              "
-            >
-              <template #action>
-                <a v-if="typeLoadError" @click="fetchTypes(true)">重新加载</a>
-                <a v-else-if="typeKeyword" @click="typeKeyword = ''">清空搜索</a>
-              </template>
-            </EmptyState>
-          </div>
-        </aside>
+        <DictTypePanel
+          v-model:type-keyword="typeKeyword"
+          :flat-types="flatTypes"
+          :visible-types="visibleTypes"
+          :type-loading="typeLoading"
+          :type-load-error="typeLoadError"
+          :current-code="currentCode"
+          :depth-class="depthClass"
+          @select="selectType"
+          @add="openTypeForm()"
+          @reload="fetchTypes(true)"
+          @clear-keyword="typeKeyword = ''"
+        />
 
         <section class="dict-items">
-          <header class="dict-head">
-            <div class="dict-head__info">
-              <div class="dict-head__line">
-                <span class="dict-head__title">{{ currentType?.dictTypeName || '未选择字典类型' }}</span>
-                <span v-if="currentCode" class="dict-head__code">{{ currentCode }}</span>
-              </div>
-              <p class="dict-head__sub">
-                {{ currentType?.note || '左侧选类型，右侧管理该类型下的字典项' }}
-                <span v-if="currentCode">· 共 {{ total }} 项</span>
-              </p>
-            </div>
-            <div class="dict-head__actions">
-              <el-tooltip :content="currentType && !currentType.delEnabled ? '该类型未开启「允许删除」，在编辑类型里开启后才能删' : ''">
-                <el-button
- v-permission="'SYSTEM_DICT_TYPE_DELETE'"
- danger
-                  :disabled="!currentType || !currentType.delEnabled"
-                  @click="confirmRemoveType()"
-                >
-                  删除类型
-                </el-button>
-              </el-tooltip>
-              <el-button v-permission="'SYSTEM_DICT_TYPE_UPDATE'" :disabled="!currentType" @click="openTypeForm(currentType)">
-                编辑类型
-              </el-button>
-              <el-button v-permission="'SYSTEM_DICT_SAVE'" type="primary" :disabled="!currentCode" @click="openItemForm()">
-                <Plus />
-                新增字典项
-              </el-button>
-            </div>
-          </header>
+          <DictItemsToolbar
+            v-model:keyword="keyword"
+            :current-type="currentType"
+            :current-code="currentCode"
+            :total="total"
+            @remove-type="confirmRemoveType()"
+            @edit-type="openTypeForm(currentType)"
+            @add-item="openItemForm()"
+            @search="searchItems"
+            @reset="resetSearch"
+          />
 
-          <div class="dict-filters">
-            <el-input
- v-model="keyword"
- clearable
- placeholder="搜索编码或名称：英文搜编码，中文搜名称"
- class="dict-filters__input"
-              @keyup.enter
-            >
-              <template #prefix>
-                <Search />
-              </template>
-            </el-input>
-            <el-button @click="searchItems">查询</el-button>
-            <el-button :disabled="!keyword" @click="resetSearch">重置</el-button>
-          </div>
+          <DictItemTable
+            v-if="!isMobile"
+            :items="items"
+            :loading="loading"
+            :is-narrow-table="isNarrowTable"
+            :empty-description="emptyDescription"
+            :keyword="keyword"
+            :current-code="currentCode"
+            :item-load-error="itemLoadError"
+            :locale-label="localeLabel"
+            @edit="openItemForm"
+            @toggle-stop="toggleStop"
+            @remove="confirmRemoveItem"
+            @reset-search="resetSearch"
+            @reload="fetchItems"
+            @add-first="openItemForm()"
+          />
 
-          <el-table v-if="!isMobile" :data="items" v-loading="loading" row-key="id" size="small">
-<el-table-column v-if="isNarrowTable" prop="code" label="字典编码" width="150" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" prop="name" label="字典名称" width="170" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="语言" width="90">
-        <template #default="{ row }">
-        {{ localeLabel(row as DictItem) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="操作" width="160">
-        <template #default="{ row }">
-        <div class="action-cell">
-        <a v-permission="'SYSTEM_DICT_SAVE'" @click="openItemForm(row as DictItem)">编辑</a>
-        <el-dropdown trigger="click">
-        <a @click.prevent>更多</a>
-        <template #dropdown>
-        <el-dropdown-menu>
-        <el-dropdown-item
- v-permission="'SYSTEM_DICT_STOP'"
- key="stop"
-        @click="toggleStop(row as DictItem)"
-        >
-        <span :class="{ 'danger-link': !row.isStop }">{{ row.isStop ? '启用' : '停用' }}</span>
-        </el-dropdown-item>
-        </el-dropdown-menu>
-        </template>
-        </el-dropdown>
-        <a v-permission="'SYSTEM_DICT_DELETE'" class="danger-link" @click="confirmRemoveItem(row as DictItem)">删除</a>
-        </div>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="code" label="字典编码" width="230" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="name" label="字典名称" width="260" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="语言" width="100">
-        <template #default="{ row }">
-        {{ localeLabel(row as DictItem) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="sortNum" label="排序" width="80" align="right">
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="状态" width="100">
-        <template #default="{ row }">
-        <el-tag :type="xfTagType(row.isStop ? 'default' : 'green')">
-        {{ row.isStop ? '停用' : '启用' }}
-        </el-tag>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="note" label="备注" show-overflow-tooltip>
-        </el-table-column>
-        <el-table-column v-else label="操作" width="170">
-        <template #default="{ row }">
-        <div class="action-cell">
-        <a v-permission="'SYSTEM_DICT_SAVE'" @click="openItemForm(row as DictItem)">编辑</a>
-        <el-dropdown trigger="click">
-        <a @click.prevent>更多</a>
-        <template #dropdown>
-        <el-dropdown-menu>
-        <el-dropdown-item
- v-permission="'SYSTEM_DICT_STOP'"
- key="stop"
-        @click="toggleStop(row as DictItem)"
-        >
-        <span :class="{ 'danger-link': !row.isStop }">{{ row.isStop ? '启用' : '停用' }}</span>
-        </el-dropdown-item>
-        </el-dropdown-menu>
-        </template>
-        </el-dropdown>
-        <a v-permission="'SYSTEM_DICT_DELETE'" class="danger-link" @click="confirmRemoveItem(row as DictItem)">删除</a>
-        </div>
-        </template>
-        </el-table-column>
-        <template #empty>
-        <EmptyState :description="emptyDescription">
-        <template #action>
-        <a v-if="itemLoadError" @click="fetchItems">重新加载</a>
-        <a v-else-if="keyword" @click="resetSearch">清空搜索</a>
-        <a v-else-if="currentCode" v-permission="'SYSTEM_DICT_SAVE'" @click="openItemForm()">新增第一条字典项</a>
-        </template>
-        </EmptyState>
-        </template>
-      </el-table>
           <ListPager
             :page-num="pagination.current"
             :page-size="pagination.pageSize"
@@ -720,165 +580,40 @@ onMounted(() => {
             @change="onTableChange"
           />
 
-          <template v-if="isMobile">
-            <MobileCardList :items="items" :loading="loading" :empty-description="emptyDescription">
-              <template #item="{ item }">
-                <div class="xf-mcard__head">
-                  <div>
-                    <div class="xf-mcard__title">{{ item.name }}</div>
-                    <div class="xf-mcard__sub">{{ item.code }}</div>
-                  </div>
-                  <el-tag :type="xfTagType(item.isStop ? 'default' : 'green')">
-                    {{ item.isStop ? '停用' : '启用' }}
-                  </el-tag>
-                </div>
-                <div class="xf-mcard__rows">
-                  <div class="xf-mcard__row">
-                    <label>语言</label>
-                    <span>{{ localeLabel(item) }}</span>
-                  </div>
-                  <div class="xf-mcard__row">
-                    <label>排序</label>
-                    <span>{{ item.sortNum ?? 0 }}</span>
-                  </div>
-                  <div v-if="item.note" class="xf-mcard__row xf-mcard__row--full">
-                    <label>备注</label>
-                    <span>{{ item.note }}</span>
-                  </div>
-                </div>
-                <div class="xf-mcard__actions">
-                  <a v-permission="'SYSTEM_DICT_SAVE'" @click="openItemForm(item)">编辑</a>
-                  <el-dropdown trigger="click" placement="top-end">
-                    <a @click.prevent>更多</a>
-                    <template #dropdown>
-                      <el-dropdown-menu>
-                        <el-dropdown-item v-permission="'SYSTEM_DICT_STOP'" key="stop" @click="toggleStop(item)">
-                          <span :class="{ 'danger-link': !item.isStop }">{{ item.isStop ? '启用' : '停用' }}</span>
-                        </el-dropdown-item>
-                      </el-dropdown-menu>
-                    </template>
-                  </el-dropdown>
-                  <a v-permission="'SYSTEM_DICT_DELETE'" class="danger-link" @click="confirmRemoveItem(item)">删除</a>
-                </div>
-              </template>
-            </MobileCardList>
-          </template>
+          <DictItemMobileList
+            v-if="isMobile"
+            :items="items"
+            :loading="loading"
+            :empty-description="emptyDescription"
+            :locale-label="localeLabel"
+            @edit="openItemForm"
+            @toggle-stop="toggleStop"
+            @remove="confirmRemoveItem"
+          />
         </section>
       </div>
     </div>
 
-    <el-dialog
- v-model="typeDialogOpen"
-      :title="typeEditing ? '编辑字典类型' : '新建字典类型'"
- width="640px"
-      
-      
-    >
-      <el-form label-position="top">
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="类型名称" required>
-              <el-input v-model="typeForm.dictTypeName" :maxlength="50" placeholder="例如：模型接入协议" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="类型编码" required>
-              <el-input
- v-model="typeForm.dictTypeCode"
-                :maxlength="50"
-                :disabled="Boolean(typeEditing)"
- placeholder="例如：MODEL_PROTOCOL"
-              />
-              <p v-if="typeEditing" class="form-hint">编码创建后不可改：改编码会连带改写该类型下所有字典项</p>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="上级类型">
-              <el-select v-model="typeForm.parentId"  filterable  >
-<el-option v-for="(opt, optIdx) in typeParentOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
-</el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="6">
-            <el-form-item label="排序">
-              <el-input-number v-model="typeForm.sortNum" class="xf-w-full" :min="0" :max="9999" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="6">
-            <el-form-item label="树形结构">
-              <el-switch v-model="typeForm.isTree" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="允许删除">
-              <el-switch v-model="typeForm.delEnabled" />
-              <p class="form-hint">关闭后本页与后端都会拒绝删除该类型</p>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="备注">
-              <el-input v-model="typeForm.note" :maxlength="200" placeholder="这个类型给谁用、在哪用" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-    <template #footer>
-          <el-button @click="typeDialogOpen = false">取消</el-button>
-          <el-button type="primary" :loading="typeDialogLoading" @click="submitType">保存</el-button>
-        </template>
-</el-dialog>
+    <DictTypeDialog
+      :open="typeDialogOpen"
+      @update:open="typeDialogOpen = $event"
+      :type-editing="typeEditing"
+      :type-form="typeForm"
+      :type-parent-options="typeParentOptions"
+      :type-dialog-loading="typeDialogLoading"
+      @save="submitType"
+    />
 
-    <el-dialog
- v-model="itemDialogOpen"
-      :title="itemEditing ? '编辑字典项' : '新增字典项'"
- width="640px"
-      
-      
-    >
-      <el-form label-position="top">
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="字典编码" required>
-              <el-input v-model="itemForm.code" :maxlength="64" :disabled="Boolean(itemEditing)" placeholder="例如：openai-chat" />
-              <p class="form-hint">
-                归属类型 {{ currentCode || '—' }}，同一类型下编码唯一
-              </p>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="字典名称" required>
-              <el-input v-model="itemForm.name" :maxlength="100" placeholder="下拉里显示的文字" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="语言">
-              <el-select v-model="itemForm.locale"  >
-<el-option v-for="(opt, optIdx) in localeOptions" :key="optIdx" :label="opt.label" :value="opt.value" />
-</el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="6">
-            <el-form-item label="排序">
-              <el-input-number v-model="itemForm.sortNum" class="xf-w-full" :min="0" :max="9999" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="6">
-            <el-form-item label="状态">
-              <el-switch v-model="itemForm.isStop" active-text="停用" inactive-text="启用" inline-prompt />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="备注">
-              <el-input v-model="itemForm.note" :maxlength="200" placeholder="选填，说明这个值的用途或注意事项" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-    <template #footer>
-          <el-button @click="itemDialogOpen = false">取消</el-button>
-          <el-button type="primary" :loading="itemDialogLoading" @click="submitItem">保存</el-button>
-        </template>
-</el-dialog>
+    <DictItemDialog
+      :open="itemDialogOpen"
+      @update:open="itemDialogOpen = $event"
+      :item-editing="itemEditing"
+      :item-form="itemForm"
+      :locale-options="localeOptions"
+      :current-code="currentCode"
+      :item-dialog-loading="itemDialogLoading"
+      @save="submitItem"
+    />
   </div>
 </template>
 
@@ -903,113 +638,6 @@ onMounted(() => {
   min-height: 520px;
 }
 
-.dict-types {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xf-gap-xs);
-  padding: var(--xf-gap-md);
-  border-right: 1px solid var(--xf-border);
-  background: var(--xf-surface);
-}
-
-.dict-types__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--xf-gap-xs);
-}
-
-.dict-types__title {
-  margin: 0;
-  font-size: var(--xf-font);
-  font-weight: 600;
-  color: var(--xf-text-1);
-}
-
-.dict-types__hint {
-  margin: var(--xf-gap-2xs) 0 0;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-}
-
-.dict-types__search {
-  width: 100%;
-}
-
-.dict-types__list {
-  flex: 1;
-  min-height: 0;
-  max-height: 560px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--xf-gap-2xs);
-  margin: 0;
-  padding-right: var(--xf-gap-2xs);
-}
-
-.dict-types__loading {
-  margin: 0;
-  padding: var(--xf-gap-xs) var(--xf-gap);
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-}
-
-.dict-type {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--xf-gap-2xs);
-  width: 100%;
-  padding: var(--xf-gap-xs) var(--xf-gap);
-  border: 1px solid transparent;
-  border-radius: var(--xf-radius-sm);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  color: var(--xf-text-1);
-
-  &:hover {
-    background: var(--xf-primary-tint);
-  }
-}
-
-.dict-type--d1 {
-  padding-left: calc(var(--xf-gap-lg) + var(--xf-gap-xs));
-}
-
-.dict-type--d2 {
-  padding-left: calc(var(--xf-gap-xl) + var(--xf-gap));
-}
-
-.dict-type--d3 {
-  padding-left: calc(var(--xf-gap-xl) + var(--xf-gap-lg));
-}
-
-.dict-type--active {
-  background: var(--xf-primary-tint);
-  border-color: var(--xf-primary);
-}
-
-.dict-type__name {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--xf-font-sm);
-  line-height: 18px;
-}
-
-.dict-type__code {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--xf-font-xs);
-  line-height: 16px;
-  color: var(--xf-text-3);
-}
-
 .dict-items {
   display: flex;
   flex-direction: column;
@@ -1018,134 +646,14 @@ onMounted(() => {
   min-width: 0;
 }
 
-.dict-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--xf-gap);
-  flex-wrap: wrap;
-}
-
-.dict-head__info {
-  min-width: 0;
-}
-
-.dict-head__line {
-  display: flex;
-  align-items: center;
-  gap: var(--xf-gap-xs);
-  flex-wrap: wrap;
-}
-
-.dict-head__title {
-  font-size: var(--xf-font-md);
-  font-weight: 600;
-  color: var(--xf-text-1);
-}
-
-.dict-head__code {
-  padding: 0 var(--xf-gap-xs);
-  border: 1px solid var(--xf-border);
-  border-radius: var(--xf-radius-xs);
-  background: var(--xf-bg);
-  font-size: var(--xf-font-xs);
-  line-height: 20px;
-  color: var(--xf-text-2);
-}
-
-.dict-head__sub {
-  margin: var(--xf-gap-2xs) 0 0;
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-3);
-}
-
-.dict-head__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--xf-gap-xs);
-  flex-wrap: wrap;
-}
-
-.dict-filters {
-  display: flex;
-  align-items: center;
-  gap: var(--xf-gap-xs);
-  flex-wrap: wrap;
-}
-
-.dict-filters__input {
-  flex: 0 1 300px;
-  min-width: 220px;
-}
-
-.form-hint {
-  margin: var(--xf-gap-2xs) 0 0;
-  font-size: var(--xf-font-xs);
-  line-height: 18px;
-  color: var(--xf-text-3);
-}
-
-.danger-link {
-  color: var(--xf-danger);
-}
-
-.action-cell {
-  display: flex;
-  align-items: center;
-  gap: var(--xf-gap-xs);
-
-  .danger-link {
-    margin-left: auto;
-  }
-}
-
 @media (max-width: 1200px) {
   .dict-layout {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
   }
 
-  .dict-types {
-    border-right: 0;
-    border-bottom: 1px solid var(--xf-border);
-  }
-
-  .dict-types__list {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    gap: var(--xf-gap-xs);
-    max-height: none;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding-bottom: var(--xf-gap-xs);
-  }
-
-  .dict-type {
-    flex: 0 0 auto;
-    width: auto;
-    flex-direction: row;
-    align-items: center;
-    gap: var(--xf-gap-xs);
-    padding: var(--xf-gap-xs) var(--xf-gap);
-    white-space: nowrap;
-  }
-
-  .dict-type--d1,
-  .dict-type--d2,
-  .dict-type--d3 {
-    padding-left: var(--xf-gap);
-  }
-
-  .dict-type__code {
-    display: none;
-  }
-
   .dict-items {
     padding: var(--xf-gap-md);
-  }
-
-  .dict-filters__input {
-    flex: 1 1 100%;
   }
 }
 </style>
