@@ -79,6 +79,7 @@ function resetShiftQuery() {
   shiftQuery.name = ''
   shiftQuery.enabled = undefined
   shiftQuery.pageNum = 1
+  shiftQuery.pageSize = 20
   fetchShiftList()
 }
 

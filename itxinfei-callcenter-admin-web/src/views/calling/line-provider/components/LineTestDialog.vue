@@ -50,6 +50,12 @@ async function submitTest() {
       dryRun: testForm.dryRun
     })
     testResult.value = res.data ?? null
+    if (testResult.value?.success !== false) {
+      message.success(testResult.value?.message || '测试通过')
+      visible.value = false
+    } else {
+      message.error(testResult.value?.message || '测试未通过')
+    }
   } catch (e) {
     message.error(getErrorMessage(e))
   } finally {

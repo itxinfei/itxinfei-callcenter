@@ -91,6 +91,7 @@ function resetScheduleQuery() {
   scheduleQuery.seatId = undefined
   scheduleQuery.shiftId = undefined
   scheduleQuery.pageNum = 1
+  scheduleQuery.pageSize = 20
   scheduleDateRange.value = undefined
   fetchScheduleList()
 }

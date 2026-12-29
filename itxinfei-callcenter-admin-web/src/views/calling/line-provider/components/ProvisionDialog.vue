@@ -97,6 +97,12 @@ async function submitProvision() {
             providerRef: provisionForm.providerRef.trim() || undefined
           })
     provisionResult.value = res.data ?? null
+    if (res.data?.success !== false) {
+      message.success(res.data?.message || (props.provisionMode === 'create' ? '已提交开通' : '已提交回收'))
+      visible.value = false
+    } else {
+      message.warning(res.data?.message || '操作未生效')
+    }
   } catch (e) {
     message.error(getErrorMessage(e))
   } finally {

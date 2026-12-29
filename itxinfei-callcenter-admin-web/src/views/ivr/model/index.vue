@@ -240,26 +240,31 @@ function openCreate() {
 async function openEdit(record: CallModel) {
   if (!record.id) return
   resetForm()
-  editingId.value = record.id
-  formVisible.value = true
   try {
     const res = await getModel(record.id)
     const detail = res.data
-    if (detail) {
-      modelForm.name = detail.name
-      modelForm.provider = detail.provider
-      modelForm.protocol = detail.protocol || 'openai-realtime'
-      modelForm.type = Number(detail.type ?? 4)
-      modelForm.model = detail.model
-      modelForm.url = detail.url
-      modelForm.maxCallSeconds = detail.maxCallSeconds ?? null
-      modelForm.maxDailySeconds = detail.maxDailySeconds ?? null
-      modelForm.promptPricePer1k = priceOrNull(detail.promptPricePer1k)
-      modelForm.completionPricePer1k = priceOrNull(detail.completionPricePer1k)
-      // 详情只给掩码，输入框留空，避免明文密钥出现在前端表单里
-      apiKeyMask.value = detail.apiKey ?? ''
+    if (!detail) {
+      message.error('模型详情读取失败，未打开编辑')
+      return
     }
+    modelForm.name = detail.name
+    modelForm.provider = detail.provider
+    modelForm.protocol = detail.protocol || 'openai-realtime'
+    modelForm.type = Number(detail.type ?? 4)
+    modelForm.model = detail.model
+    modelForm.url = detail.url
+    modelForm.maxCallSeconds = detail.maxCallSeconds ?? null
+    modelForm.maxDailySeconds = detail.maxDailySeconds ?? null
+    modelForm.promptPricePer1k = priceOrNull(detail.promptPricePer1k)
+    modelForm.completionPricePer1k = priceOrNull(detail.completionPricePer1k)
+    // 详情只给掩码，输入框留空，避免明文密钥出现在前端表单里
+    apiKeyMask.value = detail.apiKey ?? ''
+    /* 详情就绪后才进入编辑态：请求失败或为空时不留 editingId、不开窗 */
+    editingId.value = record.id
+    formVisible.value = true
   } catch (e) {
+    editingId.value = null
+    formVisible.value = false
     message.error(getErrorMessage(e))
   }
 }

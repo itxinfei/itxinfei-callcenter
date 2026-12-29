@@ -40,22 +40,29 @@ function normalizeLevel(value?: number | null) {
   return Math.floor(value)
 }
 
+/** 加载令牌：连续打开不同技能组时，先发的请求后返回也不得覆盖当前组的数据 */
+let seatsLoadToken = 0
+
 async function loadGroupSeats() {
   if (!props.currentGroup?.id) return
   const groupId = props.currentGroup.id
+  const token = ++seatsLoadToken
   seatsLoading.value = true
   try {
     const res = await listSkillSeats(groupId)
+    if (token !== seatsLoadToken) return
     groupSeats.value = res.data ?? []
     selectedSeatIds.value = groupSeats.value.map((item) => item.seatId)
     groupSeats.value.forEach((item) => {
       levelMap[item.seatId] = normalizeLevel(item.level)
     })
   } catch (e) {
-    groupSeats.value = []
-    message.error(getErrorMessage(e))
+    if (token === seatsLoadToken) {
+      groupSeats.value = []
+      message.error(getErrorMessage(e))
+    }
   } finally {
-    seatsLoading.value = false
+    if (token === seatsLoadToken) seatsLoading.value = false
   }
 }
 

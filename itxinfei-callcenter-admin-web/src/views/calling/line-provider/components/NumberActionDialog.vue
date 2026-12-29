@@ -70,7 +70,13 @@ async function submitNumber() {
             providerRef: numberForm.providerRef.trim()
           })
     numberResult.value = res.data ?? null
-    if (res.data?.success !== false) emit('submitted')
+    if (res.data?.success !== false) {
+      emit('submitted')
+      message.success(res.data?.message || (props.numberMode === 'reserve' ? '已预留号码' : '已释放号码'))
+      visible.value = false
+    } else {
+      message.warning(res.data?.message || '操作未生效')
+    }
   } catch (e) {
     message.error(getErrorMessage(e))
   } finally {
