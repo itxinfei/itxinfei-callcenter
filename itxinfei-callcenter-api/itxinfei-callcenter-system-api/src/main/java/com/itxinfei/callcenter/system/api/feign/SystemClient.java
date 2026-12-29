@@ -8,6 +8,7 @@ import com.itxinfei.callcenter.common.constants.AppConstant;
 import com.itxinfei.callcenter.platform.rsp.R;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 系统服务客户端
@@ -39,6 +40,22 @@ public interface SystemClient {
 
     @GetMapping("/function/getMenuListByRole")
     R<List<FunctionDTO>> getMenuListByRole(@RequestParam("roleIds") List<Long> roleIds, @RequestParam("clientCode") String clientCode, @RequestParam("topMenuId") Long topMenuId);
+
+    /**
+     * 查询角色持有的功能码（按钮级权限点，如 cdr:phone:plain）
+     *
+     * @author itxinfei
+     */
+    @GetMapping("/function/getCodesByRoleIds")
+    R<List<String>> getCodesByRoleIds(@RequestParam("roleIds") List<Long> roleIds, @RequestParam("clientCode") String clientCode);
+
+    /**
+     * 按租户编码读取租户设置（tb_core_tenant.config JSON）
+     *
+     * @author itxinfei
+     */
+    @GetMapping("/tenant/getConfig")
+    R<Map<String, String>> getTenantConfig(@RequestParam("tenantCode") String tenantCode);
 
     @GetMapping("/dataScope/getDataScopeByRole")
     R<List<DataScopeDTO>> getDataScopeByRole(@RequestParam("roleIds") List<Long> roleIds, @RequestParam("clientCode") String clientCode);

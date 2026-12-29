@@ -23,8 +23,10 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.controller.BaseController;
 import com.itxinfei.callcenter.platform.rsp.Pg;
+import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.rsp.R;
 
 import java.io.IOException;
@@ -101,7 +103,10 @@ public class CdrController extends BaseController {
         byte[] data = callCdrService.exportCsv(query);
         // 导出物是否含明文号码，显式回给调用方（默认脱敏=on；仅显式传 mask=false 才 off）
         response.setHeader("X-Cdr-Mask", Boolean.FALSE.equals(query.getMask()) ? "off" : "on");
-        String fileName = "通话记录_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmm")) + ".csv";
+        // 水印口径：文件名带导出人 + 秒级时间戳，谁导出的文件流出去了也能对上人
+        String operator = sanitizeFileNamePart(ShieldUtil.getUserName());
+        String fileName = "通话记录_" + (Fc.isBlank(operator) ? "未知" : operator) + "_"
+                + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")) + ".csv";
         response.setContentType("text/csv;charset=UTF-8");
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''"
@@ -109,6 +114,16 @@ public class CdrController extends BaseController {
         response.setContentLength(data.length);
         response.getOutputStream().write(data);
         response.flushBuffer();
+    }
+
+    /**
+     * 文件名片段清洗：去掉 Windows/Unix 路径分隔符与通配符，避免导出人姓名把文件名搞坏。
+     */
+    private String sanitizeFileNamePart(String value) {
+        if (Fc.isBlank(value)) {
+            return "";
+        }
+        return value.replaceAll("[\\\\/:*?\"<>|\\s]+", "_");
     }
 
     @Operation(summary = "通话记录详情", description = "包含对话明细与转接链路")

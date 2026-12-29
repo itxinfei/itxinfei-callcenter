@@ -123,6 +123,47 @@ public class SystemCache {
     }
 
     /**
+     * 通过角色ID查询功能码（按钮级权限点，如 cdr:phone:plain）
+     *
+     * <p>与 URL 鉴权同源：tb_core_function.code + 角色关联。拿不到时按空列表处理
+     * （调用方一律按"无权限"降级，宁可拒不可放）。</p>
+     *
+     * @author itxinfei
+     * @param roleIds 角色ID
+     * @param clientCode 客户端CODE
+     * @return 功能码列表
+     **/
+    public static List<String> getCodesByRoleIds(List<Long> roleIds, String clientCode) {
+        if (Fc.isEmpty(roleIds) || Fc.isBlank(clientCode)) {
+            return java.util.List.of();
+        }
+        return CacheUtil.get(CacheNames.FUNCTION_KEY,CacheNames.CODE_CLIENT_ROLE_KEY,clientCode+StringPool.COLON+roleIds,() -> {
+            R<List<String>> r = SYSTEM_CLIENT.getCodesByRoleIds(roleIds,clientCode);
+            return r.getData();
+        });
+    }
+
+    /**
+     * 按租户编码读取设置（config JSON）
+     *
+     * <p>外呼链路读录音告知音开关/音频文件用；角色权限变更与租户配置修改都会清空
+     * {@link CacheNames#TENANT_KEY}，这里同命名空间，改配置后自动失效。</p>
+     *
+     * @author itxinfei
+     * @param tenantCode 租户编码
+     * @return 设置内容；查不到返回空 Map
+     **/
+    public static java.util.Map<String, String> getTenantConfig(String tenantCode) {
+        if (Fc.isBlank(tenantCode)) {
+            return java.util.Map.of();
+        }
+        return CacheUtil.get(CacheNames.TENANT_KEY,CacheNames.TENANT_CONFIG_KEY,tenantCode,() -> {
+            R<java.util.Map<String, String>> r = SYSTEM_CLIENT.getTenantConfig(tenantCode);
+            return r.getData();
+        });
+    }
+
+    /**
      * 通过角色ID获取指定客户端的所有菜单
      *
      * @author itxinfei

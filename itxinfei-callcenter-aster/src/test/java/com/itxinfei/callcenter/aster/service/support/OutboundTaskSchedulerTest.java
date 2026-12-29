@@ -89,6 +89,8 @@ class OutboundTaskSchedulerTest {
     @Mock
     private OutboundCallGuard outboundCallGuard;
     @Mock
+    private RecordNoticeResolver recordNoticeResolver;
+    @Mock
     private OutboundStatsMapper outboundStatsMapper;
     @Mock
     private OutTaskLineDao outTaskLineDao;
@@ -110,9 +112,9 @@ class OutboundTaskSchedulerTest {
     @BeforeEach
     void setUp() {
         scheduler = new OutboundTaskScheduler(outTaskDao, outTaskCallDao, callRouteDao, callTrunkDao,
-                endpointsDao, processService, outboundCallGuard, outboundStatsMapper, outTaskLineDao,
-                new PjsipOutboundDialPlan(), redissonClient, managerConnectionProvider,
-                new AsteriskProperties(), JsonMapper.builder().build());
+                endpointsDao, processService, outboundCallGuard, recordNoticeResolver,
+                outboundStatsMapper, outTaskLineDao, new PjsipOutboundDialPlan(), redissonClient,
+                managerConnectionProvider, new AsteriskProperties(), JsonMapper.builder().build());
         ReflectionTestUtils.setField(scheduler, "staleMinutes", 60L);
         ReflectionTestUtils.setField(scheduler, "autoFinish", true);
         ReflectionTestUtils.setField(scheduler, "pacingEnabled", false);
@@ -125,6 +127,8 @@ class OutboundTaskSchedulerTest {
         lenient().when(managerConnectionProvider.getIfAvailable()).thenReturn(managerConnection);
         // 调度链路每个号码都会先过守卫；默认放行，各用例按需覆盖成拦截
         lenient().when(outboundCallGuard.check(any())).thenReturn(GuardDecision.allow());
+        // 告知音默认不播（未配租户设置），需要断言通道变量的用例单独覆盖
+        lenient().when(recordNoticeResolver.resolveNoticeFile(anyString())).thenReturn("");
         // finally 里用 isHeldByCurrentThread 兜底，mock 默认 false 会让 unlock 永远不执行
         lenient().when(lock.isHeldByCurrentThread()).thenReturn(true);
     }

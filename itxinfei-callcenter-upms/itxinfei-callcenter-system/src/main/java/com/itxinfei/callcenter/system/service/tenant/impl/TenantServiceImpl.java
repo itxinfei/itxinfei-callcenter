@@ -268,6 +268,15 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
     }
 
     @Override
+    public Map<String, String> configByCode(String tenantCode) {
+        if (Fc.isBlank(tenantCode)) {
+            return java.util.Map.of();
+        }
+        CoreTenant tenant = tenantDao.getOneByField(CoreTenant::getTenantCode, tenantCode);
+        return tenant == null ? java.util.Map.of() : tenantDao.config(tenant.getId());
+    }
+
+    @Override
     public boolean updateConfig(Long id, Map<String, String> config) {
         return tenantDao.updateConfig(id, config);
     }

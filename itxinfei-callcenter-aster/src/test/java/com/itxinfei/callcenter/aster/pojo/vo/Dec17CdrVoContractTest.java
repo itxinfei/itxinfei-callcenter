@@ -144,7 +144,8 @@ class Dec17CdrVoContractTest {
     /** DO→VO 映射：业务字段与枚举照抄，createTime 保留、基类其余字段不跟出 */
     @Test
     void cdrMappingKeepsBusinessFieldsOnly() {
-        CallCdrServiceImpl service = new CallCdrServiceImpl(null, null, null, null, null);
+        // 第 7 参为 FunctionCodes（本用例只验 DO→VO 映射，传 null）；明文口径用 TRUE 保持原断言语义
+        CallCdrServiceImpl service = new CallCdrServiceImpl(null, null, null, null, null, null, null);
         CallInfoDO row = new CallInfoDO()
                 .setId(9L)
                 .setType(CallTypeEnum.OUT)
@@ -153,7 +154,7 @@ class Dec17CdrVoContractTest {
                 .setRepeatCount(2);
         row.setCreateTime(LocalDateTime.of(1970, 1, 1, 0, 0));
 
-        CallInfoVO vo = (CallInfoVO) ReflectionTestUtils.invokeMethod(service, "toInfoVO", row);
+        CallInfoVO vo = (CallInfoVO) ReflectionTestUtils.invokeMethod(service, "toInfoVO", row, Boolean.TRUE);
 
         assertEquals(9L, vo.getId());
         assertEquals("13800000000", vo.getPhone());

@@ -42,7 +42,7 @@ public class CallVoiceFileDO extends TenantEntity {
     @Schema(description = "格式，如 wav/mp3")
     private String format;
 
-    @Schema(description = "用途 0:通用 1:排队音 2:转坐席音 3:IVR 放音")
+    @Schema(description = "用途 0:通用 1:排队音 2:转坐席音 3:IVR 放音 4:合规告知音")
     private VoicePurposeEnum purpose;
 
     @Schema(description = "是否启用")

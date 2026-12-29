@@ -93,6 +93,7 @@ public class OutboundTaskScheduler {
     private final EndpointsDao endpointsDao;
     private final IProcessService processService;
     private final OutboundCallGuard outboundCallGuard;
+    private final RecordNoticeResolver recordNoticeResolver;
     private final OutboundStatsMapper outboundStatsMapper;
     private final OutTaskLineDao outTaskLineDao;
     private final OutboundDialPlan outboundDialPlan;
@@ -426,6 +427,8 @@ public class OutboundTaskScheduler {
         variables.put(VariableNameEnum.LINE_ID.getName(), task.getLineId());
         variables.put("itxinfeiTaskId", String.valueOf(task.getId()));
         variables.put("itxinfeiTaskCallId", String.valueOf(call.getId()));
+        // 合规告知音：机器人外呼与人工外呼同一口径，空串表示不播（租户关闭或未指定文件）
+        variables.put("NOTICE_FILE", recordNoticeResolver.resolveNoticeFile(task.getTenantCode()));
         action.setVariables(variables);
 
         ManagerConnection connection = managerConnectionProvider.getIfAvailable();

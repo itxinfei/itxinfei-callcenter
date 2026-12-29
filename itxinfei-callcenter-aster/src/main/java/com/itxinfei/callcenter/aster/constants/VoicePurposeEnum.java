@@ -13,7 +13,9 @@ public enum VoicePurposeEnum {
     GENERAL(0, "通用"),
     QUEUE(1, "排队音"),
     TRANSFER(2, "转坐席音"),
-    IVR(3, "IVR 放音");
+    IVR(3, "IVR 放音"),
+    /** 合规告知音：接通后、放话术前播一次，按租户设置开关 */
+    NOTICE(4, "合规告知音");
 
     @EnumValue
     @JsonValue

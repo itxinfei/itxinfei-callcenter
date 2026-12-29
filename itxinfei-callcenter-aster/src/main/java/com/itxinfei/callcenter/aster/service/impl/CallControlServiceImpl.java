@@ -24,6 +24,7 @@ import com.itxinfei.callcenter.aster.service.guard.GuardContext;
 import com.itxinfei.callcenter.aster.service.guard.GuardDecision;
 import com.itxinfei.callcenter.aster.service.guard.OutboundCallGuard;
 import com.itxinfei.callcenter.aster.service.support.ExtensionProvisioner;
+import com.itxinfei.callcenter.aster.service.support.RecordNoticeResolver;
 import com.itxinfei.callcenter.aster.service.support.TenantScope;
 import com.itxinfei.callcenter.aster.internal.ari.AriClient;
 import com.itxinfei.callcenter.aster.internal.properties.AsteriskAriProperties;
@@ -148,6 +149,7 @@ public class CallControlServiceImpl implements ICallControlService {
     private final AorsDao aorsDao;
     private final ExtensionProvisioner extensionProvisioner;
     private final OutboundCallGuard outboundCallGuard;
+    private final RecordNoticeResolver recordNoticeResolver;
     private final CallMonitorTicketDao monitorTicketDao;
     private final CallSeatSkillDao callSeatSkillDao;
     private final ObjectMapper objectMapper;
@@ -244,6 +246,8 @@ public class CallControlServiceImpl implements ICallControlService {
         // 通道变量：dialplan 用 RECORD_ID 命名录音，用 ITXINFEI_CALLCENTER_RECORD_URL 决定回传目标（空则只落本地）
         action.setVariable("RECORD_ID", recordId);
         action.setVariable("ITXINFEI_CALLCENTER_RECORD_URL", recordUrl == null ? "" : recordUrl);
+        // 合规告知音：值为 Asterisk 本地落地路径；租户关闭或未指定音频文件时为空串，dialplan 直接跳过
+        action.setVariable("NOTICE_FILE", recordNoticeResolver.resolveNoticeFile(seat.getTenantCode()));
 
         ManagerConnection connection = managerConnectionProvider.getIfAvailable();
         if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {

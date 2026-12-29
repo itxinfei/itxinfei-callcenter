@@ -67,6 +67,15 @@ public interface TenantService extends BaseService<CoreTenant> {
     Map<String, String> config(Long id);
 
     /**
+     * 按租户编码查询设置（供外呼链路读录音告知音开关等配置，调用方需自行缓存）
+     *
+     * @author itxinfei
+     * @param tenantCode 租户编码
+     * @return 设置内容；租户不存在返回空 Map
+     **/
+    Map<String, String> configByCode(String tenantCode);
+
+    /**
      * 租户设置
      *
      * @author itxinfei

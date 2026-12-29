@@ -30,6 +30,8 @@ import com.itxinfei.callcenter.aster.pojo.vo.cdr.SeatWorktimeVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.TransferVO;
 import com.itxinfei.callcenter.aster.pojo.vo.seat.SeatSchedulePageVO;
 import com.itxinfei.callcenter.aster.service.ICallCdrService;
+import com.itxinfei.callcenter.aster.service.ICdrExportAuditService;
+import com.itxinfei.callcenter.aster.service.support.FunctionCodes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -39,6 +41,7 @@ import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.constants.ImportExportConstants;
 import com.itxinfei.callcenter.platform.rsp.Pg;
+import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 
@@ -93,6 +96,9 @@ public class CallCdrServiceImpl implements ICallCdrService {
     private final CallModelDao callModelDao;
     private final RealtimeUsageMapper realtimeUsageMapper;
     private final CallSeatScheduleDao callSeatScheduleDao;
+    private final ICdrExportAuditService cdrExportAuditService;
+    /** 按钮级功能码判定（cdr:phone:plain / cdr:export），见 FunctionCodes */
+    private final FunctionCodes functionCodes;
 
     @Override
     public Pg<CallInfoVO> page(CdrQueryVO query) {
@@ -102,7 +108,9 @@ public class CallCdrServiceImpl implements ICallCdrService {
         CallcenterAssert.isTrue(start == null || end == null || start.before(end), CallcenterError.Business,
                 "结束时间必须晚于开始时间");
         Pg<CallInfoDO> pg = cdrDao.page(query, start, end);
-        return Pg.of(pg.getTotal(), pg.getList().stream().map(this::toInfoVO).toList());
+        // 号码默认掩码；只有持 cdr:phone:plain 功能码的账号才看到完整号（超管同口径）
+        boolean plain = functionCodes.canPlainPhone();
+        return Pg.of(pg.getTotal(), pg.getList().stream().map(row -> toInfoVO(row, plain)).toList());
     }
 
     @Override
@@ -110,6 +118,8 @@ public class CallCdrServiceImpl implements ICallCdrService {
         CallInfoDO call = requireCall(id);
         CdrDetailVO detail = new CdrDetailVO();
         BeanUtils.copyProperties(call, detail);
+        // 与分页同一口径：详情不因为字段更全就默认给明文
+        detail.setPhone(PhoneMasker.maskUnless(call.getPhone(), functionCodes.canPlainPhone()));
         List<CallInfoDetailDO> messages = cdrDao.listMessages(id);
         detail.setMessages(messages.stream().map(this::toMessageVO).toList());
         detail.setTransfers(cdrDao.listTransfers(id).stream().map(this::toTransferVO).toList());
@@ -185,12 +195,14 @@ public class CallCdrServiceImpl implements ICallCdrService {
      * DO → 通话记录 VO：只带页面字段，基类内部字段（tenantCode/createOrg/createUser/
      * updateUser/updateTime/params）不出网；字段类型与注解照抄 DO，序列化形态不变。
      */
-    private CallInfoVO toInfoVO(CallInfoDO row) {
+    private CallInfoVO toInfoVO(CallInfoDO row, boolean plain) {
         if (row == null) {
             return null;
         }
         CallInfoVO vo = new CallInfoVO();
         BeanUtils.copyProperties(row, vo);
+        // 号码按权限决定掩码/明文；查询条件里的 phone 是筛选值，不回显
+        vo.setPhone(PhoneMasker.maskUnless(row.getPhone(), plain));
         return vo;
     }
 
@@ -522,16 +534,54 @@ public class CallCdrServiceImpl implements ICallCdrService {
         CallcenterAssert.isTrue(total <= maxExportRows, CallcenterError.Business,
                 ImportExportConstants.exceedMessage());
 
+        // 导出权限：URL 鉴权（网关按功能菜单拦截）之外的服务层双保险，没码直接拒
+        CallcenterAssert.isTrue(functionCodes.canExport(), CallcenterError.Auth, "没有通话记录导出权限");
         List<CallInfoDO> rows = cdrDao.listForExport(query, start, end, maxExportRows);
-        // 号码默认脱敏（口径同坐席侧 PhoneMasker）；仅显式传 false 才出完整号码，并留审计痕迹
-        boolean plain = Boolean.FALSE.equals(query.getMask());
+        // 号码默认脱敏（口径同坐席侧 PhoneMasker）；要出完整号码需同时满足两个条件：
+        // 调用方显式传 mask=false，且当前账号持 cdr:phone:plain 功能码（超管同口径）。
+        boolean requestedPlain = Boolean.FALSE.equals(query.getMask());
+        boolean plain = requestedPlain && functionCodes.canPlainPhone();
+        if (requestedPlain && !plain) {
+            log.info("[CDR] 请求导出明文号码但当前账号无明文权限，按脱敏导出：user={}, rows={}",
+                    ShieldUtil.getUserName(), rows.size());
+        }
         if (plain) {
             log.warn("[CDR] 导出明文号码：rows={}, type={}, outType={}, phone={}, extension={}, begin={}, end={}",
                     rows.size(), query.getType(), query.getOutType(),
                     PhoneMasker.mask(query.getPhone()), query.getExtension(),
                     query.getBeginTime(), query.getEndTime());
         }
-        return buildCsv(rows, plain);
+        byte[] data = buildCsv(rows, plain);
+        // 每一次导出都落审计（含脱敏导出）：谁、什么条件、多少行、是否明文，事后可追溯
+        cdrExportAuditService.record(ShieldUtil.getUserId(), ShieldUtil.getUserName(),
+                summarize(query), rows.size(), plain);
+        return data;
+    }
+
+    /**
+     * 导出条件摘要：写入审计表的查询条件，号码按掩码口径记录，避免摘要本身变成泄露渠道。
+     */
+    private String summarize(CdrQueryVO query) {
+        StringBuilder sb = new StringBuilder(200);
+        appendIfPresent(sb, "type", query.getType() == null ? null : String.valueOf(query.getType()));
+        appendIfPresent(sb, "outType", query.getOutType() == null ? null : String.valueOf(query.getOutType()));
+        appendIfPresent(sb, "phone", PhoneMasker.mask(query.getPhone()));
+        appendIfPresent(sb, "extension", query.getExtension());
+        appendIfPresent(sb, "channelLine", query.getChannelLine());
+        appendIfPresent(sb, "state", query.getState() == null ? null : String.valueOf(query.getState()));
+        appendIfPresent(sb, "begin", query.getBeginTime());
+        appendIfPresent(sb, "end", query.getEndTime());
+        return sb.length() == 0 ? "全部" : sb.toString();
+    }
+
+    private void appendIfPresent(StringBuilder sb, String name, String value) {
+        if (Fc.isBlank(value)) {
+            return;
+        }
+        if (sb.length() > 0) {
+            sb.append(' ');
+        }
+        sb.append(name).append('=').append(value);
     }
 
     private byte[] buildCsv(List<CallInfoDO> rows, boolean plain) {

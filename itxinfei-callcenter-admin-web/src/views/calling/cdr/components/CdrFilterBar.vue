@@ -157,13 +157,13 @@ function doExport() {
       {{ showMore ? '收起筛选' : '更多筛选' }}
     </el-button>
     <div class="toolbar__actions">
-      <el-checkbox v-model:checked="exportPlain">
+      <el-checkbox v-permission="'cdr:phone:plain'" v-model:checked="exportPlain">
         完整号码
-        <el-tooltip content="勾选后导出未脱敏的完整手机号，点击导出需二次确认">
+        <el-tooltip content="勾选后导出未脱敏的完整手机号，点击导出需二次确认；无「号码明文」权限时后端仍会按脱敏导出">
           <QuestionFilled />
         </el-tooltip>
       </el-checkbox>
-      <el-button :loading="exporting" :aria-label="isMobile ? '导出' : undefined" @click="doExport">
+      <el-button v-permission="'cdr:export'" :loading="exporting" :aria-label="isMobile ? '导出' : undefined" @click="doExport">
         <Download />
         <span v-if="!isMobile">导出</span>
       </el-button>

@@ -214,7 +214,13 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
     public List<String> getUrlsByRoleIds(List<Long> roleIds, String clientCode) {
 		Long clientId = clientDao.queryIdByCode(clientCode).orElseThrow(()->new CallcenterException(CallcenterError.NotFind.getCode(), NOT_FOUND_CLIENT));
         return coreFunctionDao.listUrlByRole(roleIds, clientId);
-    }
+	}
+
+	@Override
+	public List<String> getCodesByRoleIds(List<Long> roleIds, String clientCode) {
+		Long clientId = clientDao.queryIdByCode(clientCode).orElseThrow(()->new CallcenterException(CallcenterError.NotFind.getCode(), NOT_FOUND_CLIENT));
+		return coreFunctionDao.listCodeByRole(roleIds, clientId);
+	}
 
     @Override
     public List<Tree<Long>> listMenuByRoleId(List<Long> roleIds, String clientCode, Long topMenuId) {

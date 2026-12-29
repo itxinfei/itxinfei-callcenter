@@ -22,6 +22,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import com.itxinfei.callcenter.aster.service.ICdrExportAuditService;
+import com.itxinfei.callcenter.aster.service.support.FunctionCodes;
 import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
@@ -43,6 +45,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -66,13 +69,19 @@ class CallCdrServiceImplTest {
     private RealtimeUsageMapper realtimeUsageMapper;
     @Mock
     private CallSeatScheduleDao callSeatScheduleDao;
+    @Mock
+    private ICdrExportAuditService cdrExportAuditService;
+    @Mock
+    private FunctionCodes functionCodes;
 
     private CallCdrServiceImpl service;
 
     @BeforeEach
     void setUp() {
+        // 默认给导出权限，避免与本用例要断言的其它口径抢戏；具体用例可覆盖
+        lenient().when(functionCodes.canExport()).thenReturn(true);
         service = new CallCdrServiceImpl(cdrDao, callAgentDao, callModelDao, realtimeUsageMapper,
-                callSeatScheduleDao);
+                callSeatScheduleDao, cdrExportAuditService, functionCodes);
     }
 
     // ---------------- 归属校验 ----------------
@@ -207,6 +216,22 @@ class CallCdrServiceImplTest {
         SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         assertEquals("2026-11-29 00:00:00", formatter.format(start.getValue()));
         assertEquals("2026-11-29 23:59:59", formatter.format(end.getValue()));
+    }
+
+    @Test
+    void pageMasksPhoneUnlessPlainCode() {
+        CallInfoDO row = call(7L);
+        row.setPhone("13800001111");
+        doReturn(Pg.of(1, List.of(row))).when(cdrDao).page(any(), any(), any());
+
+        // 无明文码：默认掩码
+        var masked = service.page(new CdrQueryVO());
+        assertEquals("138****1111", masked.getList().get(0).getPhone());
+
+        // 持 cdr:phone:plain：保留完整号（超管同口径，见 FunctionCodes）
+        when(functionCodes.canPlainPhone()).thenReturn(true);
+        var plain = service.page(new CdrQueryVO());
+        assertEquals("13800001111", plain.getList().get(0).getPhone());
     }
 
     // ---------------- detail ----------------
@@ -495,6 +520,8 @@ class CallCdrServiceImplTest {
     @Test
     void exportCsvKeepsFullPhoneWhenMaskExplicitlyDisabled() throws Exception {
         when(cdrDao.countForExport(any(), any(), any())).thenReturn(1L);
+        // 明文导出需同时满足「调用方 mask=false」与「持 cdr:phone:plain 码」
+        when(functionCodes.canPlainPhone()).thenReturn(true);
         CallInfoDO row = call(6L);
         row.setPhone("13800001111");
         row.setExtension("3001");

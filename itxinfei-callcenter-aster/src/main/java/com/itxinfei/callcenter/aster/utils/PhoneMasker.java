@@ -21,6 +21,15 @@ public final class PhoneMasker {
     }
 
     /**
+     * 按权限决定号码是否脱敏：{@code plain=true} 返回原值（有明文权限），否则打码。
+     *
+     * <p>分页/详情/导出统一走这里，避免各处各写一遍 if。</p>
+     */
+    public static String maskUnless(String phone, boolean plain) {
+        return plain ? Fc.toStr(phone, "") : mask(phone);
+    }
+
+    /**
      * 手机号/座机脱敏：保留前 3 位与后 4 位，中间用四个星号。
      */
     public static String mask(String phone) {

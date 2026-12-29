@@ -99,6 +99,21 @@ public class SystemClientController extends BaseController implements SystemClie
     }
 
     @Override
+    @GetMapping("/tenant/getConfig")
+    public R<java.util.Map<String, String>> getTenantConfig(@RequestParam String tenantCode) {
+        return R.data(tenantService.configByCode(tenantCode));
+    }
+
+    @Override
+    @GetMapping("/function/getCodesByRoleIds")
+    public R<List<String>> getCodesByRoleIds(@RequestParam List<Long> roleIds, @RequestParam(required = false) String clientCode) {
+        if (Fc.isBlank(clientCode)) {
+            return R.data(java.util.List.of());
+        }
+        return R.data(coreFunctionService.getCodesByRoleIds(roleIds, clientCode));
+    }
+
+    @Override
     @GetMapping("/client/getClientByClientCode")
     public R<ClientDTO> getClientByClientCode(@RequestParam String clientCode) {
         return R.data(BeanUtil.copyProperties(coreClientService.getOneByField(CoreClient::getClientCode, clientCode), ClientDTO.class));

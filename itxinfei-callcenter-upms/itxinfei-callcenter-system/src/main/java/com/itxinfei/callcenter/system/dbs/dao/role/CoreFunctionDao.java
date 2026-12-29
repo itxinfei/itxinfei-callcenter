@@ -105,6 +105,29 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	}
 
 	/**
+	 * 获取角色持有的功能码（按钮级权限点）
+	 *
+	 * <p>与 {@link #listUrlByRole} 同源同口径：按 client + 角色关联查 tb_core_function，
+	 * 只取 code 非空的行。URL 鉴权用 URL，服务层判权用这个。</p>
+	 *
+	 * @author itxinfei
+	 * @param roleIds 角色ID
+	 * @param clientId 客户端ID
+	 * @return 功能码列表
+	 **/
+	public List<String> listCodeByRole(List<Long> roleIds, Long clientId) {
+		if (Fc.isEmpty(roleIds)) {
+			return ListUtil.empty();
+		}
+		return super.objListAs(Wrappers.getQueryWrapper()
+				.select(CoreFunction::getCode)
+				.eq(CoreFunction::getClientId, clientId)
+				.isNotNull(CoreFunction::getCode)
+				.leftJoin(CoreRoleFunction.class).on(CoreRoleFunction::getFunctionId, CoreFunction::getId)
+				.in(CoreRoleFunction::getRoleId, roleIds), String.class);
+	}
+
+	/**
 	 * 获取功能树
 	 *
 	 * @author itxinfei

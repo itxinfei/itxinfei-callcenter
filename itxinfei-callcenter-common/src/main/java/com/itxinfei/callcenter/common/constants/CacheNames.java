@@ -81,6 +81,8 @@ public interface CacheNames {
     String URL_CLIENT_ROLE_KEY = "url:client:role:";
     /* 通过角色ID查询所有菜单 **/
     String MENU_CLIENT_ROLE_KEY = "menu:client:role:";
+    /** 通过角色ID查询功能码（按钮级权限，如 cdr:phone:plain） **/
+    String CODE_CLIENT_ROLE_KEY = "code:client:role:";
 
     /**
      * 组织架构缓存
@@ -105,6 +107,8 @@ public interface CacheNames {
     String TENANT_KEY = "itxinfei-callcenter:tenant";
     /* 通过CODE获取租户信息 **/
     String TENANT_CODE_KEY = "code:";
+    /** 通过CODE获取租户设置（config JSON，如录音告知音开关） **/
+    String TENANT_CONFIG_KEY = "config:";
 
     /**
      * 客户端缓存

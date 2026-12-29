@@ -113,6 +113,16 @@ public interface CoreFunctionService extends BaseService<CoreFunction> {
     List<String> getUrlsByRoleIds(List<Long> roleIds, String clientCode);
 
     /**
+     * 查询角色持有的功能码（按钮级权限点）
+     *
+     * @author itxinfei
+     * @param roleIds 角色ID列表
+     * @param clientCode 客户端编码
+     * @return 功能码列表
+     */
+    List<String> getCodesByRoleIds(List<Long> roleIds, String clientCode);
+
+    /**
      * 查询树形菜单
      * 
      * @author itxinfei
