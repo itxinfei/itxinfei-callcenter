@@ -64,3 +64,17 @@ test('号码资源：行内释放走二次确认并生效', async ({ page }) => 
   await expect(page.locator('.el-message').first()).toContainText('号码已释放（干跑）')
   await expect(row.locator('td').nth(2)).toHaveText('released')
 })
+
+test('线路供应商：状态卡渲染与线路测试弹层', async ({ page }) => {
+  await login(page)
+  await page.goto('/#/calling/line-provider')
+
+  await expect(page.getByText('移动固话接入')).toBeVisible()
+  await expect(page.getByText(/状态：/)).toBeVisible()
+
+  await page.getByRole('button', { name: '线路测试' }).click()
+  const dialog = page.locator('.el-dialog:visible')
+  await expect(dialog).toBeVisible()
+  await dialog.locator('.el-dialog__headerbtn').click()
+  await expect(page.locator('.el-dialog:visible')).toHaveCount(0)
+})
