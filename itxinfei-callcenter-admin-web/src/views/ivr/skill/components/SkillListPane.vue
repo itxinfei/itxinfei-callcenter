@@ -164,7 +164,7 @@ defineExpose({ fetchList })
       <div class="toolbar">
         <span v-if="!isMobile" class="xf-help">
           <el-tooltip content="链路型技能挂在固定钩子上，条件命中即执行，不消耗模型调用；工具型技能交给模型自行判断何时调用，描述就是模型唯一的判断依据。挂载点决定能做什么动作：电话接通时不能播话术，电话结束时不能挂机。">
-            <el-button type="text" circle aria-label="技能说明"><QuestionFilled /></el-button>
+            <el-button link circle aria-label="技能说明"><QuestionFilled /></el-button>
           </el-tooltip>
         </span>
         <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">

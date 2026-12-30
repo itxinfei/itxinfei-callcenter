@@ -14,7 +14,7 @@ defineProps<{
   <div class="toolbar">
     <span class="xf-help">
       <el-tooltip content="角色决定用户可见菜单与操作按钮。超级管理员、匿名用户为系统内置角色，只能查看不能删除。">
-        <el-button type="text" circle aria-label="角色说明"><QuestionFilled /></el-button>
+        <el-button link circle aria-label="角色说明"><QuestionFilled /></el-button>
       </el-tooltip>
     </span>
     <div class="toolbar__right">

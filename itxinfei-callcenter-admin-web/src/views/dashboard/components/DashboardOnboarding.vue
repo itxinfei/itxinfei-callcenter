@@ -51,7 +51,7 @@ const emit = defineEmits<{
       <el-button v-if="!done" type="primary" size="small" @click="emit('go')">
         {{ currentAction }}
       </el-button>
-      <el-button v-else type="text" size="small" @click="emit('collapse')">收起</el-button>
+      <el-button v-else link size="small" @click="emit('collapse')">收起</el-button>
     </section>
   </Transition>
 </template>

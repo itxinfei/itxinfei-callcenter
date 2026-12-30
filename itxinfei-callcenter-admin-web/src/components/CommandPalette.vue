@@ -101,7 +101,7 @@ function onKeydown(event: KeyboardEvent) {
  ref="inputRef"
  v-model="keyword"
  class="cmd__input"
- type="text"
+ link
  placeholder="搜索菜单：页面名、分组或路径"
  autocomplete="off"
           @keydown="onKeydown"

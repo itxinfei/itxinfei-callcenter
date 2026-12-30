@@ -368,7 +368,7 @@ onMounted(() => {
       <div class="toolbar">
         <span v-if="!isMobile" class="xf-help">
           <el-tooltip content="路由号码支持正则（如 010.*、138[0-9]{8}），整个号码匹配才算命中；同一方向下按优先级从高到低取第一条，日程不在生效时段会跳过。坐席、技能组、放音的目标值填对应对象 ID，保存时会校验存在且已启用。">
-            <el-button type="text" circle aria-label="路由说明">
+            <el-button link circle aria-label="路由说明">
               <QuestionFilled />
             </el-button>
           </el-tooltip>

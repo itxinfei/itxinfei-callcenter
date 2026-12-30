@@ -52,7 +52,7 @@ const showMore = ref(false)
         </el-button>
         <div class="toolbar__right">
           <el-tooltip content="IVR 流程按节点编码串联执行：运行期从开始节点的 nextNode 进入，节点里的 nextNode 指向下一节点，填 end 表示流程结束。停用后新呼叫不会再进入该流程。">
-            <el-button v-if="!isMobile" type="text" aria-label="IVR 流程说明">
+            <el-button v-if="!isMobile" link aria-label="IVR 流程说明">
               <QuestionFilled />
             </el-button>
           </el-tooltip>

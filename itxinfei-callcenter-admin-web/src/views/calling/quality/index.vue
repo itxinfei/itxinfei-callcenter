@@ -262,7 +262,7 @@ onMounted(() => {
       <div class="toolbar">
         <span v-if="!isMobile" class="xf-help">
           <el-tooltip content="质检按固定五项打分（各 0-20 分）：服务态度、业务准确、沟通规范、情绪控制、信息记录。总分由服务端求和，≥90 优秀、70-89 合格、<70 待改进；一通电话只保留一条有效记录。">
-            <el-button type="text" circle aria-label="质检说明">
+            <el-button link circle aria-label="质检说明">
               <QuestionFilled />
             </el-button>
           </el-tooltip>

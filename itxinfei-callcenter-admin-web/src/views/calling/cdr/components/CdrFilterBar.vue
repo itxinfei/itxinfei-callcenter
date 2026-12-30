@@ -106,7 +106,7 @@ function doExport() {
   <div class="toolbar">
     <span v-if="!isMobile" class="xf-help">
       <el-tooltip content="通话记录由 Asterisk 呼叫链路自动写入，这里只读查询。录音数字标识对应文件服务记录，路径标识为 Asterisk 本地录音路径。">
-        <el-button type="text" circle aria-label="通话记录说明">
+        <el-button link circle aria-label="通话记录说明">
           <QuestionFilled />
         </el-button>
       </el-tooltip>

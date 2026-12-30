@@ -336,7 +336,7 @@ onMounted(() => {
       <div class="toolbar">
         <span v-if="!isMobile" class="xf-help">
           <el-tooltip content="系统用户来自底座 tb_core_user；新建用户使用系统参数里的默认密码，停用后无法登录。角色决定菜单与按钮权限。">
-            <el-button type="text" circle aria-label="用户管理说明">
+            <el-button link circle aria-label="用户管理说明">
               <QuestionFilled />
             </el-button>
           </el-tooltip>

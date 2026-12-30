@@ -263,7 +263,7 @@ onMounted(fetchList)
       <div class="toolbar">
         <span class="xf-help">
           <el-tooltip content="画像模版是给模型的一段「用户信息」：在智能体提示词里写 {{ PROFILE_PLACEHOLDER }}，通话时整段替换成模版正文；正文里的 {{ FIELD_SAMPLE }} 会按变量取数渲染。姓名占位符命中后落到通话记录的用户画像姓名。">
-            <el-button type="text" circle aria-label="画像说明"><QuestionFilled /></el-button>
+            <el-button link circle aria-label="画像说明"><QuestionFilled /></el-button>
           </el-tooltip>
         </span>
         <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">

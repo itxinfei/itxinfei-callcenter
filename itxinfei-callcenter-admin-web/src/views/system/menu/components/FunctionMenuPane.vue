@@ -42,7 +42,7 @@ function typeMeta(value: FunctionType) {
           <div class="toolbar">
             <span class="xf-help">
               <el-tooltip content="这里维护后端功能资源（菜单、按钮、接口）。当前管理端左侧导航仍是静态菜单，角色授权会控制后端接口与按钮权限，但不会实时改变左侧导航。">
-                <el-button type="text" circle aria-label="菜单说明"><QuestionFilled /></el-button>
+                <el-button link circle aria-label="菜单说明"><QuestionFilled /></el-button>
               </el-tooltip>
             </span>
             <div class="xf-field">

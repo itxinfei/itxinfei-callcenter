@@ -69,7 +69,7 @@ function onReset() {
 
     <template #footer>
       <div class="navset__footer">
-        <el-button type="text" @click="onReset">重置</el-button>
+        <el-button link @click="onReset">重置</el-button>
         <el-button type="primary" @click="onSave">保存</el-button>
       </div>
     </template>

@@ -294,7 +294,7 @@ onMounted(fetchList)
       <div class="toolbar">
         <span class="xf-help">
           <el-tooltip content="变量是「提示词取数」：配置一个第三方接口和字段映射，提示词里写 {{ PLACEHOLDER_TIP }}，通话前并发拉取并替换；取不到值统一显示「无」，不会让占位符被原样播报。">
-            <el-button type="text" circle aria-label="变量说明"><QuestionFilled /></el-button>
+            <el-button link circle aria-label="变量说明"><QuestionFilled /></el-button>
           </el-tooltip>
         </span>
         <el-button v-if="isMobile" @click="filtersOpen = !filtersOpen">
@@ -499,7 +499,7 @@ onMounted(fetchList)
             <el-select class="xf-w-140" v-model="field.type"  >
 <el-option v-for="(opt, optIdx) in VARIABLE_TYPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
 </el-select>
-            <el-button type="text" danger @click="removeField(index)">
+            <el-button link danger @click="removeField(index)">
               <Delete />
             </el-button>
           </div>

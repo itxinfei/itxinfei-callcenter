@@ -229,7 +229,7 @@ onMounted(fetchTree)
       <div class="toolbar">
         <span class="xf-help">
           <el-tooltip content="组织树是用户归属与数据权限的基础。编码在租户内应保持唯一，上级机构删除前必须先清空下级。">
-            <el-button type="text" circle aria-label="组织说明"><QuestionFilled /></el-button>
+            <el-button link circle aria-label="组织说明"><QuestionFilled /></el-button>
           </el-tooltip>
         </span>
         <div class="toolbar__right">

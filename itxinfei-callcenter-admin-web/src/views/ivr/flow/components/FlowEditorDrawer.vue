@@ -569,13 +569,13 @@ defineExpose({ openCreate, openEdit })
                         <div class="node-item__meta">{{ nodeTypes.find((item) => item.value === node.type)?.label }} · {{ node.code }}</div>
                       </div>
                       <div class="node-item__ops" @click.stop>
-                        <el-button type="text" size="small" :disabled="index === 0" @click="moveNode(index, -1)">
+                        <el-button link size="small" :disabled="index === 0" @click="moveNode(index, -1)">
                           <ArrowUp />
                         </el-button>
-                        <el-button type="text" size="small" :disabled="index === nodes.length - 1" @click="moveNode(index, 1)">
+                        <el-button link size="small" :disabled="index === nodes.length - 1" @click="moveNode(index, 1)">
                           <ArrowDown />
                         </el-button>
-                        <el-button type="text" size="small" danger :disabled="node.type === 'start'" @click="removeNode(index)">
+                        <el-button link size="small" danger :disabled="node.type === 'start'" @click="removeNode(index)">
                           <Delete />
                         </el-button>
                       </div>

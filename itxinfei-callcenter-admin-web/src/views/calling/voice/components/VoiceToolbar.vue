@@ -31,7 +31,7 @@ const { isMobile } = useViewport()
   <div class="toolbar">
         <span v-if="!isMobile" class="xf-help">
           <el-tooltip content="语音文件只登记元数据，音频本体存放在文件服务（fileId 对应 tb_resource_file）。放音链路按用途取用：排队音给队列、转坐席音给转接提示、IVR 放音给流程节点。">
-            <el-button v-if="!isMobile" type="text" aria-label="语音文件说明">
+            <el-button v-if="!isMobile" link aria-label="语音文件说明">
               <QuestionFilled />
             </el-button>
           </el-tooltip>

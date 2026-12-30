@@ -322,7 +322,7 @@ onMounted(fetchList)
       <div class="toolbar">
         <span v-if="!isMobile" class="xf-help">
           <el-tooltip content="线路直接对应 Asterisk PJSIP 端点，端点标识为 trunk_<ID>，外呼拨号串为 PJSIP/被叫号码@trunk_<ID>。IP 对接按对端 IP/CIDR 识别；账号认证可承接对端注册并用于出局鉴权。停用即回收端点，删除前会检查是否仍被路由引用。">
-            <el-button type="text" circle aria-label="线路说明">
+            <el-button link circle aria-label="线路说明">
               <QuestionFilled />
             </el-button>
           </el-tooltip>
