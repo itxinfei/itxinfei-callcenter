@@ -11,25 +11,28 @@
 #   MYSQL_PASSWORD=xxx bash backup-mysql.sh --dry-run
 #
 # 环境变量：
-#   MYSQL_HOST / MYSQL_PORT / MYSQL_USER / MYSQL_PASSWORD
-#       连接参数。PASSWORD 无默认值，必须由环境变量或 .env 注入（不回显在命令行）。
-#   DB_LIST        空格分隔的库名，默认「主库 + 话单库」
-#   BACKUP_DIR     本地存放目录，默认脚本所在目录
-#   REMOTE_HOST    异机目标 user@host[:远端目录]，留空则只存本地
-#   KEEP_DAYS      保留天数，默认 14（按文件 mtime 清理本地与异机）
-#   COMPRESS       gzip（默认）或 none
+#   BACKUP_MYSQL_HOST / BACKUP_MYSQL_PORT / BACKUP_MYSQL_USER / BACKUP_MYSQL_PASSWORD
+#       连接参数（推荐带 BACKUP_ 前缀，避免与业务连接混用；也兼容无前缀写法）。
+#       PASSWORD 无默认值，必须由环境变量或 .env 注入（不回显在命令行）。
+#   DB_LIST             空格分隔的库名，默认「主库 + 话单库」
+#   BACKUP_DIR          本地存放目录，默认脚本所在目录
+#   BACKUP_REMOTE_HOST  异机目标 user@host，留空则只存本地
+#   BACKUP_REMOTE_DIR   远端目录，默认当前目录
+#   BACKUP_KEEP_DAYS    保留天数，默认 14（按文件 mtime 清理本地与异机）
+#   COMPRESS            gzip（默认）或 none
 # =============================================================================
 set -euo pipefail
 
-MYSQL_HOST="${MYSQL_HOST:-127.0.0.1}"
-MYSQL_PORT="${MYSQL_PORT:-3306}"
-MYSQL_USER="${MYSQL_USER:-root}"
-MYSQL_PASSWORD="${MYSQL_PASSWORD:?need MYSQL_PASSWORD}"
+MYSQL_HOST="${BACKUP_MYSQL_HOST:-${MYSQL_HOST:-127.0.0.1}}"
+MYSQL_PORT="${BACKUP_MYSQL_PORT:-${MYSQL_PORT:-3306}}"
+MYSQL_USER="${BACKUP_MYSQL_USER:-${MYSQL_USER:-root}}"
+MYSQL_PASSWORD="${BACKUP_MYSQL_PASSWORD:-${MYSQL_PASSWORD:-}}"
+[ -n "$MYSQL_PASSWORD" ] || { echo "need BACKUP_MYSQL_PASSWORD（或 MYSQL_PASSWORD）" >&2; exit 2; }
 DB_LIST="${DB_LIST:-itxinfei_callcenter itxinfei_callcenter_asterisk}"
 BACKUP_DIR="${BACKUP_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
-REMOTE_HOST="${REMOTE_HOST:-}"
-REMOTE_DIR="${REMOTE_DIR:-.}"
-KEEP_DAYS="${KEEP_DAYS:-14}"
+REMOTE_HOST="${BACKUP_REMOTE_HOST:-${REMOTE_HOST:-}}"
+REMOTE_DIR="${BACKUP_REMOTE_DIR:-${REMOTE_DIR:-.}}"
+KEEP_DAYS="${BACKUP_KEEP_DAYS:-${KEEP_DAYS:-14}}"
 COMPRESS="${COMPRESS:-gzip}"
 
 DRY_RUN=0

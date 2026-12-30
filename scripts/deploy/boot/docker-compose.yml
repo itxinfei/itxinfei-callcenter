@@ -1,6 +1,7 @@
 services:
   itxinfei-callcenter-boot:
-    image: itxinfei-callcenter/itxinfei-callcenter-boot:1.0.9
+    # 镜像 tag 由 .env 注入，回滚/灰度只改这一个值（见 scripts/deploy/release/）
+    image: itxinfei-callcenter/itxinfei-callcenter-boot:${BOOT_IMAGE_TAG:?need BOOT_IMAGE_TAG}
     container_name: itxinfei-callcenter-boot
     restart: always
     # 镜像 CMD 默认 --spring.profiles.active=test（联调口径）；生产必须切 prod，

@@ -2,7 +2,8 @@ name: itxinfei-callcenter-middleware
 
 services:
   mysql:
-    image: mysql:8.4.13
+    # 中间件版本升级走这里，默认值与现网一致（8.4.13）
+    image: mysql:${MYSQL_IMAGE_TAG:-8.4.13}
     container_name: itxinfei-callcenter-mysql
     restart: unless-stopped
     environment:
@@ -33,7 +34,7 @@ services:
       - itxinfei-callcenter-middleware
 
   redis:
-    image: redis:8.10.3-alpine
+    image: redis:${REDIS_IMAGE_TAG:-8.10.3-alpine}
     container_name: itxinfei-callcenter-redis
     restart: unless-stopped
     environment:

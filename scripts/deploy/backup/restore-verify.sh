@@ -12,7 +12,8 @@
 #   ... --db itxinfei_callcenter --suffix _verify --dry-run
 #
 # 环境变量：
-#   MYSQL_HOST / MYSQL_PORT / MYSQL_USER / MYSQL_PASSWORD  连接（PASSWORD 必填）
+#   BACKUP_MYSQL_HOST / BACKUP_MYSQL_PORT / BACKUP_MYSQL_USER / BACKUP_MYSQL_PASSWORD
+#       连接参数（推荐带 BACKUP_ 前缀；兼容无前缀写法）。PASSWORD 必填。
 #   FROM       备份目录或 dump 文件（可用 --from 覆盖）
 #   DB         源库名，默认从文件名解析
 #   SUFFIX     验证库命名后缀，默认 _restore_verify
@@ -20,10 +21,11 @@
 # =============================================================================
 set -euo pipefail
 
-MYSQL_HOST="${MYSQL_HOST:-127.0.0.1}"
-MYSQL_PORT="${MYSQL_PORT:-3306}"
-MYSQL_USER="${MYSQL_USER:-root}"
-MYSQL_PASSWORD="${MYSQL_PASSWORD:?need MYSQL_PASSWORD}"
+MYSQL_HOST="${BACKUP_MYSQL_HOST:-${MYSQL_HOST:-127.0.0.1}}"
+MYSQL_PORT="${BACKUP_MYSQL_PORT:-${MYSQL_PORT:-3306}}"
+MYSQL_USER="${BACKUP_MYSQL_USER:-${MYSQL_USER:-root}}"
+MYSQL_PASSWORD="${BACKUP_MYSQL_PASSWORD:-${MYSQL_PASSWORD:-}}"
+[ -n "$MYSQL_PASSWORD" ] || { echo "need BACKUP_MYSQL_PASSWORD（或 MYSQL_PASSWORD）" >&2; exit 2; }
 FROM="${FROM:-}"
 DB="${DB:-}"
 SUFFIX="${SUFFIX:-_restore_verify}"

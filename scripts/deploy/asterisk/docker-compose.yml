@@ -3,7 +3,8 @@ services:
     # 本地构建，基础镜像 andrius/asterisk:22.11.0_debian-trixie
     build:
       context: ./image
-    image: itxinfei-callcenter/asterisk:22
+    # 镜像 tag 由 .env 注入，默认与历史值一致（22）
+    image: itxinfei-callcenter/asterisk:${ASTERISK_IMAGE_TAG:-22}
     hostname: "itxinfei-callcenter-asterisk"
     container_name: "asterisk"
     network_mode: "host"

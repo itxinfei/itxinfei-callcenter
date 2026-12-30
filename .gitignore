@@ -34,6 +34,9 @@ logs/
 # 锚定仓库根：只忽略根 backup/；scripts/deploy/backup/ 是部署脚本，必须入库
 /backup/
 
+# 发布状态文件（rollout.sh 记录当前/上一次镜像 tag，属运行产物）
+scripts/deploy/release/state.json
+
 # Asterisk 构建源码包（由 download-sources.sh 生成）
 scripts/deploy/asterisk/image/vendor/
 
@@ -48,7 +51,8 @@ application-local.yml
 # 上传与临时目录（file/ 只忽略仓库根的运行目录，别误伤源码里的 service/file 包）
 uploads/
 tmp/
-release/
+# 只忽略仓库根的发布产物目录；scripts/deploy/release/ 是部署脚本，必须入库
+/release/
 /file/
 !**/src/main/java/**/file/
 out/
