@@ -1,0 +1,107 @@
+/* 工单页共用骨架：列表操作列、详情抽屉的标题/客户卡片/流转记录 */
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+}
+
+.muted {
+  color: var(--xf-text-3);
+}
+
+.overdue-tag {
+  margin-left: var(--xf-gap-xs);
+}
+
+.detail-title {
+  font-size: var(--xf-font-md);
+  font-weight: 600;
+  color: var(--xf-text-1);
+}
+
+.detail-meta {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.detail-block {
+  margin-top: var(--xf-gap-md);
+  padding: var(--xf-gap);
+  background: var(--xf-bg);
+  border-radius: var(--xf-radius-sm);
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+}
+
+.detail-section {
+  margin: var(--xf-gap-lg) 0 var(--xf-gap-xs);
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+}
+
+.customer-card {
+  margin-top: var(--xf-gap-md);
+  padding: var(--xf-gap);
+  background: var(--xf-bg);
+  border-radius: var(--xf-radius-sm);
+}
+
+.customer-head {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  min-width: 0;
+}
+
+.customer-name {
+  font-size: var(--xf-font-sm);
+  font-weight: 600;
+  color: var(--xf-text-1);
+}
+
+.customer-line {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.customer-tags {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-primary);
+}
+
+.customer-remark {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+  word-break: break-all;
+}
+
+.customer-empty {
+  margin-top: var(--xf-gap-md);
+  padding: var(--xf-gap);
+  background: var(--xf-bg);
+  border-radius: var(--xf-radius-sm);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.log-row {
+  padding: var(--xf-gap-xs) 0;
+  border-bottom: 1px solid var(--xf-border);
+}
+
+.log-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.log-remark {
+  margin-top: var(--xf-gap-2xs);
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-1);
+}
