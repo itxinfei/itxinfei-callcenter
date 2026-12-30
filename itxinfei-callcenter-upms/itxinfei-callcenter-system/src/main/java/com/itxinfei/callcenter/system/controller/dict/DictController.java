@@ -224,15 +224,21 @@ public class DictController extends BaseController {
         return R.data(toDictVO(coreDictService.getById(id)));
     }
 
-	/** DEC-17：控制器只出 VO，实体不下沉到出参 */
+	/** DEC-17：控制器只出 VO，实体不下沉到出参；取不到（跨租户 / 已删）时保持 200 + data=null 原语义 */
 	private CoreDictTypeVO toTypeVO(CoreDictType dictType) {
+		if (dictType == null) {
+			return null;
+		}
 		CoreDictTypeVO vo = new CoreDictTypeVO();
 		BeanUtils.copyProperties(dictType, vo);
 		return vo;
 	}
 
-	/** DEC-17：控制器只出 VO，实体不下沉到出参 */
+	/** DEC-17：控制器只出 VO，实体不下沉到出参；取不到（跨租户 / 已删）时保持 200 + data=null 原语义 */
 	private CoreDictVO toDictVO(CoreDict dict) {
+		if (dict == null) {
+			return null;
+		}
 		CoreDictVO vo = new CoreDictVO();
 		BeanUtils.copyProperties(dict, vo);
 		return vo;

@@ -137,8 +137,11 @@ public class PostController extends BaseController {
         return R.data(toDetailVO(postService.getById(id)));
     }
 
-	/** DEC-17：控制器只出 VO，实体不下沉到出参 */
+	/** DEC-17：控制器只出 VO，实体不下沉到出参；取不到（跨租户 / 已删）时保持 200 + data=null 原语义 */
 	private PostDetailVO toDetailVO(CorePost post) {
+		if (post == null) {
+			return null;
+		}
 		PostDetailVO vo = new PostDetailVO();
 		BeanUtils.copyProperties(post, vo);
 		return vo;

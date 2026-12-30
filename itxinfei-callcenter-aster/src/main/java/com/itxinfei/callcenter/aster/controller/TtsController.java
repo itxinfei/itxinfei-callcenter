@@ -85,6 +85,9 @@ public class TtsController extends BaseController {
      * DEC-17：TTS 预生成返回的语音库记录改走 {@link VoiceFileVO}，与 {@code /voice/*} 同口径。
      */
     private VoiceFileVO toVO(CallVoiceFileDO voiceFile) {
+        if (voiceFile == null) {
+            return null;
+        }
         VoiceFileVO vo = new VoiceFileVO();
         BeanUtils.copyProperties(voiceFile, vo);
         return vo;

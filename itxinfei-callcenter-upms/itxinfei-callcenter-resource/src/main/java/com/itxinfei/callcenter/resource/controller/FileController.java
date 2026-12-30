@@ -235,8 +235,11 @@ public class FileController extends BaseController {
 		return R.status(coreFileService.deleteGroup(id));
 	}
 
-	/** DEC-17：控制器只出 VO，实体不下沉到出参 */
+	/** DEC-17：控制器只出 VO，实体不下沉到出参；取不到（跨租户 / 已删）时保持 200 + data=null 原语义 */
 	private ResourceFileVO toFileVO(ResourceFile file) {
+		if (file == null) {
+			return null;
+		}
 		ResourceFileVO vo = new ResourceFileVO();
 		BeanUtils.copyProperties(file, vo);
 		return vo;

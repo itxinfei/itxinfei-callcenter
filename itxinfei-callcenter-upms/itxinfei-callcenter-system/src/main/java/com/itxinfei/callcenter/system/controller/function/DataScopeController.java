@@ -192,8 +192,11 @@ public class DataScopeController {
         return R.data(toVO(dataScopeService.getById(id)));
     }
 
-	/** DEC-17：控制器只出 VO，实体不下沉到出参 */
+	/** DEC-17：控制器只出 VO，实体不下沉到出参；取不到（跨租户 / 已删）时保持 200 + data=null 原语义 */
 	private CoreDataScopeVO toVO(CoreDataScope dataScope) {
+		if (dataScope == null) {
+			return null;
+		}
 		CoreDataScopeVO vo = new CoreDataScopeVO();
 		BeanUtils.copyProperties(dataScope, vo);
 		return vo;
