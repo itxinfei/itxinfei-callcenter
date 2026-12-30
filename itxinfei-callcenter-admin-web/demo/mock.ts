@@ -846,6 +846,59 @@ function miss() {
 }
 
 /**
+ * 演示字典数据（按 dictTypeCode 分组）。
+ * <br/>
+ * 系统字典管理页走 `/core/dict/listByType`，模型表单的下拉走 `/core/dict/getDictListByType`
+ * （`apis/model.ts` 的 dictRequest 未导出、模块级创建，靠 demoBoot 覆盖 axios.create 接管），
+ * 两者共用这一份，避免同一字典两处口径。
+ * <br/>
+ * MODEL_PROVIDER / MODEL_PROTOCOL 与 `apis/model.ts` 的前端兜底常量对齐（文案一致）——演示站命中字典后
+ * 页面优先用字典，取不到仍回落常量，两条路径不能显示出不同文案。
+ * MODEL_PROVIDER 额外多一项演示专属「本地演示网关（demo-gateway）」，仅用于让 e2e 能分辨下拉数据来自
+ * demo/mock 还是常量兜底。
+ */
+const DICT_ITEMS: Record<string, Array<Record<string, unknown>>> = {
+  YYZL: [
+    { id: 'yi1', dictTypeCode: 'YYZL', code: 'zh-CN', name: '中文', locale: 'zh-CN', sortNum: 1 },
+    { id: 'yi2', dictTypeCode: 'YYZL', code: 'en-US', name: '英文', locale: 'en-US', sortNum: 2 },
+  ],
+  dnc_source: [
+    { id: 'di1', dictTypeCode: 'dnc_source', code: 'manual', name: '人工录入', sortNum: 1 },
+    { id: 'di2', dictTypeCode: 'dnc_source', code: 'import', name: '批量导入', sortNum: 2 },
+    { id: 'di3', dictTypeCode: 'dnc_source', code: 'api', name: '接口同步', sortNum: 3 },
+  ],
+  hangup_reason: [
+    { id: 'hi1', dictTypeCode: 'hangup_reason', code: 'customer', name: '客户挂断', sortNum: 1 },
+    { id: 'hi2', dictTypeCode: 'hangup_reason', code: 'agent', name: '坐席挂断', sortNum: 2 },
+    { id: 'hi3', dictTypeCode: 'hangup_reason', code: 'system', name: '系统挂断', sortNum: 3 },
+  ],
+  MODEL_PROVIDER: [
+    { id: 'mp1', dictTypeCode: 'MODEL_PROVIDER', code: 'dashscope', name: '阿里云百炼（dashscope）', sortNum: 1 },
+    { id: 'mp2', dictTypeCode: 'MODEL_PROVIDER', code: 'volcengine', name: '火山引擎（volcengine）', sortNum: 2 },
+    { id: 'mp3', dictTypeCode: 'MODEL_PROVIDER', code: 'deepseek', name: '深度求索 DeepSeek', sortNum: 3 },
+    { id: 'mp4', dictTypeCode: 'MODEL_PROVIDER', code: 'zhipu', name: '智谱 GLM（zhipu）', sortNum: 4 },
+    { id: 'mp5', dictTypeCode: 'MODEL_PROVIDER', code: 'moonshot', name: '月之暗面 Kimi（moonshot）', sortNum: 5 },
+    { id: 'mp6', dictTypeCode: 'MODEL_PROVIDER', code: 'minimax', name: 'MiniMax', sortNum: 6 },
+    { id: 'mp7', dictTypeCode: 'MODEL_PROVIDER', code: 'iflytek', name: '科大讯飞（iflytek）', sortNum: 7 },
+    { id: 'mp8', dictTypeCode: 'MODEL_PROVIDER', code: 'qianfan', name: '百度千帆（qianfan）', sortNum: 8 },
+    { id: 'mp9', dictTypeCode: 'MODEL_PROVIDER', code: 'hunyuan', name: '腾讯混元（hunyuan）', sortNum: 9 },
+    { id: 'mp10', dictTypeCode: 'MODEL_PROVIDER', code: 'baichuan', name: '百川智能（baichuan）', sortNum: 10 },
+    { id: 'mp11', dictTypeCode: 'MODEL_PROVIDER', code: 'stepfun', name: '阶跃星辰（stepfun）', sortNum: 11 },
+    { id: 'mp12', dictTypeCode: 'MODEL_PROVIDER', code: 'lingyiwanwu', name: '零一万物（lingyiwanwu）', sortNum: 12 },
+    { id: 'mp13', dictTypeCode: 'MODEL_PROVIDER', code: 'openai', name: 'OpenAI', sortNum: 13 },
+    // 演示专属：只存在于演示字典，用来证明下拉真的走了 demo/mock 而不是前端常量兜底
+    { id: 'mp14', dictTypeCode: 'MODEL_PROVIDER', code: 'demo-gateway', name: '本地演示网关（demo-gateway）', sortNum: 14 },
+  ],
+  MODEL_PROTOCOL: [
+    { id: 'mt1', dictTypeCode: 'MODEL_PROTOCOL', code: 'openai-realtime', name: 'OpenAI Realtime', sortNum: 1 },
+    { id: 'mt2', dictTypeCode: 'MODEL_PROTOCOL', code: 'openai-chat', name: 'OpenAI Chat 兼容', sortNum: 2 },
+    { id: 'mt3', dictTypeCode: 'MODEL_PROTOCOL', code: 'volc-realtime', name: '豆包实时语音', sortNum: 3 },
+    { id: 'mt4', dictTypeCode: 'MODEL_PROTOCOL', code: 'iflytek-ws', name: '讯飞星火 WebSocket', sortNum: 4 },
+    { id: 'mt5', dictTypeCode: 'MODEL_PROTOCOL', code: 'cascaded', name: '级联（ASR+LLM+TTS）', sortNum: 5 },
+  ],
+}
+
+/**
  * 按 URL + 方法匹配演示数据；返回 null 表示未命中，由调用方兜底。
  * params 来自 axios config.params（自定义 adapter 不自动拼 query），与 url 上已有的 query 合并；
  * body 放最后，维持写接口「body 覆盖同名 query」的既有口径。
@@ -1759,23 +1812,12 @@ export function resolveDemo(
     ])
   }
   if (path === '/core/dict/listByType' && m === 'get') {
-    const dictItems: Record<string, Array<Record<string, unknown>>> = {
-      YYZL: [
-        { id: 'yi1', dictTypeCode: 'YYZL', code: 'zh-CN', name: '中文', locale: 'zh-CN', sortNum: 1 },
-        { id: 'yi2', dictTypeCode: 'YYZL', code: 'en-US', name: '英文', locale: 'en-US', sortNum: 2 },
-      ],
-      dnc_source: [
-        { id: 'di1', dictTypeCode: 'dnc_source', code: 'manual', name: '人工录入', sortNum: 1 },
-        { id: 'di2', dictTypeCode: 'dnc_source', code: 'import', name: '批量导入', sortNum: 2 },
-        { id: 'di3', dictTypeCode: 'dnc_source', code: 'api', name: '接口同步', sortNum: 3 },
-      ],
-      hangup_reason: [
-        { id: 'hi1', dictTypeCode: 'hangup_reason', code: 'customer', name: '客户挂断', sortNum: 1 },
-        { id: 'hi2', dictTypeCode: 'hangup_reason', code: 'agent', name: '坐席挂断', sortNum: 2 },
-        { id: 'hi3', dictTypeCode: 'hangup_reason', code: 'system', name: '系统挂断', sortNum: 3 },
-      ],
-    }
-    return ok(pageOf(dictItems[String(query.dictTypeCode_eq ?? '')] ?? [], query))
+    return ok(pageOf(DICT_ITEMS[String(query.dictTypeCode_eq ?? '')] ?? [], query))
+  }
+  // 模型表单下拉专用接口（dictRequest 未导出，靠 demoBoot 覆盖 axios.create 才走到这里）；
+  // 命中后页面优先用字典、取不到回落 apis/model.ts 的前端常量
+  if (path === '/core/dict/getDictListByType' && m === 'get') {
+    return ok(DICT_ITEMS[String(query.dictTypeCode_eq ?? '')] ?? [])
   }
   if (path.startsWith('/core/dict/getDictType/') && m === 'get') {
     const id = path.split('/').pop() ?? ''

@@ -45,6 +45,34 @@ test('大模型配置：编辑模型保存生效', async ({ page }) => {
   await expect(page.getByText('演示模型改名')).toBeVisible()
 })
 
+test('大模型配置：厂商与协议下拉取到演示字典', async ({ page }) => {
+  await login(page)
+  await page.goto('/#/ivr/model')
+
+  const row = page.locator('.el-table__row').first()
+  await row.waitFor({ timeout: 15000 })
+  await row.getByText('编辑', { exact: true }).click()
+
+  const drawer = page.locator('.el-drawer:visible')
+  await expect(drawer).toBeVisible()
+
+  // 字典接口 /core/dict/getDictListByType 由 demo/mock 提供，页面优先用字典、取不到回落前端常量。
+  // filterable select 的 placeholder 不渲染到 input 属性上，只能按表单项标签定位。
+  const providerItem = drawer.locator('.el-form-item').filter({ hasText: '厂商' }).first()
+  await providerItem.locator('.el-select__wrapper').click()
+  const providerMenu = page.locator('.el-select-dropdown:visible').last()
+  await expect(providerMenu.getByText('深度求索 DeepSeek')).toBeVisible()
+  // 14 = 与前端常量对齐的 13 项 + 演示专属「本地演示网关」，见到它即证明走的是 demo/mock
+  await expect(providerMenu.locator('.el-select-dropdown__item')).toHaveCount(14)
+  await expect(providerMenu.getByText('本地演示网关（demo-gateway）')).toBeVisible()
+
+  const protocolItem = drawer.locator('.el-form-item').filter({ hasText: '接入协议' }).first()
+  await protocolItem.locator('.el-select__wrapper').click()
+  const protocolMenu = page.locator('.el-select-dropdown:visible').last()
+  await expect(protocolMenu.getByText('级联（ASR+LLM+TTS）')).toBeVisible()
+  await expect(protocolMenu.locator('.el-select-dropdown__item')).toHaveCount(5)
+})
+
 test('大模型配置：接入检测出结果', async ({ page }) => {
   await login(page)
   await page.goto('/#/ivr/model')
