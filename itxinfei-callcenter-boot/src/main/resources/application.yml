@@ -161,7 +161,7 @@ itxinfei-callcenter:
     secret: ${ITXINFEI_CALLCENTER_JWT_SECRET:}
   # 跨域允许来源，逗号分隔；生产由部署环境按实际域名配置，禁止再用通配
   cors:
-    origins: ${ITXINFEI_CALLCENTER_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+    origins: ${ITXINFEI_CALLCENTER_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:3008,http://127.0.0.1:3008}
 
   # 导出文件（用户/监控 Excel）落盘目录与保留期：
   # 原为静态常量（jar 同级 config/download），随部署位置漂移且从不清理（D-T13-06）；
