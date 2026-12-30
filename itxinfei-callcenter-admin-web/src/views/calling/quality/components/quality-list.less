@@ -1,0 +1,71 @@
+/* 质检列表页共用样式：汇总条 + 行内操作。由子组件 scoped <style> @import，不泄漏成全局（规则与原 index.vue 一字未改）。 */
+.summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xf-gap);
+  margin-bottom: var(--xf-gap-md);
+}
+
+.summary-item {
+  flex: 1 1 150px;
+  padding: var(--xf-gap) var(--xf-gap-md);
+  border: 1px solid var(--xf-border);
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-bg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-2xs);
+}
+
+.summary-item span {
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.summary-item b {
+  font-size: var(--xf-font-lg);
+  line-height: 1.2;
+  color: var(--xf-text-1);
+}
+
+.summary-item--good b {
+  color: var(--xf-success);
+}
+
+.summary-item--warn b {
+  color: var(--xf-warn);
+}
+
+.summary-item--wide {
+  flex: 2 1 360px;
+}
+
+.summary-item--wide .summary-dims {
+  font-size: var(--xf-font-sm);
+  font-weight: 500;
+  color: var(--xf-text-2);
+}
+
+.danger-link {
+  color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .summary-item {
+    flex: 1 1 calc(50% - 6px);
+  }
+
+  .summary-item--wide {
+    flex: 1 1 100%;
+  }
+}
