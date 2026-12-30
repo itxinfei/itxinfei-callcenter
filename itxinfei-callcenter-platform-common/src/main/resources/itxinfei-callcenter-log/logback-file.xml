@@ -3,11 +3,15 @@
 <included>
     <appender name="log_file" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${log.file.base}/log/log.log</file>
-        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <!--日志文件输出的文件名-->
-            <FileNamePattern>${log.file.base}/log/log-%d{yyyyMMdd}.log</FileNamePattern>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!--日志文件输出的文件名：%i 为同一天内的滚动序号，配合 maxFileSize 使用-->
+            <FileNamePattern>${log.file.base}/log/log-%d{yyyyMMdd}-%i.log</FileNamePattern>
+            <!--单文件大小上限：超过即另起一个序号文件，避免单个文件无上限增长-->
+            <maxFileSize>${log.file.maxFileSize}</maxFileSize>
             <!--日志文件保留天数-->
             <MaxHistory>${log.file.historyDay}</MaxHistory>
+            <!--归档总量上限：兜住「天数没到但归档已经把盘占满」的情况-->
+            <totalSizeCap>${log.file.totalSizeCap}</totalSizeCap>
         </rollingPolicy>
         <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
             <layout class="com.itxinfei.callcenter.platform.log.trace.TraceIdLayout">
@@ -55,11 +59,15 @@
     </appender>
     <appender name="error_file" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${log.file.base}/error/error.log</file>
-        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <!--日志文件输出的文件名-->
-            <FileNamePattern>${log.file.base}/error/error-%d{yyyyMMdd}.log</FileNamePattern>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!--日志文件输出的文件名：%i 为同一天内的滚动序号，配合 maxFileSize 使用-->
+            <FileNamePattern>${log.file.base}/error/error-%d{yyyyMMdd}-%i.log</FileNamePattern>
+            <!--单文件大小上限：错误日志量可能突增（故障期刷屏），同样要设顶-->
+            <maxFileSize>${log.file.maxFileSize}</maxFileSize>
             <!--日志文件保留天数-->
             <MaxHistory>${log.file.historyDay}</MaxHistory>
+            <!--归档总量上限-->
+            <totalSizeCap>${log.file.totalSizeCap}</totalSizeCap>
         </rollingPolicy>
         <!-- 级别过滤 -->
         <filter class="ch.qos.logback.classic.filter.LevelFilter">

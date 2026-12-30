@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<included>
+    <!--
+      审计日志：独立文件、独立保留期（默认 180 天，见 log.file.auditHistoryDay）。
+      为什么与应用日志分家：应用日志保留 30 天，但「谁在什么时候改了什么」属于合规口径，
+      要能回溯更久；混在一起要么审计期不够、要么应用日志被迫留半年把盘吃满。
+      写入方是 logger 名 AUDIT（platform-common 的 OperateLog、ops-log 的登录审计）。
+    -->
+    <appender name="audit_file" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${log.file.base}/audit/audit.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <FileNamePattern>${log.file.base}/audit/audit-%d{yyyyMMdd}-%i.log</FileNamePattern>
+            <maxFileSize>${log.file.maxFileSize}</maxFileSize>
+            <MaxHistory>${log.file.auditHistoryDay}</MaxHistory>
+            <totalSizeCap>${log.file.totalSizeCap}</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+            <layout class="com.itxinfei.callcenter.platform.log.trace.TraceIdLayout">
+                <pattern>${log.file.pattern}</pattern>
+            </layout>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+</included>

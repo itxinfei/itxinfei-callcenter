@@ -21,6 +21,12 @@ import com.itxinfei.callcenter.platform.util.WebUtil;
  */
 public class OperateLog {
 
+    /**
+     * 审计通道：logger 名固定 {@code AUDIT}，由 logback-audit.xml 单独落文件并保留 180 天。
+     * <p>与应用日志分家是为了合规留痕——应用日志只留 30 天，「谁在什么时候改了什么」要能回溯更久。</p>
+     */
+    private static final Logger AUDIT_LOG = LoggerFactory.getLogger("AUDIT");
+
     private final Logger log;
 
     private final UserDto userDto;
@@ -52,6 +58,8 @@ public class OperateLog {
             }
 
             log.info(builder.toString());
+            // 同一条留痕同步写审计文件（180 天），即使不入库也要有可追溯记录
+            AUDIT_LOG.info(builder.toString());
 
             if (controllerLog.isSaveLog()){
 

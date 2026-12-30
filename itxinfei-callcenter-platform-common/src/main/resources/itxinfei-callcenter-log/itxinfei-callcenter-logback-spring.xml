@@ -52,6 +52,13 @@
     <if>
         <then>
             <include resource="itxinfei-callcenter-log/logback-file.xml" />
+            <include resource="itxinfei-callcenter-log/logback-audit.xml" />
+            <!-- 审计走独立文件、保留 180 天；additivity=false 防止同一条审计再抄进主日志。
+                 skywalking/elk 模式没有这段，AUDIT 会按默认 additivity 落到主通道，
+                 在中心化日志里按 logger=AUDIT 过滤即可 -->
+            <logger name="AUDIT" level="INFO" additivity="false">
+                <appender-ref ref="audit_file"/>
+            </logger>
             <root level="${level}">
                 <appender-ref ref="log_file"/>
                 <appender-ref ref="error_file"/>
