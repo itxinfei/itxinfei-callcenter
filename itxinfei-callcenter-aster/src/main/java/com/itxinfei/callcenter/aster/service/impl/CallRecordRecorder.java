@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service.impl;
 
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.thread.ThreadUtil;
+import com.itxinfei.callcenter.aster.utils.AsteriskChannelName;
 import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.constants.CallHangStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallStateEnum;
@@ -69,7 +70,7 @@ public class CallRecordRecorder {
             Date now = DateUtil.date();
             CallInfoDO call = new CallInfoDO()
                     .setType(CallTypeEnum.valueOf(Fc.toInt(support.getCallType(), CallTypeEnum.IN.getValue())))
-                    .setPhone(support.getPhone())
+                    .setPhone(resolveDialedPhone(support))
                     .setIvrId(ivrId)
                     .setLinkedId(support.getUniqueId())
                     .setChannelName(channelName(support))
@@ -391,9 +392,24 @@ public class CallRecordRecorder {
         }
     }
 
+    /**
+     * 话单里的号码：外呼优先用被叫号码。
+     * <p>
+     * 机器人外呼走 {@code Local/dial-<callId>-...} 通道，AGI 跑在发起腿上，{@code getPhone()}
+     * 拿到的是主叫（线路号码），直接落库会让后台通话记录显示"打给了自己的线路号"。
+     * 调度器已经在 Originate 变量里带了被叫号码，这里优先用它。
+     *
+     * @param support AGI 通道
+     * @return 被叫号码；外呼变量缺失时回落通道自身号码
+     */
+    private String resolveDialedPhone(AgiSupport support) {
+        String dialed = safeVariable(support, VariableNameEnum.DIAL_PHONE.getName());
+        return Fc.isBlank(dialed) ? support.getPhone() : dialed.trim();
+    }
+
     private String channelName(AgiSupport support) {
         try {
-            return support.channel() == null ? null : support.channel().getName();
+            return AsteriskChannelName.limit(support.channel() == null ? null : support.channel().getName(), 255);
         } catch (Exception e) {
             return null;
         }

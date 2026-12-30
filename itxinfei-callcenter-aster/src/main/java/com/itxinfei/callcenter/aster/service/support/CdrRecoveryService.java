@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service.support;
 
 import cn.hutool.core.date.DateUtil;
 import com.mybatisflex.core.tenant.TenantManager;
+import com.itxinfei.callcenter.aster.utils.AsteriskChannelName;
 import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.constants.CallHangStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallOutTypeEnum;
@@ -167,7 +168,7 @@ public class CdrRecoveryService {
                 .setPhone(inner ? main.getSrc() : cleanDial(main.getDst()))
                 .setExtension(inner ? main.getDst() : cleanExtension(main.getSrc()))
                 .setLinkedId(Fc.isBlank(main.getLinkedId()) ? main.getUniqueId() : main.getLinkedId())
-                .setChannelName(main.getChannel())
+                .setChannelName(AsteriskChannelName.limit(main.getChannel(), 255))
                 .setContext(main.getDcontext())
                 .setState(CallStateEnum.HANG)
                 .setIsTransfer(Boolean.FALSE)

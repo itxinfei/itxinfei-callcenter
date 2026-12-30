@@ -427,6 +427,8 @@ public class OutboundTaskScheduler {
         variables.put(VariableNameEnum.LINE_ID.getName(), task.getLineId());
         variables.put("itxinfeiTaskId", String.valueOf(task.getId()));
         variables.put("itxinfeiTaskCallId", String.valueOf(call.getId()));
+        // 被叫号码：机器人外呼走 Local 通道，AGI 在发起腿上拿不到被叫，靠这个变量写话单
+        variables.put(VariableNameEnum.DIAL_PHONE.getName(), dialPhone);
         // 合规告知音：机器人外呼与人工外呼同一口径，空串表示不播（租户关闭或未指定文件）
         variables.put("NOTICE_FILE", recordNoticeResolver.resolveNoticeFile(task.getTenantCode()));
         action.setVariables(variables);

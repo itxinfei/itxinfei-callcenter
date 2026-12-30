@@ -23,7 +23,35 @@ public final class AsteriskChannelName {
     }
 
     /**
+     * 机器人外呼被叫腿的 Local 通道名前缀，形如
+     * {@code Local/dial-<callId>-<超时秒>-<端点>-<被叫号码>@outbound-robot-dial-0000002d;1}。
+     */
+    private static final String ROBOT_DIAL_PREFIX = "dial-";
+
+    /**
+     * 按列宽截断通道名。
+     * <p>
+     * 机器人外呼的 Local 通道名可到 90 字符以上（{@code Local/dial-<callId>-<超时>-<端点>-<号码>@context-0000004d;1}），
+     * 原列宽 {@code varchar(50)} 直接抛 {@code Data too long for column 'channel_name'}，整条话单写不进去，
+     * 表现为后台通话记录一条都没有。这里兜底截断，避免一条通道名把整通话单拖死。
+     *
+     * @param channel Asterisk 通道名，可为 null
+     * @param max     列宽上限
+     * @return 截断后的通道名
+     */
+    public static String limit(String channel, int max) {
+        if (channel == null) {
+            return null;
+        }
+        return channel.length() <= max ? channel : channel.substring(0, max);
+    }
+
+    /**
      * 反解端点名/分机号：取 {@code /} 之后、最后一个 {@code -} 之前的部分。
+     * <p>
+     * 机器人外呼的被叫腿是 {@code Local/dial-<callId>-<超时>-<端点>-<号码>@context} 这种形态（见
+     * {@code PjsipOutboundDialPlan#buildRobotChannel}），端点不在末尾，这里按段位单独取；
+     * 否则 AGI 认不出端点，整条外呼会在「呼入端点不存在或缺少租户配置」处中断，话单和录音都写不出来。
      *
      * @param channel Asterisk 通道名，可为 null
      * @return 端点名；入参为空、无 {@code /} 或端点段为空时返回 null
@@ -38,6 +66,12 @@ public final class AsteriskChannelName {
         }
         int dash = channel.lastIndexOf('-');
         String name = dash > slash ? channel.substring(slash + 1, dash) : channel.substring(slash + 1);
+        if (name.startsWith(ROBOT_DIAL_PREFIX)) {
+            // 去掉 "dial-" 后是 <callId>-<超时>-<端点>-<号码>@context，端点固定在第 3 段（下标 2）
+            String body = name.substring(ROBOT_DIAL_PREFIX.length());
+            String[] parts = body.split("-", 4);
+            return parts.length >= 3 && StrUtil.isNotBlank(parts[2]) ? parts[2].trim() : null;
+        }
         return StrUtil.isBlank(name) ? null : name.trim();
     }
 }

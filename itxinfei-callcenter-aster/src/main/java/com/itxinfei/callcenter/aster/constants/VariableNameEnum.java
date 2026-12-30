@@ -35,7 +35,9 @@ public enum VariableNameEnum {
     /**
      * 外呼参数
      */
-    PARAMS("params");
+    PARAMS("params"),
+    /** 外呼被叫号码：机器人外呼走 Local 通道时，AGI 拿不到被叫，靠这个变量传进话单 */
+    DIAL_PHONE("itxinfeiDialPhone");
 
     private final String name;
 
