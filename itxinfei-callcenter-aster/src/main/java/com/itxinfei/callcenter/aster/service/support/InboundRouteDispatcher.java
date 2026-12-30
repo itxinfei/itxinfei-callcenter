@@ -6,6 +6,7 @@ import com.itxinfei.callcenter.aster.constants.OverflowTypeEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.QueuesDao;
 import com.itxinfei.callcenter.aster.dbs.dao.ivr.CallRouteDao;
 import com.itxinfei.callcenter.aster.dbs.dao.seat.CallSeatDao;
+import com.itxinfei.callcenter.aster.handler.nodes.granter.TransferGranter;
 import com.itxinfei.callcenter.aster.dbs.dao.skill.CallSkillGroupDao;
 import com.itxinfei.callcenter.aster.dbs.entity.route.CallRouteDO;
 import com.itxinfei.callcenter.aster.dbs.entity.seat.CallSeatDO;
@@ -190,13 +191,16 @@ public class InboundRouteDispatcher {
                 ? "UNKNOWN" : dialStatusValue.trim().toUpperCase();
         log.info("呼入分派坐席：seatId={}, extension={}, endpoint={}, dialStatus={}, exec={}",
                 seatId, seat.getExtension(), endpointId, dialStatus, result);
-        if (result < 0) {
-            return DispatchResult.fail("dial", endpointId, "DIAL_ERROR");
-        }
+        // DIALSTATUS 才是这通电话的真实结果：主叫在 Dial 阻塞期间挂断，exec 会返回 -1，
+        // 但坐席那时可能已经接了并通话过若干秒，只看 exec 会把接通过的电话记成失败、话单也丢了坐席分机
         if ("ANSWER".equals(dialStatus)) {
             // 坐席接了电话，Dial 返回时客户通道已经回到 AGI 手里，正是播评价的时点
+            TransferGranter.rememberAgent(support.channel(), seat.getExtension());
             serviceEvalService.evaluate(support, endpointId);
             return DispatchResult.ok("dial", endpointId, "DIAL_ANSWER");
+        }
+        if (result < 0) {
+            return DispatchResult.fail("dial", endpointId, "DIAL_ERROR");
         }
         return DispatchResult.fail("dial", endpointId, "DIAL_" + dialStatus);
     }
@@ -262,6 +266,7 @@ public class InboundRouteDispatcher {
             return handleMissed(support, group, queueName, queueStatus, abandoned, depth);
         }
         // 走到这里说明客户被坐席接过（没放弃、没全忙、没空队列），队列返回后客户通道仍活着
+        TransferGranter.rememberAgent(support.channel(), support.getVariable("MEMBERINTERFACE"));
         serviceEvalService.evaluate(support, queueName);
         return DispatchResult.ok("queue", queueName, "QUEUE_" + queueStatus);
     }
@@ -376,12 +381,13 @@ public class InboundRouteDispatcher {
         String dialStatus = Fc.isBlank(dialStatusValue)
                 ? "UNKNOWN" : dialStatusValue.trim().toUpperCase();
         log.info("呼入分派拨号：target={}, dialStatus={}, exec={}", dialTarget, dialStatus, result);
-        if (result < 0) {
-            return DispatchResult.fail("dial", dialTarget, reasonPrefix + "_ERROR");
-        }
+        // 同 dialSeat：主叫挂断打断 Dial 时 exec=-1，但 DIALSTATUS=ANSWER 说明对端接过，不能当失败
         if ("ANSWER".equals(dialStatus)) {
             serviceEvalService.evaluate(support, dialTarget);
             return DispatchResult.ok("dial", dialTarget, reasonPrefix + "_ANSWER");
+        }
+        if (result < 0) {
+            return DispatchResult.fail("dial", dialTarget, reasonPrefix + "_ERROR");
         }
         return DispatchResult.fail("dial", dialTarget, reasonPrefix + "_" + dialStatus);
     }

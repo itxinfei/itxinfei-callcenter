@@ -40,6 +40,9 @@ public class TransferGranter implements NodeGranter<UserIntent.Node.TransferNode
     /** 转接成功（队列接起坐席）的那一刻，供话单收尾时写转接记录的时间点 */
     public static final String TRANSFER_TIME = "transferTime";
 
+    /** 非转人工链路（呼入直转坐席、呼入进队列）接听的坐席分机，同样供话单收尾回填 */
+    public static final String AGENT_EXTENSION = "agentExtension";
+
     private final SpelExpressionParser parser = new CallcenterSpelExpressionParser();
 
     /** 该通道是否已转人工成功（只有 through 分支会写这个标记） */
@@ -60,10 +63,38 @@ public class TransferGranter implements NodeGranter<UserIntent.Node.TransferNode
     }
 
     /**
+     * 记住这条通道最后接听的坐席分机（呼入直转坐席 / 呼入进队列时调用）。
+     * 话单收尾读 {@link #agentExtension(AgiChannel)} 回填 {@code call_info.extension}。
+     */
+    public static void rememberAgent(AgiChannel channel, String agentInterface) {
+        String extension = extensionOfInterface(agentInterface);
+        if (extension != null) {
+            AgiContext.cache(channel).put(AGENT_EXTENSION, extension);
+        }
+    }
+
+    /** 非转人工链路接听的坐席分机；没接听或取不到返回 null */
+    public static String agentExtension(AgiChannel channel) {
+        Object extension = AgiContext.cache(channel).get(AGENT_EXTENSION);
+        return extension instanceof String ? (String) extension : null;
+    }
+
+    /** 话单收尾用的坐席分机：优先转人工接听的那个，其次呼入直转坐席/进队列接听的那个 */
+    public static String lastAgentExtension(AgiChannel channel) {
+        String transferred = transferredExtension(channel);
+        return transferred == null ? agentExtension(channel) : transferred;
+    }
+
+    /**
      * 从队列成员接口（{@code PJSIP/3001}、{@code Local/3001@from-queue}）里取分机号。
      * 取不到或不是合法分机时返回 null，不能把通道名写进业务字段。
      */
-    private static String extensionOf(String memberInterface) {
+    /**
+     * 从队列成员/桥接对端接口（{@code PJSIP/3001}、{@code PJSIP/3001-00000d5}、
+     * {@code PJSIP/t000001_3001}、{@code Local/3001@ctx-xxx;2}）里取分机号。
+     * 取不到或不是合法分机时返回 null，不能把通道名写进业务字段。
+     */
+    public static String extensionOfInterface(String memberInterface) {
         if (Fc.isBlank(memberInterface)) {
             return null;
         }
@@ -124,9 +155,9 @@ public class TransferGranter implements NodeGranter<UserIntent.Node.TransferNode
             try {
                 String memberInterface = nodeContext.getSupport().getVariable("MEMBERINTERFACE");
                 String bridgePeer = nodeContext.getSupport().getVariable("BRIDGEPEER");
-                String extension = extensionOf(memberInterface);
+                String extension = extensionOfInterface(memberInterface);
                 if (extension == null) {
-                    extension = extensionOf(bridgePeer);
+                    extension = extensionOfInterface(bridgePeer);
                 }
                 log.info("转人工接听通道==>>memberInterface={}, bridgePeer={}, extension={}",
                         memberInterface, bridgePeer, extension);

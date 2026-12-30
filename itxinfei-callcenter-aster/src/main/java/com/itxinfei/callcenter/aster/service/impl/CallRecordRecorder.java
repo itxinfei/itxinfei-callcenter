@@ -72,9 +72,11 @@ public class CallRecordRecorder {
     public CallInfoDO begin(AgiSupport support, Long ivrId) {
         try {
             Date now = DateUtil.date();
+            int callTypeValue = Fc.toInt(support.getCallType(), CallTypeEnum.IN.getValue());
             CallInfoDO call = new CallInfoDO()
-                    .setType(CallTypeEnum.valueOf(Fc.toInt(support.getCallType(), CallTypeEnum.IN.getValue())))
-                    .setPhone(resolveDialedPhone(support))
+                    .setType(CallTypeEnum.valueOf(callTypeValue))
+                    .setPhone(resolveContactPhone(support, callTypeValue))
+                    .setContext(resolveCalledDid(support, callTypeValue))
                     .setIvrId(ivrId)
                     .setLinkedId(support.getUniqueId())
                     .setChannelName(channelName(support))
@@ -130,7 +132,8 @@ public class CallRecordRecorder {
                             : CallHangStateEnum.NORMALLY)
                     .setHangupUser(HANGUP_BY_ROBOT)
                     .setIsTransfer(transfer);
-            if (transfer && Fc.isNotBlank(extension)) {
+            if (Fc.isNotBlank(extension)) {
+                // 转人工坐席、呼入直转坐席、呼入进队列都写这里：话单的 extension 就是最后接听的人
                 call.setExtension(extension);
             }
             updateWithRetry(call);
@@ -456,6 +459,53 @@ public class CallRecordRecorder {
     private String resolveDialedPhone(AgiSupport support) {
         String dialed = safeVariable(support, VariableNameEnum.DIAL_PHONE.getName());
         return Fc.isBlank(dialed) ? support.getPhone() : dialed.trim();
+    }
+
+    /**
+     * 话单里的「号码」是这通电话的对方：呼入记主叫、外呼记被叫。
+     * 以前统一取 dnid，呼入会把自家热线 DID 写进来，后台通话记录看不出是谁打进来的。
+     */
+    private String resolveContactPhone(AgiSupport support, int callType) {
+        if (callType == CallTypeEnum.IN.getValue()) {
+            String caller = callerIdNumber(support);
+            if (Fc.isNotBlank(caller)) {
+                return caller;
+            }
+        }
+        return resolveDialedPhone(support);
+    }
+
+    /**
+     * 呼入的被叫号码（DID），落到 {@code call_info.context}：
+     * 号码位已被主叫占用，这里保留打进的是哪条热线，方便按 DID 统计与排查。
+     */
+    private String resolveCalledDid(AgiSupport support, int callType) {
+        if (callType != CallTypeEnum.IN.getValue()) {
+            return null;
+        }
+        String called = safeVariable(support, "EXTEN");
+        if (Fc.isBlank(called) && support.request() != null) {
+            called = support.request().getDnid();
+        }
+        if (Fc.isBlank(called)) {
+            return null;
+        }
+        String cleaned = called.replaceAll("[^0-9*#+]", "");
+        return Fc.isBlank(cleaned) ? null : cleaned;
+    }
+
+    /** FastAGI 的 callerid number，可能带引号和显示名，只留可拨字符 */
+    private String callerIdNumber(AgiSupport support) {
+        try {
+            String caller = support.request() == null ? null : support.request().getCallerIdNumber();
+            if (Fc.isBlank(caller)) {
+                return null;
+            }
+            String cleaned = caller.replaceAll("[^0-9*#+]", "");
+            return Fc.isBlank(cleaned) ? null : cleaned;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private String channelName(AgiSupport support) {

@@ -196,7 +196,7 @@ public class AgiHandler extends AgiAbstractScript {
             } finally {
                 // 转人工成功的标记由 TransferGranter 写在通道缓存里，收尾时读出来，否则统计里的转人工数永远是 0
                 callRecordRecorder.finish(callRecord, TransferGranter.isTransferred(agiSupport.channel()),
-                        TransferGranter.transferredExtension(agiSupport.channel()),
+                        TransferGranter.lastAgentExtension(agiSupport.channel()),
                         TransferGranter.transferredTime(agiSupport.channel()));
             }
         });
@@ -258,9 +258,11 @@ public class AgiHandler extends AgiAbstractScript {
         }
         AgiContext.cache(agiSupport.channel()).put("itxinfeiRouteResult", result.reason());
         agiSupport.setVariable("ITXINFEI_CALLCENTER_ROUTE_RESULT", result.reason());
+        // 这里必须用进来时缓存的来电号：Dial 期间主叫可能已挂断，再查一次库会被中断线程打断成 SQLException
+        Object cachedCaller = AgiContext.cache(agiSupport.channel()).get("callerNum");
         log.info("呼入路由命中记录：uniqueid={}, linkedid={}, caller={}, called={}, routeId={}, routeName={}, " +
                         "targetType={}, targetValue={}, action={}, target={}, handled={}, reason={}",
-                agiSupport.getUniqueId(), agiSupport.getVariable("LINKEDID"), agiSupport.getPhone(), called,
+                agiSupport.getUniqueId(), agiSupport.getVariable("LINKEDID"), cachedCaller, called,
                 route.getId(), route.getName(), targetType, route.getRouteValue(),
                 result.action(), result.target(), result.handled(), result.reason());
 

@@ -301,7 +301,7 @@ public class ProcessServiceImpl implements IProcessService {
             fillUsage(callRecord, sessionRef.get(), tokenCost);
             // 转人工成功的标记由 TransferGranter 写在通道缓存里，收尾时读出来，否则统计里的转人工数永远是 0
             callRecordRecorder.finish(callRecord, TransferGranter.isTransferred(support.channel()),
-                    TransferGranter.transferredExtension(support.channel()),
+                    TransferGranter.lastAgentExtension(support.channel()),
                     TransferGranter.transferredTime(support.channel()));
             // 挂断收尾后按后台设置触发自动质检：开不开、用哪个模型、时长门槛都在「质检设置」里配
             callQualityService.triggerAutoInspect(callRecord);
