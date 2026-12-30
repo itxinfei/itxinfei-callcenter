@@ -17,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.itxinfei.callcenter.platform.controller.BaseController;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
+import com.itxinfei.callcenter.aster.support.RecordUploadFailCounter;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -43,6 +44,7 @@ public class RecordController extends BaseController {
 
     private final FileClient fileClient;
     private final ICallInfoService callInfoService;
+    private final RecordUploadFailCounter failCounter;
 
     /**
      * 允许调用录音回传的来源 IP，逗号分隔。
@@ -83,23 +85,28 @@ public class RecordController extends BaseController {
         log.info("[Record] 收到上传请求==>>remote={}, source={}, recordId={}, allowIps={}", remote, source, rid, allowIps);
         if (!sourceAllowed(source)) {
             log.warn("[Record] 来源不允许，拒绝上传==>>remote={}, source={}, recordId={}", remote, source, rid);
+            failCounter.increment(RecordUploadFailCounter.REASON_SOURCE_DENIED);
             return R.fail("来源不允许");
         }
         if (!tokenAllowed(request)) {
             log.warn("[Record] 令牌校验未通过，拒绝上传==>>remote={}, source={}, recordId={}, tokenConfigured={}",
                     remote, source, rid, Fc.isNotBlank(recordToken));
+            failCounter.increment(RecordUploadFailCounter.REASON_TOKEN_INVALID);
             return R.fail("录音回传令牌错误");
         }
         if (!RECORD_ID_PATTERN.matcher(rid).matches()) {
             log.warn("[Record] 录音ID格式不对，拒绝上传==>>recordId={}", recordId);
+            failCounter.increment(RecordUploadFailCounter.REASON_ID_FORMAT);
             return R.fail("录音ID格式不对");
         }
         if (file == null || file.isEmpty()) {
             log.warn("[Record] 录音文件为空，拒绝上传==>>recordId={}", rid);
+            failCounter.increment(RecordUploadFailCounter.REASON_FILE_EMPTY);
             return R.fail("录音文件为空");
         }
         if (file.getSize() > maxFileSize) {
             log.warn("[Record] 录音文件超限，拒绝上传==>>recordId={}, size={}, max={}", rid, file.getSize(), maxFileSize);
+            failCounter.increment(RecordUploadFailCounter.REASON_FILE_TOO_LARGE);
             return R.fail("录音文件超过大小限制");
         }
 
@@ -114,11 +121,48 @@ public class RecordController extends BaseController {
 
         R<Long> r = fileClient.uploadByte(file.getBytes(), file.getOriginalFilename());
         if (!r.isStatus()) {
+            failCounter.increment(RecordUploadFailCounter.REASON_STORAGE_FAILED);
             return R.fail(r.getMessage());
         }
         callInfoService.saveFile(r.getData(), rid);
         return R.ok();
     }
+
+    /**
+     * 补传脚本失败上报：{@code reupload-record.sh} 重跑后仍失败的录音（exit 3）由此计入同一失败率。
+     *
+     * <p>为什么单独开口子：脚本在 Asterisk 宿主机跑，没有 Redis 访问权，也不该为计数再引一套 SDK；
+     * HTTP 是最短路径。安全口径与上传接口一致——来源必须在 {@code asterisk.record.allow-ips} 内，
+     * 配置了令牌时也必须带 {@code X-Record-Token}；reason 只接受白名单常量，非法值按参数错误拒绝。</p>
+     */
+    @SneakyThrows
+    @Operation(summary = "补传失败计数上报", description = "供 scripts/deploy/asterisk/reupload-record.sh 的 exit 3 分支调用，计入录音回传失败率；安全口径与录音上传一致（来源白名单 + 可选令牌）")
+    @PostMapping(value = "internal/mark-fail")
+    public R<Void> markFail(@Parameter(description = "失败原因") @RequestParam("reason") String reason,
+                            HttpServletRequest request) {
+        String remote = request.getRemoteAddr();
+        String source = resolveSource(remote, request);
+        if (!sourceAllowed(source)) {
+            log.warn("[Record] 失败计数上报来源不允许==>>remote={}, source={}", remote, source);
+            return R.fail("来源不允许");
+        }
+        if (!tokenAllowed(request)) {
+            log.warn("[Record] 失败计数上报令牌校验未通过==>>remote={}, source={}", remote, source);
+            return R.fail("录音回传令牌错误");
+        }
+        if (!KNOWN_REASONS.contains(reason)) {
+            return R.fail("未知失败原因");
+        }
+        failCounter.increment(reason);
+        log.info("[Record] 补传失败计数已上报==>>reason={}, source={}", reason, source);
+        return R.ok();
+    }
+
+    /** 允许上报的原因白名单：与 {@link RecordUploadFailCounter} 常量一致 */
+    private static final java.util.Set<String> KNOWN_REASONS = java.util.Set.of(
+            RecordUploadFailCounter.REASON_REUPLOAD_FAILED,
+            RecordUploadFailCounter.REASON_STORAGE_FAILED,
+            RecordUploadFailCounter.REASON_SOURCE_DENIED);
 
     /**
      * 解析真实来源 IP：直连时就是 socket 对端；经受信代理转发时取 X-Forwarded-For 链尾。

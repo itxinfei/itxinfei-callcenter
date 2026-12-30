@@ -31,6 +31,10 @@
 #   PATH_PREFIX  后端 context-path，默认 /itxinfei-callcenter-aster
 #   DB_ONLY      1 = 只补库里有占位的
 #   MYSQL_USER/MYSQL_PWD/DB_NAME/DB_CONTAINER  库连接（MYSQL_PWD 无默认，必填）；容器 mysql
+#   RECORD_FAIL_REPORT_URL  失败计数上报地址，默认 ${BACKEND}${PATH_PREFIX}/record/internal/mark-fail；
+#                           置空则不上报。来源需在 asterisk.record.allow-ips 内；
+#                           后端配了 asterisk.record.token 时还要带 RECORD_TOKEN
+#   RECORD_TOKEN 与后端 asterisk.record.token 一致时才带 X-Record-Token；留空则不带
 # =============================================================================
 set -uo pipefail
 
@@ -45,6 +49,20 @@ MYSQL_PWD="${MYSQL_PWD:?need MYSQL_PWD}"
 DB_NAME="${DB_NAME:-itxinfei_callcenter}"
 DB_CONTAINER="${DB_CONTAINER:-mysql}"
 UPLOAD_URL="${BACKEND}${PATH_PREFIX}/record/upload"
+# 失败计数上报：置空即关闭。地址与令牌口径见文件头说明
+REPORT_URL="${RECORD_FAIL_REPORT_URL:-${BACKEND}${PATH_PREFIX}/record/internal/mark-fail}"
+REPORT_TOKEN="${RECORD_TOKEN:-}"
+
+report_fail() {
+  [ -z "$REPORT_URL" ] && return 0
+  if [ -n "$REPORT_TOKEN" ]; then
+    curl -sS -m 10 -o /dev/null -X POST --data-urlencode "reason=REUPLOAD_FAILED" \
+      -H "X-Record-Token: $REPORT_TOKEN" "$REPORT_URL" 2>>"$LOG" || true
+  else
+    curl -sS -m 10 -o /dev/null -X POST --data-urlencode "reason=REUPLOAD_FAILED" \
+      "$REPORT_URL" 2>>"$LOG" || true
+  fi
+}
 
 DRY_RUN=0
 LIMIT=0
@@ -134,6 +152,7 @@ while IFS='|' read -r path rid; do
   else
     failed=$((failed+1))
     say "补传失败(http=$http)：$path -> $rid，$(printf '%s' "$body" | head -c 200)"
+    report_fail
   fi
 
   [ "$LIMIT" -gt 0 ] && [ "$sent" -ge "$LIMIT" ] && break

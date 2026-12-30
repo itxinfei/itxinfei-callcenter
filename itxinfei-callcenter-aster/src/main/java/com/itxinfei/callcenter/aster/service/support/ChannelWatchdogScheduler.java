@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 通道看门狗：回收悬挂通道。
@@ -31,6 +32,19 @@ public class ChannelWatchdogScheduler {
 
     private final ICallControlService callControlService;
     private final CallcenterWatchdogProperties properties;
+
+    /** 累计回收通道数（告警指标 hanging_channels 取增量用） */
+    private final AtomicLong sweptChannels = new AtomicLong();
+    /** 累计挂断失败次数：回收动作本身失败说明 AMI 或通道状态异常，需要暴露而不是只留在日志里 */
+    private final AtomicLong hangupFailures = new AtomicLong();
+
+    public long getSweptChannels() {
+        return sweptChannels.get();
+    }
+
+    public long getHangupFailures() {
+        return hangupFailures.get();
+    }
 
     public ChannelWatchdogScheduler(ICallControlService callControlService,
                                     CallcenterWatchdogProperties properties) {
@@ -68,11 +82,13 @@ public class ChannelWatchdogScheduler {
                 }
                 handled++;
                 String reason = overLifetime ? "超过最长存活" : "超时可接未接";
+                sweptChannels.incrementAndGet();
                 log.warn("[通道看门狗] 回收悬挂通道 callId={}, seatNo={}, status={}, 存活{}s, 原因={}",
                         call.getCallId(), call.getSeatNo(), call.getStatus(), lifetimeSec, reason);
                 try {
                     callControlService.hangup(call.getCallId(), null);
                 } catch (Exception e) {
+                    hangupFailures.incrementAndGet();
                     log.error("[通道看门狗] 挂断失败 callId={}", call.getCallId(), e);
                 }
             }

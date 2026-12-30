@@ -11,6 +11,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.util.concurrent.atomic.AtomicLong;
+
 /**
  * 定时向 Asterisk 发 {@code QueueStatus}，换取队列实时参数事件。
  *
@@ -35,6 +38,25 @@ public class QueueStatusPoller {
     @Value("${itxinfei-callcenter.monitor.queue-status.enabled:false}")
     private boolean enabled;
 
+    /** 累计采集轮次（开启后计） */
+    private final AtomicLong pollAttempts = new AtomicLong();
+    /** 累计采集失败（连接在但 sendAction 抛错） */
+    private final AtomicLong pollFailures = new AtomicLong();
+    /** 最近一次成功采集时间；供告警判断「采集是否还在工作」 */
+    private volatile LocalDateTime lastSuccessAt;
+
+    public long getPollAttempts() {
+        return pollAttempts.get();
+    }
+
+    public long getPollFailures() {
+        return pollFailures.get();
+    }
+
+    public LocalDateTime getLastSuccessAt() {
+        return lastSuccessAt;
+    }
+
     @Scheduled(fixedDelayString = "${itxinfei-callcenter.monitor.queue-status.interval-ms:10000}",
             initialDelayString = "${itxinfei-callcenter.monitor.queue-status.initial-ms:15000}")
     @SchedulerLock(name = "QueueStatusPoller#poll")
@@ -47,9 +69,12 @@ public class QueueStatusPoller {
             log.debug("[QueueStatus] AMI 未连接，跳过本轮队列状态采集");
             return;
         }
+        pollAttempts.incrementAndGet();
         try {
             connection.sendAction(new QueueStatusAction(), ACTION_TIMEOUT_MS);
+            lastSuccessAt = LocalDateTime.now();
         } catch (Exception e) {
+            pollFailures.incrementAndGet();
             log.warn("[QueueStatus] 队列状态采集失败==>>err={}", e.getMessage());
         }
     }

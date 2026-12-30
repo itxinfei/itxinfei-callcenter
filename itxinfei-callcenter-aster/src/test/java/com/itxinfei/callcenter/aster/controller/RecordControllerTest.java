@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.controller;
 
 import com.itxinfei.callcenter.aster.service.ICallInfoService;
+import com.itxinfei.callcenter.aster.support.RecordUploadFailCounter;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.resource.api.feign.FileClient;
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,13 +43,15 @@ class RecordControllerTest {
     @Mock
     private ICallInfoService callInfoService;
     @Mock
+    private RecordUploadFailCounter failCounter;
+    @Mock
     private HttpServletRequest request;
 
     private RecordController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new RecordController(fileClient, callInfoService);
+        controller = new RecordController(fileClient, callInfoService, failCounter);
         ReflectionTestUtils.setField(controller, "allowIps", ALLOWED_IP);
         ReflectionTestUtils.setField(controller, "trustedProxies", "");
         // @Value 字段不会自动注入，手动给默认值（与 yml 缺省一致）
@@ -98,6 +101,7 @@ class RecordControllerTest {
         assertFalse(r.isStatus());
         assertEquals("录音回传令牌错误", r.getMessage());
         verifyNoInteractions(fileClient);
+        verify(failCounter).increment(RecordUploadFailCounter.REASON_TOKEN_INVALID);
     }
 
     @Test
@@ -123,5 +127,34 @@ class RecordControllerTest {
         assertFalse(r.isStatus());
         assertEquals("来源不允许", r.getMessage());
         verifyNoInteractions(fileClient);
+        verify(failCounter).increment(RecordUploadFailCounter.REASON_SOURCE_DENIED);
+    }
+
+    @Test
+    void markFail_acceptsKnownReasonAndCounts() {
+        R<Void> r = controller.markFail(RecordUploadFailCounter.REASON_REUPLOAD_FAILED, request);
+
+        assertTrue(r.isStatus());
+        verify(failCounter).increment(RecordUploadFailCounter.REASON_REUPLOAD_FAILED);
+    }
+
+    @Test
+    void markFail_rejectsUnknownReasonWithoutCounting() {
+        R<Void> r = controller.markFail("NOT_A_REASON", request);
+
+        assertFalse(r.isStatus());
+        assertEquals("未知失败原因", r.getMessage());
+        verifyNoInteractions(failCounter);
+    }
+
+    @Test
+    void markFail_rejectsDisallowedSource() {
+        when(request.getRemoteAddr()).thenReturn("10.9.9.9");
+
+        R<Void> r = controller.markFail(RecordUploadFailCounter.REASON_STORAGE_FAILED, request);
+
+        assertFalse(r.isStatus());
+        assertEquals("来源不允许", r.getMessage());
+        verifyNoInteractions(failCounter);
     }
 }

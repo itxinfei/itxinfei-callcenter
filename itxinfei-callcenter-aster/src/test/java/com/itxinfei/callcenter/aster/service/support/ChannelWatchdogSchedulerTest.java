@@ -103,4 +103,35 @@ class ChannelWatchdogSchedulerTest {
 
         verify(callControlService).hangup(eq("c-good"), any());
     }
+
+    @Test
+    void countsSweptChannelsAndHangupFailures() {
+        LocalDateTime now = LocalDateTime.now();
+        when(callControlService.calls(false)).thenReturn(List.of(
+                call("c-bad", now.minusHours(5), null),
+                call("c-good", now.minusHours(5), null)));
+        org.mockito.Mockito.doThrow(new IllegalStateException("asterisk down"))
+                .when(callControlService).hangup(eq("c-bad"), any());
+
+        ChannelWatchdogScheduler scheduler = new ChannelWatchdogScheduler(callControlService, props());
+        scheduler.sweep();
+
+        org.junit.jupiter.api.Assertions.assertEquals(2L, scheduler.getSweptChannels(),
+                "两路悬挂通道都命中回收口径");
+        org.junit.jupiter.api.Assertions.assertEquals(1L, scheduler.getHangupFailures(),
+                "只有 c-bad 挂断抛异常，失败数应为 1");
+    }
+
+    @Test
+    void doesNotCountHealthyChannels() {
+        LocalDateTime now = LocalDateTime.now();
+        when(callControlService.calls(false)).thenReturn(List.of(
+                call("c-fresh", now.minusSeconds(30), null)));
+
+        ChannelWatchdogScheduler scheduler = new ChannelWatchdogScheduler(callControlService, props());
+        scheduler.sweep();
+
+        org.junit.jupiter.api.Assertions.assertEquals(0L, scheduler.getSweptChannels());
+        org.junit.jupiter.api.Assertions.assertEquals(0L, scheduler.getHangupFailures());
+    }
 }
