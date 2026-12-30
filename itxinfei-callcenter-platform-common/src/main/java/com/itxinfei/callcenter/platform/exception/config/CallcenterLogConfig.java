@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.platform.exception.config;
 
 import feign.Feign;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.*;
@@ -17,6 +18,7 @@ import com.itxinfei.callcenter.platform.exception.listener.ErrorLogListener;
 import com.itxinfei.callcenter.platform.exception.listener.OperateLogListener;
 import com.itxinfei.callcenter.platform.feign.config.DynamicFeignConfig;
 import com.itxinfei.callcenter.platform.util.user.UserConfig;
+import javax.sql.DataSource;
 
 /**
  * 日志工具配置
@@ -60,12 +62,27 @@ public class CallcenterLogConfig {
     @AutoConfiguration
     @ConditionalOnMissingBean(LogClient.class)
     @ConditionalOnClass(JdbcTemplate.class)
-    @ConditionalOnBean(JdbcTemplate.class)
     @ConditionalOnProperty(prefix = "itxinfei-callcenter", name = "server", havingValue = "BOOT", matchIfMissing = true)
     public static class JdbcLogClientConfiguration {
 
+        /**
+         * 这里刻意不用 @ConditionalOnBean(JdbcTemplate)：该条件在自动配置阶段求值，
+         * 早于 Boot 的 JdbcTemplateAutoConfiguration 登记，会把运行期确实存在的
+         * JdbcTemplate 误判为缺失，导致 LogClient 装不出来、操作日志只进审计文件不落库
+         * （实测 WARN「未发现LogClient实现类」）。改用 ObjectProvider 延后解析，
+         * 并保留DataSource 兜底。
+         */
         @Bean
-        public LogClient logClient(JdbcTemplate jdbcTemplate) {
+        public LogClient logClient(ObjectProvider<JdbcTemplate> jdbcTemplateProvider,
+                                   ObjectProvider<DataSource> dataSourceProvider) {
+            JdbcTemplate jdbcTemplate = jdbcTemplateProvider.getIfAvailable();
+            if (jdbcTemplate == null) {
+                DataSource dataSource = dataSourceProvider.getIfAvailable();
+                if (dataSource == null) {
+                    throw new IllegalStateException("BOOT 模式写入操作日志需要 JdbcTemplate 或 DataSource");
+                }
+                jdbcTemplate = new JdbcTemplate(dataSource);
+            }
             return new JdbcLogClient(jdbcTemplate);
         }
 
