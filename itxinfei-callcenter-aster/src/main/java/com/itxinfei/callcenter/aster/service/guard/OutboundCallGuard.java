@@ -7,6 +7,7 @@ import com.itxinfei.callcenter.aster.pojo.dto.DncCheckResult;
 import com.itxinfei.callcenter.aster.service.ICallDncService;
 import com.itxinfei.callcenter.aster.service.IInterceptLogService;
 import com.itxinfei.callcenter.aster.service.IQuietPeriodService;
+import com.itxinfei.callcenter.aster.service.billing.IBudgetService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -14,13 +15,14 @@ import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.time.Duration;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.Optional;
 
 /**
  * 外呼发起前守卫：手动外呼与预测外呼共用一个判定链（docs/74 §〇）。
  * <p>顺序：人工覆盖 → 全局 DNC → 租户 DNC（三者由 {@link ICallDncService#check} 一次完成）
- * → 预算停呼（批 3 接入，当前跳过）→ 禁呼时段 → 建连限流。任一环节命中即拦截并写 call_intercept_log。</p>
+ * → 预算停呼（{@link IBudgetService#shouldStop}，达 100% 且允许停呼才拦）→ 禁呼时段 → 建连限流。任一环节命中即拦截并写 call_intercept_log。</p>
  *
  * @author itxinfei
  */
@@ -36,6 +38,7 @@ public class OutboundCallGuard {
 
     private final ICallDncService callDncService;
     private final IQuietPeriodService quietPeriodService;
+    private final IBudgetService budgetService;
     private final IInterceptLogService interceptLogService;
     private final FixedWindowRateLimiter rateLimiter;
     private final OutboundGuardProperties properties;
@@ -58,7 +61,14 @@ public class OutboundCallGuard {
             return block(ctx, InterceptRuleEnum.DNC, dnc.getRuleLevel(), dnc.getReason());
         }
 
-        // 2) 预算停呼：批 3（call_budget）接入，当前固定放行
+        // 2) 预算停呼：当月花费达 100% 且预算允许停呼时拦截（未配预算/读不到一律放行）
+        if (properties.isBudgetStopEnabled()) {
+            String month = YearMonth.now(ZONE).toString();
+            if (budgetService.shouldStop(ctx.getTenantCode(), month)) {
+                return block(ctx, InterceptRuleEnum.BUDGET_STOP, "TENANT",
+                        "本月外呼预算已耗尽（" + month + "），停止发起");
+            }
+        }
 
         // 3) 禁呼时段
         if (properties.isQuietPeriodEnabled()) {

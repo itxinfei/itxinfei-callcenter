@@ -7,6 +7,7 @@ import com.itxinfei.callcenter.aster.pojo.dto.DncCheckResult;
 import com.itxinfei.callcenter.aster.service.ICallDncService;
 import com.itxinfei.callcenter.aster.service.IInterceptLogService;
 import com.itxinfei.callcenter.aster.service.IQuietPeriodService;
+import com.itxinfei.callcenter.aster.service.billing.IBudgetService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -32,12 +33,13 @@ class OutboundCallGuardTest {
 
     private final ICallDncService dncService = mock(ICallDncService.class);
     private final IQuietPeriodService quietPeriodService = mock(IQuietPeriodService.class);
+    private final IBudgetService budgetService = mock(IBudgetService.class);
     private final IInterceptLogService interceptLogService = mock(IInterceptLogService.class);
     private final FixedWindowRateLimiter rateLimiter = mock(FixedWindowRateLimiter.class);
     private final OutboundGuardProperties properties = new OutboundGuardProperties();
 
     private final OutboundCallGuard guard = new OutboundCallGuard(dncService, quietPeriodService,
-            interceptLogService, rateLimiter, properties);
+            budgetService, interceptLogService, rateLimiter, properties);
 
     private GuardContext ctx() {
         return GuardContext.builder()
@@ -89,6 +91,30 @@ class OutboundCallGuardTest {
 
         assertFalse(decision.isAllowed());
         assertTrue(decision.getRuleType() == InterceptRuleEnum.RATE_LIMIT);
+    }
+
+    @Test
+    void budgetStopBlocksBeforeQuietPeriod() {
+        when(dncService.check(any(), any())).thenReturn(DncCheckResult.allow());
+        when(budgetService.shouldStop(eq("000001"), any())).thenReturn(true);
+
+        GuardDecision decision = guard.check(ctx());
+
+        assertFalse(decision.isAllowed());
+        assertTrue(decision.getRuleType() == InterceptRuleEnum.BUDGET_STOP);
+        verify(quietPeriodService, never()).currentQuietPeriod(any(), any());
+        verify(rateLimiter, never()).tryAcquire(anyInt(), any());
+    }
+
+    @Test
+    void disabledBudgetStopDoesNotQueryBudget() {
+        properties.setBudgetStopEnabled(false);
+        when(dncService.check(any(), any())).thenReturn(DncCheckResult.allow());
+        when(quietPeriodService.currentQuietPeriod(any(), any())).thenReturn(Optional.empty());
+        when(rateLimiter.tryAcquire(anyInt(), any())).thenReturn(true);
+
+        assertTrue(guard.check(ctx()).isAllowed());
+        verify(budgetService, never()).shouldStop(any(), any());
     }
 
     @Test

@@ -21,6 +21,9 @@ public class OutboundGuardProperties {
     /** 禁呼时段开关 */
     private boolean quietPeriodEnabled = true;
 
+    /** 预算停呼开关：关掉后即使预算耗尽也不拦（应急逃生口） */
+    private boolean budgetStopEnabled = true;
+
     /** 建连限流开关 */
     private boolean rateLimitEnabled = true;
 

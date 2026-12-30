@@ -1,0 +1,27 @@
+package com.itxinfei.callcenter.aster.service.billing;
+
+import com.itxinfei.callcenter.aster.dbs.entity.billing.CallBillDailyDO;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * 日终账单（B2）。
+ *
+ * @author itxinfei
+ */
+public interface IBillDailyService {
+
+    /**
+     * 汇总某一天的呼出通话，按「租户 + 线路」维度聚合成账单行。
+     * <p>只读聚合，不落库；跨租户执行（调度器在无线程上下文环境）。</p>
+     */
+    List<CallBillDailyDO> aggregate(LocalDate date);
+
+    /**
+     * 幂等落库：按 (租户, 日期, 维度, 对象) 唯一键覆盖更新，可重复执行。
+     *
+     * @return 实际写入/更新的行数
+     */
+    int saveAll(List<CallBillDailyDO> rows);
+}

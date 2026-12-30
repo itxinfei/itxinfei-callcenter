@@ -1,0 +1,115 @@
+package com.itxinfei.callcenter.aster.service.billing.impl;
+
+import com.itxinfei.callcenter.aster.constants.BudgetStatusEnum;
+import com.itxinfei.callcenter.aster.dbs.dao.billing.CallBillDailyDao;
+import com.itxinfei.callcenter.aster.dbs.dao.billing.CallBudgetDao;
+import com.itxinfei.callcenter.aster.dbs.entity.billing.CallBillDailyDO;
+import com.itxinfei.callcenter.aster.dbs.entity.billing.CallBudgetDO;
+import com.itxinfei.callcenter.aster.service.billing.IBudgetService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
+import com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker;
+import com.itxinfei.callcenter.platform.util.Fc;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * 月度预算实现。
+ *
+ * <p>全部查询显式带 {@code tenant_code} 并跑在 {@link TenantBroker#noneAs} 里，
+ * 使守卫（无 HTTP 上下文）与调度两类调用方口径一致。</p>
+ *
+ * @author itxinfei
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class BudgetServiceImpl implements IBudgetService {
+
+    private final CallBudgetDao callBudgetDao;
+    private final CallBillDailyDao callBillDailyDao;
+
+    @Override
+    public Optional<CallBudgetDO> find(String tenantCode, String month) {
+        if (Fc.isBlank(tenantCode) || !isMonth(month)) {
+            return Optional.empty();
+        }
+        return TenantBroker.noneAs(() -> Optional.ofNullable(callBudgetDao.getOne(Wrappers.getQueryWrapper()
+                .eq(CallBudgetDO::getTenantCode, tenantCode)
+                .eq(CallBudgetDO::getMonth, month))));
+    }
+
+    @Override
+    public long spentAmountFen(String tenantCode, String month) {
+        if (Fc.isBlank(tenantCode) || !isMonth(month)) {
+            return -1L;
+        }
+        try {
+            YearMonth ym = YearMonth.parse(month);
+            LocalDate first = ym.atDay(1);
+            LocalDate last = ym.atEndOfMonth();
+            List<CallBillDailyDO> rows = TenantBroker.noneAs(() -> callBillDailyDao.list(Wrappers.getQueryWrapper()
+                    .select(CallBillDailyDO::getAmountFen)
+                    .eq(CallBillDailyDO::getTenantCode, tenantCode)
+                    .ge(CallBillDailyDO::getBillDate, first)
+                    .le(CallBillDailyDO::getBillDate, last)));
+            return rows.stream()
+                    .mapToLong(row -> row.getAmountFen() == null ? 0L : row.getAmountFen())
+                    .sum();
+        } catch (Exception e) {
+            log.error("[预算] 汇总当月花费失败，按不拦处理：tenant={}, month={}", tenantCode, month, e);
+            return -1L;
+        }
+    }
+
+    @Override
+    public BudgetStatusEnum evaluate(String tenantCode, String month) {
+        Optional<CallBudgetDO> budget = find(tenantCode, month);
+        if (budget.isEmpty()) {
+            return BudgetStatusEnum.OK;
+        }
+        CallBudgetDO row = budget.get();
+        long budgetFen = row.getBudgetFen() == null ? 0L : row.getBudgetFen();
+        if (budgetFen <= 0L) {
+            return BudgetStatusEnum.OK;
+        }
+        long spent = spentAmountFen(tenantCode, month);
+        if (spent < 0L) {
+            // 账单读不到：fail-open，避免记账故障直接停掉整租户外呼
+            return BudgetStatusEnum.OK;
+        }
+        int warnPercent = row.getWarnPercent() == null || row.getWarnPercent() <= 0
+                ? 80 : row.getWarnPercent();
+        long warnFen = budgetFen * warnPercent / 100L;
+        if (spent >= budgetFen) {
+            return Boolean.TRUE.equals(row.getStopEnabled()) ? BudgetStatusEnum.STOP : BudgetStatusEnum.WARN;
+        }
+        if (spent >= warnFen) {
+            return BudgetStatusEnum.WARN;
+        }
+        return BudgetStatusEnum.OK;
+    }
+
+    @Override
+    public boolean shouldStop(String tenantCode, String month) {
+        return evaluate(tenantCode, month) == BudgetStatusEnum.STOP;
+    }
+
+    private boolean isMonth(String month) {
+        if (Fc.isBlank(month)) {
+            return false;
+        }
+        try {
+            YearMonth.parse(month);
+            return true;
+        } catch (DateTimeParseException e) {
+            return false;
+        }
+    }
+}
