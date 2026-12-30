@@ -302,7 +302,8 @@ class OutboundTaskSchedulerTest {
         ArgumentCaptor<OriginateAction> captor = ArgumentCaptor.forClass(OriginateAction.class);
         verify(managerConnection).sendAction(captor.capture());
         OriginateAction action = captor.getValue();
-        assertEquals("PJSIP/13800138000@trunk_1", action.getChannel());
+        // 机器人外呼的被叫腿包 Local：拨号计划拿 DIALSTATUS 换算挂机原因，后台才能写回 忙/空号/未应答
+        assertEquals("Local/dial-10-60-trunk_1-13800138000@outbound-robot-dial", action.getChannel());
         assertEquals("outbound-dialer", action.getContext());
         assertEquals("robot", action.getExten());
         assertEquals("02258560001", action.getCallerId(), "主叫必须是线路号码，绝不能是被叫手机号");

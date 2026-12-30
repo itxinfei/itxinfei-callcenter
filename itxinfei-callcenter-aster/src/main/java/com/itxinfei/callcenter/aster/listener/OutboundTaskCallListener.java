@@ -40,6 +40,9 @@ public class OutboundTaskCallListener extends EventAbstractListener {
 
     private static final String ACTION_ID_PREFIX = "itxinfei-callcenter-out-";
 
+    /** 机器人外呼的被叫腿通道名前缀，见 PjsipOutboundDialPlan#buildRobotChannel。 */
+    private static final String ROBOT_DIAL_PREFIX = "Local/dial-";
+
     private final OutTaskCallMapper outTaskCallMapper;
 
     @AmiEvent(OriginateResponseEvent.class)
@@ -59,6 +62,13 @@ public class OutboundTaskCallListener extends EventAbstractListener {
 
     @AmiEvent(HangupEvent.class)
     public void onHangup(HangupEvent event) {
+        if (isRobotDialLegWithoutCause(event)) {
+            // Local 发起腿（;1）的挂机原因恒为 0：Asterisk 不把被叫腿的 Q.850 原因继承给它。
+            // 真实结局由 ;2 腿/中继腿的挂机事件给（实测接听=16、忙=17、空号=1），这里直接放过，
+            // 否则接通的话会被这条 0 抢先写成 1002（未接听）。
+            return;
+        }
+        onRobotDialLegHangup(event);
         Long callId = findPlayingCall(event.getLinkedId());
         if (callId == null) {
             // Originate 记录的通道唯一 ID 在部分桥接/转接场景下与 linkedId 不一致，补一次 uniqueId 匹配
@@ -88,6 +98,69 @@ public class OutboundTaskCallListener extends EventAbstractListener {
             return null;
         }
         return outTaskCallMapper.selectPlayingIdByLinkedId(channelId);
+    }
+
+    /**
+     * 被叫在接通前就结束（忙/无应答/空号/拒接）时补写结果码。
+     * <p>
+     * 机器人外呼的被叫腿包了一层 {@code Local/dial-<callId>-...}，dialplan 用 {@code DIALSTATUS}
+     * 换算成 Q.850 原因挂断，所以这里能拿到 17（忙）/18、19（无应答）/1（空号）/21（拒接）等语义。
+     * <p>
+     * 这类呼叫在 Asterisk 里没有建 PJSIP 通道，{@code linked_id} 始终为空，用不上「按 linkedId 找拨打中」，
+     * 只能靠通道名里的号码记录ID直接回写；已接通并回写过的记录（有 linked_id 或已有结果）由 SQL 条件挡住，不会覆盖。
+     */
+    private void onRobotDialLegHangup(HangupEvent event) {
+        Long callId = parseRobotDialCallId(event.getChannel());
+        if (callId == null) {
+            return;
+        }
+        if (event.getCause() == null || event.getCause() == 0) {
+            // 0 = 原因不明，只出现在 Local 发起腿上，没有语义，不能当结果码用
+            return;
+        }
+        CallHangStateEnum result = CallHangStateEnum.getBySourceAsteriskCause(event.getCause());
+        if (outTaskCallMapper.finishDialFailed(callId, result.getValue()) > 0) {
+            log.warn("[OutboundScheduler] 被叫未接通, 按挂机原因回写, call={}, channel={}, cause={}, result={}",
+                    callId, event.getChannel(), event.getCause(), result.getName());
+        }
+    }
+
+    /**
+     * 是否为「挂机原因不可用」的机器人被叫腿挂机事件：只有 {@code Local/dial-...} 发起腿、原因 0/空 才算。
+     */
+    private boolean isRobotDialLegWithoutCause(HangupEvent event) {
+        String channel = event.getChannel();
+        if (Fc.isBlank(channel) || !channel.startsWith(ROBOT_DIAL_PREFIX)) {
+            return false;
+        }
+        return event.getCause() == null || event.getCause() == 0;
+    }
+
+    /**
+     * 从 {@code Local/dial-<callId>-<超时>-<端点>-<号码>@context;2} 里取号码记录ID。
+     */
+    private Long parseRobotDialCallId(String channel) {
+        if (Fc.isBlank(channel)) {
+            return null;
+        }
+        String name = channel;
+        int semi = name.indexOf(';');
+        if (semi > 0) {
+            name = name.substring(0, semi);
+        }
+        if (!name.startsWith(ROBOT_DIAL_PREFIX)) {
+            return null;
+        }
+        String body = name.substring(ROBOT_DIAL_PREFIX.length());
+        int dash = body.indexOf('-');
+        if (dash <= 0) {
+            return null;
+        }
+        try {
+            return Long.valueOf(body.substring(0, dash));
+        } catch (NumberFormatException exception) {
+            return null;
+        }
     }
 
     private void handleOriginate(OriginateResponseEvent event) {

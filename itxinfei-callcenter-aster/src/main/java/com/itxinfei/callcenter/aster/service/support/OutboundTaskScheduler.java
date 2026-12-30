@@ -410,7 +410,7 @@ public class OutboundTaskScheduler {
 
         OriginateAction action = new OriginateAction();
         action.setActionId(ACTION_ID_PREFIX + call.getId() + "-" + previous);
-        action.setChannel(outboundDialPlan.buildChannel(lineId, dialPhone));
+        action.setChannel(outboundDialPlan.buildRobotChannel(call.getId(), lineId, dialPhone, waitSeconds));
         action.setContext(contextOut);
         action.setExten(exten);
         action.setPriority(1);

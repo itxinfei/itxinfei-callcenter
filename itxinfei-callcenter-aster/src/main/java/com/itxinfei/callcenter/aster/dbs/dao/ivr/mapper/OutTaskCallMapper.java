@@ -72,6 +72,29 @@ public interface OutTaskCallMapper extends CallcenterBaseMapper<OutTaskCallDO> {
     int restorePlaying(@Param("id") Long id, @Param("status") Integer status);
 
     /**
+     * 被叫腿在接通前就结束（忙/无应答/空号/拒接）：写入结果码并把拨打次数加一。
+     * <p>
+     * 这类失败在 Asterisk 侧根本不会建 PJSIP 通道，所以 {@code linked_id} 一直是空；
+     * 条件里带上 {@code linked_id IS NULL AND call_result IS NULL}，保证：
+     * <ul>
+     *   <li>已经正常接通并回写过结果（有 linked_id 或已有结果）的记录不会被改写；</li>
+     *   <li>不管「Originate 失败先还原状态」和「挂机事件后到」哪个先发生，都能补上结果码。</li>
+     * </ul>
+     */
+    @NoSqlLog
+    @Update("""
+            UPDATE ivr_out_task_call
+               SET status = 1,
+                   call_result = #{result},
+                   count = IFNULL(count, 0) + 1
+             WHERE id = #{id}
+               AND status IN (0, 2)
+               AND linked_id IS NULL
+               AND call_result IS NULL
+            """)
+    int finishDialFailed(@Param("id") Long id, @Param("result") Integer result);
+
+    /**
      * 挂机：把「拨打中」改成「已拨打」并写入结果。
      */
     @NoSqlLog

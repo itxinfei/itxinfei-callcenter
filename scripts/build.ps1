@@ -48,8 +48,10 @@ if (-not $SkipBackend) {
 
     Push-Location $BackendPath
     try {
-        Write-Host "后端构建：mvn -B -o -pl itxinfei-callcenter-boot -am -DskipTests package" -ForegroundColor Cyan
-        & "$MavenHome\bin\mvn.cmd" -B -o -pl itxinfei-callcenter-boot -am -DskipTests package
+        # -pl 用「:artifactId」选择器：裸模块名在本工程 reactor 里解析不到
+        # （实测报 Could not find the selected project in the reactor）。
+        Write-Host "后端构建：mvn -B -o -pl :itxinfei-callcenter-boot -am -DskipTests package" -ForegroundColor Cyan
+        & "$MavenHome\bin\mvn.cmd" -B -o -pl ":itxinfei-callcenter-boot" -am -DskipTests package
         if ($LASTEXITCODE -ne 0) {
             throw "后端构建失败，退出码 $LASTEXITCODE"
         }
