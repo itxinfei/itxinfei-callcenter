@@ -125,6 +125,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '禁呼名单' }
       },
       {
+        path: 'calling/dnc-override',
+        name: 'calling-dnc-override',
+        component: () => import('@/views/calling/dnc-override/index.vue'),
+        meta: { title: '人工覆盖' }
+      },
+      {
         path: 'calling/quiet-period',
         name: 'calling-quiet-period',
         component: () => import('@/views/calling/quiet-period/index.vue'),

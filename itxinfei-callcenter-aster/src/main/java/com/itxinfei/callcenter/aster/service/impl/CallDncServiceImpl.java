@@ -10,6 +10,8 @@ import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncOverrideDO;
 import com.itxinfei.callcenter.aster.pojo.dto.DncCheckResult;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportResultVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportVO;
+import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncOverrideQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncOverrideVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncVO;
 import com.itxinfei.callcenter.aster.service.ICallDncService;
@@ -22,11 +24,15 @@ import org.springframework.transaction.annotation.Transactional;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker;
+import com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant;
+import com.itxinfei.callcenter.platform.dbs.tenant.TenantContextHolder;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -44,6 +50,17 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
 
     /** 单次导入上限，与外呼号码池保持一致，避免一次贴入几十万行 */
     private static final int MAX_IMPORT_PHONES = 5000;
+
+    /** 覆盖模式白名单（与 {@link CallDncOverrideDO} 常量一致） */
+    private static final Set<String> OVERRIDE_MODES =
+            Set.of(CallDncOverrideDO.MODE_ALLOW, CallDncOverrideDO.MODE_BLOCK);
+
+    /** 覆盖效力白名单（与 {@link CallDncOverrideDO} 常量一致） */
+    private static final Set<String> OVERRIDE_EFFECTS = Set.of(
+            CallDncOverrideDO.EFFECT_SINGLE, CallDncOverrideDO.EFFECT_DAY, CallDncOverrideDO.EFFECT_PERMANENT);
+
+    /** 「当日有效」的失效时刻按上海时区取，与服务端默认时区解耦 */
+    private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
 
     private final CallDncDao callDncDao;
 
@@ -179,6 +196,60 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
         return callDncDao.existsEnabledPhone(normalized);
     }
 
+    @Override
+    public Pg<DncOverrideVO> overridePage(DncOverrideQueryVO query) {
+        Pg<CallDncOverrideDO> source = callDncOverrideDao.page(query, currentTenant());
+        return Pg.of(source.getTotal(), source.getList().stream().map(this::toOverrideVO).toList());
+    }
+
+    @Override
+    public DncOverrideVO overrideDetail(Long id) {
+        CallDncOverrideDO row = callDncOverrideDao.getById(id);
+        CallcenterAssert.notNull(row, CallcenterError.Business, "覆盖记录不存在");
+        return toOverrideVO(row);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean createOverride(CallDncOverrideDO override) {
+        CallcenterAssert.notNull(override, CallcenterError.Business, "参数不能为空");
+        CallcenterAssert.notEmpty(override.getPhone(), CallcenterError.Business, "号码不能为空");
+        String phone = normalize(override.getPhone());
+        CallcenterAssert.isTrue(phone.matches("^\\d{5,11}$"), CallcenterError.Business,
+                "号码格式不正确（支持 5-11 位数字，可带 +86）");
+        override.setPhone(phone);
+        applyMeta(override);
+        return callDncOverrideDao.save(override);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateOverride(CallDncOverrideDO override) {
+        CallcenterAssert.notNull(override, CallcenterError.Business, "参数不能为空");
+        CallcenterAssert.notNull(override.getId(), CallcenterError.Business, "覆盖ID不能为空");
+        CallDncOverrideDO exists = callDncOverrideDao.getById(override.getId());
+        CallcenterAssert.notNull(exists, CallcenterError.Business, "覆盖记录不存在");
+        if (Fc.isNotBlank(override.getPhone())) {
+            override.setPhone(normalize(override.getPhone()));
+        }
+        applyMeta(override);
+        // 走全列更新：非 day 的效力必须把旧的失效时间写成 NULL，只更非空字段会残留旧时刻
+        override.setTenantCode(exists.getTenantCode());
+        override.setCreateOrg(exists.getCreateOrg());
+        override.setCreateUser(exists.getCreateUser());
+        override.setCreateTime(exists.getCreateTime());
+        override.setDeleteTime(Fc.isNull(exists.getDeleteTime())
+                ? java.math.BigInteger.ZERO : exists.getDeleteTime());
+        return callDncOverrideDao.updateAllById(override);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean deleteOverride(Long id) {
+        CallcenterAssert.notNull(callDncOverrideDao.getById(id), CallcenterError.Business, "覆盖记录不存在");
+        return callDncOverrideDao.removeById(id);
+    }
+
     /**
      * 三层判定实现：覆盖优先于名单；全局行 tenant_code=GLOBAL。
      * <p>整段跑在 {@link TenantBroker#noneAs} 里——自动租户过滤是等值条件，会把 GLOBAL 行挡掉（见 docs/74 §〇）。</p>
@@ -244,5 +315,32 @@ public class CallDncServiceImpl extends BaseServiceImpl<CallDncMapper, CallDncDO
         DncVO vo = new DncVO();
         BeanUtils.copyProperties(dnc, vo);
         return vo;
+    }
+
+    private DncOverrideVO toOverrideVO(CallDncOverrideDO row) {
+        DncOverrideVO vo = new DncOverrideVO();
+        BeanUtils.copyProperties(row, vo);
+        return vo;
+    }
+
+    /**
+     * 模式/效力白名单校验，并按效力推导失效时间：day=当日 23:59:59，single/permanent=NULL。
+     * <p>失效时间只由效力决定——single 命中即消费、permanent 长期有效，两者都不需要绝对时刻。</p>
+     */
+    private void applyMeta(CallDncOverrideDO override) {
+        String mode = Fc.toStr(override.getMode(), "").trim();
+        String effect = Fc.toStr(override.getEffect(), "").trim();
+        CallcenterAssert.isTrue(OVERRIDE_MODES.contains(mode), CallcenterError.Business, "模式只能是 allow 或 block");
+        CallcenterAssert.isTrue(OVERRIDE_EFFECTS.contains(effect), CallcenterError.Business,
+                "效力只能是 single、day 或 permanent");
+        override.setMode(mode);
+        override.setEffect(effect);
+        override.setExpireTime(CallDncOverrideDO.EFFECT_DAY.equals(effect)
+                ? LocalDate.now(ZONE).atTime(23, 59, 59) : null);
+    }
+
+    /** 管理端上下文取当前租户；拿不到时回落默认租户，避免自动租户过滤整体失效 */
+    private String currentTenant() {
+        return Fc.toStr(TenantContextHolder.getTenantCode(), TenantConstant.DEFAULT_TENANT_CODE);
     }
 }

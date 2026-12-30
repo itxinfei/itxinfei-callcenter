@@ -1,9 +1,12 @@
 package com.itxinfei.callcenter.aster.service;
 
 import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncDO;
+import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncOverrideDO;
 import com.itxinfei.callcenter.aster.pojo.dto.DncCheckResult;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportResultVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncImportVO;
+import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncOverrideQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncOverrideVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncVO;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
@@ -53,4 +56,26 @@ public interface ICallDncService extends BaseService<CallDncDO> {
      * <p>来源固定记为「名单导入」，已存在的号码（含停用）直接跳过。</p>
      */
     DncImportResultVO importPhones(DncImportVO request);
+
+    /**
+     * 人工覆盖分页（管理端）：当前租户的覆盖记录，按创建时间倒序；
+     * 「单次」被命中消费后是逻辑删除，不在列表出现。
+     */
+    Pg<DncOverrideVO> overridePage(DncOverrideQueryVO query);
+
+    /** 覆盖详情：只带业务字段 */
+    DncOverrideVO overrideDetail(Long id);
+
+    /**
+     * 新增覆盖：号码归一化，模式/效力做白名单校验，失效时间由效力推导（前端不传）。
+     *
+     * @param override 覆盖记录（phone、mode、effect）
+     */
+    boolean createOverride(CallDncOverrideDO override);
+
+    /** 编辑覆盖：只改号码/模式/效力与推导出的失效时间 */
+    boolean updateOverride(CallDncOverrideDO override);
+
+    /** 删除覆盖：逻辑删除，保留痕迹 */
+    boolean deleteOverride(Long id);
 }

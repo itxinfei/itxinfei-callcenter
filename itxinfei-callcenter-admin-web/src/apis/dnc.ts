@@ -101,3 +101,84 @@ export interface DncImportResult {
 export function importDnc(data: DncImportPayload) {
   return request.post<DncImportResult>('/dnc/import', data)
 }
+
+/**
+ * 人工覆盖：优先级高于全局/租户名单的临时裁决。
+ * mode=allow 放行、block 拉黑；effect=single 命中即消费、day 当日有效、permanent 长期。
+ * 失效时间由后端按效力推导，页面不传。
+ */
+
+export const DNC_OVERRIDE_MODE_LABELS: Record<string, string> = {
+  allow: '放行',
+  block: '拉黑'
+}
+
+export const DNC_OVERRIDE_MODE_OPTIONS = [
+  { label: '放行（优先于名单）', value: 'allow' },
+  { label: '拉黑（优先于名单）', value: 'block' }
+]
+
+export const DNC_OVERRIDE_EFFECT_LABELS: Record<string, string> = {
+  single: '单次（命中即失效）',
+  day: '当日有效',
+  permanent: '长期有效'
+}
+
+export const DNC_OVERRIDE_EFFECT_OPTIONS = [
+  { label: '单次（命中即失效）', value: 'single' },
+  { label: '当日有效', value: 'day' },
+  { label: '长期有效', value: 'permanent' }
+]
+
+export function dncOverrideModeLabel(value?: string) {
+  return (value && DNC_OVERRIDE_MODE_LABELS[value]) || '—'
+}
+
+export function dncOverrideEffectLabel(value?: string) {
+  return (value && DNC_OVERRIDE_EFFECT_LABELS[value]) || '—'
+}
+
+export interface DncOverrideRecord {
+  id: Id
+  phone: string
+  mode: string
+  effect: string
+  expireTime?: string
+  createTime?: string
+}
+
+export interface DncOverrideQuery {
+  /** 号码，模糊匹配 */
+  phone?: string
+  mode?: string
+  effect?: string
+  pageNum?: number
+  pageSize?: number
+}
+
+export interface DncOverridePayload {
+  phone: string
+  mode: string
+  effect: string
+}
+
+export function pageDncOverrides(params: DncOverrideQuery) {
+  return request.get<Pg<DncOverrideRecord>>('/dnc-override/page', params as Record<string, unknown>)
+}
+
+export function getDncOverride(id: Id) {
+  return request.get<DncOverrideRecord>(`/dnc-override/${id}`)
+}
+
+export function createDncOverride(data: DncOverridePayload) {
+  return request.post<boolean>('/dnc-override', data)
+}
+
+export function updateDncOverride(data: DncOverridePayload & { id: Id }) {
+  return request.put<boolean>('/dnc-override', data)
+}
+
+/** 删除为逻辑删除，记录痕迹保留；拦截证据在「拦截记录」页 */
+export function removeDncOverride(id: Id) {
+  return request.delete<boolean>(`/dnc-override/${id}`)
+}

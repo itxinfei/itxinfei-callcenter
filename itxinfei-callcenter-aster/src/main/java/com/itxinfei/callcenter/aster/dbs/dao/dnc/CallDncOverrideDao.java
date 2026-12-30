@@ -2,10 +2,13 @@ package com.itxinfei.callcenter.aster.dbs.dao.dnc;
 
 import com.itxinfei.callcenter.aster.dbs.dao.dnc.mapper.CallDncOverrideMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.dnc.CallDncOverrideDO;
+import com.itxinfei.callcenter.aster.pojo.vo.dnc.DncOverrideQueryVO;
 import com.mybatisflex.core.query.QueryWrapper;
 import org.springframework.stereotype.Repository;
+import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
+import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.time.LocalDateTime;
@@ -44,5 +47,20 @@ public class CallDncOverrideDao extends CallcenterCrudService<CallDncOverrideMap
      */
     public boolean consume(Long id) {
         return removeById(id);
+    }
+
+    /**
+     * 管理端分页：当前租户的覆盖记录，按创建时间倒序。
+     * <p>条件显式带 tenant_code——调度线程无租户上下文时，自动租户过滤不生效会跨租户漏数据
+     * （与 {@link #listActive} 同口径）。已消费的「单次」行是逻辑删除，查询自动排除。</p>
+     */
+    public Pg<CallDncOverrideDO> page(DncOverrideQueryVO query, String tenantCode) {
+        return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()
+                .eq(CallDncOverrideDO::getTenantCode, tenantCode)
+                .like(CallDncOverrideDO::getPhone, query.getPhone(), Fc.isNotBlank(query.getPhone()))
+                .eq(CallDncOverrideDO::getMode, query.getMode(), Fc.isNotBlank(query.getMode()))
+                .eq(CallDncOverrideDO::getEffect, query.getEffect(), Fc.isNotBlank(query.getEffect()))
+                .orderBy(CallDncOverrideDO::getCreateTime, false),
+                CallDncOverrideDO.class);
     }
 }
