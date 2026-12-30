@@ -104,4 +104,30 @@ class BudgetServiceImplTest {
         assertThat(service.find(TENANT, "2026/12")).isEmpty();
         assertThat(service.spentAmountFen(TENANT, "abc")).isEqualTo(-1L);
     }
+
+    @Test
+    void overviewWithoutBudgetShowsZeroAndOk() {
+        when(budgetDao.getOne(any(QueryWrapper.class))).thenReturn(null);
+        givenSpent(500L);
+
+        var vo = service.overview(TENANT, MONTH);
+
+        assertThat(vo.getBudgetFen()).isZero();
+        assertThat(vo.getSpentFen()).isEqualTo(500L);
+        assertThat(vo.getUsedPercent()).isZero();
+        assertThat(vo.getStatus()).isEqualTo(BudgetStatusEnum.OK.getCode());
+    }
+
+    @Test
+    void overviewComputesPercentAndStopStatus() {
+        when(budgetDao.getOne(any(QueryWrapper.class))).thenReturn(budget(10_000L, 80, true));
+        givenSpent(10_000L);
+
+        var vo = service.overview(TENANT, MONTH);
+
+        assertThat(vo.getBudgetFen()).isEqualTo(10_000L);
+        assertThat(vo.getUsedPercent()).isEqualTo(100);
+        assertThat(vo.getStatus()).isEqualTo(BudgetStatusEnum.STOP.getCode());
+        assertThat(vo.getStopEnabled()).isTrue();
+    }
 }

@@ -5,6 +5,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.billing.CallBillDailyDao;
 import com.itxinfei.callcenter.aster.dbs.dao.billing.CallBudgetDao;
 import com.itxinfei.callcenter.aster.dbs.entity.billing.CallBillDailyDO;
 import com.itxinfei.callcenter.aster.dbs.entity.billing.CallBudgetDO;
+import com.itxinfei.callcenter.aster.pojo.vo.billing.BillingBudgetVO;
 import com.itxinfei.callcenter.aster.service.billing.IBudgetService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -99,6 +100,33 @@ public class BudgetServiceImpl implements IBudgetService {
     @Override
     public boolean shouldStop(String tenantCode, String month) {
         return evaluate(tenantCode, month) == BudgetStatusEnum.STOP;
+    }
+
+    @Override
+    public BillingBudgetVO overview(String tenantCode, String month) {
+        BillingBudgetVO vo = new BillingBudgetVO();
+        vo.setMonth(month);
+        long spent = spentAmountFen(tenantCode, month);
+        vo.setSpentFen(spent);
+
+        Optional<CallBudgetDO> budget = find(tenantCode, month);
+        if (budget.isEmpty()) {
+            vo.setBudgetFen(0L);
+            vo.setWarnPercent(80);
+            vo.setStopEnabled(Boolean.TRUE);
+            vo.setUsedPercent(0);
+            vo.setStatus(BudgetStatusEnum.OK.getCode());
+            return vo;
+        }
+        CallBudgetDO row = budget.get();
+        long budgetFen = row.getBudgetFen() == null ? 0L : row.getBudgetFen();
+        int warnPercent = row.getWarnPercent() == null || row.getWarnPercent() <= 0 ? 80 : row.getWarnPercent();
+        vo.setBudgetFen(budgetFen);
+        vo.setWarnPercent(warnPercent);
+        vo.setStopEnabled(Boolean.TRUE.equals(row.getStopEnabled()));
+        vo.setUsedPercent(budgetFen > 0 && spent > 0 ? (int) Math.min(999L, spent * 100L / budgetFen) : 0);
+        vo.setStatus(evaluate(tenantCode, month).getCode());
+        return vo;
     }
 
     private boolean isMonth(String month) {

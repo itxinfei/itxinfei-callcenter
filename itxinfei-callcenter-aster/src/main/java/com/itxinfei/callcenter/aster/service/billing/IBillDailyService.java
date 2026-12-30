@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.service.billing;
 
 import com.itxinfei.callcenter.aster.dbs.entity.billing.CallBillDailyDO;
+import com.itxinfei.callcenter.platform.rsp.Pg;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -24,4 +25,14 @@ public interface IBillDailyService {
      * @return 实际写入/更新的行数
      */
     int saveAll(List<CallBillDailyDO> rows);
+
+    /**
+     * 分页查某月账单（当前租户口径，管理端展示用）。
+     */
+    Pg<CallBillDailyDO> page(String month);
+
+    /**
+     * 当月已花费金额（分）：报表与预算视图共用；读失败返回 -1。
+     */
+    long sumAmountFen(String month);
 }

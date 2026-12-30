@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.util.Fc;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -48,5 +49,15 @@ public class LineRateServiceImpl implements ILineRateService {
                 .eq(CallLineRateDO::getDimension, dimensionCode)
                 .eq(CallLineRateDO::getTargetId, targetId)
                 .eq(CallLineRateDO::getEnabled, Boolean.TRUE)));
+    }
+
+    @Override
+    public List<CallLineRateDO> list(String dimensionCode) {
+        if (Fc.isBlank(dimensionCode)) {
+            return List.of();
+        }
+        return callLineRateDao.list(Wrappers.getQueryWrapper()
+                .eq(CallLineRateDO::getDimension, dimensionCode)
+                .orderBy(CallLineRateDO::getTargetId, true));
     }
 }

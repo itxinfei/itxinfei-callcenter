@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service.billing;
 
 import com.itxinfei.callcenter.aster.dbs.entity.billing.CallLineRateDO;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -20,4 +21,9 @@ public interface ILineRateService {
      * 显式指定租户取费率：供调度/聚合等在 {@code TenantBroker.noneAs} 里使用，避免串租户。
      */
     Optional<CallLineRateDO> findEnabled(String tenantCode, String dimensionCode, Long targetId);
+
+    /**
+     * 列出当前租户指定维度的全部费率（管理页用；不分页，量级为线路/号码数）。
+     */
+    List<CallLineRateDO> list(String dimensionCode);
 }

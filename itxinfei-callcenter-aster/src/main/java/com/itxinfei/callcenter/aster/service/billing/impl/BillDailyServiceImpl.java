@@ -14,12 +14,15 @@ import com.itxinfei.callcenter.aster.service.support.BillingDurationCalculator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker;
+import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
@@ -172,6 +175,52 @@ public class BillDailyServiceImpl implements IBillDailyService {
             }
             return affected;
         });
+    }
+
+    @Override
+    public Pg<CallBillDailyDO> page(String month) {
+        YearMonth ym = parseMonth(month);
+        if (ym == null) {
+            return Pg.of(0L, List.of());
+        }
+        return callBillDailyDao.getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()
+                        .ge(CallBillDailyDO::getBillDate, ym.atDay(1))
+                        .le(CallBillDailyDO::getBillDate, ym.atEndOfMonth())
+                        .orderBy(CallBillDailyDO::getBillDate, false)
+                        .orderBy(CallBillDailyDO::getTargetId, true),
+                CallBillDailyDO.class);
+    }
+
+    @Override
+    public long sumAmountFen(String month) {
+        YearMonth ym = parseMonth(month);
+        if (ym == null) {
+            return -1L;
+        }
+        try {
+            List<CallBillDailyDO> rows = callBillDailyDao.list(Wrappers.getQueryWrapper()
+                    .select(CallBillDailyDO::getAmountFen)
+                    .ge(CallBillDailyDO::getBillDate, ym.atDay(1))
+                    .le(CallBillDailyDO::getBillDate, ym.atEndOfMonth()));
+            return rows.stream()
+                    .mapToLong(row -> row.getAmountFen() == null ? 0L : row.getAmountFen())
+                    .sum();
+        } catch (Exception e) {
+            log.error("[计费] 汇总当月账单失败：month={}", month, e);
+            return -1L;
+        }
+    }
+
+    private YearMonth parseMonth(String month) {
+        if (Fc.isBlank(month)) {
+            return null;
+        }
+        try {
+            return YearMonth.parse(month);
+        } catch (java.time.format.DateTimeParseException e) {
+            log.warn("[计费] 非法月份格式，按空处理：month={}", month);
+            return null;
+        }
     }
 
     /** 实际通话秒数：接听/挂断缺一或倒挂都记 0，与 CDR 列表口径一致。 */

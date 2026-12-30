@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service.billing;
 
 import com.itxinfei.callcenter.aster.constants.BudgetStatusEnum;
 import com.itxinfei.callcenter.aster.dbs.entity.billing.CallBudgetDO;
+import com.itxinfei.callcenter.aster.pojo.vo.billing.BillingBudgetVO;
 
 import java.util.Optional;
 
@@ -31,4 +32,9 @@ public interface IBudgetService {
      * 是否应停止发起外呼：达 100% 且预算行允许停呼。任何异常都不拦（fail-open）。
      */
     boolean shouldStop(String tenantCode, String month);
+
+    /**
+     * 月度预算视图：预算、已花费、占用百分比与状态，供管理端报表直接展示。
+     */
+    BillingBudgetVO overview(String tenantCode, String month);
 }
