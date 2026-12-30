@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service.impl;
 
 import com.itxinfei.callcenter.aster.dbs.dao.quiet.CallQuietPeriodDao;
 import com.itxinfei.callcenter.aster.dbs.entity.quiet.CallQuietPeriodDO;
+import com.itxinfei.callcenter.aster.pojo.vo.quiet.CallQuietPeriodVO;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalTime;
@@ -40,7 +41,7 @@ class QuietPeriodServiceImplTest {
         assertTrue(service.isQuietNow("000001", LocalTime.of(8, 59)));
         // 09:00 是闭区间终点，仍算禁呼
         assertTrue(service.isQuietNow("000001", LocalTime.of(9, 0)));
-        Optional<CallQuietPeriodDO> hit = service.currentQuietPeriod("000001", LocalTime.of(3, 0));
+        Optional<CallQuietPeriodVO> hit = service.currentQuietPeriod("000001", LocalTime.of(3, 0));
         assertTrue(hit.isPresent());
     }
 

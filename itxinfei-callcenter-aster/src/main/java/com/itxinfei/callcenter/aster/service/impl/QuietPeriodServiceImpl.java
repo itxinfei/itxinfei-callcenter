@@ -2,10 +2,12 @@ package com.itxinfei.callcenter.aster.service.impl;
 
 import com.itxinfei.callcenter.aster.dbs.dao.quiet.CallQuietPeriodDao;
 import com.itxinfei.callcenter.aster.dbs.entity.quiet.CallQuietPeriodDO;
+import com.itxinfei.callcenter.aster.pojo.vo.quiet.CallQuietPeriodVO;
 import com.itxinfei.callcenter.aster.service.IQuietPeriodService;
 import com.itxinfei.callcenter.aster.utils.TimeRangeUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker;
@@ -37,7 +39,7 @@ public class QuietPeriodServiceImpl implements IQuietPeriodService {
     }
 
     @Override
-    public Optional<CallQuietPeriodDO> currentQuietPeriod(String tenantCode, LocalTime now) {
+    public Optional<CallQuietPeriodVO> currentQuietPeriod(String tenantCode, LocalTime now) {
         List<CallQuietPeriodDO> periods = callQuietPeriodDao.listEnabled(tenantCode);
         if (periods.isEmpty()) {
             return Optional.empty();
@@ -46,19 +48,27 @@ public class QuietPeriodServiceImpl implements IQuietPeriodService {
             LocalTime start = TimeRangeUtil.parseTime(period.getStartTime());
             LocalTime end = TimeRangeUtil.parseTime(period.getEndTime());
             if (TimeRangeUtil.isInTimeRange(now, start, end)) {
-                return Optional.of(period);
+                return Optional.of(toVO(period));
             }
         }
         return Optional.empty();
     }
 
     @Override
-    public List<CallQuietPeriodDO> list() {
+    public List<CallQuietPeriodVO> list() {
         String tenant = currentTenant();
         // 显式带租户：管理端查询与守卫判定用同一口径，避免多租户插件与显式条件打架
         return TenantBroker.noneAs(() -> callQuietPeriodDao.list(Wrappers.getQueryWrapper()
-                .eq(CallQuietPeriodDO::getTenantCode, tenant)
-                .orderBy(CallQuietPeriodDO::getStartTime, true)));
+                        .eq(CallQuietPeriodDO::getTenantCode, tenant)
+                        .orderBy(CallQuietPeriodDO::getStartTime, true)))
+                .stream().map(this::toVO).toList();
+    }
+
+    /** DEC-17：出参只保留页面要用的列，基类内部字段（tenantCode/createOrg/deleteTime 等）不进响应。 */
+    private CallQuietPeriodVO toVO(CallQuietPeriodDO row) {
+        CallQuietPeriodVO vo = new CallQuietPeriodVO();
+        BeanUtils.copyProperties(row, vo);
+        return vo;
     }
 
     @Override

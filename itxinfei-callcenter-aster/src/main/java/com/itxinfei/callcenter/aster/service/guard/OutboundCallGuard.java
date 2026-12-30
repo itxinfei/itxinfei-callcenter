@@ -2,8 +2,8 @@ package com.itxinfei.callcenter.aster.service.guard;
 
 import com.itxinfei.callcenter.aster.config.OutboundGuardProperties;
 import com.itxinfei.callcenter.aster.constants.InterceptRuleEnum;
-import com.itxinfei.callcenter.aster.dbs.entity.quiet.CallQuietPeriodDO;
 import com.itxinfei.callcenter.aster.pojo.dto.DncCheckResult;
+import com.itxinfei.callcenter.aster.pojo.vo.quiet.CallQuietPeriodVO;
 import com.itxinfei.callcenter.aster.service.ICallDncService;
 import com.itxinfei.callcenter.aster.service.IInterceptLogService;
 import com.itxinfei.callcenter.aster.service.IQuietPeriodService;
@@ -73,9 +73,9 @@ public class OutboundCallGuard {
         // 3) 禁呼时段
         if (properties.isQuietPeriodEnabled()) {
             LocalTime now = LocalTime.now(ZONE);
-            Optional<CallQuietPeriodDO> quiet = quietPeriodService.currentQuietPeriod(ctx.getTenantCode(), now);
+            Optional<CallQuietPeriodVO> quiet = quietPeriodService.currentQuietPeriod(ctx.getTenantCode(), now);
             if (quiet.isPresent()) {
-                CallQuietPeriodDO period = quiet.get();
+                CallQuietPeriodVO period = quiet.get();
                 return block(ctx, InterceptRuleEnum.QUIET_PERIOD, "TENANT",
                         "处于禁呼时段 " + period.getStartTime() + "~" + period.getEndTime());
             }

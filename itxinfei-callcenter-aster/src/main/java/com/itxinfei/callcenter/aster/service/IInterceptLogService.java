@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.service;
 
 import com.itxinfei.callcenter.aster.dbs.entity.intercept.CallInterceptLogDO;
 import com.itxinfei.callcenter.aster.pojo.vo.intercept.InterceptLogQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.intercept.InterceptLogVO;
 import com.itxinfei.callcenter.aster.service.guard.GuardContext;
 import com.itxinfei.callcenter.aster.service.guard.GuardDecision;
 import com.itxinfei.callcenter.platform.rsp.Pg;
@@ -20,7 +21,7 @@ public interface IInterceptLogService {
     void record(GuardContext context, GuardDecision decision);
 
     /**
-     * 拦截记录分页（当前租户），按创建时间倒序；用于管理端合规留痕查询。
+     * 拦截记录分页（当前租户），按创建时间倒序；用于管理端合规留痕查询（出参口径，DEC-17）。
      */
-    Pg<CallInterceptLogDO> page(InterceptLogQueryVO query);
+    Pg<InterceptLogVO> page(InterceptLogQueryVO query);
 }

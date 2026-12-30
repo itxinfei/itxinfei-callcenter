@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.aster.controller;
 
-import com.itxinfei.callcenter.aster.dbs.entity.intercept.CallInterceptLogDO;
 import com.itxinfei.callcenter.aster.pojo.vo.intercept.InterceptLogQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.intercept.InterceptLogVO;
 import com.itxinfei.callcenter.aster.service.IInterceptLogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,7 +32,7 @@ public class InterceptLogController extends BaseController {
 
     @Operation(summary = "拦截记录分页", description = "支持号码/场景/规则/层级/任务/时间范围筛选")
     @GetMapping("/page")
-    public R<Pg<CallInterceptLogDO>> page(InterceptLogQueryVO query) {
+    public R<Pg<InterceptLogVO>> page(InterceptLogQueryVO query) {
         return R.data(interceptLogService.page(query));
     }
 }

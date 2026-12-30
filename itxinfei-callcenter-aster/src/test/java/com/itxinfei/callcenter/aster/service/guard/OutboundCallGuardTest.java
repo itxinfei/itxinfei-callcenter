@@ -2,8 +2,8 @@ package com.itxinfei.callcenter.aster.service.guard;
 
 import com.itxinfei.callcenter.aster.config.OutboundGuardProperties;
 import com.itxinfei.callcenter.aster.constants.InterceptRuleEnum;
-import com.itxinfei.callcenter.aster.dbs.entity.quiet.CallQuietPeriodDO;
 import com.itxinfei.callcenter.aster.pojo.dto.DncCheckResult;
+import com.itxinfei.callcenter.aster.pojo.vo.quiet.CallQuietPeriodVO;
 import com.itxinfei.callcenter.aster.service.ICallDncService;
 import com.itxinfei.callcenter.aster.service.IInterceptLogService;
 import com.itxinfei.callcenter.aster.service.IQuietPeriodService;
@@ -70,8 +70,10 @@ class OutboundCallGuardTest {
     @Test
     void quietPeriodBlocksWithReadableReason() {
         when(dncService.check(any(), any())).thenReturn(DncCheckResult.allow());
-        when(quietPeriodService.currentQuietPeriod(any(), any()))
-                .thenReturn(Optional.of(new CallQuietPeriodDO().setStartTime("21:00").setEndTime("09:00")));
+        CallQuietPeriodVO hit = new CallQuietPeriodVO();
+        hit.setStartTime("21:00");
+        hit.setEndTime("09:00");
+        when(quietPeriodService.currentQuietPeriod(any(), any())).thenReturn(Optional.of(hit));
 
         GuardDecision decision = guard.check(ctx());
 

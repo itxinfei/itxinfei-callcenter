@@ -4,11 +4,13 @@ import com.itxinfei.callcenter.aster.dbs.dao.intercept.mapper.CallInterceptLogMa
 import com.itxinfei.callcenter.aster.dbs.entity.intercept.CallInterceptLogDO;
 import com.itxinfei.callcenter.aster.constants.InterceptRuleEnum;
 import com.itxinfei.callcenter.aster.pojo.vo.intercept.InterceptLogQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.intercept.InterceptLogVO;
 import com.itxinfei.callcenter.aster.service.IInterceptLogService;
 import com.itxinfei.callcenter.aster.service.guard.GuardContext;
 import com.itxinfei.callcenter.aster.service.guard.GuardDecision;
 import com.itxinfei.callcenter.aster.utils.PhoneUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.page.PaginationContext;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -57,12 +59,12 @@ public class InterceptLogServiceImpl extends BaseServiceImpl<CallInterceptLogMap
     }
 
     @Override
-    public Pg<CallInterceptLogDO> page(InterceptLogQueryVO query) {
+    public Pg<InterceptLogVO> page(InterceptLogQueryVO query) {
         InterceptLogQueryVO q = query == null ? new InterceptLogQueryVO() : query;
         LocalDateTime begin = parseDateTime(q.getBeginTime());
         LocalDateTime end = parseDateTime(q.getEndTime());
         InterceptRuleEnum rule = toRule(q.getRuleType());
-        return getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()
+        Pg<CallInterceptLogDO> pg = getMapper().pageAs(PaginationContext.page(), Wrappers.getQueryWrapper()
                         .like(CallInterceptLogDO::getPhone, q.getPhone(), Fc.isNotBlank(q.getPhone()))
                         .eq(CallInterceptLogDO::getScene, q.getScene(), Fc.isNotBlank(q.getScene()))
                         .eq(CallInterceptLogDO::getRuleType, rule, rule != null)
@@ -72,6 +74,14 @@ public class InterceptLogServiceImpl extends BaseServiceImpl<CallInterceptLogMap
                         .le(CallInterceptLogDO::getCreateTime, end, end != null)
                         .orderBy(CallInterceptLogDO::getCreateTime, false),
                 CallInterceptLogDO.class);
+        // DEC-17：出参只保留页面要用的列，基类内部字段（tenantCode/createOrg/deleteTime 等）不进响应
+        return Pg.of(pg.getTotal(), pg.getList().stream().map(this::toVO).toList());
+    }
+
+    private InterceptLogVO toVO(CallInterceptLogDO row) {
+        InterceptLogVO vo = new InterceptLogVO();
+        BeanUtils.copyProperties(row, vo);
+        return vo;
     }
 
     /** 规则值是枚举，前端传字符串；不认识的值按「不加该条件」处理，不报 500。 */

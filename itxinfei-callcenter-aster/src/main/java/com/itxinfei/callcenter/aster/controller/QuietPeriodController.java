@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.controller;
 
 import com.itxinfei.callcenter.aster.dbs.entity.quiet.CallQuietPeriodDO;
+import com.itxinfei.callcenter.aster.pojo.vo.quiet.CallQuietPeriodVO;
 import com.itxinfei.callcenter.aster.service.IQuietPeriodService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -56,7 +57,7 @@ public class QuietPeriodController extends BaseController {
 
     @Operation(summary = "时段列表", description = "当前租户全部时段（含停用），按起点升序")
     @GetMapping("/list")
-    public R<List<CallQuietPeriodDO>> list() {
+    public R<List<CallQuietPeriodVO>> list() {
         return R.data(quietPeriodService.list());
     }
 
@@ -64,7 +65,7 @@ public class QuietPeriodController extends BaseController {
     @GetMapping("/now")
     public R<Map<String, Object>> now() {
         String tenant = Fc.toStr(TenantContextHolder.getTenantCode(), TenantConstant.DEFAULT_TENANT_CODE);
-        Optional<CallQuietPeriodDO> hit = quietPeriodService.currentQuietPeriod(tenant, LocalTime.now(ZONE));
+        Optional<CallQuietPeriodVO> hit = quietPeriodService.currentQuietPeriod(tenant, LocalTime.now(ZONE));
         Map<String, Object> data = new HashMap<>(2);
         data.put("quiet", hit.isPresent());
         data.put("period", hit.orElse(null));
