@@ -28,20 +28,16 @@ public class OutTaskCallDao extends CallcenterCrudService<OutTaskCallMapper, Out
      * 占用待呼号码记录：仅当状态不是「拨打中」时置为「拨打中」，
      * 由数据库单行更新的原子性保证同一记录只会被一个调度占用。
      * <p>同时写入本次尝试时间和实际命中的外呼线路，进程异常退出后可以据此识别长时间停留在「拨打中」的记录。
+     * <p>重呼必须顺手清掉上一轮的 {@code linked_id} 与 {@code call_result}：
+     * 结果回写（{@code finishDialFailed} / {@code markOriginated}）都以这两个字段为空为前提，
+     * 不清就会出现「第二次拨了但结果写不进、count 不涨」，进而让次数上限失效、号码被无限重拨。
      *
      * @param id     号码记录ID
      * @param lineId 本次发起使用的外呼线路端点标识
      * @return true=占用成功；false=记录已处于拨打中
      */
     public boolean markPlaying(Long id, String lineId) {
-        return getMapper().updateByQuery(UpdateWrapper.of(OutTaskCallDO.class)
-                        .set(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYING.getValue())
-                        .set(OutTaskCallDO::getCallTime, LocalDateTime.now(ZoneId.of("Asia/Shanghai")))
-                        .set(OutTaskCallDO::getLineId, lineId)
-                        .toEntity(),
-                Wrappers.getQueryWrapper()
-                        .eq(OutTaskCallDO::getId, id)
-                        .ne(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYING.getValue())) > 0;
+        return getMapper().markPlayingFresh(id, lineId, LocalDateTime.now(ZoneId.of("Asia/Shanghai"))) > 0;
     }
 
     /**

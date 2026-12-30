@@ -72,6 +72,28 @@ public interface OutTaskCallMapper extends CallcenterBaseMapper<OutTaskCallDO> {
     int restorePlaying(@Param("id") Long id, @Param("status") Integer status);
 
     /**
+     * 原子占用号码，并把「上一次拨打」的痕迹清干净。
+     * <p>重呼时这条记录已经是「已拨打」且带着上一轮的结果码和 linked_id，
+     * 下方 {@link #finishDialFailed} / {@link #markOriginated} 都以 `linked_id IS NULL`
+     * （前者还要求 `call_result IS NULL`）为前提，不清就永远写不进新结果、次数也不会涨，
+     * 导致「次数上限失效 → 同一号码按间隔无限重拨」。</p>
+     */
+    @NoSqlLog
+    @Update("""
+            UPDATE ivr_out_task_call
+               SET status = 2,
+                   call_time = #{callTime},
+                   line_id = #{lineId},
+                   linked_id = NULL,
+                   call_result = NULL
+             WHERE id = #{id}
+               AND status <> 2
+            """)
+    int markPlayingFresh(@Param("id") Long id,
+                         @Param("lineId") String lineId,
+                         @Param("callTime") LocalDateTime callTime);
+
+    /**
      * 被叫腿在接通前就结束（忙/无应答/空号/拒接）：写入结果码并把拨打次数加一。
      * <p>
      * 这类失败在 Asterisk 侧根本不会建 PJSIP 通道，所以 {@code linked_id} 一直是空；
