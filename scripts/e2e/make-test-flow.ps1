@@ -1,17 +1,21 @@
 # 用接口建一条最小呼出测试流程：开始 → 放音 10 秒 → 结束
+# 口令与 smoke-test.ps1 / outbound-matrix.ps1 同一口径，走环境变量：
+#   ITXINFEI_CALLCENTER_LOGIN_PASSWORD、ITXINFEI_CALLCENTER_ADMIN_BASIC
 param(
   [string]$BaseUrl = "http://127.0.0.1:9010",
-  [string]$ClientBasic = "YWRtaW46U0Nld21t"
+  [string]$ClientBasic = $(if ($env:ITXINFEI_CALLCENTER_ADMIN_BASIC) { $env:ITXINFEI_CALLCENTER_ADMIN_BASIC } else { '' }),
+  [string]$Password = $(if ($env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD) { $env:ITXINFEI_CALLCENTER_LOGIN_PASSWORD } else { '' })
 )
 
 $ErrorActionPreference = "Stop"
-$loginBody = @{ loginId = "admin"; passWord = "123456"; grantType = "password"; tenantCode = "000000" } | ConvertTo-Json
+if (-not $Password -or -not $ClientBasic) { throw "缺少 ITXINFEI_CALLCENTER_LOGIN_PASSWORD / ITXINFEI_CALLCENTER_ADMIN_BASIC" }
+$loginBody = @{ loginId = "admin"; passWord = $Password; grantType = "password"; tenantCode = "000000" } | ConvertTo-Json
 $login = Invoke-RestMethod -Method Post -Uri "$BaseUrl/itxinfei-callcenter-auth/auth/login" -Headers @{ "itxinfei-callcenter-auth" = "Basic $ClientBasic" } -ContentType "application/json; charset=utf-8" -Body $loginBody
 $token = $login.data.accessToken
 $headers = @{ Authorization = "itxinfei-callcenter $token" }
 
 $flow = @(
-  @{ code = "s1"; name = "开始"; type = "start"; nextNode = "say1" },
+  @{ code = "s1"; name = "开始"; type = "start"; nextNode = "say1"; asr = "dashscope"; tts = "dashscope" },
   @{ code = "say1"; name = "放音10秒"; type = "say"; play = "'/var/lib/asterisk/sounds/itx-test-tone'"; nextNode = "end" }
 )
 
