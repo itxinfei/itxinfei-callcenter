@@ -4,6 +4,7 @@ import com.itxinfei.callcenter.aster.config.SipClientProperties;
 import com.itxinfei.callcenter.aster.constants.CallRouteTargetEnum;
 import com.itxinfei.callcenter.aster.constants.SeatStatusEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.ContactsDao;
+import com.itxinfei.callcenter.aster.dbs.dao.asterisk.EndpointsDao;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.QueueMembersDao;
 import com.itxinfei.callcenter.aster.dbs.dao.cdr.CdrDao;
 import com.itxinfei.callcenter.aster.dbs.dao.route.CallRouteDao;
@@ -31,6 +32,7 @@ import com.itxinfei.callcenter.aster.service.support.TenantScope;
 import com.itxinfei.callcenter.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,6 +57,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+
+import static com.itxinfei.callcenter.aster.constants.ConstantUtil.ONLINE_AGENT;
 
 /**
  * 人工坐席服务实现
@@ -91,6 +95,13 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
      * 不注入的话这两个 Map 在服务层无法同步，复位后坐席会卡在话后处理。
      */
     private final com.itxinfei.callcenter.aster.listener.SeatStatusSyncListener seatStatusSyncListener;
+
+    /**
+     * 坐席手动用话机呼出时，OutAgiHandler 从 ONLINE_AGENT 里按端点取"这个坐席选了哪条线路"。
+     * 以前只有读没有写，坐席永远落回兜底线路（历史上是外网中继），拨出去必然无应答。
+     */
+    private final RedissonClient redissonClient;
+    private final EndpointsDao endpointsDao;
 
     /** 强制复位允许的目标状态：离线 / 空闲 / 话后处理（不允许直接置成"通话中"自欺欺人） */
     private static final java.util.Set<SeatStatusEnum> FORCE_RESET_TARGETS =
@@ -496,18 +507,44 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean checkIn(Long id) {
+        return checkIn(id, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean checkIn(Long id, String lineId) {
         CallSeatDO seat = getById(id);
         CallcenterAssert.notNull(seat, CallcenterError.Business, "坐席不存在");
         CallcenterAssert.isTrue(Boolean.TRUE.equals(seat.getEnabled()), CallcenterError.Business, "坐席已停用，不能签入");
         CallcenterAssert.notEmpty(seat.getExtension(), CallcenterError.Business, "坐席还没有绑定分机，不能签入");
         CallcenterAssert.isTrue(seat.getStatus() == null || seat.getStatus() == SeatStatusEnum.OFFLINE,
                 CallcenterError.Business, "坐席当前状态为「" + statusName(seat) + "」，无需重复签入");
+        if (Fc.isNotBlank(lineId)) {
+            CallcenterAssert.isTrue(endpointsDao.getById(lineId) != null, CallcenterError.Business,
+                    "选中的外呼线路不存在：" + lineId);
+        }
         boolean updated = applyStatus(seat, SeatStatusEnum.IDLE);
         if (updated) {
             // 签入即恢复队列派单
             seatQueueAvailability.sync(seat);
+            bindOnlineLine(seat, lineId);
         }
         return updated;
+    }
+
+    /**
+     * 记住坐席这次签入选的外呼线路；没选就清掉，外呼时走系统兜底线路。
+     */
+    private void bindOnlineLine(CallSeatDO seat, String lineId) {
+        String attend = Fc.isNotBlank(seat.getEndpointId()) ? seat.getEndpointId() : seat.getExtension();
+        if (Fc.isBlank(attend)) {
+            return;
+        }
+        if (Fc.isBlank(lineId)) {
+            redissonClient.getMap(ONLINE_AGENT).remove(attend);
+            return;
+        }
+        redissonClient.getMap(ONLINE_AGENT).put(attend, lineId);
     }
 
     @Override
@@ -521,6 +558,7 @@ public class CallSeatServiceImpl extends BaseServiceImpl<CallSeatMapper, CallSea
         if (updated) {
             // 签出必须暂停队列派单：话机可能还注册着，Asterisk 光看 device state 分不出人已经下班
             seatQueueAvailability.sync(seat);
+            bindOnlineLine(seat, null);
         }
         return updated;
     }

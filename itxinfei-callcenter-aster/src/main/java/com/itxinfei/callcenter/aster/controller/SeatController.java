@@ -108,10 +108,12 @@ public class SeatController extends BaseController {
         return R.data(callSeatService.board());
     }
 
-    @Operation(summary = "坐席签入", description = "离线且已绑定分机才能签入，签入后置为空闲")
+    @Operation(summary = "坐席签入", description = "离线且已绑定分机才能签入，签入后置为空闲；可带 lineId 指定呼出线路")
     @PostMapping("/workbench/{id}/check-in")
-    public R<Boolean> checkIn(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id) {
-        return R.status(callSeatService.checkIn(id));
+    public R<Boolean> checkIn(@Parameter(description = "坐席ID") @PathVariable("id") @NotNull Long id,
+                              @Parameter(description = "选用的外呼线路ID，为空走兜底线路")
+                              @RequestParam(value = "lineId", required = false) String lineId) {
+        return R.status(callSeatService.checkIn(id, lineId));
     }
 
     @Operation(summary = "坐席签出", description = "通话中不允许签出，签出后置为离线")

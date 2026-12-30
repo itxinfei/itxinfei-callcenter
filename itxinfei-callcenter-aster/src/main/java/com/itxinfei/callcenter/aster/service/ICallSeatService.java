@@ -82,6 +82,11 @@ public interface ICallSeatService extends BaseService<CallSeatDO> {
     boolean checkIn(Long id);
 
     /**
+     * 签入并记住坐席这次选用的外呼线路；lineId 为空表示不指定，外呼时走系统兜底线路。
+     */
+    boolean checkIn(Long id, String lineId);
+
+    /**
      * 签出：通话中不允许签出，签出后状态置离线
      */
     boolean checkOut(Long id);

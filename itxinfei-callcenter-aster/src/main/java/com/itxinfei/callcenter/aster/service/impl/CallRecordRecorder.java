@@ -5,6 +5,7 @@ import cn.hutool.core.thread.ThreadUtil;
 import com.itxinfei.callcenter.aster.utils.AsteriskChannelName;
 import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.constants.CallHangStateEnum;
+import com.itxinfei.callcenter.aster.constants.CallOutTypeEnum;
 import com.itxinfei.callcenter.aster.constants.CallStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallTypeEnum;
 import com.itxinfei.callcenter.aster.constants.VariableNameEnum;
@@ -195,9 +196,12 @@ public class CallRecordRecorder {
         try {
             // 号码和分机只留可拨/可分机识别的字符，避免把 Local 通道那种 "xxx@context" 名字写进业务字段
             String cleanPhone = Fc.isBlank(phone) ? null : phone.replaceAll("[^0-9*#+]", "");
-            String cleanExtension = !NumberRules.isExtension(extension) ? null : extension.trim();
+            // 网页拨号的端点叫 3001web，话单里仍要记成坐席分机 3001，否则按坐席统计会漏掉网页端
+            String seatExtension = seatExtension(extension);
+            String cleanExtension = !NumberRules.isExtension(seatExtension) ? null : seatExtension.trim();
             CallInfoDO call = new CallInfoDO()
                     .setType(CallTypeEnum.OUT)
+                    .setOutType(outTypeOf(extension))
                     .setPhone(Fc.isBlank(cleanPhone) ? null : cleanPhone)
                     .setExtension(cleanExtension)
                     .setLinkedId(safeUniqueId(support))
@@ -219,10 +223,25 @@ public class CallRecordRecorder {
         }
     }
 
-    /**
-     * 外呼结束：补接听时间、挂断状态与挂断时间。
-     *
-     * <p>接通与否按 Asterisk 的 {@code DIALSTATUS} 与 CDR 变量判定：DIALSTATUS=ANSWER
+    /** 端点名去掉 web 后缀就是坐席分机：3001web → 3001 */
+    private String seatExtension(String endpointName) {
+        if (Fc.isBlank(endpointName)) {
+            return null;
+        }
+        String name = endpointName.trim();
+        return name.toLowerCase().endsWith("web") ? name.substring(0, name.length() - 3) : name;
+    }
+
+    /** 呼出方式：网页端拨号记「网页拨号呼出」，其余（软电话、SIP 话机）记「分机直拨呼出」 */
+    private CallOutTypeEnum outTypeOf(String endpointName) {
+        if (Fc.isBlank(endpointName)) {
+            return null;
+        }
+        return endpointName.trim().toLowerCase().endsWith("web")
+                ? CallOutTypeEnum.OUT_WEB : CallOutTypeEnum.OUT;
+    }
+
+    /** 外呼结束：补接听时间、挂断状态与挂断时间。     * <p>接通与否按 Asterisk 的 {@code DIALSTATUS} 与 CDR 变量判定：DIALSTATUS=ANSWER
      * 才算接通，接听时间优先取 {@code CDR(answer)}，取不到再用 {@code CDR(start)+CDR(duration)-CDR(billsec)} 反推。</p>
      */
     public void finishOutbound(CallInfoDO call, AgiSupport support, EndpointsDO endpoint) {
