@@ -1,0 +1,90 @@
+/* 抽检页共用骨架：工具栏、操作列、单元格主副行、弹层表单与复核栅格 */
+.toolbar__right {
+  margin-left: auto;
+}
+
+.danger-link {
+  color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
+}
+
+.form-hint {
+  margin-top: var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+}
+
+.review-head {
+  margin-bottom: var(--xf-gap-md);
+  font-size: var(--xf-font-sm);
+  color: var(--xf-text-2);
+}
+
+.review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--xf-gap) var(--xf-gap-md);
+  margin-bottom: var(--xf-gap-md);
+}
+
+.review-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xf-gap-xs);
+
+  &__label {
+    font-size: var(--xf-font-sm);
+    color: var(--xf-text-1);
+  }
+}
+
+.field-help {
+  margin-bottom: var(--xf-gap-xs);
+  font-size: var(--xf-font-xs);
+  color: var(--xf-danger);
+}
+
+.review-grid.has-error .el-input-number {
+  border-color: var(--xf-danger);
+}
+
+.reviewed-text {
+  color: var(--xf-text-3);
+}
+
+.dim-score {
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-2);
+}
+
+/* 表格主副双行单元格：名称 + 备注、状态 + 抽取数 */
+.cell-main {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cell-sub {
+  margin-top: var(--xf-gap-xs);
+  overflow: hidden;
+  font-size: var(--xf-font-xs);
+  color: var(--xf-text-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 900px) {
+  .review-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,31 @@
+/* 线路页共用骨架：表格操作列、端点标识等宽字体、危险链接 */
+.endpoint {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  color: var(--xf-text-2);
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: var(--xf-font-xs);
+}
+
+.danger,
+.danger-link {
+  color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
+}
+
+.muted {
+  color: var(--xf-text-2, #8c8c8c);
+}
