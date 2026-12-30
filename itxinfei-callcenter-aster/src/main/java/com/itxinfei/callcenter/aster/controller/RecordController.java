@@ -116,6 +116,7 @@ public class RecordController extends BaseController {
         if (uploaded != null) {
             log.info("[Record] 重复上传，跳过落存储，仅重试回写==>>recordId={}, fileId={}", rid, uploaded);
             callInfoService.saveFile(uploaded, rid);
+            failCounter.markSuccess();
             return R.ok();
         }
 
@@ -125,6 +126,7 @@ public class RecordController extends BaseController {
             return R.fail(r.getMessage());
         }
         callInfoService.saveFile(r.getData(), rid);
+        failCounter.markSuccess();
         return R.ok();
     }
 

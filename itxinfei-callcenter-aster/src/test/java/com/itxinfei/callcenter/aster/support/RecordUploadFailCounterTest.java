@@ -34,6 +34,9 @@ class RecordUploadFailCounterTest {
     @Mock
     private RAtomicLong detailCounter;
 
+    @Mock
+    private RAtomicLong okCounter;
+
     private RecordUploadFailCounter newCounter() {
         return new RecordUploadFailCounter(redissonClient);
     }
@@ -104,5 +107,49 @@ class RecordUploadFailCounterTest {
         assertEquals(0L, newCounter().todayByReason(" "));
 
         verifyNoInteractions(redissonClient);
+    }
+
+    @Test
+    void markSuccessOnlyTouchesOkKey() {
+        when(redissonClient.getAtomicLong(anyString())).thenReturn(okCounter);
+
+        newCounter().markSuccess();
+
+        verify(okCounter, times(1)).incrementAndGet();
+        verify(okCounter, times(1)).expire(Duration.ofDays(7));
+        verifyNoInteractions(totalCounter, detailCounter);
+    }
+
+    @Test
+    void failRateIsFailOverFailPlusSuccess() {
+        when(redissonClient.getAtomicLong(anyString())).thenAnswer(invocation -> {
+            String key = invocation.getArgument(0);
+            return key.startsWith("record:upload:ok:") ? okCounter : totalCounter;
+        });
+        when(totalCounter.isExists()).thenReturn(true);
+        when(totalCounter.get()).thenReturn(1L);
+        when(okCounter.isExists()).thenReturn(true);
+        when(okCounter.get()).thenReturn(99L);
+
+        assertEquals(1.0D, newCounter().todayFailRatePercent(), 0.0001D);
+    }
+
+    @Test
+    void failRateIsZeroWhenNothingUploadedToday() {
+        when(redissonClient.getAtomicLong(anyString())).thenAnswer(invocation -> {
+            String key = invocation.getArgument(0);
+            return key.startsWith("record:upload:ok:") ? okCounter : totalCounter;
+        });
+        when(totalCounter.isExists()).thenReturn(false);
+        when(okCounter.isExists()).thenReturn(false);
+
+        assertEquals(0.0D, newCounter().todayFailRatePercent());
+    }
+
+    @Test
+    void failRateReturnsMinusOneWhenRedisUnavailable() {
+        when(redissonClient.getAtomicLong(anyString())).thenThrow(new IllegalStateException("redis down"));
+
+        assertEquals(-1.0D, newCounter().todayFailRatePercent());
     }
 }
