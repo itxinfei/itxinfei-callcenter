@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.itxinfei.callcenter.platform.controller.BaseController;
+import com.itxinfei.callcenter.platform.exception.annotation.OperateLog;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantContextHolder;
 import com.itxinfei.callcenter.platform.rsp.R;
@@ -30,6 +31,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.BusinessType.DELETE;
+import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.BusinessType.INSERT;
+import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.BusinessType.UPDATE;
 
 /**
  * 租户禁呼时段管理（C1）
@@ -67,24 +72,28 @@ public class QuietPeriodController extends BaseController {
     }
 
     @Operation(summary = "新增时段")
+    @OperateLog(title = "新增禁呼时段", businessType = INSERT)
     @PostMapping
     public R<Boolean> save(@Valid @RequestBody CallQuietPeriodDO period) {
         return R.status(quietPeriodService.save(period));
     }
 
     @Operation(summary = "编辑时段")
+    @OperateLog(title = "编辑禁呼时段", businessType = UPDATE)
     @PutMapping
     public R<Boolean> update(@Valid @RequestBody CallQuietPeriodDO period) {
         return R.status(quietPeriodService.updatePeriod(period));
     }
 
     @Operation(summary = "删除时段")
+    @OperateLog(title = "删除禁呼时段", businessType = DELETE)
     @DeleteMapping("/{id}")
     public R<Boolean> remove(@Parameter(description = "时段ID") @PathVariable("id") @NotNull Long id) {
         return R.status(quietPeriodService.delete(id));
     }
 
     @Operation(summary = "启用/停用时段")
+    @OperateLog(title = "启用/停用禁呼时段", businessType = UPDATE)
     @PostMapping("/{id}/enabled")
     public R<Boolean> changeEnabled(@Parameter(description = "时段ID") @PathVariable("id") @NotNull Long id,
                                     @Parameter(description = "是否启用") @RequestParam("enabled") @NotNull Boolean enabled) {
