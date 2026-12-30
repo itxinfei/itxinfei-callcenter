@@ -120,14 +120,20 @@ export function commit(): void {
   writeToStorage(cached)
 }
 
-/** 一键复原：清掉浏览器里的演示数据，回到出厂样例（由调用方负责刷新页面） */
+/**
+ * 一键复原：清掉浏览器里的演示数据，回到出厂样例（由调用方负责刷新页面）。
+ * v1/v2 两个键都要清：只清当前键的话，bootstrap 会把 v1 旧三表当迁移数据读回来，
+ * 表现为「重置完旧的坐席/话单/外呼又活了」。
+ */
 export function resetDemoData(): void {
   const s = getStorage()
   if (s) {
-    try {
-      s.removeItem(STORAGE_KEY)
-    } catch {
-      // 清不掉就保持现状，不影响页面
+    for (const key of [STORAGE_KEY, LEGACY_STORAGE_KEY]) {
+      try {
+        s.removeItem(key)
+      } catch {
+        // 清不掉就保持现状，不影响页面
+      }
     }
   }
   cached = null
