@@ -75,6 +75,8 @@ const emptyText = computed(() =>
 )
 
 async function fetchRates() {
+  // 费率只有整表接口（/billing/rate/list 无分页参数），数据量小，不做分页；
+  // 与预算页的 usePagedList 口径不同是接口形态决定的，不是漏改（2026-12-30）
   loading.value = true
   loadError.value = false
   try {

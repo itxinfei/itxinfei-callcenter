@@ -23,6 +23,7 @@ import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 import { useBillingTargets } from '@/composables/useBillingTargets'
 import { xfTagType } from '@/consts/status'
+import { usePagedList } from '@/composables/usePagedList'
 
 interface ListColumn {
   key: string
@@ -129,7 +130,7 @@ async function fetchOverview() {
 }
 
 async function fetchAll() {
-  await Promise.all([fetchOverview(), fetchDaily()])
+  await Promise.all([fetchOverview(), reloadDaily()])
 }
 
 /* -------------------------------- 预算编辑 -------------------------------- */
@@ -199,24 +200,36 @@ async function toggleStopEnabled(value: boolean) {
 
 /* --------------------------------- 日终账单 --------------------------------- */
 
-const loading = ref(false)
-const loadError = ref(false)
-const list = ref<BillingDaily[]>([])
-const total = ref(0)
-const query = reactive({
-  pageNum: 1,
-  pageSize: 20
-})
 const rebuildLoading = ref(false)
 
+/**
+ * 分页取数统一走公共 usePagedList（加载态/错误口径/翻页都在里面）。
+ * 月份属于筛选条件而不是普通 query 字段：切月时写回 query 并回到第一页。
+ */
+const {
+  loading: dailyLoading,
+  loadError: dailyError,
+  list: dailyList,
+  total: dailyTotal,
+  query: dailyQuery,
+  reload: reloadDaily,
+  onPageChange: onDailyPageChange
+} = usePagedList({
+  initialQuery: { month: month.value, pageNum: 1, pageSize: 20 },
+  fetcher: async (q) => {
+    const res = await pageBillingDaily(q)
+    return { list: res.data?.list ?? [], total: res.data?.total ?? 0 }
+  }
+})
+
 const pagination = computed(() => ({
-  current: query.pageNum,
-  pageSize: query.pageSize,
-  total: total.value
+  current: dailyQuery.pageNum,
+  pageSize: dailyQuery.pageSize,
+  total: dailyTotal.value
 }))
 
 const dailyEmptyText = computed(() =>
-  loadError.value
+  dailyError.value
     ? '日终账单暂时取不到，稍后重试'
     : `${month.value} 还没有账单明细，可重算该月任意一天`
 )
@@ -233,29 +246,6 @@ function amountText(fen?: number) {
   return `¥${((fen ?? 0) / 100).toFixed(2)}`
 }
 
-async function fetchDaily() {
-  loading.value = true
-  loadError.value = false
-  try {
-    const res = await pageBillingDaily({ month: month.value, ...query })
-    list.value = res.data?.list ?? []
-    total.value = res.data?.total ?? 0
-  } catch (e) {
-    list.value = []
-    total.value = 0
-    loadError.value = true
-    message.error(getErrorMessage(e))
-  } finally {
-    loading.value = false
-  }
-}
-
-function onTableChange(current = 1, pageSize = 20) {
-  query.pageNum = current ?? 1
-  query.pageSize = pageSize ?? 20
-  fetchDaily()
-}
-
 function confirmRebuild() {
   confirmAction({
     title: '重算单日账单',
@@ -267,7 +257,7 @@ function confirmRebuild() {
       try {
         const res = await rebuildBillingDay(rebuildDate.value)
         message.success(`已重算 ${rebuildDate.value}，写入 ${res.data ?? 0} 行`)
-        await Promise.all([fetchDaily(), fetchOverview()])
+        await Promise.all([reloadDaily(), fetchOverview()])
       } catch (e) {
         message.error(getErrorMessage(e))
       } finally {
@@ -277,9 +267,11 @@ function confirmRebuild() {
   })
 }
 
-watch(month, () => {
+watch(month, async (value) => {
   fetchOverview()
-  fetchDaily()
+  dailyQuery.month = value
+  dailyQuery.pageNum = 1
+  await reloadDaily()
 })
 
 onMounted(() => {
@@ -386,8 +378,8 @@ onMounted(() => {
       <ListTable
         v-if="!isMobile"
         :columns="dailyColumns"
-        :data="list"
-        :loading="loading"
+        :data="dailyList"
+        :loading="dailyLoading"
         :row-key="(row: Record<string, unknown>) => `${row.billDate}-${row.dimension}-${row.targetId}`"
         size="small"
       >
@@ -403,7 +395,7 @@ onMounted(() => {
         <template #empty>
           <EmptyState :description="dailyEmptyText">
             <template #action>
-              <el-button v-if="loadError" link @click="fetchDaily">重新加载</el-button>
+              <el-button v-if="dailyError" link @click="reloadDaily()">重新加载</el-button>
               <el-button v-else link @click="confirmRebuild">重算该日</el-button>
             </template>
           </EmptyState>
@@ -411,9 +403,9 @@ onMounted(() => {
       </ListTable>
 
       <template v-else>
-        <MobileCardList :items="list" :loading="loading" :empty-description="dailyEmptyText">
+        <MobileCardList :items="dailyList" :loading="dailyLoading" :empty-description="dailyEmptyText">
           <template #empty-action>
-            <el-button v-if="loadError" link @click="fetchDaily">重新加载</el-button>
+            <el-button v-if="dailyError" link @click="reloadDaily()">重新加载</el-button>
             <el-button v-else link @click="confirmRebuild">重算该日</el-button>
           </template>
           <template #item="{ item }">
@@ -439,7 +431,7 @@ onMounted(() => {
           :page-num="pagination.current"
           :page-size="pagination.pageSize"
           :total="pagination.total"
-          @change="onTableChange"
+          @change="onDailyPageChange"
         />
       </template>
     </div>
