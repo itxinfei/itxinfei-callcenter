@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.aster.service;
 import com.itxinfei.callcenter.aster.dbs.entity.quiet.CallQuietPeriodDO;
 
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -24,4 +25,29 @@ public interface IQuietPeriodService {
      * 命中的禁呼时段；无命中返回空。
      */
     Optional<CallQuietPeriodDO> currentQuietPeriod(String tenantCode, LocalTime now);
+
+    /**
+     * 当前租户的全部时段（含停用），按起点升序，供管理端列表展示。
+     */
+    List<CallQuietPeriodDO> list();
+
+    /**
+     * 新增时段；起点/终点必须为 HH:mm 或 HH:mm:ss，且不能相同。
+     */
+    boolean save(CallQuietPeriodDO period);
+
+    /**
+     * 编辑时段；不允许改成与自身冲突的非法时间。
+     */
+    boolean updatePeriod(CallQuietPeriodDO period);
+
+    /**
+     * 删除时段。
+     */
+    boolean delete(Long id);
+
+    /**
+     * 启用/停用时段；停用即不再参与判定。
+     */
+    boolean changeEnabled(Long id, Boolean enabled);
 }
