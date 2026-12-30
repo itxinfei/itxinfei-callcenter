@@ -125,6 +125,18 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '禁呼名单' }
       },
       {
+        path: 'calling/quiet-period',
+        name: 'calling-quiet-period',
+        component: () => import('@/views/calling/quiet-period/index.vue'),
+        meta: { title: '禁呼时段' }
+      },
+      {
+        path: 'calling/intercept-log',
+        name: 'calling-intercept-log',
+        component: () => import('@/views/calling/intercept-log/index.vue'),
+        meta: { title: '拦截记录' }
+      },
+      {
         path: 'calling/report',
         name: 'calling-report',
         component: () => import('@/views/calling/report/index.vue'),

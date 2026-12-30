@@ -76,6 +76,8 @@ export const menuTree: MenuGroup[] = [
     items: [
       { key: 'outbound', title: '外呼任务', path: '/calling/outbound', perm: 'ITXINFEI_CALLCENTER_PAGE_OUTBOUND' },
       { key: 'dnc', title: '禁呼名单', path: '/calling/dnc', perm: 'ITXINFEI_CALLCENTER_PAGE_DNC' },
+      { key: 'quietPeriod', title: '禁呼时段', path: '/calling/quiet-period', perm: 'ITXINFEI_CALLCENTER_PAGE_QUIET_PERIOD' },
+      { key: 'interceptLog', title: '拦截记录', path: '/calling/intercept-log', perm: 'ITXINFEI_CALLCENTER_PAGE_INTERCEPT_LOG' },
       { key: 'schedule', title: '日程管理', path: '/calling/schedule', perm: 'ITXINFEI_CALLCENTER_PAGE_SCHEDULE' }
     ]
   },
