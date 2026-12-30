@@ -68,9 +68,17 @@ fi
 mysql_cli() { MYSQL_PWD="$MYSQL_PASSWORD" mysql -h"$MYSQL_HOST" -P"$MYSQL_PORT" -u"$MYSQL_USER" --default-character-set=utf8mb4 "$@"; }
 sql_q() { mysql_cli -D "$DATABASE" -N -B -e "$1" 2>/dev/null; }
 
-# 1) 版本表（幂等）
+# 1) 版本表（幂等；DDL 内嵌，避免 SQL 文件进公网仓库）
 if [ "$DRY_RUN" != "1" ]; then
-  mysql_cli -D "$DATABASE" < "$SCRIPT_DIR/schema_version.sql" || die "schema_version 建表失败"
+  mysql_cli -D "$DATABASE" <<'SQL' || die "schema_version 建表失败"
+CREATE TABLE IF NOT EXISTS `schema_version` (
+  `version` varchar(128) NOT NULL COMMENT '迁移脚本文件名（不含 .sql）',
+  `applied_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '首次成功应用时间',
+  `checksum` char(64) NOT NULL COMMENT '脚本 sha256',
+  `success` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1成功 0上次失败',
+  PRIMARY KEY (`version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据库结构迁移版本';
+SQL
 fi
 
 mapfile -t FILES < <(find "$MIGRATION_DIR" -maxdepth 1 -type f -name '*.sql' ! -name '*-rollback.sql' | sort)

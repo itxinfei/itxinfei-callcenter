@@ -215,6 +215,9 @@ dist-demo/
 .tmp-cdp-profile*/
 # SQL 脚本统一放内网 gitea（2026-12-07 定）：公网仓库不跟踪 sql/，本机文件保留
 sql/
+# 备份账号、迁移版本表等部署用 SQL 同理：不入库，本机保留随发布包分发
+scripts/deploy/backup/*.sql
+scripts/deploy/migrate/*.sql
 .tmp-*
 __probe*.vue
 

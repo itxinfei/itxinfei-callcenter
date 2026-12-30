@@ -7,8 +7,7 @@ Flyway/Liquibase（P-3 定稿方案 a），与现有「SQL 脚本手工维护」
 
 | 文件 | 作用 |
 | --- | --- |
-| `schema_version.sql` | 版本表定义，由 `migrate.sh` 首次运行时自动导入 |
-| `migrate.sh` | 执行器：排序、checksum 校验、执行、记账、续跑 |
+| `migrate.sh` | 执行器：排序、checksum 校验、执行、记账、续跑；版本表 DDL 内嵌在脚本里 |
 | `compare-shadow.sh` | 双跑比对：关键表行数 + 内容校验和 + 金额列聚合 |
 | `../../sql/migrate/*.sql` | 迁移脚本本体（`sql/` 整体不入库，随部署包分发） |
 
