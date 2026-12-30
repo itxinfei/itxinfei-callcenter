@@ -6,14 +6,17 @@ import com.itxinfei.callcenter.aster.dbs.dao.billing.CallBudgetDao;
 import com.itxinfei.callcenter.aster.dbs.entity.billing.CallBillDailyDO;
 import com.itxinfei.callcenter.aster.dbs.entity.billing.CallBudgetDO;
 import com.itxinfei.callcenter.aster.service.billing.impl.BudgetServiceImpl;
+import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.mybatisflex.core.query.QueryWrapper;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -129,5 +132,86 @@ class BudgetServiceImplTest {
         assertThat(vo.getUsedPercent()).isEqualTo(100);
         assertThat(vo.getStatus()).isEqualTo(BudgetStatusEnum.STOP.getCode());
         assertThat(vo.getStopEnabled()).isTrue();
+    }
+
+    @Test
+    void saveInsertsWhenMonthNotConfigured() {
+        when(budgetDao.getOne(any(QueryWrapper.class))).thenReturn(null);
+        when(budgetDao.save(any(CallBudgetDO.class))).thenReturn(true);
+
+        CallBudgetDO row = new CallBudgetDO();
+        row.setMonth("2027-01");
+        row.setBudgetFen(50_000L);
+
+        assertThat(service.save(row)).isTrue();
+
+        verify(budgetDao).save(row);
+        assertThat(row.getStopEnabled()).isTrue();
+    }
+
+    @Test
+    void saveUpdatesExistingRowById() {
+        CallBudgetDO existing = budget(30_000L, 80, true);
+        existing.setId(9L);
+        when(budgetDao.getOne(any(QueryWrapper.class))).thenReturn(existing);
+        when(budgetDao.updateById(any(CallBudgetDO.class))).thenReturn(true);
+
+        CallBudgetDO row = new CallBudgetDO();
+        row.setMonth(MONTH);
+        row.setBudgetFen(60_000L);
+
+        assertThat(service.save(row)).isTrue();
+
+        verify(budgetDao).updateById(row);
+        assertThat(row.getId()).isEqualTo(9L);
+    }
+
+    @Test
+    void saveRejectsNegativeAndBadWarnPercent() {
+        CallBudgetDO negative = new CallBudgetDO();
+        negative.setMonth(MONTH);
+        negative.setBudgetFen(-1L);
+        assertThatThrownBy(() -> service.save(negative))
+                .isInstanceOf(CallcenterException.class)
+                .hasMessageContaining("不能为负");
+
+        CallBudgetDO badWarn = new CallBudgetDO();
+        badWarn.setMonth(MONTH);
+        badWarn.setBudgetFen(100L);
+        badWarn.setWarnPercent(0);
+        assertThatThrownBy(() -> service.save(badWarn))
+                .isInstanceOf(CallcenterException.class)
+                .hasMessageContaining("预警阈值");
+
+        verify(budgetDao, org.mockito.Mockito.never()).save(any(CallBudgetDO.class));
+    }
+
+    @Test
+    void changeStopEnabledCreatesMinimalRowWhenMissing() {
+        when(budgetDao.getOne(any(QueryWrapper.class))).thenReturn(null);
+        when(budgetDao.save(any(CallBudgetDO.class))).thenAnswer(invocation -> {
+            CallBudgetDO saved = invocation.getArgument(0);
+            assertThat(saved.getMonth()).isEqualTo(MONTH);
+            assertThat(saved.getBudgetFen()).isZero();
+            assertThat(saved.getWarnPercent()).isEqualTo(80);
+            return true;
+        });
+
+        assertThat(service.changeStopEnabled(MONTH, Boolean.FALSE)).isTrue();
+
+        verify(budgetDao).save(any(CallBudgetDO.class));
+    }
+
+    @Test
+    void changeStopEnabledUpdatesExistingRow() {
+        CallBudgetDO existing = budget(10_000L, 80, true);
+        existing.setId(4L);
+        when(budgetDao.getOne(any(QueryWrapper.class))).thenReturn(existing);
+        when(budgetDao.updateById(any(CallBudgetDO.class))).thenReturn(true);
+
+        assertThat(service.changeStopEnabled(MONTH, Boolean.FALSE)).isTrue();
+
+        assertThat(existing.getStopEnabled()).isFalse();
+        verify(budgetDao).updateById(existing);
     }
 }

@@ -3,10 +3,13 @@ package com.itxinfei.callcenter.aster.service.billing.impl;
 import com.itxinfei.callcenter.aster.dbs.dao.billing.CallLineRateDao;
 import com.itxinfei.callcenter.aster.dbs.entity.billing.CallLineRateDO;
 import com.itxinfei.callcenter.aster.service.billing.ILineRateService;
+import com.itxinfei.callcenter.aster.service.support.BillingDurationCalculator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.util.List;
@@ -59,5 +62,78 @@ public class LineRateServiceImpl implements ILineRateService {
         return callLineRateDao.list(Wrappers.getQueryWrapper()
                 .eq(CallLineRateDO::getDimension, dimensionCode)
                 .orderBy(CallLineRateDO::getTargetId, true));
+    }
+
+    @Override
+    public boolean create(CallLineRateDO rate) {
+        CallcenterAssert.notNull(rate, CallcenterError.Business, "费率配置不能为空");
+        CallcenterAssert.isTrue(Fc.isNotBlank(rate.getDimension()), CallcenterError.Business, "维度不能为空");
+        CallcenterAssert.notNull(rate.getTargetId(), CallcenterError.Business, "对象ID不能为空");
+        CallcenterAssert.isTrue(isNotNegative(rate.getConnectFeeFen()),
+                CallcenterError.Business, "接通费不能为负");
+        CallcenterAssert.isTrue(isNotNegative(rate.getPerMinuteFeeFen()),
+                CallcenterError.Business, "每分钟费率不能为负");
+        if (Fc.isNull(rate.getMinSeconds())) {
+            rate.setMinSeconds(BillingDurationCalculator.DEFAULT_MIN_SECONDS);
+        }
+        if (Fc.isNull(rate.getRoundSeconds())) {
+            rate.setRoundSeconds(BillingDurationCalculator.DEFAULT_ROUND_SECONDS);
+        }
+        CallcenterAssert.isTrue(rate.getRoundSeconds() > 0, CallcenterError.Business, "取整秒数必须为正");
+        if (Fc.isNull(rate.getEnabled())) {
+            rate.setEnabled(Boolean.TRUE);
+        }
+        boolean duplicated = callLineRateDao.getOne(Wrappers.getQueryWrapper()
+                .eq(CallLineRateDO::getDimension, rate.getDimension())
+                .eq(CallLineRateDO::getTargetId, rate.getTargetId())) != null;
+        CallcenterAssert.notTrue(duplicated, CallcenterError.Business, "该对象已有费率配置，请直接编辑");
+        return callLineRateDao.save(rate);
+    }
+
+    @Override
+    public boolean update(CallLineRateDO rate) {
+        CallcenterAssert.notNull(rate, CallcenterError.Business, "费率配置不能为空");
+        CallcenterAssert.notNull(rate.getId(), CallcenterError.Business, "费率ID不能为空");
+        CallLineRateDO existing = callLineRateDao.getById(rate.getId());
+        CallcenterAssert.notNull(existing, CallcenterError.Business, "费率配置不存在");
+        CallcenterAssert.isTrue(isNotNegative(rate.getConnectFeeFen()),
+                CallcenterError.Business, "接通费不能为负");
+        CallcenterAssert.isTrue(isNotNegative(rate.getPerMinuteFeeFen()),
+                CallcenterError.Business, "每分钟费率不能为负");
+        existing.setConnectFeeFen(zeroIfNull(rate.getConnectFeeFen()));
+        existing.setPerMinuteFeeFen(zeroIfNull(rate.getPerMinuteFeeFen()));
+        existing.setMinSeconds(Fc.isNull(rate.getMinSeconds())
+                ? BillingDurationCalculator.DEFAULT_MIN_SECONDS : rate.getMinSeconds());
+        existing.setRoundSeconds(Fc.isNull(rate.getRoundSeconds())
+                ? BillingDurationCalculator.DEFAULT_ROUND_SECONDS : rate.getRoundSeconds());
+        CallcenterAssert.isTrue(existing.getRoundSeconds() > 0, CallcenterError.Business, "取整秒数必须为正");
+        if (!Fc.isNull(rate.getEnabled())) {
+            existing.setEnabled(rate.getEnabled());
+        }
+        return callLineRateDao.updateById(existing);
+    }
+
+    @Override
+    public boolean delete(Long id) {
+        CallcenterAssert.notNull(id, CallcenterError.Business, "费率ID不能为空");
+        CallcenterAssert.notNull(callLineRateDao.getById(id), CallcenterError.Business, "费率配置不存在");
+        return callLineRateDao.removeById(id);
+    }
+
+    @Override
+    public boolean changeEnabled(Long id, Boolean enabled) {
+        CallcenterAssert.notNull(enabled, CallcenterError.Business, "启用状态不能为空");
+        CallLineRateDO existing = callLineRateDao.getById(id);
+        CallcenterAssert.notNull(existing, CallcenterError.Business, "费率配置不存在");
+        existing.setEnabled(enabled);
+        return callLineRateDao.updateById(existing);
+    }
+
+    private boolean isNotNegative(Long value) {
+        return Fc.isNull(value) || value >= 0L;
+    }
+
+    private long zeroIfNull(Long value) {
+        return Fc.isNull(value) ? 0L : value;
     }
 }

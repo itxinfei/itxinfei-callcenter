@@ -37,4 +37,14 @@ public interface IBudgetService {
      * 月度预算视图：预算、已花费、占用百分比与状态，供管理端报表直接展示。
      */
     BillingBudgetVO overview(String tenantCode, String month);
+
+    /**
+     * 保存（新增或更新）某月预算：按「租户+月份」唯一，重复提交覆盖。
+     */
+    boolean save(CallBudgetDO budget);
+
+    /**
+     * 单独切换「达 100% 是否停呼」开关。
+     */
+    boolean changeStopEnabled(String month, Boolean stopEnabled);
 }

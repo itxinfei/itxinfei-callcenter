@@ -12,6 +12,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantBroker;
+import com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant;
+import com.itxinfei.callcenter.platform.dbs.tenant.TenantContextHolder;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.util.Fc;
 
 import java.time.LocalDate;
@@ -127,6 +131,55 @@ public class BudgetServiceImpl implements IBudgetService {
         vo.setUsedPercent(budgetFen > 0 && spent > 0 ? (int) Math.min(999L, spent * 100L / budgetFen) : 0);
         vo.setStatus(evaluate(tenantCode, month).getCode());
         return vo;
+    }
+
+    @Override
+    public boolean save(CallBudgetDO budget) {
+        CallcenterAssert.notNull(budget, CallcenterError.Business, "预算配置不能为空");
+        CallcenterAssert.isTrue(isMonth(budget.getMonth()), CallcenterError.Business, "预算月份格式应为 yyyy-MM");
+        CallcenterAssert.isTrue(budget.getBudgetFen() == null || budget.getBudgetFen() >= 0L,
+                CallcenterError.Business, "预算金额不能为负");
+        CallcenterAssert.isTrue(budget.getWarnPercent() == null
+                        || (budget.getWarnPercent() > 0 && budget.getWarnPercent() < 100),
+                CallcenterError.Business, "预警阈值需在 1~99 之间");
+        if (Fc.isNull(budget.getStopEnabled())) {
+            budget.setStopEnabled(Boolean.TRUE);
+        }
+        String tenant = Fc.toStr(TenantContextHolder.getTenantCode(), TenantConstant.DEFAULT_TENANT_CODE);
+        budget.setTenantCode(tenant);
+        // 显式带租户查已有行（noneAs 下 SQL 不再自动注入租户）
+        Optional<CallBudgetDO> existing = TenantBroker.noneAs(() -> Optional.ofNullable(
+                callBudgetDao.getOne(Wrappers.getQueryWrapper()
+                        .eq(CallBudgetDO::getTenantCode, tenant)
+                        .eq(CallBudgetDO::getMonth, budget.getMonth()))));
+        if (existing.isPresent()) {
+            budget.setId(existing.get().getId());
+            return callBudgetDao.updateById(budget);
+        }
+        return callBudgetDao.save(budget);
+    }
+
+    @Override
+    public boolean changeStopEnabled(String month, Boolean stopEnabled) {
+        CallcenterAssert.isTrue(isMonth(month), CallcenterError.Business, "预算月份格式应为 yyyy-MM");
+        CallcenterAssert.notNull(stopEnabled, CallcenterError.Business, "停呼开关不能为空");
+        String tenant = Fc.toStr(TenantContextHolder.getTenantCode(), TenantConstant.DEFAULT_TENANT_CODE);
+        return TenantBroker.noneAs(() -> {
+            CallBudgetDO row = callBudgetDao.getOne(Wrappers.getQueryWrapper()
+                    .eq(CallBudgetDO::getTenantCode, tenant)
+                    .eq(CallBudgetDO::getMonth, month));
+            if (row == null) {
+                row = new CallBudgetDO();
+                row.setTenantCode(tenant);
+                row.setMonth(month);
+                row.setBudgetFen(0L);
+                row.setWarnPercent(80);
+                row.setStopEnabled(stopEnabled);
+                return callBudgetDao.save(row);
+            }
+            row.setStopEnabled(stopEnabled);
+            return callBudgetDao.updateById(row);
+        });
     }
 
     private boolean isMonth(String month) {

@@ -26,4 +26,24 @@ public interface ILineRateService {
      * 列出当前租户指定维度的全部费率（管理页用；不分页，量级为线路/号码数）。
      */
     List<CallLineRateDO> list(String dimensionCode);
+
+    /**
+     * 新增费率（同一租户+维度+对象唯一）。
+     */
+    boolean create(CallLineRateDO rate);
+
+    /**
+     * 修改费率（允许改金额与取整参数，不允许改维度/对象归属到别的目标）。
+     */
+    boolean update(CallLineRateDO rate);
+
+    /**
+     * 删除费率。
+     */
+    boolean delete(Long id);
+
+    /**
+     * 启用/停用费率：停用后不再参与计费，但历史账单不变。
+     */
+    boolean changeEnabled(Long id, Boolean enabled);
 }
