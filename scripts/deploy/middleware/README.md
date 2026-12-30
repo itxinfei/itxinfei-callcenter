@@ -76,6 +76,23 @@ MySQL 首次初始化会依次执行：
 基础 SQL 自身不含 `CREATE DATABASE` / `USE`，因此初始化脚本显式指定 database，避免
 `mysql_asterisk.sql` 被错误导入 `itxinfei_callcenter`。
 
+## 结构迁移（M3 批 5）
+
+首次 `docker compose up -d` 只建好底座与既有业务表；M3 及之后的增量结构变更由轻量迁移器统一管，
+新部署也要在初始化之后跑一次补齐：
+
+```bash
+MIGRATE_MYSQL_HOST=192.168.20.88 MIGRATE_MYSQL_PASSWORD=<root 口令> \
+  bash scripts/deploy/migrate/migrate.sh
+
+bash scripts/deploy/migrate/migrate.sh --list    # 查看 PENDING/APPLIED/FAILED/CHANGED
+```
+
+约定：脚本放 `sql/migrate/V<日期>_<时间>__描述.sql`，按文件名升序执行，记账在 `schema_version`
+（version / applied_at / checksum / success）；重跑自动跳过已应用脚本，已应用脚本被改动会报错退出而不是静默重跑。
+双跑比对用 `scripts/deploy/migrate/compare-shadow.sh`。命名对照与详细规则见
+`scripts/deploy/migrate/README.md`。
+
 ## 应用连接参数
 
 后端 `application.yml` 默认指向 `192.168.20.88` + 默认端口，连接参数：
