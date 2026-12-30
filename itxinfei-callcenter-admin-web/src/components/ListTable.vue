@@ -23,7 +23,8 @@ withDefaults(
     columns: ListTableColumn[]
     data: T[]
     loading?: boolean
-    rowKey?: string
+    /** 传字段名，或传函数做复合行键（如 `${billDate}-${dimension}-${targetId}`） */
+    rowKey?: string | ((row: Record<string, unknown>) => string)
     size?: 'small' | 'large' | 'default'
   }>(),
   {

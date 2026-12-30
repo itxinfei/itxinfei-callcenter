@@ -14,6 +14,7 @@ import {
 } from '@/apis/billing'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import ListTable from '@/components/ListTable.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
@@ -22,6 +23,25 @@ import { xfTagType } from '@/consts/status'
 import type { Id } from '@/apis/types'
 
 type Dimension = 'TRUNK' | 'NUMBER'
+
+interface ListColumn {
+  key: string
+  label: string
+  width?: number | string
+  align?: 'left' | 'center' | 'right'
+  tooltip?: boolean
+}
+
+const rateColumns: ListColumn[] = [
+  { key: 'dimension', label: '维度', width: 90 },
+  { key: 'target', label: '对象', width: 220, tooltip: true },
+  { key: 'connectFeeFen', label: '接通费(分/通)', width: 120, align: 'right' },
+  { key: 'perMinuteFeeFen', label: '每分钟(分)', width: 110, align: 'right' },
+  { key: 'minSeconds', label: '起收(秒)', width: 90, align: 'right' },
+  { key: 'roundSeconds', label: '取整(秒)', width: 90, align: 'right' },
+  { key: 'enabled', label: '启用', width: 90 },
+  { key: 'actions', label: '操作', width: 150 }
+]
 
 const { isMobile } = useViewport()
 const { fail: failField, reset: resetFieldErrors, help: fieldHelp } = useFieldErrors()
@@ -249,41 +269,34 @@ onMounted(() => {
         class="xf-mb-md"
       />
 
-      <el-table v-if="!isMobile" :data="list" v-loading="loading" size="small"
-        :row-key="(row: BillingRate) => String(row.id ?? `${row.dimension}-${row.targetId}`)"
+      <ListTable
+        v-if="!isMobile"
+        :columns="rateColumns"
+        :data="list"
+        :loading="loading"
+        :row-key="(row: Record<string, unknown>) => String(row.id ?? `${row.dimension}-${row.targetId}`)"
+        size="small"
       >
-        <el-table-column label="维度" width="90">
-          <template #default="{ row }">
-            <el-tag size="small" :type="xfTagType(row.dimension === 'NUMBER' ? 'orange' : 'blue')">
-              {{ row.dimension === 'NUMBER' ? '号码' : '线路' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="对象" min-width="220" show-overflow-tooltip>
-          <template #default="{ row }">{{ targetLabel(row.dimension, row.targetId) }}</template>
-        </el-table-column>
-        <el-table-column prop="connectFeeFen" label="接通费(分/通)" width="120" align="right" />
-        <el-table-column prop="perMinuteFeeFen" label="每分钟(分)" width="110" align="right" />
-        <el-table-column prop="minSeconds" label="起收(秒)" width="90" align="right" />
-        <el-table-column prop="roundSeconds" label="取整(秒)" width="90" align="right" />
-        <el-table-column label="启用" width="90">
-          <template #default="{ row }">
-            <el-switch
-              :model-value="row.enabled !== false"
-              size="small"
-              :loading="switchLoading === row.id"
-              @change="(value: boolean) => toggleEnabled(row, value)"
-            />
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="150">
-          <template #default="{ row }">
-            <div class="action-cell">
-              <a @click="openEdit(row)">编辑</a>
-              <a class="danger-link" @click="confirmRemove(row)">删除</a>
-            </div>
-          </template>
-        </el-table-column>
+        <template #dimension="{ row }">
+          <el-tag size="small" :type="xfTagType(row.dimension === 'NUMBER' ? 'orange' : 'blue')">
+            {{ row.dimension === 'NUMBER' ? '号码' : '线路' }}
+          </el-tag>
+        </template>
+        <template #target="{ row }">{{ targetLabel(row.dimension, row.targetId) }}</template>
+        <template #enabled="{ row }">
+          <el-switch
+            :model-value="row.enabled !== false"
+            size="small"
+            :loading="switchLoading === row.id"
+            @change="(value: boolean) => toggleEnabled(row, value)"
+          />
+        </template>
+        <template #actions="{ row }">
+          <div class="action-cell">
+            <a @click="openEdit(row)">编辑</a>
+            <a class="danger-link" @click="confirmRemove(row)">删除</a>
+          </div>
+        </template>
         <template #empty>
           <EmptyState :description="emptyText">
             <template #action>
@@ -292,7 +305,7 @@ onMounted(() => {
             </template>
           </EmptyState>
         </template>
-      </el-table>
+      </ListTable>
 
       <template v-else>
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">

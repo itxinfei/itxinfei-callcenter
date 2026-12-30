@@ -16,12 +16,32 @@ import {
 } from '@/apis/billing'
 import { getErrorMessage } from '@/utils/error'
 import EmptyState from '@/components/EmptyState.vue'
+import ListTable from '@/components/ListTable.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import ListPager from '@/components/ListPager.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 import { useBillingTargets } from '@/composables/useBillingTargets'
 import { xfTagType } from '@/consts/status'
+
+interface ListColumn {
+  key: string
+  label: string
+  width?: number | string
+  align?: 'left' | 'center' | 'right'
+  tooltip?: boolean
+}
+
+const dailyColumns: ListColumn[] = [
+  { key: 'billDate', label: '账单日期', width: 120 },
+  { key: 'dimension', label: '维度', width: 90 },
+  { key: 'target', label: '对象', width: 220, tooltip: true },
+  { key: 'callCount', label: '通话数', width: 90, align: 'right' },
+  { key: 'totalSeconds', label: '实际时长', width: 120, align: 'right' },
+  { key: 'billableSeconds', label: '计费时长', width: 120, align: 'right' },
+  { key: 'amountFen', label: '金额', width: 110, align: 'right' },
+  { key: 'recalculatedAt', label: '最近重算', width: 170 }
+]
 
 const { isMobile } = useViewport()
 const { fail: failField, reset: resetFieldErrors, help: fieldHelp } = useFieldErrors()
@@ -363,35 +383,23 @@ onMounted(() => {
         </div>
       </div>
 
-      <el-table
+      <ListTable
         v-if="!isMobile"
+        :columns="dailyColumns"
         :data="list"
-        v-loading="loading"
+        :loading="loading"
+        :row-key="(row: Record<string, unknown>) => `${row.billDate}-${row.dimension}-${row.targetId}`"
         size="small"
-        :row-key="(row: BillingDaily) => `${row.billDate}-${row.dimension}-${row.targetId}`"
       >
-        <el-table-column prop="billDate" label="账单日期" width="120" />
-        <el-table-column label="维度" width="90">
-          <template #default="{ row }">
-            <el-tag size="small" :type="xfTagType(row.dimension === 'NUMBER' ? 'orange' : 'blue')">
-              {{ row.dimension === 'NUMBER' ? '号码' : '线路' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="对象" min-width="220" show-overflow-tooltip>
-          <template #default="{ row }">{{ targetLabel(row.dimension, row.targetId) }}</template>
-        </el-table-column>
-        <el-table-column prop="callCount" label="通话数" width="90" align="right" />
-        <el-table-column label="实际时长" width="120" align="right">
-          <template #default="{ row }">{{ formatSeconds(row.totalSeconds) }}</template>
-        </el-table-column>
-        <el-table-column label="计费时长" width="120" align="right">
-          <template #default="{ row }">{{ formatSeconds(row.billableSeconds) }}</template>
-        </el-table-column>
-        <el-table-column label="金额" width="110" align="right">
-          <template #default="{ row }">{{ amountText(row.amountFen) }}</template>
-        </el-table-column>
-        <el-table-column prop="recalculatedAt" label="最近重算" width="170" />
+        <template #dimension="{ row }">
+          <el-tag size="small" :type="xfTagType(row.dimension === 'NUMBER' ? 'orange' : 'blue')">
+            {{ row.dimension === 'NUMBER' ? '号码' : '线路' }}
+          </el-tag>
+        </template>
+        <template #target="{ row }">{{ targetLabel(row.dimension, row.targetId) }}</template>
+        <template #totalSeconds="{ row }">{{ formatSeconds(row.totalSeconds) }}</template>
+        <template #billableSeconds="{ row }">{{ formatSeconds(row.billableSeconds) }}</template>
+        <template #amountFen="{ row }">{{ amountText(row.amountFen) }}</template>
         <template #empty>
           <EmptyState :description="dailyEmptyText">
             <template #action>
@@ -400,7 +408,7 @@ onMounted(() => {
             </template>
           </EmptyState>
         </template>
-      </el-table>
+      </ListTable>
 
       <template v-else>
         <MobileCardList :items="list" :loading="loading" :empty-description="dailyEmptyText">
