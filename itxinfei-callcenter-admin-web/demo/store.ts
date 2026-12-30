@@ -5,73 +5,19 @@
  * 描述：演示站本地持久化层——把演示数据存在浏览器里，刷新、跳页都不丢
  */
 
+import type { DemoSeed } from './types'
+
 /** 存储键：带版本号，字段结构一变就换键，旧数据自动作废，避免脏数据把页面搞崩 */
-const STORAGE_KEY = 'itxinfei-callcenter:demo:admin:v1'
-const SCHEMA_VERSION = 1
+const STORAGE_KEY = 'itxinfei-callcenter:demo:admin:v2'
+const SCHEMA_VERSION = 2
+/** 上一版键：v1 只有 seats/cdr/outbound，首次升级到 v2 时把它们迁过来，其余域用种子 */
+const LEGACY_STORAGE_KEY = 'itxinfei-callcenter:demo:admin:v1'
 
 /** 演示站的全部可变数据，相当于一个放在浏览器里的迷你数据库 */
-export interface DemoState {
+export interface DemoState extends DemoSeed {
   version: number
   /** 最近一次写入时间 */
   savedAt: string
-  /** 坐席表 */
-  seats: SeedSeat[]
-  /** 话单表 */
-  cdr: SeedCdr[]
-  /** 外呼任务表 */
-  outbound: SeedOutbound[]
-}
-
-/** 坐席种子结构（与 mock.ts 内部一致，放这里供 store 类型引用） */
-export interface SeedSeat {
-  id: string
-  seatNo: string
-  name: string
-  extension: string
-  seatType: number
-  status: number
-  registered: boolean
-  enabled: boolean
-  queues: string[]
-  todayCalls: number
-  todayAnswered: number
-  todayTalkSeconds: number
-}
-
-/** 话单种子结构 */
-export interface SeedCdr {
-  id: string
-  phone: string
-  type: number
-  outType?: number
-  extension: string
-  channelLine: string
-  state: number
-  hangupState: number
-  /** AMD 检测结果：HUMAN/MACHINE/FAX，未检测为空 */
-  amdStatus?: string
-  hangupUser: string
-  callTime: string
-  answerTime: string
-  hangupTime: string
-  talkSeconds: number
-  isAi: boolean
-  hasTransfer: boolean
-  /** 转人工目标队列，仅 hasTransfer 行有；对应后端 call_transfer_info.queue */
-  targetQueue?: string
-  repeatCount: number
-}
-
-/** 外呼任务种子结构 */
-export interface SeedOutbound {
-  id: string
-  name: string
-  status: number
-  totalCallNum: number
-  waitCallNum: number
-  playedCallNum: number
-  playingCallNum: number
-  createTime: string
 }
 
 let cached: DemoState | null = null
@@ -114,6 +60,21 @@ function readFromStorage(): DemoState | null {
   }
 }
 
+/** v1 → v2 迁移：旧数据只有坐席/话单/外呼三表，原样搬过来，新域仍用种子 */
+function readLegacySlice(): Partial<DemoSeed> | null {
+  const s = getStorage()
+  if (!s) return null
+  try {
+    const raw = s.getItem(LEGACY_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<DemoSeed> & { version?: number }
+    if (!parsed || parsed.version !== 1) return null
+    return { seats: parsed.seats ?? [], cdr: parsed.cdr ?? [], outbound: parsed.outbound ?? [] }
+  } catch {
+    return null
+  }
+}
+
 function writeToStorage(state: DemoState): void {
   const s = getStorage()
   if (!s) return
@@ -127,12 +88,15 @@ function writeToStorage(state: DemoState): void {
 /** 初始化：首次访问写入种子样例，之后一直读写浏览器里的那一份 */
 export function bootstrap(seed: () => Omit<DemoState, 'version' | 'savedAt'>): void {
   if (cached) return
+  const fresh = seed()
   const stored = readFromStorage()
   if (stored) {
-    cached = stored
+    cached = { ...fresh, ...stored, version: SCHEMA_VERSION }
     return
   }
-  cached = { version: SCHEMA_VERSION, savedAt: new Date().toISOString(), ...seed() }
+  // 首次运行（或从 v1 升级）：种子打底，旧版三表覆盖回来，避免升级瞬间数据看起来被清空
+  const legacy = readLegacySlice()
+  cached = { ...fresh, ...(legacy ?? {}), version: SCHEMA_VERSION, savedAt: new Date().toISOString() }
   writeToStorage(cached)
 }
 

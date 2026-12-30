@@ -5,24 +5,43 @@
  * 描述：演示站假数据层——按 URL 匹配返回本地数据，写接口真改 store 再 commit
  */
 
-import { bootstrap, commit, getState, type SeedCdr, type SeedOutbound, type SeedSeat } from './store'
+import { bootstrap, commit, getState, type DemoState } from './store'
+import type {
+  DemoAgentRow,
+  DemoAppeal,
+  DemoCustomer,
+  DemoDnc,
+  DemoInspect,
+  DemoLineNumber,
+  DemoLiveCall,
+  DemoModel,
+  DemoNotify,
+  DemoOutboundPhone,
+  DemoQualitySetting,
+  DemoSkillRow,
+  DemoTicket,
+  DemoTicketLog,
+  DemoVoice,
+  DemoWebhook,
+  DemoWebhookLog,
+  DemoSummary,
+  DemoSample,
+  InspectDraft,
+  SeedCdr,
+  SeedOutbound,
+  SeedSeat,
+} from './types'
 
-export interface DemoSeed {
-  seats: SeedSeat[]
-  cdr: SeedCdr[]
-  outbound: SeedOutbound[]
-}
-
-/** 演示种子：姓名一律用「演示/体验」标记，数据语义真实（真省市、真业务叫法） */
-const SEED: DemoSeed = {
-  seats: [
+/** 坐席种子：姓名一律用「演示/体验」标记，数据语义真实（真省市、真业务叫法） */
+const SEED_Seats: SeedSeat[] = [
     { id: '1001', seatNo: '8001', name: '王演示', extension: '8001', seatType: 1, status: 1, registered: true, enabled: true, queues: ['售前咨询组'], todayCalls: 18, todayAnswered: 16, todayTalkSeconds: 3720 },
     { id: '1002', seatNo: '8002', name: '李体验', extension: '8002', seatType: 1, status: 2, registered: true, enabled: true, queues: ['售后支持组'], todayCalls: 12, todayAnswered: 11, todayTalkSeconds: 2450 },
     { id: '1003', seatNo: '8003', name: '张接听', extension: '8003', seatType: 1, status: 3, registered: true, enabled: true, queues: ['售前咨询组'], todayCalls: 9, todayAnswered: 8, todayTalkSeconds: 1980 },
     { id: '1004', seatNo: '8004', name: '刘回访', extension: '8004', seatType: 2, status: 0, registered: false, enabled: true, queues: ['回访组'], todayCalls: 0, todayAnswered: 0, todayTalkSeconds: 0 },
     { id: '1005', seatNo: '8005', name: '陈值班', extension: '8005', seatType: 3, status: 4, registered: true, enabled: true, queues: ['夜间值班组'], todayCalls: 5, todayAnswered: 5, todayTalkSeconds: 920 },
-  ],
-  cdr: [
+  ]
+
+const SEED_Cdr: SeedCdr[] = [
     { id: '90001', phone: '022-58561234', type: 1, extension: '8001', channelLine: '移动CMCC-Trunk-01', state: 10, hangupState: 1000, amdStatus: 'HUMAN', hangupUser: '客户', callTime: '2026-12-02 09:12:03', answerTime: '2026-12-02 09:12:18', hangupTime: '2026-12-02 09:18:40', talkSeconds: 382, isAi: false, hasTransfer: false, repeatCount: 0 },
     { id: '90002', phone: '138-0000-1234', type: 2, outType: 21, extension: '8002', channelLine: '联通CUCC-Trunk-02', state: 10, hangupState: 1002, hangupUser: '客户', callTime: '2026-12-02 09:20:11', answerTime: '', hangupTime: '2026-12-02 09:20:41', talkSeconds: 0, isAi: true, hasTransfer: false, repeatCount: 1 },
     { id: '90003', phone: '022-58567890', type: 1, extension: '', channelLine: '移动CMCC-Trunk-01', state: 10, hangupState: 1018, hangupUser: '', callTime: '2026-12-02 09:25:44', answerTime: '', hangupTime: '2026-12-02 09:26:03', talkSeconds: 0, isAi: true, hasTransfer: false, repeatCount: 0 },
@@ -32,31 +51,20 @@ const SEED: DemoSeed = {
     { id: '90007', phone: '137-5555-6666', type: 2, outType: 22, extension: '8004', channelLine: '联通CUCC-Trunk-02', state: 10, hangupState: 1021, hangupUser: '客户', callTime: '2026-12-02 09:50:02', answerTime: '', hangupTime: '2026-12-02 09:50:15', talkSeconds: 0, isAi: false, hasTransfer: false, repeatCount: 0 },
     { id: '90008', phone: '159-7777-8888', type: 1, extension: '', channelLine: '移动CMCC-Trunk-01', state: 10, hangupState: 1003, amdStatus: 'FAX', hangupUser: '客户', callTime: '2026-12-02 10:05:12', answerTime: '2026-12-02 10:05:20', hangupTime: '2026-12-02 10:11:37', talkSeconds: 375, isAi: true, hasTransfer: false, repeatCount: 0 },
     { id: '90009', phone: '136-9999-0000', type: 1, extension: '', channelLine: '电信CTCC-Trunk-03', state: 10, hangupState: 1000, amdStatus: 'HUMAN', hangupUser: '客户', callTime: '2026-12-02 14:22:40', answerTime: '2026-12-02 14:22:49', hangupTime: '2026-12-02 14:27:15', talkSeconds: 275, isAi: true, hasTransfer: false, repeatCount: 0 },
-  ],
-  outbound: [
+  ]
+
+const SEED_Outbound: SeedOutbound[] = [
     { id: '7001', name: '会员回访-十二月批次', status: 1, totalCallNum: 320, waitCallNum: 118, playedCallNum: 196, playingCallNum: 6, createTime: '2026-12-01 18:00:00' },
     { id: '7002', name: '续费提醒-双周批次', status: 0, totalCallNum: 150, waitCallNum: 150, playedCallNum: 0, playingCallNum: 0, createTime: '2026-12-01 16:30:00' },
-    { id: '7003', name: '满意度调研-Q4批次', status: 2, totalCallNum: 88, waitCallNum: 0, playedCallNum: 88, playingCallNum: 0, createTime: '2026-11-28 10:00:00' },
-  ],
-}
-
-bootstrap(() => SEED)
+        { id: '7003', name: '满意度调研-Q4批次', status: 2, totalCallNum: 88, waitCallNum: 0, playedCallNum: 88, playingCallNum: 0, createTime: '2026-11-28 10:00:00' },
+  ]
 
 /* ---------- 线路供应商 / 大模型 / 智能体技能：演示站补齐 ----------
    这三个域原先无 mock 实现，页面在演示环境呈空态甚至半崩（line-provider 缺 catalog/status
-   曾导致渲染报错）。以下按各自接口契约补种子；写操作只改内存态，刷新即复位（与 customers/
-   tickets 同口径），不并入持久层。 */
+   曾导致渲染报错）。以下按各自接口契约补种子。自 v2 起所有演示域统一进 store，
+   写操作改 state 后调 commitNow() 落盘，刷新不再复位。 */
 
 /* ----- 线路供应商 ----- */
-interface DemoLineNumber {
-  provider: string
-  number: string
-  providerRef: string
-  status: string
-  numberType: string
-  region: string
-  monthlyFeeFen: number
-}
 
 const LINE_PROVIDERS = [
   {
@@ -85,7 +93,7 @@ const LINE_PROVIDERS = [
   }
 ]
 
-let demoLineNumbers: DemoLineNumber[] = [
+const SEED_LineNumbers: DemoLineNumber[] = [
   { provider: 'cmcc', number: '022-58560001', providerRef: 'CMCC-REF-0001', status: 'assigned', numberType: '固话', region: '天津', monthlyFeeFen: 2600 },
   { provider: 'cmcc', number: '022-58560002', providerRef: 'CMCC-REF-0002', status: 'reserved', numberType: '固话', region: '天津', monthlyFeeFen: 2600 },
   { provider: 'cucc', number: '022-58560003', providerRef: 'CUCC-REF-0003', status: 'assigned', numberType: '固话', region: '天津', monthlyFeeFen: 2400 },
@@ -95,22 +103,8 @@ let demoLineNumbers: DemoLineNumber[] = [
 ]
 
 /* ----- 大模型与音色 ----- */
-interface DemoModel {
-  id: string
-  name: string
-  provider: string
-  protocol: string
-  type: number
-  model: string
-  url: string
-  maxCallSeconds: number | null
-  maxDailySeconds: number | null
-  promptPricePer1k: number | null
-  completionPricePer1k: number | null
-  createTime: string
-}
 
-let demoModels: DemoModel[] = [
+const SEED_Models: DemoModel[] = [
   {
     id: 'mm1',
     name: '通义千问 Qwen3.8-Flash（演示）',
@@ -155,18 +149,8 @@ let demoModels: DemoModel[] = [
   }
 ]
 
-interface DemoVoice {
-  id: string
-  name: string
-  description?: string
-  modelId: string
-  voiceFile: string
-  voiceId: string
-  createType: number
-  createTime: string
-}
 
-let demoVoices: DemoVoice[] = [
+const SEED_Voices: DemoVoice[] = [
   { id: 'vv1', name: '云溪（女声）', description: '中文女声，适合客服开场与答疑', modelId: 'mm1', voiceFile: '/demo/voice/yunxi.mp3', voiceId: 'qwen-voice-yunxi', createType: 0, createTime: '2026-11-21 11:00:00' },
   { id: 'vv2', name: '云霆（男声）', description: '中文男声，语速偏慢，适合通知类播报', modelId: 'mm1', voiceFile: '/demo/voice/yunting.mp3', voiceId: 'qwen-voice-yunting', createType: 0, createTime: '2026-11-21 11:20:00' },
   { id: 'vv3', name: '克隆示例-店长声线', description: '音色克隆样例，演示上传与绑定流程', modelId: 'mm3', voiceFile: '/demo/voice/clone-demo.mp3', voiceId: 'kimi-voice-clone-demo', createType: 1, createTime: '2026-11-26 15:30:00' }
@@ -178,17 +162,6 @@ function nextId(prefix: string): string {
 }
 
 /* ----- 智能体与智能体技能 ----- */
-interface DemoAgentRow {
-  id: string
-  name: string
-  provider: string
-  description?: string
-  model?: string
-  voice?: string
-  status: boolean
-  createTime?: string
-  createUserName?: string
-}
 
 const DEMO_AGENTS: DemoAgentRow[] = [
   {
@@ -215,23 +188,8 @@ const DEMO_AGENTS: DemoAgentRow[] = [
   }
 ]
 
-interface DemoSkillRow {
-  id: string
-  agentId: string
-  skillName: string
-  skillCode?: string
-  description?: string
-  skillType: 'INTERCEPTOR' | 'FUNCTION'
-  hookPoint?: string
-  actionType?: string
-  orderNo?: number
-  enabled: boolean
-  createTime?: string
-  conditionJson?: unknown
-  actionJson?: unknown
-}
 
-let demoSkills: DemoSkillRow[] = [
+const SEED_Skills: DemoSkillRow[] = [
   {
     id: 'sk1',
     agentId: 'ag1',
@@ -300,11 +258,10 @@ const S = () => getState()
    演示站没有真实 Asterisk 通道：点「拨号」= 坐席进入通话中并产生一通在途通话；
    「挂断」= 通话结束、坐席回空闲。字段口径与 apis/callControl 的 CallControlCall 对齐
   （status/held/linkedId），否则页面按 status 判状态会取不到值。 */
-const liveCalls: Array<Record<string, unknown>> = []
 let liveSeq = 0
 
-/* ---------- 客户档案 / 工单 / 站内通知：模块内存态，刷新即复位 ----------
-   后端三件（通知、SLA 催办、客户ID）已落地，演示站补齐消费链 */
+/* ---------- 客户档案 / 工单 / 站内通知 ----------
+   后端三件（通知、SLA 催办、客户ID）已落地，演示站补齐消费链；数据统一走 store 持久化 */
 
 /** 演示登录态只写 loginId（见 login 页 setUser），缺省操作人/通知对象统一归到 admin（2001） */
 const DEMO_OPERATOR_ID = 2001
@@ -315,74 +272,17 @@ function notifyUidOf(query: Record<string, unknown>): string {
   const raw = query.userId
   return raw === undefined || raw === '' ? String(DEMO_OPERATOR_ID) : String(raw)
 }
-interface DemoCustomer {
-  id: string
-  phone: string
-  maskedPhone: string
-  name?: string
-  company?: string
-  tags?: string
-  level?: number
-  remark?: string
-  totalCalls?: number
-  connectedCalls?: number
-  lastCallTime?: string
-  source?: number
-}
 
-const customers: DemoCustomer[] = [
+const SEED_Customers: DemoCustomer[] = [
   { id: 'C1001', phone: '13911112222', maskedPhone: '139****2222', name: '陈先生', company: '演示商贸', tags: '套餐咨询,回头客', level: 3, remark: '关注资费与发票', totalCalls: 5, connectedCalls: 3, lastCallTime: '2026-12-02 09:31:20', source: 2 },
   { id: 'C1002', phone: '02258561234', maskedPhone: '022-58****34', name: '前台总机', company: '心飞呼叫科技有限公司', tags: '内部测试', level: 1, remark: '', totalCalls: 3, connectedCalls: 2, lastCallTime: '2026-12-02 09:12:03', source: 1 },
   { id: 'C1003', phone: '18633334444', maskedPhone: '186****4444', name: '李体验', company: '', tags: '投诉倾向', level: 2, remark: '对等待时长敏感', totalCalls: 2, connectedCalls: 1, lastCallTime: '2026-12-02 09:40:00', source: 2 }
 ]
 
-interface DemoTicket {
-  id: number
-  ticketNo: string
-  title: string
-  content?: string
-  phone?: string
-  callId?: string
-  source?: number
-  category?: string
-  priority?: number
-  status?: number
-  assignee?: number
-  assigneeGroup?: number
-  creator?: number
-  customerId?: string
-  deadline?: string
-  closeTime?: string
-  closeRemark?: string
-  createTime?: string
-}
 
-interface DemoTicketLog {
-  id: string
-  ticketId: number
-  action: string
-  fromStatus?: number
-  toStatus?: number
-  operator?: number
-  remark?: string
-  createTime?: string
-}
 
-interface DemoNotify {
-  id: string
-  userId?: number
-  /** 1派单 2待认领 3已被认领 4关闭 5SLA催办 */
-  type?: number
-  title?: string
-  content?: string
-  bizType?: string
-  bizId?: string | number
-  readStatus?: number
-  readTime?: string
-  createTime?: string
-}
 
-let tickets: DemoTicket[] = [
+const SEED_Tickets: DemoTicket[] = [
   { id: 1001, ticketNo: 'TK-20261202-001', title: '客户反映套餐扣费疑问', content: '客户称 11 月套餐多扣一笔，要求核对账单并回复。', phone: '13911112222', callId: '90004', category: '账单', priority: 3, status: 2, assignee: 2001, creator: 2001, customerId: 'C1001', deadline: '2026-12-02 12:31:00', createTime: '2026-12-02 10:31:00' },
   { id: 1002, ticketNo: 'TK-20261202-002', title: '外呼回访未接通，预约回拨', content: '客户方便的回电时间：次日上午。', phone: '02258561234', category: '回访', priority: 2, status: 1, assigneeGroup: 2001, creator: 2001, customerId: 'C1002', deadline: '2026-12-04 22:00:00', createTime: '2026-12-02 14:10:00' },
   { id: 1003, ticketNo: 'TK-20261202-003', title: 'IVR 流程建议增加人工入口', content: '客户按 2 后听不到转人工提示，建议优化语音。', phone: '', callId: '90006', category: '产品建议', priority: 1, status: 1, creator: 2001, deadline: '2026-12-03 10:45:00', createTime: '2026-12-02 09:45:00' },
@@ -390,7 +290,7 @@ let tickets: DemoTicket[] = [
   { id: 1005, ticketNo: 'TK-20261202-005', title: '新员工工牌申领', content: '本周五前需发到工位。', phone: '', category: '行政', priority: 1, status: 2, assignee: 2002, creator: 2001, deadline: '2026-12-05 18:00:00', createTime: '2026-12-02 16:20:00' }
 ]
 
-let ticketLogs: DemoTicketLog[] = [
+const SEED_TicketLogs: DemoTicketLog[] = [
   { id: 'L1', ticketId: 1001, action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 10:31:00' },
   { id: 'L2', ticketId: 1001, action: 'assign', fromStatus: 1, toStatus: 2, operator: 2001, remark: '派单', createTime: '2026-12-02 10:35:00' },
   { id: 'L3', ticketId: 1002, action: 'create', fromStatus: undefined, toStatus: 1, operator: 2001, createTime: '2026-12-02 14:10:00' },
@@ -402,7 +302,7 @@ let ticketLogs: DemoTicketLog[] = [
   { id: 'L9', ticketId: 1005, action: 'handle', fromStatus: 1, toStatus: 2, operator: 2002, remark: '认领', createTime: '2026-12-02 16:30:00' }
 ]
 
-let notifies: DemoNotify[] = [
+const SEED_Notifies: DemoNotify[] = [
   { id: 'N1', userId: 2001, type: 1, title: '工单 TK-20261202-001 派给你处理', content: '客户反映套餐扣费疑问', bizType: 'ticket', bizId: 1001, readStatus: 0, createTime: '2026-12-02 10:35:00' },
   { id: 'N2', userId: 2001, type: 5, title: '工单 TK-20261202-003 SLA 即将超时', content: '低优先级工单 24 小时内需闭环', bizType: 'ticket', bizId: 1003, readStatus: 0, createTime: '2026-12-03 09:00:00' },
   { id: 'N3', userId: 2001, type: 3, title: '工单 TK-20261202-005 已被认领', content: '坐席8001 已认领处理', bizType: 'ticket', bizId: 1005, readStatus: 1, readTime: '2026-12-02 16:35:00', createTime: '2026-12-02 16:31:00' },
@@ -422,11 +322,11 @@ function slaDeadline(priority: number): string {
 
 function customerByPhone(phone: string) {
   const target = normalizePhone(phone)
-  return customers.find((c) => normalizePhone(String(c.phone)) === target) ?? null
+  return S().customers.find((c) => normalizePhone(String(c.phone)) === target) ?? null
 }
 
 function pushTicketLog(ticketId: number, action: string, fromStatus: number | undefined, toStatus: number | undefined, operator: number | undefined, remark?: string) {
-  ticketLogs.push({
+  S().ticketLogs.push({
     id: 'L' + Date.now() + Math.random().toString(36).slice(2, 5),
     ticketId,
     action,
@@ -436,15 +336,16 @@ function pushTicketLog(ticketId: number, action: string, fromStatus: number | un
     remark,
     createTime: now()
   })
+  commitNow()
 }
 
 /** 幂等：同一工单同一类事件对同一人只留一条，和后端 uk_itxinfei-callcenter_notify_biz 同口径 */
 function pushNotify(userId: number | string, type: number, title: string, content: string, bizId: string | number) {
-  const exists = notifies.some(
+  const exists = S().notifies.some(
     (n) => String(n.userId) === String(userId) && Number(n.type) === type && String(n.bizId) === bizId
   )
   if (exists) return
-  notifies.unshift({
+  S().notifies.unshift({
     id: 'N' + Date.now() + Math.random().toString(36).slice(2, 5),
     userId: Number(userId),
     type,
@@ -455,39 +356,19 @@ function pushNotify(userId: number | string, type: number, title: string, conten
     readStatus: 0,
     createTime: now()
   })
+  commitNow()
 }
 
 function saveDemoTicket(row: DemoTicket) {
-  tickets.unshift(row)
+  S().tickets.unshift(row)
   pushTicketLog(row.id, 'create', undefined, 1, row.creator)
   return row
 }
 
 /* ---------- 录音质检：模块内存态，刷新即复位（演示轻量流程，不进 store） ----------
    与后端同口径：一通电话一条有效记录；总分 = 五维之和，等级按百分制判（≥90 优秀、≥70 合格） */
-interface DemoInspect {
-  id: string
-  callId: string
-  phone: string
-  extension: string
-  callTime: string
-  fileId?: string
-  scoreService: number
-  scoreBusiness: number
-  scoreStandard: number
-  scoreEmotion: number
-  scoreRecord: number
-  totalScore: number
-  level: number
-  /** 1 人工 2 AI */
-  source: number
-  inspector: string
-  comment: string
-  createTime: string
-}
 
 const INSPECT_DIM_KEYS = ['scoreService', 'scoreBusiness', 'scoreStandard', 'scoreEmotion', 'scoreRecord'] as const
-type InspectDraft = Omit<DemoInspect, 'totalScore' | 'level'>
 
 /** 补总分与等级；等级复用抽检段的 levelOfScore（函数声明提升） */
 function withInspectTotal<T extends Record<(typeof INSPECT_DIM_KEYS)[number], number>>(
@@ -519,21 +400,10 @@ const SEED_INSPECTS: InspectDraft[] = [
   { id: 'q1006', callId: '90009', phone: '136-9999-0000', extension: '', callTime: '2026-12-02 14:22:40', scoreService: 19, scoreBusiness: 18, scoreStandard: 17, scoreEmotion: 18, scoreRecord: 18, source: 2, inspector: 'AI质检', comment: 'AI 自动打分：诉求记录完整', createTime: '2026-12-02 14:30:00' }
 ]
 
-let inspects: DemoInspect[] = SEED_INSPECTS.map(withInspectTotal)
+const SEED_Inspects: DemoInspect[] = SEED_INSPECTS.map(withInspectTotal)
 
-interface DemoQualitySetting {
-  enabled: number
-  modelId: string | null
-  source: string
-  inspector: string
-  prompt: string
-  rules: string
-  minSeconds: number
-  autoSampleEnabled: number
-  autoSampleRatio: number
-}
 
-let qualitySetting: DemoQualitySetting = {
+const SEED_QualitySetting: DemoQualitySetting = {
   enabled: 0,
   modelId: null,
   source: 'TEXT',
@@ -546,21 +416,6 @@ let qualitySetting: DemoQualitySetting = {
 }
 
 /* ---------- 质检申诉：坐席对评分不认可发起，质检主管复核；通过可改判总分 ---------- */
-interface DemoAppeal {
-  id: string
-  inspectId: string
-  phone?: string
-  extension?: string
-  originalScore?: number
-  /** 1 待处理 2 已通过 3 已驳回 */
-  status?: number
-  reason?: string
-  reply?: string | null
-  revisedScore?: number | null
-  reviewTime?: string
-  reviewer?: string
-  createTime?: string
-}
 
 const SEED_APPEALS: DemoAppeal[] = [
   { id: '1001', inspectId: 'q1004', phone: '186-3333-4444', extension: '8005', originalScore: 67, status: 1, reason: '客户情绪激动是催缴场景导致的，不能算坐席情绪控制扣分，第 4 项 12 分给低了', reply: null, revisedScore: null, reviewer: '', createTime: '2026-12-02 17:10:00' },
@@ -568,19 +423,9 @@ const SEED_APPEALS: DemoAppeal[] = [
   { id: '1003', inspectId: 'q1005', phone: '159-7777-8888', extension: '', originalScore: 86, status: 3, reason: '结束语只是语速快，不算仓促', reply: '录音里结束语未等客户回应即挂断，维持原判', revisedScore: null, reviewTime: '2026-12-02 19:05:00', reviewer: '李体验', createTime: '2026-12-02 18:50:00' }
 ]
 
-let appeals: DemoAppeal[] = SEED_APPEALS.map((row) => ({ ...row }))
+const SEED_Appeals: DemoAppeal[] = SEED_APPEALS.map((row) => ({ ...row }))
 
 /* ---------- AI 通话摘要：挂机后生成，列表/详情/重新生成三个演示接口 ---------- */
-interface DemoSummary {
-  id: string
-  callId: string
-  intentLevel?: string
-  intentLabel?: string
-  summary?: string
-  reason?: string
-  modelName?: string
-  createTime?: string
-}
 
 const SEED_SUMMARIES: DemoSummary[] = [
   { id: '2001', callId: '90001', intentLevel: 'A', intentLabel: '续费意向强', summary: '客户咨询套餐续费，对比年付优惠后表示要考虑，约定三天内回复。', reason: '明确询问续费价格与优惠，态度积极', modelName: 'QWEN_MAX', createTime: '2026-12-02 09:25:00' },
@@ -591,7 +436,7 @@ const SEED_SUMMARIES: DemoSummary[] = [
   { id: '2006', callId: '90009', intentLevel: 'A', intentLabel: '预约上门办理', summary: '客户确认新装宽带，约定周六上午上门，需携带身份证。', reason: '明确购买行为且时间确定', modelName: 'QWEN_MAX', createTime: '2026-12-02 14:35:00' }
 ]
 
-let summaries: DemoSummary[] = SEED_SUMMARIES.map((row) => ({ ...row }))
+const SEED_Summaries: DemoSummary[] = SEED_SUMMARIES.map((row) => ({ ...row }))
 
 /** 摘要行补号码与拨打时间（从话单取，不重复维护一份） */
 function withCall(row: DemoSummary) {
@@ -625,7 +470,7 @@ function inspectFromPayload(payload: Record<string, unknown>, source: number, id
 
 /** 汇总口径与前端 QualitySummary 对齐：均分保留两位，质检人按人聚合 */
 function qualitySummary(): Record<string, unknown> {
-  const list = inspects
+  const list = S().inspects
   const total = list.length
   if (total === 0) {
     return { total: 0, excellent: 0, qualified: 0, improve: 0, avgScore: 0, avgService: 0, avgBusiness: 0, avgStandard: 0, avgEmotion: 0, avgRecord: 0, inspectors: [] }
@@ -659,20 +504,9 @@ function qualitySummary(): Record<string, unknown> {
   }
 }
 
-/* ---------- 质检抽检：模块内存态，刷新即复位（演示轻量流程，不进 store） ---------- */
-interface DemoSample {
-  id: string
-  name: string
-  ratio: number
-  beginTime: string
-  endTime: string
-  status: number
-  totalCount: number
-  successCount: number
-  remark: string
-}
+/* ---------- 质检抽检：演示轻量流程（数据统一走 store） ---------- */
 
-let samples: DemoSample[] = [
+const SEED_Samples: DemoSample[] = [
   // 总数 / 成功数与 sampleItems() 的实际明细条数对齐（话单池里 5 条呼入接通，含 2 条智能体通话——抽检口径按“呼入接通”计、不限人工），避免卡片与明细互相矛盾
   { id: '30001', name: '本周呼入通话抽检', ratio: 20, beginTime: '2026-12-01 00:00:00', endTime: '2026-12-03 23:59:59', status: 1, totalCount: 5, successCount: 4, remark: '重点听开场语与禁语' },
   { id: '30002', name: '夜间值班人工通话抽检', ratio: 50, beginTime: '2026-12-02 00:00:00', endTime: '2026-12-02 23:59:59', status: 0, totalCount: 0, successCount: 0, remark: '待执行' }
@@ -693,23 +527,20 @@ const SAMPLE_DIM_SCORES = [
 const SAMPLE_REVIEWERS = ['王演示', '李体验', '张接听']
 const SAMPLE_COMMENTS = ['维持原判', '开场语缺失，已扣服务分', '业务准确无误']
 
-/** 人工复核后的覆盖记录（含改分后的五维），key = `${sampleId}-${callId}` */
-const reviewedItems = new Map<string, { reviewer: string; reviewTime: string; reviewComment: string; scores?: number[] }>()
-
 function levelOfScore(score: number): number {
   return score >= 90 ? 1 : score >= 70 ? 2 : 3
 }
 
 /** 抽检明细：从话单里取已接通的人工资质通话，逐条映射成分数行；任务未执行时为空 */
 function sampleItems(sampleId: string): Record<string, unknown>[] {
-  const task = samples.find((s) => s.id === String(sampleId))
+  const task = S().samples.find((s) => s.id === String(sampleId))
   if (!task || Number(task.status) !== 1) return []
   return S()
     .cdr.filter((c) => c.type === 1 && c.talkSeconds > 0)
     .slice(0, SAMPLE_DIM_SCORES.length)
     .map((c, index) => {
       const key = `${sampleId}-${c.id}`
-      const review = reviewedItems.get(key)
+      const review = S().sampleReviews.find((r) => r.key === key)
       const done = Boolean(review) || index < SAMPLE_REVIEWERS.length
       const dims = review?.scores ?? SAMPLE_DIM_SCORES[index % SAMPLE_DIM_SCORES.length]
       const score = dims.reduce((sum, value) => sum + value, 0)
@@ -735,9 +566,8 @@ function sampleItems(sampleId: string): Record<string, unknown>[] {
     })
 }
 
-/* ---------- 禁呼名单（DNC）：模块内存态，刷新即复位（演示轻量流程，不进 store） ---------- */
-interface DemoDnc { id: string; phone: string; source: number; remark: string; enabled: boolean; createTime: string }
-let dncs: DemoDnc[] = [
+/* ---------- 禁呼名单（DNC）：数据统一走 store ---------- */
+const SEED_Dncs: DemoDnc[] = [
   { id: '5001', phone: '13800001234', source: 1, remark: '客户明确要求不再致电', enabled: true, createTime: '2026-11-28 10:12:00' },
   { id: '5002', phone: '02258561234', source: 3, remark: '线路商提供的投诉高危号段样本', enabled: true, createTime: '2026-11-30 15:40:00' },
   { id: '5003', phone: '13755556666', source: 2, remark: '外呼时客户口头要求拉黑，待复核后再启用', enabled: false, createTime: '2026-12-02 11:05:00' }
@@ -749,19 +579,14 @@ function normalizePhone(phone: unknown): string {
   return digits.length === 13 && digits.startsWith('86') ? digits.slice(2) : digits
 }
 
-/* ---------- Webhook 事件订阅：模块内存态，刷新即复位（演示轻量流程，不进 store） ---------- */
-interface DemoWebhook { id: string; name: string; url: string; secret: string; events: string; enabled: number; remark: string }
-let webhooks: DemoWebhook[] = [
+/* ---------- Webhook 事件订阅：数据统一走 store ---------- */
+const SEED_Webhooks: DemoWebhook[] = [
   { id: '8001', name: 'CRM 通话同步', url: 'https://crm.example.com/itxinfei-callcenter/callback', secret: '', events: 'call.begin,call.hangup', enabled: 1, remark: '客户系统对接人：张工' },
   { id: '8002', name: '数据中台队列事件', url: 'https://dw.example.com/api/webhook/queue', secret: 'demo-secret-key', events: '', enabled: 1, remark: '全部事件' },
   { id: '8003', name: '旧版 BI 接收端', url: 'https://bi.example.com/hook', secret: '', events: 'queue.abandon', enabled: 0, remark: 'BI 已迁移，待下线' }
 ]
 
-interface DemoWebhookLog {
-  id: string; webhookId: string; eventType: string; deliveryId: string; payload: string
-  statusCode: number | null; success: boolean; responseText: string; costMs: number
-}
-let webhookLogs: DemoWebhookLog[] = [
+const SEED_WebhookLogs: DemoWebhookLog[] = [
   { id: 'l1', webhookId: '8001', eventType: 'call.hangup', deliveryId: 'd-20261202-0001', payload: '{"event":"call.hangup","callId":"90006","duration":446,"hangupBy":"customer"}', statusCode: 200, success: true, responseText: '{"code":0}', costMs: 87 },
   { id: 'l2', webhookId: '8001', eventType: 'call.begin', deliveryId: 'd-20261202-0002', payload: '{"event":"call.begin","callId":"90008","phone":"15977778888"}', statusCode: 200, success: true, responseText: '{"code":0}', costMs: 64 },
   { id: 'l3', webhookId: '8002', eventType: 'queue.join', deliveryId: 'd-20261202-0003', payload: '{"event":"queue.join","queue":"售前咨询组","callId":"90009"}', statusCode: 502, success: false, responseText: 'connect timeout', costMs: 3001 },
@@ -769,9 +594,8 @@ let webhookLogs: DemoWebhookLog[] = [
   { id: 'l5', webhookId: '8003', eventType: 'queue.abandon', deliveryId: 'd-20261203-0001', payload: '{"event":"queue.abandon","queue":"售后支持组","callId":"90003","waitSeconds":26}', statusCode: 404, success: false, responseText: 'not found', costMs: 45 }
 ]
 
-/* ---------- 外呼任务号码：模块内存态（演示轻量流程，不进 store） ---------- */
-interface DemoOutboundPhone { id: string; taskId: string; phone: string; status: number; callResult: number | null; callTime: string; count: number; nextCallTime?: string }
-let outboundPhones: DemoOutboundPhone[] = [
+/* ---------- 外呼任务号码（数据统一走 store） ---------- */
+const SEED_OutboundPhones: DemoOutboundPhone[] = [
   { id: 'p1', taskId: '7001', phone: '138-0000-1234', status: 1, callResult: 1000, callTime: '2026-12-02 09:20:00', count: 1 },
   { id: 'p2', taskId: '7001', phone: '139-1111-2222', status: 1, callResult: 1000, callTime: '2026-12-02 09:24:00', count: 1 },
   { id: 'p3', taskId: '7001', phone: '137-5555-6666', status: 2, callResult: 1000, callTime: '2026-12-02 09:28:00', count: 1 },
@@ -895,7 +719,7 @@ const DICT_ITEMS: Record<string, Array<Record<string, unknown>>> = {
     { id: 'mt3', dictTypeCode: 'MODEL_PROTOCOL', code: 'volc-realtime', name: '豆包实时语音', sortNum: 3 },
     { id: 'mt4', dictTypeCode: 'MODEL_PROTOCOL', code: 'iflytek-ws', name: '讯飞星火 WebSocket', sortNum: 4 },
     { id: 'mt5', dictTypeCode: 'MODEL_PROTOCOL', code: 'cascaded', name: '级联（ASR+LLM+TTS）', sortNum: 5 },
-  ],
+  ]
 }
 
 /**
@@ -939,7 +763,7 @@ export function resolveDemo(
 
   // ---------- 录音质检 ----------
   if (path === '/quality/page' && m === 'get') {
-    let list = inspects.slice()
+    let list = S().inspects.slice()
     const callId = String(query.callId ?? '').trim()
     if (callId) list = list.filter((row) => String(row.callId) === callId)
     const extension = String(query.extension ?? '').trim()
@@ -950,20 +774,21 @@ export function resolveDemo(
     return ok(pageOf(list, query))
   }
   if (path === '/quality/summary' && m === 'get') return ok(qualitySummary())
-  if (path === '/quality/setting' && m === 'get') return ok(qualitySetting)
+  if (path === '/quality/setting' && m === 'get') return ok(S().qualitySetting)
   if (path === '/quality/setting' && m === 'put') {
-    qualitySetting = {
-      ...qualitySetting,
-      enabled: Number(query.enabled ?? qualitySetting.enabled),
+    S().qualitySetting = {
+      ...S().qualitySetting,
+      enabled: Number(query.enabled ?? S().qualitySetting.enabled),
       modelId: query.modelId ? String(query.modelId) : null,
-      source: String(query.source ?? qualitySetting.source),
-      inspector: String(query.inspector ?? qualitySetting.inspector),
+      source: String(query.source ?? S().qualitySetting.source),
+      inspector: String(query.inspector ?? S().qualitySetting.inspector),
       prompt: String(query.prompt ?? ''),
-      rules: String(query.rules ?? qualitySetting.rules),
-      minSeconds: Number(query.minSeconds ?? qualitySetting.minSeconds),
-      autoSampleEnabled: Number(query.autoSampleEnabled ?? qualitySetting.autoSampleEnabled),
-      autoSampleRatio: Number(query.autoSampleRatio ?? qualitySetting.autoSampleRatio)
+      rules: String(query.rules ?? S().qualitySetting.rules),
+      minSeconds: Number(query.minSeconds ?? S().qualitySetting.minSeconds),
+      autoSampleEnabled: Number(query.autoSampleEnabled ?? S().qualitySetting.autoSampleEnabled),
+      autoSampleRatio: Number(query.autoSampleRatio ?? S().qualitySetting.autoSampleRatio)
     }
+    commitNow()
     return ok(true)
   }
   // AI 手动质检：按通话号生成确定性五维（演示口径），找不到话单也照打，避免演示卡在异常分支
@@ -978,21 +803,23 @@ export function resolveDemo(
       { callId, scoreService, scoreBusiness, scoreStandard, scoreEmotion, scoreRecord, inspector: 'AI质检', comment: 'AI 自动打分（演示按通话号生成固定梯度）' },
       2
     )
-    inspects.unshift(row)
+    S().inspects.unshift(row)
+    commitNow()
     return ok(row)
   }
   // /quality/{id}：与 /quality/sample/{id} 靠段数区分（这里正好 3 段）
   if (path.startsWith('/quality/') && m === 'get' && path.split('/').length === 3) {
-    const row = inspects.find((item) => item.id === path.split('/')[2])
+    const row = S().inspects.find((item) => item.id === path.split('/')[2])
     return row ? ok(row) : miss()
   }
   if (path === '/quality' && m === 'post') {
-    inspects.unshift(inspectFromPayload(query as Record<string, unknown>, 1))
+    S().inspects.unshift(inspectFromPayload(query as Record<string, unknown>, 1))
+    commitNow()
     return ok(true)
   }
   if (path === '/quality' && m === 'put') {
     const id = String(query.id ?? '')
-    const row = inspects.find((item) => item.id === id)
+    const row = S().inspects.find((item) => item.id === id)
     if (row) {
       Object.assign(row, {
         scoreService: Number(query.scoreService ?? row.scoreService),
@@ -1007,39 +834,42 @@ export function resolveDemo(
       row.totalScore = totalScore
       row.level = levelOfScore(totalScore)
     }
+    commitNow()
     return ok(Boolean(row))
   }
   const inspectDeleteMatch = /^\/quality\/([^/]+)$/.exec(path)
   if (inspectDeleteMatch && m === 'delete') {
-    inspects = inspects.filter((row) => row.id !== inspectDeleteMatch[1])
+    S().inspects = S().inspects.filter((row) => row.id !== inspectDeleteMatch[1])
+    commitNow()
     return ok(true)
   }
   if (path === '/model/dropdown' && m === 'get') {
-    return ok(demoModels.map((row) => ({ id: row.id, name: row.name, code: row.model })))
+    return ok(S().models.map((row) => ({ id: row.id, name: row.name, code: row.model })))
   }
 
   // ---------- 质检申诉 ----------
   if (path === '/quality/appeal/page' && m === 'get') {
-    let list = appeals.slice()
+    let list = S().appeals.slice()
     if (query.status !== undefined) list = list.filter((row) => Number(row.status) === Number(query.status))
     list.sort((a, b) => String(b.createTime ?? '').localeCompare(String(a.createTime ?? '')))
     return ok(pageOf(list, query))
   }
   if (path === '/quality/appeal' && m === 'post') {
     const inspectId = String(query.inspectId ?? '')
-    const inspect = inspects.find((item) => item.id === inspectId)
+    const inspect = S().inspects.find((item) => item.id === inspectId)
     if (!inspect) return miss()
     const reason = String(query.reason ?? '').trim()
     if (!reason) return miss()
     // 演示口径：同一质检已有任意未删除申诉时只更新理由，不新增第二条（与后端"拒绝重复申诉"的语义保持一致）
-    const existing = appeals.find((row) => row.inspectId === inspectId)
+    const existing = S().appeals.find((row) => row.inspectId === inspectId)
     if (existing) {
       existing.reason = reason
       existing.createTime = now()
+      commitNow()
       return ok(true)
     }
-    appeals.unshift({
-      id: String(1000 + appeals.length + 1),
+    S().appeals.unshift({
+      id: String(1000 + S().appeals.length + 1),
       inspectId,
       phone: inspect.phone,
       extension: inspect.extension,
@@ -1051,11 +881,12 @@ export function resolveDemo(
       reviewer: '',
       createTime: now()
     })
+    commitNow()
     return ok(true)
   }
   const appealReviewMatch = /^\/quality\/appeal\/review\/([^/]+)$/.exec(path)
   if (appealReviewMatch && m === 'post') {
-    const row = appeals.find((item) => item.id === appealReviewMatch[1])
+    const row = S().appeals.find((item) => item.id === appealReviewMatch[1])
     if (!row || Number(row.status) !== 1) return miss()
     const pass = query.pass === true || String(query.pass) === 'true'
     row.status = pass ? 2 : 3
@@ -1068,19 +899,20 @@ export function resolveDemo(
       const revised = raw === undefined || raw === null || raw === '' ? null : Number(raw)
       row.revisedScore = revised
       if (revised != null) {
-        const inspect = inspects.find((item) => item.id === row.inspectId)
+        const inspect = S().inspects.find((item) => item.id === row.inspectId)
         if (inspect) {
           inspect.totalScore = revised
           inspect.level = levelOfScore(revised)
         }
       }
     }
+    commitNow()
     return ok(true)
   }
 
   // ---------- AI 通话摘要 ----------
   if (path === '/summary/page' && m === 'get') {
-    let list = summaries.map((row) => withCall(row))
+    let list = S().summaries.map((row) => withCall(row))
     if (query.phone) list = list.filter((row) => String(row.phone ?? '').includes(String(query.phone)))
     if (query.intentLevel !== undefined) {
       list = list.filter((row) => String(row.intentLevel) === String(query.intentLevel))
@@ -1090,30 +922,31 @@ export function resolveDemo(
   }
   const summaryDetailMatch = /^\/summary\/([^/]+)$/.exec(path)
   if (summaryDetailMatch && m === 'get') {
-    const row = summaries.find((item) => String(item.callId) === String(summaryDetailMatch[1]))
+    const row = S().summaries.find((item) => String(item.callId) === String(summaryDetailMatch[1]))
     if (!row) return miss()
     return ok(withCall(row))
   }
   const summaryRegenMatch = /^\/summary\/regenerate\/([^/]+)$/.exec(path)
   if (summaryRegenMatch && m === 'post') {
-    const row = summaries.find((item) => String(item.callId) === String(summaryRegenMatch[1]))
+    const row = S().summaries.find((item) => String(item.callId) === String(summaryRegenMatch[1]))
     if (!row) return miss()
     // 演示口径：重新生成只刷新文案与时间，不真调大模型
     row.summary = `${row.summary ?? ''}（已按最新轮次重新生成）`
     row.createTime = now()
+    commitNow()
     return ok(true)
   }
 
   // ---------- 质检抽检 ----------
   if (path === '/quality/sample/page' && m === 'get') {
-    let list = samples.slice()
+    let list = S().samples.slice()
     if (query.name !== undefined) list = list.filter((s) => String(s.name).includes(String(query.name)))
     if (query.status !== undefined) list = list.filter((s) => Number(s.status) === Number(query.status))
     return ok(pageOf(list, query))
   }
   if (path === '/quality/sample' && m === 'post') {
     const id = 'S' + Date.now()
-    samples.unshift({
+    S().samples.unshift({
       id,
       name: String(query.name ?? ''),
       ratio: Number(query.ratio ?? 10),
@@ -1124,17 +957,19 @@ export function resolveDemo(
       successCount: 0,
       remark: String(query.remark ?? '')
     })
+    commitNow()
     return ok(true)
   }
   const sampleRunMatch = /^\/quality\/sample\/([^/]+)\/run$/.exec(path)
   if (sampleRunMatch && m === 'post') {
-    const task = samples.find((s) => s.id === sampleRunMatch[1])
+    const task = S().samples.find((s) => s.id === sampleRunMatch[1])
     if (task) {
       task.status = 1
       const count = sampleItems(task.id).length
       task.totalCount = count
       task.successCount = Math.max(0, count - 1)
     }
+    commitNow()
     return ok(null)
   }
   const sampleItemsMatch = /^\/quality\/sample\/([^/]+)\/items$/.exec(path)
@@ -1144,23 +979,30 @@ export function resolveDemo(
   const sampleReviewMatch = /^\/quality\/sample\/item\/([^/]+)\/review$/.exec(path)
   if (sampleReviewMatch && m === 'post') {
     const scores = ['scoreService', 'scoreBusiness', 'scoreStandard', 'scoreEmotion', 'scoreRecord'].map((key) => Number(query[key]))
-    reviewedItems.set(sampleReviewMatch[1], {
+    const key = sampleReviewMatch[1]
+    const exist = S().sampleReviews.findIndex((r) => r.key === key)
+    const row = {
+      key,
       reviewer: String(query.reviewer ?? ''),
       reviewTime: now(),
       reviewComment: String(query.comment ?? ''),
       scores: scores.every((value) => Number.isFinite(value)) ? scores : undefined
-    })
+    }
+    if (exist >= 0) S().sampleReviews.splice(exist, 1, row)
+    else S().sampleReviews.push(row)
+    commitNow()
     return ok(null)
   }
   const sampleDeleteMatch = /^\/quality\/sample\/([^/]+)$/.exec(path)
   if (sampleDeleteMatch && m === 'delete') {
-    samples = samples.filter((s) => s.id !== sampleDeleteMatch[1])
+    S().samples = S().samples.filter((s) => s.id !== sampleDeleteMatch[1])
+    commitNow()
     return ok(true)
   }
 
   // ---------- Webhook 事件订阅 ----------
   if (path === '/webhook/page' && m === 'get') {
-    let list = webhooks.slice()
+    let list = S().webhooks.slice()
     if (query.name !== undefined) {
       const keyword = String(query.name).trim().toLowerCase()
       if (keyword) list = list.filter((w) => w.name.toLowerCase().includes(keyword))
@@ -1173,7 +1015,7 @@ export function resolveDemo(
     return ok(pageOf(list, query))
   }
   if (path === '/webhook/save' && m === 'post') {
-    webhooks.unshift({
+    S().webhooks.unshift({
       id: 'W' + Date.now(),
       name: String(query.name ?? ''),
       url: String(query.url ?? ''),
@@ -1183,10 +1025,11 @@ export function resolveDemo(
       enabled: Number(query.enabled ?? 1),
       remark: String(query.remark ?? '')
     })
+    commitNow()
     return ok(true)
   }
   if (path === '/webhook/update' && m === 'put') {
-    const item = webhooks.find((w) => w.id === String(query.id))
+    const item = S().webhooks.find((w) => w.id === String(query.id))
     if (item) {
       item.name = String(query.name ?? item.name)
       item.url = String(query.url ?? item.url)
@@ -1197,11 +1040,13 @@ export function resolveDemo(
       const secret = String(query.secret ?? '').trim()
       if (secret) item.secret = secret
     }
+    commitNow()
     return ok(true)
   }
   const webhookDelete = /^\/webhook\/([^/]+)$/.exec(path)
   if (webhookDelete && m === 'delete') {
-    webhooks = webhooks.filter((w) => w.id !== webhookDelete[1])
+    S().webhooks = S().webhooks.filter((w) => w.id !== webhookDelete[1])
+    commitNow()
     return ok(true)
   }
   if (path === '/webhook/test' && m === 'post') {
@@ -1215,17 +1060,18 @@ export function resolveDemo(
   }
   const retryMatch = /^\/webhook\/retry\/([^/]+)$/.exec(path)
   if (retryMatch && m === 'post') {
-    const original = webhookLogs.find((log) => log.id === retryMatch[1])
+    const original = S().webhookLogs.find((log) => log.id === retryMatch[1])
     if (original) {
       original.success = true
       original.statusCode = 200
       original.responseText = 'ok'
       original.costMs = 60 + Math.floor(Math.random() * 80)
     }
+    commitNow()
     return ok(Boolean(original))
   }
   if (path === '/webhook/log/page' && m === 'get') {
-    let list = webhookLogs.slice()
+    let list = S().webhookLogs.slice()
     if (query.webhookId !== undefined) list = list.filter((log) => log.webhookId === String(query.webhookId))
     if (query.eventType !== undefined && String(query.eventType)) {
       list = list.filter((log) => log.eventType === String(query.eventType))
@@ -1238,7 +1084,7 @@ export function resolveDemo(
 
   // ---------- 禁呼名单（DNC）----------
   if (path === '/dnc/page' && m === 'get') {
-    let list = dncs.slice()
+    let list = S().dncs.slice()
     if (query.phone !== undefined) {
       const keyword = normalizePhone(query.phone)
       if (keyword) list = list.filter((d) => d.phone.includes(keyword))
@@ -1248,7 +1094,7 @@ export function resolveDemo(
     return ok(pageOf(list, query))
   }
   if (path === '/dnc' && m === 'post') {
-    dncs.unshift({
+    S().dncs.unshift({
       id: 'D' + Date.now(),
       phone: normalizePhone(query.phone),
       source: Number(query.source ?? 1),
@@ -1256,33 +1102,37 @@ export function resolveDemo(
       enabled: query.enabled === undefined ? true : String(query.enabled) !== 'false',
       createTime: now()
     })
+    commitNow()
     return ok(true)
   }
   if (path === '/dnc' && m === 'put') {
-    const item = dncs.find((d) => d.id === String(query.id))
+    const item = S().dncs.find((d) => d.id === String(query.id))
     if (item) {
       item.phone = normalizePhone(query.phone || item.phone)
       item.source = Number(query.source ?? item.source)
       item.remark = String(query.remark ?? '')
       item.enabled = query.enabled === undefined ? item.enabled : String(query.enabled) !== 'false'
     }
+    commitNow()
     return ok(true)
   }
   const dncEnabledMatch = /^\/dnc\/([^/]+)\/enabled$/.exec(path)
   if (dncEnabledMatch && m === 'post') {
-    const item = dncs.find((d) => d.id === dncEnabledMatch[1])
+    const item = S().dncs.find((d) => d.id === dncEnabledMatch[1])
     if (item) item.enabled = String(query.enabled) === 'true'
+    commitNow()
     return ok(true)
   }
   const dncDeleteMatch = /^\/dnc\/([^/]+)$/.exec(path)
   if (dncDeleteMatch && m === 'delete') {
-    dncs = dncs.filter((d) => d.id !== dncDeleteMatch[1])
+    S().dncs = S().dncs.filter((d) => d.id !== dncDeleteMatch[1])
+    commitNow()
     return ok(true)
   }
   if (path === '/dnc/check' && m === 'get') {
     const phone = normalizePhone(query.phone)
     // 与后端一致：只看启用中的名单，停用的号码不拦截
-    return ok(Boolean(phone) && dncs.some((d) => d.enabled && d.phone === phone))
+    return ok(Boolean(phone) && S().dncs.some((d) => d.enabled && d.phone === phone))
   }
 
   // ---------- 工作台聚合 ----------
@@ -1908,14 +1758,14 @@ export function resolveDemo(
   }
   if (path === '/call-control/live' && m === 'get') {
     const seatId = query.seatId === undefined || query.seatId === '' ? '' : String(query.seatId)
-    return ok(liveCalls.filter((c) => !seatId || String(c.seatId) === seatId))
+    return ok(S().liveCalls.filter((c) => !seatId || String(c.seatId) === seatId))
   }
   // 点击外呼：坐席终端振铃接听后接通被叫，这里直接落到「通话中」并生成在途通话
   if (path === '/call-control/originate' && m === 'post') {
     const seat = S().seats.find((s) => s.id === String(query.seatId))
     if (!seat) return ok(null)
     liveSeq += 1
-    const call: Record<string, unknown> = {
+    const call: DemoLiveCall = {
       callId: `demo-live-${liveSeq}`,
       seatId: seat.id,
       seatNo: seat.seatNo,
@@ -1931,16 +1781,16 @@ export function resolveDemo(
       createdAt: new Date().toISOString(),
       answeredAt: new Date().toISOString(),
     }
-    liveCalls.push(call)
+    S().liveCalls.push(call)
     seat.status = 2
     commitNow()
     return ok(call)
   }
   // 挂断：通话出列、坐席回空闲，页面刷新后卡片不再有挂断按钮
   if (path.startsWith('/call-control/') && path.endsWith('/hangup') && m === 'post') {
-    const idx = liveCalls.findIndex((c) => c.callId === path.split('/')[2])
-    const [call] = idx >= 0 ? liveCalls.splice(idx, 1) : []
-    const seat = call ? S().seats.find((s) => s.id === String((call as Record<string, unknown>).seatId)) : undefined
+    const idx = S().liveCalls.findIndex((c) => c.callId === path.split('/')[2])
+    const [call] = idx >= 0 ? S().liveCalls.splice(idx, 1) : []
+    const seat = call ? S().seats.find((s) => s.id === String(call.seatId)) : undefined
     if (seat) seat.status = 1
     commitNow()
     return ok(call ?? null)
@@ -1954,14 +1804,14 @@ export function resolveDemo(
   // ---------- 客户档案 / 工单 / 站内通知 ----------
   if (path === '/customer/page' && m === 'get') {
     const keyword = normalizePhone(query.keyword ?? '')
-    let list = customers.slice()
+    let list = S().customers.slice()
     if (keyword) {
       list = list.filter((c) => normalizePhone(String(c.phone)).includes(keyword) || String(c.name ?? '').includes(String(query.keyword ?? '')))
     }
     return ok(pageOf(list, query))
   }
   if (path === '/ticket/page' && m === 'get') {
-    let list = tickets.slice().sort((a, b) => String(b.createTime).localeCompare(String(a.createTime)))
+    let list = S().tickets.slice().sort((a, b) => String(b.createTime).localeCompare(String(a.createTime)))
     const keyword = String(query.keyword ?? '').trim()
     if (keyword) {
       list = list.filter((t) => String(t.title).includes(keyword) || String(t.ticketNo).includes(keyword) || String(t.phone ?? '').includes(keyword))
@@ -1987,7 +1837,7 @@ export function resolveDemo(
     const day = now().slice(0, 10).replace(/-/g, '')
     const row: DemoTicket = {
       id,
-      ticketNo: `TK-${day}-${String(tickets.length + 1).padStart(3, '0')}`,
+      ticketNo: `TK-${day}-${String(S().tickets.length + 1).padStart(3, '0')}`,
       title: String(query.title ?? '未命名工单'),
       content: String(query.content ?? ''),
       phone,
@@ -2003,7 +1853,7 @@ export function resolveDemo(
     return ok(saveDemoTicket(row))
   }
   if (path === '/ticket/assign' && m === 'post') {
-    const t = tickets.find((x) => x.id === Number(query.id))
+    const t = S().tickets.find((x) => x.id === Number(query.id))
     const operator = operatorOf(query)
     if (t) {
       t.assignee = Number(query.assignee)
@@ -2015,7 +1865,7 @@ export function resolveDemo(
     return ok(Boolean(t))
   }
   if (path === '/ticket/assign-group' && m === 'post') {
-    const t = tickets.find((x) => x.id === Number(query.id))
+    const t = S().tickets.find((x) => x.id === Number(query.id))
     const operator = operatorOf(query)
     if (t) {
       t.assigneeGroup = Number(query.groupId)
@@ -2026,7 +1876,7 @@ export function resolveDemo(
     return ok(Boolean(t))
   }
   if (path === '/ticket/handle' && m === 'post') {
-    const t = tickets.find((x) => x.id === Number(query.id))
+    const t = S().tickets.find((x) => x.id === Number(query.id))
     const operator = operatorOf(query)
     if (t) {
       const from = Number(t.status)
@@ -2040,7 +1890,7 @@ export function resolveDemo(
     return ok(Boolean(t))
   }
   if (path === '/ticket/close' && m === 'post') {
-    const t = tickets.find((x) => x.id === Number(query.id))
+    const t = S().tickets.find((x) => x.id === Number(query.id))
     const operator = operatorOf(query)
     if (t) {
       const from = Number(t.status)
@@ -2055,12 +1905,12 @@ export function resolveDemo(
     return ok(Boolean(t))
   }
   if (path === '/ticket/detail' && m === 'get') {
-    const t = tickets.find((x) => x.id === Number(query.id))
+    const t = S().tickets.find((x) => x.id === Number(query.id))
     if (!t) return miss()
     return ok({
       ticket: t,
-      logs: ticketLogs.filter((l) => l.ticketId === t.id),
-      customer: t.customerId ? customers.find((c) => c.id === t.customerId) ?? null : null
+      logs: S().ticketLogs.filter((l) => l.ticketId === t.id),
+      customer: t.customerId ? S().customers.find((c) => c.id === t.customerId) ?? null : null
     })
   }
   if (path === '/ticket/create-from-seat' && m === 'post') {
@@ -2071,7 +1921,7 @@ export function resolveDemo(
     const day = now().slice(0, 10).replace(/-/g, '')
     const row: DemoTicket = {
       id,
-      ticketNo: `TK-${day}-${String(tickets.length + 1).padStart(3, '0')}`,
+      ticketNo: `TK-${day}-${String(S().tickets.length + 1).padStart(3, '0')}`,
       title: String(query.title ?? '未命名工单'),
       phone: call ? String(call.phone) : '',
       callId: call ? String(call.id) : undefined,
@@ -2088,34 +1938,36 @@ export function resolveDemo(
   }
   if (path === '/notify/unread-count' && m === 'get') {
     const uid = notifyUidOf(query)
-    return ok(notifies.filter((n) => String(n.userId) === uid && Number(n.readStatus) === 0).length)
+    return ok(S().notifies.filter((n) => String(n.userId) === uid && Number(n.readStatus) === 0).length)
   }
   if (path === '/notify/page' && m === 'get') {
     const uid = notifyUidOf(query)
-    let list = notifies.filter((n) => String(n.userId) === uid)
+    let list = S().notifies.filter((n) => String(n.userId) === uid)
     if (query.readStatus !== undefined) list = list.filter((n) => Number(n.readStatus) === Number(query.readStatus))
     return ok(pageOf(list, query))
   }
   const notifyReadMatch = /^\/notify\/read\/([^/]+)$/.exec(path)
   if (notifyReadMatch && m === 'post') {
     const uid = notifyUidOf(query)
-    const row = notifies.find((n) => n.id === decodeURIComponent(notifyReadMatch[1]) && String(n.userId) === uid)
+    const row = S().notifies.find((n) => n.id === decodeURIComponent(notifyReadMatch[1]) && String(n.userId) === uid)
     if (row) {
       row.readStatus = 1
       row.readTime = now()
     }
+    commitNow()
     return ok(Boolean(row))
   }
   if (path === '/notify/read-all' && m === 'post') {
     const uid = notifyUidOf(query)
     let affected = 0
-    for (const n of notifies) {
+    for (const n of S().notifies) {
       if (String(n.userId) === uid && Number(n.readStatus) === 0) {
         n.readStatus = 1
         n.readTime = now()
         affected += 1
       }
     }
+    commitNow()
     return ok(affected)
   }
 
@@ -2195,14 +2047,15 @@ export function resolveDemo(
     const phone = normalizePhone(query.phone)
     const when = String(query.nextCallTime ?? '')
     if (!phone || !when) return ok(false)
-    const exist = outboundPhones.find((p) => p.taskId === taskId && normalizePhone(p.phone) === phone && p.status === 0)
+    const exist = S().outboundPhones.find((p) => p.taskId === taskId && normalizePhone(p.phone) === phone && p.status === 0)
     if (exist) exist.nextCallTime = when
-    else outboundPhones.push({ id: 'P' + Date.now(), taskId, phone, status: 0, callResult: null, callTime: '', count: 0, nextCallTime: when })
+    else S().outboundPhones.push({ id: 'P' + Date.now(), taskId, phone, status: 0, callResult: null, callTime: '', count: 0, nextCallTime: when })
+    commitNow()
     return ok(true)
   }
   if (path.startsWith('/outbound/') && path.includes('/phones') && m === 'get') {
     const taskId = path.split('/')[2]
-    let list = outboundPhones.filter((p) => p.taskId === taskId)
+    let list = S().outboundPhones.filter((p) => p.taskId === taskId)
     if (query.phone !== undefined) {
       const keyword = normalizePhone(query.phone)
       if (keyword) list = list.filter((p) => normalizePhone(p.phone).includes(keyword))
@@ -2217,20 +2070,21 @@ export function resolveDemo(
     const taskId = path.split('/')[2]
     const raw = String(query.phones ?? '')
     const parsed = [...new Set(raw.split(/[\s,;]+/).map(normalizePhone).filter((p) => /^\d{5,11}$/.test(p)))]
-    const exists = new Set(outboundPhones.filter((p) => p.taskId === taskId).map((p) => normalizePhone(p.phone)))
+    const exists = new Set(S().outboundPhones.filter((p) => p.taskId === taskId).map((p) => normalizePhone(p.phone)))
     const duplicateSkipped = parsed.filter((p) => exists.has(p)).length
     let kept = parsed.filter((p) => !exists.has(p))
-    const blocked = dncs.filter((d) => d.enabled).map((d) => d.phone)
+    const blocked = S().dncs.filter((d) => d.enabled).map((d) => d.phone)
     const dncBlocked = kept.filter((p) => blocked.includes(p)).length
     kept = kept.filter((p) => !blocked.includes(p))
     for (const phone of kept) {
-      outboundPhones.push({ id: 'P' + Date.now() + Math.random().toString(36).slice(2, 6), taskId, phone, status: 0, callResult: null, callTime: '', count: 0 })
+      S().outboundPhones.push({ id: 'P' + Date.now() + Math.random().toString(36).slice(2, 6), taskId, phone, status: 0, callResult: null, callTime: '', count: 0 })
     }
+    commitNow()
     return ok({ imported: kept.length, dncBlocked, duplicateSkipped })
   }
   const phoneDelete = /^\/outbound\/([^/]+)\/phones\/([^/]+)$/.exec(path)
   if (phoneDelete && m === 'delete') {
-    outboundPhones = outboundPhones.filter((p) => !(p.taskId === phoneDelete[1] && p.id === phoneDelete[2]))
+    S().outboundPhones = S().outboundPhones.filter((p) => !(p.taskId === phoneDelete[1] && p.id === phoneDelete[2]))
     return ok(true)
   }
   if (path.startsWith('/outbound/') && path.split('/').pop() !== 'phones' && m === 'delete') return ok(true)
@@ -2352,14 +2206,15 @@ export function resolveDemo(
   }
   if (path === '/line-provider/numbers' && m === 'get') {
     const provider = String(query.provider ?? '').trim()
-    let list = demoLineNumbers.slice()
+    let list = S().lineNumbers.slice()
     if (provider) list = list.filter((row) => row.provider === provider)
     return ok(list.map((row) => ({ ...row, simulated: true })))
   }
   if (path === '/line-provider/numbers/reserve' && m === 'post') {
     const number = String(query.number ?? '')
-    const row = demoLineNumbers.find((item) => item.number === number)
+    const row = S().lineNumbers.find((item) => item.number === number)
     if (row) row.status = 'reserved'
+    commitNow()
     return ok({
       provider: String(query.provider ?? ''),
       number,
@@ -2371,8 +2226,9 @@ export function resolveDemo(
   }
   if (path === '/line-provider/numbers/release' && m === 'post') {
     const number = String(query.number ?? '')
-    const row = demoLineNumbers.find((item) => item.number === number)
+    const row = S().lineNumbers.find((item) => item.number === number)
     if (row) row.status = 'released'
+    commitNow()
     return ok({
       provider: String(query.provider ?? ''),
       number,
@@ -2399,7 +2255,7 @@ export function resolveDemo(
 
   // ---------- 大模型与音色 ----------
   if (path === '/model/page' && m === 'get') {
-    let list = demoModels.slice()
+    let list = S().models.slice()
     const name = String(query.name ?? '').trim()
     if (name) list = list.filter((row) => row.name.includes(name))
     const provider = String(query.provider ?? '').trim()
@@ -2414,7 +2270,7 @@ export function resolveDemo(
   }
   if (path === '/model' && m === 'post') {
     const numOrNull = (value: unknown) => (value === undefined || value === null || value === '' ? null : Number(value))
-    demoModels.push({
+    S().models.push({
       id: nextId('mm'),
       name: String(query.name ?? ''),
       provider: String(query.provider ?? ''),
@@ -2428,11 +2284,12 @@ export function resolveDemo(
       completionPricePer1k: numOrNull(query.completionPricePer1k),
       createTime: now()
     })
+    commitNow()
     return ok(true)
   }
   if (path === '/model' && m === 'put') {
     const id = String(query.id ?? '')
-    const row = demoModels.find((item) => item.id === id)
+    const row = S().models.find((item) => item.id === id)
     if (!row) return miss()
     const numOrNull = (value: unknown) => (value === undefined || value === null || value === '' ? null : Number(value))
     Object.assign(row, {
@@ -2447,11 +2304,12 @@ export function resolveDemo(
       promptPricePer1k: numOrNull(query.promptPricePer1k ?? row.promptPricePer1k),
       completionPricePer1k: numOrNull(query.completionPricePer1k ?? row.completionPricePer1k)
     })
+    commitNow()
     return ok(true)
   }
   if (path.startsWith('/model/voice')) {
     if (path === '/model/voice/page' && m === 'get') {
-      let list = demoVoices.slice()
+      let list = S().voices.slice()
       const modelId = String(query.modelId ?? '').trim()
       if (modelId) list = list.filter((row) => row.modelId === modelId)
       const name = String(query.name ?? '').trim()
@@ -2461,7 +2319,7 @@ export function resolveDemo(
       return ok(pageOf(list, query))
     }
     if (path === '/model/voice' && m === 'post') {
-      demoVoices.push({
+      S().voices.push({
         id: nextId('vv'),
         name: String(query.name ?? ''),
         description: String(query.description ?? ''),
@@ -2471,11 +2329,12 @@ export function resolveDemo(
         createType: Number(query.createType ?? 0),
         createTime: now()
       })
+      commitNow()
       return ok(true)
     }
     if (path === '/model/voice' && m === 'put') {
       const id = String(query.id ?? '')
-      const row = demoVoices.find((item) => item.id === id)
+      const row = S().voices.find((item) => item.id === id)
       if (!row) return miss()
       Object.assign(row, {
         name: String(query.name ?? row.name),
@@ -2485,22 +2344,24 @@ export function resolveDemo(
         voiceId: String(query.voiceId ?? row.voiceId),
         createType: query.createType === undefined ? row.createType : Number(query.createType)
       })
+      commitNow()
       return ok(true)
     }
     const voiceIdMatch = /^\/model\/voice\/([^/]+)$/.exec(path)
     if (voiceIdMatch && m === 'get') {
-      const row = demoVoices.find((item) => item.id === voiceIdMatch[1])
+      const row = S().voices.find((item) => item.id === voiceIdMatch[1])
       return row ? ok(row) : miss()
     }
     if (voiceIdMatch && m === 'delete') {
-      demoVoices = demoVoices.filter((item) => item.id !== voiceIdMatch[1])
+      S().voices = S().voices.filter((item) => item.id !== voiceIdMatch[1])
+      commitNow()
       return ok(true)
     }
     return miss()
   }
   const modelProbe = /^\/model\/([^/]+)\/(probe|verify)$/.exec(path)
   if (modelProbe && m === 'post') {
-    const row = demoModels.find((item) => item.id === modelProbe[1])
+    const row = S().models.find((item) => item.id === modelProbe[1])
     if (!row) return miss()
     if (modelProbe[2] === 'probe') {
       return ok({
@@ -2537,11 +2398,12 @@ export function resolveDemo(
   }
   const modelIdMatch = /^\/model\/([^/]+)$/.exec(path)
   if (modelIdMatch && m !== 'post' && m !== 'put') {
-    const row = demoModels.find((item) => item.id === modelIdMatch[1])
+    const row = S().models.find((item) => item.id === modelIdMatch[1])
     if (!row) return miss()
     if (m === 'get') return ok({ ...row, apiKeyMask: 'sk-****（演示密钥）', createUserName: 'admin' })
     if (m === 'delete') {
-      demoModels = demoModels.filter((item) => item.id !== row.id)
+      S().models = S().models.filter((item) => item.id !== row.id)
+      commitNow()
       return ok(true)
     }
   }
@@ -2554,7 +2416,7 @@ export function resolveDemo(
     return ok(pageOf(list, query))
   }
   if (path === '/agent-skill/page' && m === 'get') {
-    let list = demoSkills.slice()
+    let list = S().skills.slice()
     const agentId = String(query.agentId ?? '').trim()
     if (agentId) list = list.filter((row) => row.agentId === agentId)
     const skillName = String(query.skillName ?? '').trim()
@@ -2571,7 +2433,7 @@ export function resolveDemo(
     return ok(pageOf(list, query))
   }
   if (path === '/agent-skill' && m === 'post') {
-    demoSkills.push({
+    S().skills.push({
       id: nextId('sk'),
       agentId: String(query.agentId ?? ''),
       skillName: String(query.skillName ?? ''),
@@ -2586,11 +2448,12 @@ export function resolveDemo(
       conditionJson: query.conditionJson ?? null,
       actionJson: query.actionJson ?? null
     })
+    commitNow()
     return ok(true)
   }
   if (path === '/agent-skill' && m === 'put') {
     const id = String(query.id ?? '')
-    const row = demoSkills.find((item) => item.id === id)
+    const row = S().skills.find((item) => item.id === id)
     if (!row) return miss()
     Object.assign(row, {
       agentId: String(query.agentId ?? row.agentId),
@@ -2605,23 +2468,26 @@ export function resolveDemo(
       conditionJson: query.conditionJson ?? row.conditionJson,
       actionJson: query.actionJson ?? row.actionJson
     })
+    commitNow()
     return ok(true)
   }
   const skillIdMatch = /^\/agent-skill\/([^/]+)$/.exec(path)
   if (skillIdMatch && m === 'get') {
-    const row = demoSkills.find((item) => item.id === skillIdMatch[1])
+    const row = S().skills.find((item) => item.id === skillIdMatch[1])
     return row ? ok(row) : miss()
   }
   if (skillIdMatch && m === 'delete') {
-    demoSkills = demoSkills.filter((item) => item.id !== skillIdMatch[1])
+    S().skills = S().skills.filter((item) => item.id !== skillIdMatch[1])
+    commitNow()
     return ok(true)
   }
   const skillActionMatch = /^\/agent-skill\/([^/]+)\/(enabled|simulate)$/.exec(path)
   if (skillActionMatch && m === 'post') {
-    const row = demoSkills.find((item) => item.id === skillActionMatch[1])
+    const row = S().skills.find((item) => item.id === skillActionMatch[1])
     if (!row) return miss()
     if (skillActionMatch[2] === 'enabled') {
       row.enabled = String(query.enabled) !== 'false'
+      commitNow()
       return ok(true)
     }
     return ok({
@@ -2644,3 +2510,34 @@ export function resolveDemo(
 function commitNow(): void {
   commit()
 }
+
+/** 全量种子：store 首次写入浏览器时用；表结构见 demo/types.ts。
+ *  每行浅拷贝一份，避免页面原地改数据污染种子常量（否则「复原演示数据」会拿到脏种子） */
+function seedAll(): Omit<DemoState, 'version' | 'savedAt'> {
+  return {
+    seats: SEED_Seats.map((r) => ({ ...r })),
+    cdr: SEED_Cdr.map((r) => ({ ...r })),
+    outbound: SEED_Outbound.map((r) => ({ ...r })),
+    lineNumbers: SEED_LineNumbers.map((r) => ({ ...r })),
+    models: SEED_Models.map((r) => ({ ...r })),
+    voices: SEED_Voices.map((r) => ({ ...r })),
+    skills: SEED_Skills.map((r) => ({ ...r })),
+    liveCalls: [],
+    customers: SEED_Customers.map((r) => ({ ...r })),
+    tickets: SEED_Tickets.map((r) => ({ ...r })),
+    ticketLogs: SEED_TicketLogs.map((r) => ({ ...r })),
+    notifies: SEED_Notifies.map((r) => ({ ...r })),
+    inspects: SEED_INSPECTS.map(withInspectTotal),
+    qualitySetting: { ...SEED_QualitySetting },
+    appeals: SEED_APPEALS.map((r) => ({ ...r })),
+    summaries: SEED_SUMMARIES.map((r) => ({ ...r })),
+    samples: SEED_Samples.map((r) => ({ ...r })),
+    dncs: SEED_Dncs.map((r) => ({ ...r })),
+    webhooks: SEED_Webhooks.map((r) => ({ ...r })),
+    webhookLogs: SEED_WebhookLogs.map((r) => ({ ...r })),
+    outboundPhones: SEED_OutboundPhones.map((r) => ({ ...r })),
+    sampleReviews: []
+  }
+}
+
+bootstrap(seedAll)
