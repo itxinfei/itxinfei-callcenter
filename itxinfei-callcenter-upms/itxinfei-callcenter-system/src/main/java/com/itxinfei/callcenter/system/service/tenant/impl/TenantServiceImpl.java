@@ -4,6 +4,7 @@ import cn.hutool.core.util.NumberUtil;
 import com.itxinfei.callcenter.system.dbs.entity.role.CoreRoleFunction;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.common.constants.CacheNames;
 import com.itxinfei.callcenter.common.enums.UserTypeEnum;
@@ -33,6 +34,7 @@ import com.itxinfei.callcenter.system.dbs.entity.org.CoreOrg;
 import com.itxinfei.callcenter.system.dbs.entity.role.CoreRole;
 import com.itxinfei.callcenter.system.dbs.entity.tenant.CoreTenant;
 import com.itxinfei.callcenter.system.service.tenant.TenantService;
+import com.itxinfei.callcenter.system.vo.CoreTenantVO;
 import com.itxinfei.callcenter.system.vo.SelectVO;
 import com.itxinfei.callcenter.system.vo.TenantCreateVO;
 import com.itxinfei.callcenter.system.vo.TenantInfoVO;
@@ -284,6 +286,18 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
 	@Override
 	public Pg<CoreTenant> pageByMap(Map<String, Object> map) {
 		return tenantDao.pg(Wrappers.getQueryWrapper(map));
+	}
+
+	@Override
+	public Pg<CoreTenantVO> pageByMapVO(Map<String, Object> map) {
+		Pg<CoreTenant> pg = pageByMap(map);
+		return Pg.of(pg.getTotal(), pg.getList().stream().map(this::toVO).toList());
+	}
+
+	private CoreTenantVO toVO(CoreTenant row) {
+		CoreTenantVO vo = new CoreTenantVO();
+		BeanUtils.copyProperties(row, vo);
+		return vo;
 	}
 
 	@Override

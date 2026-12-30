@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.system.service.params.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
@@ -12,6 +13,7 @@ import com.itxinfei.callcenter.system.dbs.dao.params.CoreParamsDao;
 import com.itxinfei.callcenter.system.dbs.dao.params.mapper.CoreParamsMapper;
 import com.itxinfei.callcenter.system.dbs.entity.params.CoreParam;
 import com.itxinfei.callcenter.system.service.params.CoreParamService;
+import com.itxinfei.callcenter.system.vo.CoreParamVO;
 
 import java.util.List;
 import java.util.Map;
@@ -69,6 +71,18 @@ public class CoreParamServiceImpl extends BaseServiceImpl<CoreParamsMapper, Core
 	@Override
 	public Pg<CoreParam> pageByMap(Map<String, Object> map) {
 		return coreParamsDao.pg(Wrappers.getQueryWrapper(map).orderBy(CoreParam::getCreateTime).desc());
+	}
+
+	@Override
+	public Pg<CoreParamVO> pageByMapVO(Map<String, Object> map) {
+		Pg<CoreParam> pg = pageByMap(map);
+		return Pg.of(pg.getTotal(), pg.getList().stream().map(this::toVO).toList());
+	}
+
+	private CoreParamVO toVO(CoreParam row) {
+		CoreParamVO vo = new CoreParamVO();
+		BeanUtils.copyProperties(row, vo);
+		return vo;
 	}
 
 }

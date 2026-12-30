@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.system.service.params;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.system.dbs.entity.params.CoreParam;
+import com.itxinfei.callcenter.system.vo.CoreParamVO;
 
 import java.util.List;
 import java.util.Map;
@@ -54,4 +55,13 @@ public interface CoreParamService extends BaseService<CoreParam> {
 	 * @return  数据
 	 */
     Pg<CoreParam> pageByMap(Map<String, Object> map);
+
+    /**
+     * 分页查询（DEC-17 出参）
+     *
+     * @author itxinfei
+     * @param map 参数
+     * @return Pg&lt;CoreParamVO&gt; 分页结果
+     */
+    Pg<CoreParamVO> pageByMapVO(Map<String, Object> map);
 }

@@ -22,6 +22,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.system.dbs.entity.client.CoreClient;
 import com.itxinfei.callcenter.system.service.client.CoreClientService;
+import com.itxinfei.callcenter.system.vo.CoreClientVO;
 import com.itxinfei.callcenter.system.vo.SelectIdNameVO;
 import com.itxinfei.callcenter.system.vo.SelectVO;
 
@@ -76,8 +77,8 @@ public class ClientController extends BaseController {
 			@Parameter(name = "clientCode", description = "客户端编码", in = ParameterIn.QUERY)
 	})
 	@GetMapping("list")
-	public R<Pg<CoreClient>> list(@Ignore @RequestParam Map<String,Object> map){
-		return R.data(coreClientService.page(map));
+	public R<Pg<CoreClientVO>> list(@Ignore @RequestParam Map<String,Object> map){
+		return R.data(coreClientService.pageVO(map));
 	}
 
 	/**

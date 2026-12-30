@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.system.service.client;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.system.dbs.entity.client.CoreClient;
+import com.itxinfei.callcenter.system.vo.CoreClientVO;
 import com.itxinfei.callcenter.system.vo.SelectIdNameVO;
 import com.itxinfei.callcenter.system.vo.SelectVO;
 
@@ -40,6 +41,15 @@ public interface CoreClientService extends BaseService<CoreClient> {
 	 * @return 分页结果
 	 */
 	Pg<CoreClient> page(Map<String, Object> map);
+
+	/**
+	 * 分页查询（DEC-17 出参）
+	 *
+	 * @author itxinfei
+	 * @param map 参数
+	 * @return Pg&lt;CoreClientVO&gt; 分页结果
+	 */
+	Pg<CoreClientVO> pageVO(Map<String, Object> map);
 
 	/**
 	 * 查询下拉列表

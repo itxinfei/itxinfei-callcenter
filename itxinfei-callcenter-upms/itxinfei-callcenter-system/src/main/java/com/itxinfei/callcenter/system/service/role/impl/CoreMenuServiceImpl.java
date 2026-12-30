@@ -2,12 +2,14 @@ package com.itxinfei.callcenter.system.service.role.impl;
 
 import cn.hutool.core.util.NumberUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.exception.CallcenterException;
+import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.system.dbs.dao.client.CoreClientDao;
 import com.itxinfei.callcenter.system.dbs.dao.role.CoreFunctionMenuDao;
@@ -17,12 +19,14 @@ import com.itxinfei.callcenter.system.dbs.entity.client.CoreClient;
 import com.itxinfei.callcenter.system.dbs.entity.function.CoreFunctionMenu;
 import com.itxinfei.callcenter.system.dbs.entity.function.CoreTopMenu;
 import com.itxinfei.callcenter.system.service.role.CoreMenuService;
+import com.itxinfei.callcenter.system.vo.CoreTopMenuVO;
 import com.itxinfei.callcenter.system.vo.MenuClientVO;
 import com.itxinfei.callcenter.system.vo.MenuSelectVO;
 import com.itxinfei.callcenter.system.vo.MenuVO;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.CODE_EXIST;
@@ -117,6 +121,18 @@ public class CoreMenuServiceImpl extends BaseServiceImpl<CoreTopMenuMapper, Core
 			menuSelectVO.setHasChildren(Fc.isNotEmpty(menuSelectVO.getChildren()));
 			return menuSelectVO;
 		}).toList();
+	}
+
+	@Override
+	public Pg<CoreTopMenuVO> pgVO(Map<String, Object> map) {
+		Pg<CoreTopMenu> pg = pg(map);
+		return Pg.of(pg.getTotal(), pg.getList().stream().map(this::toVO).toList());
+	}
+
+	private CoreTopMenuVO toVO(CoreTopMenu row) {
+		CoreTopMenuVO vo = new CoreTopMenuVO();
+		BeanUtils.copyProperties(row, vo);
+		return vo;
 	}
 
 }

@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.itxinfei.callcenter.common.constants.CacheNames;
@@ -28,6 +29,7 @@ import com.itxinfei.callcenter.system.dbs.entity.function.CoreDataScope;
 import com.itxinfei.callcenter.system.service.role.CoreDataScopeService;
 import com.itxinfei.callcenter.system.service.role.CoreFunctionService;
 import com.itxinfei.callcenter.system.service.role.CoreRoleDataService;
+import com.itxinfei.callcenter.system.vo.CoreDataScopeVO;
 import com.itxinfei.callcenter.system.vo.DataFunctionVO;
 
 import java.util.List;
@@ -68,8 +70,8 @@ public class DataScopeController {
     })
     @Operation(summary = "通过菜单ID查询列表")
     @GetMapping(value = "/listByMenuId/{menuId}", produces = APPLICATION_JSON_VALUE)
-    public R<List<CoreDataScope>> listByMenuId(@Parameter(description = "菜单ID",required = true) @PathVariable("menuId") Long menuId){
-        return R.data(dataScopeService.listByField(CoreDataScope::getMenuId, menuId));
+    public R<List<CoreDataScopeVO>> listByMenuId(@Parameter(description = "菜单ID",required = true) @PathVariable("menuId") Long menuId){
+        return R.data(dataScopeService.listByMenuIdVO(menuId));
     }
 
     @Function(value = "数据赋权",menus = {
@@ -95,10 +97,10 @@ public class DataScopeController {
 			@Parameter(name = "allRole_eq", description = "是否所有角色都执行", in = ParameterIn.QUERY)
 	})
 	@GetMapping(value = "/listPage/{menuId}", produces = APPLICATION_JSON_VALUE)
-	public R<Pg<CoreDataScope>> listPage(@Parameter(description = "菜单ID", required = true) @PathVariable("menuId") Long menuId,
+	public R<Pg<CoreDataScopeVO>> listPage(@Parameter(description = "菜单ID", required = true) @PathVariable("menuId") Long menuId,
 										 @Ignore @RequestParam(required = false) Map<String,Object> map){
 		map.put("menuId_eq", menuId);
-		return R.data(dataScopeService.pg(map));
+		return R.data(dataScopeService.pgVO(map));
 	}
 
 	@Function(value = "新增",menus = {
@@ -186,8 +188,15 @@ public class DataScopeController {
     })
     @Operation(summary = "详情")
     @GetMapping(value = "/queryById/{id}", produces = APPLICATION_JSON_VALUE)
-    public R<CoreDataScope> queryById(@Parameter(description = "主键",required = true) @PathVariable("id") Long id){
-        return R.data(dataScopeService.getById(id));
+    public R<CoreDataScopeVO> queryById(@Parameter(description = "主键",required = true) @PathVariable("id") Long id){
+        return R.data(toVO(dataScopeService.getById(id)));
     }
+
+	/** DEC-17：控制器只出 VO，实体不下沉到出参 */
+	private CoreDataScopeVO toVO(CoreDataScope dataScope) {
+		CoreDataScopeVO vo = new CoreDataScopeVO();
+		BeanUtils.copyProperties(dataScope, vo);
+		return vo;
+	}
 
 }

@@ -23,6 +23,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.system.dbs.entity.function.CoreTopMenu;
 import com.itxinfei.callcenter.system.service.role.CoreFunctionService;
 import com.itxinfei.callcenter.system.service.role.CoreMenuService;
+import com.itxinfei.callcenter.system.vo.CoreTopMenuVO;
 import com.itxinfei.callcenter.system.vo.MenuClientVO;
 import com.itxinfei.callcenter.system.vo.MenuSelectVO;
 import com.itxinfei.callcenter.system.vo.MenuVO;
@@ -137,8 +138,8 @@ public class TopMenuController extends BaseController {
     })
     @Operation(summary = "菜单列表")
     @GetMapping(value = "/list", produces = APPLICATION_JSON_VALUE)
-    public R<Pg<CoreTopMenu>> list(@Ignore @RequestParam(required = false) Map<String,Object> map){
-        return R.data(menuService.pg(map));
+	public R<Pg<CoreTopMenuVO>> list(@Ignore @RequestParam(required = false) Map<String,Object> map){
+        return R.data(menuService.pgVO(map));
     }
 
     @Function(value = "关联一级菜单ID",menus = {

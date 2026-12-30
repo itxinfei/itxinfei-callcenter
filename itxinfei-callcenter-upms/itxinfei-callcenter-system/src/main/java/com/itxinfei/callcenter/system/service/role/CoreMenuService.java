@@ -1,12 +1,15 @@
 package com.itxinfei.callcenter.system.service.role;
 
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
+import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.system.dbs.entity.function.CoreTopMenu;
+import com.itxinfei.callcenter.system.vo.CoreTopMenuVO;
 import com.itxinfei.callcenter.system.vo.MenuClientVO;
 import com.itxinfei.callcenter.system.vo.MenuSelectVO;
 import com.itxinfei.callcenter.system.vo.MenuVO;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 顶部菜单服务接口
@@ -78,4 +81,13 @@ public interface CoreMenuService extends BaseService<CoreTopMenu> {
 	 * @return 客户端菜单列表
 	 */
 	List<MenuSelectVO> clientMenu();
+
+	/**
+	 * 菜单分页列表（DEC-17 出参）
+	 *
+	 * @author itxinfei
+	 * @param map 查询条件
+	 * @return Pg&lt;CoreTopMenuVO&gt; 分页结果
+	 */
+	Pg<CoreTopMenuVO> pgVO(Map<String, Object> map);
 }

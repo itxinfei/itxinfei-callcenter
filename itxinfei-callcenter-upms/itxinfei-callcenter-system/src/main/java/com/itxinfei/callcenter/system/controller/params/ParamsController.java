@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.itxinfei.callcenter.common.validated.group.Validation;
@@ -21,6 +22,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.system.dbs.entity.params.CoreParam;
 import com.itxinfei.callcenter.system.service.params.CoreParamService;
+import com.itxinfei.callcenter.system.vo.CoreParamVO;
 
 import java.util.Map;
 
@@ -52,8 +54,8 @@ public class ParamsController extends BaseController {
 		@Parameter(name = "value", description = "值", in = ParameterIn.QUERY)
     })
     @GetMapping(value = "/list" , produces = APPLICATION_JSON_VALUE)
-    public R<Pg<CoreParam>> list(@Ignore @RequestParam(required = false) Map<String,Object> map){
-        return R.data(paramService.pageByMap(map));
+    public R<Pg<CoreParamVO>> list(@Ignore @RequestParam(required = false) Map<String,Object> map){
+        return R.data(paramService.pageByMapVO(map));
     }
 
     @Function(value = "新增",menus = {
@@ -104,8 +106,15 @@ public class ParamsController extends BaseController {
     })
     @Operation(summary = "通过Id获取参数详情")
     @GetMapping(value = "/queryById/{id}", produces = APPLICATION_JSON_VALUE)
-    public R<CoreParam> queryById(@Parameter(description = "主键ID") @NotNull(message = "ID不可为空") @PathVariable("id") Long id){
-        return R.data(paramService.getById(id));
+    public R<CoreParamVO> queryById(@Parameter(description = "主键ID") @NotNull(message = "ID不可为空") @PathVariable("id") Long id){
+        return R.data(toVO(paramService.getById(id)));
     }
+
+	/** DEC-17：控制器只出 VO，实体不下沉到出参 */
+	private CoreParamVO toVO(CoreParam param) {
+		CoreParamVO vo = new CoreParamVO();
+		BeanUtils.copyProperties(param, vo);
+		return vo;
+	}
 
 }

@@ -1,6 +1,5 @@
 package com.itxinfei.callcenter.system.controller;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
@@ -26,13 +25,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 一旦有人写出 {@code R<Xxx>}、{@code R<Pg<Xxx>>}、{@code R<List<Xxx>>}（Xxx 为实体），
  * 本用例直接失败并列出方法与签名。</p>
  *
+ * <p>本模块原有 10 处裸返实体已于 2026-12-31 收口（docs/64 §九十），本类常驻兜底、不再禁用。</p>
+ *
  * <p>判定口径：类的全限定名包含 {@code .dbs.entity.} 即视为实体（本仓实体统一放该包下，
  * 且并非都以 DO 结尾，如 CoreUser / LogOperate）。已知边界：只认得出现在泛型签名里的实体，
  * 塞进 {@code Map}/{@code Object} 返回的写法扫不出来，靠契约用例与评审兜。</p>
  *
  * @author itxinfei
  */
-@Disabled("DEC-17 待修：本模块已知 10 处裸返实体（ClientController#list、DataScopeController#listByMenuId/listPage/queryById、DictController#getDict/getDictType、ParamsController#list/queryById、TenantController#list、TopMenuController#list），见 docs/64 §八十七")
 class Dec17ControllerReturnTypeGuardTest {
 
     /** 实体包标记：本仓各模块实体统一放在 {@code com.itxinfei.callcenter.<module>.dbs.entity} 下 */

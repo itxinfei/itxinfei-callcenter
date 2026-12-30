@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.system.service.client.impl;
 import cn.hutool.core.util.NumberUtil;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.common.constants.CacheNames;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -17,6 +18,7 @@ import com.itxinfei.callcenter.system.dbs.dao.client.CoreClientDao;
 import com.itxinfei.callcenter.system.dbs.dao.client.mapper.CoreClientMapper;
 import com.itxinfei.callcenter.system.dbs.entity.client.CoreClient;
 import com.itxinfei.callcenter.system.service.client.CoreClientService;
+import com.itxinfei.callcenter.system.vo.CoreClientVO;
 import com.itxinfei.callcenter.system.vo.SelectIdNameVO;
 import com.itxinfei.callcenter.system.vo.SelectVO;
 
@@ -70,6 +72,18 @@ public class CoreClientServiceImpl extends BaseServiceImpl<CoreClientMapper, Cor
 	@Override
 	public Pg<CoreClient> page(Map<String, Object> map) {
 		return coreClientDao.pg(Wrappers.getQueryWrapper(map).orderBy(CoreClient::getSortNum).asc());
+	}
+
+	@Override
+	public Pg<CoreClientVO> pageVO(Map<String, Object> map) {
+		Pg<CoreClient> pg = page(map);
+		return Pg.of(pg.getTotal(), pg.getList().stream().map(this::toVO).toList());
+	}
+
+	private CoreClientVO toVO(CoreClient row) {
+		CoreClientVO vo = new CoreClientVO();
+		BeanUtils.copyProperties(row, vo);
+		return vo;
 	}
 
 	@Override

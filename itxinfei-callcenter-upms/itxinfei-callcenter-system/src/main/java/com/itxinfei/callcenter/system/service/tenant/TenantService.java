@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.system.service.tenant;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.system.dbs.entity.tenant.CoreTenant;
+import com.itxinfei.callcenter.system.vo.CoreTenantVO;
 import com.itxinfei.callcenter.system.vo.SelectVO;
 import com.itxinfei.callcenter.system.vo.TenantCreateVO;
 import com.itxinfei.callcenter.system.vo.TenantInfoVO;
@@ -93,6 +94,15 @@ public interface TenantService extends BaseService<CoreTenant> {
      * @return 租户分页数据
      **/
     Pg<CoreTenant> pageByMap(Map<String, Object> map);
+
+    /**
+     * 根据条件查询（DEC-17 出参）
+     *
+     * @author itxinfei
+     * @param map 查询条件
+     * @return Pg&lt;CoreTenantVO&gt; 租户分页数据
+     **/
+    Pg<CoreTenantVO> pageByMapVO(Map<String, Object> map);
 
 	/**
 	 * 下拉列表

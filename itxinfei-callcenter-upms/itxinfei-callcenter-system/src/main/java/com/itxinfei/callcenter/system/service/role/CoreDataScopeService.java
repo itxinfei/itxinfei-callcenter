@@ -1,10 +1,13 @@
 package com.itxinfei.callcenter.system.service.role;
 
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
+import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.system.api.dto.DataScopeDTO;
 import com.itxinfei.callcenter.system.dbs.entity.function.CoreDataScope;
+import com.itxinfei.callcenter.system.vo.CoreDataScopeVO;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 数据权限业务
@@ -51,4 +54,22 @@ public interface CoreDataScopeService extends BaseService<CoreDataScope> {
      * @return 数据权限列表
      */
     List<DataScopeDTO> getDataScopeByRoleAndMenu(List<Long> roleIds, String menuCode);
+
+    /**
+     * 分页查询（DEC-17 出参）
+     *
+     * @author itxinfei
+     * @param map 查询条件
+     * @return Pg&lt;CoreDataScopeVO&gt; 分页结果
+     */
+    Pg<CoreDataScopeVO> pgVO(Map<String, Object> map);
+
+    /**
+     * 按菜单ID查询数据权限（DEC-17 出参）
+     *
+     * @author itxinfei
+     * @param menuId 菜单ID
+     * @return List&lt;CoreDataScopeVO&gt; 数据权限列表
+     */
+    List<CoreDataScopeVO> listByMenuIdVO(Long menuId);
 }

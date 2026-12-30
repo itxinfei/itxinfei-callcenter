@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.itxinfei.callcenter.common.enums.YN01Enum;
@@ -31,6 +32,8 @@ import com.itxinfei.callcenter.system.dbs.entity.dict.CoreDict;
 import com.itxinfei.callcenter.system.dbs.entity.dict.CoreDictType;
 import com.itxinfei.callcenter.system.service.dict.CoreDictService;
 import com.itxinfei.callcenter.system.service.dict.CoreDictTypeService;
+import com.itxinfei.callcenter.system.vo.CoreDictTypeVO;
+import com.itxinfei.callcenter.system.vo.CoreDictVO;
 import com.itxinfei.callcenter.system.vo.DictVO;
 
 import java.util.List;
@@ -79,8 +82,8 @@ public class DictController extends BaseController {
 	})
 	@Operation(summary = "查询字典类型详情")
 	@GetMapping(value = "/getDictType/{id}", produces=APPLICATION_JSON_VALUE)
-	public R<CoreDictType> getDictType(@Parameter(description = "主键",required = true) @NotNull(message = "主键不可为空") @PathVariable("id") Long id){
-		return R.data(coreDictTypeService.getById(id));
+	public R<CoreDictTypeVO> getDictType(@Parameter(description = "主键",required = true) @NotNull(message = "主键不可为空") @PathVariable("id") Long id){
+		return R.data(toTypeVO(coreDictTypeService.getById(id)));
 	}
 
 	@Function(value = "新增字典类型",menus = {
@@ -217,9 +220,23 @@ public class DictController extends BaseController {
     })
     @Operation(summary = "查询字典详情")
     @GetMapping(value = "/getDict/{id}", produces=APPLICATION_JSON_VALUE)
-    public R<CoreDict> getDict(@Parameter(description = "字典ID",required = true) @NotNull(message = "主键不可为空") @PathVariable("id") Long id){
-        return R.data(coreDictService.getById(id));
+    public R<CoreDictVO> getDict(@Parameter(description = "字典ID",required = true) @NotNull(message = "主键不可为空") @PathVariable("id") Long id){
+        return R.data(toDictVO(coreDictService.getById(id)));
     }
+
+	/** DEC-17：控制器只出 VO，实体不下沉到出参 */
+	private CoreDictTypeVO toTypeVO(CoreDictType dictType) {
+		CoreDictTypeVO vo = new CoreDictTypeVO();
+		BeanUtils.copyProperties(dictType, vo);
+		return vo;
+	}
+
+	/** DEC-17：控制器只出 VO，实体不下沉到出参 */
+	private CoreDictVO toDictVO(CoreDict dict) {
+		CoreDictVO vo = new CoreDictVO();
+		BeanUtils.copyProperties(dict, vo);
+		return vo;
+	}
 
     @ApiOperationSupport(order = 101)
     @Operation(summary = "根据字典类型查询树形字典")

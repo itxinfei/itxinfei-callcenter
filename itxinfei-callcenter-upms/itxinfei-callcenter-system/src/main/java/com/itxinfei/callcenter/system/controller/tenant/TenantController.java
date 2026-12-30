@@ -26,6 +26,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.system.dbs.entity.tenant.CoreTenant;
 import com.itxinfei.callcenter.system.service.tenant.TenantService;
+import com.itxinfei.callcenter.system.vo.CoreTenantVO;
 import com.itxinfei.callcenter.system.vo.SelectVO;
 import com.itxinfei.callcenter.system.vo.TenantCreateVO;
 import com.itxinfei.callcenter.system.vo.TenantInfoVO;
@@ -67,11 +68,11 @@ public class TenantController extends BaseController {
 		@Parameter(name = "contactNumber", description = "联系电话", in = QUERY)
     })
     @GetMapping("/list")
-    public R<Pg<CoreTenant>> list(@Ignore @RequestParam Map<String, Object> map){
+	public R<Pg<CoreTenantVO>> list(@Ignore @RequestParam Map<String, Object> map){
         // TenantScopeFilter 对 /core/tenant/** 整体放行租户过滤（平台端点依赖各端点自带 isRoot 兜底）；
         // 本端点此前是唯一漏掉兜底的，任意有该 URL 权限的登录用户即可分页拉取全量租户（含联系人电话/地址），故补齐
         CallcenterAssert.isTrue(ShieldUtil.isRoot(), CallcenterError.Auth, NOT_SUPER_ADMIN_MODIFY_TENANT);
-        return R.data(tenantService.pageByMap(map));
+        return R.data(tenantService.pageByMapVO(map));
     }
 
 	@Function(value = "新增租户",menus = {

@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.system.service.role.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.common.constants.CacheNames;
 import com.itxinfei.callcenter.common.enums.DataScopeTypeEnum;
@@ -21,11 +22,14 @@ import com.itxinfei.callcenter.system.dbs.dao.role.mapper.CoreDataScopeMapper;
 import com.itxinfei.callcenter.system.dbs.entity.function.CoreDataScope;
 import com.itxinfei.callcenter.system.dbs.entity.role.CoreRole;
 import com.itxinfei.callcenter.system.dbs.entity.role.CoreRoleData;
+import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.system.service.role.CoreDataScopeService;
+import com.itxinfei.callcenter.system.vo.CoreDataScopeVO;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.DATA_SCOPE_NOT_NULL;
@@ -99,6 +103,23 @@ public class CoreDataScopeServiceImpl extends BaseServiceImpl<CoreDataScopeMappe
     public List<DataScopeDTO> getDataScopeByRoleAndMenu(List<Long> roleIds, String menuCode) {
         List<DataScopeDTO> list = dataScopeDao.getDataScopeByRole(roleIds, null, menuCode);
         return list.stream().sorted(Comparator.comparingInt(DataScopeDTO::getAllRole)).collect(Collectors.toList());
+    }
+
+    @Override
+    public Pg<CoreDataScopeVO> pgVO(Map<String, Object> map) {
+        Pg<CoreDataScope> pg = pg(map);
+        return Pg.of(pg.getTotal(), pg.getList().stream().map(this::toVO).toList());
+    }
+
+    @Override
+    public List<CoreDataScopeVO> listByMenuIdVO(Long menuId) {
+        return listByField(CoreDataScope::getMenuId, menuId).stream().map(this::toVO).toList();
+    }
+
+    private CoreDataScopeVO toVO(CoreDataScope row) {
+        CoreDataScopeVO vo = new CoreDataScopeVO();
+        BeanUtils.copyProperties(row, vo);
+        return vo;
     }
 
 }
