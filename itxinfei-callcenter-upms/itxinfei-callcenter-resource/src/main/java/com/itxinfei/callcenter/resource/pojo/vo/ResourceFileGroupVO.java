@@ -1,0 +1,38 @@
+package com.itxinfei.callcenter.resource.pojo.vo;
+
+import cn.hutool.core.date.DatePattern;
+import com.alibaba.fastjson2.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import java.io.Serial;
+import java.io.Serializable;
+import java.time.LocalDateTime;
+
+/**
+ * 文件分组出参（DEC-17：控制器不得裸返实体）。
+ *
+ * <p>不含基类内部字段（createOrg / createUser / updateUser / deleteTime / params）。</p>
+ *
+ * @author itxinfei
+ */
+@Data
+public class ResourceFileGroupVO implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    @Schema(description = "文件分组ID")
+    private Long id;
+    @Schema(description = "文件分组名称")
+    private String name;
+    @Schema(description = "创建时间")
+    @JSONField(format = DatePattern.NORM_DATETIME_PATTERN)
+    @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "GMT+8", pattern = DatePattern.NORM_DATETIME_PATTERN, locale = "zh_CN")
+    private LocalDateTime createTime;
+    @Schema(description = "修改时间")
+    @JSONField(format = DatePattern.NORM_DATETIME_PATTERN)
+    @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "GMT+8", pattern = DatePattern.NORM_DATETIME_PATTERN, locale = "zh_CN")
+    private LocalDateTime updateTime;
+}

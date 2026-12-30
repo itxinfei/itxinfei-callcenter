@@ -4,6 +4,7 @@ import cn.hutool.core.util.IdUtil;
 import com.github.xiaoymin.knife4j.annotations.Ignore;
 import com.itxinfei.callcenter.common.validated.group.Validation;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
+import com.itxinfei.callcenter.resource.pojo.vo.ResourceOssVO;
 import com.itxinfei.callcenter.resource.service.ResourceOssService;
 import com.itxinfei.callcenter.resource.service.file.FileOperateBuilder;
 import io.swagger.v3.oas.annotations.Operation;
@@ -56,8 +57,8 @@ public class OssController extends BaseController {
 		@Parameter(name = "pageSize", description = "每页长度", example = "10", schema = @Schema(defaultValue = "10", type = "integer"), in = ParameterIn.QUERY, required = true)
     })
     @GetMapping(value = "list", produces = APPLICATION_JSON_VALUE)
-    public R<Pg<ResourceOss>> list(@Ignore @RequestParam(required = false) Map<String, Object> map){
-        return R.data(ossService.pg(Wrappers.getQueryWrapper(map)));
+    public R<Pg<ResourceOssVO>> list(@Ignore @RequestParam(required = false) Map<String, Object> map){
+        return R.data(ossService.pgVO(Wrappers.getQueryWrapper(map)));
     }
 
     @Function(value = "新增",menus = {

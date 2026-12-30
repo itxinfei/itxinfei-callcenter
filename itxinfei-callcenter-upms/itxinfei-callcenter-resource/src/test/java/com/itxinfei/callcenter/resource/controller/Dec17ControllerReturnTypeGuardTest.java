@@ -1,6 +1,5 @@
 package com.itxinfei.callcenter.resource.controller;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
@@ -21,10 +20,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * DEC-17 防回归扫描（upms/resource）：本模块任何控制器的出参里不得再出现实体类。
  *
- * <p>背景：DEC-17 在 upms / ops 曾是主要战场，改造后已清零，但当时没有常驻用例兜底；
- * aster 已有同款守卫（docs/64 §八十四）。这里把同一口径复制到 resource 模块，
- * 一旦有人写出 {@code R<Xxx>}、{@code R<Pg<Xxx>>}、{@code R<List<Xxx>>}（Xxx 为实体），
- * 本用例直接失败并列出方法与签名。</p>
+ * <p>背景：DEC-17 在 upms / ops 曾是主要战场，本模块原有 5 处裸返实体（FileController 3、
+ * OssController#list、SmsController#list），已于 12-31 全部改 VO 出参并去掉本类禁用（docs/64 §八十七）。
+ * aster 另有同款守卫。这里常驻兜底：一旦有人写出 {@code R<Xxx>}、{@code R<Pg<Xxx>>}、
+ * {@code R<List<Xxx>>}（Xxx 为实体），本用例直接失败并列出方法与签名。</p>
  *
  * <p>判定口径：类的全限定名包含 {@code .dbs.entity.} 即视为实体（本仓实体统一放该包下，
  * 且并非都以 DO 结尾，如 CoreUser / LogOperate）。已知边界：只认得出现在泛型签名里的实体，
@@ -32,7 +31,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * @author itxinfei
  */
-@Disabled("DEC-17 待修：本模块已知 5 处裸返实体（FileController#get/groupListPage/listPage、OssController#list、SmsController#list），见 docs/64 §八十七")
 class Dec17ControllerReturnTypeGuardTest {
 
     /** 实体包标记：本仓各模块实体统一放在 {@code com.itxinfei.callcenter.<module>.dbs.entity} 下 */

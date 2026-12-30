@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.itxinfei.callcenter.common.validated.group.Validation;
@@ -23,6 +24,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.user.dbs.entity.CorePost;
 import com.itxinfei.callcenter.user.service.CorePostService;
 import com.itxinfei.callcenter.user.pojo.PostSelectVO;
+import com.itxinfei.callcenter.user.pojo.PostDetailVO;
 import com.itxinfei.callcenter.user.pojo.PostVO;
 
 import java.util.List;
@@ -131,8 +133,15 @@ public class PostController extends BaseController {
     })
     @Operation(summary = "详情")
     @GetMapping(value = "/get/{id}", produces = "application/json")
-    public R<CorePost> get(@Parameter(description = "主键") @NotNull(message = "主键不可为空") @PathVariable("id") Long id) {
-        return R.data(postService.getById(id));
+	public R<PostDetailVO> get(@Parameter(description = "主键") @NotNull(message = "主键不可为空") @PathVariable("id") Long id) {
+        return R.data(toDetailVO(postService.getById(id)));
     }
+
+	/** DEC-17：控制器只出 VO，实体不下沉到出参 */
+	private PostDetailVO toDetailVO(CorePost post) {
+		PostDetailVO vo = new PostDetailVO();
+		BeanUtils.copyProperties(post, vo);
+		return vo;
+	}
 
 }

@@ -5,6 +5,8 @@ import com.itxinfei.callcenter.common.constants.CacheNames;
 import com.itxinfei.callcenter.common.validated.group.Validation;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFile;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFileGroupDO;
+import com.itxinfei.callcenter.resource.pojo.vo.ResourceFileGroupVO;
+import com.itxinfei.callcenter.resource.pojo.vo.ResourceFileVO;
 import com.itxinfei.callcenter.resource.pojo.MoveBO;
 import com.itxinfei.callcenter.resource.service.ResourceFileService;
 import com.itxinfei.callcenter.resource.service.ResourceOssService;
@@ -23,6 +25,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -143,8 +146,8 @@ public class FileController extends BaseController {
 		@Parameter(name = "createTime_datelt", description = "上传时间最大值", in = ParameterIn.QUERY)
     })
     @GetMapping(value = "/listPage", produces=APPLICATION_JSON_VALUE)
-    public R<Pg<ResourceFile>> listPage(@Ignore @RequestParam(required = false) Map<String,Object> map){
-        return R.data(coreFileService.listPage(map));
+    public R<Pg<ResourceFileVO>> listPage(@Ignore @RequestParam(required = false) Map<String,Object> map){
+        return R.data(coreFileService.listPageVO(map));
     }
 
     @Function(value = "文件详情",menus = {
@@ -152,8 +155,8 @@ public class FileController extends BaseController {
     })
     @Operation(summary = "详情")
     @GetMapping(value = "/get",produces=APPLICATION_JSON_VALUE)
-    public R<ResourceFile> get(@NotNull(message = "主键不可为空") @RequestParam Long id){
-        return R.data(coreFileService.getById(id));
+    public R<ResourceFileVO> get(@NotNull(message = "主键不可为空") @RequestParam Long id){
+        return R.data(toFileVO(coreFileService.getById(id)));
     }
 
     @Function(value = "批量删除",menus = {
@@ -201,8 +204,8 @@ public class FileController extends BaseController {
 	})
 	@Operation(summary = "文件分组列表")
 	@GetMapping(value = "/group/list", produces = APPLICATION_JSON_VALUE)
-	public R<List<ResourceFileGroupDO>> groupListPage(@Ignore @RequestParam(required = false) Map<String, Object> map) {
-		return R.data(coreFileService.listGroup(map));
+	public R<List<ResourceFileGroupVO>> groupListPage(@Ignore @RequestParam(required = false) Map<String, Object> map) {
+		return R.data(coreFileService.listGroupVO(map));
 	}
 
 	@Function(value = "新增文件分组",menus = {
@@ -230,6 +233,13 @@ public class FileController extends BaseController {
 	@DeleteMapping(value = "/group/delete/{id}", produces = APPLICATION_JSON_VALUE)
 	public R<Boolean> groupDelete(@NotNull(message = "主键不可为空") @PathVariable("id") Long id) {
 		return R.status(coreFileService.deleteGroup(id));
+	}
+
+	/** DEC-17：控制器只出 VO，实体不下沉到出参 */
+	private ResourceFileVO toFileVO(ResourceFile file) {
+		ResourceFileVO vo = new ResourceFileVO();
+		BeanUtils.copyProperties(file, vo);
+		return vo;
 	}
 
 }

@@ -1,8 +1,11 @@
 package com.itxinfei.callcenter.resource.service;
 
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceOss;
+import com.itxinfei.callcenter.resource.pojo.vo.ResourceOssVO;
 import com.itxinfei.callcenter.system.api.dto.SelectDTO;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
+import com.itxinfei.callcenter.platform.rsp.Pg;
+import com.mybatisflex.core.query.QueryWrapper;
 
 import java.util.List;
 
@@ -32,4 +35,13 @@ public interface ResourceOssService extends BaseService<ResourceOss> {
      * @return Boolean 是否成功
      */
     Boolean setDefault(Long id);
+
+    /**
+     * 分页查询（DEC-17 出参）
+     *
+     * @author itxinfei
+     * @param queryWrapper 查询条件
+     * @return Pg&lt;ResourceOssVO&gt; 分页结果
+     */
+    Pg<ResourceOssVO> pgVO(QueryWrapper queryWrapper);
 }

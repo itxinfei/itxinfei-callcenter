@@ -4,6 +4,8 @@ package com.itxinfei.callcenter.resource.service;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFile;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFileGroupDO;
 import com.itxinfei.callcenter.resource.pojo.MoveBO;
+import com.itxinfei.callcenter.resource.pojo.vo.ResourceFileGroupVO;
+import com.itxinfei.callcenter.resource.pojo.vo.ResourceFileVO;
 import com.itxinfei.callcenter.platform.dbs.service.BaseService;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 
@@ -32,6 +34,15 @@ public interface ResourceFileService extends BaseService<ResourceFile> {
     ResourceFile getById(Long id);
 
 	Pg<ResourceFile> listPage(Map<String, Object> map);
+
+	/**
+	 * 分页查询文件（DEC-17 出参）
+	 *
+	 * @author itxinfei
+	 * @param map 查询条件
+	 * @return Pg&lt;ResourceFileVO&gt; 分页结果
+	 */
+	Pg<ResourceFileVO> listPageVO(Map<String, Object> map);
 
 	/**
 	 * 根据ID获取文件内容
@@ -91,5 +102,14 @@ public interface ResourceFileService extends BaseService<ResourceFile> {
 	 * @return Pg<ResourceFileGroupDO> 分页结果
 	 */
 	List<ResourceFileGroupDO> listGroup(Map<String, Object> map);
+
+	/**
+	 * 文件分组列表（DEC-17 出参）
+	 *
+	 * @author itxinfei
+	 * @param map 查询条件
+	 * @return List&lt;ResourceFileGroupVO&gt; 分组列表
+	 */
+	List<ResourceFileGroupVO> listGroupVO(Map<String, Object> map);
 
 }

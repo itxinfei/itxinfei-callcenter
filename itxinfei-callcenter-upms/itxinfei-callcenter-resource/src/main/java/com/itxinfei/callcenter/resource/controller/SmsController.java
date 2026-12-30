@@ -5,6 +5,7 @@ import com.itxinfei.callcenter.common.validated.group.Validation;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceSms;
 import com.itxinfei.callcenter.resource.pojo.SmsSelectVO;
 import com.itxinfei.callcenter.resource.pojo.SmsSendVO;
+import com.itxinfei.callcenter.resource.pojo.vo.ResourceSmsVO;
 import com.itxinfei.callcenter.resource.service.ResourceSmsService;
 import com.itxinfei.callcenter.resource.service.sms.SmsBuilder;
 import io.swagger.v3.oas.annotations.Operation;
@@ -62,8 +63,8 @@ public class SmsController extends BaseController {
         @Parameter(name = "pageSize", description = "每页长度", example = "10", schema = @Schema(defaultValue = "10", type = "integer"), in = ParameterIn.QUERY, required = true)
 	})
     @GetMapping(value = "list", produces = APPLICATION_JSON_VALUE)
-    public R<Pg<ResourceSms>> list(@Ignore @RequestParam(required = false) Map<String, Object> map){
-        return R.data(resourceSmsService.pg(Wrappers.getQueryWrapper(map)));
+    public R<Pg<ResourceSmsVO>> list(@Ignore @RequestParam(required = false) Map<String, Object> map){
+        return R.data(resourceSmsService.pgVO(Wrappers.getQueryWrapper(map)));
     }
 
     @Function(value = "编辑",menus = {

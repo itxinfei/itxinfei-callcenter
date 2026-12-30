@@ -7,8 +7,11 @@ import com.itxinfei.callcenter.resource.dbs.dao.mapper.ResourceFileMapper;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFile;
 import com.itxinfei.callcenter.resource.dbs.entity.ResourceFileGroupDO;
 import com.itxinfei.callcenter.resource.pojo.MoveBO;
+import com.itxinfei.callcenter.resource.pojo.vo.ResourceFileGroupVO;
+import com.itxinfei.callcenter.resource.pojo.vo.ResourceFileVO;
 import com.itxinfei.callcenter.resource.service.ResourceFileService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
 import com.itxinfei.callcenter.platform.redis.cache.CacheUtil;
@@ -47,6 +50,18 @@ public class ResourceFileServiceImpl extends BaseServiceImpl<ResourceFileMapper,
     @Override
     public Pg<ResourceFile> listPage(Map<String, Object> map) {
         return coreFileDao.listPage(map);
+    }
+
+    @Override
+    public Pg<ResourceFileVO> listPageVO(Map<String, Object> map) {
+        Pg<ResourceFile> pg = coreFileDao.listPage(map);
+        return Pg.of(pg.getTotal(), pg.getList().stream().map(this::toFileVO).toList());
+    }
+
+    private ResourceFileVO toFileVO(ResourceFile row) {
+        ResourceFileVO vo = new ResourceFileVO();
+        BeanUtils.copyProperties(row, vo);
+        return vo;
     }
 
 	@Override
@@ -94,5 +109,16 @@ public class ResourceFileServiceImpl extends BaseServiceImpl<ResourceFileMapper,
 	@Override
 	public List<ResourceFileGroupDO> listGroup(Map<String, Object> map) {
 		return fileGroupDao.list(map);
+	}
+
+	@Override
+	public List<ResourceFileGroupVO> listGroupVO(Map<String, Object> map) {
+		return fileGroupDao.list(map).stream().map(this::toGroupVO).toList();
+	}
+
+	private ResourceFileGroupVO toGroupVO(ResourceFileGroupDO row) {
+		ResourceFileGroupVO vo = new ResourceFileGroupVO();
+		BeanUtils.copyProperties(row, vo);
+		return vo;
 	}
 }
