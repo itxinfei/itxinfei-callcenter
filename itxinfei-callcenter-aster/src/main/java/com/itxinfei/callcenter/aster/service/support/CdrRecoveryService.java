@@ -141,6 +141,8 @@ public class CdrRecoveryService {
             CallInfoDO callInfo = existing;
             if (callInfo == null) {
                 callInfo = buildCallInfo(main);
+                // 显式写租户：留空时由多租户插件填充，实测填出过 tb_core_tenant 里不存在的脏值
+                callInfo.setTenantCode(tenant);
                 callInfoDao.save(callInfo);
                 recovered++;
                 log.info("[CdrRecovery] 补主段==>>linkedid={}, tenant={}, type={}, phone={}, disposition={}",
