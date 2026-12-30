@@ -23,6 +23,12 @@ import java.util.List;
  *
  * <p>平台接口必须跨租户读取，这里直接走 JdbcTemplate 显式 SQL，不依赖当前租户上下文；
  * 业务接口仍然由 MyBatis 租户插件隔离。</p>
+ *
+ * <p><b>写路径说明（O-T55-03b，2026-12-31 拍板确认）</b>：{@code updateStatus} /
+ * {@code updateQuota} 同样直写 {@code tb_core_tenant}，是有意设计而非越界——平台代维要跨租户
+ * 定位目标并做字段级控制，若绕回 upms {@code TenantService} 反而拉长链路且拿不到同等控制力。
+ * 每次写操作由 {@code PlatformTenantServiceImpl} 落 {@code call_platform_audit} 审计，
+ * 租户缓存失效链路已闭合；「禁止跨模块写业务」红线对本类按已确认口径豁免，见 docs/64 §九十一。</p>
  */
 @Component
 public class PlatformTenantDao {

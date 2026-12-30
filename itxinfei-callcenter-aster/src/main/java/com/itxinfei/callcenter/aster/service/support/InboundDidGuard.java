@@ -80,6 +80,10 @@ public class InboundDidGuard {
             return Result.reject("DID_NOT_CONFIGURED", currentTenant, null);
         }
         if (!Objects.equals(did.getTenantCode(), currentTenant)) {
+            // 2026-12-31 拍板确认（docs/64 §91.2）：当前前提下本分支基本不可达——
+            // 端点查询带 MyBatis 租户过滤，跨租户 endpointId 先返回 ENDPOINT_NOT_FOUND；
+            // DID 号码在新增/编辑时全局判重（CallDidDao#existsPhoneGlobal），同号跨租户属异常数据。
+            // 保留该判定作最后防线：一旦历史脏数据或直连改库造成同号跨租户，入站按拒绝处理而非静默放行。
             log.warn("DID 租户冲突：did={}, didTenant={}, endpointTenant={}, endpoint={}",
                     PhoneMasker.mask(phone), did.getTenantCode(), currentTenant, endpointId);
             return Result.reject("DID_TENANT_MISMATCH", currentTenant, did);
