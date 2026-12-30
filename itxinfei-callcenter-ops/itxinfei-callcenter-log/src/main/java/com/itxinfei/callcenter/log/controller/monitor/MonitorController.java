@@ -30,6 +30,7 @@ import com.itxinfei.callcenter.platform.util.support.excel.ExportFileCleaner;
 import com.itxinfei.callcenter.platform.util.DateUtil;
 import com.itxinfei.callcenter.platform.util.FileUtil;
 import com.itxinfei.callcenter.log.dbs.entity.LogMonitorResult;
+import com.itxinfei.callcenter.log.pojo.vo.MonitorResultVO;
 import com.itxinfei.callcenter.log.service.MonitorResultService;
 
 import java.io.File;
@@ -68,7 +69,7 @@ public class MonitorController extends BaseController {
         @Parameter(name = "createTime_datelt", description = "结束时间", in = ParameterIn.QUERY)
     })
     @GetMapping(value = "/list",produces="application/json")
-    public R<Pg<LogMonitorResult>> list(@Ignore @RequestParam(required = false) Map<String,Object> map){
+    public R<Pg<MonitorResultVO>> list(@Ignore @RequestParam(required = false) Map<String,Object> map){
         return R.data(monitorResultService.pageList(initMap(map)));
     }
 

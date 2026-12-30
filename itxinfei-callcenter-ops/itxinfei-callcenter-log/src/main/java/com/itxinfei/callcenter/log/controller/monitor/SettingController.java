@@ -22,9 +22,11 @@ import com.itxinfei.callcenter.platform.util.ChainMap;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.log.dbs.entity.LogMonitorParam;
 import com.itxinfei.callcenter.log.dbs.entity.LogMonitorSetting;
+import com.itxinfei.callcenter.log.pojo.vo.MonitorSettingVO;
 import com.itxinfei.callcenter.log.properties.MonitorRestfulProperties;
 import com.itxinfei.callcenter.log.service.MonitorSettingService;
 import com.itxinfei.callcenter.log.service.TaskService;
+import org.springframework.beans.BeanUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -100,9 +102,9 @@ public class SettingController {
     @ApiOperationSupport(order = 4)
     @Operation(description = "获取接口设置")
     @GetMapping(value = "/setup",produces="application/json")
-    public R<LogMonitorSetting> setup(@Ignore LogMonitorSetting setting){
+    public R<MonitorSettingVO> setup(@Ignore LogMonitorSetting setting){
         CallcenterAssert.notEmpty(setting.getServer(),CallcenterError.Arg,"监控服务不可为空");
-        return R.data(monitorSettingService.getOneSetting(setting));
+        return R.data(monitorSettingService.getOneSettingVO(setting));
     }
 
     @Function(value = "保存接口设置",menus = {
@@ -120,13 +122,20 @@ public class SettingController {
         @Parameter(name = "execJs",description = "JS代码", in = ParameterIn.QUERY)
     })
     @PostMapping(value = "/save-setup",produces="application/json")
-    public R<LogMonitorSetting> saveSetup(@Ignore LogMonitorSetting setting){
+    public R<MonitorSettingVO> saveSetup(@Ignore LogMonitorSetting setting){
         CallcenterAssert.notEmpty(setting.getServer(),CallcenterError.Arg,"服务名称不可为空");
         setting.setIsMonitor(Fc.isNull(setting.getIsMonitor())? YN01Enum.Y.getValue() :setting.getIsMonitor());
         if (monitorSettingService.save(setting)){
-            return R.data(setting);
+            return R.data(toVO(setting));
         }
         return R.fail();
+    }
+
+    /** DEC-17：保存成功后把实体转成出参 VO（保存链路仍用实体，只换对外形态） */
+    private static MonitorSettingVO toVO(LogMonitorSetting setting) {
+        MonitorSettingVO vo = new MonitorSettingVO();
+        BeanUtils.copyProperties(setting, vo);
+        return vo;
     }
 
     @Function(value = "删除接口设置",menus = {

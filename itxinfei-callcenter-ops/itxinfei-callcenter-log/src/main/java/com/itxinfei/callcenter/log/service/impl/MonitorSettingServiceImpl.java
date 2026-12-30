@@ -4,6 +4,7 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.mybatisflex.core.query.QueryWrapper;
 import lombok.AllArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.common.enums.YN01Enum;
 import com.itxinfei.callcenter.platform.dbs.service.impl.BaseServiceImpl;
@@ -14,6 +15,7 @@ import com.itxinfei.callcenter.log.dbs.dao.LogMonitorSettingDao;
 import com.itxinfei.callcenter.log.dbs.dao.mapper.LogMonitorSettingMapper;
 import com.itxinfei.callcenter.log.dbs.entity.LogMonitorParam;
 import com.itxinfei.callcenter.log.dbs.entity.LogMonitorSetting;
+import com.itxinfei.callcenter.log.pojo.vo.MonitorSettingVO;
 import com.itxinfei.callcenter.log.service.MonitorSettingService;
 
 import java.util.HashSet;
@@ -72,6 +74,21 @@ public class MonitorSettingServiceImpl extends BaseServiceImpl<LogMonitorSetting
             queryWrapper.isNull(LogMonitorSetting::getMethod);
         }
         return monitorSettingDao.getOne(queryWrapper.limit(1));
+    }
+
+    @Override
+    public MonitorSettingVO getOneSettingVO(LogMonitorSetting setting) {
+        return toVO(getOneSetting(setting));
+    }
+
+    /** DEC-17：实体转 VO；查不到时保持原有语义返回 null（前端按空白表单处理） */
+    private MonitorSettingVO toVO(LogMonitorSetting setting) {
+        if (setting == null) {
+            return null;
+        }
+        MonitorSettingVO vo = new MonitorSettingVO();
+        BeanUtils.copyProperties(setting, vo);
+        return vo;
     }
 
     @Override

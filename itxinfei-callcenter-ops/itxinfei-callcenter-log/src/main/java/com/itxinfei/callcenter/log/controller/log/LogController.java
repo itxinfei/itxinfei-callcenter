@@ -19,6 +19,8 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.log.dbs.entity.LogError;
 import com.itxinfei.callcenter.log.dbs.entity.LogOperate;
+import com.itxinfei.callcenter.log.pojo.vo.ErrorLogVO;
+import com.itxinfei.callcenter.log.pojo.vo.OperateLogVO;
 import com.itxinfei.callcenter.log.service.ErrorLogService;
 import com.itxinfei.callcenter.log.service.OperateLogService;
 
@@ -52,8 +54,8 @@ public class LogController extends BaseController {
 		@Parameter(name = "createTime_datelt", description = "结束时间", in = ParameterIn.QUERY)
     })
     @GetMapping("/operate/list")
-    public R<Pg<LogOperate>> listOperateLog(@Ignore @RequestParam(required = false) Map<String,Object> operateLog){
-        return R.data(operateLogService.pg(Wrappers.getQueryWrapper(operateLog).orderBy(LogOperate::getCreateTime).desc()));
+    public R<Pg<OperateLogVO>> listOperateLog(@Ignore @RequestParam(required = false) Map<String,Object> operateLog){
+        return R.data(operateLogService.pageVO(Wrappers.getQueryWrapper(operateLog).orderBy(LogOperate::getCreateTime).desc()));
     }
 
     @Function(value = "错误日志",menus = {
@@ -71,7 +73,7 @@ public class LogController extends BaseController {
             @Parameter(name = "createTime_datelt", description = "结束时间", in = ParameterIn.QUERY)
     })
     @GetMapping("/error/list")
-    public R<Pg<LogError>> listErrorLog(@Ignore @RequestParam(required = false) Map<String,Object> errorLog){
-        return R.data(errorLogService.pg(Wrappers.getQueryWrapper(errorLog).orderBy(LogError::getCreateTime).desc()));
+    public R<Pg<ErrorLogVO>> listErrorLog(@Ignore @RequestParam(required = false) Map<String,Object> errorLog){
+        return R.data(errorLogService.pageVO(Wrappers.getQueryWrapper(errorLog).orderBy(LogError::getCreateTime).desc()));
     }
 }
