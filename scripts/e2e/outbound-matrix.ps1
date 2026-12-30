@@ -236,6 +236,18 @@ if ($task -and $task.status -eq 1) {
     Write-Host "任务在跑，已暂停"
 }
 
+# 同名任务如果已经跑完（每个号码都有结果），复用会被后台拒（“任务已结束，请先导入新号码再启动”），
+# 这时自动换一条带时间后缀的新任务，这样同一条命令可以反复跑
+if ($task) {
+    $existing = PageList (Api "GET" "/itxinfei-callcenter-aster/outbound/$($task.id)/phones?pageNum=1&pageSize=500")
+    $pending = @($existing | Where-Object { $_.status -eq 0 }).Count
+    if ($pending -eq 0) {
+        $TaskName = "$TaskName-" + (Get-Date -Format "HHmmss")
+        Write-Host "同名任务已跑完，改用新任务 $TaskName"
+        $task = $null
+    }
+}
+
 if (-not $task) {
     if ($RouteId -eq 0) {
         $routes = Api "GET" "/itxinfei-callcenter-aster/outbound/route/list"
