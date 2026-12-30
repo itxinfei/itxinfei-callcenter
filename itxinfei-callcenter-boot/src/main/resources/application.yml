@@ -229,6 +229,13 @@ itxinfei-callcenter:
       interval-ms: ${ITXINFEI_CALLCENTER_QUEUE_STATUS_INTERVAL_MS:10000}
       initial-ms: ${ITXINFEI_CALLCENTER_QUEUE_STATUS_INITIAL_MS:15000}
 
+    # AMI 连接健康检查：探活 + 断连自愈。AmiConfig 只在启动时登录一次，
+    # 断连后全仓 AMI 能力（队列采集/通道挂断/坐席同步）会静默失效，靠这里补上重连
+    ami-health:
+      enabled: ${ITXINFEI_CALLCENTER_AMI_HEALTH_ENABLED:true}
+      check-interval-ms: ${ITXINFEI_CALLCENTER_AMI_HEALTH_INTERVAL_MS:30000}
+      initial-delay-ms: ${ITXINFEI_CALLCENTER_AMI_HEALTH_INITIAL_DELAY_MS:60000}
+
   # CDR 回捞：AGI 链路漏落库的通话（进程重启、流程绕开 AGI）按 Asterisk cdr 滚动窗口补
   # call_info 主段与 call_transfer_info 转接段；判重键保证幂等，历史数据不追
   cdr-recovery:
