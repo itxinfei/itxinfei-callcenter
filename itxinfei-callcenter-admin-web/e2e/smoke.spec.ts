@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { waitOverflowStable } from './utils'
 
 /**
  * 冒烟：演示模式下登录并打开核心页面，确认渲染与布局口径。
@@ -90,10 +91,7 @@ test('桌面与手机宽度都没有横向滚动', async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     for (const path of ['/#/dashboard', '/#/calling/ticket', '/#/calling/notify']) {
       await page.goto(path)
-      await page.waitForTimeout(400)
-      const overflow = await page.evaluate(
-        () => document.body.scrollWidth - window.innerWidth
-      )
+      const overflow = await waitOverflowStable(page)
       expect(overflow, `${width}px 下 ${path} 横向溢出 ${overflow}px`).toBeLessThanOrEqual(0)
     }
   }

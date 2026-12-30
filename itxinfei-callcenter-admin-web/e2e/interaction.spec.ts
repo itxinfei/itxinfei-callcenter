@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { waitOverflowStable } from './utils'
 
 /**
  * 交互层：演示模式下关键页面的弹层开合与筛选交互。
@@ -81,10 +82,7 @@ test('多页面在桌面与手机宽度都无横向滚动', async ({ page }) => 
     await page.setViewportSize({ width, height: 900 })
     for (const path of paths) {
       await page.goto(path)
-      await page.waitForTimeout(350)
-      const overflow = await page.evaluate(
-        () => document.body.scrollWidth - window.innerWidth
-      )
+      const overflow = await waitOverflowStable(page)
       expect(overflow, `${width}px 下 ${path} 横向溢出 ${overflow}px`).toBeLessThanOrEqual(0)
     }
   }
