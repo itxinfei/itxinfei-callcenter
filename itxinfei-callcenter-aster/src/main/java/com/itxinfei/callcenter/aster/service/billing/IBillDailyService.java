@@ -35,4 +35,11 @@ public interface IBillDailyService {
      * 当月已花费金额（分）：报表与预算视图共用；读失败返回 -1。
      */
     long sumAmountFen(String month);
+
+    /**
+     * 重算某一天：先按日期物理删除已算行，再重新聚合并落库（费率调整后回补历史用）。
+     *
+     * @return 新写入的行数；日期为空返回 0
+     */
+    int rebuild(LocalDate date);
 }

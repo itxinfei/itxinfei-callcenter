@@ -211,6 +211,18 @@ public class BillDailyServiceImpl implements IBillDailyService {
         }
     }
 
+    @Override
+    public int rebuild(LocalDate date) {
+        if (date == null) {
+            return 0;
+        }
+        return TenantBroker.noneAs(() -> {
+            callBillDailyDao.removeReal(Wrappers.getQueryWrapper()
+                    .eq(CallBillDailyDO::getBillDate, date));
+            return saveAll(aggregate(date));
+        });
+    }
+
     private YearMonth parseMonth(String month) {
         if (Fc.isBlank(month)) {
             return null;

@@ -60,6 +60,9 @@ public class CallInfoDO extends TenantEntity {
     @Schema(description = "中继线路通道名称")
     private String channelName;
 
+    @Schema(description = "号码池条目ID（呼出实际用号，号码维度计费归属键；暂无写入来源，聚合器见 docs/74 D6）")
+    private Long numberPoolId;
+
     @Schema(description = "运行的呼叫计划名称")
     private String context;
 
