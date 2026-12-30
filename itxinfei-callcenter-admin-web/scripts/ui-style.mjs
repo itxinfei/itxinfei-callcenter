@@ -254,6 +254,13 @@ function loadBaseline() {
 }
 
 function writeBaseline(counts, metrics) {
+  // reviewNote 记录历次下调口径，重写基线时必须带回（2026-12-30 callcenter 实测丢失后补）
+  let reviewNote;
+  try {
+    const prev = JSON.parse(readFileSync(BASELINE_FILE, 'utf8'));
+    if (typeof prev.reviewNote === 'string' && prev.reviewNote.trim()) reviewNote = prev.reviewNote;
+  } catch { /* 旧文件不存在或不可解析：按没有 reviewNote 处理 */ }
+
   const obj = {
     note: '样式存量基线（7.7）。基线内放行，新增即失败；清一页下调一次，不要用它洗新违规。',
     fingerprint: '文件|规则|该行声明文本',
@@ -262,6 +269,7 @@ function writeBaseline(counts, metrics) {
     metrics,
     counts: Object.fromEntries([...counts.entries()].sort(([a], [b]) => (a < b ? -1 : 1))),
   };
+  if (reviewNote) obj.reviewNote = reviewNote;
   writeFileSync(BASELINE_FILE, JSON.stringify(obj, null, 2) + '\n', 'utf8');
   return obj;
 }
