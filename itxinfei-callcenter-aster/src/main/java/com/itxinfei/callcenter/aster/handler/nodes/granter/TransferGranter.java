@@ -1,5 +1,6 @@
 package com.itxinfei.callcenter.aster.handler.nodes.granter;
 
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.itxinfei.callcenter.aster.constants.CallMessageTypeEnum;
 import com.itxinfei.callcenter.aster.constants.VariableNameEnum;
@@ -14,11 +15,14 @@ import com.itxinfei.callcenter.aster.utils.RecordUtil;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.asteriskjava.fastagi.AgiChannel;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.aster.internal.utils.AgiContext;
 import com.itxinfei.callcenter.platform.util.support.CallcenterSpelExpressionParser;
 import com.itxinfei.callcenter.platform.util.Fc;
+
+import java.util.Date;
 
 /**
  * 转接
@@ -30,7 +34,55 @@ public class TransferGranter implements NodeGranter<UserIntent.Node.TransferNode
 
     public static final String GRANT_TYPE = "transfer";
 
+    /** 转接成功后落在通道缓存里的坐席分机，供话单收尾时回填 extension */
+    public static final String TRANSFER_EXTENSION = "transferExtension";
+
+    /** 转接成功（队列接起坐席）的那一刻，供话单收尾时写转接记录的时间点 */
+    public static final String TRANSFER_TIME = "transferTime";
+
     private final SpelExpressionParser parser = new CallcenterSpelExpressionParser();
+
+    /** 该通道是否已转人工成功（只有 through 分支会写这个标记） */
+    public static boolean isTransferred(AgiChannel channel) {
+        return Boolean.TRUE.equals(AgiContext.cache(channel).get(GRANT_TYPE));
+    }
+
+    /** 转人工接听的坐席分机；未转接成功或取不到返回 null */
+    public static String transferredExtension(AgiChannel channel) {
+        Object extension = AgiContext.cache(channel).get(TRANSFER_EXTENSION);
+        return extension instanceof String ? (String) extension : null;
+    }
+
+    /** 转人工接起的时刻；未转接成功返回 null */
+    public static Date transferredTime(AgiChannel channel) {
+        Object time = AgiContext.cache(channel).get(TRANSFER_TIME);
+        return time instanceof Date ? (Date) time : null;
+    }
+
+    /**
+     * 从队列成员接口（{@code PJSIP/3001}、{@code Local/3001@from-queue}）里取分机号。
+     * 取不到或不是合法分机时返回 null，不能把通道名写进业务字段。
+     */
+    private static String extensionOf(String memberInterface) {
+        if (Fc.isBlank(memberInterface)) {
+            return null;
+        }
+        String candidate = memberInterface.substring(memberInterface.lastIndexOf('/') + 1);
+        int at = candidate.indexOf('@');
+        if (at > 0) {
+            candidate = candidate.substring(0, at);
+        }
+        // 通道名带唯一后缀：PJSIP/3001-00000d5；realtime 成员还带租户前缀：PJSIP/t000001_3001
+        int dash = candidate.indexOf('-');
+        if (dash > 0) {
+            candidate = candidate.substring(0, dash);
+        }
+        int underscore = candidate.lastIndexOf('_');
+        if (underscore >= 0) {
+            candidate = candidate.substring(underscore + 1);
+        }
+        return candidate.matches("\\d{2,16}") ? candidate : null;
+    }
 
     private final IProcessService processService;
     private final ServiceEvalService serviceEvalService;
@@ -67,6 +119,23 @@ public class TransferGranter implements NodeGranter<UserIntent.Node.TransferNode
         if (isSuccess) {
             // 记录电话转接了人工
             AgiContext.cache(nodeContext.getSupport().channel()).put(GRANT_TYPE, Boolean.TRUE);
+
+            // 记住是哪个坐席接的：话单收尾时写进 call_info.extension，统计才知道人
+            try {
+                String memberInterface = nodeContext.getSupport().getVariable("MEMBERINTERFACE");
+                String bridgePeer = nodeContext.getSupport().getVariable("BRIDGEPEER");
+                String extension = extensionOf(memberInterface);
+                if (extension == null) {
+                    extension = extensionOf(bridgePeer);
+                }
+                log.info("转人工接听通道==>>memberInterface={}, bridgePeer={}, extension={}",
+                        memberInterface, bridgePeer, extension);
+                AgiContext.cache(nodeContext.getSupport().channel()).put(TRANSFER_EXTENSION, extension);
+                AgiContext.cache(nodeContext.getSupport().channel())
+                        .put(TRANSFER_TIME, DateUtil.date());
+            } catch (Exception e) {
+                log.warn("转人工读取接听坐席失败, channel={}", nodeContext.getSupport().getName(), e);
+            }
 
             // 保存会话记录
             processService.saveMessage(nodeContext.getSupport().getUniqueId(), "转接人工：成功", monitorId, CallMessageTypeEnum.TRANSFER);

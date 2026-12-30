@@ -8,6 +8,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.asterisk.EndpointsDao;
 import com.itxinfei.callcenter.aster.dbs.entity.asterisk.EndpointsDO;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.callcenter.aster.dbs.entity.route.CallRouteDO;
+import com.itxinfei.callcenter.aster.handler.nodes.granter.TransferGranter;
 import com.itxinfei.callcenter.aster.handler.service.AgiSupportImpl;
 import com.itxinfei.callcenter.aster.pojo.UserIntent;
 import com.itxinfei.callcenter.aster.service.IProcessService;
@@ -193,7 +194,10 @@ public class AgiHandler extends AgiAbstractScript {
                 log.warn("[{}]{}未命中呼入路由：reason={}", PhoneMasker.mask(agiSupport.getPhone()), agiSupport.channel().getName(), plan.reason());
                 agiSupport.hangup();
             } finally {
-                callRecordRecorder.finish(callRecord, false, null);
+                // 转人工成功的标记由 TransferGranter 写在通道缓存里，收尾时读出来，否则统计里的转人工数永远是 0
+                callRecordRecorder.finish(callRecord, TransferGranter.isTransferred(agiSupport.channel()),
+                        TransferGranter.transferredExtension(agiSupport.channel()),
+                        TransferGranter.transferredTime(agiSupport.channel()));
             }
         });
 

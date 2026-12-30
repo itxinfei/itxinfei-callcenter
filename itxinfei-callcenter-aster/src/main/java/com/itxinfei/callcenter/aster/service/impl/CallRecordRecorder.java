@@ -9,8 +9,10 @@ import com.itxinfei.callcenter.aster.constants.CallStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallTypeEnum;
 import com.itxinfei.callcenter.aster.constants.VariableNameEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.cdr.CallInfoDao;
+import com.itxinfei.callcenter.aster.dbs.dao.cdr.CallTransferInfoDao;
 import com.itxinfei.callcenter.aster.dbs.entity.asterisk.EndpointsDO;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
+import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.itxinfei.callcenter.aster.utils.NumberRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,6 +54,8 @@ public class CallRecordRecorder {
     private static final long CDR_WRITE_RETRY_INTERVAL_MS = 200L;
 
     private final CallInfoDao callInfoDao;
+    /** 转人工成功后写转接记录，后台「通话记录-转接记录」靠它实时可见 */
+    private final CallTransferInfoDao callTransferInfoDao;
     private final CallEventPublisher callEventPublisher;
     /** 挂机后异步生成 AI 摘要，失败不影响通话落库 */
     private final com.itxinfei.callcenter.aster.service.ICallSummaryService callSummaryService;
@@ -101,6 +105,18 @@ public class CallRecordRecorder {
      * @param extension 转人工时的最后一个坐席分机，未转接传 null
      */
     public void finish(CallInfoDO call, boolean transfer, String extension) {
+        finish(call, transfer, extension, null);
+    }
+
+    /**
+     * 通话结束收尾。
+     *
+     * @param call         通话记录
+     * @param transfer     是否已转人工成功（TransferGranter 写在通道缓存里的标记）
+     * @param extension    接听的坐席分机
+     * @param transferTime 坐席接起的时刻，取不到传 null
+     */
+    public void finish(CallInfoDO call, boolean transfer, String extension, Date transferTime) {
         if (call == null) {
             return;
         }
@@ -118,6 +134,9 @@ public class CallRecordRecorder {
                 call.setExtension(extension);
             }
             updateWithRetry(call);
+            if (transfer && Fc.isNotBlank(extension)) {
+                saveTransfer(call, extension, transferTime);
+            }
             log.info("[Cdr] 通话结束落库==>>uniqueid={}, transfer={}, hangupTime={}",
                     call.getLinkedId(), transfer, call.getHangupTime());
             callEventPublisher.publish("call.hangup", call.getTenantCode(), call);
@@ -126,6 +145,34 @@ public class CallRecordRecorder {
         } catch (Exception e) {
             log.error("[Cdr] 通话结束记录更新失败(重试{}次)==>>linkedId={}, error={}",
                     CDR_WRITE_ATTEMPTS, call.getLinkedId(), e.toString(), e);
+        }
+    }
+
+    /**
+     * 转人工成功后立刻落一条转接记录。
+     * <p>
+     * 不能只等 CDR 回捞：Asterisk 的 cdr_odbc 实测不会记录队列成员腿
+     * （queue_log 里有 CONNECT 和坐席腿 uniqueid，cdr 表里却查不到），
+     * 回捞按坐席腿 uniqueid 去重永远补不出来，后台「通话记录-转接记录」就一直空着。
+     * 这里按 AGI 侧的转接时刻兜住主路径，回捞仍作兜底（见 {@code CdrRecoveryService}）。
+     */
+    private void saveTransfer(CallInfoDO call, String extension, Date transferTime) {
+        try {
+            Date time = transferTime == null ? call.getAnswerTime() : transferTime;
+            callTransferInfoDao.save(new CallTransferInfoDO()
+                    .setCallInfoId(call.getId())
+                    .setExtension(extension)
+                    .setState(CallStateEnum.HANG)
+                    .setHangupState(call.getHangupState())
+                    .setHangupCause(call.getHangupCause())
+                    .setReadyTime(time)
+                    .setAnswerTime(time)
+                    .setHangupTime(call.getHangupTime()));
+            log.info("[Cdr] 转接记录落库==>>callInfoId={}, extension={}, answer={}",
+                    call.getId(), extension, time);
+        } catch (Exception e) {
+            log.warn("[Cdr] 转接记录落库失败==>>callInfoId={}, extension={}, error={}",
+                    call.getId(), extension, e.toString(), e);
         }
     }
 

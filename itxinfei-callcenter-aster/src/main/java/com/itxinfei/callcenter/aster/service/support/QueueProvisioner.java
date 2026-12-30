@@ -48,6 +48,8 @@ public class QueueProvisioner {
      * musiconhold 留空时 Asterisk 会去找 default，找不到就是静音排队——之前"排队没声音"就是这条。
      */
     private static final String DEFAULT_MOH_CLASS = "httpMusic";
+    /** realtime queues 表里以字符串存开关，Asterisk 只认 yes/no */
+    private static final String BOOLEAN_YES = "yes";
 
     /**
      * 允许下发的等待音乐类，与 musiconhold.conf 里已启用的段一一对应。
@@ -123,6 +125,9 @@ public class QueueProvisioner {
         queue.setRetry(DEFAULT_RETRY);
         queue.setWrapuptime(0);
         queue.setRinginuse(Boolean.FALSE);
+        // 必须开：只有 yes 时 Asterisk 才会在队列接通的那一刻把 MEMBERINTERFACE/MEMBERNAME
+        // 写到主叫通道上，转人工才能知道是哪个坐席接的（否则话单 extension、转接记录全空）
+        queue.setSetinterfacevar(BOOLEAN_YES);
         // 这四个字段之前一直是 NULL，Asterisk 回落到不存在的 default 音乐类，客户排队全程无声；
         // 现在按技能组配置下发，未配置或脏值仍回落 httpMusic
         queue.setMusiconhold(resolveMohClass(group.getMusiconhold()));

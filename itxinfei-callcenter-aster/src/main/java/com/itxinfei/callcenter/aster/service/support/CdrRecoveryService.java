@@ -166,6 +166,13 @@ public class CdrRecoveryService {
                 if (callTransferInfoDao.existsByField(CallTransferInfoDO::getUniqueId, leg.getUniqueId())) {
                     continue;
                 }
+                // AGI 收尾时已实时写过同一分机的转接记录（unique_id 留空），别再补一条重复的
+                if (callTransferInfoDao.getOne(Wrappers.getQueryWrapper()
+                        .eq(CallTransferInfoDO::getCallInfoId, callInfo.getId())
+                        .eq(CallTransferInfoDO::getExtension, cleanExtension(leg.getDst()))
+                        .isNull(CallTransferInfoDO::getUniqueId)) != null) {
+                    continue;
+                }
                 callTransferInfoDao.save(buildTransfer(leg, callInfo.getId()));
                 transfers++;
                 log.info("[CdrRecovery] 补转接段==>>linkedid={}, uniqueId={}, extension={}, disposition={}",
