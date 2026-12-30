@@ -252,16 +252,26 @@ public class InboundRouteDispatcher {
         // 这里把 Queue() 的 timeout 留空，排队等待使用 Asterisk 默认/队列配置，避免把 45 秒振铃误当 45 毫秒等待。
         int result = support.exec("queue", queueName, "cn");
         String queueStatusValue = support.getVariable("QUEUESTATUS");
-        String queueStatus = Fc.isBlank(queueStatusValue)
-                ? "UNKNOWN" : queueStatusValue.trim().toUpperCase();
         String abandoned = support.getVariable("ABANDONED");
+        // Queue 应用返回负值不是"执行出错"，是"客户没被任何坐席接起"（排队超时/全忙/放弃）的正常结局；
+        // 通道还活着说明客户还在线，必须继续走未接通处理（含溢出），不能当执行失败直接返回。
+        // 超时时 Asterisk 有的版本不写 QUEUESTATUS（实测只写 ABANDONED），这里按 TIMEOUT 兜底。
+        boolean channelAlive = !support.isHangup();
+        if (result < 0 && !channelAlive) {
+            log.info("呼入分派队列：groupId={}, queue={}, 客户已挂断, exec={}, depth={}",
+                    group.getId(), queueName, result, depth);
+            return DispatchResult.ok("queue", queueName, "QUEUE_CALLER_HANGUP");
+        }
+        String queueStatus = Fc.isBlank(queueStatusValue)
+                ? (result < 0 ? "TIMEOUT" : "UNKNOWN") : queueStatusValue.trim().toUpperCase();
         log.info("呼入分派队列：groupId={}, queue={}, status={}, abandoned={}, exec={}, depth={}",
                 group.getId(), queueName, queueStatus, abandoned, result, depth);
 
-        if (result < 0) {
+        if (result < 0 && !MISSED_QUEUE_STATUS.contains(queueStatus) && !"TRUE".equalsIgnoreCase(abandoned)) {
+            // 通道活着却没拿到任何状态：无从判断结局，按执行失败上报，避免把真实异常吞掉
             return DispatchResult.fail("queue", queueName, "QUEUE_ERROR");
         }
-        boolean missed = "TRUE".equalsIgnoreCase(abandoned) || MISSED_QUEUE_STATUS.contains(queueStatus);
+        boolean missed = result < 0 || "TRUE".equalsIgnoreCase(abandoned) || MISSED_QUEUE_STATUS.contains(queueStatus);
         if (missed) {
             return handleMissed(support, group, queueName, queueStatus, abandoned, depth);
         }
@@ -285,7 +295,9 @@ public class InboundRouteDispatcher {
         if (support.isHangup()) {
             return DispatchResult.ok("queue", queueName, "QUEUE_CALLER_HANGUP");
         }
-        String reason = "TRUE".equalsIgnoreCase(abandoned) ? "QUEUE_ABANDONED" : "QUEUE_" + queueStatus;
+        String reason = MISSED_QUEUE_STATUS.contains(queueStatus)
+                ? "QUEUE_" + queueStatus
+                : ("TRUE".equalsIgnoreCase(abandoned) ? "QUEUE_ABANDONED" : "QUEUE_" + queueStatus);
         FullBusyTypeEnum fullBusy = group.getFullBusyType() == null
                 ? FullBusyTypeEnum.QUEUE : group.getFullBusyType();
         if (fullBusy != FullBusyTypeEnum.OVERFLOW) {

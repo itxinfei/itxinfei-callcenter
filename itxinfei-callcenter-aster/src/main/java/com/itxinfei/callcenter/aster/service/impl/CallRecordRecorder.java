@@ -128,11 +128,15 @@ public class CallRecordRecorder {
             // 统计与重呼都按未触达处理，不能被 Asterisk 的正常挂机原因覆盖成 1000
             call.setHangupTime(DateUtil.date())
                     .setState(CallStateEnum.HANG)
-                    .setHangupState(AmdDetector.isMachine(call.getAmdStatus())
-                            ? CallHangStateEnum.MACHINE
-                            : CallHangStateEnum.NORMALLY)
                     .setHangupUser(HANGUP_BY_ROBOT)
                     .setIsTransfer(transfer);
+            // AMD 判机器应答固定记 MACHINE；否则尊重调用方按分派结果预设的挂断状态
+            // （如进队列排队到超时、坐席全部不可达，调用方已标 UN_ANSWER），没预设才记正常挂机
+            if (AmdDetector.isMachine(call.getAmdStatus())) {
+                call.setHangupState(CallHangStateEnum.MACHINE);
+            } else if (call.getHangupState() == null) {
+                call.setHangupState(CallHangStateEnum.NORMALLY);
+            }
             if (Fc.isNotBlank(extension)) {
                 // 转人工坐席、呼入直转坐席、呼入进队列都写这里：话单的 extension 就是最后接听的人
                 call.setExtension(extension);

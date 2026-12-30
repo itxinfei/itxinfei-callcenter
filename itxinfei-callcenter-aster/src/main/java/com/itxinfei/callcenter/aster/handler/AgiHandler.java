@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.handler;
 
 import cn.hutool.core.date.DateUtil;
 import com.itxinfei.callcenter.aster.utils.PhoneMasker;
+import com.itxinfei.callcenter.aster.constants.CallHangStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallRouteProcessEnum;
 import com.itxinfei.callcenter.aster.constants.VariableNameEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.EndpointsDao;
@@ -194,6 +195,11 @@ public class AgiHandler extends AgiAbstractScript {
                 log.warn("[{}]{}未命中呼入路由：reason={}", PhoneMasker.mask(agiSupport.getPhone()), agiSupport.channel().getName(), plan.reason());
                 agiSupport.hangup();
             } finally {
+                // 分派结局是"没人接"时先打标记：客户听了排队音乐但始终没人服务，
+                // 话单不能记成正常接通，否则未接通率统计失真
+                if (unansweredDispatch(agiSupport)) {
+                    callRecord.setHangupState(CallHangStateEnum.UN_ANSWER);
+                }
                 // 转人工成功的标记由 TransferGranter 写在通道缓存里，收尾时读出来，否则统计里的转人工数永远是 0
                 callRecordRecorder.finish(callRecord, TransferGranter.isTransferred(agiSupport.channel()),
                         TransferGranter.lastAgentExtension(agiSupport.channel()),
@@ -284,6 +290,31 @@ public class AgiHandler extends AgiAbstractScript {
         }
         if (!result.handled()) {
             agiSupport.hangup();
+        }
+    }
+
+    /**
+     * 号码路由分派结局是不是"没人服务到客户"。
+     * <p>只认明确未接通的结局（排队超时/全忙/空队列/坐席无应答/全忙溢出失败等），
+     * 接通（*_ANSWER、QUEUE_CONTINUE）和转进 IVR 语音流程都算服务到了，不动话单状态。</p>
+     */
+    private boolean unansweredDispatch(AgiSupport agiSupport) {
+        try {
+            Object cached = AgiContext.cache(agiSupport.channel()).get("itxinfeiRouteResult");
+            if (cached == null) {
+                return false;
+            }
+            String value = String.valueOf(cached).trim().toUpperCase();
+            if (Fc.isBlank(value) || value.endsWith("_ANSWER") || "QUEUE_CONTINUE".equals(value)
+                    || "OVERFLOW_IVR".equals(value) || "IVR_READY".equals(value)
+                    || "OVERFLOW_OUTBOUND".equals(value) || "OVERFLOW_QUEUE".equals(value)) {
+                return false;
+            }
+            return value.startsWith("QUEUE_") || value.startsWith("DIAL_")
+                    || value.startsWith("OVERFLOW_") || value.startsWith("DISPATCH_");
+        } catch (Exception exception) {
+            log.warn("判定分派结局失败，按接通处理：uniqueid={}, error={}", agiSupport.getUniqueId(), exception.getMessage());
+            return false;
         }
     }
 
