@@ -31,7 +31,8 @@ logs/
 *.pid
 
 # 数据库备份（含业务数据，禁止入库）
-backup/
+# 锚定仓库根：只忽略根 backup/；scripts/deploy/backup/ 是部署脚本，必须入库
+/backup/
 
 # Asterisk 构建源码包（由 download-sources.sh 生成）
 scripts/deploy/asterisk/image/vendor/
