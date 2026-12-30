@@ -97,4 +97,16 @@ public class PhoneListVO implements Serializable {
     @Schema(description = "CDR ID")
     private String cdrId;
 
+    /**
+     * 是否命中禁呼名单被拦截：命中后不再发起呼叫，也不计入呼叫结果口径。
+     */
+    @Schema(description = "是否命中禁呼名单被拦截")
+    private Boolean dncBlocked;
+
+    /**
+     * 被拦原因：DNC / QUIET_PERIOD / BUDGET_STOP / RATE_LIMIT；NULL 表示正常发起。
+     */
+    @Schema(description = "被拦原因 DNC/QUIET_PERIOD/BUDGET_STOP/RATE_LIMIT")
+    private String interceptRule;
+
 }

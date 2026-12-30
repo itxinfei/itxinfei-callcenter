@@ -383,13 +383,17 @@ public class CallRecordRecorder {
         }
     }
 
-    /** 中继线路：通道变量没有就留空，列表按空值展示「未知」 */
+    /**
+     * 中继线路标识（{@code trunk_<id>}，日终计费按它还原线路）。
+     * <p>优先读 {@code CHANNEL_LINE}（人工/呼入链路由拨号计划写入）；机器人外呼走 Local 通道时
+     * 该变量为空，回落调度器 Originate 带下来的 {@code lineId}——它是本次实际选中的线路。</p>
+     */
     private String channelLine(AgiSupport support) {
-        try {
-            return support.getVariable("CHANNEL_LINE");
-        } catch (Exception e) {
-            return null;
+        String line = safeVariable(support, "CHANNEL_LINE");
+        if (Fc.isBlank(line)) {
+            line = safeVariable(support, VariableNameEnum.LINE_ID.getName());
         }
+        return Fc.isBlank(line) ? null : line.trim();
     }
 
     /**

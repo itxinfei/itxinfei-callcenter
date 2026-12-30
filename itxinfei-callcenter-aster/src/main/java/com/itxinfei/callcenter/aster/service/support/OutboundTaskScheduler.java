@@ -424,7 +424,9 @@ public class OutboundTaskScheduler {
         Map<String, String> variables = new HashMap<>();
         variables.put(VariableNameEnum.ROUTE_ID.getName(), String.valueOf(task.getAgentRouteId()));
         variables.put(VariableNameEnum.PARAMS.getName(), paramsId);
-        variables.put(VariableNameEnum.LINE_ID.getName(), task.getLineId());
+        // 线路标识用本次实际选中的线路，不是任务配置值：多线任务选哪条就该记哪条，
+        // 话单 channel_line 与日终计费都按它归属（见 CallRecordRecorder#channelLine）
+        variables.put(VariableNameEnum.LINE_ID.getName(), lineId);
         variables.put("itxinfeiTaskId", String.valueOf(task.getId()));
         variables.put("itxinfeiTaskCallId", String.valueOf(call.getId()));
         // 被叫号码：机器人外呼走 Local 通道，AGI 在发起腿上拿不到被叫，靠这个变量写话单
