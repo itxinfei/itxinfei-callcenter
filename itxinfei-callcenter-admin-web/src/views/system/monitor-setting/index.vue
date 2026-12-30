@@ -91,9 +91,20 @@ const treeData = computed<TreeItem[]>(() => {
   ]
 })
 
-const treeEmptyText = computed(() =>
-  treeError.value ? '接口树暂时取不到，稍后重试' : '这个服务下没有扫到接口'
-)
+/**
+ * 服务下拉为空有两种可能：没配置监控项目，或者接口出错。
+ * 这里把「没配置」单独立成提示，避免继续显示「这个服务下没有扫到接口」这种误导文案（O-T8-01）。
+ */
+const serverHint = computed(() => {
+  if (serverLoading.value || serverError.value || servers.value.length) return ''
+  return '还没有配置监控服务：请在配置里补 itxinfei-callcenter.monitor-restful.routes 并开启 enable，然后刷新本页'
+})
+
+const treeEmptyText = computed(() => {
+  if (treeError.value) return '接口树暂时取不到，稍后重试'
+  if (serverHint.value) return '服务还没配置，按上方提示补配置后再刷新'
+  return '这个服务下没有扫到接口'
+})
 
 /* ------------------------------------------------------------------ 服务列表 */
 
@@ -307,6 +318,7 @@ onMounted(() => {
           <Refresh />
           刷新服务
         </el-button>
+        <div v-if="serverHint" class="hint">{{ serverHint }}</div>
         <div class="toolbar__right">
           <span class="hint">改完即对该服务的日志监控生效</span>
         </div>

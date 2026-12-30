@@ -74,5 +74,10 @@ public class MonitorRestfulProperties {
         if (routeNames.size() != routes.size()){
             throw new IllegalStateException("监控项目名称重复，请检查itxinfei-callcenter.monitor-restful.routes.name配置");
         }
+        // 开启监控却没配任何项目：服务列表/接口树会一直是空的，页面看不出是「没配」还是「坏了」，这里直接点出来（O-T8-01）
+        if (Boolean.TRUE.equals(enable) && routes.isEmpty()){
+            log.warn("接口监控已开启（itxinfei-callcenter.monitor-restful.enable=true）但 routes 为空，"
+                    + "监控设置页的服务列表与接口树会没有数据；请配置 itxinfei-callcenter.monitor-restful.routes");
+        }
     }
 }
