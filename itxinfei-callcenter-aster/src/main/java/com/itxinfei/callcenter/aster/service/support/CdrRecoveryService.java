@@ -61,6 +61,8 @@ public class CdrRecoveryService {
     private static final String WEB_DIAL_MARK = "itxinfei-callcenter-ct-";
     /** 解析不出租户时的兜底，与 tb_core_tenant 默认租户一致 */
     private static final String DEFAULT_TENANT = "000000";
+    /** 校正话单时间的阈值：cdr 结束时间比话单晚这么多才改，避免把毫秒级差异当成错误 */
+    private static final long MIN_CORRECT_MILLIS = 1000L;
 
     private final AsteriskCdrDao asteriskCdrDao;
     private final CallInfoDao callInfoDao;
@@ -97,18 +99,20 @@ public class CdrRecoveryService {
                         LinkedHashMap::new, Collectors.toList()));
         int recovered = 0;
         int transfers = 0;
+        int corrected = 0;
         for (List<AsteriskCdrDO> legs : groups.values()) {
             try {
                 int[] result = recoverGroup(legs);
                 recovered += result[0];
                 transfers += result[1];
+                corrected += result[2];
             } catch (Exception e) {
                 log.warn("[CdrRecovery] 单组回捞失败，跳过本组==>>linkedid={}, error={}",
                         groupKey(legs.get(0)), e.getMessage(), e);
             }
         }
-        log.info("[CdrRecovery] 窗口扫描完成==>>窗口=[{}, {}], 话单腿={}, 组={}, 补主段={}, 补转接段={}",
-                DateUtil.formatDateTime(from), DateUtil.formatDateTime(now), rows.size(), groups.size(), recovered, transfers);
+        log.info("[CdrRecovery] 窗口扫描完成==>>窗口=[{}, {}], 话单腿={}, 组={}, 补主段={}, 补转接段={}, 校正时长={}",
+                DateUtil.formatDateTime(from), DateUtil.formatDateTime(now), rows.size(), groups.size(), recovered, transfers, corrected);
     }
 
     /**
@@ -123,18 +127,30 @@ public class CdrRecoveryService {
                 .orElseGet(() -> legs.stream().filter(this::isSeedContext).findFirst().orElse(legs.get(0)));
         String tenantCode = resolveTenant(main);
         String linkedKey = groupKey(main);
+        // 匹配话单只认 linkedid：linkedid 全局唯一，带上租户反而会漏。cdr 侧租户是按分机/通道名猜的，
+        // 猜错（实测出现过脏值）时同一通电话会被补成第二单，后台通话记录直接翻倍。
+        CallInfoDO existing = TenantManager.withoutTenantCondition(() -> callInfoDao.getOne(
+                Wrappers.getQueryWrapper().eq(CallInfoDO::getLinkedId, linkedKey)));
+        if (existing != null && Fc.isNotBlank(existing.getTenantCode())) {
+            tenantCode = existing.getTenantCode();
+        }
         return TenantBroker.applyAs(tenantCode, tenant -> {
             int recovered = 0;
             int transfers = 0;
-            CallInfoDO callInfo = callInfoDao.getOne(Wrappers.getQueryWrapper()
-                    .eq(CallInfoDO::getLinkedId, linkedKey)
-                    .eq(CallInfoDO::getTenantCode, tenant));
+            int corrected = 0;
+            CallInfoDO callInfo = existing;
             if (callInfo == null) {
                 callInfo = buildCallInfo(main);
                 callInfoDao.save(callInfo);
                 recovered++;
                 log.info("[CdrRecovery] 补主段==>>linkedid={}, tenant={}, type={}, phone={}, disposition={}",
                         callInfo.getLinkedId(), tenant, callInfo.getType(), PhoneMasker.mask(callInfo.getPhone()), callInfo.getHangupCause());
+            } else if (correctDurations(callInfo, main)) {
+                callInfoDao.updateById(callInfo);
+                corrected++;
+                log.info("[CdrRecovery] 校正话单时间==>>linkedid={}, answer={}, hangup={}, cause={}",
+                        callInfo.getLinkedId(), DateUtil.formatDateTime(callInfo.getAnswerTime()),
+                        DateUtil.formatDateTime(callInfo.getHangupTime()), callInfo.getHangupCause());
             }
             for (AsteriskCdrDO leg : legs) {
                 if (leg.getUniqueId().equals(main.getUniqueId())) {
@@ -153,8 +169,38 @@ public class CdrRecoveryService {
                 log.info("[CdrRecovery] 补转接段==>>linkedid={}, uniqueId={}, extension={}, disposition={}",
                         leg.getLinkedId(), leg.getUniqueId(), leg.getDst(), leg.getDisposition());
             }
-            return new int[]{recovered, transfers};
+            return new int[]{recovered, transfers, corrected};
         });
+    }
+
+    /**
+     * 用 Asterisk cdr 校正已存在话单的时间点。
+     * <p>AGI 记录的挂断时刻是「机器人流程结束那一刻」，不是通道真正释放的时刻：Local 机器人通道要等
+     * 被叫腿释放才结束，实测话单算出 5 秒、cdr 的 billsec 却是 16 秒。这里只在 cdr 更晚结束时校正
+     * 开始/接通/挂断三个时间点，挂断状态与结果码仍以 AGI 链路为准，避免把业务口径改坏。</p>
+     *
+     * @param callInfo 已存在的话单
+     * @param main     cdr 主腿
+     * @return 是否发生了校正
+     */
+    private boolean correctDurations(CallInfoDO callInfo, AsteriskCdrDO main) {
+        Date end = main.getEnd();
+        // 话单还没挂断、或 cdr 不比话单更晚，都不动：正常偏差就保留 AGI 的原始时刻
+        if (end == null || callInfo.getHangupTime() == null) {
+            return false;
+        }
+        if (end.getTime() - callInfo.getHangupTime().getTime() < MIN_CORRECT_MILLIS) {
+            return false;
+        }
+        callInfo.setHangupTime(end);
+        if (main.getAnswer() != null
+                && (callInfo.getAnswerTime() == null || callInfo.getAnswerTime().after(main.getAnswer()))) {
+            callInfo.setAnswerTime(main.getAnswer());
+        }
+        if (main.getStart() != null && callInfo.getCallTime() != null && callInfo.getCallTime().after(main.getStart())) {
+            callInfo.setCallTime(main.getStart());
+        }
+        return true;
     }
 
     /**
