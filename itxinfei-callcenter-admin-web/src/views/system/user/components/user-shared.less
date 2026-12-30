@@ -1,0 +1,59 @@
+/* 用户页共用骨架：工具条右侧动作组、危险链接、表格行内操作区、移动端卡片（原 index.vue 样式下沉） */
+.toolbar__right {
+  margin-left: auto;
+}
+
+.muted {
+  color: var(--xf-text-2);
+}
+
+.danger-link {
+  color: var(--xf-danger);
+}
+
+.action-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
+}
+
+.action-disabled {
+  color: var(--xf-text-3);
+  cursor: not-allowed;
+}
+
+.user-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-2xs);
+  font-size: var(--xf-font-sm);
+}
+
+.user-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xf-gap-xs);
+}
+
+.user-card__title {
+  font-weight: 600;
+}
+
+.user-card__meta {
+  color: var(--xf-text-2);
+}
+
+.user-card__actions {
+  display: flex;
+  gap: var(--xf-gap-xs);
+  margin-top: var(--xf-gap-xs);
+
+  .danger-link {
+    margin-left: auto;
+  }
+}
