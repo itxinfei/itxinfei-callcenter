@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import com.itxinfei.callcenter.platform.constants.LogConstant;
 import com.itxinfei.callcenter.platform.exception.model.ErrorLogDTO;
+import com.itxinfei.callcenter.platform.exception.model.LoginLogDTO;
 import com.itxinfei.callcenter.platform.exception.model.OperateLogDTO;
 import com.itxinfei.callcenter.platform.feign.config.DynamicFeignConfig;
 import com.itxinfei.callcenter.platform.rsp.R;
@@ -30,6 +31,12 @@ public interface LogTraceClient {
     R<Boolean> saveErrorLog(
             @RequestParam(SERVICE_PARAM_NAME) String serviceName,
             @RequestBody ErrorLogDTO errorLogDto
+    );
+
+    @PostMapping("/saveLoginLog")
+    R<Boolean> saveLoginLog(
+            @RequestParam(SERVICE_PARAM_NAME) String serviceName,
+            @RequestBody LoginLogDTO loginLog
     );
 
 }

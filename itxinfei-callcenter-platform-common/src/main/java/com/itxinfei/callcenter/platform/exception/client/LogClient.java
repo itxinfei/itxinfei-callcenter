@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.platform.exception.client;
 
 import com.itxinfei.callcenter.platform.exception.model.ErrorLogDTO;
+import com.itxinfei.callcenter.platform.exception.model.LoginLogDTO;
 import com.itxinfei.callcenter.platform.exception.model.OperateLogDTO;
 
 /**
@@ -24,6 +25,12 @@ public interface LogClient {
 	 	 * @return 保存结果
 	 */
 	void saveErrorLog(ErrorLogDTO errorLog);
+
+	/**
+	 * 保存登录日志
+	 * @param loginLog 登录日志（账号、IP、结果、失败原因）
+	 */
+	void saveLoginLog(LoginLogDTO loginLog);
 
 }
 

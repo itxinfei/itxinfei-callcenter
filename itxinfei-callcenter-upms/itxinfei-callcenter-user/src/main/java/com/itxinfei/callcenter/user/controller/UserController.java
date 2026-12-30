@@ -59,6 +59,9 @@ import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.*;
 import static io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY;
 import static com.itxinfei.callcenter.common.constants.CacheNames.TOKEN_USER_KEY;
 import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.BusinessType.DELETE;
+import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.BusinessType.EXPORT;
+import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.BusinessType.FORCE;
+import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.BusinessType.IMPORT;
 import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.BusinessType.UPDATE;
 import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.VALIDATE_SMS_CODE;
 
@@ -133,6 +136,7 @@ public class UserController extends BaseController {
 			@Menu(client = "admin", menuCode = "SYSTEM_USER", code = "SYSTEM_USER_RESETPASSWORD", type = Menu.TYPE.BTN)
 	})
 	@Operation(summary = "重置用户登陆密码")
+	@OperateLog(title = "重置用户登录密码", businessType = UPDATE)
 	@PutMapping(value = "/resetPassword", produces = "application/json")
 	public R<Boolean> resetPassword(@Parameter(description = "主键 多个逗号分割", required = true) @NotEmpty(message = "用户ID不可为空") @RequestSingleBody List<Long> ids) {
 		CacheUtil.clear(CacheNames.USER_KEY);
@@ -165,6 +169,7 @@ public class UserController extends BaseController {
 			@Menu(client = "admin", menuCode = "SYSTEM_USER", code = "USER_OFFLINE", type = Menu.TYPE.BTN)
 	})
 	@Operation(summary = "踢下线")
+	@OperateLog(title = "强制用户下线", businessType = FORCE)
 	@PostMapping(value = "/offline", produces = "application/json")
 	public R<Boolean> offline(@Parameter(description = "用户ID") @NotNull(message = "用户ID不可为空") @RequestSingleBody Long userId,
 							  @Parameter(description = "TOKEN") @NotBlank(message = "TOKEN不可为空") @RequestSingleBody String token) {
@@ -180,6 +185,7 @@ public class UserController extends BaseController {
 			@Menu(client = "admin", menuCode = "SYSTEM_USER", code = "SYSTEM_USER_EXPORTUSER", type = Menu.TYPE.BTN)
 	})
 	@Operation(summary = "导出用户")
+	@OperateLog(title = "导出用户数据", businessType = EXPORT)
 	@Parameters({
 			@Parameter(name = "orgId", description = "部门ID", in = QUERY),
 			@Parameter(name = "loginId", description = "登录名", in = QUERY),
@@ -257,6 +263,7 @@ public class UserController extends BaseController {
 			@Menu(client = "admin", menuCode = "SYSTEM_USER", code = "SYSTEM_USER_IMPORTUSER", type = Menu.TYPE.BTN)
 	})
 	@Operation(summary = "批量导入用户")
+	@OperateLog(title = "批量导入用户", businessType = IMPORT)
 	@PostMapping(value = "/importUser", produces = "application/json")
 	public R<Boolean> importUser(@Parameter(description = "Excel文件", required = true) @NotNull(message = "文件不可为空") MultipartFile file,
 								 @Parameter(description = "是否覆盖数据") @RequestParam(required = false, defaultValue = "false") Boolean isCover) {

@@ -81,6 +81,7 @@ public class AuthController extends BaseController {
     private final UserClient userClient;
     private final SmsClient smsClient;
     private final MailHelper mailHelper;
+    private final com.itxinfei.callcenter.auth.audit.LoginAuditRecorder loginAuditRecorder;
 
     private static final String VALIDATE_SMS_CODE = "validate";
 
@@ -92,28 +93,39 @@ public class AuthController extends BaseController {
     @PostMapping(value = "/login",produces="application/json")
     public R<AuthInfo> login(@Valid @RequestBody TokenParameter parameter) {
 
-        if (tenantProperties.getEnable()){
-            CallcenterAssert.notEmpty(parameter.getTenantCode(),CallcenterError.Arg, TENANT_CODE_NOT_NULL);
-            if (!Fc.equalsValue(DEFAULT_TENANT_CODE,parameter.getTenantCode())){
+		if (tenantProperties.getEnable()){
+			CallcenterAssert.notEmpty(parameter.getTenantCode(),CallcenterError.Arg, TENANT_CODE_NOT_NULL);
+			if (!Fc.equalsValue(DEFAULT_TENANT_CODE,parameter.getTenantCode())){
 				TenantDTO tenant = SystemCache.getTenantByCode(parameter.getTenantCode());
-                if (Fc.isNull(tenant)){
-                    return R.notFind("租户不存在");
-                }
-                if (!Fc.equalsValue(1, tenant.getEnabled())) {
-                    return R.busFail("租户已停用");
-                }
-                Date expireTime = getExpireTime(tenant.getLicenseKey());
-                if (Fc.notNull(tenant.getExpireTime()) && Fc.notNull(expireTime) && DateUtil.compare(DateUtil.date(),expireTime) > 0){
-                    return R.busFail("租户已过期");
-                }
-            }
-        }
+				if (Fc.isNull(tenant)){
+					loginAuditRecorder.recordFail(parameter, "租户不存在");
+					return R.notFind("租户不存在");
+				}
+				if (!Fc.equalsValue(1, tenant.getEnabled())) {
+					loginAuditRecorder.recordFail(parameter, "租户已停用");
+					return R.busFail("租户已停用");
+				}
+				Date expireTime = getExpireTime(tenant.getLicenseKey());
+				if (Fc.notNull(tenant.getExpireTime()) && Fc.notNull(expireTime) && DateUtil.compare(DateUtil.date(),expireTime) > 0){
+					loginAuditRecorder.recordFail(parameter, "租户已过期");
+					return R.busFail("租户已过期");
+				}
+			}
+		}
 
         parameter.setUserType(Fc.toStr(getRequest().getHeader(TokenUtil.USER_TYPE_HEADER_KEY), TokenUtil.DEFAULT_USER_TYPE));
 
-		CoreUserDTO user = granterBuilder.getGranter(parameter.getGrantType()).grant(parameter);
+		CoreUserDTO user;
+		try {
+			user = granterBuilder.getGranter(parameter.getGrantType()).grant(parameter);
+		} catch (Exception e) {
+			// 密码错误、验证码错误等都在 granter 里抛异常，这里兜住并留痕，再把异常交给全局处理
+			loginAuditRecorder.recordFail(parameter, "登录校验未通过:" + e.getMessage());
+			throw e;
+		}
 
         if (Fc.isNull(user) || Fc.isNull(user.getId())) {
+            loginAuditRecorder.recordFail(parameter, TokenUtil.USER_NOT_FOUND);
             return R.fail(TokenUtil.USER_NOT_FOUND);
         }
 
@@ -124,6 +136,7 @@ public class AuthController extends BaseController {
             keys.forEach(key->{
                 Map<String,Object> map = (Map<String, Object>) redisService.valueOps().get(key);
                 if (Fc.equalsValue(MapUtil.getStr(map,"client"),client.getClientCode())){
+                    loginAuditRecorder.recordFail(parameter, "该账号已在其他端登录");
                     CallcenterAssert.createException(CallcenterError.RateLimit);
                 }
             });
@@ -141,8 +154,10 @@ public class AuthController extends BaseController {
         }
 
         // 登录成功要刷新用户登录数据
+        // 刷新 token 只是续期，不算一次新登录，避免审计里把续期算成登录
         if (!Fc.equalsValue(parameter.getGrantType(), RefreshTokenGranter.GRANT_TYPE)){
             userClient.updateLoginCount(user.getId());
+            loginAuditRecorder.recordSuccess(user, parameter);
         }
 
         return R.data(TokenUtil.createAuthInfo(user));

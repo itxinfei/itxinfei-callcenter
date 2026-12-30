@@ -22,6 +22,7 @@ import com.itxinfei.callcenter.platform.constants.ImportExportConstants;
 import com.itxinfei.callcenter.platform.export.property.ExportProperties;
 import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.exception.annotation.OperateLog;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.support.excel.BeanExcelUtil;
@@ -36,6 +37,8 @@ import java.io.IOException;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+
+import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.BusinessType.EXPORT;
 
 /**
  * @author itxinfei
@@ -84,6 +87,7 @@ public class MonitorController extends BaseController {
 		@Menu(client = "admin",menuCode = "MONITOR_RESULT",code = "MONITOR_RESULTS_EXPORT",type = Menu.TYPE.BTN)
     })
     @Operation(summary = "导出结果列表")
+    @OperateLog(title = "导出监控结果", businessType = EXPORT)
     @Parameters({
 		@Parameter(name = "pageNum", description = "第几页", example = "1", schema = @Schema(defaultValue = "1", type = "integer"), in = ParameterIn.QUERY, required = true),
 		@Parameter(name = "pageSize", description = "每页长度", example = "10", schema = @Schema(defaultValue = "10", type = "integer"), in = ParameterIn.QUERY, required = true),

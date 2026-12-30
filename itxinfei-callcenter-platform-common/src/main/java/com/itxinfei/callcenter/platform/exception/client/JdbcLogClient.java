@@ -5,6 +5,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.itxinfei.callcenter.platform.exception.model.ErrorLogDTO;
+import com.itxinfei.callcenter.platform.exception.model.LoginLogDTO;
 import com.itxinfei.callcenter.platform.exception.model.OperateLogDTO;
 import com.itxinfei.callcenter.platform.util.Fc;
 
@@ -27,6 +28,10 @@ public class JdbcLogClient implements LogClient {
      * 保存错误日志SQL
      **/
     private static final String ERROR_LOG_SQL = "insert into tb_log_error(id,server_name,server_ip,server_host,env,url,method,method_class,method_name,param,oper_ip,oper_name,oper_user_type,client_code,error,line_number,exception_name,message) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+    /**
+     * 保存登录日志SQL（login_time 用字符串写入 datetime 列，避免跨服务时间格式歧义）
+     **/
+    private static final String LOGIN_LOG_SQL = "insert into tb_log_login(id,server_name,server_ip,server_host,env,client_code,grant_type,user_code,user_name,login_time,login_ip,result,fail_reason) values (?,?,?,?,?,?,?,?,?,?,?,?,?)";
 
     /**
      * 保存操作日志
@@ -57,6 +62,24 @@ public class JdbcLogClient implements LogClient {
                 Fc.randomSnowFlakeId(),errorLog.getServerName(),errorLog.getServerIp(),errorLog.getServerHost(),errorLog.getEnv(),errorLog.getUrl(),errorLog.getMethod(),errorLog.getMethodClass(),errorLog.getMethodName(),errorLog.getParam(),errorLog.getOperIp(),errorLog.getOperName(),errorLog.getOperUserType(),errorLog.getClientCode(),errorLog.getError(),errorLog.getLineNumber(),errorLog.getExceptionName(),errorLog.getMessage());
         if (count <= 0){
             log.error("错误日志保存失败={}",count);
+        }
+    }
+
+    /**
+     * 保存登录日志
+     *
+     * @param loginLog 登录日志
+     */
+    @Override
+    @SneakyThrows(Exception.class)
+    public void saveLoginLog(LoginLogDTO loginLog) {
+        int count = jdbcTemplate.update(LOGIN_LOG_SQL,
+                Fc.randomSnowFlakeId(), loginLog.getServerName(), loginLog.getServerIp(), loginLog.getServerHost(),
+                loginLog.getEnv(), loginLog.getClientCode(), loginLog.getGrantType(), loginLog.getUserCode(),
+                loginLog.getUserName(), loginLog.getLoginTime(), loginLog.getLoginIp(), loginLog.getResult(),
+                loginLog.getFailReason());
+        if (count <= 0){
+            log.error("登录日志保存失败={}",count);
         }
     }
 }

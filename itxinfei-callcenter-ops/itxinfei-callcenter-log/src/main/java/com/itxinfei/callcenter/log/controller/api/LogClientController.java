@@ -8,12 +8,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.itxinfei.callcenter.platform.exception.model.ErrorLogDTO;
+import com.itxinfei.callcenter.platform.exception.model.LoginLogDTO;
 import com.itxinfei.callcenter.platform.exception.model.OperateLogDTO;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.BeanUtil;
 import com.itxinfei.callcenter.log.dbs.entity.LogError;
+import com.itxinfei.callcenter.log.dbs.entity.LogLogin;
 import com.itxinfei.callcenter.log.dbs.entity.LogOperate;
 import com.itxinfei.callcenter.log.service.ErrorLogService;
+import com.itxinfei.callcenter.log.service.LoginLogService;
 import com.itxinfei.callcenter.log.service.OperateLogService;
 
 import static com.itxinfei.callcenter.platform.feign.config.DynamicFeignConfig.SERVICE_PARAM_NAME;
@@ -29,6 +32,7 @@ public class LogClientController{
 
     private final ErrorLogService errorLogService;
     private final OperateLogService operateLogService;
+    private final LoginLogService loginLogService;
 
     /**
      * 保存操作日志
@@ -54,5 +58,17 @@ public class LogClientController{
         LogError logError = BeanUtil.copyProperties(errorLog, LogError.class);
         logError.setServerName(serviceName);
         return R.status(errorLogService.save(logError));
+    }
+
+    /**
+     * 保存登录日志
+     * @param loginLog 登录日志（账号、IP、结果）
+     */
+    @PostMapping("/saveLoginLog")
+    public R<Boolean> saveLoginLog(@RequestParam(SERVICE_PARAM_NAME) String serviceName,
+                                   @RequestBody LoginLogDTO loginLog){
+        LogLogin logLogin = BeanUtil.copyProperties(loginLog, LogLogin.class);
+        logLogin.setServerName(serviceName);
+        return R.status(loginLogService.save(logLogin));
     }
 }

@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import com.itxinfei.callcenter.platform.constants.LogConstant;
 import com.itxinfei.callcenter.platform.exception.feign.LogTraceClient;
 import com.itxinfei.callcenter.platform.exception.model.ErrorLogDTO;
+import com.itxinfei.callcenter.platform.exception.model.LoginLogDTO;
 import com.itxinfei.callcenter.platform.exception.model.OperateLogDTO;
 import com.itxinfei.callcenter.platform.rsp.R;
 import com.itxinfei.callcenter.platform.util.ExceptionUtil;
@@ -59,6 +60,23 @@ public class FeignLogClient implements LogClient {
             }
         }catch (Exception e){
             log.error("错误日志保存失败={}", ExceptionUtil.getMessage(e));
+        }
+    }
+
+    /**
+     * 保存登录日志
+     *
+     * @param loginLog 登录日志
+     */
+    @Override
+    public void saveLoginLog(LoginLogDTO loginLog) {
+        try {
+            R<Boolean> r = logTraceClient.saveLoginLog(LogConstant.getInstance().getCallcenterLog(), loginLog);
+            if (Fc.isNull(r) || !r.isStatus()){
+                log.error("登录日志保存失败={}", r);
+            }
+        } catch (Exception e){
+            log.error("登录日志保存失败={}", ExceptionUtil.getMessage(e));
         }
     }
 

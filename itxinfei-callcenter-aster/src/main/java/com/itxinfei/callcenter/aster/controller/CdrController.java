@@ -25,9 +25,12 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.controller.BaseController;
+import com.itxinfei.callcenter.platform.exception.annotation.OperateLog;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.rsp.R;
+
+import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.BusinessType.EXPORT;
 
 import java.io.IOException;
 import java.net.URLEncoder;
@@ -98,6 +101,7 @@ public class CdrController extends BaseController {
     }
 
     @Operation(summary = "导出通话记录", description = "按当前筛选条件导出 CSV（UTF-8 BOM），单次最多 2 万行")
+    @OperateLog(title = "导出通话记录", businessType = EXPORT)
     @GetMapping("/export")
     public void export(CdrQueryVO query, HttpServletResponse response) throws IOException {
         byte[] data = callCdrService.exportCsv(query);

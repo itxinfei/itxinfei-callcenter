@@ -74,12 +74,14 @@ class AuthControllerTest {
     private ValueOperations<String, Object> valueOps;
     @Mock
     private ValueOperationsWrapper<String> typedOps;
+    @Mock
+    private com.itxinfei.callcenter.auth.audit.LoginAuditRecorder loginAuditRecorder;
 
     private AuthController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new AuthController(redisService, tenantProperties, granterBuilder, userClient, smsClient, mailHelper);
+        controller = new AuthController(redisService, tenantProperties, granterBuilder, userClient, smsClient, mailHelper, loginAuditRecorder);
     }
 
     /**
