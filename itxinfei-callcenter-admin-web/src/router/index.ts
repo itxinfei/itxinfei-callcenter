@@ -149,6 +149,18 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '通话摘要' }
       },
       {
+        path: 'calling/billing-rate',
+        name: 'calling-billing-rate',
+        component: () => import('@/views/calling/billing-rate/index.vue'),
+        meta: { title: '费率配置' }
+      },
+      {
+        path: 'calling/billing-budget',
+        name: 'calling-billing-budget',
+        component: () => import('@/views/calling/billing-budget/index.vue'),
+        meta: { title: '月度预算' }
+      },
+      {
         path: 'calling/quality',
         name: 'calling-quality',
         component: () => import('@/views/calling/quality/index.vue'),

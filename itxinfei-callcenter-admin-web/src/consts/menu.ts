@@ -88,7 +88,9 @@ export const menuTree: MenuGroup[] = [
       { key: 'report', title: '通话报表', path: '/calling/report', perm: 'ITXINFEI_CALLCENTER_PAGE_CDR_REPORT' },
       { key: 'sla', title: '服务水平报表', path: '/calling/sla', perm: 'ITXINFEI_CALLCENTER_PAGE_SLA' },
       { key: 'worktime', title: '坐席工时', path: '/calling/worktime', perm: 'ITXINFEI_CALLCENTER_PAGE_WORKTIME' },
-      { key: 'summary', title: '通话摘要', path: '/calling/summary', perm: 'ITXINFEI_CALLCENTER_PAGE_SUMMARY' }
+      { key: 'summary', title: '通话摘要', path: '/calling/summary', perm: 'ITXINFEI_CALLCENTER_PAGE_SUMMARY' },
+      { key: 'billingRate', title: '费率配置', path: '/calling/billing-rate', perm: 'ITXINFEI_CALLCENTER_PAGE_BILLING_RATE' },
+      { key: 'billingBudget', title: '月度预算', path: '/calling/billing-budget', perm: 'ITXINFEI_CALLCENTER_PAGE_BILLING_BUDGET' }
     ]
   },
   {

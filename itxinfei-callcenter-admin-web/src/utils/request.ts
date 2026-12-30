@@ -124,8 +124,8 @@ export class Request {
     return this.instance.post(url, data, config) as unknown as Promise<ApiResult<T>>
   }
 
-  put<T = unknown>(url: string, data?: unknown) {
-    return this.instance.put(url, data) as unknown as Promise<ApiResult<T>>
+  put<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig) {
+    return this.instance.put(url, data, config) as unknown as Promise<ApiResult<T>>
   }
 
   delete<T = unknown>(url: string, params?: Record<string, unknown>) {

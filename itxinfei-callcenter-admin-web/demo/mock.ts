@@ -1466,6 +1466,8 @@ export function resolveDemo(
         leaf('43', 'g4', '服务水平报表', 'ITXINFEI_CALLCENTER_PAGE_SLA'),
         leaf('44', 'g4', '坐席工时', 'ITXINFEI_CALLCENTER_PAGE_WORKTIME'),
         leaf('45', 'g4', '通话摘要', 'ITXINFEI_CALLCENTER_PAGE_SUMMARY'),
+        leaf('46', 'g4', '费率配置', 'ITXINFEI_CALLCENTER_PAGE_BILLING_RATE'),
+        leaf('47', 'g4', '月度预算', 'ITXINFEI_CALLCENTER_PAGE_BILLING_BUDGET'),
       ]},
       { id: 'g5', parentId: 0, functionName: '质量与服务', code: 'ITXINFEI_CALLCENTER_CALL_QUALITY', functionType: 1, children: [
         leaf('51', 'g5', '录音质检', 'ITXINFEI_CALLCENTER_PAGE_QUALITY'),
@@ -2502,6 +2504,53 @@ export function resolveDemo(
       note: '仅评估触发条件，不执行动作（演示）'
     })
   }
+
+  // ---------- 号码池与计费（M3 批 3 收尾新增页面对应演示数据） ----------
+  if (path === '/number-pool/list' && m === 'get') {
+    return ok([
+      { id: 'p501', name: '主叫显号池（演示）', type: 1, description: '外呼时按权重轮换的主叫号码', enabled: true },
+      { id: 'p502', name: '被叫显号池（演示）', type: 2, description: '呼入时对外展示的固话号码', enabled: true }
+    ])
+  }
+  const poolNumbersMatch = /^\/number-pool\/([^/]+)\/numbers$/.exec(path)
+  if (poolNumbersMatch && m === 'get') {
+    const poolId = poolNumbersMatch[1]
+    const rows = poolId === 'p501'
+      ? [
+          { numberId: 'n701', phone: '022-58560101', type: 1, area: '天津', weight: 60, enabled: true },
+          { numberId: 'n702', phone: '022-58560102', type: 1, area: '天津', weight: 40, enabled: true }
+        ]
+      : [
+          { numberId: 'n801', phone: '022-58560201', type: 2, area: '天津', weight: 100, enabled: true }
+        ]
+    return ok(rows)
+  }
+  if (path === '/billing/rate/list' && m === 'get') {
+    const dimension = String(query.dimension ?? 'TRUNK')
+    const all = [
+      { id: 'r901', dimension: 'TRUNK', targetId: 't301', connectFeeFen: 3, perMinuteFeeFen: 12, minSeconds: 6, roundSeconds: 60, enabled: true },
+      { id: 'r902', dimension: 'TRUNK', targetId: 't302', connectFeeFen: 2, perMinuteFeeFen: 10, minSeconds: 6, roundSeconds: 60, enabled: true },
+      { id: 'r903', dimension: 'NUMBER', targetId: 'n701', connectFeeFen: 5, perMinuteFeeFen: 15, minSeconds: 6, roundSeconds: 60, enabled: true }
+    ]
+    return ok(all.filter((row) => row.dimension === dimension))
+  }
+  if (path === '/billing/daily/page' && m === 'get') {
+    const month = String(query.month ?? '')
+    const all = [
+      { billDate: '2026-12-01', dimension: 'TRUNK', targetId: 't301', callCount: 214, totalSeconds: 48210, billableSeconds: 49200, amountFen: 10290, recalculatedAt: now() },
+      { billDate: '2026-12-01', dimension: 'TRUNK', targetId: 't302', callCount: 166, totalSeconds: 31080, billableSeconds: 31500, amountFen: 5538, recalculatedAt: now() },
+      { billDate: '2026-12-02', dimension: 'TRUNK', targetId: 't301', callCount: 198, totalSeconds: 44020, billableSeconds: 44700, amountFen: 9441, recalculatedAt: now() },
+      { billDate: '2026-12-02', dimension: 'TRUNK', targetId: 't302', callCount: 141, totalSeconds: 26900, billableSeconds: 27300, amountFen: 4809, recalculatedAt: now() },
+      { billDate: '2026-12-03', dimension: 'TRUNK', targetId: 't301', callCount: 173, totalSeconds: 38110, billableSeconds: 38700, amountFen: 8082, recalculatedAt: now() }
+    ]
+    const rows = month ? all.filter((row) => String(row.billDate).startsWith(month)) : all
+    return ok(pageOf(rows, query))
+  }
+  if (path === '/billing/budget/overview' && m === 'get') {
+    return ok({ month: '2026-12', budgetFen: 500000, spentFen: 318400, usedPercent: 63, warnPercent: 80, stopEnabled: true, status: 'OK' })
+  }
+  // 费率与预算的写接口：演示站不落盘，统一回成功，保证表单流程能走通
+  if (path.startsWith('/billing/') && (m === 'post' || m === 'put' || m === 'delete')) return ok(true)
 
   return miss()
 }
