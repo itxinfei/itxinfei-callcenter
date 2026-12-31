@@ -33,6 +33,11 @@ services:
       - AGI_HOST=${AGI_HOST:-192.168.20.180}
       # 录音回传地址（渲染进 extensions.conf [globals]）；留空 = Asterisk 只把录音落本地 monitor 目录
       - ITXINFEI_CALLCENTER_RECORD_URL=${ITXINFEI_CALLCENTER_RECORD_URL:-}
+    # 容量口径（VER-04，2026-12-31 实测）：可承载并发 ≈ memory.max ÷ 10 MB
+    # （1 GiB 只够约 96 路，3 GiB 承载 200 路全通，2 GiB 临界不稳定）。
+    # 限额不足时 200 档约一半失败，失败响应是 SIP 603 Decline(Q.850 cause=16)，
+    # 看起来像功能故障其实是内存不足；触发点在瞬时内存压力，别按稳态 RSS 规划。
+    mem_limit: 3g
     # 200 路以上放开文件句柄，避免 SIP/RTP socket 耗尽
     ulimits:
       nofile:
