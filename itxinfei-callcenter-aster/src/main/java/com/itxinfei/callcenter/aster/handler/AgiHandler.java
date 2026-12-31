@@ -59,6 +59,13 @@ import static org.asteriskjava.live.QueueMemberState.DEVICE_NOT_INUSE;
 @RequiredArgsConstructor
 public class AgiHandler extends AgiAbstractScript {
 
+    /**
+     * 呼入走不到任何流程时给客户的提示音（Asterisk sounds 目录里的录音名，不带扩展名）。
+     * 号码没配路由、路由指向的流程被删或没发布，原先都是直接挂断，客户只听到一声静音，
+     * 分不清是打错号还是系统故障。录音格式与其它提示音一致：8000Hz / 16bit / 单声道。
+     */
+    private static final String CALL_UNREACHABLE_PROMPT = "call-unreachable";
+
     private final IProcessService processService;
     private final IvrService ivrService;
     private final EndpointsDao endpointsDao;
@@ -193,6 +200,8 @@ public class AgiHandler extends AgiAbstractScript {
                 }
 
                 log.warn("[{}]{}未命中呼入路由：reason={}", PhoneMasker.mask(agiSupport.getPhone()), agiSupport.channel().getName(), plan.reason());
+                // 客户拨了一个没配路由的号码：先播「暂时无法接通」再挂，别让客户只听到静音
+                agiSupport.playback(CALL_UNREACHABLE_PROMPT);
                 agiSupport.hangup();
             } finally {
                 // 分派结局是"没人接"时先打标记：客户听了排队音乐但始终没人服务，
@@ -235,7 +244,8 @@ public class AgiHandler extends AgiAbstractScript {
         CallRouteProcessEnum processEnum = CallRouteProcessEnum.valueOf(type);
         log.info("执行 IVR 流程：phone={}, type={}, routeId={}", PhoneMasker.mask(agiSupport.getPhone()), processEnum.getName(), routeId);
         if (!processService.existsFlowById(routeId, processEnum)) {
-            log.warn("[{}]未查找到流程，电话直接挂断.......", PhoneMasker.mask(agiSupport.getPhone()));
+            log.warn("[{}]未查找到流程，播提示音后挂断.......", PhoneMasker.mask(agiSupport.getPhone()));
+            agiSupport.playback(CALL_UNREACHABLE_PROMPT);
             agiSupport.hangup();
             return;
         }
