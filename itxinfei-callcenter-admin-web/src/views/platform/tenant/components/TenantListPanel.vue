@@ -99,7 +99,7 @@ const filtersOpen = computed({
 </el-select>
                 </div>
               </template>
-              <el-button type="primary" @click="searchTenants">查询</el-button>
+              <el-button v-if="!isMobile || filtersOpen" type="primary" @click="searchTenants">查询</el-button>
               <el-button v-if="!isMobile || filtersOpen" @click="resetTenants">重置</el-button>
               <div class="toolbar__right">
                 <el-button :aria-label="isMobile ? '刷新' : undefined" @click="fetchTenants(); fetchAudits()">

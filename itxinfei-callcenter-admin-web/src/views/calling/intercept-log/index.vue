@@ -166,8 +166,8 @@ onMounted(() => {
             />
           </div>
         </template>
-        <el-button type="primary" @click="search">查询</el-button>
-        <el-button @click="resetQuery">重置</el-button>
+        <el-button v-if="!isMobile || filtersOpen" type="primary" @click="search">查询</el-button>
+        <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">重置</el-button>
       </div>
 
       <div v-if="loadError && list.length" class="refresh-note">刷新失败，下面是上一次的结果</div>

@@ -62,7 +62,7 @@ const status = computed({
         </el-select>
       </div>
     </template>
-    <el-button type="primary" @click="emit('search')">查询</el-button>
+    <el-button v-if="!isMobile || filtersOpen" type="primary" @click="emit('search')">查询</el-button>
     <el-button v-if="!isMobile || filtersOpen" @click="emit('reset')">
       <Refresh />
       重置

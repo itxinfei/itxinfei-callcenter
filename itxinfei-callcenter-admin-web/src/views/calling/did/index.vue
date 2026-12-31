@@ -313,7 +313,7 @@ onMounted(() => {
 </el-select>
           </div>
         </template>
-        <el-button type="primary" @click="search">查询</el-button>
+        <el-button v-if="!isMobile || filtersOpen" type="primary" @click="search">查询</el-button>
         <el-button v-if="!isMobile || filtersOpen" @click="resetQuery">
           <Refresh />
           重置

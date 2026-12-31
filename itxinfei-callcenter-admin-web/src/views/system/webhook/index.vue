@@ -197,7 +197,7 @@ onMounted(() => {
 </el-select>
           </div>
         </template>
-        <el-button type="primary" @click="search">
+        <el-button v-if="!isMobile || filtersOpen" type="primary" @click="search">
           <Refresh />
           查询
         </el-button>

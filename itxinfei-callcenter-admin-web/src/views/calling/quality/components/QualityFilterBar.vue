@@ -57,7 +57,7 @@ const filtersOpen = ref(false)
       </div>
     </template>
     <div class="toolbar__right">
-      <el-button type="primary" @click="emit('search')">
+      <el-button v-if="!isMobile || filtersOpen" type="primary" @click="emit('search')">
         <Search />
         查询
       </el-button>

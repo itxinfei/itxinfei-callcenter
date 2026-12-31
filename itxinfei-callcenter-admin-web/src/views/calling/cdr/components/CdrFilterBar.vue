@@ -145,7 +145,7 @@ function doExport() {
         />
       </div>
     </template>
-    <el-button type="primary" @click="doSearch">
+    <el-button v-if="!isMobile || filtersOpen" type="primary" @click="doSearch">
       <Search />
       查询
     </el-button>

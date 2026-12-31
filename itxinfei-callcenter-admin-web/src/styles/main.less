@@ -649,6 +649,25 @@
   .xf-modal-scroll--short .el-dialog__body {
     max-height: 58vh;
   }
+
+  /* 移动端弹窗宽度自适应：组件里写的是 640px/480px 固定宽，在 390 屏上右侧会跑出屏幕
+     （实测 640px 弹窗右边界越界 250px，底部保存按钮点不到），统一收成视口 94%。
+     正文超高时内部滚动，底部按钮常驻可见。 */
+  .el-dialog {
+    width: 94% !important;
+    max-width: 560px;
+    margin: 6vh auto 0;
+  }
+
+  .el-dialog__body {
+    max-height: 64vh;
+    overflow-y: auto;
+  }
+
+  .el-message-box {
+    width: 90% !important;
+    max-width: 400px;
+  }
 }
 
 /**

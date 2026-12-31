@@ -50,5 +50,9 @@ const formVisible = computed({
         <el-input type="textarea" v-model="form.remark" :rows="3" :maxlength="200" show-word-limit />
       </el-form-item>
     </el-form>
+    <template #footer>
+      <el-button @click="formVisible = false">取消</el-button>
+      <el-button type="primary" :loading="formLoading" @click="submit">保存</el-button>
+    </template>
   </el-dialog>
 </template>
