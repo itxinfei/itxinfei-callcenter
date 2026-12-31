@@ -59,4 +59,12 @@ services:
       # 通话时长直接算错，所以必须把宿主机时区挂进来。
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro
+      # 2026-11-29 治理：原为镜像声明的匿名卷，容器重建即丢数据，改 bind（与 88 运行态一致）。
+      # 首次部署前需先建目录：mkdir -p ./volumes/{etc-asterisk,spool,keys,phoneprov,sounds}
+      # （批 66 补；缺 bind 时照本文件重建会丢 dialplan 等运行态数据，见 docs/64 §九十八）
+      - ./volumes/etc-asterisk:/etc/asterisk
+      - ./volumes/spool:/var/spool/asterisk
+      - ./volumes/keys:/var/lib/asterisk/keys
+      - ./volumes/phoneprov:/var/lib/asterisk/phoneprov
+      - ./volumes/sounds:/var/lib/asterisk/sounds
     restart: always
