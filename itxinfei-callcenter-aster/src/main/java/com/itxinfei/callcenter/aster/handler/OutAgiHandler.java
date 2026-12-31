@@ -115,15 +115,41 @@ public class OutAgiHandler extends AgiAbstractScript {
         }
     }
 
-    /**
-     * 外呼目标号。
-     * <p>取当前 dialplan 执行号（agi_extension）：坐席话机拨号时它就是客户号码；
-     * 由 AMI/CLI Originate 建出来的通道，DNID 是坐席端点号（如 3001），
-     * 只有 extension 稳定等于目标号。extension 为空才退回 {@link AgiSupport#getPhone()}。</p>
-     */
+    /** 外呼目标号：从 AGI 通道取值后交给 {@link #outboundTarget} 判定，口径由单测钉住 */
     private String targetOf(AgiSupport agiSupport) {
-        String dialed = agiSupport.request().getExtension();
-        return Fc.isBlank(dialed) ? agiSupport.getPhone() : dialed.trim();
+        return outboundTarget(agiSupport.channel().getName(),
+                agiSupport.request().getExtension(), agiSupport.getPhone());
+    }
+
+    /**
+     * 外呼目标号解析（包级可见，字段口径由单测钉住）。
+     * <p>取当前 dialplan 执行号（agi_extension）：坐席话机拨号时它就是客户号码；
+     * 由 AMI/CLI Originate 建出来的坐席腿，dialplan 把坐席端点号当分机号传进来（如 3001），
+     * 采信它会把被叫写成坐席自己的分机号。所以 extension 缺失、或正好等于本通道坐席端点时，
+     * 不采信，改用 DNID（{@code dnis}）。</p>
+     */
+    static String outboundTarget(String channelName, String extension, String dnis) {
+        String dialed = Fc.isBlank(extension) ? null : extension.trim();
+        String seat = AsteriskChannelName.endpointOf(channelName);
+        if (Fc.isNotBlank(dialed) && !isSelfDialed(seat, dialed)) {
+            return dialed;
+        }
+        log.info("[OutAgi] 当前拨号号缺失或等于坐席自身端点，被叫改用 DNID==>>endpoint={}, dialed={}, dnis={}",
+                seat, dialed, PhoneMasker.mask(dnis));
+        return dnis;
+    }
+
+    /**
+     * 坐席给自己拨号：AMI Originate 场景 dialplan 传下来的 exten 就是坐席端点号（3001 / 3001web），
+     * 那不是客户号码。两种写法都认，避免只判一种漏掉另一半。
+     */
+    private static boolean isSelfDialed(String seat, String dialed) {
+        if (Fc.isBlank(seat)) {
+            return false;
+        }
+        String lower = seat.toLowerCase();
+        String withoutWeb = lower.endsWith("web") ? lower.substring(0, lower.length() - 3) : lower;
+        return dialed.equalsIgnoreCase(lower) || dialed.equalsIgnoreCase(withoutWeb);
     }
 
     /**

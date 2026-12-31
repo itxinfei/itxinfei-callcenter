@@ -216,6 +216,20 @@ public class CallRecordRecorder {
                     .setIsTransfer(Boolean.FALSE)
                     .setCallTime(DateUtil.date())
                     .setFileId(recordId(support));
+            // 同一通呼叫可能已被点击外呼链路（AMI Originate 事件 → CallControlRecordRecorder）写过一条：
+            // AGI 只是它的第二条写入路径，各写各的就会出现「一通电话两条话单」（O-T56-01）。
+            // 按 uniqueid 命中既有记录就复用并补齐空字段，不再新增
+            CallInfoDO existing = findByLinkedId(call.getLinkedId());
+            if (existing != null) {
+                CallInfoDO patch = mergeInto(existing, call);
+                if (patch != null) {
+                    // 只写补进去的列（patch 仅含 id + 非空值），不做全量覆盖，避免踩掉另一条链路刚写的收尾字段
+                    updateWithRetry(patch);
+                }
+                log.info("[Cdr] 外呼话单已由点击外呼链路落库，复用不新增==>>uniqueid={}, id={}",
+                        existing.getLinkedId(), existing.getId());
+                return existing;
+            }
             saveWithRetry(call);
             log.info("[Cdr] 外呼开始落库==>>uniqueid={}, phone={}, seat={}, recordId={}",
                     call.getLinkedId(), PhoneMasker.mask(call.getPhone()), cleanExtension, call.getFileId());
@@ -226,6 +240,64 @@ public class CallRecordRecorder {
                     CDR_WRITE_ATTEMPTS, PhoneMasker.mask(phone), e.toString(), e);
             return null;
         }
+    }
+
+    /**
+     * 按 uniqueid 查既有话单（点击外呼链路先落的那条）。
+     * <p>查重失败只告警、返回 null 按新记录写：查重是防重复，不能让它把通话本身带崩。</p>
+     */
+    private CallInfoDO findByLinkedId(String linkedId) {
+        if (Fc.isBlank(linkedId)) {
+            return null;
+        }
+        try {
+            return callInfoDao.getByLinkedId(linkedId);
+        } catch (Exception exception) {
+            log.warn("[Cdr] 按 uniqueid 查询既有话单失败，本次按新记录写==>>uniqueid={}, error={}",
+                    linkedId, exception.toString());
+            return null;
+        }
+    }
+
+    /**
+     * 既有话单补齐空字段，返回需要落库的增量；没补任何字段返回 null。
+     * <p>只填空、不覆盖已写值：先到者为准，两条链路谁先落库谁定口径，避免互相踩。
+     * channel_line（外呼线路）只有本侧拿得到，是最主要的补充项。</p>
+     */
+    private CallInfoDO mergeInto(CallInfoDO existing, CallInfoDO incoming) {
+        CallInfoDO patch = new CallInfoDO().setId(existing.getId());
+        boolean changed = false;
+        if (Fc.isBlank(existing.getPhone()) && Fc.isNotBlank(incoming.getPhone())) {
+            existing.setPhone(incoming.getPhone());
+            patch.setPhone(incoming.getPhone());
+            changed = true;
+        }
+        if (Fc.isBlank(existing.getExtension()) && Fc.isNotBlank(incoming.getExtension())) {
+            existing.setExtension(incoming.getExtension());
+            patch.setExtension(incoming.getExtension());
+            changed = true;
+        }
+        if (Fc.isBlank(existing.getChannelName()) && Fc.isNotBlank(incoming.getChannelName())) {
+            existing.setChannelName(incoming.getChannelName());
+            patch.setChannelName(incoming.getChannelName());
+            changed = true;
+        }
+        if (Fc.isBlank(existing.getChannelLine()) && Fc.isNotBlank(incoming.getChannelLine())) {
+            existing.setChannelLine(incoming.getChannelLine());
+            patch.setChannelLine(incoming.getChannelLine());
+            changed = true;
+        }
+        if (Fc.isBlank(existing.getFileId()) && Fc.isNotBlank(incoming.getFileId())) {
+            existing.setFileId(incoming.getFileId());
+            patch.setFileId(incoming.getFileId());
+            changed = true;
+        }
+        if (existing.getCallTime() == null) {
+            existing.setCallTime(incoming.getCallTime());
+            patch.setCallTime(incoming.getCallTime());
+            changed = true;
+        }
+        return changed ? patch : null;
     }
 
     /** 端点名去掉 web 后缀就是坐席分机：3001web → 3001 */
@@ -276,7 +348,8 @@ public class CallRecordRecorder {
             }
             call.setHangupTime(DateUtil.date())
                     .setState(CallStateEnum.HANG)
-                    .setHangupUser(HANGUP_BY_AGENT);
+                    // 挂断方先到的更精确（对侧呼叫控制链路会写坐席分机或 user），本侧恒为 agent，只补空不覆盖
+                    .setHangupUser(Fc.isBlank(call.getHangupUser()) ? HANGUP_BY_AGENT : call.getHangupUser());
             if (Fc.isNotBlank(amd)) {
                 call.setAmdStatus(amd);
             }

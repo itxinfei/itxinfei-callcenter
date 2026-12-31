@@ -215,7 +215,7 @@ public class CallControlRecordRecorder {
         if (call.getSeatId() == null || Fc.isBlank(call.getTarget())) {
             return;
         }
-        began.computeIfAbsent(call.getCallId(), id -> inTenant(call.getTenantCode(), () -> insert(call)));
+        began.computeIfAbsent(call.getCallId(), id -> inTenant(call.getTenantCode(), () -> insertOrReuse(call)));
         purgeIfNeeded();
     }
 
@@ -231,9 +231,82 @@ public class CallControlRecordRecorder {
         finished.removeIf(id -> !began.containsKey(id));
     }
 
-    private CallInfoDO insert(CallControlCallVO call) {
+    /**
+     * 落库前先按 linked_id 去重。
+     * <p>同一通点击外呼会被两条链路各写一次：本组件走 AMI Originate 事件（out_type=22），坐席腿经 dialplan
+     * outbound-dialer → callout.agi 又落一条（{@code CallRecordRecorder#beginOutbound}，out_type=21），
+     * 各写各的就出现「一通电话两条话单」（O-T56-01）。命中既有记录就复用并补齐空字段，不再新增；
+     * 对侧 {@code findByLinkedId}/{@code mergeInto} 是同一套口径。</p>
+     */
+    private CallInfoDO insertOrReuse(CallControlCallVO call) {
+        CallInfoDO incoming = build(call);
+        CallInfoDO existing = findByLinkedId(incoming.getLinkedId());
+        if (existing != null) {
+            CallInfoDO patch = mergeInto(existing, incoming);
+            if (patch != null) {
+                // patch 只含 id + 非空列，仅写补进去的字段，不覆盖另一条链路刚写的收尾值
+                callInfoDao.updateById(patch);
+            }
+            log.info("[Cdr][CallControl] 话单已由外呼 AGI 链路落库，复用不新增==>>uniqueid={}, id={}",
+                    existing.getLinkedId(), existing.getId());
+            return existing;
+        }
+        callInfoDao.save(incoming);
+        log.info("[Cdr][CallControl] 网页外呼开始落库==>>uniqueid={}, phone={}, seat={}, ext={}",
+                incoming.getLinkedId(), PhoneMasker.mask(incoming.getPhone()), call.getSeatNo(), incoming.getExtension());
+        callEventPublisher.publish("call.begin", call.getTenantCode(), incoming);
+        return incoming;
+    }
+
+    /** 查重失败只告警、按新记录写：去重是防重复，不能让它把通话带崩 */
+    private CallInfoDO findByLinkedId(String linkedId) {
+        if (Fc.isBlank(linkedId)) {
+            return null;
+        }
+        try {
+            return callInfoDao.getByLinkedId(linkedId);
+        } catch (Exception exception) {
+            log.warn("[Cdr][CallControl] 按 uniqueid 查询既有话单失败，本次按新记录写==>>uniqueid={}, error={}",
+                    linkedId, exception.toString());
+            return null;
+        }
+    }
+
+    /** 既有话单补齐空字段，返回需要落库的增量；没补任何字段返回 null。先到者为准，不覆盖已写值 */
+    private CallInfoDO mergeInto(CallInfoDO existing, CallInfoDO incoming) {
+        CallInfoDO patch = new CallInfoDO().setId(existing.getId());
+        boolean changed = false;
+        if (Fc.isBlank(existing.getPhone()) && Fc.isNotBlank(incoming.getPhone())) {
+            existing.setPhone(incoming.getPhone());
+            patch.setPhone(incoming.getPhone());
+            changed = true;
+        }
+        if (Fc.isBlank(existing.getExtension()) && Fc.isNotBlank(incoming.getExtension())) {
+            existing.setExtension(incoming.getExtension());
+            patch.setExtension(incoming.getExtension());
+            changed = true;
+        }
+        if (Fc.isBlank(existing.getChannelName()) && Fc.isNotBlank(incoming.getChannelName())) {
+            existing.setChannelName(incoming.getChannelName());
+            patch.setChannelName(incoming.getChannelName());
+            changed = true;
+        }
+        if (Fc.isBlank(existing.getFileId()) && Fc.isNotBlank(incoming.getFileId())) {
+            existing.setFileId(incoming.getFileId());
+            patch.setFileId(incoming.getFileId());
+            changed = true;
+        }
+        if (existing.getCallTime() == null) {
+            existing.setCallTime(incoming.getCallTime());
+            patch.setCallTime(incoming.getCallTime());
+            changed = true;
+        }
+        return changed ? patch : null;
+    }
+
+    private CallInfoDO build(CallControlCallVO call) {
         Date now = DateUtil.date();
-        CallInfoDO record = new CallInfoDO()
+        return new CallInfoDO()
                 .setType(CallTypeEnum.OUT)
                 .setOutType(CallOutTypeEnum.OUT_WEB)
                 .setPhone(cleanPhone(call.getTarget()))
@@ -245,11 +318,6 @@ public class CallControlRecordRecorder {
                 .setCallTime(toDate(call.getCreatedAt(), now))
                 // 录音标识占位：dialplan 以此命名/回传录音，回传成功后 saveFile 换成真实文件 ID
                 .setFileId(Fc.isBlank(call.getFileId()) ? null : call.getFileId());
-        callInfoDao.save(record);
-        log.info("[Cdr][CallControl] 网页外呼开始落库==>>uniqueid={}, phone={}, seat={}, ext={}",
-                record.getLinkedId(), PhoneMasker.mask(record.getPhone()), call.getSeatNo(), record.getExtension());
-        callEventPublisher.publish("call.begin", call.getTenantCode(), record);
-        return record;
     }
 
     private void answer(CallControlCallVO call) {
@@ -258,7 +326,7 @@ public class CallControlRecordRecorder {
             return;
         }
         CallInfoDO record = began.computeIfAbsent(call.getCallId(),
-                id -> inTenant(call.getTenantCode(), () -> insert(call)));
+                id -> inTenant(call.getTenantCode(), () -> insertOrReuse(call)));
         if (record == null) {
             return;
         }
@@ -275,7 +343,7 @@ public class CallControlRecordRecorder {
             return;
         }
         CallInfoDO record = began.computeIfAbsent(call.getCallId(),
-                id -> inTenant(call.getTenantCode(), () -> insert(call)));
+                id -> inTenant(call.getTenantCode(), () -> insertOrReuse(call)));
         if (record == null) {
             return;
         }
@@ -285,9 +353,12 @@ public class CallControlRecordRecorder {
                     .setHangupTime(toDate(call.getEndedAt(), DateUtil.date()))
                     .setHangupUser(resolveHangupUser(call))
                     .setHangupCause(call.getHangupCauseText())
-                    .setHangupState(record.getAnswerTime() != null
-                            ? CallHangStateEnum.NORMALLY
-                            : CallHangStateEnum.UN_ANSWER)
+                    // 机器应答（MACHINE）是对侧 AGI 链路的精确结论，比「接通过没有」的粗口径优先，不能覆盖
+                    .setHangupState(record.getHangupState() == CallHangStateEnum.MACHINE
+                            ? CallHangStateEnum.MACHINE
+                            : record.getAnswerTime() != null
+                                    ? CallHangStateEnum.NORMALLY
+                                    : CallHangStateEnum.UN_ANSWER)
                     .setIsTransfer(transferred);
             fillLinked(record, call);
             updateWithoutFileId(record, () -> callInfoDao.updateById(record));

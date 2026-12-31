@@ -17,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import com.itxinfei.callcenter.aster.internal.agi.fastagi.support.AgiSupport;
@@ -34,12 +35,14 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -458,6 +461,53 @@ class CallRecordRecorderTest {
         recorder.applyAmdResult(inProgress(), "   ");
 
         verifyNoInteractions(callInfoDao);
+    }
+
+    /** 点击外呼链路已落过同一通（同 uniqueid）：AGI 复用既有话单，不新增第二条（O-T56-01） */
+    @Test
+    void beginOutboundReusesRecordWrittenByClickToCall() {
+        AgiSupport support = agi("u-dup", "PJSIP/3001-00000001", Map.of());
+        CallInfoDO existing = new CallInfoDO()
+                .setId(9L)
+                .setLinkedId("u-dup")
+                .setPhone("13900000001")
+                .setFileId("mix-0001");
+        when(callInfoDao.getByLinkedId("u-dup")).thenReturn(existing);
+
+        CallInfoDO reused = recorder.beginOutbound(support, "13900000001", "3001", line("88888888"));
+
+        assertSame(existing, reused);
+        verify(callInfoDao, never()).save(any());
+        ArgumentCaptor<CallInfoDO> patch = ArgumentCaptor.forClass(CallInfoDO.class);
+        verify(callInfoDao).updateById(patch.capture());
+        // 只补空字段：线路来自本侧，先到者的号码与录音标识不被覆盖
+        assertEquals("88888888", patch.getValue().getChannelLine());
+        assertNull(patch.getValue().getFileId());
+        assertEquals("13900000001", existing.getPhone());
+    }
+
+    /** 查重失败不能中断本次外呼：按新记录写（O-T56-01） */
+    @Test
+    void beginOutboundFallsBackToInsertWhenDuplicateQueryFails() {
+        AgiSupport support = agi("u-err", "PJSIP/3001-00000001", Map.of());
+        when(callInfoDao.getByLinkedId("u-err")).thenThrow(new IllegalStateException("db down"));
+
+        CallInfoDO call = recorder.beginOutbound(support, "13900000001", "3001", null);
+
+        assertNotNull(call);
+        verify(callInfoDao).save(call);
+    }
+
+    /** 对侧呼叫控制链路已写过更精确的挂断方（user/坐席分机），本侧恒为 agent，只补空不覆盖 */
+    @Test
+    void finishOutboundDoesNotOverwritePreciseHangupUser() {
+        CallInfoDO call = inProgress();
+        call.setHangupUser("user");
+
+        recorder.finishOutbound(call, variables(Map.of("DIALSTATUS", "ANSWER")), line("88888888"));
+
+        assertEquals("user", call.getHangupUser());
+        verify(callInfoDao).updateById(call);
     }
 
     private static CallInfoDO inProgress() {
