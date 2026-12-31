@@ -41,7 +41,7 @@ defineProps<{
  clearable
  placeholder="目标租户编码"
 
-                @keyup.enter
+                @keyup.enter="searchAudits"
               />
               <el-select class="xf-w-150"
  v-model="auditQuery.action"

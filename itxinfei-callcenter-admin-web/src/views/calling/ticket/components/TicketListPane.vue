@@ -130,9 +130,9 @@ defineExpose({ load, reload })
     <el-select v-model="query.scope" class="toolbar-status">
       <el-option v-for="(opt, optIdx) in SCOPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
     </el-select>
-    <el-checkbox v-model:checked="query.overdue">只看超时</el-checkbox>
-    <!-- 主操作贴右，与线路、号码等列表页同一位置 -->
+    <!-- 主操作贴右，与线路、号码等列表页同一位置；「只看超时」跟按钮成组，别悬在筛选和按钮中间 -->
     <div class="toolbar__right">
+      <el-checkbox v-model:checked="query.overdue">只看超时</el-checkbox>
       <el-button type="primary" @click="reload">查询</el-button>
       <el-button type="primary" plain @click="emit('create')">新建工单</el-button>
     </div>

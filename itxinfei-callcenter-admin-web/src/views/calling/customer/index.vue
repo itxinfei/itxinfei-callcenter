@@ -254,22 +254,23 @@ onMounted(load)
   <div class="customer-page">
     <div class="xf-card xf-card--solid">
       <div class="toolbar">
-        <el-space wrap>
-          <el-input
- v-model="query.keyword"
- class="xf-w-240"
- placeholder="姓名 / 公司 / 号码片段 / 标签"
- clearable
-            @keyup.enter
-          />
-          <el-select v-model="query.level" class="xf-w-130" placeholder="全部等级" clearable>
-            <el-option :value="1">普通</el-option>
-            <el-option :value="2">重点</el-option>
-            <el-option :value="3">VIP</el-option>
-          </el-select>
+        <el-input
+          v-model="query.keyword"
+          class="xf-w-240"
+          placeholder="姓名 / 公司 / 号码片段 / 标签"
+          clearable
+          @keyup.enter="reload"
+        />
+        <el-select v-model="query.level" class="xf-w-130" placeholder="全部等级" clearable>
+          <el-option :value="1">普通</el-option>
+          <el-option :value="2">重点</el-option>
+          <el-option :value="3">VIP</el-option>
+        </el-select>
+        <!-- 主操作贴右，与工单、线路、号码等列表页保持同一位置 -->
+        <div class="toolbar__right">
           <el-button type="primary" @click="reload">查询</el-button>
           <el-button type="primary" plain @click="openCreate">新建档案</el-button>
-        </el-space>
+        </div>
       </div>
 
       <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
@@ -290,7 +291,7 @@ onMounted(load)
         <span class="muted"> · 接 {{ row.connectedCalls ?? 0 }}</span>
         </template>
         </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="操作" width="170">
+        <el-table-column v-if="isNarrowTable" label="操作" width="150">
         <template #default="{ row }">
         <div class="action-cell">
         <el-button link size="small" @click="openDial(row)">回拨</el-button>
@@ -306,13 +307,13 @@ onMounted(load)
         </div>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="maskedPhone" label="客户号码" width="150">
+        <el-table-column v-if="!(isNarrowTable)" prop="maskedPhone" label="客户号码" width="140">
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="name" label="姓名" width="120">
+        <el-table-column v-if="!(isNarrowTable)" prop="name" label="姓名" width="100">
         </el-table-column>
         <el-table-column v-if="!(isNarrowTable)" prop="company" label="公司" show-overflow-tooltip>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="标签" width="200">
+        <el-table-column v-if="!(isNarrowTable)" label="标签" width="160">
         <template #default="{ row }">
         <el-space v-if="tagList(row.tags).length" wrap size="small">
         <el-tag v-for="tag in tagList(row.tags)" :key="tag">{{ tag }}</el-tag>
@@ -335,12 +336,12 @@ onMounted(load)
         <span class="muted"> · 接 {{ row.connectedCalls ?? 0 }}</span>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="更新时间" width="140">
+        <el-table-column v-if="!(isNarrowTable)" label="更新时间" width="130">
         <template #default="{ row }">
         <span class="muted">{{ formatTime(row.updateTime) }}</span>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="操作" width="170">
+        <el-table-column v-if="!(isNarrowTable)" label="操作" width="150">
         <template #default="{ row }">
         <div class="action-cell">
         <el-button link size="small" @click="openDial(row)">回拨</el-button>

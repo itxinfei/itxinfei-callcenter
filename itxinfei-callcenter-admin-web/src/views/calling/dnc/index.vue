@@ -515,7 +515,7 @@ onMounted(() => {
  clearable
             :maxlength="32"
  placeholder="输入被叫号码，自动按名单口径规范化"
-            @keyup.enter
+            @keyup.enter="submitCheck"
           />
         </el-form-item>
         <div v-if="checkResult" class="check-result" :class="checkResult.blocked ? 'is-blocked' : 'is-pass'">

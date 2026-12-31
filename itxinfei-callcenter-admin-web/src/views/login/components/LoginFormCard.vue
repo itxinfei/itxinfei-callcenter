@@ -127,7 +127,7 @@ async function onSubmit() {
               autocomplete="off"
               maxlength="4"
               class="login__captcha-input"
-              @keyup.enter
+              @keyup.enter="onSubmit"
             />
             <canvas
               ref="canvasRef"

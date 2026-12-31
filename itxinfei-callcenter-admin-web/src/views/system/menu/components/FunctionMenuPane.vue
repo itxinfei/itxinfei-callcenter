@@ -51,7 +51,7 @@ function typeMeta(value: FunctionType) {
  v-model="keyword"
  clearable
  placeholder="名称 / 别名 / 编码 / 地址"
-                @keyup.enter
+                @keyup.enter="fetchMenus"
               >
                 <template #prefix><Search /></template>
               </el-input>

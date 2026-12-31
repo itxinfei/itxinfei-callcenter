@@ -137,62 +137,65 @@ onMounted(async () => {
 
 <template>
   <div class="xf-page notify-page">
-    <!-- 筛选与全站一致走按钮型单选，圆点单选只用于表单里 -->
-    <div class="toolbar">
-      <el-radio-group v-model="readFilter" class="toolbar__filter" type="button" @change="onFilterChange">
-        <el-radio-button v-for="opt in FILTER_OPTIONS" :key="String(opt.value)" :value="opt.value">
-          {{ opt.label }}
-        </el-radio-button>
-      </el-radio-group>
-      <el-button :disabled="!list.some((item) => item.readStatus === 0)" @click="readAll">
-        <Check />
-        全部已读
-      </el-button>
-    </div>
-
-    <!-- 首屏才转圈；刷新已有数据时静默替换，不整页遮罩 -->
-    <div v-loading="loading && !list.length" class="xf-spin-box">
-      <div v-if="list.length" class="notify-list">
-        <button
-          v-for="item in list"
-          :key="item.id"
-          type="button"
-          class="notify-row"
-          :class="{ 'notify-row--unread': item.readStatus === 0 }"
-          :title="item.content || item.title"
-          @click="openNotify(item)"
-        >
-          <span class="notify-head">
-            <el-tag :type="xfTagType(NOTIFY_TYPE_COLORS[item.type ?? 0])">
-              {{ NOTIFY_TYPE_LABELS[item.type ?? 0] || '通知' }}
-            </el-tag>
-            <span class="notify-title">{{ item.title }}</span>
-            <span v-if="item.readStatus === 0" class="notify-unread">未读</span>
-          </span>
-          <span v-if="item.content" class="notify-content">{{ item.content }}</span>
-          <span class="notify-time">{{ formatTime(item.createTime) }}</span>
-        </button>
+    <!-- 工具条和列表放同一张卡片，别让筛选浮在页面灰底上（跟工单、客户等列表页一致） -->
+    <div class="xf-card xf-card--solid notify-card">
+      <!-- 筛选与全站一致走按钮型单选，圆点单选只用于表单里 -->
+      <div class="toolbar">
+        <el-radio-group v-model="readFilter" class="toolbar__filter" type="button" @change="onFilterChange">
+          <el-radio-button v-for="opt in FILTER_OPTIONS" :key="String(opt.value)" :value="opt.value">
+            {{ opt.label }}
+          </el-radio-button>
+        </el-radio-group>
+        <el-button :disabled="!list.some((item) => item.readStatus === 0)" @click="readAll">
+          <Check />
+          全部已读
+        </el-button>
       </div>
-      <!-- 空态沿用列表的卡片边界，否则整页只剩白底显得没加载 -->
-      <div v-else-if="!loading" class="notify-list notify-empty">
-        <EmptyState :description="emptyText">
-          <template #action>
-            <el-button v-if="loadError" link @click="load">重新加载</el-button>
-            <el-button v-else-if="readFilter === 0" link @click="clearFilter">清空筛选</el-button>
-            <el-button v-else link @click="load">刷新</el-button>
-          </template>
-        </EmptyState>
-      </div>
-    </div>
 
-    <ListPager
-      v-if="total > 0"
-      class="pager"
-      :page-num="query.pageNum"
-      :page-size="query.pageSize"
-      :total="total"
-      @change="onPageChange"
-    />
+      <!-- 首屏才转圈；刷新已有数据时静默替换，不整页遮罩 -->
+      <div v-loading="loading && !list.length" class="xf-spin-box">
+        <div v-if="list.length" class="notify-list">
+          <button
+            v-for="item in list"
+            :key="item.id"
+            type="button"
+            class="notify-row"
+            :class="{ 'notify-row--unread': item.readStatus === 0 }"
+            :title="item.content || item.title"
+            @click="openNotify(item)"
+          >
+            <span class="notify-head">
+              <el-tag :type="xfTagType(NOTIFY_TYPE_COLORS[item.type ?? 0])">
+                {{ NOTIFY_TYPE_LABELS[item.type ?? 0] || '通知' }}
+              </el-tag>
+              <span class="notify-title">{{ item.title }}</span>
+              <span v-if="item.readStatus === 0" class="notify-unread">未读</span>
+            </span>
+            <span v-if="item.content" class="notify-content">{{ item.content }}</span>
+            <span class="notify-time">{{ formatTime(item.createTime) }}</span>
+          </button>
+        </div>
+        <!-- 空态沿用列表的边界，否则整页只剩白底显得没加载 -->
+        <div v-else-if="!loading" class="notify-list notify-empty">
+          <EmptyState :description="emptyText">
+            <template #action>
+              <el-button v-if="loadError" link @click="load">重新加载</el-button>
+              <el-button v-else-if="readFilter === 0" link @click="clearFilter">清空筛选</el-button>
+              <el-button v-else link @click="load">刷新</el-button>
+            </template>
+          </EmptyState>
+        </div>
+      </div>
+
+      <ListPager
+        v-if="total > 0"
+        class="pager"
+        :page-num="query.pageNum"
+        :page-size="query.pageSize"
+        :total="total"
+        @change="onPageChange"
+      />
+    </div>
   </div>
 </template>
 
@@ -203,27 +206,36 @@ onMounted(async () => {
   gap: var(--xf-gap-md);
 }
 
+.notify-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xf-gap-md);
+}
+
 .toolbar {
   justify-content: space-between;
+  margin-bottom: 0;
 }
 
 .toolbar__filter {
   flex: none;
 }
 
+/* 卡片已由外层 .xf-card 提供，列表只留行分隔线 */
 .notify-list {
   display: flex;
   flex-direction: column;
-  background: var(--xf-surface);
-  border: 1px solid var(--xf-border);
-  border-radius: var(--xf-radius-sm);
+  background: transparent;
+  border: none;
+  border-radius: 0;
   overflow: hidden;
 }
 
 /* 空态撑到一屏高的观感，跟表格页空态一致，不让卡片塌成一条 */
 .notify-empty {
-  min-height: 360px;
+  min-height: 320px;
   justify-content: center;
+  border-top: 1px solid var(--xf-border);
 }
 
 .notify-row {

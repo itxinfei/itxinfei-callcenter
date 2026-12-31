@@ -70,7 +70,7 @@ async function submit() {
           v-model="target"
           placeholder="手机号 / 座机号 / 内部分机"
           clearable
-          @keyup.enter
+          @keyup.enter="submit"
           @change="error = ''"
         />
         <div v-if="error" class="form-error">{{ error }}</div>

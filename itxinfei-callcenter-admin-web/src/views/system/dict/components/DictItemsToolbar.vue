@@ -62,7 +62,7 @@ const emit = defineEmits<{
       clearable
       placeholder="搜索编码或名称：英文搜编码，中文搜名称"
       class="dict-filters__input"
-      @keyup.enter
+      @keyup.enter="emit('search')"
     >
       <template #prefix>
         <Search />

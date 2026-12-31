@@ -72,7 +72,7 @@ const filtersOpen = computed({
  v-model="tenantQuery.tenantCode"
  clearable
  placeholder="全部"
-                    @keyup.enter
+                    @keyup.enter="searchTenants"
                   />
                 </div>
                 <div class="xf-field">
@@ -81,7 +81,7 @@ const filtersOpen = computed({
  v-model="tenantQuery.tenantName"
  clearable
  placeholder="全部"
-                    @keyup.enter
+                    @keyup.enter="searchTenants"
                   />
                 </div>
                 <div class="xf-field">
