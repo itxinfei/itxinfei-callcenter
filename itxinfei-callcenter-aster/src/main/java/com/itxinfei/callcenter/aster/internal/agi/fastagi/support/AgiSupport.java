@@ -456,8 +456,9 @@ public abstract class AgiSupport {
                 return session;
             }
             String uuid = streamSessionManager.register();
-            // AudioSocket 应用会阻塞直至连接结束，必须异步执行；DEC-11：走有界池而非 Hutool 无界缓存池
-            AudioChainExecutors.executeMedia(() -> {
+            // AudioSocket 应用会阻塞直至连接结束（占住整通电话），必须异步执行；
+            // 但不能进有界媒体池：池满时新通话建流会排队超时，收号随即静默收不到按键
+            AudioChainExecutors.executeMediaLong(() -> {
                 try {
                     exec("AudioSocket", uuid, mediaProperties.getStreamAddress());
                 } catch (Throwable e) {
@@ -621,7 +622,11 @@ public abstract class AgiSupport {
                 realtimeData(true, playVoice(session, say, false), say);
             }
             LinkedBlockingQueue<Character> digits = new LinkedBlockingQueue<>();
-            session.setDtmfListener(digits::offer);
+            // 按键是收号唯一的外部输入，落一条日志：出问题时要能分清"客户没按"和"按键没进到流程"
+            session.setDtmfListener(digit -> {
+                log.info("收到按键[通道={}, digit={}, end={}]", getUniqueId(), digit, end);
+                digits.offer(digit);
+            });
             try {
                 long deadline = timeout > 0 ? System.currentTimeMillis() + timeout : Long.MAX_VALUE;
                 StringBuilder sb = new StringBuilder();

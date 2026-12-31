@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.service.impl;
 
 import tools.jackson.databind.ObjectMapper;
+import cn.hutool.core.bean.BeanUtil;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.AorsDao;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.ContactsDao;
 import com.itxinfei.callcenter.aster.dbs.dao.seat.CallSeatDao;
@@ -2118,32 +2119,9 @@ public class CallControlServiceImpl implements ICallControlService {
 
     private CallControlCallVO copy(CallControlCallVO source) {
         synchronized (source) {
-            CallControlCallVO target = new CallControlCallVO();
-            target.setCallId(source.getCallId());
-            target.setSeatId(source.getSeatId());
-            target.setSeatNo(source.getSeatNo());
-            target.setSeatName(source.getSeatName());
-            target.setExtension(source.getExtension());
-            target.setAgentEndpoint(source.getAgentEndpoint());
-            target.setDevice(source.getDevice());
-            target.setAgentChannel(source.getAgentChannel());
-            target.setTarget(source.getTarget());
-            target.setTargetChannel(source.getTargetChannel());
-            target.setLinkedId(source.getLinkedId());
-            target.setStatus(source.getStatus());
-            target.setDetail(source.getDetail());
-            target.setHeld(source.getHeld());
-            target.setHeldAt(source.getHeldAt());
-            target.setMonitorMode(source.getMonitorMode());
-            target.setThirdTarget(source.getThirdTarget());
-            target.setThirdChannel(source.getThirdChannel());
-            target.setThirdJoined(source.getThirdJoined());
-            target.setRoom(source.getRoom());
-            target.setConsultDetail(source.getConsultDetail());
-            target.setCreatedAt(source.getCreatedAt());
-            target.setAnsweredAt(source.getAnsweredAt());
-            target.setEndedAt(source.getEndedAt());
-            return target;
+            // 全量同名属性拷贝：逐字段手抄漏一个字段就等于对外接口少一个字段
+            // （历史上漏过 spyChannel，前端和外部调用方都拿不到本次监听腿，收尾无法精确回收）
+            return BeanUtil.copyProperties(source, CallControlCallVO.class);
         }
     }
 

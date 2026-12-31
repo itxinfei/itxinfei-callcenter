@@ -60,6 +60,20 @@ public final class AudioChainExecutors {
         MEDIA.execute(task);
     }
 
+    /**
+     * 提交「会占住整通电话」的阻塞 AGI 命令（如 {@code AudioSocket} 应用，要一直跑到通话结束）。
+     * <p>
+     * 这类任务的生命周期等于一通电话，不能进固定大小的 {@link #MEDIA} 池：
+     * 32 个线程被在途通话占满后，新通话的执行任务只能排队，而建流等待只有几秒，
+     * 一超时就退回"没有媒体流"，业务侧表现为收号收不到、按键全丢（静默降级）。
+     * 按 JDK 25 惯用法给每个任务一条虚拟线程：阻塞 IO 时让出平台线程，不产生无界平台线程。
+     *
+     * @param task 阻塞任务
+     */
+    public static void executeMediaLong(Runnable task) {
+        Thread.ofVirtual().name("audio-link-agi-", 0).start(task);
+    }
+
     /** 提交到三方阻塞调用池 */
     public static void executeTask(Runnable task) {
         TASK.execute(task);
