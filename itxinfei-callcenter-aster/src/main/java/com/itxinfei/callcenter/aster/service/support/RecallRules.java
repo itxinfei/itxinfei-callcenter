@@ -155,7 +155,10 @@ public final class RecallRules {
         }
         for (ReCallRule rule : rules) {
             if (rule.getResult().equals(callResult)) {
-                if (Fc.toInt(count, 0) >= rule.getTimes()) {
+                // count 是「已拨打次数」，含首次；times 是「最多再呼几次」。
+                // 判的是「已经重呼过几次是否到上限」，所以用 count-1 >= times 的等价写法，
+                // 写成 count >= times 会少算一次，times=1 时永远不重呼（实测：忙/空号各只拨一次就结束）
+                if (Fc.toInt(count, 0) > rule.getTimes()) {
                     return false;
                 }
                 if (lastCallTime == null) {

@@ -134,12 +134,13 @@ public class OutTaskCallDao extends CallcenterCrudService<OutTaskCallMapper, Out
         if (!recall.enabled()) {
             return false;
         }
-        // 粗筛即可：这里只回答「还要不要留着重呼窗口」，精确到没到间隔由 nextCallable 判
+        // 粗筛即可：这里只回答「还要不要留着重呼窗口」，精确到没到间隔由 nextCallable 判。
+        // count 含首次拨打，重呼上限 times 次时有效 count 上限是 times+1，用 le 对齐
         return getMapper().selectCountByQuery(Wrappers.getQueryWrapper()
                 .eq(OutTaskCallDO::getTaskId, task.getId())
                 .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
                 .in(OutTaskCallDO::getCallResult, recall.results())
-                .lt(OutTaskCallDO::getCount, recall.maxTimes())) > 0;
+                .le(OutTaskCallDO::getCount, recall.maxTimes())) > 0;
     }
 
     /**
@@ -178,7 +179,7 @@ public class OutTaskCallDao extends CallcenterCrudService<OutTaskCallMapper, Out
                 .eq(OutTaskCallDO::getTaskId, task.getId())
                 .eq(OutTaskCallDO::getStatus, OutCallStatusEnum.PLAYED.getValue())
                 .in(OutTaskCallDO::getCallResult, recall.results())
-                .lt(OutTaskCallDO::getCount, recall.maxTimes())
+                .le(OutTaskCallDO::getCount, recall.maxTimes())
                 .le(OutTaskCallDO::getCallTime, now.minusMinutes(recall.minMinutes()))
                 .orderBy(OutTaskCallDO::getId, true)
                 .limit(RecallRules.SCAN_LIMIT));

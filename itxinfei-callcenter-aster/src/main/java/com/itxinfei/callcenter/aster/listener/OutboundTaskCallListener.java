@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.listener;
 
 import com.itxinfei.callcenter.aster.constants.CallHangStateEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.ivr.mapper.OutTaskCallMapper;
+import com.itxinfei.callcenter.aster.dbs.entity.ivr.OutTaskCallDO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.manager.event.HangupEvent;
@@ -187,8 +188,18 @@ public class OutboundTaskCallListener extends EventAbstractListener {
             return;
         }
         if (!event.isSuccess()) {
+            // Local 通道 Originate 被叫未接通（忙/无应答/空号）时，Asterisk 同样回
+            // OriginateResponse=Failure（实测 reason=0），而真实结局由 dialplan 换算 DIALSTATUS
+            // 后经挂机事件落库。若那条链路已经写过结果，这里再回滚/报警既覆盖不了数据、
+            // 又会在日志里冒充「线路发起失败」，掩盖真正的故障
+            OutTaskCallDO current = outTaskCallMapper.selectOneById(callId);
+            if (current != null && !Integer.valueOf(2).equals(current.getStatus())) {
+                log.debug("[OutboundScheduler] Originate 结果与挂机回写重复，忽略, call={}, reason={}, status={}, result={}",
+                        callId, event.getReason(), current.getStatus(), current.getCallResult());
+                return;
+            }
             outTaskCallMapper.restorePlaying(callId, previous);
-            log.warn("[OutboundScheduler] Originate 失败, call={}, reason={}, actionId={}",
+            log.warn("[OutboundScheduler] Originate 发起失败（通道未建立）, call={}, reason={}, actionId={}",
                     callId, event.getReason(), actionId);
             return;
         }
