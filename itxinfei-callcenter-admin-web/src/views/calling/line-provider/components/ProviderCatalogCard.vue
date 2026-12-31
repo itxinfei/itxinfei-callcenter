@@ -113,4 +113,13 @@ const capabilityText = (row: LineProviderDescriptor) => {
   line-height: 1.8;
   color: var(--xf-text-3);
 }
+
+/* 卡片操作两个链接挨着放右下；默认的「销毁靠最右」在宽卡片里会一左一右分飞 */
+.xf-mcard__actions {
+  justify-content: flex-end;
+
+  .danger-link {
+    margin-left: 0;
+  }
+}
 </style>

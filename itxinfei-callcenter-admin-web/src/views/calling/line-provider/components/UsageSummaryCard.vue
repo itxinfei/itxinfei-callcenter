@@ -10,6 +10,21 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'query'): void
 }>()
+
+/** 费用后端按分存储，展示统一按元 */
+function feeYuan(fen?: number) {
+  return `¥${((fen ?? 0) / 100).toFixed(2)}`
+}
+
+/** 总时长按可读格式展示，不再直接甩一个秒数 */
+function durationText(seconds?: number) {
+  const total = seconds ?? 0
+  if (total < 60) return `${total} 秒`
+  const minutes = Math.floor(total / 60)
+  const rest = total % 60
+  if (minutes < 60) return rest ? `${minutes} 分 ${rest} 秒` : `${minutes} 分`
+  return `${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分`
+}
 </script>
 
 <template>
@@ -22,21 +37,21 @@ const emit = defineEmits<{
       <div class="stats-grid">
         <div class="xf-card stat-card">
           <div class="stat-card__label">总呼叫</div>
-          <div class="stat-card__value">{{ usage.totalCalls ?? 0 }}</div>
+          <div class="stat-card__value">{{ usage.totalCalls ?? 0 }}<span>通</span></div>
           <div class="stat-card__foot">接通 {{ usage.connectedCalls ?? 0 }} 通</div>
         </div>
         <div class="xf-card stat-card">
           <div class="stat-card__label">总时长</div>
-          <div class="stat-card__value">{{ usage.totalDurationSeconds ?? 0 }}<span>秒</span></div>
+          <div class="stat-card__value stat-card__value--text">{{ durationText(usage.totalDurationSeconds) }}</div>
         </div>
         <div class="xf-card stat-card">
           <div class="stat-card__label">费用</div>
-          <div class="stat-card__value">{{ usage.totalFeeFen ?? 0 }}<span>分</span></div>
-          <div class="stat-card__foot">{{ usage.currency || '' }}</div>
+          <div class="stat-card__value">{{ feeYuan(usage.totalFeeFen) }}</div>
+          <div class="stat-card__foot">{{ usage.currency || 'CNY' }}</div>
         </div>
         <div class="xf-card stat-card">
           <div class="stat-card__label">数据来源</div>
-          <div class="stat-card__value">{{ usage.simulated ? '模拟' : '真实' }}</div>
+          <div class="stat-card__value stat-card__value--text">{{ usage.simulated ? '模拟' : '真实' }}</div>
           <div class="stat-card__foot">{{ usage.message || '—' }}</div>
         </div>
       </div>
@@ -81,6 +96,11 @@ const emit = defineEmits<{
     font-size: var(--xf-font-sm);
     font-weight: 400;
     color: var(--xf-text-2);
+  }
+
+  /* 时长/来源这类文字值不用数字字号，否则会挤成两行 */
+  &--text {
+    font-size: var(--xf-font-lg);
   }
 }
 

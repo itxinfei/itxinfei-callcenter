@@ -4,6 +4,7 @@ import type { LineNumberInfo } from '@/apis/lineProvider'
 import EmptyState from '@/components/EmptyState.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
+import { xfTagType } from '@/consts/status'
 
 defineProps<{
   numbers: LineNumberInfo[]
@@ -14,6 +15,29 @@ const emit = defineEmits<{
   (e: 'reserve'): void
   (e: 'confirm', record: LineNumberInfo, mode: 'reserve' | 'release'): void
 }>()
+
+/** 供应商侧返回的是号码平台的状态码，列表里统一成中文 + 语义色，别把 AVAILABLE 直接丢给用户 */
+const NUMBER_STATUS: Record<string, { label: string; color: string }> = {
+  AVAILABLE: { label: '可用', color: 'success' },
+  RESERVED: { label: '已预留', color: 'warning' },
+  IN_USE: { label: '使用中', color: 'blue' },
+  RELEASED: { label: '已释放', color: '' },
+  DISABLED: { label: '已停用', color: '' }
+}
+
+function statusLabel(status?: string) {
+  if (!status) return '未知'
+  return NUMBER_STATUS[status.toUpperCase()]?.label ?? status
+}
+
+function statusColor(status?: string) {
+  return NUMBER_STATUS[status?.toUpperCase() ?? '']?.color ?? ''
+}
+
+/** 月租后端按分存储，列表按元展示 */
+function feeYuan(fen?: number) {
+  return `¥${((fen ?? 0) / 100).toFixed(2)}`
+}
 
 const { isMobile } = useViewport()
 /** 窄屏：目录列合并，避免 1280 以下挤爆 */
@@ -34,6 +58,9 @@ const { isMobile: isNarrow } = useViewport(1200)
       <el-table-column v-if="isNarrow" prop="number" label="号码" width="150" show-overflow-tooltip>
       </el-table-column>
       <el-table-column v-if="isNarrow" prop="status" label="状态" width="90">
+        <template #default="{ row }">
+          <el-tag :type="xfTagType(statusColor(row.status))">{{ statusLabel(row.status) }}</el-tag>
+        </template>
       </el-table-column>
       <el-table-column v-if="isNarrow" label="操作" width="120">
       <template #default="{ row }">
@@ -46,12 +73,18 @@ const { isMobile: isNarrow } = useViewport(1200)
       <el-table-column v-if="!(isNarrow)" prop="providerRef" label="供应商引用" width="180" show-overflow-tooltip>
       </el-table-column>
       <el-table-column v-if="!(isNarrow)" prop="status" label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="xfTagType(statusColor(row.status))">{{ statusLabel(row.status) }}</el-tag>
+        </template>
       </el-table-column>
       <el-table-column v-if="!(isNarrow)" prop="numberType" label="类型" width="100">
       </el-table-column>
       <el-table-column v-if="!(isNarrow)" prop="region" label="地区" width="110">
       </el-table-column>
-      <el-table-column v-if="!(isNarrow)" prop="monthlyFeeFen" label="月租(分)" width="100">
+      <el-table-column v-if="!(isNarrow)" prop="monthlyFeeFen" label="月租" width="100">
+        <template #default="{ row }">
+          {{ feeYuan(row.monthlyFeeFen) }}
+        </template>
       </el-table-column>
       <el-table-column v-if="!(isNarrow)" label="操作" width="150">
       <template #default="{ row }">
@@ -75,7 +108,7 @@ const { isMobile: isNarrow } = useViewport(1200)
             <div class="xf-mcard__title">{{ item.number }}</div>
             <div class="xf-mcard__sub">{{ item.providerRef || '—' }}</div>
           </div>
-          <el-tag>{{ item.status || '未知' }}</el-tag>
+          <el-tag :type="xfTagType(statusColor(item.status))">{{ statusLabel(item.status) }}</el-tag>
         </div>
         <div class="xf-mcard__rows">
           <div class="xf-mcard__row">
@@ -88,7 +121,7 @@ const { isMobile: isNarrow } = useViewport(1200)
           </div>
           <div class="xf-mcard__row">
             <label>月租</label>
-            <span>{{ item.monthlyFeeFen ?? 0 }} 分</span>
+            <span>{{ feeYuan(item.monthlyFeeFen) }}</span>
           </div>
         </div>
         <div class="xf-mcard__actions">

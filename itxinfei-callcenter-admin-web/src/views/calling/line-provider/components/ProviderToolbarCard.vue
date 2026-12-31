@@ -64,8 +64,10 @@ const emit = defineEmits<{
 @import './line-provider-shared.less';
 
 .status-text {
-  margin-left: auto;
+  /* 状态跟着按钮走，不贴容器最右：窄屏换行后贴右会和按钮组割裂成两半 */
+  margin-left: var(--xf-gap-xs);
   font-size: var(--xf-font-sm);
   color: var(--xf-text-2);
+  white-space: nowrap;
 }
 </style>
