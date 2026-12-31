@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { passDemoGate } from './utils'
 
 /**
  * 线路供应商号码资源：行内「预留 / 释放」的二次确认链。
@@ -7,6 +8,7 @@ import { expect, test } from '@playwright/test'
 
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/#/login')
+  await passDemoGate(page)
   await page.getByPlaceholder('请输入账号').fill('admin')
   await page.getByPlaceholder('请输入密码').fill('123456')
   await page.getByPlaceholder('请输入租户编码，如 000000').fill('DEMO')

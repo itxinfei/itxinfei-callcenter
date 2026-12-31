@@ -1,0 +1,1 @@
+import{N as e}from"./main-BJ0WqLSb.js";var t={1:`派单`,2:`待认领`,3:`已被认领`,4:`工单关闭`,5:`SLA 催办`},n={1:`blue`,2:`gold`,3:`green`,4:`default`,5:`red`};function r(){return e.get(`/notify/unread-count`)}function i(t){return e.get(`/notify/page`,t)}function a(t){return e.post(`/notify/read/${t}`)}function o(){return e.post(`/notify/read-all`)}export{o as a,i,t as n,a as o,r,n as t};

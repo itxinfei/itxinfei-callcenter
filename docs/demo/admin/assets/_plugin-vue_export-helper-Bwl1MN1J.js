@@ -1,0 +1,1 @@
+function e(e){return`/itxinfei-callcenter/demo/admin/brand/${e}`.replace(/\/+/g,`/`)}function t(t,n=`line`){return e(`icons/${n}/icon-${t}.png`)}var n=(e,t)=>{let n=e.__vccOpts||e;for(let[e,r]of t)n[e]=r;return n};export{e as n,t as r,n as t};

@@ -1,0 +1,1 @@
+import{Ft as e,Jt as t,Pt as n}from"./main-BJ0WqLSb.js";function r(r=900){let i=t(window.innerWidth<=r);function a(){i.value=window.innerWidth<=r}return e(()=>{a(),window.addEventListener(`resize`,a)}),n(()=>window.removeEventListener(`resize`,a)),{isMobile:i}}export{r as t};

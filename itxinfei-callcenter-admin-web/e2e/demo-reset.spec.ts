@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { passDemoGate } from './utils'
 
 /**
  * 「重置演示数据」链路：清掉本机演示改动，回到出厂样例。
@@ -12,6 +13,7 @@ const KEY_V1 = 'itxinfei-callcenter:demo:admin:v1'
 
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/#/login')
+  await passDemoGate(page)
   await page.getByPlaceholder('请输入账号').fill('admin')
   await page.getByPlaceholder('请输入密码').fill('123456')
   await page.getByPlaceholder('请输入租户编码，如 000000').fill('DEMO')

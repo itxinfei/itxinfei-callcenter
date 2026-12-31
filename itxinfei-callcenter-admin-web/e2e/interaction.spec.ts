@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { waitOverflowStable } from './utils'
+import { passDemoGate, waitOverflowStable } from './utils'
 
 /**
  * 交互层：演示模式下关键页面的弹层开合与筛选交互。
@@ -11,6 +11,7 @@ test.describe.configure({ mode: 'serial' })
 
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/#/login')
+  await passDemoGate(page)
   await page.getByPlaceholder('请输入账号').fill('admin')
   await page.getByPlaceholder('请输入密码').fill('123456')
   await page.getByPlaceholder('请输入租户编码，如 000000').fill('DEMO')
@@ -39,15 +40,14 @@ test('字典维护：打开新建类型弹层并关闭', async ({ page }) => {
   await expect(page.locator('.el-dialog:visible')).toHaveCount(0)
 })
 
-test('租户后台对租户账号展示平台管理员门禁', async ({ page }) => {
+test('租户后台对平台管理员开放', async ({ page }) => {
   await login(page)
   await page.goto('/#/platform/tenant')
 
-  // 演示登录的是租户账号（/tenant/current 返回 platform=false）。
-  // 门禁在路由层（router/index.ts platformOnly：拒绝时落 404）——URL 级先拦，
-  // 租户页内的「仅平台管理员可访问」卡片是纵深防御，正常链路走不到。
-  await expect(page).toHaveURL(/#\/404/)
-  await expect(page.locator('.not-found__code')).toHaveText('404')
+  // 演示环境固定以平台管理员身份登录（否则租户管理页在路由层被 platformOnly 拦成 404，
+  // 演示就看不成完整后台）；真实环境的账号隔离仍由后端 + router 的 platformOnly 保证。
+  await expect(page).toHaveURL(/#\/platform\/tenant/)
+  await expect(page.locator('.el-table__row').first()).toBeVisible()
 })
 
 test('操作日志：筛选区可输入可重置，空态提示正确', async ({ page }) => {
@@ -56,13 +56,17 @@ test('操作日志：筛选区可输入可重置，空态提示正确', async ({
 
   // 筛选区两个「全部」输入框：操作标题、操作人
   const operName = page.getByPlaceholder('全部').nth(1)
-  await operName.fill('admin')
-  await expect(operName).toHaveValue('admin')
+  await operName.fill('不存在的操作人_zzz')
+  await expect(operName).toHaveValue('不存在的操作人_zzz')
+  await page.getByRole('button', { name: '查询' }).first().click()
+
+  // 无匹配时表格给出空态提示（演示种子有日志，靠不存在的关键词触发空态）
+  await expect(page.locator('.el-table__empty-text')).toContainText('当前筛选条件下没有匹配的操作日志')
+
+  // 重置后恢复出数据
   await page.getByRole('button', { name: /重置$/ }).click()
   await expect(operName).toHaveValue('')
-
-  // 演示数据没有日志，空态文案在表格空态节点里
-  await expect(page.locator('.el-table__empty-text')).toContainText('还没有操作日志')
+  await expect(page.locator('.el-table__row').first()).toBeVisible()
 })
 
 test('多页面在桌面与手机宽度都无横向滚动', async ({ page }) => {

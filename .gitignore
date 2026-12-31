@@ -247,3 +247,6 @@ dist-demo/
 !/docs/*-hero.png
 # 站点根 robots.txt 必须入库（Actions 从 git 取产物，未入库会线上 404）
 !/docs/robots.txt
+
+# 演示验收临时脚本与截图（本地过程产物，2026-12-30）
+/itxinfei-callcenter-admin-web/.demo-tmp/

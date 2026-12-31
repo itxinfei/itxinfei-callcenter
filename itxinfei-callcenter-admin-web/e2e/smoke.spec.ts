@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { waitOverflowStable } from './utils'
+import { passDemoGate, waitOverflowStable } from './utils'
 
 /**
  * 冒烟：演示模式下登录并打开核心页面，确认渲染与布局口径。
@@ -8,6 +8,7 @@ import { waitOverflowStable } from './utils'
 
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/#/login')
+  await passDemoGate(page)
   await page.getByPlaceholder('请输入账号').fill('admin')
   await page.getByPlaceholder('请输入密码').fill('123456')
   await page.getByPlaceholder('请输入租户编码，如 000000').fill('DEMO')
@@ -72,7 +73,7 @@ test('IVR 流程管理页渲染出流程列表', async ({ page }) => {
   await page.goto('/#/ivr/flow')
   // 页头与工具栏各有一个「新建流程」，accessible name 相同，取第一个
   await expect(page.getByRole('button', { name: '新建流程', exact: true }).first()).toBeVisible()
-  await expect(page.locator('.el-table__row')).toHaveCount(2)
+  await expect(page.locator('.el-table__row')).toHaveCount(4)
 })
 
 test('通话记录页渲染出概览与话单', async ({ page }) => {

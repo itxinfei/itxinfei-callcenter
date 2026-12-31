@@ -101,3 +101,17 @@
 /demo/assets/gate/*.jpg
   ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate
+
+# SPA 演示产物（dist-demo 发布到 docs/demo/admin）自带的门禁资源：admin/gate/*
+/itxinfei-callcenter/demo/admin/gate/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/demo/admin/gate/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/itxinfei-callcenter/demo/admin/gate/*.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/demo/admin/gate/*.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate

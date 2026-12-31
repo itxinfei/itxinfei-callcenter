@@ -1,0 +1,1 @@
+var e={CONVERSING:`对话中`,TRANSFER_ANNOUNCING:`转人工播报`,TRANSFERRING:`转人工中`,RESUMING:`回切中`,CLOSING:`收尾中`,HANGUP:`挂机中`,TERMINATED:`已结束`};function t(t){return t?e[t]??t:`—`}export{t};

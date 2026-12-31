@@ -32,12 +32,26 @@ const demoAdapter = async (config: {
   data?: unknown
   params?: Record<string, unknown>
 }) => {
+  // axios 在进 adapter 前会把请求体 transformRequest 成 JSON 字符串；
+  // 这里还原回对象/数组，否则写接口拿到的 body 是一串字符，字段全丢（新建项只剩默认值）
+  let rawBody: unknown = config.data
+  if (typeof rawBody === 'string') {
+    const text = rawBody.trim()
+    if (text.startsWith('{') || text.startsWith('[')) {
+      try {
+        rawBody = JSON.parse(text)
+      } catch {
+        rawBody = config.data
+      }
+    }
+  }
+
   // 自定义 adapter 绕过了 axios 的 buildURL，params 不会自动拼进 url；
   // 必须显式传给 resolveDemo，否则所有带参 GET 的筛选/分页都会丢参数
   const hit = resolveDemo(
     String(config.url ?? ''),
     String(config.method ?? 'get').toLowerCase(),
-    config.data as unknown,
+    rawBody,
     config.params ?? {}
   )
   const isBinary = config.responseType === 'arraybuffer' || config.responseType === 'blob'
@@ -242,12 +256,12 @@ export function setupDemo(): void {
   axios.create = (config: Record<string, unknown> = {}) =>
     originalCreate({ ...config, adapter: demoAdapter }) as never
 
-  // 原生 fetch 打 SSE 的呼叫事件流（call-control/stream）不走 axios，demo 下
-  // 截掉：演示环境没有真实 Asterisk，空流交给页面走降级展示，避免 404 无限重连
+  // 原生 fetch 打 SSE 的呼叫事件流（call-control/stream、seat-assistant/stream）不走 axios，
+  // demo 下截掉：演示环境没有真实 Asterisk/大模型，空流交给页面走降级展示，避免 404 无限重连
   const originalFetch = window.fetch
   window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-    if (url.includes('/call-control/stream')) {
+    if (url.includes('/call-control/stream') || url.includes('/seat-assistant/stream')) {
       return Promise.resolve(
         new Response('', { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
       )

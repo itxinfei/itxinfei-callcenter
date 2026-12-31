@@ -207,7 +207,7 @@ defineExpose({ reload })
         <span class="muted">/ {{ transportLabel(row.transport) }}</span>
       </template>
     </el-table-column>
-    <el-table-column v-if="isNarrowTable" label="启用" width="80">
+    <el-table-column v-if="isNarrowTable" label="启用" width="96">
       <template #default="{ row }">
         <el-switch
           :model-value="row.enabled !== false"
@@ -261,7 +261,7 @@ defineExpose({ reload })
         <el-tooltip :content="endpointLabel(row)"><span class="endpoint">{{ endpointLabel(row) }}</span></el-tooltip>
       </template>
     </el-table-column>
-    <el-table-column v-if="!isNarrowTable" label="启用" width="72">
+    <el-table-column v-if="!isNarrowTable" label="启用" width="96">
       <template #default="{ row }">
         <el-switch
           :model-value="row.enabled !== false"

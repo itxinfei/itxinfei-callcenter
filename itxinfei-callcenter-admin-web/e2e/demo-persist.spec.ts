@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { passDemoGate } from './utils'
 
 /**
  * 演示数据持久化（demo/store v2）：写操作落到浏览器 localStorage，刷新后仍在。
@@ -7,6 +8,7 @@ import { expect, test } from '@playwright/test'
 
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/#/login')
+  await passDemoGate(page)
   await page.getByPlaceholder('请输入账号').fill('admin')
   await page.getByPlaceholder('请输入密码').fill('123456')
   await page.getByPlaceholder('请输入租户编码，如 000000').fill('DEMO')

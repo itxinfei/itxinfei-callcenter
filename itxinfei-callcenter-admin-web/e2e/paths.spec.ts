@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { passDemoGate } from './utils'
 
 /**
  * 关键路径层：docs/08 §6-2 要求的五条路径 —— 登录 / 工作台 / 外呼 / 挂断 / 报表。
@@ -21,6 +22,7 @@ test.describe.configure({ mode: 'serial' })
  */
 async function freshLogin(page: import('@playwright/test').Page) {
   await page.goto('/#/login')
+  await passDemoGate(page)
   await page.getByPlaceholder('请输入账号').fill('admin')
   await page.getByPlaceholder('请输入密码').fill('123456')
   await page.getByPlaceholder('请输入租户编码，如 000000').fill('DEMO')

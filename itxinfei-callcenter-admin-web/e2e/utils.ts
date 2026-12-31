@@ -32,3 +32,17 @@ export async function waitOverflowStable(page: Page, maxMs = 5000): Promise<numb
     await page.waitForTimeout(60)
   }
 }
+
+/**
+ * 首访演示站有统一访问码门禁：输 itxinfei 过码，等整页 reload 后宿主才是登录页。
+ * 已过码（12h 会话）时 #dg-mask 不存在，直接跳过。
+ */
+export async function passDemoGate(page: Page): Promise<void> {
+  if (!(await page.locator('#dg-mask').count())) return
+  await page.locator('#dg-code').fill('itxinfei')
+  await Promise.all([
+    page.waitForLoadState('domcontentloaded'),
+    page.locator('#dg-submit').click()
+  ])
+  await page.waitForTimeout(600)
+}

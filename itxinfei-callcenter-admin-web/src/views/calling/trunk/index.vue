@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useViewport } from '@/composables/useViewport'
 import type { CallTrunk } from '@/apis/trunk'
 import TrunkListPane from './components/TrunkListPane.vue'
@@ -29,6 +29,11 @@ function openEdit(record: CallTrunk) {
 function onSaved() {
   listPaneRef.value?.reload()
 }
+
+/* 首屏取数：列表数据由本函数首次拉取，缺了它页面会一直停在空态 */
+onMounted(() => {
+  listPaneRef.value?.reload()
+})
 </script>
 
 <template>
