@@ -49,6 +49,9 @@ class RecordTranscriptServiceImplTest {
     private VoicemailTicketService voicemailTicketService;
     @Mock
     private CallEventPublisher callEventPublisher;
+    /** transcribe 第一步就会读 ASR api-key；不注入会让两个用例都 NPE（7b8a7b71 引入的强依赖） */
+    @Mock
+    private DashScopeProperty dashScopeProperty;
 
     @InjectMocks
     private RecordTranscriptServiceImpl service;
@@ -59,6 +62,8 @@ class RecordTranscriptServiceImplTest {
         when(callInfoDao.getById(5L)).thenReturn(call("000000"));
         when(callInfoDetailDao.existsAiText(5L)).thenReturn(false);
         when(transcriptDao.getOneByField(any(), any())).thenReturn(null);
+        // 没配 ASR key 时 transcribe 会直接跳过，测的就不是「继续转写」了
+        when(dashScopeProperty.getApiKey()).thenReturn("test-key");
         // 没有可用音频：走失败落库，说明确实进了转写流程而不是提前 return
         when(fileClient.getFileDetail(9L)).thenReturn(R.ok());
 
@@ -75,6 +80,8 @@ class RecordTranscriptServiceImplTest {
         // 该通话已有用户/客服实时文本：不再花 ASR 的钱，且不碰文件服务
         when(callInfoDao.getById(6L)).thenReturn(call("000000"));
         when(callInfoDetailDao.existsAiText(6L)).thenReturn(true);
+        // key 必须非空，否则会先被「未配置跳过」拦下，测不到 AI 文本跳过这一层
+        when(dashScopeProperty.getApiKey()).thenReturn("test-key");
 
         service.trigger(6L, 8L);
 

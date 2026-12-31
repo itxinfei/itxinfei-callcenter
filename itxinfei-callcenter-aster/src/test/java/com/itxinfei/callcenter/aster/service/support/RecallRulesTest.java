@@ -34,10 +34,12 @@ class RecallRulesTest {
         RecallRules rules = RecallRules.of(task);
 
         assertEquals(2, rules.rules().size());
-        assertTrue(rules.canRecall(CallHangStateEnum.EMPTY.getValue(), 2, NOW.minusMinutes(16), NOW));
-        assertFalse(rules.canRecall(CallHangStateEnum.EMPTY.getValue(), 3, NOW.minusMinutes(60), NOW));
+        // times=3 表示「最多再呼 3 次」：已拨 3 次（首拨 + 2 次重呼）还能呼第 3 次，第 4 次起停
+        assertTrue(rules.canRecall(CallHangStateEnum.EMPTY.getValue(), 3, NOW.minusMinutes(16), NOW));
+        assertFalse(rules.canRecall(CallHangStateEnum.EMPTY.getValue(), 4, NOW.minusMinutes(60), NOW));
         // 忙线只有 1 次机会，跟旧字段的 2 次无关
-        assertFalse(rules.canRecall(CallHangStateEnum.BUSY.getValue(), 1, NOW.minusMinutes(61), NOW));
+        assertTrue(rules.canRecall(CallHangStateEnum.BUSY.getValue(), 1, NOW.minusMinutes(61), NOW));
+        assertFalse(rules.canRecall(CallHangStateEnum.BUSY.getValue(), 2, NOW.minusMinutes(999), NOW));
     }
 
     @Test
@@ -53,8 +55,8 @@ class RecallRulesTest {
         // 间隔没到不取，到了就取
         assertFalse(rules.canRecall(CallHangStateEnum.NO_ANSWER.getValue(), 0, NOW.minusMinutes(29), NOW));
         assertTrue(rules.canRecall(CallHangStateEnum.NO_ANSWER.getValue(), 0, NOW.minusMinutes(30), NOW));
-        // 次数用尽不再取
-        assertFalse(rules.canRecall(CallHangStateEnum.NO_ANSWER.getValue(), 2, NOW.minusMinutes(999), NOW));
+        // 次数用尽不再取：times=2，已拨 3 次（首拨 + 2 次重呼）才停
+        assertFalse(rules.canRecall(CallHangStateEnum.NO_ANSWER.getValue(), 3, NOW.minusMinutes(999), NOW));
     }
 
     @Test
@@ -86,9 +88,9 @@ class RecallRulesTest {
                 new ReCallRule(CallHangStateEnum.BUSY.getValue(), 1, 60))));
         RecallRules rules = RecallRules.of(task);
 
-        // 同一个 count=1：对空号还能再呼，对忙线已经用完
+        // 空号 3 次、忙线 1 次：各结果的次数上限独立生效（count 含首次，times 是最多再呼几次）
         assertTrue(rules.canRecall(CallHangStateEnum.EMPTY.getValue(), 1, NOW.minusMinutes(15), NOW));
-        assertFalse(rules.canRecall(CallHangStateEnum.BUSY.getValue(), 1, NOW.minusMinutes(60), NOW));
+        assertFalse(rules.canRecall(CallHangStateEnum.BUSY.getValue(), 2, NOW.minusMinutes(60), NOW));
 
         // 不在策略里的结果一律不重呼，正常挂断绝不能被重呼
         assertFalse(rules.canRecall(CallHangStateEnum.NORMALLY.getValue(), 0, NOW.minusMinutes(999), NOW));
@@ -117,6 +119,28 @@ class RecallRulesTest {
 
         assertTrue(RecallRules.of(task)
                 .canRecall(CallHangStateEnum.EMPTY.getValue(), 0, null, NOW));
+    }
+
+    /**
+     * e1290394 的修复点回归：{@code times} 是「最多再呼几次」，{@code count} 含首次，
+     * 所以配 1 次重呼时必须真的呼得出那一次，配 2 次时第 3 通才停。
+     * 旧写法 {@code count >= times} 会让 times=1 一次都不呼，这里防回归。
+     */
+    @Test
+    void singleRecallStillFiresOnce() {
+        OutTaskDO once = new OutTaskDO();
+        once.setId(2L);
+        once.setIsReCall(Boolean.TRUE);
+        once.setReCallStatus(List.of(CallHangStateEnum.EMPTY.getValue()));
+        once.setReCallNum(1);
+        once.setReCallMinutes(30);
+
+        RecallRules rules = RecallRules.of(once);
+
+        assertTrue(rules.canRecall(CallHangStateEnum.EMPTY.getValue(), 1, NOW.minusMinutes(31), NOW));
+        assertFalse(rules.canRecall(CallHangStateEnum.EMPTY.getValue(), 2, NOW.minusMinutes(999), NOW));
+        // 首拨后间隔未到仍不呼
+        assertFalse(rules.canRecall(CallHangStateEnum.EMPTY.getValue(), 1, NOW.minusMinutes(29), NOW));
     }
 
     private static OutTaskDO legacyEnabledTask() {
