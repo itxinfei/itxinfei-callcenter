@@ -604,6 +604,18 @@
   color: var(--xf-text-3);
 }
 
+/* 按钮里直接写 <Icon />（没套 el-icon）时，svg 既没有 width 属性也没有尺寸约束，
+   会被压成 0 宽——表现是「查询/重置/新建」只剩文字、纯图标按钮变成空白方块。
+   这里统一按 14px 兜住，图标颜色跟按钮文字走，不再单独染灰。 */
+.el-button > svg,
+.el-button > span > svg {
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  flex: none;
+  vertical-align: -2px;
+}
+
 /* 间距与弹性工具类：替代模板里的 style="margin-*" / flex:1 */.xf-mb-md { margin-bottom: var(--xf-gap-md); }
 .xf-mb-sm { margin-bottom: var(--xf-gap); }
 .xf-mb-xs { margin-bottom: var(--xf-gap-xs); }

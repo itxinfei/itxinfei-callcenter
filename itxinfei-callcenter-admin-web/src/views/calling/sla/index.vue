@@ -42,6 +42,9 @@ const isEmpty = computed(
 /** 20 秒内接通量总览字段没有，从 48 个半小时槽累加 */
 const slaAnsweredTotal = computed(() => (report.value?.slots ?? []).reduce((sum, s) => sum + (s.slaAnswered || 0), 0))
 
+/** 明细只列有进队量的半小时槽：全天 48 个空槽会把表格/卡片列表撑成一屏外的空白；趋势图仍画完整时间轴 */
+const activeSlots = computed(() => (report.value?.slots ?? []).filter((s) => s.total > 0 || s.slaAnswered > 0))
+
 /** 坐席工时：数据源是状态流水，与主报表同区间但独立加载，互不阻塞 */
 const worktimeRows = ref<CdrSeatWorktime[]>([])
 const worktimeLoading = ref(false)
@@ -263,59 +266,80 @@ onMounted(fetchReport)
         <template v-if="!isMobile">
           <div class="block-title">时段趋势</div>
           <SlaTrendChart :slots="report?.slots ?? []" class="xf-mb-md" />
-          <el-table :data="report?.slots ?? []" row-key="slot" size="small" class="xf-mb-md">
-<el-table-column v-if="isNarrowTable" label="坐席" width="150">
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" prop="extension" label="分机" width="90">
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="在线" width="100" align="right">
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="通话" width="100" align="right">
-        </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="示忙" width="100" align="right">
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="slaAnswered" label="20s 内接通" width="100" align="right">
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="服务水平" width="100" align="right">
-        <template #default="{ row }">
-        <template v-if="(row as SlaSlot).total > 0">
-        <span class="sla-rate" :class="rateTone(slotServiceLevel(row as SlaSlot))">
-        {{ rateText(slotServiceLevel(row as SlaSlot)) }}
-        </span>
-        </template>
-        <span v-else class="sla-empty">—</span>
-        </template>
-        </el-table-column>
-      </el-table>
+          <el-table :data="activeSlots" row-key="slot" size="small" class="xf-mb-md">
+            <el-table-column label="时段" width="110">
+              <template #default="{ row }">{{ slotLabel((row as SlaSlot).slot) }}</template>
+            </el-table-column>
+            <el-table-column label="进队量" width="90" align="right">
+              <template #default="{ row }">{{ (row as SlaSlot).total }}</template>
+            </el-table-column>
+            <el-table-column v-if="!isNarrowTable" label="接通 / 放弃" width="110" align="right">
+              <template #default="{ row }">{{ (row as SlaSlot).answered }} / {{ (row as SlaSlot).abandoned }}</template>
+            </el-table-column>
+            <el-table-column :label="'20s 内接通'" width="110" align="right">
+              <template #default="{ row }">{{ (row as SlaSlot).slaAnswered }}</template>
+            </el-table-column>
+            <el-table-column v-if="!isNarrowTable" label="接听率" width="90" align="right">
+              <template #default="{ row }">
+                <span v-if="(row as SlaSlot).total > 0" class="sla-rate" :class="rateTone(slotAnswerRate(row as SlaSlot))">
+                  {{ rateText(slotAnswerRate(row as SlaSlot)) }}
+                </span>
+                <span v-else class="sla-empty">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="服务水平" width="100" align="right">
+              <template #default="{ row }">
+                <span v-if="(row as SlaSlot).total > 0" class="sla-rate" :class="rateTone(slotServiceLevel(row as SlaSlot))">
+                  {{ rateText(slotServiceLevel(row as SlaSlot)) }}
+                </span>
+                <span v-else class="sla-empty">—</span>
+              </template>
+            </el-table-column>
+          </el-table>
 
           <div class="block-title">队列维度</div>
           <el-table :data="report?.queues ?? []" row-key="queueName" size="small">
-<el-table-column v-if="isNarrowTable" label="服务水平" width="100" align="right">
-        <template #default="{ row }">
-        <span v-if="(row as SlaQueueRow).total > 0" class="sla-rate" :class="rateTone((row as SlaQueueRow).serviceLevel)">{{ rateText((row as SlaQueueRow).serviceLevel) }}</span>
-        <span v-else class="sla-empty">—</span>
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="abandonRate" label="放弃率" width="90" align="right">
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="平均等待" width="100" align="right">
-        <template #default="{ row }">
-        {{ formatSeconds((row as SlaQueueRow).avgWaitSeconds) }}
-        </template>
-        </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="服务水平" width="100" align="right">
-        <template #default="{ row }">
-        <span v-if="(row as SlaQueueRow).total > 0" class="sla-rate" :class="rateTone((row as SlaQueueRow).serviceLevel)">{{ rateText((row as SlaQueueRow).serviceLevel) }}</span>
-        <span v-else class="sla-empty">—</span>
-        </template>
-        </el-table-column>
-      </el-table>
+            <el-table-column label="队列" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }">{{ (row as SlaQueueRow).queueName || '（未分配队列）' }}</template>
+            </el-table-column>
+            <el-table-column label="进队量" width="90" align="right">
+              <template #default="{ row }">{{ (row as SlaQueueRow).total }}</template>
+            </el-table-column>
+            <el-table-column v-if="!isNarrowTable" label="接通 / 放弃" width="110" align="right">
+              <template #default="{ row }">{{ (row as SlaQueueRow).answered }} / {{ (row as SlaQueueRow).abandoned }}</template>
+            </el-table-column>
+            <el-table-column label="接听率" width="90" align="right">
+              <template #default="{ row }">
+                <span v-if="(row as SlaQueueRow).total > 0" class="sla-rate" :class="rateTone((row as SlaQueueRow).answerRate)">
+                  {{ rateText((row as SlaQueueRow).answerRate) }}
+                </span>
+                <span v-else class="sla-empty">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column v-if="!isNarrowTable" label="放弃率" width="90" align="right">
+              <template #default="{ row }">
+                <span v-if="(row as SlaQueueRow).total > 0">{{ rateText((row as SlaQueueRow).abandonRate) }}</span>
+                <span v-else class="sla-empty">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column v-if="!isNarrowTable" label="平均等待" width="100" align="right">
+              <template #default="{ row }">{{ formatSeconds((row as SlaQueueRow).avgWaitSeconds) }}</template>
+            </el-table-column>
+            <el-table-column label="服务水平" width="100" align="right">
+              <template #default="{ row }">
+                <span v-if="(row as SlaQueueRow).total > 0" class="sla-rate" :class="rateTone((row as SlaQueueRow).serviceLevel)">
+                  {{ rateText((row as SlaQueueRow).serviceLevel) }}
+                </span>
+                <span v-else class="sla-empty">—</span>
+              </template>
+            </el-table-column>
+          </el-table>
         </template>
 
         <template v-else>
           <div class="block-title">时段趋势</div>
           <SlaTrendChart :slots="report?.slots ?? []" class="xf-mb-md" />
-          <MobileCardList :items="report?.slots ?? []" empty-description="该时间段没有排队数据">
+          <MobileCardList :items="activeSlots" empty-description="该时间段没有排队数据">
             <template #item="{ item }">
               <div class="xf-mcard__head">
                 <div class="xf-mcard__title">{{ slotLabel(item.slot) }}</div>
