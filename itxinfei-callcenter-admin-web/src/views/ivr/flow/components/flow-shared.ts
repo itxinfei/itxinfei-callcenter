@@ -46,16 +46,16 @@ export const fieldSchemas: Record<string, FieldSchema[]> = {
     { key: 'tts', label: 'TTS 模型', placeholder: '语音合成模型 ID' }
   ],
   answer: [
-    { key: 'jqrask', label: '询问语', kind: 'textarea', rows: 3, placeholder: '支持变量与 SPEL 表达式' },
+    { key: 'jqrask', label: '询问语', kind: 'textarea', rows: 3, placeholder: 'TTS 文本或变量；填录音文件名（如 ivr-welcome）直接播 Asterisk 录音' },
     { key: 'silenceDuration', label: '静默时长（秒）', kind: 'number' },
     { key: 'silenceSay', label: '静默提示语', kind: 'textarea', rows: 2 }
   ],
   received: [
-    { key: 'jqrask', label: '收音提示语', kind: 'textarea', rows: 3 },
+    { key: 'jqrask', label: '收音提示语', kind: 'textarea', rows: 3, placeholder: 'TTS 文本或变量；填录音文件名（如 ivr-keypad-prompt）直接播 Asterisk 录音' },
     { key: 'end', label: '结束按键', placeholder: '默认 #' }
   ],
   say: [
-    { key: 'play', label: '播放内容', kind: 'textarea', rows: 3, placeholder: '支持 TTS 文本或变量' },
+    { key: 'play', label: '播放内容', kind: 'textarea', rows: 3, placeholder: 'TTS 文本或变量；填录音文件名（如 queue-busy）直接播 Asterisk 录音' },
     { key: 'result', label: '返回结果', placeholder: 'SPEL 表达式，可空' }
   ],
   maxKB: [
@@ -67,9 +67,9 @@ export const fieldSchemas: Record<string, FieldSchema[]> = {
   transfer: [
     { key: 'queueName', label: '队列名称', placeholder: '例如 tenant1_queue' },
     { key: 'ringTime', label: '响铃超时（秒）', kind: 'number' },
-    { key: 'startAnswer', label: '转接提示语', kind: 'textarea', rows: 2 }
+    { key: 'startAnswer', label: '转接提示语', kind: 'textarea', rows: 2, placeholder: 'TTS 文本；填录音文件名（如 ivr-transfer-prompt）直接播 Asterisk 录音' }
   ],
-  hangup: [{ key: 'message', label: '挂机语', kind: 'textarea', rows: 2 }],
+  hangup: [{ key: 'message', label: '挂机语', kind: 'textarea', rows: 2, placeholder: 'TTS 文本；填录音文件名（如 ivr-bye-prompt）直接播 Asterisk 录音' }],
   sms: [
     { key: 'smsCode', label: '短信模板编码' },
     { key: 'phone', label: '手机号表达式', placeholder: '${phone}' }

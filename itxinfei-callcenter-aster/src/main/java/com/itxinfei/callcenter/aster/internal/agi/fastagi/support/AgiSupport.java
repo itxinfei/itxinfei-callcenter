@@ -39,6 +39,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 /**
  * AGI 业务支撑基类
@@ -114,6 +115,12 @@ public abstract class AgiSupport {
      * 客户不按键也不挂机时，无超时会一直占着线路（只能等 RTP 超时上限兜底），流程永远走不到下一节点。
      */
     public static final long RECEIVED_DEFAULT_TIMEOUT = 5000L;
+
+    /**
+     * 录音文件名形态：字母开头，只含字母数字、下划线、短横线、斜杠（如 queue-busy、ivr/1）。
+     * 命中就按 Asterisk sounds 目录里的本地录音播放，不走 TTS —— 没有 TTS 的环境靠这条路放音。
+     */
+    private static final Pattern SOUND_FILE_PATTERN = Pattern.compile("^[A-Za-z][A-Za-z0-9_\\-/]{0,199}$");
 
     public AgiSupport(AgiChannel channel, AgiRequest request, Thread thread) {
         this.channel = channel;
@@ -286,17 +293,53 @@ public abstract class AgiSupport {
      * 播放语音
      * <br />
      * 可以通过 {@link #stopPlay()} 进行停止
+     * <br />
+     * 配置值是录音文件名（如 {@code queue-busy}）时直接播 Asterisk 本地录音，不走 TTS；
+     * 否则按文本走 TTS 合成，TTS 不可用时明确告警并跳过（客户听不到，但不会卡住流程）。
      *
-     * @param say 播放内容
+     * @param say 播放内容，或 Asterisk sounds 目录下的录音文件名
      */
     public void playback(String say) {
+        if (isSoundFile(say) && playbackLocalFile(say)) {
+            log.info("播放本地录音[通道={}]=={}", getUniqueId(), say);
+            return;
+        }
         MediaStreamSession session = ensureStreamSession();
         if (session == null) {
             log.error("播放失败，媒体流会话不可用[通道={}]=={}", getUniqueId(), say);
             return;
         }
         log.info("播放内容=={}", say);
-        realtimeData(true, playVoice(session, say, true), say);
+        byte[] pcm = playVoice(session, say, true);
+        if (pcm == null || pcm.length == 0) {
+            log.warn("TTS 没有产出音频[通道={}]：{}。没有 TTS 时请把提示音改成录音文件名（Asterisk sounds 目录里的 wav）", getUniqueId(), say);
+            return;
+        }
+        realtimeData(true, pcm, say);
+    }
+
+    /**
+     * 配置值是否是录音文件名形态
+     */
+    public static boolean isSoundFile(String say) {
+        return say != null && SOUND_FILE_PATTERN.matcher(say.trim()).matches();
+    }
+
+    /**
+     * 用 Asterisk 的 playback 应用播 sounds 目录里的本地录音。
+     * <br />
+     * 注意：playback 应用会独占通道，执行前会释放实时流会话，之后需要重新取会话才能继续推流/收按键。
+     *
+     * @return 是否播放成功（Asterisk 返回 0）
+     */
+    private boolean playbackLocalFile(String say) {
+        String file = say.trim();
+        if (file.toLowerCase().endsWith(".wav")) {
+            file = file.substring(0, file.length() - 4);
+        }
+        int result = exec("playback", file);
+        log.info("本地录音播放完成：file={}, result={}", file, result);
+        return result == 0;
     }
 
     /**
@@ -565,8 +608,18 @@ public abstract class AgiSupport {
     private String streamReceived(MediaStreamSession session, String say, String end, long timeout) {
         String content = null;
         try {
-            log.info("播放收号=={}", say);
-            realtimeData(true, playVoice(session, say, false), say);
+            if (isSoundFile(say) && playbackLocalFile(say)) {
+                log.info("播放收号（本地录音）=={}", say);
+                // playback 应用独占通道会让实时流会话失效，播完必须重建会话才收得到按键
+                session = ensureStreamSession();
+                if (session == null) {
+                    log.error("收号失败：播完录音后媒体流会话不可用[通道={}]", getUniqueId());
+                    return null;
+                }
+            } else {
+                log.info("播放收号=={}", say);
+                realtimeData(true, playVoice(session, say, false), say);
+            }
             LinkedBlockingQueue<Character> digits = new LinkedBlockingQueue<>();
             session.setDtmfListener(digits::offer);
             try {

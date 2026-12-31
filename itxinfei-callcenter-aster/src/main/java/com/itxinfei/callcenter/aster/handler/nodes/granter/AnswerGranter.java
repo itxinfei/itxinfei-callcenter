@@ -4,11 +4,11 @@ import cn.hutool.core.util.ObjectUtil;
 import jakarta.validation.constraints.NotNull;
 import jodd.util.StringPool;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.aster.internal.dto.AsrIdle;
 import com.itxinfei.callcenter.aster.internal.dto.AsrNoInterrupt;
+import com.itxinfei.callcenter.aster.internal.agi.fastagi.support.AgiSupport;
 import com.itxinfei.callcenter.platform.util.support.CallcenterSpelExpressionParser;
 import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.aster.handler.nodes.NodeContext;
@@ -34,9 +34,11 @@ public class AnswerGranter implements NodeGranter<UserIntent.Node.AnswerNode> {
     @Override
     public @NotNull NodeResult grant(NodeContext nodeContext, Object lastResult, UserIntent.Node.AnswerNode node) {
         String audio = "";
-        if (Fc.isNotBlank(node.getJqrask())){
-            Expression expression = parser.parseExpression(node.getJqrask());
-            audio = expression.getValue(nodeContext.getContext(), String.class);
+        if (Fc.isNotBlank(node.getJqrask())) {
+            // 录音文件名（如 ivr-welcome）直接当值用：交给 SpEL 会被当成减法表达式求值成 null
+            audio = AgiSupport.isSoundFile(node.getJqrask())
+                    ? node.getJqrask().trim()
+                    : parser.parseExpression(node.getJqrask()).getValue(nodeContext.getContext(), String.class);
             nodeContext.put(IVR_LAST_MSG, audio);
         }
 

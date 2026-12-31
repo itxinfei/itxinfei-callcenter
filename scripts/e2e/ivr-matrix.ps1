@@ -34,6 +34,8 @@ param(
     # 收号单轮等待时长（秒），要和后端默认 5 秒对齐，场景 3 的时长断言靠它算
     [int]$DigitWaitSeconds = 5,
     [int]$DigitRetries = 2,
+    # 单轮提示音时长（秒）。提示音走本地录音或 TTS 时要占时间，超时场景的总时长 = 轮数 ×(提示音 + 收号等待)
+    [int]$PromptSeconds = 5,
     [switch]$SkipTimeoutCase,
     [switch]$KeepArtifacts
 )
@@ -196,16 +198,19 @@ $script:evidence.cases += [ordered]@{ case = "digit-2-hangup"; callId = $call.id
 if (-not $SkipTimeoutCase) {
     Step "3. 场景三：不按键，收号超时重播后系统挂断"
     $since = Get-Date
-    Info "发起呼叫，全程不按键，保持 30 秒（够走完 $($DigitRetries + 1) 轮收号）"
-    $null = DialIvr "--no-digit --hold 30"
+    $rounds = $DigitRetries + 1
+    # 每轮 = 播提示音 + 等按键；留 12 秒余量等系统挂断与话单收尾，别让 UAC 的保活时长反过来把通话掐了
+    $holdSeconds = ($DigitWaitSeconds + $PromptSeconds) * $rounds + 12
+    Info "发起呼叫，全程不按键，保持 $holdSeconds 秒（够走完 $rounds 轮收号：每轮 $PromptSeconds 秒提示音 + $DigitWaitSeconds 秒等按键）"
+    $null = DialIvr "--no-digit --hold $holdSeconds"
     $call = WaitCall $since
     if (-not $call) { throw "场景三：等不到话单" }
     Info "话单 id=$($call.id) extension=$($call.extension) isTransfer=$($call.isTransfer) hangupState=$($call.hangupState)"
     $talk = TalkSeconds $call
-    $expectMin = ($DigitWaitSeconds * ($DigitRetries + 1)) - 3
-    $expectMax = ($DigitWaitSeconds * ($DigitRetries + 1)) + 8
+    $expectMin = (($DigitWaitSeconds + $PromptSeconds) * $rounds) - 6
+    $expectMax = (($DigitWaitSeconds + $PromptSeconds) * $rounds) + 12
     if ($talk -ge $expectMin -and $talk -le $expectMax) {
-        Ok "收号超时后系统主动挂断" "通话 $talk 秒（$($DigitRetries + 1) 轮 × $DigitWaitSeconds 秒）"
+        Ok "收号超时后系统主动挂断" "通话 $talk 秒（$rounds 轮 ×（$PromptSeconds 秒提示音 + $DigitWaitSeconds 秒等按键））"
     } else {
         Bad "收号超时后系统主动挂断" "通话 $talk 秒，期望 $expectMin~$expectMax（说明收号还在无限等，或者收尾挂断时机不对）"
     }

@@ -4,7 +4,6 @@ import cn.hutool.core.util.ObjectUtil;
 import jakarta.validation.constraints.NotNull;
 import jodd.util.StringPool;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.platform.util.support.CallcenterSpelExpressionParser;
@@ -33,8 +32,10 @@ public class ReceivedGranter implements NodeGranter<UserIntent.Node.ReceivedNode
     @Override
     public @NotNull NodeResult grant(NodeContext nodeContext, Object lastResult, UserIntent.Node.ReceivedNode node) {
 
-        Expression expression = parser.parseExpression(node.getJqrask());
-        String audio = expression.getValue(nodeContext.getContext(), String.class);
+        // 录音文件名（如 ivr-keypad-prompt）直接当值用：交给 SpEL 会被当成减法表达式求值成 null，整个流程异常挂断
+        final String audio = AgiSupport.isSoundFile(node.getJqrask())
+                ? node.getJqrask().trim()
+                : parser.parseExpression(node.getJqrask()).getValue(nodeContext.getContext(), String.class);
 
         AgiSupport support = nodeContext.getSupport();
         int retries = node.getRetryTimes() == null || node.getRetryTimes() < 0 ? DEFAULT_RETRY_TIMES : node.getRetryTimes();

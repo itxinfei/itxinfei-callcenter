@@ -6,7 +6,6 @@ import jakarta.validation.constraints.NotNull;
 import jodd.util.StringPool;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.platform.util.support.CallcenterSpelExpressionParser;
@@ -14,6 +13,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.aster.handler.nodes.NodeContext;
 import com.itxinfei.callcenter.aster.handler.nodes.NodeGranter;
 import com.itxinfei.callcenter.aster.handler.nodes.NodeResult;
+import com.itxinfei.callcenter.aster.internal.agi.fastagi.support.AgiSupport;
 import com.itxinfei.callcenter.aster.pojo.UserIntent;
 
 import static com.itxinfei.callcenter.aster.constants.ConstantUtil.IVR_LAST_MSG;
@@ -32,8 +32,11 @@ public class SayGranter implements NodeGranter<UserIntent.Node.SayNode> {
     @Override
     public @NotNull NodeResult grant(NodeContext nodeContext, Object lastResult, UserIntent.Node.SayNode node) {
 
-        Expression expression = parser.parseExpression(node.getPlay());
-        String play = voicePathResolver.resolve(expression.getValue(nodeContext.getContext(), String.class));
+        // 录音文件名（如 queue-busy）直接当值用：交给 SpEL 会被当成减法表达式求值成 null
+        String say = AgiSupport.isSoundFile(node.getPlay())
+                ? node.getPlay().trim()
+                : parser.parseExpression(node.getPlay()).getValue(nodeContext.getContext(), String.class);
+        String play = voicePathResolver.resolve(say);
         nodeContext.getSupport().playback(play);
         nodeContext.put(IVR_LAST_MSG, play);
 
