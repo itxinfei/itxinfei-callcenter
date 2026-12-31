@@ -80,6 +80,20 @@ function Unread([ValidateSet('operator', 'assignee')][string]$as) {
     return [long](Api $as "GET" "/itxinfei-callcenter-aster/notify/unread-count")
 }
 
+# 建一张干净的工单，返回 id；标题带时间戳方便在列表里认出来
+function NewTicket([string]$title) {
+    return (Api operator "POST" "/itxinfei-callcenter-aster/ticket/create" @{
+            title    = $title
+            content  = "流转规则回归用，非真实客户问题"
+            source   = 2
+            priority = 2
+        }).id
+}
+
+function TicketStatus([string]$id) {
+    return [int](Api operator "GET" "/itxinfei-callcenter-aster/ticket/detail?id=$id").ticket.status
+}
+
 # 分页里按业务单 id + 类型找一条，找不到返回 $null
 function FindNotify([ValidateSet('operator', 'assignee')][string]$as, [long]$bizId, [int]$type) {
     $page = Api $as "GET" "/itxinfei-callcenter-aster/notify/page?pageNum=1&pageSize=100"
@@ -211,13 +225,88 @@ if ($closedNotify) {
     Bad "创建人收到关单通知" "创建人分页里找不到 bizId=$ticketId type=4 的通知"
 }
 
-# ------------------------------------------------------------ 8. 清理
-Step "8. 清理本轮单据"
+# ------------------------------------------------------------ 8. 工单状态机与认领权限
+Step "8. 工单状态机与认领权限"
+
+# 8.1 关闭必须写处理结果：空说明不给关，且状态不能被改坏
+$stTicket = NewTicket "状态机回归-$stamp"
+$bad = Api operator "POST" "/itxinfei-callcenter-aster/ticket/close?id=$stTicket&remark=" -AllowFail
+if ([int]$bad.Code -ne 200) { Ok "关单必须填处理结果" "code=$($bad.Code) msg=$($bad.Message)" } else { Bad "关单必须填处理结果" "空 remark 竟然关成功了" }
+if ((TicketStatus $stTicket) -eq 1) { Ok "被拒的关单不改状态" "仍为 status=1 待派" } else { Bad "被拒的关单不改状态" "status 变成了 $(TicketStatus $stTicket)" }
+
+# 8.2 派给处理组：单子挂到组上待认领，assignee 留空
+$groups = @(Api operator "GET" "/itxinfei-callcenter-aster/skill/list")
+$groupId = if ($groups.Count -gt 0) { $groups[0].id } else { $null }
+if (-not $groupId) {
+    Bad "本租户有可用技能组" "技能组列表为空，派组与认领权限无从验证"
+} else {
+    Info "使用技能组：$($groups[0].name)（$groupId）"
+    $null = Api operator "POST" "/itxinfei-callcenter-aster/ticket/assign-group?id=$stTicket&groupId=$groupId"
+    $afterGroup = (Api operator "GET" "/itxinfei-callcenter-aster/ticket/detail?id=$stTicket").ticket
+    if ("$($afterGroup.assigneeGroup)" -eq "$groupId" -and -not $afterGroup.assignee) {
+        Ok "派组后挂组且无人认领" "assigneeGroup=$($afterGroup.assigneeGroup) assignee=空 status=$($afterGroup.status)"
+    } else {
+        Bad "派组后挂组且无人认领" "assigneeGroup=$($afterGroup.assigneeGroup) assignee=$($afterGroup.assignee)"
+    }
+
+    # 8.3 组外不能认领：operator 有坐席但不在这个组里 → 必须被拒
+    $claim = Api operator "POST" "/itxinfei-callcenter-aster/ticket/handle?id=$stTicket" -AllowFail
+    if ([int]$claim.Code -ne 200) { Ok "组外不能认领" "code=$($claim.Code) msg=$($claim.Message)" } else { Bad "组外不能认领" "不在组里也认领成功了" }
+    if ((TicketStatus $stTicket) -eq 1 -and -not (Api operator "GET" "/itxinfei-callcenter-aster/ticket/detail?id=$stTicket").ticket.assignee) {
+        Ok "认领被拒后单据未变" "仍待派、无人认领"
+    } else { Bad "认领被拒后单据未变" "单据被改了状态或落上了处理人" }
+}
+
+# 8.4 派给人 → 处理中；已有处理人不能再派给组
+$null = Api operator "POST" "/itxinfei-callcenter-aster/ticket/assign?id=$stTicket&assignee=$($script:assignee.UserId)"
+if ((TicketStatus $stTicket) -eq 2) { Ok "派给人进入处理中" "status=2" } else { Bad "派给人进入处理中" "status=$(TicketStatus $stTicket) 期望 2" }
+if ($groupId) {
+    $again = Api operator "POST" "/itxinfei-callcenter-aster/ticket/assign-group?id=$stTicket&groupId=$groupId" -AllowFail
+    if ([int]$again.Code -ne 200) { Ok "已有处理人不能再派给组" "code=$($again.Code) msg=$($again.Message)" } else { Bad "已有处理人不能再派给组" "同一个人和组同时挂上了" }
+}
+
+# 8.5 正常关闭 → 终态
+$null = Api assignee "POST" "/itxinfei-callcenter-aster/ticket/close?id=$stTicket&remark=$([uri]::EscapeDataString("状态机回归关闭-$stamp"))"
+if ((TicketStatus $stTicket) -eq 3) { Ok "关单进入终态" "status=3" } else { Bad "关单进入终态" "status=$(TicketStatus $stTicket) 期望 3" }
+
+# 8.6 已关闭的单：派单 / 再关闭 / 作废 三条路都必须被拒
+$r1 = Api operator "POST" "/itxinfei-callcenter-aster/ticket/assign?id=$stTicket&assignee=$($script:operator.UserId)" -AllowFail
+if ([int]$r1.Code -ne 200) { Ok "已关闭不能再派单" "code=$($r1.Code) msg=$($r1.Message)" } else { Bad "已关闭不能再派单" "关掉的单还能改派" }
+$r2 = Api operator "POST" "/itxinfei-callcenter-aster/ticket/close?id=$stTicket&remark=x" -AllowFail
+if ([int]$r2.Code -ne 200) { Ok "已关闭不能再关闭" "code=$($r2.Code) msg=$($r2.Message)" } else { Bad "已关闭不能再关闭" "重复关闭被放行" }
+$r3 = Api operator "POST" "/itxinfei-callcenter-aster/ticket/cancel?id=$stTicket&remark=x" -AllowFail
+if ([int]$r3.Code -ne 200) { Ok "已关闭不能作废" "code=$($r3.Code) msg=$($r3.Message)" } else { Bad "已关闭不能作废" "处理过的单被抹掉了" }
+
+# 8.7 作废路径：待派单可作废，作废后不能再关闭
+$ccTicket = NewTicket "作废回归-$stamp"
+$null = Api operator "POST" "/itxinfei-callcenter-aster/ticket/cancel?id=$ccTicket&remark=$([uri]::EscapeDataString("误建作废-$stamp"))"
+if ((TicketStatus $ccTicket) -eq 4) { Ok "待派单可作废" "status=4" } else { Bad "待派单可作废" "status=$(TicketStatus $ccTicket) 期望 4" }
+$r4 = Api operator "POST" "/itxinfei-callcenter-aster/ticket/close?id=$ccTicket&remark=x" -AllowFail
+if ([int]$r4.Code -ne 200) { Ok "已作废不能再关闭" "code=$($r4.Code) msg=$($r4.Message)" } else { Bad "已作废不能再关闭" "作废单还能关" }
+
+# 8.8 流转记录：每次真实操作都留痕，动作与状态对得上
+$logs = @((Api operator "GET" "/itxinfei-callcenter-aster/ticket/detail?id=$stTicket").logs)
+$actions = ($logs | ForEach-Object { $_.action }) -join ","
+if ($actions -like "*create*" -and $actions -like "*assign*" -and $actions -like "*close*") {
+    Ok "流转记录留痕" "动作序列：$actions"
+} else { Bad "流转记录留痕" "动作序列不完整：$actions" }
+$last = $logs | Select-Object -Last 1
+if ($last.action -eq "close" -and [int]$last.toStatus -eq 3) { Ok "最后一条记录是关单" "action=close toStatus=3 operator=$($last.operator)" }
+else { Bad "最后一条记录是关单" "action=$($last.action) toStatus=$($last.toStatus)" }
+$whoClosed = @($logs | Where-Object { $_.action -eq "close" })[0]
+if ("$($whoClosed.operator)" -eq "$($script:assignee.UserId)") { Ok "关单人记录正确" "operator=$($whoClosed.operator)（收件人）" }
+else { Bad "关单人记录正确" "operator=$($whoClosed.operator) 期望 $($script:assignee.UserId)" }
+
+# ------------------------------------------------------------ 9. 清理
+Step "9. 清理本轮单据"
 if (-not $KeepArtifacts) {
     # 已关闭的单不能作废（产品语义），留着可查；未关闭的才作废收尾
     if ([int]$closed.status -ne 3) { $null = Api operator "POST" "/itxinfei-callcenter-aster/ticket/cancel?id=$ticketId&remark=回归收尾" -AllowFail }
-    Info "工单 $ticketId 保留（已关闭，可查痕迹）"
+    Info "工单 $ticketId 保留（已关闭，可查痕迹）；状态机回归单 $stTicket、作废回归单 $ccTicket 也已收尾"
 }
+# 每跑一次都会给派单人发一条关单通知，不清就会一直堆在顶栏红点上；
+# 通知本身留库（有审计意义），这里只把未读消化掉
+$null = Api operator "POST" "/itxinfei-callcenter-aster/notify/read-all" -AllowFail
 
 $evidence = @{
     at          = (Get-Date).ToString("s")
