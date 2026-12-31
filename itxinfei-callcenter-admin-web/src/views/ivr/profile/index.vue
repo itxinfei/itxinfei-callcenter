@@ -334,19 +334,19 @@ onMounted(fetchList)
         </div>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="title" label="画像标题" width="180" show-overflow-tooltip>
+        <el-table-column v-if="!(isNarrowTable)" prop="title" label="画像标题" min-width="240" show-overflow-tooltip>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="姓名占位符" show-overflow-tooltip>
+        <el-table-column v-if="!(isNarrowTable)" label="姓名占位符" width="220" show-overflow-tooltip>
         <template #default="{ row }">
         {{ row.name || '—' }}
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="启用">
+        <el-table-column v-if="!(isNarrowTable)" label="启用" width="96">
         <template #default="{ row }">
         <el-switch :model-value="row.enabled" size="small" @change="(checked: boolean) => toggleEnabled(row, checked)" />
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="创建时间">
+        <el-table-column v-if="!(isNarrowTable)" label="创建时间" width="170">
         <template #default="{ row }">
         {{ formatListTime(row.createTime) }}
         </template>

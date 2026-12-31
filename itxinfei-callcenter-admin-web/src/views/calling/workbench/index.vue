@@ -100,7 +100,7 @@ const summaryCards = computed(() => [
   { label: '设备在线', value: board.value.summary.devicesOnline, foot: '本租户 · 话机已注册' },
   { label: '空闲', value: board.value.summary.idle, foot: '本租户 · 可接听' },
   { label: '通话中', value: board.value.summary.busy, foot: '本租户 · 正在服务' },
-  { label: '小休 / 话后', value: `${board.value.summary.rest} / ${board.value.summary.afterCall}`, foot: '无停接听' }
+  { label: '小休 / 话后', value: `${board.value.summary.rest} / ${board.value.summary.afterCall}`, foot: '本租户 · 暂不派单' }
 ])
 
 function liveStatus(seat: WorkbenchSeat) {

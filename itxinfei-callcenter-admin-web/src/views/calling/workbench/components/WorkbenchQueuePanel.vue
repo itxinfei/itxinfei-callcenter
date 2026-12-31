@@ -13,7 +13,7 @@ const { isMobile } = useViewport()
   <div class="xf-card xf-card--solid">
       <div class="toolbar">
         <div class="toolbar__title">技能组队列</div>
-        <span class="muted">成员与无停状态来自 Asterisk realtime 的 queue_members</span>
+        <span class="muted">成员数与暂停数来自 Asterisk realtime 的 queue_members</span>
       </div>
       <el-table v-if="!isMobile" :data="queues" row-key="queueName" size="small" class="xf-table-scroll xf-table-scroll--x700">
 <el-table-column prop="showName" label="技能组">
@@ -27,7 +27,7 @@ const { isMobile } = useViewport()
         <el-tag :type="xfTagType(row.available > 0 ? 'green' : 'red')">{{ row.available }}</el-tag>
         </template>
         </el-table-column>
-        <el-table-column prop="paused" label="无停" align="right">
+        <el-table-column prop="paused" label="暂停" align="right">
         </el-table-column>
         <template #empty>
         <EmptyState description="还没有技能组队列，先在「坐席与技能」配好技能组，Asterisk 才会报队列状态" />
@@ -41,7 +41,7 @@ const { isMobile } = useViewport()
             <el-tag :type="xfTagType(row.available > 0 ? 'green' : 'red')">可接听 {{ row.available }}</el-tag>
           </div>
           <div class="seat-card__meta">{{ row.queueName }}</div>
-          <div class="seat-card__meta">成员 {{ row.members }} / 无停 {{ row.paused }}</div>
+          <div class="seat-card__meta">成员 {{ row.members }} / 暂停 {{ row.paused }}</div>
         </div>
       </div>
     </div>
