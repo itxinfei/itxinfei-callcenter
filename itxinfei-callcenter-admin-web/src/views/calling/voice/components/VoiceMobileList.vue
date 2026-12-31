@@ -27,9 +27,10 @@ const emit = defineEmits<{
               </div>
               <el-switch
                 :model-value="item.enabled !== false"
- active-text="启用"
- inactive-text="停用"
- size="small"
+                active-text="启用"
+                inactive-text="停用"
+                size="small"
+                inline-prompt
                 @change="(checked: boolean) => emit('toggle', item, checked)"
               />
             </div>

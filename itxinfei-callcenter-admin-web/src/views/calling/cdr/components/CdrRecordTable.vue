@@ -79,7 +79,9 @@ function clearFilters() {
           <el-tag v-if="showHangupTag(row)" :type="xfTagType(hangupColor(row.hangupState))">
             {{ hangupLabel(row.hangupState) }}
           </el-tag>
-          <span v-if="row.hangupCause" class="cause">{{ row.hangupCause }}</span>
+          <el-tooltip v-if="row.hangupCause" :content="row.hangupCause">
+            <span class="cause">{{ row.hangupCause }}</span>
+          </el-tooltip>
           <el-tag v-if="amdTag(row.amdStatus)" :type="xfTagType(amdTag(row.amdStatus)!.color)">
             {{ amdTag(row.amdStatus)!.label }}
           </el-tag>
@@ -127,7 +129,9 @@ function clearFilters() {
           <el-tag v-if="showHangupTag(row)" :type="xfTagType(hangupColor(row.hangupState))">
             {{ hangupLabel(row.hangupState) }}
           </el-tag>
-          <span v-if="row.hangupCause" class="cause">{{ row.hangupCause }}</span>
+          <el-tooltip v-if="row.hangupCause" :content="row.hangupCause">
+            <span class="cause">{{ row.hangupCause }}</span>
+          </el-tooltip>
           <el-tag v-if="amdTag(row.amdStatus)" :type="xfTagType(amdTag(row.amdStatus)!.color)">
             {{ amdTag(row.amdStatus)!.label }}
           </el-tag>
@@ -158,15 +162,16 @@ function clearFilters() {
 <style scoped lang="less">
 .state-extra {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--xf-gap-xs);
   margin-top: var(--xf-gap-xs);
 }
 
+/* 挂断原因只留一行：原来 190px 塞进 150px 列会折成三行，整行被撑到 97px */
 .cause {
   display: inline-block;
-  max-width: 190px;
+  max-width: 68px;
   overflow: hidden;
   font-size: var(--xf-font-xs);
   color: var(--xf-text-3);

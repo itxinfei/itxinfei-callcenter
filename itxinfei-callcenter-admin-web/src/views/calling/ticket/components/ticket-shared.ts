@@ -13,12 +13,21 @@ export function overdueOf(row: Ticket) {
   return !isFinished(row.status) && row.deadline ? dayjs(row.deadline).isBefore(dayjs()) : false
 }
 
+/** 时间列：同年只显示月日时分，跨年补年份，否则「01-01」会被读成今年 */
 export function formatTime(value?: string) {
-  return value ? dayjs(value).format('MM-DD HH:mm') : '—'
+  if (!value) return '—'
+  const d = dayjs(value)
+  return d.year() === dayjs().year() ? d.format('MM-DD HH:mm') : d.format('YYYY-MM-DD HH:mm')
 }
 
-/** 工单只存 assignee 用户 ID，列表要显示人名：查不到就退回 #ID */
+/**
+ * 工单只存 assignee 用户 ID。
+ * 优先映射成人名；用户表没覆盖到这条 ID 时显示「用户 8816」，
+ * 不把整串雪花 ID 摊到列表里（会撑成两行，挤掉 SLA 列）。
+ */
 export function assigneeLabel(id: number | null | undefined, userNameMap: Record<number, string>) {
   if (!id) return ''
-  return userNameMap[Number(id)] || `#${id}`
+  const name = userNameMap[Number(id)]
+  if (name) return name
+  return `用户 ${String(id).slice(-4)}`
 }

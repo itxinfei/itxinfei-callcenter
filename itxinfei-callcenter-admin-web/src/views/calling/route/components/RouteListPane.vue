@@ -276,6 +276,7 @@ defineExpose({ fetchList })
           active-text="启用"
           inactive-text="停用"
           size="small"
+          inline-prompt
           @change="(checked: boolean) => toggle(row, checked)"
         />
       </template>
@@ -332,6 +333,7 @@ defineExpose({ fetchList })
               active-text="启用"
               inactive-text="停用"
               size="small"
+              inline-prompt
               @change="(checked: boolean) => toggle(item, checked)"
             />
           </el-space>

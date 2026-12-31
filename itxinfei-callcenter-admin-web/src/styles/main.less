@@ -381,6 +381,7 @@
 
 .xf-mcard__actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: var(--xf-gap-xs) var(--xf-gap-md);
   margin-top: var(--xf-gap);
@@ -522,6 +523,14 @@
 /* 工具条右侧动作组：包住查询/重置/导出，桌面端贴右，手机端整组换行 */
 .toolbar__right {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+}
+
+/* 分页条与表格/列表之间留间距：「共 N 条」紧贴最后一行时读起来像表体的一部分 */
+.list-pager {
+  margin-top: var(--xf-gap-md);
 }
 
 /* 页面说明入口：用问号气泡替代整条蓝色横幅，别让说明吃掉列表首屏 */
@@ -534,7 +543,24 @@
 
 .toolbar__actions {
   display: flex;
+  align-items: center;
   gap: var(--xf-gap-xs);
+  /* 右侧动作组不参与压缩、换行后仍贴右，避免掉到第二行最左和筛选混在一起 */
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+/* 图标尺寸兜底：组件库只约束自带的图标位，嵌在 checkbox/文字链里的 svg 会按 viewBox
+   撑成 59px（话单「完整号码」后面那个巨大问号就是这么来的），帮助按钮也会被压成 0 宽 */
+.xf-help .el-button svg,
+.el-checkbox__label svg,
+.toolbar__actions svg {
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  flex: none;
+  vertical-align: -2px;
+  color: var(--xf-text-3);
 }
 
 /* 间距与弹性工具类：替代模板里的 style="margin-*" / flex:1 */.xf-mb-md { margin-bottom: var(--xf-gap-md); }
@@ -632,6 +658,60 @@
 .xf-table-scroll--x700 { min-width: 700px; }
 .xf-table-scroll--x940 { min-width: 940px; }
 .xf-table-scroll--x1000 { min-width: 1000px; }
+
+/* ------------------------------------------------------------------
+ * 表格行操作：文字链接与「更多」下拉必须同字号、同基线、同热区高度。
+ * 历史问题：编辑/删除是 12px、行高 23，而下拉里的「更多」继承了组件库 14px、
+ * 行高 14，三个操作排一行肉眼不齐（线路、用户、角色、字典、工单、号码池等列表都有）。
+ * 这里一次收口，页面里只写 <a>编辑</a> / <a>更多</a> 即可，不再逐页写字号。
+ * ------------------------------------------------------------------ */
+.action-cell {
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    font-size: var(--xf-font-xs);
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--xf-primary);
+    }
+  }
+
+  /* 危险链接不能跟着走中性色 */
+  a.danger,
+  a.danger-link {
+    color: var(--xf-danger);
+  }
+
+  /* 下拉触发器也是 a，父层要跟着同一字号，否则内联块高度被撑高 */
+  .el-dropdown {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    font-size: var(--xf-font-xs);
+  }
+
+  /* 按钮型操作（详情/派单/回拨）热区抬到 24：Element Plus small link 按钮只有 17.3 高，
+     和下拉、文字链接混排时肉眼会掉半行（工单页、客户页实测差 3.4px） */
+  .el-button {
+    min-height: 24px;
+    margin-left: 0;
+  }
+
+  /* el-button 自带「相邻按钮 margin-left: 12」，和 flex gap 叠加会变成双倍间距 */
+  .el-button + .el-button {
+    margin-left: 0;
+  }
+}
+
+/* 开关两侧文案不许换行：列宽不够时「停用/启用」会被压成竖排两行（线路管理实测 label 只剩 15px 宽） */
+.el-switch__label {
+  white-space: nowrap;
+}
 
 /* Element Plus 没有 dashed 按钮档位，虚线按钮靠这个类补 */
 .xf-btn-dashed {

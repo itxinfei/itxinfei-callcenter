@@ -33,6 +33,7 @@ const { isMobile } = useViewport()
        否则组件判定用法非法直接渲染空节点（也不报 Vue 错误，只给 EP 废弃告警） -->
   <el-pagination
     v-if="!isMobile"
+    class="list-pager"
     :current-page="props.pageNum"
     :page-size="props.pageSize"
     :total="props.total"
@@ -43,6 +44,7 @@ const { isMobile } = useViewport()
   />
   <MobilePager
     v-else
+    class="list-pager"
     :page-num="props.pageNum"
     :page-size="props.pageSize"
     :total="props.total"

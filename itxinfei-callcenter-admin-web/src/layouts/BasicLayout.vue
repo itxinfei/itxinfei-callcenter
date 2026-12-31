@@ -248,7 +248,7 @@ async function onLogout() {
         <div class="header__right">
           <el-tooltip content="站内通知">
             <button class="header__icon-btn" type="button" aria-label="站内通知" @click="goNotify">
-              <el-badge :value="notifyUnread" :max="99">
+              <el-badge :value="notifyUnread" :max="99" :hidden="!notifyUnread">
                 <Bell />
               </el-badge>
             </button>

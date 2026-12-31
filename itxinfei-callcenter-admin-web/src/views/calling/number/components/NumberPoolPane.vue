@@ -264,6 +264,7 @@ defineExpose({ fetchPools })
               active-text="启用"
               inactive-text="停用"
               size="small"
+              inline-prompt
               @change="(checked: boolean) => togglePool(item, checked)"
             />
           </div>

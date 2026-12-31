@@ -114,27 +114,28 @@ defineExpose({ load, reload })
 
 <template>
   <div class="toolbar">
-    <el-space wrap>
-      <el-input
-        v-model="query.keyword"
-        class="toolbar-search"
-        placeholder="工单号 / 标题 / 号码"
-        clearable
-        @keyup.enter
-      />
-      <el-select v-model="query.status" class="toolbar-status" placeholder="全部状态" clearable>
-        <el-option :value="1">待派</el-option>
-        <el-option :value="2">处理中</el-option>
-        <el-option :value="3">已关闭</el-option>
-        <el-option :value="4">已作废</el-option>
-      </el-select>
-      <el-select v-model="query.scope" class="toolbar-status">
-        <el-option v-for="(opt, optIdx) in SCOPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
-      </el-select>
-      <el-checkbox v-model:checked="query.overdue">只看超时</el-checkbox>
+    <el-input
+      v-model="query.keyword"
+      class="toolbar-search"
+      placeholder="工单号 / 标题 / 号码"
+      clearable
+      @keyup.enter="reload"
+    />
+    <el-select v-model="query.status" class="toolbar-status" placeholder="全部状态" clearable>
+      <el-option :value="1">待派</el-option>
+      <el-option :value="2">处理中</el-option>
+      <el-option :value="3">已关闭</el-option>
+      <el-option :value="4">已作废</el-option>
+    </el-select>
+    <el-select v-model="query.scope" class="toolbar-status">
+      <el-option v-for="(opt, optIdx) in SCOPE_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
+    </el-select>
+    <el-checkbox v-model:checked="query.overdue">只看超时</el-checkbox>
+    <!-- 主操作贴右，与线路、号码等列表页同一位置 -->
+    <div class="toolbar__right">
       <el-button type="primary" @click="reload">查询</el-button>
       <el-button type="primary" plain @click="emit('create')">新建工单</el-button>
-    </el-space>
+    </div>
   </div>
 
   <el-table v-if="!isCompactTable" :data="list" v-loading="loading" row-key="id" size="small">
@@ -154,14 +155,16 @@ defineExpose({ load, reload })
         <TicketStatusTag :status="row.status" />
       </template>
     </el-table-column>
-    <el-table-column label="处理人" width="110">
+    <el-table-column label="处理人" width="120">
       <template #default="{ row }">
-        <span v-if="row.assignee">{{ assigneeLabel(row.assignee, userNameMap) }}</span>
+        <span v-if="row.assignee" class="assignee" :title="`用户ID ${row.assignee}`">
+          {{ assigneeLabel(row.assignee, userNameMap) }}
+        </span>
         <el-tag v-else-if="row.assigneeGroup" :type="xfTagType('blue')">组内待认领</el-tag>
         <span v-else class="muted">未指派</span>
       </template>
     </el-table-column>
-    <el-table-column label="SLA 截止" width="170">
+    <el-table-column label="SLA 截止" width="150">
       <template #default="{ row }">
         <span>{{ formatTime(row.deadline) }}</span>
         <el-tag v-if="overdueOf(row)" :type="xfTagType('red')" class="overdue-tag">已超时</el-tag>

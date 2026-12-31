@@ -9,6 +9,11 @@
   color: var(--xf-text-3);
 }
 
+/* 处理人名字/N 位后缀不换行，换行会把整行撑高、SLA 列错位 */
+.assignee {
+  white-space: nowrap;
+}
+
 .overdue-tag {
   margin-left: var(--xf-gap-xs);
 }

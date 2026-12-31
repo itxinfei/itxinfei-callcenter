@@ -137,16 +137,13 @@ onMounted(async () => {
 
 <template>
   <div class="xf-page notify-page">
+    <!-- 筛选与全站一致走按钮型单选，圆点单选只用于表单里 -->
     <div class="toolbar">
-      <el-radio-group
- v-model="readFilter"
- class="toolbar__filter"
- option-type="button"
-        
-        @change="onFilterChange"
-      >
-<el-radio v-for="(opt, optIdx) in FILTER_OPTIONS" :key="optIdx" :value="opt.value">{{ opt.label }}</el-radio>
-</el-radio-group>
+      <el-radio-group v-model="readFilter" class="toolbar__filter" type="button" @change="onFilterChange">
+        <el-radio-button v-for="opt in FILTER_OPTIONS" :key="String(opt.value)" :value="opt.value">
+          {{ opt.label }}
+        </el-radio-button>
+      </el-radio-group>
       <el-button :disabled="!list.some((item) => item.readStatus === 0)" @click="readAll">
         <Check />
         全部已读
@@ -154,13 +151,13 @@ onMounted(async () => {
     </div>
 
     <!-- 首屏才转圈；刷新已有数据时静默替换，不整页遮罩 -->
-    <div class="xf-spin-box"  v-loading="loading && !list.length">
+    <div v-loading="loading && !list.length" class="xf-spin-box">
       <div v-if="list.length" class="notify-list">
         <button
- v-for="item in list"
+          v-for="item in list"
           :key="item.id"
- type="button"
- class="notify-row"
+          type="button"
+          class="notify-row"
           :class="{ 'notify-row--unread': item.readStatus === 0 }"
           :title="item.content || item.title"
           @click="openNotify(item)"
@@ -176,18 +173,21 @@ onMounted(async () => {
           <span class="notify-time">{{ formatTime(item.createTime) }}</span>
         </button>
       </div>
-      <EmptyState v-else-if="!loading" :description="emptyText">
-        <template #action>
-          <el-button v-if="loadError" link @click="load">重新加载</el-button>
-          <el-button v-else-if="readFilter === 0" link @click="clearFilter">清空筛选</el-button>
-          <el-button v-else link @click="load">刷新</el-button>
-        </template>
-      </EmptyState>
+      <!-- 空态沿用列表的卡片边界，否则整页只剩白底显得没加载 -->
+      <div v-else-if="!loading" class="notify-list notify-empty">
+        <EmptyState :description="emptyText">
+          <template #action>
+            <el-button v-if="loadError" link @click="load">重新加载</el-button>
+            <el-button v-else-if="readFilter === 0" link @click="clearFilter">清空筛选</el-button>
+            <el-button v-else link @click="load">刷新</el-button>
+          </template>
+        </EmptyState>
+      </div>
     </div>
 
     <ListPager
- v-if="total > 0"
- class="pager"
+      v-if="total > 0"
+      class="pager"
       :page-num="query.pageNum"
       :page-size="query.pageSize"
       :total="total"
@@ -218,6 +218,12 @@ onMounted(async () => {
   border: 1px solid var(--xf-border);
   border-radius: var(--xf-radius-sm);
   overflow: hidden;
+}
+
+/* 空态撑到一屏高的观感，跟表格页空态一致，不让卡片塌成一条 */
+.notify-empty {
+  min-height: 360px;
+  justify-content: center;
 }
 
 .notify-row {

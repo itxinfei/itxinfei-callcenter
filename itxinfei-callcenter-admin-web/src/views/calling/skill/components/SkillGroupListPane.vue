@@ -261,11 +261,12 @@ defineExpose({ fetchList })
         <el-table-column v-if="!(isNarrowTable)" label="状态">
         <template #default="{ row }">
         <el-switch
-        :model-value="row.enabled !== false"
- active-text="启用"
- inactive-text="停用"
- size="small"
-        @change="(checked: boolean) => toggleEnabled(row, checked)"
+          :model-value="row.enabled !== false"
+          active-text="启用"
+          inactive-text="停用"
+          size="small"
+          inline-prompt
+          @change="(checked: boolean) => toggleEnabled(row, checked)"
         />
         </template>
         </el-table-column>
@@ -321,9 +322,10 @@ defineExpose({ fetchList })
               </div>
               <el-switch
                 :model-value="item.enabled !== false"
- active-text="启用"
- inactive-text="停用"
- size="small"
+                active-text="启用"
+                inactive-text="停用"
+                size="small"
+                inline-prompt
                 @change="(checked: boolean) => toggleEnabled(item, checked)"
               />
             </div>

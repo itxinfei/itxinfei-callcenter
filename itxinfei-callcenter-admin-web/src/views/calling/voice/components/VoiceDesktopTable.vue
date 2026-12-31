@@ -90,11 +90,12 @@ const { isMobile: isNarrowTable } = useViewport(1200)
         <el-table-column v-if="!(isNarrowTable)" label="启用">
         <template #default="{ row }">
         <el-switch
-        :model-value="row.enabled !== false"
- active-text="启用"
- inactive-text="停用"
- size="small"
-        @change="(checked: boolean) => emit('toggle', row, checked)"
+          :model-value="row.enabled !== false"
+          active-text="启用"
+          inactive-text="停用"
+          size="small"
+          inline-prompt
+          @change="(checked: boolean) => emit('toggle', row, checked)"
         />
         </template>
         </el-table-column>
