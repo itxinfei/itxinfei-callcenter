@@ -93,7 +93,7 @@ const detailVisible = computed({
 </script>
 
 <template>
-  <el-dialog v-model="detailVisible" :title="`抽检明细 · ${sample?.name ?? ''}`" width="960px">
+  <el-dialog v-model="detailVisible" :title="`抽检明细 · ${sample?.name ?? ''}`" :width="isMobile ? '94%' : '960px'">
     <div class="xf-spin-box" v-loading="detailLoading">
       <template v-if="!isMobile">
         <el-table :data="items" row-key="id" size="small">
