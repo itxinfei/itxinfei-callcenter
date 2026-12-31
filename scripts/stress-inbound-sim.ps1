@@ -84,6 +84,9 @@ function Add-Sample([string]$statLine) {
         if ($row -notmatch '\|') { continue }
         $p = $row.Split('|')
         if ($p.Count -lt 3) { continue }
+        # 峰值只取目标容器（默认 asterisk）：mysql/redis 是中间件自身占用，
+        # 混进来会让报告数字失真——2026-12-31 VER-04 实测报告「Mem 19xx MiB」其实是 mysql 的 ~1.9GiB。
+        if ($p[0].Trim() -ne $Container) { continue }
         $cpu = 0.0
         [void][double]::TryParse(($p[1] -replace '%', ''), [ref]$cpu)
         if ($cpu -gt $script:peakCpu) { $script:peakCpu = $cpu }
@@ -211,7 +214,7 @@ echo $! > /tmp/stress.pid
     $restartAfter = Invoke-Ssh "docker inspect -f '{{.RestartCount}}' $Container"
     Record "Asterisk 未重启" ($restartBefore -eq $restartAfter) "RestartCount $restartBefore → $restartAfter"
     Add-Sample (Get-DockerStatLine)
-    Record "资源峰值（采样 $($script:samples.Count) 次）" $true ("被监控容器中最高：CPU $($script:peakCpu)% / Mem $([int]$script:peakMemMb) MiB")
+    Record "资源峰值（采样 $($script:samples.Count) 次）" $true ("Asterisk 容器：CPU $($script:peakCpu)% / Mem $([int]$script:peakMemMb) MiB")
 
     $recAfter = Invoke-MysqlScript "SELECT COUNT(*) FROM call_info"
     $recAfterN = (($recAfter -split "`n" | Where-Object { $_ -match '^\d' } | Select-Object -Last 1)).Trim()
@@ -229,7 +232,7 @@ echo $! > /tmp/stress.pid
         "- 参数：Calls=$Calls, Rate=$Rate/s, MaxConcurrent=$MaxConcurrent, hold=15s, SimDid=$SimDid",
         "- SIPp：created=$created, successful=$success, failed=$failed, ratio=$succRatio%",
         "- 响应时延（Response Time 1 累计）：$respTime",
-        "- 资源峰值：CPU $($script:peakCpu)% / Mem $([int]$script:peakMemMb) MiB（采样 $($script:samples.Count) 次）",
+        "- 资源峰值（Asterisk 容器）：CPU $($script:peakCpu)% / Mem $([int]$script:peakMemMb) MiB（采样 $($script:samples.Count) 次）",
         "- Asterisk RestartCount：$restartBefore → $restartAfter；事后通道数：$channels",
         "- call_info：$recBeforeN → $recAfterN；errLogLines：$errBefore → $errAfter",
         "- 结论：$(if ($script:failures -eq 0) { '全部断言通过' } else { "失败 $($script:failures) 项" })",
