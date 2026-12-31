@@ -271,12 +271,6 @@ onMounted(() => {
         </EmptyState>
         </template>
       </el-table>
-      <ListPager
-        :page-num="pagination.current"
-        :page-size="pagination.pageSize"
-        :total="pagination.total"
-        @change="onTableChange"
-      />
 
       <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
@@ -305,6 +299,12 @@ onMounted(() => {
           </template>
         </MobileCardList>
       </template>
+        <ListPager
+        :page-num="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        @change="onTableChange"
+      />
     </div>
 
     <el-dialog

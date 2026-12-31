@@ -260,13 +260,6 @@ onMounted(() => {
         @reset="resetQuery"
         @create="openCreate"
       />
-      <ListPager
-        :page-num="pagination.current"
-        :page-size="pagination.pageSize"
-        :total="pagination.total"
-        @change="onTableChange"
-      />
-
       <QualityMobileList
         v-if="isMobile"
         :items="list"
@@ -275,6 +268,13 @@ onMounted(() => {
         @edit="openEdit"
         @appeal="openAppealForm"
         @remove="confirmRemove"
+      />
+
+      <ListPager
+        :page-num="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        @change="onTableChange"
       />
     </div>
 

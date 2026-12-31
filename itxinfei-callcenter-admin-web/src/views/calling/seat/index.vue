@@ -319,12 +319,6 @@ onMounted(() => {
         @reset="resetQuery"
         @create="openCreate"
       />
-      <ListPager
-        :page-num="pagination.current"
-        :page-size="pagination.pageSize"
-        :total="pagination.total"
-        @change="handleTableChange"
-      />
 
       <template v-if="isMobile">
         <SeatMobileList
@@ -343,6 +337,13 @@ onMounted(() => {
           @remove="confirmRemove"
         />
       </template>
+
+      <ListPager
+        :page-num="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        @change="handleTableChange"
+      />
     </div>
 
     <SeatFormDialog

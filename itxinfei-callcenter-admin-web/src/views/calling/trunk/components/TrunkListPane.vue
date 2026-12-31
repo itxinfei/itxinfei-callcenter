@@ -299,12 +299,6 @@ defineExpose({ reload })
       </EmptyState>
     </template>
   </el-table>
-  <ListPager
-    :page-num="query.pageNum"
-    :page-size="query.pageSize"
-    :total="total"
-    @change="onTableChange"
-  />
 
   <template v-if="isMobile">
     <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
@@ -356,6 +350,12 @@ defineExpose({ reload })
       </template>
     </MobileCardList>
   </template>
+    <ListPager
+    :page-num="query.pageNum"
+    :page-size="query.pageSize"
+    :total="total"
+    @change="onTableChange"
+  />
 </template>
 
 <style scoped lang="less">

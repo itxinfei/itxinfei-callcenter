@@ -265,13 +265,6 @@ onMounted(fetchWorktime)
           </template>
         </el-table-column>
       </el-table>
-      <ListPager
-        :page-num="worktimePage"
-        :page-size="worktimePageSize"
-        :page-sizes="[10, 15, 20, 50]"
-        :total="rows.length"
-        @change="onWorktimePageChange"
-      />
 
       <MobileCardList v-if="isMobile" :items="rows" :loading="loading" empty-description="该时间段没有坐席在线记录">
         <template #item="{ item }">
@@ -299,6 +292,13 @@ onMounted(fetchWorktime)
           </div>
         </template>
       </MobileCardList>
+      <ListPager
+        :page-num="worktimePage"
+        :page-size="worktimePageSize"
+        :page-sizes="[10, 15, 20, 50]"
+        :total="rows.length"
+        @change="onWorktimePageChange"
+      />
       <div class="work-foot">口径：在线 = 非离线状态累计；示忙 = 小休 + 话后处理；占用率 =（通话 + 示忙）/ 在线；计划 = 排班班次按统计区间裁剪；偏差 = 在线 - 计划；达成率 = 在线 / 计划。缺勤行列出已排班但未出勤的坐席。</div>
     </div>
   </div>

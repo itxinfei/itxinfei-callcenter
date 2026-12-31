@@ -207,12 +207,6 @@ watch(
         <EmptyState description="还没有投递记录，触发一次呼叫事件或点「测试」试试" />
         </template>
       </el-table>
-    <ListPager
-      :page-num="logQuery.pageNum"
-      :page-size="logQuery.pageSize"
-      :total="logTotal"
-      @change="onLogTableChange"
-    />
 
     <template v-if="isMobile">
       <MobileCardList :items="logs" :loading="logLoading" empty-description="还没有投递记录">
@@ -237,6 +231,12 @@ watch(
         </template>
       </MobileCardList>
     </template>
+      <ListPager
+      :page-num="logQuery.pageNum"
+      :page-size="logQuery.pageSize"
+      :total="logTotal"
+      @change="onLogTableChange"
+    />
 
     <!-- 报文查看 -->
     <el-dialog v-model="payloadVisible" title="推送报文" :width="isMobile ? '100%' : 640" >

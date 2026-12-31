@@ -235,13 +235,6 @@ onMounted(fetchList)
         <EmptyState description="还没有符合条件的摘要" />
         </template>
       </el-table>
-        <ListPager
-          :page-num="pagination.current"
-          :page-size="pagination.pageSize"
-          :page-sizes="[10, 15, 20, 50]"
-          :total="pagination.total"
-          @change="onTableChange"
-        />
 
         <MobileCardList v-if="isMobile" :items="rows" empty-description="还没有符合条件的摘要">
           <template #item="{ item }">
@@ -271,6 +264,13 @@ onMounted(fetchList)
             </div>
           </template>
         </MobileCardList>
+        <ListPager
+          :page-num="pagination.current"
+          :page-size="pagination.pageSize"
+          :page-sizes="[10, 15, 20, 50]"
+          :total="pagination.total"
+          @change="onTableChange"
+        />
       </div>
     </div>
 

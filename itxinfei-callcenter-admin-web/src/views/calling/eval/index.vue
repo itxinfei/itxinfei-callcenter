@@ -319,12 +319,6 @@ onMounted(() => {
         <EmptyState compact :description="emptyDescription" />
         </template>
       </el-table>
-          <ListPager
-            :page-num="pagination.current"
-            :page-size="pagination.pageSize"
-            :total="pagination.total"
-            @change="onTableChange"
-          />
 
           <template v-if="isMobile">
             <MobileCardList :items="records" :empty-description="emptyDescription">
@@ -352,6 +346,12 @@ onMounted(() => {
               </template>
             </MobileCardList>
           </template>
+            <ListPager
+            :page-num="pagination.current"
+            :page-size="pagination.pageSize"
+            :total="pagination.total"
+            @change="onTableChange"
+          />
         </div></div>
 
       <div class="xf-card">

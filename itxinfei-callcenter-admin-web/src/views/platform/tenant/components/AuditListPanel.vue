@@ -118,12 +118,6 @@ defineProps<{
         <el-table-column v-if="!(isNarrowTable)" prop="tokenFingerprint" label="令牌指纹" show-overflow-tooltip>
         </el-table-column>
       </el-table>
-            <ListPager
-              :page-num="auditPagination.current"
-              :page-size="auditPagination.pageSize"
-              :total="auditPagination.total"
-              @change="handleAuditChange"
-            />
 
             <template v-if="isMobile">
               <MobileCardList :items="audits" :loading="auditLoading" empty-description="还没有审计记录">
@@ -162,6 +156,12 @@ defineProps<{
                 </template>
               </MobileCardList>
             </template>
+              <ListPager
+              :page-num="auditPagination.current"
+              :page-size="auditPagination.pageSize"
+              :total="auditPagination.total"
+              @change="handleAuditChange"
+            />
           </el-tab-pane>
 </template>
 

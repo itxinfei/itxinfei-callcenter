@@ -18,6 +18,7 @@ import AgentDetailDrawer from './components/AgentDetailDrawer.vue'
 import AgentFormDrawer from './components/AgentFormDrawer.vue'
 import AgentMobileList from './components/AgentMobileList.vue'
 import AgentTableList from './components/AgentTableList.vue'
+import ListPager from '@/components/ListPager.vue'
 
 const loading = ref(false)
 /** 接口失败不当作"还没有智能体" */
@@ -253,6 +254,13 @@ onMounted(() => {
         :open-detail="openDetail"
         :confirm-toggle-status="confirmToggleStatus"
         :confirm-remove="confirmRemove"
+      />
+
+      <ListPager
+        :page-num="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        @change="handleTableChange"
       />
     </div>
 

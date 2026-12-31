@@ -239,12 +239,6 @@ const filtersOpen = computed({
         </EmptyState>
         </template>
       </el-table>
-            <ListPager
-              :page-num="tenantPagination.current"
-              :page-size="tenantPagination.pageSize"
-              :total="tenantPagination.total"
-              @change="handleTenantChange"
-            />
 
             <template v-if="isMobile">
               <MobileCardList :items="tenants" :loading="tenantLoading" :empty-description="tenantEmptyText">
@@ -307,6 +301,12 @@ const filtersOpen = computed({
                 </template>
               </MobileCardList>
             </template>
+              <ListPager
+              :page-num="tenantPagination.current"
+              :page-size="tenantPagination.pageSize"
+              :total="tenantPagination.total"
+              @change="handleTenantChange"
+            />
           </el-tab-pane>
 </template>
 

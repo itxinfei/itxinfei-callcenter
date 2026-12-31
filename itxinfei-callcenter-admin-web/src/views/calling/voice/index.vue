@@ -187,12 +187,6 @@ onMounted(fetchList)
         @reset="resetQuery"
         @create="openCreate"
       />
-      <ListPager
-        :page-num="pagination.current"
-        :page-size="pagination.pageSize"
-        :total="pagination.total"
-        @change="onTableChange"
-      />
 
       <template v-if="isMobile">
         <VoiceMobileList
@@ -205,6 +199,13 @@ onMounted(fetchList)
           @remove="confirmRemove"
         />
       </template>
+
+      <ListPager
+        :page-num="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        @change="onTableChange"
+      />
     </div>
 
     <VoiceFormDialog v-model:open="formOpen" :record="formRecord" @saved="fetchList" />

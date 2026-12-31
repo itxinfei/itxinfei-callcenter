@@ -226,12 +226,6 @@ defineExpose({ fetchNumbers })
         </EmptyState>
       </template>
     </el-table>
-    <ListPager
-      :page-num="numberPagination.current"
-      :page-size="numberPagination.pageSize"
-      :total="numberPagination.total"
-      @change="onNumberTableChange"
-    />
 
     <template v-if="isMobile">
       <MobileCardList
@@ -271,6 +265,12 @@ defineExpose({ fetchNumbers })
         </template>
       </MobileCardList>
     </template>
+      <ListPager
+      :page-num="numberPagination.current"
+      :page-size="numberPagination.pageSize"
+      :total="numberPagination.total"
+      @change="onNumberTableChange"
+    />
   </el-tab-pane>
 </template>
 

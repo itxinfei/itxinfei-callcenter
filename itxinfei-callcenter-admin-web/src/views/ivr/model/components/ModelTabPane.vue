@@ -148,13 +148,6 @@ const { isMobile } = useViewport()
         :open-create="openCreate"
       />
 
-      <ListPager
-        :page-num="pagination.current"
-        :page-size="pagination.pageSize"
-        :total="pagination.total"
-        @change="onTableChange"
-      />
-
       <ModelMobileList
         :is-mobile="isMobile"
         :list="list"
@@ -169,6 +162,13 @@ const { isMobile } = useViewport()
         :verify="verify"
         :open-edit="openEdit"
         :confirm-remove="confirmRemove"
+      />
+
+      <ListPager
+        :page-num="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        @change="onTableChange"
       />
         </el-tab-pane>
 </template>

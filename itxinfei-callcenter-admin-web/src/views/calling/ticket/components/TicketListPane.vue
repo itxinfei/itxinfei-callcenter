@@ -205,12 +205,6 @@ defineExpose({ load, reload })
       </EmptyState>
     </template>
   </el-table>
-  <ListPager
-    :page-num="query.pageNum"
-    :page-size="query.pageSize"
-    :total="total"
-    @change="onPageChange"
-  />
 
   <template v-if="isCompactTable">
     <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
@@ -253,6 +247,12 @@ defineExpose({ load, reload })
       </template>
     </MobileCardList>
   </template>
+    <ListPager
+    :page-num="query.pageNum"
+    :page-size="query.pageSize"
+    :total="total"
+    @change="onPageChange"
+  />
 </template>
 
 <style scoped lang="less">

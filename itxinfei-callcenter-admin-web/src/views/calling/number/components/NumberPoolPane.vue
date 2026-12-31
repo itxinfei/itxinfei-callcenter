@@ -236,12 +236,6 @@ defineExpose({ fetchPools })
         </EmptyState>
       </template>
     </el-table>
-    <ListPager
-      :page-num="poolPagination.current"
-      :page-size="poolPagination.pageSize"
-      :total="poolPagination.total"
-      @change="onPoolTableChange"
-    />
 
     <template v-if="isMobile">
       <MobileCardList
@@ -289,6 +283,12 @@ defineExpose({ fetchPools })
         </template>
       </MobileCardList>
     </template>
+      <ListPager
+      :page-num="poolPagination.current"
+      :page-size="poolPagination.pageSize"
+      :total="poolPagination.total"
+      @change="onPoolTableChange"
+    />
   </el-tab-pane>
 </template>
 

@@ -209,12 +209,6 @@ defineExpose({ fetchShiftList })
       </EmptyState>
     </template>
   </el-table>
-  <ListPager
-    :page-num="shiftPagination.current"
-    :page-size="shiftPagination.pageSize"
-    :total="shiftPagination.total"
-    @change="onShiftTableChange"
-  />
 
   <template v-if="isMobile">
     <MobileCardList
@@ -257,6 +251,12 @@ defineExpose({ fetchShiftList })
       </template>
     </MobileCardList>
   </template>
+    <ListPager
+    :page-num="shiftPagination.current"
+    :page-size="shiftPagination.pageSize"
+    :total="shiftPagination.total"
+    @change="onShiftTableChange"
+  />
 </template>
 
 <style scoped lang="less">

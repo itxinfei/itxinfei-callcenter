@@ -278,12 +278,6 @@ defineExpose({ fetchScheduleList })
       </EmptyState>
     </template>
   </el-table>
-  <ListPager
-    :page-num="schedulePagination.current"
-    :page-size="schedulePagination.pageSize"
-    :total="schedulePagination.total"
-    @change="onScheduleTableChange"
-  />
 
   <template v-if="isMobile">
     <MobileCardList
@@ -328,6 +322,12 @@ defineExpose({ fetchScheduleList })
       </template>
     </MobileCardList>
   </template>
+    <ListPager
+    :page-num="schedulePagination.current"
+    :page-size="schedulePagination.pageSize"
+    :total="schedulePagination.total"
+    @change="onScheduleTableChange"
+  />
 </template>
 
 <style scoped lang="less">

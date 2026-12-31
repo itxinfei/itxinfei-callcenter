@@ -161,12 +161,6 @@ const taskColumns = computed<ListColumn[]>(() =>
       </EmptyState>
     </template>
   </ListTable>
-  <ListPager
-    :page-num="pageNum"
-    :page-size="pageSize"
-    :total="total"
-    @change="onPageChange"
-  />
 
   <template v-if="isMobile">
     <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
@@ -219,6 +213,12 @@ const taskColumns = computed<ListColumn[]>(() =>
       </template>
     </MobileCardList>
   </template>
+    <ListPager
+    :page-num="pageNum"
+    :page-size="pageSize"
+    :total="total"
+    @change="onPageChange"
+  />
 </template>
 
 <style scoped lang="less">

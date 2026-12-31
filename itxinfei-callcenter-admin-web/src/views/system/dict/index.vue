@@ -170,14 +170,6 @@ onMounted(() => {
             @add-first="openItemForm()"
           />
 
-          <ListPager
-            :page-num="pagination.current"
-            :page-size="pagination.pageSize"
-            :total="pagination.total"
-            :page-sizes="[10, 20, 50]"
-            @change="onTableChange"
-          />
-
           <DictItemMobileList
             v-if="isMobile"
             :items="items"
@@ -187,6 +179,14 @@ onMounted(() => {
             @edit="openItemForm"
             @toggle-stop="toggleStop"
             @remove="confirmRemoveItem"
+          />
+
+          <ListPager
+            :page-num="pagination.current"
+            :page-size="pagination.pageSize"
+            :total="pagination.total"
+            :page-sizes="[10, 20, 50]"
+            @change="onTableChange"
           />
         </section>
       </div>

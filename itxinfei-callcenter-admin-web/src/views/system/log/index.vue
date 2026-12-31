@@ -263,12 +263,6 @@ onMounted(fetchList)
         </EmptyState>
         </template>
       </el-table>
-      <ListPager
-        :page-num="pagination.current"
-        :page-size="pagination.pageSize"
-        :total="pagination.total"
-        @change="onTableChange"
-      />
 
       <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="logEmptyText">
@@ -288,6 +282,12 @@ onMounted(fetchList)
           </template>
         </MobileCardList>
       </template>
+        <ListPager
+        :page-num="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        @change="onTableChange"
+      />
     </div>
 
     <el-drawer v-model="detailVisible" title="操作日志详情" :size="isMobile ? '100%' : 640" destroy-on-close>

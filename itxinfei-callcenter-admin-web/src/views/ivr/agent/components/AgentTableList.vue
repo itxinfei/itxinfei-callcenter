@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import EmptyState from '@/components/EmptyState.vue'
-import ListPager from '@/components/ListPager.vue'
 import { xfTagType } from '@/consts/status'
 import type { AgentRow } from '@/apis/agent'
 
@@ -110,12 +109,6 @@ defineProps<{
         </EmptyState>
         </template>
       </el-table>
-      <ListPager
-        :page-num="pagination.current"
-        :page-size="pagination.pageSize"
-        :total="pagination.total"
-        @change="onTableChange"
-      />
 </template>
 
 <style scoped lang="less">

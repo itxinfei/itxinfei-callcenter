@@ -344,13 +344,6 @@ onMounted(() => {
         @reset="resetQuery"
       />
 
-      <ListPager
-        :page-num="pagination.current"
-        :page-size="pagination.pageSize"
-        :total="pagination.total"
-        @change="onTableChange"
-      />
-
       <CdrMobileCardList
         v-if="isMobile"
         :items="list"
@@ -361,6 +354,13 @@ onMounted(() => {
         @detail="openDetail"
         @reload="fetchList"
         @reset="resetQuery"
+      />
+
+      <ListPager
+        :page-num="pagination.current"
+        :page-size="pagination.pageSize"
+        :total="pagination.total"
+        @change="onTableChange"
       />
     </div>
 
