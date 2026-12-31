@@ -246,14 +246,7 @@ onMounted(() => {
         <template #default="{ row }">
         <div class="action-cell">
         <a @click="openTest(row)">测试</a>
-        <el-dropdown trigger="click">
-        <a @click.prevent>更多</a>
-        <template #dropdown>
-        <el-dropdown-menu>
-        <el-dropdown-item key="edit" @click="openEdit(row)">编辑</el-dropdown-item>
-        </el-dropdown-menu>
-        </template>
-        </el-dropdown>
+        <a @click="openEdit(row)">编辑</a>
         <a class="danger-link" @click="confirmRemove(row)">删除</a>
         </div>
         </template>

@@ -265,7 +265,7 @@ onMounted(load)
         <el-input
           v-model="query.keyword"
           class="xf-w-240"
-          placeholder="姓名 / 公司 / 号码片段 / 标签"
+          placeholder="姓名 / 公司 / 号码"
           clearable
           @keyup.enter="reload"
         />
@@ -307,14 +307,7 @@ onMounted(load)
         <template #default="{ row }">
         <div class="action-cell">
         <el-button link size="small" @click="openDial(row)">回拨</el-button>
-        <el-dropdown trigger="click">
-        <a @click.prevent>更多</a>
-        <template #dropdown>
-        <el-dropdown-menu>
-        <el-dropdown-item key="edit" @click="openEdit(row)">编辑</el-dropdown-item>
-        </el-dropdown-menu>
-        </template>
-        </el-dropdown>
+        <a @click="openEdit(row)">编辑</a>
         <a class="danger-link" @click="confirmRemove(row)">删除</a>
         </div>
         </template>
@@ -366,14 +359,7 @@ onMounted(load)
         <template #default="{ row }">
         <div class="action-cell">
         <el-button link size="small" @click="openDial(row)">回拨</el-button>
-        <el-dropdown trigger="click">
-        <a @click.prevent>更多</a>
-        <template #dropdown>
-        <el-dropdown-menu>
-        <el-dropdown-item key="edit" @click="openEdit(row)">编辑</el-dropdown-item>
-        </el-dropdown-menu>
-        </template>
-        </el-dropdown>
+        <a @click="openEdit(row)">编辑</a>
         <a class="danger-link" @click="confirmRemove(row)">删除</a>
         </div>
         </template>
@@ -427,14 +413,7 @@ onMounted(load)
             </div>
             <div class="xf-mcard__actions">
               <a @click="openDial(item)">回拨</a>
-              <el-dropdown trigger="click" placement="top-end">
-                <a @click.prevent>更多</a>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item key="edit" @click="openEdit(item)">编辑</el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
+              <a @click="openEdit(item)">编辑</a>
               <a class="danger-link" @click="confirmRemove(item)">删除</a>
             </div>
           </template>
