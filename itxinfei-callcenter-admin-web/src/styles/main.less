@@ -785,6 +785,16 @@
   margin-left: 0;
 }
 
+/* 个别页面（客户档案）根节点没挂 .xf-page，上面的规则够不着，这里不依赖 .xf-page 再兜一层 */
+.el-table .el-table__body .action-cell {
+  justify-content: flex-end;
+}
+
+.el-table .el-table__body .action-cell .danger-link,
+.el-table .el-table__body .action-cell .danger {
+  margin-left: 0;
+}
+
 /* 开关两侧文案不许换行：列宽不够时「停用/启用」会被压成竖排两行（线路管理实测 label 只剩 15px 宽） */
 .el-switch__label {
   white-space: nowrap;
