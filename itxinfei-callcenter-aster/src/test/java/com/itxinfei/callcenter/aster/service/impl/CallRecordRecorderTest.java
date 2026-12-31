@@ -10,6 +10,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.cdr.CallTransferInfoDao;
 import com.itxinfei.callcenter.aster.dbs.entity.asterisk.EndpointsDO;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
 import org.asteriskjava.fastagi.AgiChannel;
+import org.asteriskjava.fastagi.AgiRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -108,6 +109,46 @@ class CallRecordRecorderTest {
         assertEquals("Local/19999999999@from-internal-00000001;1", call.getChannelName());
         assertNull(call.getChannelLine());
         verify(callInfoDao).save(call);
+    }
+
+    /** 呼入中继腿：拨号计划不下发线路变量，从通道名反解 trunk_<id>（V-D-T56-03，批 64） */
+    @Test
+    void inboundTrunkLegFallsBackToChannelNameEndpoint() {
+        AgiSupport support = inbound("1701234567.0101", "PJSIP/trunk_115099999999999901-000015f7",
+                "075588880000", Map.of());
+
+        CallInfoDO call = recorder.begin(support, null);
+
+        assertNotNull(call);
+        assertEquals(CallTypeEnum.IN, call.getType());
+        assertEquals("075588880000", call.getPhone());
+        assertEquals("027123456", call.getContext());
+        assertEquals("trunk_115099999999999901", call.getChannelLine());
+        verify(callInfoDao).save(call);
+    }
+
+    /** 坐席腿不得把分机号当线路写进来：非中继端点维持 NULL，保持原口径 */
+    @Test
+    void seatLegDoesNotFallBackToExtensionAsChannelLine() {
+        AgiSupport support = inbound("1701234567.0102", "PJSIP/3001-00000bf5",
+                "13800138000", Map.of());
+
+        CallInfoDO call = recorder.begin(support, null);
+
+        assertNotNull(call);
+        assertNull(call.getChannelLine());
+    }
+
+    /** 变量优先：lineId 有值时不再走通道名反解 */
+    @Test
+    void explicitLineVariableWinsOverChannelNameFallback() {
+        AgiSupport support = inbound("1701234567.0103", "PJSIP/trunk_115099999999999901-000015f7",
+                "13800138000", Map.of(VariableNameEnum.LINE_ID.getName(), "trunk_888"));
+
+        CallInfoDO call = recorder.begin(support, null);
+
+        assertNotNull(call);
+        assertEquals("trunk_888", call.getChannelLine());
     }
 
     @Test
@@ -448,6 +489,17 @@ class CallRecordRecorderTest {
         AgiSupport support = mock(AgiSupport.class);
         Map<String, String> copy = new HashMap<>(variables);
         when(support.getVariable(any())).thenAnswer(invocation -> copy.get((String) invocation.getArgument(0)));
+        return support;
+    }
+
+    /** 呼入：带 FastAGI request（主叫/DNID），用于 {@code begin} 的落库口径 */
+    private static AgiSupport inbound(String uniqueId, String channelName, String callerId,
+                                      Map<String, String> variables) {
+        AgiSupport support = agi(uniqueId, channelName, variables);
+        AgiRequest request = mock(AgiRequest.class);
+        when(request.getCallerIdNumber()).thenReturn(callerId);
+        when(request.getDnid()).thenReturn("027123456");
+        when(support.request()).thenReturn(request);
         return support;
     }
 }

@@ -8,6 +8,7 @@ import com.itxinfei.callcenter.aster.constants.CallHangStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallOutTypeEnum;
 import com.itxinfei.callcenter.aster.constants.CallStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallTypeEnum;
+import com.itxinfei.callcenter.aster.constants.TrunkEndpoint;
 import com.itxinfei.callcenter.aster.constants.VariableNameEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.cdr.CallInfoDao;
 import com.itxinfei.callcenter.aster.dbs.dao.cdr.CallTransferInfoDao;
@@ -460,13 +461,23 @@ public class CallRecordRecorder {
      * 中继线路标识（{@code trunk_<id>}，日终计费按它还原线路）。
      * <p>优先读 {@code CHANNEL_LINE}（人工/呼入链路由拨号计划写入）；机器人外呼走 Local 通道时
      * 该变量为空，回落调度器 Originate 带下来的 {@code lineId}——它是本次实际选中的线路。</p>
+     * <p>两者都空时再回落通道名反解：呼入中继腿是 {@code PJSIP/trunk_<id>-<序号>}，
+     * 但拨号计划从来不下发线路变量（2026-12-31 实测，见 docs/64 §九十五），
+     * 会让呼入话单全部落进「(未走中继)」、日终计费与 CDR 统计的中继维度失真。
+     * 只有解析结果确实是合法中继端点（{@link TrunkEndpoint#isValid}）才采用，
+     * 坐席腿/本地腿拿到的分机号不写进来，保持原口径。</p>
      */
     private String channelLine(AgiSupport support) {
         String line = safeVariable(support, "CHANNEL_LINE");
         if (Fc.isBlank(line)) {
             line = safeVariable(support, VariableNameEnum.LINE_ID.getName());
         }
-        return Fc.isBlank(line) ? null : line.trim();
+        line = Fc.isBlank(line) ? null : line.trim();
+        if (line != null) {
+            return line;
+        }
+        String endpoint = AsteriskChannelName.endpointOf(channelName(support));
+        return TrunkEndpoint.isValid(endpoint) ? endpoint : null;
     }
 
     /**
