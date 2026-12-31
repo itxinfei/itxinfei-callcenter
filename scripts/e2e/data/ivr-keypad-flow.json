@@ -1,0 +1,91 @@
+[
+  {
+    "name": "开始",
+    "code": "IVRXFSTART",
+    "type": "start",
+    "asr": "dashscope",
+    "tts": "dashscope",
+    "asrOption": {},
+    "ttsOption": {},
+    "nextNode": "IVRXFRECV",
+    "showNode": true,
+    "x": 0,
+    "y": 0,
+    "width": 340,
+    "height": 500
+  },
+  {
+    "name": "按键收号",
+    "code": "IVRXFRECV",
+    "type": "received",
+    "jqrask": "按1转人工，按2挂机，按星号结束",
+    "end": "*",
+    "nextNode": "IVRXFCOND",
+    "showNode": true,
+    "x": 400,
+    "y": 0,
+    "width": 340,
+    "height": 420
+  },
+  {
+    "name": "按键判断",
+    "code": "IVRXFCOND",
+    "type": "condition",
+    "conditions": [
+      {
+        "index": 0,
+        "result": "",
+        "condition": "#last_result == '1'",
+        "nextNode": "IVRXFXFER",
+        "id": "k1",
+        "type": "IF",
+        "concat": "",
+        "ifs": [],
+        "height": 210
+      },
+      {
+        "index": 1,
+        "result": "",
+        "condition": "",
+        "nextNode": "IVRXFHANG",
+        "id": "k2",
+        "type": "ELSE",
+        "concat": "",
+        "ifs": [],
+        "height": 92
+      }
+    ],
+    "showNode": true,
+    "x": 800,
+    "y": 0,
+    "width": 600,
+    "height": 400
+  },
+  {
+    "name": "转人工",
+    "code": "IVRXFXFER",
+    "type": "transfer",
+    "queueName": "tenant1_queue",
+    "ringTime": 20,
+    "startAnswer": "正在为您转接人工",
+    "through": { "result": "", "nextNode": "IVRXFHANG" },
+    "unThrough": { "result": "", "nextNode": "IVRXFHANG" },
+    "showNode": true,
+    "x": 1450,
+    "y": 0,
+    "width": 350,
+    "height": 700
+  },
+  {
+    "name": "挂机",
+    "code": "IVRXFHANG",
+    "type": "hangup",
+    "message": "再见",
+    "nextNode": "end",
+    "showNode": true,
+    "x": 1850,
+    "y": 0,
+    "width": 340,
+    "height": 320
+  }
+]

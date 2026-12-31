@@ -207,6 +207,12 @@ public class UserIntent implements Serializable {
             @NotBlank(message = "结束按键不可为空")
             private String end = "#";
 
+            @Schema(description = "单次等待按键的秒数，为空按系统默认 5 秒")
+            private Long timeout;
+
+            @Schema(description = "没等到按键时的重播次数，为空按系统默认 2 次")
+            private Integer retryTimes;
+
             @NotBlank(message = "下一流程 不可为空;如果没用下一流程请填end")
             @Schema(description = "下一流程CODE")
             private String nextNode;

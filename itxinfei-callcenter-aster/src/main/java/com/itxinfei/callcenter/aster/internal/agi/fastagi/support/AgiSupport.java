@@ -109,6 +109,12 @@ public abstract class AgiSupport {
      */
     private static final int MAX_PCM_BUFFER_BYTES = 8 * 1024 * 1024;
 
+    /**
+     * 收号节点单次等待按键的默认时长（毫秒）。收号不能无上限等待：
+     * 客户不按键也不挂机时，无超时会一直占着线路（只能等 RTP 超时上限兜底），流程永远走不到下一节点。
+     */
+    public static final long RECEIVED_DEFAULT_TIMEOUT = 5000L;
+
     public AgiSupport(AgiChannel channel, AgiRequest request, Thread thread) {
         this.channel = channel;
         this.request = request;
@@ -304,7 +310,7 @@ public abstract class AgiSupport {
     }
 
     public String received(String say, String end) {
-        return received(say, end, -1);
+        return received(say, end, RECEIVED_DEFAULT_TIMEOUT);
     }
 
     /**
@@ -568,9 +574,11 @@ public abstract class AgiSupport {
                 StringBuilder sb = new StringBuilder();
                 // 结束符为 # 时累积多位数字（对齐 getData 语义），否则首个按键即返回（对齐 getOption 语义）
                 boolean accumulate = Fc.equalsValue(end, "#");
+                boolean timedOut = false;
                 while (!isHangup()) {
                     long remaining = deadline - System.currentTimeMillis();
                     if (remaining <= 0) {
+                        timedOut = true;
                         break;
                     }
                     Character digit = digits.poll(Math.min(remaining, 1000L), TimeUnit.MILLISECONDS);
@@ -585,7 +593,17 @@ public abstract class AgiSupport {
                         break;
                     }
                 }
-                content = !sb.isEmpty() ? sb.toString() : null;
+                if (isHangup()) {
+                    // 客户挂断：没有结果，也没必要再重播
+                    content = null;
+                } else if (timedOut) {
+                    // 空串专门表示"超时没等到按键"，与按了结束符（null）区分开，
+                    // 上一级据此决定重播还是走下一流程（否则收号节点会一直干等到客户自己挂）
+                    log.info("收号超时[通道={}]，没等到按键，end={}", getUniqueId(), end);
+                    content = "";
+                } else {
+                    content = !sb.isEmpty() ? sb.toString() : null;
+                }
             } finally {
                 session.setDtmfListener(null);
             }

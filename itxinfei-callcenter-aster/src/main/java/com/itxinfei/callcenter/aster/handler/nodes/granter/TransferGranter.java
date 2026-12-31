@@ -173,7 +173,12 @@ public class TransferGranter implements NodeGranter<UserIntent.Node.TransferNode
 
             // 转人工成功后播评价。注意顺序：这里的收键会发生在 through 下一节点之前，
             // 若流程后面还有播报，客户会先打分再听后面的内容，配置时把评价留在流程末尾。
-            serviceEvalService.evaluate(nodeContext.getSupport(), node.getQueueName());
+            // 客户已经挂断（队列是等客户挂断才返回的）时别再往死通道上播评价，否则白白占线程到超时。
+            if (nodeContext.getSupport().isHangup()) {
+                log.info("转人工已接通，但客户已挂断，跳过评价播报");
+            } else {
+                serviceEvalService.evaluate(nodeContext.getSupport(), node.getQueueName());
+            }
 
             return NodeResult.builder()
                     .result(Fc.isBlank(node.getThrough().getResult()) ? null : resultIfNull(parser.parseExpression(node.getThrough().getResult()).getValue(nodeContext.getContext())))
