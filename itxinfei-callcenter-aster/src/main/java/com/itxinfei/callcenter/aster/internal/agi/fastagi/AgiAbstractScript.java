@@ -10,7 +10,6 @@ import org.asteriskjava.fastagi.AgiScript;
 import com.itxinfei.callcenter.aster.constants.AsrAudioConstants;
 import com.itxinfei.callcenter.aster.internal.agi.annotation.Agi;
 import com.itxinfei.callcenter.aster.internal.agi.fastagi.support.AgiSupport;
-import com.itxinfei.callcenter.aster.internal.executor.AudioChainExecutors;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -22,23 +21,17 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Slf4j
 public abstract class AgiAbstractScript implements AgiScript {
 
-    /**
-     * 挂机兜底轮询间隔（毫秒）
-     * <br />
-     * 主路径为 AMI 事件驱动（毫秒级），本轮询仅用于事件丢失（AMI 断连/未订阅）时兜底收尾，
-     * 故频率可远低于原先的 1 秒
-     */
-    private static final long HANGUP_POLL_FALLBACK_MS = 5000L;
-
     public void service(final AgiRequest request, final AgiChannel channel) {
         // 实例化AgiSupport
         Agi agi = AnnotationUtil.getAnnotation(this.getClass(), Agi.class);
         AgiSupport agiSupport = ReflectUtil.newInstance(agi.support(),
                 channel, request, Thread.currentThread());
 
-        // 挂机处理幂等化：事件回调与兜底轮询可能同时命中同一挂机
+        // 挂机处理幂等化：事件回调与兜底巡检可能同时命中同一挂机
         final AtomicBoolean hangupHandled = new AtomicBoolean(false);
+        final String uniqueId = agiSupport.getUniqueId();
         final Runnable onHangup = () -> {
+            AgiHangupFallbackWatcher.unwatch(uniqueId);
             if (!hangupHandled.compareAndSet(false, true)) {
                 return;
             }
@@ -51,16 +44,10 @@ public abstract class AgiAbstractScript implements AgiScript {
         // 主路径：AMI 挂机事件到达即毫秒级触发（原先依赖固定 1 秒轮询，最坏延迟 1 秒）
         agiSupport.registerHangupCallback(onHangup);
 
-        // 兜底轮询：事件丢失（AMI 断连/未订阅）时仍能收尾，频率远低于主路径；DEC-11：走有界池而非 Hutool 无界缓存池
-        AudioChainExecutors.executeMedia(() -> {
-            while (!hangupHandled.get()) {
-                if (agiSupport.isHangup()) {
-                    onHangup.run();
-                    break;
-                }
-                ThreadUtil.safeSleep(HANGUP_POLL_FALLBACK_MS);
-            }
-        });
+        // 兜底巡检：事件丢失（AMI 断连/未订阅）时仍能收尾。
+        // 不再每通呼叫往媒体池提交一个 sleep 死循环——并发超过池容量时它会被 CallerRunsPolicy
+        // 退回 AGI 协议线程执行，把整条语音链路拖死（实测 105 通并发全部卡在 AGI）
+        AgiHangupFallbackWatcher.watch(uniqueId, agiSupport, onHangup);
 
         service(agiSupport);
     }
