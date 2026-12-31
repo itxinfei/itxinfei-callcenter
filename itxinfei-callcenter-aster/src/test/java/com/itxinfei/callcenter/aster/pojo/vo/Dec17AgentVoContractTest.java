@@ -7,6 +7,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentProfileDO;
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentSkillDO;
 import com.itxinfei.callcenter.aster.dbs.entity.variable.VariableDO;
 import com.itxinfei.callcenter.aster.pojo.dto.VariableInfoDTO;
+import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentDetailVO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentKnowledgeVO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentProfileVO;
 import com.itxinfei.callcenter.aster.pojo.vo.skill.AgentSkillVO;
@@ -18,6 +19,9 @@ import com.itxinfei.callcenter.aster.service.impl.VariableServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.ObjectMapper;
+
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -45,7 +49,9 @@ class Dec17AgentVoContractTest {
 
     private static final String[] KNOWLEDGE_KEYS = {
             "id", "agentId", "code", "name", "description", "triggerType", "source", "searchConfig",
-            "triggerConfig", "similarity", "topNumber", "searchMode", "enabled", "createTime"
+            "triggerConfig", "similarity", "topNumber", "searchMode", "enabled", "createTime",
+            // 显式声明的字典翻译容器，与 DictVO 同口径（DictBindInterceptor 靠它回填 @Dict 译文）
+            "params"
     };
 
     private static final String[] PROFILE_KEYS = {
@@ -85,6 +91,10 @@ class Dec17AgentVoContractTest {
         for (Object vo : List.of(knowledge, profile, skill, variable)) {
             String body = json.writeValueAsString(vo);
             for (String field : INTERNAL_FIELDS) {
+                // params 在 AgentKnowledgeVO 上是显式声明的字典翻译容器（非基类继承），属白名单豁免
+                if (vo instanceof AgentKnowledgeVO && "params".equals(field)) {
+                    continue;
+                }
                 assertFalse(body.contains("\"" + field + "\""),
                         vo.getClass().getSimpleName() + " 不应包含基类内部字段 " + field + "，实际：" + body);
             }
@@ -194,6 +204,48 @@ class Dec17AgentVoContractTest {
                 // 预期：字段不存在
             }
         }
+    }
+
+    /**
+     * 智能体详情的子对象不得再内嵌实体：{@code skills} / {@code knowledges} 的元素类型必须是纯 POJO VO。
+     *
+     * <p>背景：{@code AgentDetailVO} 改为纯 POJO 后，原先直接塞 {@code AgentSkillDO} /
+     * {@code AgentKnowledgeDO}（均继承 {@code TenantEntity}）会绕过「出参不继承实体」的守卫，
+     * 把基类内部字段二次带进响应。</p>
+     */
+    @Test
+    void agentDetailEmbedsVoNotEntity() throws Exception {
+        assertEquals(AgentSkillVO.class, nestedElementType("skills"));
+        assertEquals(AgentKnowledgeVO.class, nestedElementType("knowledges"));
+
+        // 端到端：详情整体序列化后，除显式字典容器 params 外不得出现任何基类内部字段
+        AgentDetailVO detail = new AgentDetailVO();
+        detail.setId(21L);
+        AgentSkillVO skill = new AgentSkillVO();
+        skill.setId(22L);
+        skill.setSkillName("查订单");
+        AgentKnowledgeVO knowledge = new AgentKnowledgeVO();
+        knowledge.setId(23L);
+        knowledge.setName("退款政策");
+        detail.setSkills(List.of(skill));
+        detail.setKnowledges(List.of(knowledge));
+
+        String body = json.writeValueAsString(detail);
+        for (String field : INTERNAL_FIELDS) {
+            if ("params".equals(field)) {
+                continue;
+            }
+            assertFalse(body.contains("\"" + field + "\""),
+                    "智能体详情不应包含基类内部字段 " + field + "，实际：" + body);
+        }
+    }
+
+    /** 取 List 字段泛型元素类型；不是参数化类型直接判失败。 */
+    private Class<?> nestedElementType(String fieldName) throws NoSuchFieldException {
+        Type type = AgentDetailVO.class.getDeclaredField(fieldName).getGenericType();
+        assertTrue(type instanceof ParameterizedType,
+                fieldName + " 应为参数化类型，实际：" + type.getTypeName());
+        return (Class<?>) ((ParameterizedType) type).getActualTypeArguments()[0];
     }
 
     private Set<String> keys(String body) throws Exception {

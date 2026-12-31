@@ -15,10 +15,12 @@ import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentSkillDO;
 import com.itxinfei.callcenter.aster.dbs.entity.model.ModelDO;
 import com.itxinfei.callcenter.aster.dbs.entity.model.ModelVoiceDO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentDetailVO;
+import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentKnowledgeVO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentModelOptionVO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.AgentVoiceOptionVO;
 import com.itxinfei.callcenter.aster.pojo.vo.agent.DialogueAgentListVO;
+import com.itxinfei.callcenter.aster.pojo.vo.skill.AgentSkillVO;
 import com.itxinfei.callcenter.aster.service.ICallAgentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
@@ -32,6 +34,7 @@ import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.itxinfei.callcenter.aster.dbs.entity.agent.table.AgentDOTableDef.AGENT_DO;
@@ -92,13 +95,38 @@ public class CallAgentServiceImpl extends BaseServiceImpl<AgentMapper, AgentDO>
         CallcenterAssert.notNull(agent, CallcenterError.Business, "智能体不存在");
         AgentDetailVO detail = new AgentDetailVO();
         BeanUtils.copyProperties(agent, detail);
-        detail.setSkills(agentSkillDao.list(Wrappers.getQueryWrapper()
+        detail.setSkills(toSkillVOs(agentSkillDao.list(Wrappers.getQueryWrapper()
                 .eq(AgentSkillDO::getAgentId, id)
-                .orderBy(AgentSkillDO::getOrderNo, true)));
-        detail.setKnowledges(agentKnowledgeDao.list(Wrappers.getQueryWrapper()
+                .orderBy(AgentSkillDO::getOrderNo, true))));
+        detail.setKnowledges(toKnowledgeVOs(agentKnowledgeDao.list(Wrappers.getQueryWrapper()
                 .eq(AgentKnowledgeDO::getAgentId, id)
-                .orderBy(AgentKnowledgeDO::getCreateTime, true)));
+                .orderBy(AgentKnowledgeDO::getCreateTime, true))));
         return detail;
+    }
+
+    /**
+     * DEC-17：智能体详情的子对象不得再内嵌实体——{@code AgentSkillDO} / {@code AgentKnowledgeDO}
+     * 均继承 {@code TenantEntity}，直接塞进响应会把基类内部字段二次外泄。这里转成纯 POJO 出参，
+     * 同名字段用 BeanUtils 拷贝，枚举与 JSON 配置类型原样保留。
+     */
+    private List<AgentSkillVO> toSkillVOs(List<AgentSkillDO> rows) {
+        List<AgentSkillVO> out = new ArrayList<>(rows.size());
+        for (AgentSkillDO row : rows) {
+            AgentSkillVO vo = new AgentSkillVO();
+            BeanUtils.copyProperties(row, vo);
+            out.add(vo);
+        }
+        return out;
+    }
+
+    private List<AgentKnowledgeVO> toKnowledgeVOs(List<AgentKnowledgeDO> rows) {
+        List<AgentKnowledgeVO> out = new ArrayList<>(rows.size());
+        for (AgentKnowledgeDO row : rows) {
+            AgentKnowledgeVO vo = new AgentKnowledgeVO();
+            BeanUtils.copyProperties(row, vo);
+            out.add(vo);
+        }
+        return out;
     }
 
     @Override

@@ -4,6 +4,7 @@ import cn.hutool.core.date.DatePattern;
 import com.alibaba.fastjson2.annotation.JSONField;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.itxinfei.callcenter.aster.constants.KbTriggerTypeEnum;
+import com.mybatisflex.annotation.Column;
 import com.itxinfei.callcenter.aster.realtime.knowledge.dto.KbTriggerConfig;
 import com.itxinfei.callcenter.aster.realtime.knowledge.dto.SearchConfig;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -13,6 +14,8 @@ import com.itxinfei.callcenter.platform.dbs.dictbind.annotation.Dict;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 智能体知识库详情出参。
@@ -75,4 +78,15 @@ public class AgentKnowledgeVO implements Serializable {
     @JSONField(format = DatePattern.NORM_DATETIME_PATTERN)
     @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "GMT+8", pattern = DatePattern.NORM_DATETIME_PATTERN, locale = "zh_CN")
     private LocalDateTime createTime;
+
+    /**
+     * 扩展参数/字典翻译（显式声明，非基类继承）。
+     *
+     * <p>DEC-17：{@code DictBindInterceptor} 只在 bean 存在 {@code params} 字段时才回填
+     * {@code @Dict} 译文；本类是纯 POJO（不再继承 {@code TenantEntity}），若不显式声明容器，
+     * {@link #source} / {@link #searchMode} 的字典翻译会静默失效。故与 {@code DictVO}
+     * 同口径保留此字段。</p>
+     */
+    @Column(ignore = true)
+    private Map<String, Object> params = new HashMap<>();
 }

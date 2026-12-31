@@ -1,14 +1,15 @@
 package com.itxinfei.callcenter.aster.pojo.vo.agent;
 
 import com.itxinfei.callcenter.aster.constants.DictTypeConstants;
-import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentKnowledgeDO;
-import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentSkillDO;
+import com.itxinfei.callcenter.aster.pojo.vo.skill.AgentSkillVO;
+import com.mybatisflex.annotation.Column;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import com.itxinfei.callcenter.platform.dbs.dictbind.annotation.Dict;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -19,9 +20,8 @@ import java.util.Map;
  * createUser / updateUser / deleteTime / params）会随响应整包外泄。本类改为纯 POJO，
  * 只保留 {@code AgentDO} 的业务字段。</p>
  *
- * <p>已知遗留（本批不处理）：{@link #getSkills()} / {@link #getKnowledges()} 的元素类型仍是
- * {@code AgentSkillDO} / {@code AgentKnowledgeDO}（二者均继承 {@code TenantEntity}），
- * 其基类内部字段仍会随详情响应外泄；如需收口应另建技能 / 知识库出参 VO 并改映射。</p>
+ * <p>嵌套的技能 / 知识库同样不再内嵌 DO：分别复用 {@link AgentSkillVO} 与 {@link AgentKnowledgeVO}
+ * （均为纯 POJO 出参），避免子对象把 {@code TenantEntity} 内部字段二次带进响应。</p>
  *
  * @author itxinfei
  */
@@ -78,9 +78,19 @@ public class AgentDetailVO implements Serializable {
     private Boolean status;
 
     @Schema(description = "拦截/工具技能，按执行顺序升序")
-    private List<AgentSkillDO> skills;
+    private List<AgentSkillVO> skills;
 
     @Schema(description = "知识库配置")
-    private List<AgentKnowledgeDO> knowledges;
+    private List<AgentKnowledgeVO> knowledges;
+
+    /**
+     * 扩展参数/字典翻译（显式声明，非基类继承）。
+     *
+     * <p>{@link #provider} 带 {@code @Dict}；{@code DictBindInterceptor} 只在 bean 存在
+     * {@code params} 字段时才回填译文。本类是纯 POJO，若不显式声明容器，字典翻译会静默失效
+     * （与 {@code DictVO} / {@code AgentKnowledgeVO} 同口径）。</p>
+     */
+    @Column(ignore = true)
+    private Map<String, Object> params = new HashMap<>();
 
 }
