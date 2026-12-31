@@ -74,6 +74,17 @@ compose_up boot/docker-compose.yml itxinfei-callcenter-boot
 # ---- 3. Asterisk（可选）----
 if [ -n "$ASTERISK_IMAGE_TAG" ]; then
   export ASTERISK_IMAGE_TAG
+  # 持久化 bind 目录（批 67 起仓库 compose 把 5 个运行态目录改为 bind）：
+  # docker 对不存在的 bind 源会自动建成 root:root 755 空目录，Asterisk 容器以 root 运行不受权限影响，
+  # 但空目录＝dialplan / 证书 / 语音全丢。这里预建并显式告警，避免静默放行。
+  # 首次在新机部署时，需先把这些目录从既有运行态同步过来（88 的备份见 docs/64 §98.4 动作 E）。
+  volroot="$COMPOSE_DIR/asterisk/volumes"
+  mkdir -p "$volroot/etc-asterisk" "$volroot/spool" "$volroot/keys" "$volroot/phoneprov" "$volroot/sounds"
+  for d in etc-asterisk spool keys phoneprov sounds; do
+    if [ -z "$(ls -A "$volroot/$d" 2>/dev/null)" ]; then
+      say "警告：$volroot/$d 为空——重建后 Asterisk 该目录无配置/数据，首次部署请先从既有运行态同步"
+    fi
+  done
   compose_up asterisk/docker-compose.yml asterisk
 fi
 
