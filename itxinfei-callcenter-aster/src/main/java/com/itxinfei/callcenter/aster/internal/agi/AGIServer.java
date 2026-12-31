@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.aster.internal.agi;
 import cn.hutool.core.annotation.AnnotationUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.fastagi.AgiScript;
 import org.asteriskjava.fastagi.DefaultAgiServer;
 import org.asteriskjava.util.ServerSocketFacade;
@@ -18,7 +19,14 @@ import java.util.*;
  *
  * @author itxinfei
  */
+@Slf4j
 public class AGIServer  extends DefaultAgiServer implements Runnable {
+
+    /** 端口被占时重试次数：15 秒一次，最长等 10 分钟 */
+    private static final int BIND_RETRY_TIMES = 40;
+    private static final long BIND_RETRY_INTERVAL_MS = 15_000L;
+    /** 绑定成功后 accept 循环常驻，能返回只可能是被 stop；低于该时长的返回一律按绑定失败处理 */
+    private static final long BIND_SUCCESS_MIN_RUN_MS = 5_000L;
 
     public AGIServer(List<? extends AgiScript> scriptList, AsteriskAgiProperties asteriskProperties) {
         CallcenterMappingStrategy mappingStrategy = new CallcenterMappingStrategy(loadAgiScript(scriptList));
@@ -39,6 +47,37 @@ public class AGIServer  extends DefaultAgiServer implements Runnable {
 
     public void start(){
         new Thread(this, "AGIServer:" + this.getPort()).start();
+    }
+
+    /**
+     * 启动 FastAGI 监听，端口被占用时退避重试。
+     * <p>{@link DefaultAgiServer#run()} 在 bind 失败后只打一行 ERROR 就退出线程，
+     * 而 HTTP、定时任务等其余功能照常，表现为「服务一切正常、所有呼叫都在 Asterisk 侧
+     * 报 Couldn't connect to any host. FastAGI failed」。同机浏览器临时端口、
+     * 其它项目的 dev server 都可能撞上 AGI 端口，端口释放后必须能自动恢复，不能靠重启服务。</p>
+     */
+    @Override
+    public void run() {
+        for (int attempt = 1; attempt <= BIND_RETRY_TIMES; attempt++) {
+            long startedAt = System.currentTimeMillis();
+            super.run();
+            if (System.currentTimeMillis() - startedAt > BIND_SUCCESS_MIN_RUN_MS) {
+                return;
+            }
+            if (attempt >= BIND_RETRY_TIMES) {
+                break;
+            }
+            log.warn("FastAGI 端口 {} 绑定失败（可能被其它进程占用），{} 秒后重试，第 {}/{} 次",
+                    getPort(), BIND_RETRY_INTERVAL_MS / 1000, attempt, BIND_RETRY_TIMES);
+            try {
+                Thread.sleep(BIND_RETRY_INTERVAL_MS);
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+        log.error("FastAGI 端口 {} 连续 {} 次绑定失败，呼叫链路不可用，请检查端口占用后重启服务",
+                getPort(), BIND_RETRY_TIMES);
     }
 
     /**
