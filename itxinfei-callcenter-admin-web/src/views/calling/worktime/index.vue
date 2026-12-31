@@ -209,39 +209,60 @@ onMounted(fetchWorktime)
       </EmptyState>
 
       <el-table v-else-if="!isMobile" :data="pagedRows" v-loading="loading" row-key="seatId" size="small">
-<el-table-column v-if="isNarrowTable" label="占用率" width="200">
-        <template #default="{ row }">
-        <div class="wt-meter">
-        <BarMeter
-        :value="(row as CdrSeatWorktime).occupancyRate"
-        :max="100"
-        :tone="meterTone((row as CdrSeatWorktime).occupancyRate)"
-        />
-        <span class="wt-meter__text">{{ rateText((row as CdrSeatWorktime).occupancyRate) }}</span>
-        </div>
-        </template>
+        <el-table-column label="坐席" width="180" show-overflow-tooltip>
+          <template #default="{ row }">
+            <div class="wt-seat-cell">
+              <span class="wt-seat-cell__no">{{ row.seatNo }}</span>
+              <span class="wt-seat-cell__name">{{ row.name }}</span>
+              <span v-if="isAbsent(row as CdrSeatWorktime)" class="wt-seat-cell__absent">未出勤</span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="空闲" width="90" align="right">
-        <template #default="{ row }">
-        {{ formatSeconds((row as CdrSeatWorktime).idleSeconds) }}
-        </template>
+        <el-table-column label="分机" width="80" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.extension || '—' }}</template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="偏差" width="100" align="right">
-        <template #default="{ row }">
-        <span :class="diffTone((row as CdrSeatWorktime).diffSeconds)">{{ formatSigned((row as CdrSeatWorktime).diffSeconds) }}</span>
-        </template>
+        <el-table-column label="在线" width="95" align="right">
+          <template #default="{ row }">{{ formatSeconds((row as CdrSeatWorktime).onlineSeconds) }}</template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="占用率" width="200">
-        <template #default="{ row }">
-        <div class="wt-meter">
-        <BarMeter
-        :value="(row as CdrSeatWorktime).occupancyRate"
-        :max="100"
-        :tone="meterTone((row as CdrSeatWorktime).occupancyRate)"
-        />
-        <span class="wt-meter__text">{{ rateText((row as CdrSeatWorktime).occupancyRate) }}</span>
-        </div>
-        </template>
+        <el-table-column label="通话" width="95" align="right">
+          <template #default="{ row }">{{ formatSeconds((row as CdrSeatWorktime).talkSeconds) }}</template>
+        </el-table-column>
+        <el-table-column label="示忙" width="95" align="right">
+          <template #default="{ row }">{{ formatSeconds((row as CdrSeatWorktime).busySeconds) }}</template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="空闲" width="95" align="right">
+          <template #default="{ row }">{{ formatSeconds((row as CdrSeatWorktime).idleSeconds) }}</template>
+        </el-table-column>
+        <el-table-column label="计划" width="95" align="right">
+          <template #default="{ row }">
+            {{ (row as CdrSeatWorktime).planSeconds > 0 ? formatSeconds((row as CdrSeatWorktime).planSeconds) : '未排班' }}
+          </template>
+        </el-table-column>
+        <el-table-column v-if="!(isNarrowTable)" label="偏差" width="95" align="right">
+          <template #default="{ row }">
+            <span :class="diffTone((row as CdrSeatWorktime).diffSeconds)">
+              {{ (row as CdrSeatWorktime).planSeconds > 0 ? formatSigned((row as CdrSeatWorktime).diffSeconds) : '—' }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="达成率" width="95" align="right">
+          <template #default="{ row }">
+            <span :class="rateTone((row as CdrSeatWorktime).completionRate)">
+              {{ (row as CdrSeatWorktime).planSeconds > 0 ? rateText((row as CdrSeatWorktime).completionRate) : '—' }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="占用率" width="200">
+          <template #default="{ row }">
+            <div class="wt-meter">
+              <BarMeter
+                :value="(row as CdrSeatWorktime).occupancyRate"
+                :max="100"
+                :tone="meterTone((row as CdrSeatWorktime).occupancyRate)"
+              />
+              <span class="wt-meter__text">{{ rateText((row as CdrSeatWorktime).occupancyRate) }}</span>
+            </div>
+          </template>
         </el-table-column>
       </el-table>
       <ListPager
@@ -327,15 +348,34 @@ onMounted(fetchWorktime)
   }
 }
 
-.wt-seat {
-  font-size: var(--xf-font);
-  color: var(--xf-text-1);
-}
+/* 坐席列：工号 + 姓名一行排开，缺勤行尾贴一个语义标签，不占第二行高度 */
+.wt-seat-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  min-width: 0;
 
-.wt-name {
-  margin-top: var(--xf-gap-hair);
-  font-size: var(--xf-font-xs);
-  color: var(--xf-text-2);
+  &__no {
+    flex: none;
+    color: var(--xf-text-1);
+  }
+
+  &__name {
+    overflow: hidden;
+    color: var(--xf-text-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__absent {
+    flex: none;
+    margin-left: auto;
+    padding: 0 var(--xf-gap-2xs);
+    border-radius: var(--xf-radius-xs);
+    background: var(--xf-danger-tint);
+    font-size: var(--xf-font-xs);
+    color: var(--xf-danger);
+  }
 }
 
 .wt-muted {

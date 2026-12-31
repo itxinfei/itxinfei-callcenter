@@ -330,7 +330,7 @@ onMounted(fetchReport)
       />
 
       <el-table v-if="!isMobile" :data="rows" v-loading="loading" row-key="key" size="small">
-<el-table-column v-if="isNarrowTable" prop="key" label="" width="130" show-overflow-tooltip>
+<el-table-column v-if="isNarrowTable" prop="key" :label="dimensionLabel" width="130" show-overflow-tooltip>
         </el-table-column>
         <el-table-column v-if="isNarrowTable" prop="total" label="通话总量" width="90" align="right">
         </el-table-column>
@@ -347,7 +347,7 @@ onMounted(fetchReport)
         <span class="report__rate" :class="rateTone(row.answerRate)">{{ rateText(row.answerRate) }}</span>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="key" label="" width="150" show-overflow-tooltip>
+        <el-table-column v-if="!(isNarrowTable)" prop="key" :label="dimensionLabel" width="150" show-overflow-tooltip>
         </el-table-column>
         <el-table-column v-if="!(isNarrowTable)" prop="total" label="通话总量" width="105" align="right">
         </el-table-column>

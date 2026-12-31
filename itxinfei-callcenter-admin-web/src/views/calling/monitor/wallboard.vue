@@ -128,8 +128,10 @@ function formatDuration(total = 0) {
       <section class="wb-kpis" aria-label="关键指标">
         <div v-for="item in kpis" :key="item.label" class="xf-card wb-kpi">
           <span class="wb-kpi__label">{{ item.label }}</span>
-          <span class="kpi__value wb-kpi__value">{{ item.value }}</span>
-          <span v-if="item.unit" class="wb-kpi__unit">{{ item.unit }}</span>
+          <span class="wb-kpi__figure">
+            <span class="kpi__value wb-kpi__value">{{ item.value }}</span>
+            <span v-if="item.unit" class="wb-kpi__unit">{{ item.unit }}</span>
+          </span>
         </div>
       </section>
 
@@ -288,14 +290,15 @@ function formatDuration(total = 0) {
 }
 
 /* KPI 行：等宽自适应、窄屏换行，不写死最小宽度（防溢出） */
+/* 13 张指标卡：flex-basis 0 时永远挤在一行，宽度被压到 90 以内、标签和数值全换行溢出，
+   改自适应栅格后按 124 起排，一行放不下的自动落到第二行 */
 .wb-kpis {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
   gap: var(--xf-gap);
 }
 
 .wb-kpi {
-  flex: 1 1 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -303,8 +306,18 @@ function formatDuration(total = 0) {
 }
 
 .wb-kpi__label {
+  overflow: hidden;
   font-size: var(--xf-font-sm);
   color: var(--xf-text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-kpi__figure {
+  display: flex;
+  align-items: baseline;
+  gap: var(--xf-gap-2xs);
+  min-width: 0;
 }
 
 .wb-kpi__value {
@@ -312,11 +325,13 @@ function formatDuration(total = 0) {
   line-height: 1.2;
   font-weight: 600;
   color: var(--xf-text-1);
+  white-space: nowrap;
 }
 
 .wb-kpi__unit {
   font-size: var(--xf-font-sm);
   color: var(--xf-text-3);
+  white-space: nowrap;
 }
 
 .wallboard__card {

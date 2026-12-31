@@ -435,11 +435,8 @@ onMounted(() => {
 .action-cell {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--xf-gap-xs);
-
-  .danger-link {
-    margin-left: auto;
-  }
 }
 
 .danger-link {

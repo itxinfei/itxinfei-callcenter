@@ -13,6 +13,7 @@ import {
   type SummaryRow
 } from '@/apis/summary'
 import { getErrorMessage } from '@/utils/error'
+import { formatFullTime } from '@/utils/time'
 import EmptyState from '@/components/EmptyState.vue'
 import ListPager from '@/components/ListPager.vue'
 import MobileCardList from '@/components/MobileCardList.vue'
@@ -182,7 +183,8 @@ onMounted(fetchList)
         />
 
         <el-table v-else-if="!isMobile" :data="rows" v-loading="loading" row-key="id" size="small">
-<el-table-column v-if="isNarrowTable" prop="callTime" label="拨打时间" width="140">
+<el-table-column v-if="isNarrowTable" label="拨打时间" width="150">
+          <template #default="{ row }">{{ formatFullTime((row as SummaryRow).callTime) }}</template>
         </el-table-column>
         <el-table-column v-if="isNarrowTable" prop="phone" label="客户号码" width="110">
         </el-table-column>
@@ -193,7 +195,7 @@ onMounted(fetchList)
         </el-tag>
         </template>
         </el-table-column>
-        <el-table-column v-if="isNarrowTable" prop="intentLabel" label="意向标签" width="110">
+        <el-table-column v-if="isNarrowTable" prop="intentLabel" label="意向标签" width="150" show-overflow-tooltip>
         </el-table-column>
         <el-table-column v-if="isNarrowTable" prop="summary" label="AI 摘要" show-overflow-tooltip>
         </el-table-column>
@@ -204,7 +206,8 @@ onMounted(fetchList)
         <a @click="regenerate(row as SummaryRow)">重新生成</a>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="callTime" label="拨打时间" width="140">
+        <el-table-column v-if="!(isNarrowTable)" label="拨打时间" width="150">
+          <template #default="{ row }">{{ formatFullTime((row as SummaryRow).callTime) }}</template>
         </el-table-column>
         <el-table-column v-if="!(isNarrowTable)" prop="phone" label="客户号码" width="110">
         </el-table-column>
@@ -215,7 +218,7 @@ onMounted(fetchList)
         </el-tag>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="intentLabel" label="意向标签" width="110">
+        <el-table-column v-if="!(isNarrowTable)" prop="intentLabel" label="意向标签" width="150" show-overflow-tooltip>
         </el-table-column>
         <el-table-column v-if="!(isNarrowTable)" prop="summary" label="AI 摘要" show-overflow-tooltip>
         </el-table-column>

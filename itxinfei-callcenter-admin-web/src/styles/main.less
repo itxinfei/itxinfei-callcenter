@@ -298,9 +298,10 @@
   display: none;
 }
 
-/* 空表格占位区在视口内撑高并居中，避免卡片停在 1/3 高、下半屏纯背景 */
+/* 空表格占位区给固定高度并居中：早期用 100vh-260 撑满，单表页看着还行，
+   但实时监控这类一页多张表的页面会被撑成一屏半、两张空表各留 640 白，改成固定档 */
 .el-table__empty-block .xf-empty {
-  min-height: calc(100vh - 260px);
+  min-height: 240px;
   padding: var(--xf-gap-md) 0;
   display: flex;
   flex-direction: column;
@@ -541,6 +542,11 @@
   padding: 4px 0 10px;
   background: transparent;
   border: 0;
+}
+
+/* 带关闭按钮的说明条：× 是绝对定位在右上角，正文不预留右内边距时长文案会压到 × 下面 */
+.el-alert__content {
+  padding-right: 16px;
 }
 
 .xf-card .el-alert--info .el-alert__title,
