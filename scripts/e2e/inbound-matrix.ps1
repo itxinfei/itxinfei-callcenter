@@ -28,6 +28,8 @@ param(
     [string]$Did = "027123456",
     [string]$Caller = "",
     [string]$SeatExtension = "3001",
+    # 期望的话单接听分机；留空=只要求是某个已签入坐席的分机（直转目标会被后台改）
+    [string]$ExpectExtension = "",
     [int]$TalkSeconds = 8,
     # 坐席签出/签回时绑定的外呼线路（默认坐席 3001 用的 UAS 仿真线路）
     [string]$LineId = "trunk_118189577949000162",
@@ -238,7 +240,18 @@ if ($ProbeUnknownDid) {
     if ($SeatOffline) {
         if ([string]::IsNullOrEmpty("$($cdr.extension)")) { Ok "无人接听无坐席" "extension 为空（符合预期）" } else { Bad "无人接听无坐席" "extension=$($cdr.extension)，坐席本应离线" }
     } else {
-        if ("$($cdr.extension)" -eq $SeatExtension) { Ok "记接听坐席" "extension=$($cdr.extension)" } else { Bad "记接听坐席" "实际 extension=$($cdr.extension)，期望 $SeatExtension" }
+        $ext = "$($cdr.extension)"
+        if ($ExpectExtension) {
+            if ($ext -eq $ExpectExtension) { Ok "记接听坐席" "extension=$ext（指定期望）" } else { Bad "记接听坐席" "实际 extension=$ext，期望 $ExpectExtension" }
+        } else {
+            # 直转目标会被后台改到别的分机（2026-12-31 实测 DID 已从 3001 改指 2090），
+            # 断言口径取「必须是某个已签入坐席的分机」，不能空、不能是通道名
+            $onlineExts = @(PageList (Api "GET" "/itxinfei-callcenter-aster/seat/page?pageNum=1&pageSize=100") |
+                    Where-Object { "$($_.status)" -eq "1" } | ForEach-Object { "$($_.extension)" })
+            if (-not $ext) { Bad "记接听坐席" "extension 为空（应记实际接听的分机）" }
+            elseif ($onlineExts -contains $ext) { Ok "记接听坐席" "extension=$ext（已签入坐席）" }
+            else { Bad "记接听坐席" "实际 extension=$ext，不在已签入坐席里：$($onlineExts -join ',')" }
+        }
     }
 
     $answer = [datetime]$cdr.answerTime

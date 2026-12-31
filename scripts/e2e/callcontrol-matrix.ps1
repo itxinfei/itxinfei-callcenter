@@ -331,6 +331,12 @@ function MonitorLegs() {
 }
 
 Step "8. 场景八：主管监听/耳语（票据 → $SupervisorExtension 接听 → ChanSpy）"
+# 主管话机上可能还挂着上次测试遗留的自环腿（2002 Dial 2002），不清掉会让「残留」断言一直脏
+foreach ($stale in @(MonitorLegs | Where-Object { $_.Application -notmatch 'ChanSpy' })) {
+    Ast "channel request hangup $($stale.Channel)" | Out-Null
+    Info "已清主管终端残留腿：$($stale.Channel)（$($stale.Application)）"
+    Start-Sleep 1
+}
 $c8 = StartCall
 $c8id = $c8.callId
 Info "接通，坐席腿=$($c8.agentChannel)，客户腿=$($c8.targetChannel)"
@@ -367,7 +373,8 @@ else { Bad "旧监听腿已回收，只剩一条耳语腿" "存活监听腿 $($l
 
 Api POST "/call-control/$c8id/hangup" @{} | Out-Null
 Start-Sleep 3
-$legs3 = @(MonitorLegs)
+# 只看监听腿：主管话机上别的腿（Dial 自环等）不是监听，不能算残留
+$legs3 = @(MonitorLegs | Where-Object { $_.Application -match 'ChanSpy' })
 if ($legs3.Count -eq 0) { Ok "通话结束后监听腿被回收" "PJSIP/$SupervisorExtension 无残留" }
 else { Bad "通话结束后监听腿被回收" "仍残留：$(($legs3 | ForEach-Object { $_.Channel }) -join ',')" }
 foreach ($ch in @($c8.targetChannel) + @($legs3 | ForEach-Object { $_.Channel })) { if ($ch -and (Alive $ch)) { Ast "channel request hangup $ch" | Out-Null } }

@@ -141,7 +141,7 @@ if ($flow) {
     Write-Host "复用测试流程 id=$routeId（$flowName）"
 } else {
     $flowScript = Join-Path (Split-Path -Parent $PSCommandPath) "make-test-flow.ps1"
-    $out = & pwsh -NoProfile -File $flowScript
+    $out = & pwsh -NoProfile -File $flowScript -BaseUrl $BaseUrl -ClientBasic $ClientBasic -Password $Password
     $m = [regex]::Match($out, "id=(\d+)")
     if (-not $m.Success) { throw "建测试流程失败：$out" }
     $routeId = [long]$m.Groups[1].Value

@@ -9,8 +9,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 if (-not $Password -or -not $ClientBasic) { throw "缺少 ITXINFEI_CALLCENTER_LOGIN_PASSWORD / ITXINFEI_CALLCENTER_ADMIN_BASIC" }
+# 凭据只放纯 base64，容错去掉误写的 "Basic " 前缀（下面统一拼）
+$ClientBasic = ($ClientBasic -replace '^\s*Basic\s+', '').Trim()
 $loginBody = @{ loginId = "admin"; passWord = $Password; grantType = "password"; tenantCode = "000000" } | ConvertTo-Json
 $login = Invoke-RestMethod -Method Post -Uri "$BaseUrl/itxinfei-callcenter-auth/auth/login" -Headers @{ "itxinfei-callcenter-auth" = "Basic $ClientBasic" } -ContentType "application/json; charset=utf-8" -Body $loginBody
+if ($login.code -ne 200 -or -not $login.data.accessToken) { throw "登录失败: code=$($login.code) msg=$($login.message)（Basic 凭据要给纯 base64，不要带 Basic 前缀）" }
 $token = $login.data.accessToken
 $headers = @{ Authorization = "itxinfei-callcenter $token" }
 
@@ -34,9 +37,6 @@ try {
   "CREATED code=$($res.code) id=$($res.data)"
 } catch {
   "FAILED: $($_.Exception.Message)"
-  $r = $_.Exception.Response
-  if ($r) {
-    $sr = New-Object System.IO.StreamReader($r.GetResponseStream())
-    "BODY: " + $sr.ReadToEnd()
-  }
+  # PS7 下 Response 是 HttpResponseMessage，读不到流；错误正文在 ErrorDetails 里
+  if ($_.ErrorDetails -and $_.ErrorDetails.Message) { "BODY: " + $_.ErrorDetails.Message }
 }
