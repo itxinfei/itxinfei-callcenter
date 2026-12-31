@@ -51,7 +51,7 @@ function clearItemFilters() {
           <div class="xf-mcard__title">{{ item.phone || '—' }}</div>
           <div class="xf-mcard__sub">{{ formatTime(item.callTime) }}</div>
         </div>
-        <el-space direction="vertical" align="end" :size="4">
+        <el-space :size="4" :wrap="true">
           <el-tag :type="xfTagType(stateColor(item.state))">{{ stateLabel(item.state) }}</el-tag>
           <el-tag>{{ typeLabel(item.type) }}</el-tag>
           <el-tag v-if="isRepeated(item)" :type="xfTagType('volcano')">念稿×{{ item.repeatCount }}</el-tag>

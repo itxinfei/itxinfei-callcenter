@@ -324,7 +324,7 @@ defineExpose({ fetchList })
             <div class="xf-mcard__title">{{ item.name }}</div>
             <div class="xf-mcard__sub">{{ item.routeNum }}</div>
           </div>
-          <el-space direction="vertical" align="end" :size="4">
+          <el-space :size="4" :wrap="true">
             <el-tag :type="xfTagType(item.type === 2 ? 'orange' : 'blue')">{{
               rowDirection(item.type)
             }}</el-tag>

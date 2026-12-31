@@ -46,7 +46,7 @@ function userLabel(id?: Id | null) {
           <div class="xf-mcard__title">{{ item.name }}</div>
           <div class="xf-mcard__sub">工号 {{ item.seatNo }} · 分机 {{ item.extension || '—' }}</div>
         </div>
-        <el-space direction="vertical" align="end" :size="4">
+        <el-space :size="4" :wrap="true">
           <el-tag :type="xfTagType(SEAT_STATUS_COLOR[item.status ?? 0])">
             {{ SEAT_STATUS_OPTIONS.find((opt) => opt.value === item.status)?.label || '离线' }}
           </el-tag>

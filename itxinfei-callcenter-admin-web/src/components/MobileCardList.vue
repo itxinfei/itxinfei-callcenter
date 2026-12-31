@@ -48,7 +48,20 @@ function rowKey(item: T, index: number) {
   gap: var(--xf-gap);
 }
 
+/* 平板宽度还按手机排一列时，一张卡能拉到 700px 宽、内容稀稀拉拉；
+   过了 720 就按两列铺，卡片宽度回到手机尺度，信息密度也回来了 */
+@media (min-width: 720px) {
+  .mobile-card-list__body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: var(--xf-gap);
+  }
+}
+
 .mobile-card {
+  display: flex;
+  flex-direction: column;
   padding: var(--xf-gap-md);
   background: var(--xf-surface);
   border: 1px solid var(--xf-border);

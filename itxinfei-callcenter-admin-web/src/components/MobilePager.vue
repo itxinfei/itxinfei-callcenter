@@ -32,8 +32,11 @@ function go(page: number) {
 
 <template>
   <div class="xf-mpager">
-    <span class="xf-mpager__info">共 {{ total }} {{ unit }} · 第 {{ pageNum }} / {{ pageCount }} 页</span>
-    <div class="xf-mpager__ctrl">
+    <span class="xf-mpager__info">
+      共 {{ total }} {{ unit }}<template v-if="pageCount > 1"> · 第 {{ pageNum }} / {{ pageCount }} 页</template>
+    </span>
+    <!-- 一页就能装下时不给翻页按钮：0 条或 3 条列表还摆着两个灰按钮没用 -->
+    <div v-if="pageCount > 1" class="xf-mpager__ctrl">
       <el-button :disabled="pageNum <= 1" @click="go(pageNum - 1)">
         <ArrowLeft />
         上一页

@@ -285,9 +285,9 @@ onMounted(() => {
               <div class="xf-mcard__title" :title="item.contextKey">{{ item.contextKey }}</div>
             </div>
             <div class="xf-mcard__rows">
-              <div class="xf-mcard__row">
+              <div class="xf-mcard__row xf-mcard__row--full">
                 <span>摘要</span>
-                <b class="prompt-summary">{{ item.contentSummary || '—' }}</b>
+                <b class="prompt-summary" :title="item.contentSummary">{{ item.contentSummary || '—' }}</b>
               </div>
               <div class="xf-mcard__row">
                 <span>备注</span>
@@ -373,8 +373,15 @@ onMounted(() => {
   font-size: var(--xf-font-sm);
 }
 
+/* 摘要原文很长，卡片里最多占两行，完整内容看 title / 详情弹窗 */
 .prompt-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  line-height: 1.6;
   word-break: break-all;
-  text-align: right;
+  white-space: normal;
+  text-align: left;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 </style>

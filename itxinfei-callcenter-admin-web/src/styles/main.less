@@ -323,6 +323,16 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--xf-gap-xs);
+
+  /* 标题区让位给右侧状态：标题自己折行，别把标签挤到第二行 */
+  > div:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .el-space {
+    flex: none;
+  }
 }
 
 .xf-mcard__title {
@@ -368,6 +378,15 @@
   text-overflow: ellipsis;
 }
 
+/* 值写成 <b> 的页面（费用/摘要等）同样按单行省略处理，否则长文本会把两列栅格挤成窄条 */
+.xf-mcard__row > b {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* 标签列不参与压缩：否则「备注」会被挤成「备…」（dnc 卡片实测） */
 .xf-mcard__row > span:first-child {
   flex: none;
@@ -384,7 +403,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--xf-gap-xs) var(--xf-gap-md);
-  margin-top: var(--xf-gap);
+  /* 两列等高卡片时把操作行压到底部，同一行的「详情/编辑」才对得上 */
+  margin-top: auto;
   padding-top: var(--xf-gap-xs);
   border-top: 1px dashed var(--xf-border);
   font-size: var(--xf-font-sm);
@@ -402,6 +422,15 @@
 
 .xf-mcard__actions .danger-link {
   margin-left: auto;
+}
+
+/* 标签的进场缩放动画在页面首帧不跑的环境里（后台页、合成器暂停）会一直停在
+   enter-from：opacity 0 + scale 0，状态标签直接看不见。这里把它按完成态兜住 */
+.el-zoom-in-center-enter-from,
+.el-zoom-in-center-enter-active,
+.el-zoom-in-center-leave-to {
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 .xf-mcard__actions .disabled {

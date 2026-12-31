@@ -220,7 +220,7 @@ defineExpose({ load, reload })
             <div class="xf-mcard__title">{{ item.title }}</div>
             <div class="xf-mcard__sub">{{ item.ticketNo || '—' }} · {{ item.phone || '无号码' }}</div>
           </div>
-          <el-space direction="vertical" align="end" :size="4">
+          <el-space :size="4" :wrap="true">
             <TicketStatusTag :status="item.status" />
             <TicketPriorityTag :priority="item.priority" />
             <el-tag v-if="overdueOf(item)" :type="xfTagType('red')">已超时</el-tag>
