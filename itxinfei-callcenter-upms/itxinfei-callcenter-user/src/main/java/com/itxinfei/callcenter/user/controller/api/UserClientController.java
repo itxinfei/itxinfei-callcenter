@@ -4,7 +4,6 @@ import com.itxinfei.callcenter.user.api.dto.CoreUserDTO;
 import com.itxinfei.callcenter.user.api.dto.ValidatePasswordDTO;
 import com.itxinfei.callcenter.user.api.feign.UserClient;
 import com.itxinfei.callcenter.user.dbs.entity.CoreUser;
-import com.itxinfei.callcenter.user.pojo.UserVO;
 import com.itxinfei.callcenter.user.service.CoreUserRoleService;
 import com.itxinfei.callcenter.user.service.CoreUserService;
 import io.swagger.v3.oas.annotations.Hidden;
@@ -70,7 +69,10 @@ public class UserClientController implements UserClient {
     @Operation(summary = "查询用户详情")
     @GetMapping(value = "/get")
     public R<CoreUserDTO> get(@RequestParam Long id){
-        UserVO user = coreUserService.selectUserById(id);
+        // DEC-17：UserVO 已改纯 POJO（不再带 tenantCode 等基类内部字段），
+        // 而本接口的调用方（RefreshTokenGranter → TokenUtil#createAuthInfo）要用 tenantCode 签 JWT，
+        // 因此这里直接从实体取数，保持内部 Feign 契约不变。
+        CoreUser user = coreUserService.getById(id);
         return R.data(BeanUtil.copyProperties(user, CoreUserDTO.class));
     }
 

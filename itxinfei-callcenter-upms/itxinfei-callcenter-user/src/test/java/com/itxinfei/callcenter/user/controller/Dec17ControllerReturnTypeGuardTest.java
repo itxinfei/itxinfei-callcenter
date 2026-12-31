@@ -56,6 +56,43 @@ class Dec17ControllerReturnTypeGuardTest {
     }
 
     /**
+     * 补盲区：出参名字是 VO、但 VO 本身继承实体的情况。
+     *
+     * <p>背景：{@code /core/user/list}（{@code UserVO extends CoreUser}）绕过上一条用例——
+     * 签名里是 {@code Pg<UserVO>}，基类内部字段却整包进了浏览器（见 docs/64 §101）。
+     * 这里检查出参类型的父类链，一旦撞上实体包立即失败。</p>
+     *
+     * <p>只看出参：仅作入参的类不参与判定；显式声明的字典翻译容器是字段不是父类，不受影响。</p>
+     */
+    @Test
+    void 控制器出参VO不得再继承实体() {
+        Set<String> violations = new TreeSet<>();
+        for (Class<?> controller : scanControllers()) {
+            for (Method method : controller.getDeclaredMethods()) {
+                for (Class<?> raw : rawTypes(method.getGenericReturnType())) {
+                    for (Class<?> ancestor : ancestors(raw)) {
+                        if (ancestor.getName().contains(ENTITY_MARKER)) {
+                            violations.add(controller.getSimpleName() + "#" + method.getName()
+                                    + " 出参 " + raw.getName() + " 继承实体 " + ancestor.getName());
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(violations.isEmpty(),
+                "以下控制器方法的出参 VO 仍继承实体，请改纯 POJO 出参：\n" + String.join("\n", violations));
+    }
+
+    /** 父类链（不含自身与 Object）。 */
+    private static List<Class<?>> ancestors(Class<?> clazz) {
+        List<Class<?>> out = new ArrayList<>();
+        for (Class<?> c = clazz.getSuperclass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            out.add(c);
+        }
+        return out;
+    }
+
+    /**
      * 防空扫：扫描器一旦失效（包名写错、注解过滤失配）会返回 0 个类，主用例就会「零违反」假通过。
      * user 模块现有 4 个控制器，这里兜一个宽松下限。
      */

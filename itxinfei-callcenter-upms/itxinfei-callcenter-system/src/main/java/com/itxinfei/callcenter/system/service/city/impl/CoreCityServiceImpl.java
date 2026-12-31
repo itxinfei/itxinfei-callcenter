@@ -82,7 +82,8 @@ public class CoreCityServiceImpl extends BaseServiceImpl<CoreCityMapper, CoreCit
     public Boolean deleteBatch(List<Long> ids) {
 		if (ids.size() == 1) {
 			Long id = ids.get(0);
-			CoreCity city = coreCityDao.get(id);
+			// DEC-17：get() 已改纯 VO 出参，这里只取实体 code，走 getById
+			CoreCity city = coreCityDao.getById(id);
 			return coreCityDao.removeReal(Wrappers.getQueryWrapper().likeLeft(CoreCity::getCode, StringUtil.removeAllSuffix(city.getCode(), "0")));
 		} else {
 			List<String> listCode = coreCityDao.listCodeByIds(ids);

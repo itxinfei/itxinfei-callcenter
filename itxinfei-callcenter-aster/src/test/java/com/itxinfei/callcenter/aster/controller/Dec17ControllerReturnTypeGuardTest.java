@@ -52,6 +52,44 @@ class Dec17ControllerReturnTypeGuardTest {
     }
 
     /**
+     * 补盲区：出参名字是 VO、但 VO 本身继承实体的情况。
+     *
+     * <p>背景：{@code /agent/{id}} 的 {@code AgentDetailVO extends AgentDO} 曾绕过上一条用例——
+     * 签名里出现的是 {@code AgentDetailVO}（不是 DO），扫描通过，基类内部字段却整包进了浏览器
+     * （见 docs/64 §101）。这里检查出参类型的父类链，一旦撞上本模块实体包立即失败。</p>
+     *
+     * <p>只看出参：仅作入参的类（如 system 模块的 {@code TenantCreateVO}）不参与判定。
+     * 出参 VO 里显式声明的字典翻译容器（如 {@code DialogueAgentListVO.params}）是字段不是父类，不受影响。</p>
+     */
+    @Test
+    void 控制器出参VO不得再继承实体() {
+        Set<String> violations = new TreeSet<>();
+        for (Class<?> controller : scanControllers()) {
+            for (Method method : controller.getDeclaredMethods()) {
+                for (Class<?> raw : rawTypes(method.getGenericReturnType())) {
+                    for (Class<?> ancestor : ancestors(raw)) {
+                        if (ancestor.getName().startsWith(ENTITY_PACKAGE)) {
+                            violations.add(controller.getSimpleName() + "#" + method.getName()
+                                    + " 出参 " + raw.getName() + " 继承实体 " + ancestor.getName());
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(violations.isEmpty(),
+                "以下控制器方法的出参 VO 仍继承实体，请改纯 POJO 出参：\n" + String.join("\n", violations));
+    }
+
+    /** 父类链（不含自身与 Object）。 */
+    private static List<Class<?>> ancestors(Class<?> clazz) {
+        List<Class<?>> out = new ArrayList<>();
+        for (Class<?> c = clazz.getSuperclass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            out.add(c);
+        }
+        return out;
+    }
+
+    /**
      * 防空扫：扫描器一旦失效（包名写错、注解过滤失配）会返回 0 个类，主用例就会「零违反」假通过。
      * aster 现有 40+ 个控制器，这里只兜一个宽松下限。
      */
