@@ -42,6 +42,7 @@ import org.asteriskjava.manager.action.GetVarAction;
 import org.asteriskjava.manager.action.HangupAction;
 import org.asteriskjava.manager.action.OriginateAction;
 import org.asteriskjava.manager.action.RedirectAction;
+import org.asteriskjava.manager.action.SetVarAction;
 import org.asteriskjava.manager.event.CoreShowChannelEvent;
 import org.asteriskjava.manager.event.ResponseEvent;
 import org.asteriskjava.manager.response.ManagerResponse;
@@ -377,6 +378,9 @@ public class CallControlServiceImpl implements ICallControlService {
             CallcenterAssert.isTrue("ANSWERED".equals(call.getStatus()), CallcenterError.Business, "只有已接通的通话才能转接");
             CallcenterAssert.isTrue(Fc.isNotBlank(call.getTargetChannel()), CallcenterError.Business, "被叫通道为空，无法转接");
 
+            // 被叫腿进 from-internal 前必须先有 TENANT_ID：dialplan 的内部呼叫/会议扩展靠它决定端点命名空间，
+            // 拿不到就直接 Goto(reject) 把客户挂断（外线中继腿本来就没有这个变量，实测盲转成"客户被挂"）
+            setChannelVariable(call.getTargetChannel(), "TENANT_ID", tenantForCall(call));
             ManagerResponse response = sendRedirect(call.getTargetChannel(), target);
             CallcenterAssert.isTrue(response != null && "Success".equalsIgnoreCase(response.getResponse()),
                     CallcenterError.Business, "转接被 Asterisk 拒绝: " + (response == null ? "空响应" : response.getMessage()));
@@ -1806,6 +1810,37 @@ public class CallControlServiceImpl implements ICallControlService {
             // 请求异常（超时/断连）不是「被 Asterisk 拒绝」；抛出让上层给出真实原因，避免排障被误导
             throw new IllegalStateException("AMI 重定向请求失败: " + exception.getMessage(), exception);
         }
+    }
+
+    /**
+     * 给通道设置变量（AMI Setvar）。失败只告警，但如果变量是 dialplan 必需项（如 TENANT_ID），
+     * 日志必须留下痕迹，否则现场只看到"客户莫名被挂断"。
+     */
+    private void setChannelVariable(String channel, String name, String value) {
+        if (Fc.isBlank(channel) || Fc.isBlank(value)) {
+            return;
+        }
+        ManagerConnection connection = managerConnectionProvider.getIfAvailable();
+        if (connection == null || connection.getState() != ManagerConnectionState.CONNECTED) {
+            log.warn("[CallControl] AMI 未就绪，跳过设置通道变量 {}={}, channel={}", name, value, channel);
+            return;
+        }
+        try {
+            connection.sendAction(new SetVarAction(channel, name, value), 3000L);
+        } catch (Exception exception) {
+            log.warn("[CallControl] 设置通道变量失败 {}={}, channel={}: {}", name, value, channel, exception.getMessage());
+        }
+    }
+
+    /**
+     * 通话所属租户。会话刚创建时 tenantCode 可能还没回填，退回坐席租户，最后默认 000000。
+     */
+    private String tenantForCall(CallControlCallVO call) {
+        if (Fc.isNotBlank(call.getTenantCode())) {
+            return call.getTenantCode();
+        }
+        CallSeatDO seat = call.getSeatId() == null ? null : callSeatDao.getById(call.getSeatId());
+        return seat == null || Fc.isBlank(seat.getTenantCode()) ? "000000" : seat.getTenantCode();
     }
 
     private ManagerResponse sendHangup(String channel) {
