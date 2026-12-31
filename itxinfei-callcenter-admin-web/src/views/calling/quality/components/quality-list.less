@@ -41,9 +41,24 @@
 }
 
 .summary-item--wide .summary-dims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xf-gap-2xs) var(--xf-gap-md);
   font-size: var(--xf-font-sm);
   font-weight: 500;
-  color: var(--xf-text-2);
+  color: var(--xf-text-1);
+}
+
+.summary-dims__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--xf-gap-2xs);
+  white-space: nowrap;
+}
+
+.summary-dims__label {
+  font-weight: 400;
+  color: var(--xf-text-3);
 }
 
 .danger-link {

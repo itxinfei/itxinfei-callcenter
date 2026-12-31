@@ -767,6 +767,19 @@
   }
 }
 
+/* 行操作要成一组：26 个列表页的 scoped 样式里都从模板抄了
+   `.danger-link { margin-left: auto }`，把「删除」顶到列最右，和「编辑 / 更多」隔开上百像素。
+   移动卡片里的 auto 是有意的（详情在左、删除在右），所以只在 el-table 内压住，
+   特异性抬到 4 个类，压得住各页 scoped 的 3 类规则 */
+.xf-page .el-table .action-cell {
+  justify-content: flex-end;
+}
+
+.xf-page .el-table .action-cell .danger-link,
+.xf-page .el-table .action-cell .danger {
+  margin-left: 0;
+}
+
 /* 开关两侧文案不许换行：列宽不够时「停用/启用」会被压成竖排两行（线路管理实测 label 只剩 15px 宽） */
 .el-switch__label {
   white-space: nowrap;

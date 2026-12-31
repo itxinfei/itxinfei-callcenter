@@ -1,10 +1,23 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { QualitySummary } from '@/apis/quality'
 
-defineProps<{
+const props = defineProps<{
   summary: QualitySummary | null
   loading: boolean
 }>()
+
+/** 五项均分拆成小项展示：原来一长串「服务 11.5 · 业务 8 · …」混在同一行黑字里，扫读困难 */
+const dims = computed(() => {
+  const s = props.summary
+  return [
+    { label: '服务', value: s?.avgService ?? 0 },
+    { label: '业务', value: s?.avgBusiness ?? 0 },
+    { label: '规范', value: s?.avgStandard ?? 0 },
+    { label: '情绪', value: s?.avgEmotion ?? 0 },
+    { label: '记录', value: s?.avgRecord ?? 0 }
+  ]
+})
 </script>
 
 <template>
@@ -28,9 +41,10 @@ defineProps<{
     <div class="summary-item summary-item--wide">
       <span>五项均分</span>
       <b class="summary-dims">
-        服务 {{ summary?.avgService ?? 0 }} · 业务 {{ summary?.avgBusiness ?? 0 }} · 规范
-        {{ summary?.avgStandard ?? 0 }} · 情绪 {{ summary?.avgEmotion ?? 0 }} · 记录
-        {{ summary?.avgRecord ?? 0 }}
+        <span v-for="dim in dims" :key="dim.label" class="summary-dims__item">
+          <span class="summary-dims__label">{{ dim.label }}</span>
+          {{ dim.value }}
+        </span>
       </b>
     </div>
   </div>

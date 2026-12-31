@@ -87,6 +87,14 @@ function reload() {
   load()
 }
 
+/** 其它列表页都有重置，这里补上：清掉关键词与等级再回到第一页 */
+function resetQuery() {
+  query.keyword = ''
+  query.level = undefined
+  query.pageNum = 1
+  load()
+}
+
 function onPageChange(page: number, size: number) {
   query.pageNum = page
   query.pageSize = size
@@ -269,6 +277,7 @@ onMounted(load)
         <!-- 主操作贴右，与工单、线路、号码等列表页保持同一位置 -->
         <div class="toolbar__right">
           <el-button type="primary" @click="reload">查询</el-button>
+          <el-button @click="resetQuery">重置</el-button>
           <el-button type="primary" plain @click="openCreate">新建档案</el-button>
         </div>
       </div>
@@ -367,12 +376,6 @@ onMounted(load)
         </EmptyState>
         </template>
       </el-table>
-      <ListPager
-        :page-num="query.pageNum"
-        :page-size="query.pageSize"
-        :total="total"
-        @change="onPageChange"
-      />
 
       <template v-if="isMobile">
         <MobileCardList :items="list" :loading="loading" :empty-description="emptyText">
@@ -392,13 +395,14 @@ onMounted(load)
               </el-tag>
             </div>
             <div class="xf-mcard__rows">
-              <div class="xf-mcard__row xf-mcard__row--full">
+              <!-- 空值行不占位置：移动端一屏能多看两条，标签/备注没填就不必留一行「—」 -->
+              <div v-if="tagList(item.tags).length" class="xf-mcard__row xf-mcard__row--full">
                 <label>标签</label>
-                <span>{{ tagList(item.tags).join(' / ') || '—' }}</span>
+                <span>{{ tagList(item.tags).join(' / ') }}</span>
               </div>
-              <div class="xf-mcard__row xf-mcard__row--full">
+              <div v-if="item.remark" class="xf-mcard__row xf-mcard__row--full">
                 <label>备注</label>
-                <span>{{ item.remark || '—' }}</span>
+                <span>{{ item.remark }}</span>
               </div>
               <div class="xf-mcard__row">
                 <label>更新时间</label>
@@ -424,6 +428,14 @@ onMounted(load)
           </template>
         </MobileCardList>
       </template>
+
+      <!-- 分页放在列表之后：移动端不压到卡片上方，桌面端仍在表格下方 -->
+      <ListPager
+        :page-num="query.pageNum"
+        :page-size="query.pageSize"
+        :total="total"
+        @change="onPageChange"
+      />
     </div>
 
     <el-dialog

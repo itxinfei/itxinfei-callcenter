@@ -56,15 +56,15 @@ const filtersOpen = ref(false)
         <el-input v-model="query.inspector" class="xf-w-80" clearable placeholder="全部" />
       </div>
     </template>
-    <el-button type="primary" @click="emit('search')">
-      <Search />
-      查询
-    </el-button>
-    <el-button v-if="!isMobile || filtersOpen" @click="emit('reset')">
-      <Refresh />
-      重置
-    </el-button>
     <div class="toolbar__right">
+      <el-button type="primary" @click="emit('search')">
+        <Search />
+        查询
+      </el-button>
+      <el-button v-if="!isMobile || filtersOpen" @click="emit('reset')">
+        <Refresh />
+        重置
+      </el-button>
       <el-button :aria-label="isMobile ? '申诉记录' : undefined" @click="emit('appeals')">
         <span v-if="!isMobile">申诉记录</span>
         <span v-else>申诉</span>
