@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 import com.itxinfei.callcenter.aster.constants.VariableNameEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.EndpointsDao;
+import com.itxinfei.callcenter.aster.dbs.dao.trunk.CallTrunkDao;
 import com.itxinfei.callcenter.aster.dbs.entity.asterisk.EndpointsDO;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
 import com.itxinfei.callcenter.aster.handler.service.AgiSupportImpl;
@@ -44,6 +45,7 @@ public class OutAgiHandler extends AgiAbstractScript {
     private final IProcessService processService;
     private final RedissonClient redissonClient;
     private final EndpointsDao endpointsDao;
+    private final CallTrunkDao callTrunkDao;
     private final CallcenterProperties callcenterProperties;
     private final AsteriskMediaProperties mediaProperties;
     private final CallRecordRecorder callRecordRecorder;
@@ -124,15 +126,36 @@ public class OutAgiHandler extends AgiAbstractScript {
      */
     private EndpointsDO getLine(AgiSupport agiSupport) {
         String attend = AsteriskChannelName.endpointOf(agiSupport.channel().getName());
-        String lineId = Fc.toStr(redissonClient.getMap(ONLINE_AGENT).get(attend));
+        String selected = selectedLine(attend);
+        // 坐席签入时选过线路，但中继可能已被停用或改成纯呼入：不能再往下用，落兜底
+        String lineId = Fc.isBlank(selected) ? null : callTrunkDao.getCallableEndpoint(selected);
         if (Fc.isBlank(lineId)) {
-            log.info("未获取到当前坐席的选中线路=={}, {}", attend, lineId);
+            if (Fc.isNotBlank(selected)) {
+                log.warn("[OutAgi] 坐席选中线路已停用或不可呼出=={}, {}，改走兜底线路", attend, selected);
+            } else {
+                log.info("未获取到当前坐席的选中线路=={}, {}", attend, selected);
+            }
             lineId = processService.getLimit1Line();
             if (Fc.isBlank(lineId)) {
-                log.error("未创建线路，请先创建线路...{}", attend);
+                log.error("[OutAgi] 没有可用的外呼线路（中继需启用且用途为呼出/双向）=={}", attend);
                 return null;
             }
         }
         return endpointsDao.getById(lineId);
+    }
+
+    /**
+     * 读取坐席签入时选中的线路。
+     * <p>ONLINE_AGENT 是 Redisson 编码的哈希，里面一旦出现本服务编码不了的值
+     * （人工用 redis-cli 写过、跨版本编码不同），反序列化会直接抛异常；
+     * 这里不能让它把整通外呼带崩，读不到就当作没选线路，落兜底。</p>
+     */
+    private String selectedLine(String attend) {
+        try {
+            return Fc.toStr(redissonClient.getMap(ONLINE_AGENT).get(attend));
+        } catch (Exception exception) {
+            log.warn("[OutAgi] 读取坐席选中线路失败，改走兜底线路=={}, {}", attend, exception.getMessage());
+            return null;
+        }
     }
 }

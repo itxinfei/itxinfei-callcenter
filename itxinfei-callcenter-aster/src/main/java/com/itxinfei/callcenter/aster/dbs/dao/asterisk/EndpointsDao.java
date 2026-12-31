@@ -29,14 +29,4 @@ public class EndpointsDao extends CallcenterCrudService<EndpointsMapper, Endpoin
     public boolean existEndpoint(String endpointId) {
         return TenantManager.withoutTenantCondition(() -> super.exists(Wrappers.getQueryWrapper().eq(EndpointsDO::getId, endpointId)));
     }
-
-    public String getLimit1Line() {
-        return super.getObjAs(Wrappers.getQueryWrapper()
-                .from(ENDPOINTS_DO)
-                .select(EndpointsDO::getId)
-                .eq(EndpointsDO::getBusinessType, EndpointsTypeEnum.LINE.getName())
-                .orderBy(EndpointsDO::getCreateTime)
-                .asc()
-                .limit(1), String.class);
-    }
 }

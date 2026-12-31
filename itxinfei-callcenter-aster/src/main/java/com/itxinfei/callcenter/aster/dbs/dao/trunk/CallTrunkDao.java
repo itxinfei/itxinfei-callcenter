@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.aster.dbs.dao.trunk;
 
 import com.mybatisflex.core.tenant.TenantManager;
 import com.itxinfei.callcenter.aster.constants.TrunkConnectTypeEnum;
+import com.itxinfei.callcenter.aster.constants.TrunkEndpoint;
 import com.itxinfei.callcenter.aster.constants.TrunkTypeEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.trunk.mapper.CallTrunkMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.trunk.CallTrunkDO;
@@ -74,5 +75,40 @@ public class CallTrunkDao extends CallcenterCrudService<CallTrunkMapper, CallTru
         return super.list(Wrappers.getQueryWrapper()
                 .eq(CallTrunkDO::getEnabled, Boolean.TRUE)
                 .orderBy(CallTrunkDO::getName, true));
+    }
+
+    /**
+     * 坐席签入时选中的线路现在还能不能用来外呼。
+     * <p>签入只校验一次，签入之后管理员把中继停用、或把用途改成纯呼入，坐席手上还拿着旧绑定，
+     * 不在这里再确认一次就会继续打到不该用的线路上。</p>
+     *
+     * @param endpointId 端点标识 {@code trunk_<id>}，非中继端点（分机、仿真残留）一律返回 null
+     * @return 可外呼的中继端点标识，不可用返回 null
+     */
+    public String getCallableEndpoint(String endpointId) {
+        Long trunkId = TrunkEndpoint.parse(endpointId);
+        if (trunkId == null) {
+            return null;
+        }
+        return callableEndpointOf(super.getById(trunkId));
+    }
+
+    /**
+     * 兜底外呼线路：已启用且用途为呼出/双向的中继里取一条。
+     * <p>不能直接查 {@code ps_endpoints}——业务上停用或删掉的中继端点还留在 realtime 表里，
+     * 按创建时间取最老的那条会选到这些脏端点，没选线路的坐席外呼就打到不存在的出口上。</p>
+     */
+    public String getFirstCallableEndpoint() {
+        return callableEndpointOf(super.getOne(Wrappers.getQueryWrapper()
+                .eq(CallTrunkDO::getEnabled, Boolean.TRUE)
+                .in(CallTrunkDO::getTrunkType, List.of(TrunkTypeEnum.OUTBOUND, TrunkTypeEnum.BOTH))
+                .limit(1)));
+    }
+
+    private String callableEndpointOf(CallTrunkDO trunk) {
+        if (trunk == null || !Boolean.TRUE.equals(trunk.getEnabled()) || trunk.getTrunkType() == null) {
+            return null;
+        }
+        return trunk.getTrunkType().canOutbound() ? trunk.getEndpoint() : null;
     }
 }

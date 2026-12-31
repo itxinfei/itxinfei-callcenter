@@ -25,6 +25,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.cdr.CallInfoProfileDao;
 import com.itxinfei.callcenter.aster.dbs.dao.cdr.CallTransferInfoDao;
 import com.itxinfei.callcenter.aster.dbs.dao.ivr.CallRouteDao;
 import com.itxinfei.callcenter.aster.dbs.dao.model.CallModelDao;
+import com.itxinfei.callcenter.aster.dbs.dao.trunk.CallTrunkDao;
 import com.itxinfei.callcenter.aster.dbs.entity.PhonePlaceDO;
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentDO;
 import com.itxinfei.callcenter.aster.dbs.entity.agent.AgentKnowledgeDO;
@@ -110,6 +111,7 @@ public class ProcessServiceImpl implements IProcessService {
     private final SystemClient systemClient;
     private final PhonePlaceDao phonePlaceDao;
     private final EndpointsDao endpointsDao;
+    private final CallTrunkDao callTrunkDao;
     private final QueueMembersDao queueMembersDao;
     private final CallAgentDao callAgentDao;
     private final AgentSkillDao agentSkillDao;
@@ -262,7 +264,9 @@ public class ProcessServiceImpl implements IProcessService {
 
     @Override
     public String getLimit1Line() {
-        return endpointsDao.getLimit1Line();
+        String endpointId = callTrunkDao.getFirstCallableEndpoint();
+        // 中继业务表里有一条可用，但 realtime 端点还没下发（建完中继未同步）时同样不能用
+        return Fc.isBlank(endpointId) || !endpointsDao.existEndpoint(endpointId) ? null : endpointId;
     }
 
     /**

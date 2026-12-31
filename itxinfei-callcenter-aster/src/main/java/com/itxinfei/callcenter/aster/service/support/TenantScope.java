@@ -40,8 +40,19 @@ public final class TenantScope {
         return current;
     }
 
+    /**
+     * 当前租户下是否包含这条记录。
+     *
+     * <p>没有租户上下文时不做租户过滤：定时任务（通道看门狗）、AMI/AGI 回调这些服务端内部线程本来就没有登录态，
+     * 走严格校验会让它们每次扫描都抛「缺少租户上下文」，悬挂通道永远回收不了。HTTP 接口一定有令牌租户，
+     * 所以放开内部线程不会造成越权。</p>
+     */
     public static boolean isCurrentTenant(String tenantCode) {
-        return Fc.isNotBlank(tenantCode) && Objects.equals(tenantCode.trim(), current());
+        if (Fc.isBlank(tenantCode)) {
+            return false;
+        }
+        String current = TenantContextHolder.getTenantCode();
+        return Fc.isBlank(current) || Objects.equals(tenantCode.trim(), current.trim());
     }
 
     /**
