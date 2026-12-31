@@ -122,7 +122,10 @@ function clearFilters() {
         {{ row.extension || '—' }}
       </template>
     </el-table-column>
-    <el-table-column v-if="!(isNarrowTable)" prop="channelLine" label="线路" width="140" show-overflow-tooltip>
+    <el-table-column v-if="!(isNarrowTable)" label="线路" width="140" show-overflow-tooltip>
+      <template #default="{ row }">
+        <span :class="{ muted: !row.channelLine }">{{ row.channelLine || '—' }}</span>
+      </template>
     </el-table-column>
     <el-table-column v-if="!(isNarrowTable)" label="状态" width="200">
       <template #default="{ row }">

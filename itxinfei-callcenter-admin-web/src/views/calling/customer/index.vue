@@ -285,7 +285,10 @@ onMounted(load)
       <el-table v-if="!isMobile" :data="list" v-loading="loading" row-key="id" size="small">
 <el-table-column v-if="isNarrowTable" prop="maskedPhone" label="客户号码" width="140">
         </el-table-column>
-        <el-table-column v-if="isNarrowTable" prop="name" label="姓名" width="110" show-overflow-tooltip>
+        <el-table-column v-if="isNarrowTable" label="姓名" width="110" show-overflow-tooltip>
+        <template #default="{ row }">
+        <span :class="{ muted: !row.name }">{{ row.name || '—' }}</span>
+        </template>
         </el-table-column>
         <el-table-column v-if="isNarrowTable" label="等级" width="80">
         <template #default="{ row }">
@@ -318,9 +321,15 @@ onMounted(load)
         </el-table-column>
         <el-table-column v-if="!(isNarrowTable)" prop="maskedPhone" label="客户号码" width="140">
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="name" label="姓名" width="100">
+        <el-table-column v-if="!(isNarrowTable)" label="姓名" width="100">
+        <template #default="{ row }">
+        <span :class="{ muted: !row.name }">{{ row.name || '—' }}</span>
+        </template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="company" label="公司" show-overflow-tooltip>
+        <el-table-column v-if="!(isNarrowTable)" label="公司" show-overflow-tooltip>
+        <template #default="{ row }">
+        <span :class="{ muted: !row.company }">{{ row.company || '—' }}</span>
+        </template>
         </el-table-column>
         <el-table-column v-if="!(isNarrowTable)" label="标签" width="160">
         <template #default="{ row }">
@@ -337,7 +346,10 @@ onMounted(load)
         </el-tag>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" prop="remark" label="备注" show-overflow-tooltip>
+        <el-table-column v-if="!(isNarrowTable)" label="备注" show-overflow-tooltip>
+        <template #default="{ row }">
+        <span :class="{ muted: !row.remark }">{{ row.remark || '—' }}</span>
+        </template>
         </el-table-column>
         <el-table-column v-if="!(isNarrowTable)" label="通话" width="120" align="right">
         <template #default="{ row }">

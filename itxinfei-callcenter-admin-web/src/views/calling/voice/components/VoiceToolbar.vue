@@ -43,11 +43,11 @@ const { isMobile } = useViewport()
         <template v-if="!isMobile || filtersOpen">
           <div class="xf-field">
             <span class="xf-field__label">文件名称</span>
-            <el-input class="xf-w-180" v-model="query.name" clearable placeholder="全部" />
+            <el-input class="xf-w-160" v-model="query.name" clearable placeholder="全部" />
           </div>
           <div class="xf-field">
             <span class="xf-field__label">用途</span>
-            <el-select class="xf-w-140"
+            <el-select class="xf-w-130"
  v-model="query.purpose"
  clearable
  placeholder="全部"
@@ -58,7 +58,7 @@ const { isMobile } = useViewport()
           </div>
           <div class="xf-field">
             <span class="xf-field__label">启用</span>
-            <el-select class="xf-w-130"
+            <el-select class="xf-w-120"
  v-model="query.enabled"
  clearable
  placeholder="全部"

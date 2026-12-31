@@ -46,11 +46,11 @@ const status = computed({
     </el-button>
     <template v-if="!isMobile || filtersOpen">
       <div class="xf-field">
-        <span class="xf-field__label">任务</span>
+        <span class="xf-field__label">任务名称</span>
         <el-input class="xf-w-160" v-model="name" clearable placeholder="全部" />
       </div>
       <div class="xf-field">
-        <span class="xf-field__label">启动</span>
+        <span class="xf-field__label">启动方式</span>
         <el-select class="xf-w-120" v-model="startWay" clearable placeholder="全部">
           <el-option v-for="(opt, optIdx) in OUTBOUND_START_WAY_OPTIONS" :key="optIdx" :label="opt.label" :value="opt.value" />
         </el-select>

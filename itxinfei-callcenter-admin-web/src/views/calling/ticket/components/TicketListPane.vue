@@ -143,7 +143,10 @@ defineExpose({ load, reload })
     </el-table-column>
     <el-table-column prop="title" label="标题" show-overflow-tooltip>
     </el-table-column>
-    <el-table-column prop="phone" label="客户号码" width="130">
+    <el-table-column label="客户号码" width="130">
+      <template #default="{ row }">
+        <span :class="{ muted: !row.phone }">{{ row.phone || '—' }}</span>
+      </template>
     </el-table-column>
     <el-table-column label="优先级" width="84">
       <template #default="{ row }">
@@ -166,7 +169,7 @@ defineExpose({ load, reload })
     </el-table-column>
     <el-table-column label="SLA 截止" width="150">
       <template #default="{ row }">
-        <span>{{ formatTime(row.deadline) }}</span>
+        <span>{{ formatTime(row.deadline) || '—' }}</span>
         <el-tag v-if="overdueOf(row)" :type="xfTagType('red')" class="overdue-tag">已超时</el-tag>
       </template>
     </el-table-column>
@@ -227,7 +230,7 @@ defineExpose({ load, reload })
           </div>
           <div class="xf-mcard__row">
             <label>SLA 截止</label>
-            <span>{{ formatTime(item.deadline) }}</span>
+            <span>{{ formatTime(item.deadline) || '—' }}</span>
           </div>
         </div>
         <div class="xf-mcard__actions">

@@ -44,7 +44,7 @@ const { isMobile: isNarrowTable } = useViewport(1200)
         <el-tag :type="xfTagType('blue')">{{ protocolLabel(row.protocol) }}</el-tag>
         </template>
         </el-table-column>
-        <el-table-column v-if="isNarrowTable" label="类型" width="80">
+        <el-table-column v-if="isNarrowTable" label="类型" width="100">
         <template #default="{ row }">
         <el-tag>{{ typeLabel(row.type) }}</el-tag>
         </template>
@@ -78,7 +78,7 @@ const { isMobile: isNarrowTable } = useViewport(1200)
         <el-tag :type="xfTagType('blue')">{{ protocolLabel(row.protocol) }}</el-tag>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isNarrowTable)" label="类型" width="84">
+        <el-table-column v-if="!(isNarrowTable)" label="类型" width="104">
         <template #default="{ row }">
         <el-tag>{{ typeLabel(row.type) }}</el-tag>
         </template>

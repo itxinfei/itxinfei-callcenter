@@ -84,11 +84,13 @@ const emptyText = computed(() =>
     </el-table-column>
     <el-table-column
       v-if="isNarrowTable"
-      prop="orgName"
       label="部门"
       width="100"
       show-overflow-tooltip
     >
+      <template #default="{ row }">
+        <span :class="{ muted: !row.orgName }">{{ row.orgName || '—' }}</span>
+      </template>
     </el-table-column>
     <el-table-column v-if="isNarrowTable" label="状态" width="80">
       <template #default="{ row }">
@@ -126,10 +128,12 @@ const emptyText = computed(() =>
     </el-table-column>
     <el-table-column
       v-if="!(isNarrowTable)"
-      prop="nickName"
       label="昵称"
       show-overflow-tooltip
     >
+      <template #default="{ row }">
+        <span :class="{ muted: !row.nickName }">{{ row.nickName || '—' }}</span>
+      </template>
     </el-table-column>
     <el-table-column v-if="!(isNarrowTable)" prop="userName" label="姓名">
       <template #default="{ row }">
@@ -138,17 +142,21 @@ const emptyText = computed(() =>
     </el-table-column>
     <el-table-column
       v-if="!(isNarrowTable)"
-      prop="orgName"
       label="部门"
       show-overflow-tooltip
     >
+      <template #default="{ row }">
+        <span :class="{ muted: !row.orgName }">{{ row.orgName || '—' }}</span>
+      </template>
     </el-table-column>
     <el-table-column
       v-if="!(isNarrowTable)"
-      prop="roleName"
       label="角色"
       show-overflow-tooltip
     >
+      <template #default="{ row }">
+        <span :class="{ muted: !row.roleName }">{{ row.roleName || '—' }}</span>
+      </template>
     </el-table-column>
     <el-table-column v-if="!(isNarrowTable)" prop="telephone" label="手机">
       <template #default="{ row }">

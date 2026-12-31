@@ -95,10 +95,10 @@ const taskColumns = computed<ListColumn[]>(() =>
         { key: 'actions', label: '操作', width: 170 }
       ]
     : [
-        { key: 'name', label: '任务名称', width: 150, tooltip: true },
+        { key: 'name', label: '任务名称', width: 200, tooltip: true },
         { key: 'status', label: '状态', width: 120 },
-        { key: 'route', label: '模板/线路', width: 170 },
-        { key: 'progress', label: '号码进度', width: 160 },
+        { key: 'route', label: '模板/线路', width: 210 },
+        { key: 'progress', label: '号码进度', width: 190 },
         { key: 'createTime', label: '创建时间', width: 124 },
         { key: 'actions', label: '操作', width: 190 }
       ]
@@ -119,8 +119,11 @@ const taskColumns = computed<ListColumn[]>(() =>
       <div class="sub">{{ startWayLabel(row.startWay) }}</div>
     </template>
     <template #route="{ row }">
-      <div>{{ row.routeName || '未选模板' }}</div>
-      <div class="sub">{{ row.lineNumber || '未设主叫号' }}<template v-if="row.lineId"> · {{ row.lineId }}</template></div>
+      <div class="sub--nowrap" :title="row.routeName || '未选模板'">{{ row.routeName || '未选模板' }}</div>
+      <div
+        class="sub sub--nowrap"
+        :title="`${row.lineNumber || '未设主叫号'}${row.lineId ? ' · ' + row.lineId : ''}`"
+      >{{ row.lineNumber || '未设主叫号' }}<template v-if="row.lineId"> · {{ row.lineId }}</template></div>
     </template>
     <template #progress="{ row }">
       <el-progress
@@ -129,9 +132,8 @@ const taskColumns = computed<ListColumn[]>(() =>
         :show-text="false"
       />
       <span class="sub progress-text">
-        {{ row.playedCallNum ?? 0 }}/{{ row.totalCallNum ?? 0 }} · 待呼 {{ row.waitCallNum ?? 0 }}
+        {{ row.playedCallNum ?? 0 }}/{{ row.totalCallNum ?? 0 }} · 待呼 {{ row.waitCallNum ?? 0 }} · 并发 {{ row.robotNum ?? 1 }}
       </span>
-      <div class="sub">并发 {{ row.robotNum ?? 1 }}</div>
     </template>
     <template #createTime="{ row }">{{ formatTaskTime(row.createTime) }}</template>
     <template #actions="{ row }">
@@ -213,7 +215,7 @@ const taskColumns = computed<ListColumn[]>(() =>
       </template>
     </MobileCardList>
   </template>
-    <ListPager
+  <ListPager
     :page-num="pageNum"
     :page-size="pageSize"
     :total="total"

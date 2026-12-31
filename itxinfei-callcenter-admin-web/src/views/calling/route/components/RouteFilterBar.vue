@@ -111,12 +111,12 @@ const ENABLED_OPTIONS = [
         </el-select>
       </div>
     </template>
-    <el-button type="primary" @click="emit('search')">查询</el-button>
-    <el-button v-if="!isMobile || filtersOpen" @click="emit('reset')">
-      <Refresh />
-      重置
-    </el-button>
     <div class="toolbar__right">
+      <el-button type="primary" @click="emit('search')">查询</el-button>
+      <el-button v-if="!isMobile || filtersOpen" @click="emit('reset')">
+        <Refresh />
+        重置
+      </el-button>
       <el-button @click="emit('openMatch')">
         <Lightning />
         {{ isMobile ? '试算' : '匹配试算' }}

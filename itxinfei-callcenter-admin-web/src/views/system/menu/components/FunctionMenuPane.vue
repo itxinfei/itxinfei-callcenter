@@ -109,9 +109,15 @@ function typeMeta(value: FunctionType) {
         <el-tag :type="xfTagType(typeMeta(row.functionType).color)">{{ typeMeta(row.functionType).label }}</el-tag>
         </template>
         </el-table-column>
-        <el-table-column v-if="isNarrowTable && !isMobile" prop="url" label="页面 / 接口地址" width="150" show-overflow-tooltip>
+        <el-table-column v-if="isNarrowTable && !isMobile" label="页面 / 接口地址" width="150" show-overflow-tooltip>
+      <template #default="{ row }">
+        <span :class="{ muted: !row.url }">{{ row.url || '—' }}</span>
+      </template>
         </el-table-column>
-        <el-table-column v-if="isNarrowTable && !isMobile" prop="sort" label="排序" width="56">
+        <el-table-column v-if="isNarrowTable && !isMobile" label="排序" width="56" align="right">
+      <template #default="{ row }">
+        <span :class="{ muted: row.sort === null || row.sort === undefined }">{{ row.sort ?? '—' }}</span>
+      </template>
         </el-table-column>
         <el-table-column v-if="isNarrowTable && !isMobile" label="操作" width="200">
         <template #default="{ row }">
@@ -146,9 +152,15 @@ function typeMeta(value: FunctionType) {
         <el-tag :type="xfTagType(typeMeta(row.functionType).color)">{{ typeMeta(row.functionType).label }}</el-tag>
         </template>
         </el-table-column>
-        <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="url" label="页面 / 接口地址" width="170" show-overflow-tooltip>
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" label="页面 / 接口地址" width="170" show-overflow-tooltip>
+      <template #default="{ row }">
+        <span :class="{ muted: !row.url }">{{ row.url || '—' }}</span>
+      </template>
         </el-table-column>
-        <el-table-column v-if="!(isMobile) && !isNarrowTable" prop="sort" label="排序" width="60">
+        <el-table-column v-if="!(isMobile) && !isNarrowTable" label="排序" width="60" align="right">
+      <template #default="{ row }">
+        <span :class="{ muted: row.sort === null || row.sort === undefined }">{{ row.sort ?? '—' }}</span>
+      </template>
         </el-table-column>
         <el-table-column v-if="!(isMobile) && !isNarrowTable" label="显示" width="76">
         <template #default="{ row }">

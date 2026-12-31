@@ -9,6 +9,14 @@
   white-space: nowrap;
 }
 
+/* 线路串（trunk_xxx）比列宽长时只许单行省略，不要把整行撑成三行 */
+.sub--nowrap {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .mono {
   font-family: 'SFMono-Regular', Consolas, monospace;
   font-size: var(--xf-font-xs);
