@@ -42,6 +42,12 @@ import static com.itxinfei.callcenter.aster.constants.VariableNameEnum.LINE_ID;
 @RequiredArgsConstructor
 public class OutAgiHandler extends AgiAbstractScript {
 
+    /**
+     * 没有可用外呼线路时给坐席放的提示音（Asterisk sounds 目录里的录音名，不带扩展名）。
+     * 录音格式与其它提示音一致：8000Hz / 16bit / 单声道 wav，放进 Asterisk sounds 目录即可。
+     */
+    private static final String NO_OUTBOUND_LINE_PROMPT = "no-outbound-line";
+
     private final IProcessService processService;
     private final RedissonClient redissonClient;
     private final EndpointsDao endpointsDao;
@@ -68,22 +74,27 @@ public class OutAgiHandler extends AgiAbstractScript {
         String lineId = agiSupport.getVariable(LINE_ID.getName());
         EndpointsDO endpointsDO = Fc.isBlank(lineId) ? getLine(agiSupport) : endpointsDao.getById(lineId);
 
+        // 外呼目标号：以当前 dialplan 执行号为准。
+        // 走 AMI/CLI Originate 建出来的通道，DNID 是坐席端点号（如 3001），
+        // AgiSupport.getPhone() 先取 DNID 会把客户号码换成坐席分机号，外呼直接打错人
+        String target = targetOf(agiSupport);
+
         // 外呼通话记录：拨号前落一条响铃态，挂机后补齐接听时间与挂断原因；
         // 以前外呼完全不落库，通话记录/质检/报表都查不到，录音回传也没地方关联
         String seatExtension = AsteriskChannelName.endpointOf(agiSupport.channel().getName());
-        CallInfoDO callRecord = callRecordRecorder.beginOutbound(agiSupport, agiSupport.getPhone(), seatExtension, endpointsDO);
+        CallInfoDO callRecord = callRecordRecorder.beginOutbound(agiSupport, target, seatExtension, endpointsDO);
         // AMD 结果：接通瞬间由 dialplan 宏回传落库，这里只拿挂断后的兜底值（通常为空）
         String amdStatus = null;
         try {
             if (endpointsDO != null) {
 
-                String phone = StrUtil.concat(true, endpointsDO.getPrefix(), agiSupport.getPhone());
-                if (processService.isPhoneZero(agiSupport.getPhone(), endpointsDO)) {
+                String phone = StrUtil.concat(true, endpointsDO.getPrefix(), target);
+                if (processService.isPhoneZero(target, endpointsDO)) {
                     phone = "0" + phone;
                 }
 
                 // 外呼号码设置
-                log.info("外呼号码=={}, 处理后的号码: {}, 外呼显示号码=={}", PhoneMasker.mask(agiSupport.getPhone()), PhoneMasker.mask(phone), PhoneMasker.mask(endpointsDO.getCallerid()));
+                log.info("外呼号码=={}, 处理后的号码: {}, 外呼显示号码=={}", PhoneMasker.mask(target), PhoneMasker.mask(phone), PhoneMasker.mask(endpointsDO.getCallerid()));
 
                 // 实现外呼。M() 宏在被叫接通瞬间跑 AMD：Dial 阻塞到挂断才返回，
                 // 等它返回再检测，对方问候语早放完了，结果必然是 NOTSURE（D-T56-04）
@@ -94,11 +105,25 @@ public class OutAgiHandler extends AgiAbstractScript {
                 // 结果由 dialplan 宏经 AMI UserEvent 回传并直接落库；这里只兜底未升级 dialplan 的场景
                 amdStatus = conclusiveAmd(agiSupport);
             } else {
-                log.error("未找到线路ID: {}", lineId);
+                // 没有可用外呼线路（中继全停用、签入选中的线路被删）时，坐席只听到静音挂断，
+                // 分不清是线路问题还是系统坏了，先放一句提示音再挂断
+                log.error("未找到线路ID: {}，坐席 {} 外呼没有可用线路，播放提示音后挂断", lineId, seatExtension);
+                agiSupport.playback(NO_OUTBOUND_LINE_PROMPT);
             }
         } finally {
             callRecordRecorder.finishOutbound(callRecord, agiSupport, endpointsDO, amdStatus);
         }
+    }
+
+    /**
+     * 外呼目标号。
+     * <p>取当前 dialplan 执行号（agi_extension）：坐席话机拨号时它就是客户号码；
+     * 由 AMI/CLI Originate 建出来的通道，DNID 是坐席端点号（如 3001），
+     * 只有 extension 稳定等于目标号。extension 为空才退回 {@link AgiSupport#getPhone()}。</p>
+     */
+    private String targetOf(AgiSupport agiSupport) {
+        String dialed = agiSupport.request().getExtension();
+        return Fc.isBlank(dialed) ? agiSupport.getPhone() : dialed.trim();
     }
 
     /**
