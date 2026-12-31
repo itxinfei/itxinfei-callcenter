@@ -132,7 +132,8 @@ class Dec17SeatShiftEvalVoContractTest {
     @Test
     void mappingKeepsBusinessFieldsOnly() {
         CallSeatServiceImpl seatService = new CallSeatServiceImpl(
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null);
         CallSeatDO seat = new CallSeatDO()
                 .setId(1L)
                 .setSeatNo("S1001")

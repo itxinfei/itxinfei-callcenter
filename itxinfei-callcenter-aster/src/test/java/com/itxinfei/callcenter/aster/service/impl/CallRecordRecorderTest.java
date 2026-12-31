@@ -6,6 +6,7 @@ import com.itxinfei.callcenter.aster.constants.CallStateEnum;
 import com.itxinfei.callcenter.aster.constants.CallTypeEnum;
 import com.itxinfei.callcenter.aster.constants.VariableNameEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.cdr.CallInfoDao;
+import com.itxinfei.callcenter.aster.dbs.dao.cdr.CallTransferInfoDao;
 import com.itxinfei.callcenter.aster.dbs.entity.asterisk.EndpointsDO;
 import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallInfoDO;
 import org.asteriskjava.fastagi.AgiChannel;
@@ -55,6 +56,9 @@ class CallRecordRecorderTest {
     private CallInfoDao callInfoDao;
 
     @Mock
+    private CallTransferInfoDao callTransferInfoDao;
+
+    @Mock
     private CallEventPublisher callEventPublisher;
 
     @Mock
@@ -67,7 +71,8 @@ class CallRecordRecorderTest {
 
     @BeforeEach
     void setUp() {
-        recorder = new CallRecordRecorder(callInfoDao, callEventPublisher, callSummaryService, callCustomerService);
+        recorder = new CallRecordRecorder(callInfoDao, callTransferInfoDao, callEventPublisher,
+                callSummaryService, callCustomerService);
     }
 
     @Test

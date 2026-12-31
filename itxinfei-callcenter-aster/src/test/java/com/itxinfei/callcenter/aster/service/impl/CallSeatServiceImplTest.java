@@ -4,6 +4,7 @@ import com.itxinfei.callcenter.aster.config.SipClientProperties;
 import com.itxinfei.callcenter.aster.constants.CallRouteTargetEnum;
 import com.itxinfei.callcenter.aster.constants.SeatStatusEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.ContactsDao;
+import com.itxinfei.callcenter.aster.dbs.dao.asterisk.EndpointsDao;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.QueueMembersDao;
 import com.itxinfei.callcenter.aster.dbs.dao.cdr.CdrDao;
 import com.itxinfei.callcenter.aster.dbs.dao.route.CallRouteDao;
@@ -17,6 +18,8 @@ import com.itxinfei.callcenter.aster.service.ICallSkillGroupService;
 import com.itxinfei.callcenter.aster.service.support.ExtensionProvisioner;
 import com.itxinfei.callcenter.aster.service.support.PhysicalNameResolver;
 import com.itxinfei.callcenter.aster.service.support.SeatQueueAvailability;
+import org.redisson.api.RedissonClient;
+import org.redisson.api.RMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -86,15 +89,23 @@ class CallSeatServiceImplTest {
     private com.itxinfei.callcenter.aster.service.support.SeatStateLogRecorder seatStateLogRecorder;
     @Mock
     private com.itxinfei.callcenter.aster.listener.SeatStatusSyncListener seatStatusSyncListener;
+    @Mock
+    private RedissonClient redissonClient;
+    @Mock
+    private EndpointsDao endpointsDao;
 
     private CallSeatServiceImpl service;
 
     @BeforeEach
     void setUp() {
+        // ONLINE_AGENT 是进程内「坐席→外呼线路」表，签入签出都会读它；mock 默认返回 null 会 NPE。
+        // 用 lenient：多数用例不走这条路，严格模式会把这里的桩判成多余桩。
+        RMap<Object, Object> onlineAgentMap = Mockito.mock(RMap.class);
+        Mockito.lenient().when(redissonClient.getMap(anyString())).thenReturn(onlineAgentMap);
         service = Mockito.spy(new CallSeatServiceImpl(callSeatDao, callSeatSkillDao, callRouteDao,
                 extensionProvisioner, physicalNameResolver, callSkillGroupService, callSkillGroupDao,
                 queueMembersDao, contactsDao, cdrDao, sipClientProperties, seatQueueAvailability,
-                seatStateLogRecorder, seatStatusSyncListener));
+                seatStateLogRecorder, seatStatusSyncListener, redissonClient, endpointsDao));
     }
 
     // ---------------- forceReset（CC-P2-02 卡死坐席的人工出口） ----------------
