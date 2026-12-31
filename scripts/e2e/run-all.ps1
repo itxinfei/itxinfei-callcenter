@@ -20,7 +20,7 @@ baresip 冒充 SIP 话机来造真实呼叫；这里只做三件事：按依赖�
 
 退出码：全部通过 0；有套件失败 1；前置检查不通过 2。
 
-套件顺序是按依赖排的（外呼任务类在前、坐席类居中、呼入/队列/IVR 在后、九场景通话控制最重放最后），
+套件顺序是按依赖排的（工单通知不碰话务放最前先暴露账号权限问题；外呼任务类在前、坐席类居中、呼入/队列/IVR 在后、九场景通话控制最重放最后），
 改动顺序前先确认前后套件不会互相踩（比如 outbound 默认不停用仿真线路，后面 guard/recall 才能继续用）。
 #>
 param(
@@ -41,6 +41,7 @@ if ([string]::IsNullOrWhiteSpace($OutDir)) { $OutDir = Join-Path (Split-Path -Pa
 
 # 套件定义：Name 用于 -Only/-Skip，Args 是传给子脚本的固定参数，Hint 说明这一套验什么
 $suites = @(
+    @{ Name = 'ticket';      Script = 'ticket-notify-matrix.ps1'; Title = '工单与站内通知'; Hint = '两个身份互验：派单通知送达、幂等不重发、越权读不到他人通知、已读与关单通知' }
     @{ Name = 'outbound';    Script = 'outbound-matrix.ps1';    Title = '外呼结局矩阵';   Hint = '接听/忙/振铃/空号/拒接/彩铃/短通话/无RTP 八种被叫作答的结果码回写' }
     @{ Name = 'recall';      Script = 'recall-matrix.ps1';      Title = '失败重呼策略';   Hint = '按结果分级重呼的次数与间隔、次数上限、任务自动结束' }
     @{ Name = 'guard';       Script = 'guard-matrix.ps1';       Title = '外呼守卫链';     Hint = '禁呼名单、预算停呼、禁呼时段、建连限流四道拦截' }
