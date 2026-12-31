@@ -9,11 +9,12 @@ import {
 } from '@/apis/seat'
 import type { Id } from '@/apis/types'
 import { getErrorMessage } from '@/utils/error'
-import { checkInSeat, checkOutSeat } from '@/apis/seatWorkbench'
+import { checkOutSeat } from '@/apis/seatWorkbench'
 import { pageUsers } from '@/apis/systemUser'
 import ListPager from '@/components/ListPager.vue'
 import { useViewport } from '@/composables/useViewport'
 import SeatBindUserDialog from './components/SeatBindUserDialog.vue'
+import SeatCheckInDialog from './components/SeatCheckInDialog.vue'
 import SeatCredentialDialog from './components/SeatCredentialDialog.vue'
 import SeatExtensionDialog from './components/SeatExtensionDialog.vue'
 import SeatForceResetDialog from './components/SeatForceResetDialog.vue'
@@ -177,21 +178,28 @@ function isOnline(record: Seat) {
   return record.status !== undefined && record.status !== null && record.status !== 0
 }
 
+/**
+ * 签入要先选外呼线路：签入接口带 lineId，不选就走系统兜底线路。
+ * 已签入的坐席这里只会执行签出，换线路得签出再签入（后端也只允许这个顺序）。
+ */
+const checkInOpen = ref(false)
+const checkInSeat = ref<Seat | null>(null)
+
 async function toggleSign(record: Seat) {
   if (!record.id) return
   if (!record.extension) {
     message.warning('坐席还没有绑定分机，先「绑定分机」拿到注册凭据')
     return
   }
+  if (!isOnline(record)) {
+    checkInSeat.value = record
+    checkInOpen.value = true
+    return
+  }
   signLoadingId.value = record.id
   try {
-    if (isOnline(record)) {
-      await checkOutSeat(record.id)
-      message.success(`坐席 ${record.seatNo} 已签出`)
-    } else {
-      await checkInSeat(record.id)
-      message.success(`坐席 ${record.seatNo} 已签入，可以去工作台接打电话`)
-    }
+    await checkOutSeat(record.id)
+    message.success(`坐席 ${record.seatNo} 已签出`)
     fetchList()
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -378,6 +386,12 @@ onMounted(() => {
       :seat="skillSeat"
       @update:open="skillOpen = $event"
       @saved="fetchList"
+    />
+    <SeatCheckInDialog
+      :open="checkInOpen"
+      :seat="checkInSeat"
+      @update:open="checkInOpen = $event"
+      @checked-in="fetchList"
     />
   </div>
 </template>

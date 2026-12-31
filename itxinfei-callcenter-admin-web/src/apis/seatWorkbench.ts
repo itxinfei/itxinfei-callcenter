@@ -51,8 +51,13 @@ export function fetchSeatBoard() {
   return request.get<WorkbenchBoard>('/seat/workbench/board')
 }
 
-export function checkInSeat(id: Id) {
-  return request.post<boolean>(`/seat/workbench/${id}/check-in`)
+/** 签入。lineId 是线路中继的 Asterisk 端点（trunk_xxx），留空走系统兜底线路。 */
+export function checkInSeat(id: Id, lineId?: string) {
+  return request.post<boolean>(
+    `/seat/workbench/${id}/check-in`,
+    undefined,
+    lineId ? { params: { lineId } } : undefined
+  )
 }
 
 export function checkOutSeat(id: Id) {

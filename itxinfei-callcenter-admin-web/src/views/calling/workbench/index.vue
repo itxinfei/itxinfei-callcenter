@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage as message } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import {
-  checkInSeat,
   checkOutSeat,
   fetchSeatBoard,
   resumeSeat,
@@ -35,6 +34,7 @@ import WorkbenchDialDialog from './components/WorkbenchDialDialog.vue'
 import WorkbenchSeatTable from './components/WorkbenchSeatTable.vue'
 import WorkbenchSeatCards from './components/WorkbenchSeatCards.vue'
 import WorkbenchQueuePanel from './components/WorkbenchQueuePanel.vue'
+import SeatCheckInDialog from '@/views/calling/seat/components/SeatCheckInDialog.vue'
 import type { TransferMode } from './components/types'
 
 
@@ -335,12 +335,20 @@ async function actSpecial(seat: WorkbenchSeat, action: 'complete' | 'cancel' | '
   }
 }
 
+/** 签入要先选外呼线路，所以「签入」先开对话框，签出/恢复还是直接调接口 */
+const checkInOpen = ref(false)
+const checkInTarget = ref<WorkbenchSeat | null>(null)
+
 async function act(seat: WorkbenchSeat, action: 'in' | 'out' | 'resume') {
+  if (action === 'in') {
+    checkInTarget.value = seat
+    checkInOpen.value = true
+    return
+  }
   actingId.value = seat.id
   try {
-    const call = action === 'in' ? checkInSeat : action === 'out' ? checkOutSeat : resumeSeat
-    await call(seat.id)
-    message.success(action === 'in' ? `${seat.name} 已签入` : action === 'out' ? `${seat.name} 已签出` : `${seat.name} 已恢复空闲`)
+    await (action === 'out' ? checkOutSeat : resumeSeat)(seat.id)
+    message.success(action === 'out' ? `${seat.name} 已签出` : `${seat.name} 已恢复空闲`)
     await fetchBoard(false, true)
   } catch (e) {
     message.error(getErrorMessage(e))
@@ -527,6 +535,13 @@ onBeforeUnmount(() => {
     </div>
 
     <WorkbenchQueuePanel :queues="board.queues" />
+
+    <SeatCheckInDialog
+      :open="checkInOpen"
+      :seat="checkInTarget"
+      @update:open="checkInOpen = $event"
+      @checked-in="fetchBoard(false, true)"
+    />
   </div>
 </template>
 
