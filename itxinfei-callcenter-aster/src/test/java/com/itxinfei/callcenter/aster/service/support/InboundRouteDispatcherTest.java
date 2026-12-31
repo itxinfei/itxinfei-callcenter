@@ -1,6 +1,7 @@
 package com.itxinfei.callcenter.aster.service.support;
 
 import com.itxinfei.callcenter.aster.constants.CallRouteTargetEnum;
+import com.itxinfei.callcenter.aster.constants.SeatStatusEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.QueuesDao;
 import com.itxinfei.callcenter.aster.dbs.dao.ivr.CallRouteDao;
 import com.itxinfei.callcenter.aster.dbs.dao.seat.CallSeatDao;
@@ -9,6 +10,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.route.CallRouteDO;
 import com.itxinfei.callcenter.aster.dbs.entity.seat.CallSeatDO;
 import com.itxinfei.callcenter.aster.dbs.entity.skill.CallSkillGroupDO;
 import com.itxinfei.callcenter.aster.internal.agi.fastagi.support.AgiSupport;
+import org.asteriskjava.fastagi.AgiChannel;
 import com.itxinfei.callcenter.platform.dbs.tenant.TenantContextHolder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -137,10 +139,16 @@ class InboundRouteDispatcherTest {
     @Test
     void ownTenantSeatIsDispatchedWithoutExtraLookup() {
         CallSeatDO seat = new CallSeatDO().setId(4L).setExtension("3001").setEnabled(true);
+        // 未签入（status 为空或 OFFLINE）的坐席按不在岗处理，直转会被打回；这里给个在线态才走得通拨号
         seat.setTenantCode(CURRENT_TENANT);
+        seat.setStatus(SeatStatusEnum.IDLE);
         when(callSeatDao.getById(4L)).thenReturn(seat);
         when(physicalNameResolver.endpointId("3001", CURRENT_TENANT)).thenReturn("t000000_3001");
         AgiSupport support = mock(AgiSupport.class);
+        // 接通后要把接听坐席记到通道缓存里：缓存按通道 uniqueId 建键，为空会 NPE，这里补上
+        AgiChannel channel = mock(AgiChannel.class);
+        lenient().when(channel.getUniqueId()).thenReturn("agi-test-seat-4");
+        lenient().when(support.channel()).thenReturn(channel);
         lenient().when(support.exec(anyString(), anyString())).thenReturn(1);
         lenient().when(support.getVariable("DIALSTATUS")).thenReturn("ANSWER");
 
