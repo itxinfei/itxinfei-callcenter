@@ -207,8 +207,10 @@ defineExpose({ fetchList })
       show-overflow-tooltip
     >
       <template #default="{ row }">
-        <el-tag>{{ rowTargetType(row.routeType) }}</el-tag>
-        {{ rowTargetValue(row) }}
+        <span class="target-cell">
+          <el-tag>{{ rowTargetType(row.routeType) }}</el-tag>
+          <span class="target-cell__text" :title="rowTargetValue(row)">{{ rowTargetValue(row) }}</span>
+        </span>
       </template>
     </el-table-column>
     <el-table-column v-if="isNarrowTable" label="启用" width="70">
@@ -252,8 +254,10 @@ defineExpose({ fetchList })
     </el-table-column>
     <el-table-column v-if="!isNarrowTable" label="目标" show-overflow-tooltip>
       <template #default="{ row }">
-        <el-tag>{{ rowTargetType(row.routeType) }}</el-tag>
-        {{ rowTargetValue(row) }}
+        <span class="target-cell">
+          <el-tag>{{ rowTargetType(row.routeType) }}</el-tag>
+          <span class="target-cell__text" :title="rowTargetValue(row)">{{ rowTargetValue(row) }}</span>
+        </span>
       </template>
     </el-table-column>
     <el-table-column v-if="!isNarrowTable" label="生效日程">

@@ -560,6 +560,18 @@
 /* 分页条与表格/列表之间留间距：「共 N 条」紧贴最后一行时读起来像表体的一部分 */
 .list-pager {
   margin-top: var(--xf-gap-md);
+  justify-content: flex-end;
+}
+
+/* 「共 N 条」与页码按钮作为一整组靠右，别一个贴左一个居中 */
+.list-pager .el-pagination__total {
+  margin-right: var(--xf-gap-xs);
+}
+
+/* 组件库默认 16px 间距在窄表里显散，统一收到 8px */
+.list-pager .el-pagination__sizes,
+.list-pager .btn-prev {
+  margin-left: var(--xf-gap-xs);
 }
 
 /* 页面说明入口：用问号气泡替代整条蓝色横幅，别让说明吃掉列表首屏 */

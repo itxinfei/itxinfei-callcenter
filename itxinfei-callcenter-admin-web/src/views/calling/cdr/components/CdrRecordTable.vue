@@ -103,10 +103,12 @@ function clearFilters() {
         <el-tooltip :content="formatTime(row.callTime)">{{ formatListTime(row.callTime) }}</el-tooltip>
       </template>
     </el-table-column>
-    <el-table-column v-if="!(isNarrowTable)" label="类型" width="88">
+    <el-table-column v-if="!(isNarrowTable)" label="类型" width="140">
       <template #default="{ row }">
-        <el-tag>{{ typeLabel(row.type) }}</el-tag>
-        <el-tag v-if="row.outType" :type="xfTagType('blue')">{{ outTypeLabel(row.outType) }}</el-tag>
+        <div class="type-cell">
+          <el-tag>{{ typeLabel(row.type) }}</el-tag>
+          <el-tag v-if="row.outType" :type="xfTagType('blue')">{{ outTypeLabel(row.outType) }}</el-tag>
+        </div>
       </template>
     </el-table-column>
     <el-table-column v-if="!(isNarrowTable)" prop="phone" label="号码" width="160">
@@ -122,7 +124,7 @@ function clearFilters() {
     </el-table-column>
     <el-table-column v-if="!(isNarrowTable)" prop="channelLine" label="线路" width="140" show-overflow-tooltip>
     </el-table-column>
-    <el-table-column v-if="!(isNarrowTable)" label="状态" width="150">
+    <el-table-column v-if="!(isNarrowTable)" label="状态" width="200">
       <template #default="{ row }">
         <el-tag :type="xfTagType(stateColor(row.state))">{{ stateLabel(row.state) }}</el-tag>
         <div v-if="hasHangupExtra(row)" class="state-extra">
@@ -168,10 +170,18 @@ function clearFilters() {
   margin-top: var(--xf-gap-xs);
 }
 
+/* 类型列两个标签横排，别上下叠成一坨 */
+.type-cell {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+}
+
 /* 挂断原因只留一行：原来 190px 塞进 150px 列会折成三行，整行被撑到 97px */
 .cause {
   display: inline-block;
-  max-width: 68px;
+  max-width: 88px;
   overflow: hidden;
   font-size: var(--xf-font-xs);
   color: var(--xf-text-3);

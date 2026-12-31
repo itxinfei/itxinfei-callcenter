@@ -20,3 +20,18 @@
     margin-left: auto;
   }
 }
+
+/* 目标列「类型标签 + 目标名」原来直接内联拼接，标签和文字贴在一起分不清 */
+.target-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xf-gap-xs);
+  min-width: 0;
+  vertical-align: middle;
+
+  &__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
