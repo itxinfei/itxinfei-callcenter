@@ -122,24 +122,9 @@ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $results = @()
 
-# 套件之间等上一批通话彻底落地：坐席/队列腿还没释放就开下一套，会抢不到坐席；
-# 媒体流/RTP 端口刚释放的几秒内接着打，DTMF 还可能丢（实测 ivr「按 1 转人工」因此误报）
-function Wait-IdleChannels {
-    param([int]$TimeoutSeconds = 45, [int]$StableSeconds = 15)
-    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
-    $quietSince = $null
-    while ((Get-Date) -lt $deadline) {
-        $out = (ssh -n $SshHost 'docker exec asterisk asterisk -rx "core show channels count" 2>&1 | head -1' 2>&1 | Out-String)
-        if ($out -match '(\d+)\s+active channel' -and [int]$Matches[1] -eq 0) {
-            if ($null -eq $quietSince) { $quietSince = Get-Date }
-            if (((Get-Date) - $quietSince).TotalSeconds -ge $StableSeconds) { return $true }
-        } else {
-            $quietSince = $null
-        }
-        Start-Sleep -Seconds 3
-    }
-    return $false
-}
+# 套件之间只留很短的间隔让上一批挂机信令落地，不做「等通道静默」这种时序规避：
+# 靠等环境空窗才能过，等于把产品侧的建流容量问题藏起来（2026-12-31 已按根因修在 AudioChainExecutors）
+$SuiteGapSeconds = 3
 
 foreach ($suite in $selected) {
     $path = Join-Path $here $suite.Script
@@ -149,10 +134,9 @@ foreach ($suite in $selected) {
     }
     Write-Section ("[{0}/{1}] {2} —— {3}" -f ($results.Count + 1), $selected.Count, $suite.Title, $suite.Hint)
 
-    # 上一套的通道先彻底落地（连续 15 秒无活跃通道）；45 秒还没静默就照常继续，不卡住整轮
+    # 上一套收尾的挂机信令落地即可，间隔固定且短
     if ($results.Count -gt 0) {
-        Start-Sleep -Seconds 5
-        if (-not (Wait-IdleChannels 45 15)) { Write-Host "  上一批通道 45 秒内没静默，继续跑（可能影响本套件）" -ForegroundColor Yellow }
+        Start-Sleep -Seconds $SuiteGapSeconds
     }
 
     # callcontrol 的参数名与其他脚本不同（-Base/-AdminPassword/-AdminBasic），单独映射

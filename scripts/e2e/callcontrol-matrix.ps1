@@ -322,21 +322,37 @@ Api POST "/call-control/$c6id/hangup" @{} | Out-Null
 Start-Sleep 2
 
 # ------------------------------------------------------------ 8. 监听
-function MonitorLegs() {
+# 主管终端上"正在监听某条坐席腿"的监听腿：ChanSpy 参数里带着被监听通道名，
+# 所以按本次坐席腿的通道名过滤就能精确锁定"这一通"的监听腿，不用猜也不用清别人的腿。
+# 通道名属于内部实现（VO 上 @JsonIgnore 不对外），断言一律走 Asterisk 侧真实通道。
+function SpyLegs([string]$agentChannel) {
     $out = Ast "core show channels"
-    @($out -split "`n" | Where-Object { $_ -match "^\s*PJSIP/$SupervisorExtension-" } | ForEach-Object {
+    @($out -split "`n" | Where-Object { $_ -match "^\s*PJSIP/$SupervisorExtension-" -and $_ -match 'ChanSpy' } | ForEach-Object {
         $cols = $_.Trim() -split '\s+'
         [pscustomobject]@{ Channel = $cols[0]; Application = ($cols[3..($cols.Count - 1)] -join ' ') }
-    })
+    } | Where-Object { -not $agentChannel -or $_.Application -like "*$agentChannel*" })
+}
+
+# 轮询到条件成立为止：监听腿是异步 Originate 拉起的，等"现象出现"而不是睡固定秒数
+function WaitUntil([scriptblock]$probe, [int]$seconds) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while ((Get-Date) -lt $deadline) {
+        $got = & $probe
+        if ($got) { return $got }
+        Start-Sleep -Milliseconds 500
+    }
+    return $null
+}
+
+# 通道是否还在 Asterisk 上
+function ChannelAlive([string]$channel) {
+    if (-not $channel) { return $false }
+    return ((Ast "core show channel $channel") -notmatch 'not a known channel')
 }
 
 Step "8. 场景八：主管监听/耳语（票据 → $SupervisorExtension 接听 → ChanSpy）"
-# 主管话机上可能还挂着上次测试遗留的自环腿（2002 Dial 2002），不清掉会让「残留」断言一直脏
-foreach ($stale in @(MonitorLegs | Where-Object { $_.Application -notmatch 'ChanSpy' })) {
-    Ast "channel request hangup $($stale.Channel)" | Out-Null
-    Info "已清主管终端残留腿：$($stale.Channel)（$($stale.Application)）"
-    Start-Sleep 1
-}
+# 断言只针对本次监听腿（ChanSpy 目标 = 本次坐席腿），不预清理环境里其它腿：
+# 清掉别人的腿会让「不留残留」这条断言永远为真，等于没测。
 $c8 = StartCall
 $c8id = $c8.callId
 Info "接通，坐席腿=$($c8.agentChannel)，客户腿=$($c8.targetChannel)"
@@ -353,10 +369,13 @@ $mon = Api POST "/call-control/$c8id/monitor?mode=listen&supervisorSeat=$Supervi
 if ("$($mon.code)" -eq "200" -and "$($mon.data.monitorMode)" -eq "listen") { Ok "发起监听成功" "monitorMode=$($mon.data.monitorMode)" }
 else { Bad "发起监听成功" "code=$($mon.code) monitorMode=$($mon.data.monitorMode) msg=$($mon.message)" }
 
-$legs = MonitorLegs
-$spyLeg = $legs | Where-Object { $_.Application -match 'ChanSpy' } | Select-Object -First 1
-if ($spyLeg) { Ok "主管终端接听并进入监听" "channel=$($spyLeg.Channel) app=$($spyLeg.Application)" }
-else { Bad "主管终端接听并进入监听" "core show channels 里没有 PJSIP/$SupervisorExtension 的 ChanSpy（当前腿：$($legs.Channel -join ',')）" }
+# 监听腿是异步 Originate 拉起的：等"能观测到本次监听腿"再断言，而不是睡几秒后猜
+$listenLeg = WaitUntil { (SpyLegs $c8.agentChannel | Where-Object { $_.Application -notmatch '\bbw' } | Select-Object -First 1) } 20
+if ($listenLeg) { Ok "主管终端接听并进入监听" "channel=$($listenLeg.Channel) app=$($listenLeg.Application)" }
+else {
+    $all = @(SpyLegs "")
+    Bad "主管终端接听并进入监听" "20 秒内没有监听 $($c8.agentChannel) 的 ChanSpy 腿（现有监听腿：$(($all | ForEach-Object { "$($_.Channel)=$($_.Application)" }) -join ' | ')）"
+}
 
 $reuse = Api POST "/call-control/$c8id/monitor?mode=listen&supervisorSeat=$SupervisorSeatId&ticket=$($ticket.data.code)" $null
 if ("$($reuse.code)" -ne "200") { Ok "同一票据不能重复使用" "code=$($reuse.code) msg=$($reuse.message)" }
@@ -366,18 +385,30 @@ $whisperTicket = Api POST "/call-control/monitor/ticket" @{ callId = $c8id; mode
 $wsp = Api POST "/call-control/$c8id/monitor?mode=whisper&supervisorSeat=$SupervisorSeatId&ticket=$($whisperTicket.data.code)" $null
 if ("$($wsp.code)" -eq "200" -and "$($wsp.data.monitorMode)" -eq "whisper") { Ok "切到耳语模式成功" "monitorMode=whisper" }
 else { Bad "切到耳语模式成功" "code=$($wsp.code) monitorMode=$($wsp.data.monitorMode) msg=$($wsp.message)" }
-Start-Sleep 3
-$legs2 = @(MonitorLegs | Where-Object { $_.Application -match 'ChanSpy' })
-if ($legs2.Count -eq 1 -and $legs2[0].Application -match 'w') { Ok "旧监听腿已回收，只剩一条耳语腿" "channel=$($legs2[0].Channel) app=$($legs2[0].Application)" }
-else { Bad "旧监听腿已回收，只剩一条耳语腿" "存活监听腿 $($legs2.Count) 条：$(($legs2 | ForEach-Object { "$($_.Channel)=$($_.Application)" }) -join ' | ')" }
+
+# 精确按本次监听腿判：旧的 listen 腿必须消失、新生一条耳语腿、且同时只存在一条
+$whisperLeg = WaitUntil { (SpyLegs $c8.agentChannel | Where-Object { $_.Application -match '\bbw' } | Select-Object -First 1) } 20
+$oldGone = (-not $listenLeg) -or (-not (ChannelAlive $listenLeg.Channel))
+if ($oldGone) { Ok "旧监听腿已回收" "listen 腿 $($listenLeg.Channel) 已不在通道列表" }
+else { Bad "旧监听腿已回收" "listen 腿 $($listenLeg.Channel) 仍存活" }
+if ($listenLeg -and $whisperLeg -and $whisperLeg.Channel -ne $listenLeg.Channel) {
+    Ok "切耳语后换成了新监听腿" "listen=$($listenLeg.Channel) → whisper=$($whisperLeg.Channel)（$($whisperLeg.Application)）"
+}
+else { Bad "切耳语后换成了新监听腿" "whisper 腿='$(if ($whisperLeg) { $whisperLeg.Channel })'，listen 腿='$(if ($listenLeg) { $listenLeg.Channel })'" }
+$spyLegs2 = @(SpyLegs $c8.agentChannel)
+if ($spyLegs2.Count -eq 1) { Ok "同时只存在一条监听腿" "channel=$($spyLegs2[0].Channel) app=$($spyLegs2[0].Application)" }
+else { Bad "同时只存在一条监听腿" "本次监听腿 $($spyLegs2.Count) 条：$(($spyLegs2 | ForEach-Object { "$($_.Channel)=$($_.Application)" }) -join ' | ')" }
 
 Api POST "/call-control/$c8id/hangup" @{} | Out-Null
-Start-Sleep 3
-# 只看监听腿：主管话机上别的腿（Dial 自环等）不是监听，不能算残留
-$legs3 = @(MonitorLegs | Where-Object { $_.Application -match 'ChanSpy' })
-if ($legs3.Count -eq 0) { Ok "通话结束后监听腿被回收" "PJSIP/$SupervisorExtension 无残留" }
-else { Bad "通话结束后监听腿被回收" "仍残留：$(($legs3 | ForEach-Object { $_.Channel }) -join ',')" }
-foreach ($ch in @($c8.targetChannel) + @($legs3 | ForEach-Object { $_.Channel })) { if ($ch -and (Alive $ch)) { Ast "channel request hangup $ch" | Out-Null } }
+# 收尾口径：本次监听腿必须真的没在 Asterisk 上，且不存在任何监听本次坐席腿的 ChanSpy 腿
+$stillAlive = WaitUntil { if ($whisperLeg -and (ChannelAlive $whisperLeg.Channel)) { $null } else { "gone" } } 20
+if ($whisperLeg -and $stillAlive) { Ok "本次监听腿已被回收" "channel=$($whisperLeg.Channel) 已不存在" }
+elseif (-not $whisperLeg) { Ok "本次监听腿已被回收" "本轮没建立耳语腿，无残留可回收" }
+else { Bad "本次监听腿已被回收" "channel=$($whisperLeg.Channel) 20 秒后仍存活" }
+$spyLegs3 = @(SpyLegs $c8.agentChannel)
+if ($spyLegs3.Count -eq 0) { Ok "通话结束后没有残留监听腿" "监听本次坐席腿的 ChanSpy 腿 0 条" }
+else { Bad "通话结束后没有残留监听腿" "仍残留：$(($spyLegs3 | ForEach-Object { $_.Channel }) -join ',')" }
+foreach ($ch in @($c8.targetChannel) + @($spyLegs3 | ForEach-Object { $_.Channel })) { if ($ch -and (ChannelAlive $ch)) { Ast "channel request hangup $ch" | Out-Null } }
 
 # ------------------------------------------------------------ 9. 查询接口
 Step "9. 场景九：查询接口（live / calls / events）"

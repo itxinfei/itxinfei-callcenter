@@ -140,12 +140,28 @@ $seatPage = PageList (Api "GET" "/itxinfei-callcenter-aster/seat/page?pageNum=1&
 $seat = $seatPage | Where-Object { "$($_.extension)" -eq $SeatExtension } | Select-Object -First 1
 if (-not $seat) { throw "没查到分机 $SeatExtension 对应的坐席" }
 $script:seatId = $seat.id
-if ("$($seat.status)" -eq "0") {
-    Api "POST" "/itxinfei-callcenter-aster/seat/workbench/$($seat.id)/check-in?lineId=$LineId" | Out-Null
-    Info "坐席 $SeatExtension 原本签出，已签回（线路 $LineId）"
-} else {
-    Info "坐席 $SeatExtension 已在线（status=$($seat.status)）"
+
+# 前置就绪（fixture，不是断言）：转人工要接得通，坐席必须是"空闲 + 队列成员未暂停"。
+# 上一套件（队列/坐席呼出等）通话结束会把坐席置话后处理、队列成员置暂停——这是产品的正常行为
+# （ACW 期间不派单），但不准备好就必然接不通，所以这里显式置空闲并校验，而不是靠等环境自己恢复。
+function EnsureSeatReady {
+    $s = Api "GET" "/itxinfei-callcenter-aster/seat/$($script:seatId)"
+    if ("$($s.status)" -eq "0") {
+        Api "POST" "/itxinfei-callcenter-aster/seat/workbench/$($script:seatId)/check-in?lineId=$LineId" | Out-Null
+        $s = Api "GET" "/itxinfei-callcenter-aster/seat/$($script:seatId)"
+        Info "坐席 $SeatExtension 原本签出，已签入（线路 $LineId）"
+    }
+    if ("$($s.status)" -ne "1") {
+        Api "POST" "/itxinfei-callcenter-aster/seat/$($script:seatId)/status?status=1" | Out-Null
+        $s = Api "GET" "/itxinfei-callcenter-aster/seat/$($script:seatId)"
+        Info "坐席 $SeatExtension 状态 $($s.status) 已置为空闲（否则队列不派单）"
+    }
+    if ("$($s.status)" -eq "2") { throw "坐席 $SeatExtension 正在通话中，无法准备成可接听状态" }
+    $paused = SqlAsterisk "SELECT paused FROM queue_members WHERE interface='PJSIP/$SeatExtension' LIMIT 1"
+    if ($paused -ne "0") { throw "坐席 $SeatExtension 的队列成员仍为暂停（paused=$paused），转人工接不通；先确认坐席状态同步是否生效" }
+    Info "前置就绪：坐席 $SeatExtension status=$($s.status)，队列成员未暂停"
 }
+EnsureSeatReady
 
 $script:evidence = [ordered]@{ stamp = $stamp; caller = $Caller; did = $Did; cases = @() }
 

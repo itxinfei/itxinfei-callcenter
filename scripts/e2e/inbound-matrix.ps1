@@ -244,13 +244,46 @@ if ($ProbeUnknownDid) {
         if ($ExpectExtension) {
             if ($ext -eq $ExpectExtension) { Ok "记接听坐席" "extension=$ext（指定期望）" } else { Bad "记接听坐席" "实际 extension=$ext，期望 $ExpectExtension" }
         } else {
-            # 直转目标会被后台改到别的分机（2026-12-31 实测 DID 已从 3001 改指 2090），
-            # 断言口径取「必须是某个已签入坐席的分机」，不能空、不能是通道名
-            $onlineExts = @(PageList (Api "GET" "/itxinfei-callcenter-aster/seat/page?pageNum=1&pageSize=100") |
-                    Where-Object { "$($_.status)" -eq "1" } | ForEach-Object { "$($_.extension)" })
-            if (-not $ext) { Bad "记接听坐席" "extension 为空（应记实际接听的分机）" }
-            elseif ($onlineExts -contains $ext) { Ok "记接听坐席" "extension=$ext（已签入坐席）" }
-            else { Bad "记接听坐席" "实际 extension=$ext，不在已签入坐席里：$($onlineExts -join ',')" }
+            # 期望值来自被测算的配置，不是"某个在线坐席"这种宽松口径：
+            # DID → 绑定路由 → 路由目标（route_type=1 坐席取 route_value 对应的分机；4 技能组取组内已签入坐席）
+            $routeId = $null
+            $routeType = $null
+            $routeValue = $null
+            $dids = @(PageList (Api "GET" "/itxinfei-callcenter-aster/did/page?pageNum=1&pageSize=200") |
+                    Where-Object { "$($_.phone)" -eq $Did })
+            if ($dids.Count -ge 1) {
+                $routeId = $dids[0].routeId
+                if (-not $routeId) {
+                    # DID 未单独绑路由时按号码匹配本租户路由（与后台一致）
+                    $cand = @(PageList (Api "GET" "/itxinfei-callcenter-aster/route/page?pageNum=1&pageSize=200") |
+                            Where-Object { "$($_.type)" -eq "1" -and "$($_.routeNum)" -eq "^$Did`$" -and $_.enabled })
+                    if ($cand.Count -ge 1) { $routeId = $cand[0].id }
+                }
+            }
+            if ($routeId) {
+                $route = Api "GET" "/itxinfei-callcenter-aster/route/$routeId" -AllowFail
+                if ($route) { $routeType = "$($route.routeType)"; $routeValue = "$($route.routeValue)" }
+                Info "DID $Did 绑定路由 $routeId：target=$($route.name) routeType=$routeType routeValue=$routeValue"
+            }
+            if ($routeType -eq "1" -and $routeValue) {
+                # 直转坐席：路由目标就是唯一正确答案
+                $seat = $null
+                try { $seat = Api "GET" "/itxinfei-callcenter-aster/seat/$routeValue" } catch { $seat = $null }
+                $expect = if ($seat) { "$($seat.extension)" } else { "" }
+                if ($expect -and $ext -eq $expect) { Ok "记接听坐席" "extension=$ext（DID 路由直转坐席 $routeValue）" }
+                elseif (-not $expect) { Bad "记接听坐席" "DID 路由 $routeId 直转坐席 $routeValue 查不到分机，无法判定实际 extension=$ext" }
+                else { Bad "记接听坐席" "实际 extension=$ext，路由配置的直转目标是 $expect" }
+            } elseif ($routeType -eq "4" -and $routeValue) {
+                # 进技能组：接听的是组内某个已签入坐席，组外人接听就是路由配错了
+                $onlineExts = @(PageList (Api "GET" "/itxinfei-callcenter-aster/seat/page?pageNum=1&pageSize=100") |
+                        Where-Object { "$($_.status)" -eq "1" } | ForEach-Object { "$($_.extension)" })
+                if (-not $ext) { Bad "记接听坐席" "extension 为空（应记实际接听的分机）" }
+                elseif ($onlineExts -contains $ext) { Ok "记接听坐席" "extension=$ext（技能组 $routeValue 内已签入坐席）" }
+                else { Bad "记接听坐席" "实际 extension=$ext，不在已签入坐席里：$($onlineExts -join ',')" }
+            } else {
+                if (-not $ext) { Bad "记接听坐席" "extension 为空（DID $Did 路由 type=$routeType value=$routeValue，未解析到坐席目标）" }
+                else { Bad "记接听坐席" "extension=$ext，但 DID $Did 的路由目标是 type=$routeType value=$routeValue，不是坐席直转" }
+            }
         }
     }
 
