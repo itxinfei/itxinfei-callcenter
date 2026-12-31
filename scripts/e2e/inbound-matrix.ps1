@@ -29,6 +29,8 @@ param(
     [string]$Caller = "",
     [string]$SeatExtension = "3001",
     [int]$TalkSeconds = 8,
+    # 坐席签出/签回时绑定的外呼线路（默认坐席 3001 用的 UAS 仿真线路）
+    [string]$LineId = "trunk_118189577949000162",
     [switch]$SeatOffline,
     [switch]$ProbeUnknownDid,
     [switch]$KeepArtifacts
@@ -82,6 +84,26 @@ $trunks = PageList (Api "GET" "/itxinfei-callcenter-aster/trunk/page?pageNum=1&p
 $inboundTrunk = $trunks | Where-Object { $_.name -eq "inbound-sim" } | Select-Object -First 1
 if (-not $inboundTrunk) { throw "找不到呼入仿真线路：inbound-sim" }
 Info "呼入线路：$($inboundTrunk.name) host=$($inboundTrunk.host) port=$($inboundTrunk.port) endpoint=$($inboundTrunk.endpoint)"
+
+# ------------------------------------------------------------ 0.5 坐席状态
+# 直转坐席的路由会先校验坐席是否签入，脚本必须自己把状态摆对，不能靠手工提前签出
+Step "0.5 坐席状态"
+$seatPage = PageList (Api "GET" "/itxinfei-callcenter-aster/seat/page?pageNum=1&pageSize=100")
+$seatId = ($seatPage | Where-Object { "$($_.extension)" -eq $SeatExtension } | Select-Object -First 1).id
+if (-not $seatId) { throw "没查到分机 $SeatExtension 对应的坐席 id" }
+if ($SeatOffline) {
+    Api "POST" "/itxinfei-callcenter-aster/seat/workbench/$seatId/check-out" | Out-Null
+    $script:offlineSeatId = $seatId
+    Info "已把坐席 $SeatExtension 签出（id=$seatId），预期打进来不接通"
+} else {
+    $seatNow = Api "GET" "/itxinfei-callcenter-aster/seat/$seatId" -AllowFail
+    if ($seatNow -and "$($seatNow.status)" -eq "0") {
+        Api "POST" "/itxinfei-callcenter-aster/seat/workbench/$seatId/check-in?lineId=$LineId" | Out-Null
+        Info "坐席 $SeatExtension 原本是签出状态，已按线路 $LineId 签回"
+    } else {
+        Info "坐席 $SeatExtension 已在线"
+    }
+}
 
 # ------------------------------------------------------------ 1. 生成 sipp 场景并上传
 Step "1. 生成模拟来电场景"
@@ -242,6 +264,10 @@ if (-not $KeepArtifacts) {
     Info "临时场景已删"
 } else {
     Info "保留场景：$localScenario / ${SshHost}:$remoteScenario"
+}
+if ($script:offlineSeatId) {
+    Api "POST" "/itxinfei-callcenter-aster/seat/workbench/$($script:offlineSeatId)/check-in?lineId=$LineId" -AllowFail | Out-Null
+    Info "坐席 $SeatExtension 已签回"
 }
 
 $evidence = @{

@@ -3,6 +3,7 @@ package com.itxinfei.callcenter.aster.service.support;
 import com.itxinfei.callcenter.aster.constants.CallRouteTargetEnum;
 import com.itxinfei.callcenter.aster.constants.FullBusyTypeEnum;
 import com.itxinfei.callcenter.aster.constants.OverflowTypeEnum;
+import com.itxinfei.callcenter.aster.constants.SeatStatusEnum;
 import com.itxinfei.callcenter.aster.dbs.dao.asterisk.QueuesDao;
 import com.itxinfei.callcenter.aster.dbs.dao.ivr.CallRouteDao;
 import com.itxinfei.callcenter.aster.dbs.dao.seat.CallSeatDao;
@@ -41,6 +42,15 @@ public class InboundRouteDispatcher {
 
     /** 溢出链最大跳数：A 溢出到 B、B 又溢出回 A 这类互溢会死循环，超过即停止并交回上层挂断 */
     private static final int MAX_OVERFLOW_DEPTH = 3;
+
+    /**
+     * 客户在队列里的最长等待秒数（Dial 到 Local 队列腿的 timeout）。
+     * 到点强制结束排队，按未接通处理：该溢出就溢出，该挂机就先放提示音再挂。
+     */
+    private static final int QUEUE_WAIT_SECONDS = 300;
+
+    /** 排队没人接时的兜底提示音：Asterisk sounds 目录下的录音名（不含扩展名） */
+    private static final String QUEUE_BUSY_PROMPT = "queue-busy";
 
     /**
      * 未接通状态集合：队列满、无坐席、排队超时、坐席全部掉线，都算"这通没接上"。
@@ -184,6 +194,14 @@ public class InboundRouteDispatcher {
                 ? physicalNameResolver.endpointId(seat.getExtension(), seat.getTenantCode())
                 : seat.getEndpointId();
 
+        // 签出（OFFLINE）只改库状态、压下队列派单，话机本身还注册着；直转某个坐席不走队列，
+        // 少了这道校验就会出现"人下班了，打他号码照样响铃接通"——按坐席不在岗处理
+        if (seat.getStatus() == null || seat.getStatus() == SeatStatusEnum.OFFLINE) {
+            log.info("呼入分派坐席：seatId={}, extension={}, 坐席未签入（status={}），按未接听处理",
+                    seatId, seat.getExtension(), seat.getStatus());
+            return DispatchResult.fail("dial", endpointId, "SEAT_OFFLINE");
+        }
+
         String dialString = "PJSIP/" + endpointId + "," + DEFAULT_RING_SECONDS + ",t";
         int result = support.exec("dial", dialString);
         String dialStatusValue = support.getVariable("DIALSTATUS");
@@ -250,35 +268,84 @@ public class InboundRouteDispatcher {
 
         // group.timeOut 是 queues.timeout（单个成员振铃秒数），不是 Queue() 的 caller 等待时长。
         // 这里把 Queue() 的 timeout 留空，排队等待使用 Asterisk 默认/队列配置，避免把 45 秒振铃误当 45 毫秒等待。
-        int result = support.exec("queue", queueName, "cn");
-        String queueStatusValue = support.getVariable("QUEUESTATUS");
-        String abandoned = support.getVariable("ABANDONED");
-        // Queue 应用返回负值不是"执行出错"，是"客户没被任何坐席接起"（排队超时/全忙/放弃）的正常结局；
-        // 通道还活着说明客户还在线，必须继续走未接通处理（含溢出），不能当执行失败直接返回。
-        // 超时时 Asterisk 有的版本不写 QUEUESTATUS（实测只写 ABANDONED），这里按 TIMEOUT 兜底。
-        boolean channelAlive = !support.isHangup();
-        if (result < 0 && !channelAlive) {
-            log.info("呼入分派队列：groupId={}, queue={}, 客户已挂断, exec={}, depth={}",
-                    group.getId(), queueName, result, depth);
+        // 队列跑在独立的 Local 腿（dialplan [queue-leg]）上，客户腿留在 Dial 里等。
+        // 如果直接把 Queue 执行在客户腿上，队列一结束 dialplan 就走到 Hangup，客户通道当场断开，
+        // 全忙溢出和"先放提示音再挂"都没机会执行（实测 AGI 会收到 HANGUP，通道已死）。
+        // 等待时长用技能组的排队超时（timeOut）：到点挂掉 Local 队列腿，客户腿回到 AGI 走溢出
+        int waitSeconds = group.getTimeOut() == null || group.getTimeOut() <= 0
+                ? QUEUE_WAIT_SECONDS : group.getTimeOut();
+        String target = "Local/q" + queueName + "@queue-leg";
+        int result = support.exec("dial", target + "," + waitSeconds + ",t");
+        String dialStatusValue = support.getVariable("DIALSTATUS");
+        String dialStatus = Fc.isBlank(dialStatusValue)
+                ? "UNKNOWN" : dialStatusValue.trim().toUpperCase();
+        log.info("呼入分派队列：groupId={}, queue={}, target={}, dialStatus={}, exec={}, depth={}",
+                group.getId(), queueName, target, dialStatus, result, depth);
+
+        if ("ANSWER".equals(dialStatus)) {
+            // 坐席接起了。坐席接口写在 Local 腿的 MEMBERINTERFACE 里，队列腿收尾时已转存全局变量，这里读不到通道变量
+            TransferGranter.rememberAgent(support.channel(), queueAgent(support));
+            serviceEvalService.evaluate(support, queueName);
+            return DispatchResult.ok("queue", queueName, "QUEUE_ANSWER");
+        }
+        // 主叫在排队期间挂断：通道已失，溢出无从谈起
+        if (support.isHangup()) {
             return DispatchResult.ok("queue", queueName, "QUEUE_CALLER_HANGUP");
         }
-        String queueStatus = Fc.isBlank(queueStatusValue)
-                ? (result < 0 ? "TIMEOUT" : "UNKNOWN") : queueStatusValue.trim().toUpperCase();
-        log.info("呼入分派队列：groupId={}, queue={}, status={}, abandoned={}, exec={}, depth={}",
-                group.getId(), queueName, queueStatus, abandoned, result, depth);
+        return handleMissed(support, group, queueName, dialStatus, "FALSE", depth);
+    }
 
-        if (result < 0 && !MISSED_QUEUE_STATUS.contains(queueStatus) && !"TRUE".equalsIgnoreCase(abandoned)) {
-            // 通道活着却没拿到任何状态：无从判断结局，按执行失败上报，避免把真实异常吞掉
-            return DispatchResult.fail("queue", queueName, "QUEUE_ERROR");
+    /**
+     * 排队没人接、又没配溢出时，挂机前给客户听一句提示音。
+     * <p>播的是 Asterisk 本地录音 {@code queue-busy}（sounds 目录），不走 TTS：
+     * TTS 依赖媒体流与第三方合成服务，这套环境里客户端为空、放出来是静音，挂机前等于没提示。
+     * 正式话术由运维替换 {@code /var/lib/asterisk/sounds/queue-busy.wav} 即可，文件名不变。</p>
+     */
+    private void playBusyPrompt(AgiSupport support) {
+        if (support.isHangup()) {
+            return;
         }
-        boolean missed = result < 0 || "TRUE".equalsIgnoreCase(abandoned) || MISSED_QUEUE_STATUS.contains(queueStatus);
-        if (missed) {
-            return handleMissed(support, group, queueName, queueStatus, abandoned, depth);
+        try {
+            int played = support.exec("playback", QUEUE_BUSY_PROMPT);
+            log.info("排队提示音播放完成：file={}, result={}", QUEUE_BUSY_PROMPT, played);
+        } catch (Exception exception) {
+            log.warn("排队提示音播放失败：{}", exception.getMessage());
         }
-        // 走到这里说明客户被坐席接过（没放弃、没全忙、没空队列），队列返回后客户通道仍活着
-        TransferGranter.rememberAgent(support.channel(), support.getVariable("MEMBERINTERFACE"));
-        serviceEvalService.evaluate(support, queueName);
-        return DispatchResult.ok("queue", queueName, "QUEUE_" + queueStatus);
+    }
+
+    /**
+     * 取本次队列接听的坐席接口。
+     * <p>队列跑在 Local 腿上，客户腿自己的 MEMBERINTERFACE 永远是空的；
+     * queue-leg 在 Queue 结束后把接口写进全局变量 {@code XF_QUEUE_AGENT_<linkedid>}，
+     * 这里按本通道的 LINKEDID 读回来。</p>
+     */
+    private String queueAgent(AgiSupport support) {
+        try {
+            // LINKEDID 是函数不是通道变量，AGI 读 "LINKEDID" 拿不到；客户腿是整通电话的根腿，
+            // 实测 cdr 里客户腿 uniqueid 与 linkedid 相同，queue-leg 那边也是按这个值写的 key
+            String key = support.getUniqueId();
+            if (Fc.isBlank(key)) {
+                return null;
+            }
+            // AGI 侧读全局变量的写法在不同版本上表现不一，三种都试一遍，谁先给出值就用谁
+            String[] probes = {
+                    support.getVariable("GLOBAL(XF_QUEUE_AGENT_" + key + ")"),
+                    support.getVariable("${GLOBAL(XF_QUEUE_AGENT_" + key + ")}"),
+                    support.getVariable("XF_QUEUE_AGENT_" + key)
+            };
+            log.info("队列坐席变量探测：key={}, global={}, expr={}, plain={}",
+                    key, probes[0], probes[1], probes[2]);
+            for (String probe : probes) {
+                if (Fc.isNotBlank(probe) && !"<null>".equalsIgnoreCase(probe.trim())) {
+                    // 通道值形如 PJSIP/3001-000001fa，取分机号留到外面清洗
+                    return probe.trim();
+                }
+            }
+            return null;
+        } catch (Exception exception) {
+            log.warn("读取队列接听坐席失败：{}", exception.getMessage());
+            return null;
+        }
     }
 
     /**
@@ -301,6 +368,8 @@ public class InboundRouteDispatcher {
         FullBusyTypeEnum fullBusy = group.getFullBusyType() == null
                 ? FullBusyTypeEnum.QUEUE : group.getFullBusyType();
         if (fullBusy != FullBusyTypeEnum.OVERFLOW) {
+            // 没配溢出的组：排队没人接就直接挂了，客户什么都听不到，先补一句提示音再挂
+            playBusyPrompt(support);
             return DispatchResult.fail("queue", queueName, reason);
         }
         OverflowTypeEnum overflow = group.getOverflowType() == null
@@ -323,6 +392,7 @@ public class InboundRouteDispatcher {
             }
             default -> {
                 log.info("[溢出] 队列 {} 未接通（{}），按配置挂机", queueName, queueStatus);
+                playBusyPrompt(support);
                 return DispatchResult.fail("queue", queueName, "OVERFLOW_HANGUP");
             }
         }

@@ -36,6 +36,8 @@ param(
     [string]$QueueName = "tenant1_queue",
     [string]$SeatExtension = "3001",
     [int]$TalkSeconds = 8,
+    # -NoSeat 会先签出坐席，收尾用这条线路签回（默认坐席 3001 平时用的 UAS 仿真线路）
+    [string]$LineId = "trunk_118189577949000162",
     [switch]$NoSeat,
     [switch]$KeepArtifacts
 )
@@ -90,11 +92,31 @@ $match = Api "GET" "/itxinfei-callcenter-aster/route/match?number=$Did" -AllowFa
 if (-not $match) { throw "号码 $Did 没有匹配到任何号码路由，先确认路由已建（route_type=4 指向技能组）" }
 Info "号码路由：$($match.name) routeType=$($match.routeType) routeValue=$($match.routeValue)"
 
+# 技能组配置决定"NoSeat"场景的预期：配了全忙转溢出，客户排队到点会被转走；没配就直接挂断
+$OverflowOn = $false
+$QueueTimeoutSec = 60
+if ("$($match.routeType)" -eq "4") {
+    $skillCfg = Api "GET" "/itxinfei-callcenter-aster/skill/$($match.routeValue)" -AllowFail
+    if ($skillCfg) {
+        $OverflowOn = "$($skillCfg.fullBusyType)" -eq "1"
+        if ($skillCfg.timeOut) { $QueueTimeoutSec = [int]$skillCfg.timeOut }
+        Info "技能组：fullBusyType=$($skillCfg.fullBusyType) overflowType=$($skillCfg.overflowType) overflowValue=$($skillCfg.overflowValue) 排队上限=$QueueTimeoutSec 秒"
+    }
+}
+
 # ------------------------------------------------------------ 1. 坐席准备
 Step "1. 坐席准备"
 if ($NoSeat) {
-    $pauseOut = Asterisk "queue pause member PJSIP/$SeatExtension queue $QueueName"
-    Info "pause 结果：$pauseOut"
+    # 只 pause 队列成员挡不住：后台 SeatQueueAvailability 扫描会把成员状态按坐席在线情况同步回来。
+    # 先做业务签出（状态 OFFILINE），扫描会把成员保持 paused，测试期间才真的没人接
+    $seatPage = Api "GET" "/itxinfei-callcenter-aster/seat/page?pageNum=1&pageSize=50"
+    $seatId = ($seatPage.list | Where-Object { "$($_.extension)" -eq $SeatExtension } | Select-Object -First 1).id
+    if (-not $seatId) { throw "没查到分机 $SeatExtension 对应的坐席 id" }
+    $script:noSeatSeatId = $seatId
+    Api "POST" "/itxinfei-callcenter-aster/seat/workbench/$seatId/check-out" | Out-Null
+    Info "已把坐席 $SeatExtension 签出（id=$seatId），队列派单随之暂停"
+    Asterisk "queue pause member PJSIP/$SeatExtension queue $QueueName" | Out-Null
+    Start-Sleep 3
     $members = Asterisk "queue show $QueueName"
     if ($members -notmatch "paused") { throw "坐席 $SeatExtension 暂停失败，队列状态：$members" }
     Info "已把坐席 $SeatExtension 置为暂停，客户将无人接听"
@@ -206,7 +228,9 @@ Info "场景已上传：$remoteScenario（主叫 $Caller → 被叫 $Did）"
 
 # ------------------------------------------------------------ 3. 发起来电
 Step "3. 发起模拟来电"
-$sippOut = (ssh -n $SshHost "cd /tmp && timeout $($waitBye + 30) sipp $SippHost`:$SippPort -sf $remoteScenario -i 127.0.0.1 -p $LocalPort -m 1 -l 1 -timeout $($waitBye + 20)s 2>&1 | tail -40" 2>&1) -join "`n"
+# -rtp_echo：让 sipp 把收到的 RTP 回给交换机。不回 RTP 时 Asterisk 会按 rtp_timeout=60 秒
+# 判定"对端没声音"，60 秒一到直接断开客户通道，排队场景根本等不到队列超时/溢出
+$sippOut = (ssh -n $SshHost "cd /tmp && timeout $($waitBye + 30) sipp $SippHost`:$SippPort -sf $remoteScenario -i 127.0.0.1 -p $LocalPort -m 1 -l 1 -rtp_echo -timeout $($waitBye + 20)s 2>&1 | tail -40" 2>&1) -join "`n"
 $sippOk = ($sippOut -match "Successful call") -and ($sippOut -match "Failed call\s+\|\s+0")
 if ($sippOk) { Ok "模拟来电建立" "sipp 与交换机交互完成" } else { Bad "模拟来电建立" "sipp 未正常完成，见证据" }
 
@@ -230,9 +254,19 @@ if ($cdr) {
 # ------------------------------------------------------------ 5. 取 Asterisk CDR 交叉验证
 Step "5. Asterisk CDR 交叉验证"
 $callerEsc = $Caller -replace "'", ""
-$cdrRow = Sql "select lastapp,dstchannel,billsec,disposition from cdr where src='$callerEsc' and dst='$Did' order by calldate desc limit 1"
-Info "cdr: $($cdrRow -replace "`t", ' | ')"
+$cdrRow = Sql "select lastapp,lastdata,dstchannel,billsec,disposition,linkedid from cdr where src='$callerEsc' and dst='$Did' order by calldate desc limit 1"
+Info "cdr(客户腿): $($cdrRow -replace "`t", ' | ')"
 $cdrParts = $cdrRow -split "`t"
+# 队列跑在独立的 Local 腿上：客户腿是 Dial Local/...@queue-leg，坐席腿才是 Queue。
+# 坐席腿按本通的 linkedid 过滤，别用时间窗——上一通刚跑完时窗口会捞到别人的坐席腿
+$linkedId = $cdrParts[5]
+$linkedIdEsc = ("$linkedId" -replace "'", "")
+$seatLegRow = ""
+if ($linkedIdEsc) {
+    $seatLegRow = Sql "select lastapp,dstchannel,billsec from cdr where linkedid='$linkedIdEsc' and dstchannel like '%PJSIP/$SeatExtension-%' order by calldate desc limit 1"
+}
+Info "cdr(坐席腿): $($seatLegRow -replace "`t", ' | ')"
+$seatLegParts = $seatLegRow -split "`t"
 
 # ------------------------------------------------------------ 6. 断言
 Step "6. 断言"
@@ -243,19 +277,26 @@ if (-not $cdr) {
     if ("$($cdr.phone)" -eq $Caller) { Ok "号码记主叫" "phone=$($cdr.phone)" } else { Bad "号码记主叫" "实际 phone=$($cdr.phone)，期望 $Caller" }
     if ("$($cdr.context)" -eq $Did) { Ok "被叫落 context" "context=$($cdr.context)" } else { Bad "被叫落 context" "实际 context=$($cdr.context)，期望 $Did" }
 
-    if ($cdrParts.Count -ge 4 -and $cdrParts[0] -eq "Queue") {
-        Ok "真走队列" "lastapp=Queue，dstchannel=$($cdrParts[1])"
+    if ($cdrParts.Count -ge 5 -and $cdrParts[0] -eq "Dial" -and "$($cdrParts[1])" -like "*queue-leg*") {
+        Ok "真走队列" "客户腿 Dial 到 Local/...@queue-leg，dstchannel=$($cdrParts[2])"
     } else {
-        Bad "真走队列" "lastapp=$($cdrParts[0])（期望 Queue）"
+        Bad "真走队列" "lastapp=$($cdrParts[0]) lastdata=$($cdrParts[1])（期望 Dial 到 Local/...@queue-leg）"
     }
 
     if ($NoSeat) {
         if ([string]::IsNullOrEmpty("$($cdr.extension)")) { Ok "无人接听无坐席" "extension 为空（符合预期）" } else { Bad "无人接听无坐席" "extension=$($cdr.extension)" }
-        if ("$($cdr.hangupState)" -eq "1002") { Ok "挂断状态记未接听" "hangup_state=1002" } else { Bad "挂断状态记未接听" "实际 hangup_state=$($cdr.hangupState)，期望 1002（未接听）" }
-        if ([string]::IsNullOrEmpty($cdrParts[1])) { Ok "无接听方通道" "dstchannel 为空" } else { Bad "无接听方通道" "dstchannel=$($cdrParts[1])" }
+        if ([string]::IsNullOrEmpty($seatLegRow)) { Ok "无接听方通道" "没有坐席腿（符合预期）" } else { Bad "无接听方通道" "坐席腿：$($seatLegRow -replace "`t", ' | ')" }
         $wait = [math]::Round((([datetime]$cdr.hangupTime) - ([datetime]$cdr.callTime)).TotalSeconds)
-        if ($wait -ge 25) { Ok "客户排队后被挂断" "全程 $wait 秒" } else { Bad "客户排队后被挂断" "全程仅 $wait 秒" }
+        if ($OverflowOn) {
+            # 技能组配了"全忙转溢出"：客户排队到点应被转走（本次转 IVR），并随后续流程正常结束
+            if ("$($cdr.hangupState)" -eq "1000") { Ok "溢出后正常结束" "hangup_state=1000（客户进了溢出目标）" } else { Bad "溢出后正常结束" "实际 hangup_state=$($cdr.hangupState)，期望 1000（走了溢出）" }
+            if ($wait -gt $QueueTimeoutSec + 5) { Ok "排队超时后溢出" "全程 $wait 秒（排队上限 $QueueTimeoutSec 秒，之后转走）" } else { Bad "排队超时后溢出" "全程仅 $wait 秒，没等过排队上限 $QueueTimeoutSec 秒" }
+        } else {
+            if ("$($cdr.hangupState)" -eq "1002") { Ok "挂断状态记未接听" "hangup_state=1002" } else { Bad "挂断状态记未接听" "实际 hangup_state=$($cdr.hangupState)，期望 1002（未接听）" }
+            if ($wait -ge 25) { Ok "客户排队后被挂断" "全程 $wait 秒" } else { Bad "客户排队后被挂断" "全程仅 $wait 秒" }
+        }
     } else {
+        if ("$($seatLegParts[0])" -eq "Queue") { Ok "坐席腿走队列" "lastapp=Queue，dstchannel=$($seatLegParts[1])" } else { Bad "坐席腿走队列" "lastapp=$($seatLegParts[0])（期望 Queue）" }
         if ("$($cdr.extension)" -eq $SeatExtension) { Ok "记接听坐席" "extension=$($cdr.extension)" } else { Bad "记接听坐席" "实际 extension=$($cdr.extension)，期望 $SeatExtension" }
         $seconds = [math]::Round((([datetime]$cdr.hangupTime) - ([datetime]$cdr.answerTime)).TotalSeconds)
         if ([math]::Abs($seconds - $TalkSeconds) -le 4) { Ok "通话时长≈$TalkSeconds 秒" "实际 $seconds 秒" } else { Bad "通话时长≈$TalkSeconds 秒" "实际 $seconds 秒" }
@@ -266,7 +307,13 @@ if (-not $cdr) {
 
 # ------------------------------------------------------------ 7. 收尾
 Step "7. 收尾"
-if ($NoSeat) { Asterisk "queue unpause member PJSIP/$SeatExtension queue $QueueName" | Out-Null; Info "坐席 $SeatExtension 已恢复在线" }
+if ($NoSeat) {
+    Asterisk "queue unpause member PJSIP/$SeatExtension queue $QueueName" | Out-Null
+    if ($script:noSeatSeatId) {
+        Api "POST" "/itxinfei-callcenter-aster/seat/workbench/$($script:noSeatSeatId)/check-in?lineId=$LineId" -AllowFail | Out-Null
+    }
+    Info "坐席 $SeatExtension 已恢复签入在线"
+}
 if (-not $KeepArtifacts) {
     ssh -n $SshHost "rm -f $remoteScenario" 2>&1 | Out-Null
     Remove-Item $localScenario -ErrorAction SilentlyContinue
