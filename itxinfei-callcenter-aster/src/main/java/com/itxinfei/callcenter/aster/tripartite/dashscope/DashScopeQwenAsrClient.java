@@ -114,6 +114,12 @@ public class DashScopeQwenAsrClient implements AsrClient {
 
 
     private OmniRealtimeConversation connection() throws NoApiKeyException, InterruptedException {
+        // 没配 key 时 SDK 会先连上去再被服务端断开，最后只在 updateSession 抛
+        // "conversation is already closed!"，日志完全看不出是没配 key。提前拦住，给一句能看懂的
+        if (Fc.isBlank(property.getApiKey())) {
+            throw new IllegalStateException("DashScope ASR 未配置 api-key（IVR_DASHSCOPE_API_KEY / DASHSCOPE_API_KEY），"
+                    + "录音转写与实时识别都会失败，请先配置 key 再启用该功能");
+        }
         DashScopeProperty.AsrOption asrOpt = property.getAsrOption();
 
         // 自定义 WebSocket 地址走实例级 OmniRealtimeParam#setUrl（见下方 builder），不再写 SDK 静态全局：
@@ -240,11 +246,30 @@ public class DashScopeQwenAsrClient implements AsrClient {
         // ⑤ 建立 WebSocket 连接
         OmniRealtimeConversation conversation = new OmniRealtimeConversation(param, callback);
         conversation.connect();
-        conversation.updateSession(config);
+        try {
+            conversation.updateSession(config);
+        } catch (RuntimeException e) {
+            // SDK 的 connect() 不等握手结果：连接被拒（key 无效/欠费/网关不通/模型名不对）后
+            // 回调先把状态置 CLOSED，updateSession 只会抛 "conversation is already closed!"，
+            // 真实原因全丢了。这里补上模型、地址和排查方向，并把半开的会话关掉
+            closeQuietly(conversation);
+            throw new IllegalStateException("DashScope ASR 建会话失败（model=" + asrOpt.getModel()
+                    + ", url=" + Fc.toStr(property.getWebsocketUrl(), "官方默认")
+                    + "）：SDK 报「" + e.getMessage() + "」，通常是 api-key 无效/额度用尽/网络不通/模型名不支持", e);
+        }
         log.info("[DashScope-ASR] 连接成功，开始识别，model={}, sampleRate={}, format={}",
                 asrOpt.getModel(), asrOpt.getSampleRate(), asrOpt.getFormat());
 
         return conversation;
+    }
+
+    /** 关掉半开会话，关不掉也不能盖住真实异常 */
+    private void closeQuietly(OmniRealtimeConversation conversation) {
+        try {
+            conversation.close();
+        } catch (Exception e) {
+            log.debug("[DashScope-ASR] 关闭半开会话失败：{}", e.getMessage());
+        }
     }
 
 

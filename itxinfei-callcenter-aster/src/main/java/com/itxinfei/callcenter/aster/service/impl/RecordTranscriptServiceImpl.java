@@ -36,6 +36,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 录音转写文本服务实现。
@@ -72,6 +73,9 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.ca
     private final VoicemailTicketService voicemailTicketService;
     /** 转写完成后发布 webhook 事件，业务系统据此拉取文本 */
     private final CallEventPublisher callEventPublisher;
+
+    /** ASR 未配置的提示只打一次，避免每通电话刷屏 */
+    private final AtomicBoolean asrUnconfiguredWarned = new AtomicBoolean(false);
 
     /** 补偿扫描总开关 */
     @Value("${itxinfei-callcenter.transcript.compensate.enabled:true}")
@@ -154,7 +158,9 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.ca
      */
     @Override
     public List<CallRecordTranscriptDO> listCompensable() {
-        if (!compensateEnabled) {
+        // 没配 ASR key 时补偿扫描纯属空转：查出来的行逐条触发也会被 transcribe 拦下，
+        // 还会反复刷新 update_time，这里直接不扫
+        if (!compensateEnabled || Fc.isBlank(dashScopeProperty.getApiKey())) {
             return List.of();
         }
         // update_time 即最后一次尝试时间（成功/失败都会刷新），用它做最小重试间隔
@@ -173,6 +179,16 @@ public class RecordTranscriptServiceImpl extends BaseServiceImpl<com.itxinfei.ca
      */
     private void transcribe(Long callId, Long fileId) {
         String callIdStr = String.valueOf(callId);
+        // 没配 ASR key 就别往下走：以前拿空 key 去连 WebSocket，连接被拒后只会抛
+        // 「conversation is already closed!」，还落一条失败记录给补偿任务重试 3 轮，
+        // 后台看到的全是看不懂的失败。未配置属于「功能没开」，跳过即可，也不落脏记录
+        if (Fc.isBlank(dashScopeProperty.getApiKey())) {
+            if (asrUnconfiguredWarned.compareAndSet(false, true)) {
+                log.warn("[Transcript] 未配置 DashScope ASR api-key（IVR_DASHSCOPE_API_KEY / DASHSCOPE_API_KEY），"
+                        + "录音转写功能关闭，本次及后续通话跳过；配置 key 后新通话自动恢复");
+            }
+            return;
+        }
         // 判重按录音文件：一通通话可能有主录音 + 多个转接段，每段各自一行、各自幂等
         CallRecordTranscriptDO exist = transcriptDao.getOneByField(CallRecordTranscriptDO::getFileId, String.valueOf(fileId));
         if (exist != null && STATUS_SUCCESS == safeStatus(exist.getStatus())) {
