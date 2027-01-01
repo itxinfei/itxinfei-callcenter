@@ -113,6 +113,28 @@ class CdrRecordingContentTest {
         assertArrayEquals(new byte[]{1, 2, 3}, vo.getData());
     }
 
+    /**
+     * O-1：MIME 推断与语音库端点共用 MediaContentType——fileType 缺失时按路径后缀兜底，
+     * gsm 录音（hutool FileTypeUtil 识别不出）同样拿得到 audio/gsm。
+     */
+    @Test
+    void mimeTypeFallsBackToPathAndRecognizesGsm() {
+        CallInfoDO call = new CallInfoDO();
+        call.setFileId(String.valueOf(FILE_ID));
+        when(cdrDao.getCall(6L)).thenReturn(call);
+        FileDTO dto = new FileDTO();
+        dto.setName("recording_20260707.gsm");
+        dto.setPath("/data/recording/recording_20260707.gsm");
+        dto.setContent(new byte[]{5, 6});
+        when(fileClient.getFileDetail(FILE_ID)).thenReturn(R.data(dto));
+
+        CdrRecordingContentVO vo = service.recordingContent(6L);
+
+        assertNotNull(vo);
+        assertEquals("audio/gsm", vo.getContentType());
+        assertArrayEquals(new byte[]{5, 6}, vo.getData());
+    }
+
     /** 旧契约收紧：录音标识仍给 fileId，但不再拼明文文件服务地址 */
     @Test
     void recordingVoNoLongerCarriesPlaintextFileUrl() {

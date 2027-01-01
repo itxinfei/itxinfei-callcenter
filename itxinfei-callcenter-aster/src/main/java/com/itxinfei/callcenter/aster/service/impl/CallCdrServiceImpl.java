@@ -47,6 +47,7 @@ import com.itxinfei.callcenter.platform.constants.ImportExportConstants;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.util.Fc;
+import com.itxinfei.callcenter.aster.utils.MediaContentType;
 import com.itxinfei.callcenter.aster.utils.PhoneMasker;
 
 import java.math.BigDecimal;
@@ -271,30 +272,9 @@ public class CallCdrServiceImpl implements ICallCdrService {
         FileDTO file = r.getData();
         CdrRecordingContentVO vo = new CdrRecordingContentVO();
         vo.setName(file.getName());
-        vo.setContentType(contentTypeOf(file.getFileType(), file.getPath()));
+        vo.setContentType(MediaContentType.of(file.getFileType(), file.getPath()));
         vo.setData(file.getContent());
         return vo;
-    }
-
-    /** 按文件类型/路径后缀推断 MIME；推断不出用 octet-stream，不返回 null 让浏览器猜 */
-    private String contentTypeOf(String fileType, String path) {
-        String source = Fc.isBlank(fileType) ? (path == null ? "" : path) : fileType;
-        String lower = source.toLowerCase();
-        int dot = lower.indexOf('.');
-        String ext = dot >= 0 ? lower.substring(dot + 1) : lower;
-        switch (ext) {
-            case "wav":
-                return "audio/wav";
-            case "mp3":
-                return "audio/mpeg";
-            case "ogg":
-            case "oga":
-                return "audio/ogg";
-            case "m4a":
-                return "audio/mp4";
-            default:
-                return "application/octet-stream";
-        }
     }
 
     @Override

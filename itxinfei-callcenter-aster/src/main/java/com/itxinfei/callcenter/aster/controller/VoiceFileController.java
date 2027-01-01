@@ -5,6 +5,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.media.VoiceDispatchVO;
 import com.itxinfei.callcenter.aster.pojo.vo.media.VoiceFileQueryVO;
 import com.itxinfei.callcenter.aster.pojo.vo.media.VoiceFileVO;
 import com.itxinfei.callcenter.aster.service.ICallVoiceFileService;
+import com.itxinfei.callcenter.aster.utils.MediaContentType;
 import com.itxinfei.callcenter.resource.api.feign.FileClient;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -109,15 +110,9 @@ public class VoiceFileController extends BaseController {
                 CallcenterError.NotFind, "音频内容为空");
         FileDTO audio = r.getData();
         String name = Fc.isBlank(audio.getName()) ? ("voice-" + fileId) : audio.getName();
-        // 批 80：MIME 推断与 CDR 录音端点同口径（wav / mp3 / ogg / m4a）
-        String ext = audio.getFileType() == null ? "" : audio.getFileType().trim().toLowerCase();
-        String contentType = switch (ext) {
-            case "wav" -> "audio/wav";
-            case "mp3" -> "audio/mpeg";
-            case "ogg", "oga" -> "audio/ogg";
-            case "m4a" -> "audio/mp4";
-            default -> MediaType.APPLICATION_OCTET_STREAM_VALUE;
-        };
+        // O-1：MIME 推断与 CDR 录音端点共用 aster/utils/MediaContentType，
+        // fileType 认不出时按路径后缀兜底（gsm 等 hutool 识别不出的格式也拿得到）
+        String contentType = MediaContentType.of(audio.getFileType(), audio.getPath());
         response.setContentType(contentType);
         response.setHeader("Content-Disposition", "inline; filename*=UTF-8''"
                 + URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20"));

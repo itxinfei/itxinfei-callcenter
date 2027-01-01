@@ -118,4 +118,39 @@ class VoiceFileContentTest {
         assertEquals("application/octet-stream", response.getContentType());
         assertEquals(1, response.getContentLength());
     }
+
+    /**
+     * O-1：fileType 认不出时按路径后缀兜底，gsm 拿得到 audio/gsm；
+     * 与 CDR 录音端点共用 MediaContentType，同一份文件两个入口必须同口径。
+     */
+    @Test
+    void mimeTypeFallsBackToPathAndRecognizesGsm() throws Exception {
+        when(callVoiceFileService.detail(12L)).thenReturn(voice(12L, 2138564111164223490L));
+        FileDTO dto = audio("提示音.gsm", null, new byte[]{1, 2});
+        dto.setPath("/data/voice/2138564111164223490.gsm");
+        when(fileClient.getFileDetail(2138564111164223490L)).thenReturn(R.data(dto));
+
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        controller.content(12L, response);
+
+        assertEquals("audio/gsm", response.getContentType());
+        assertArrayEquals(new byte[]{1, 2}, response.getContentAsByteArray());
+    }
+
+    /**
+     * Asterisk 的 sln 系列是裸 PCM，没有公认 MIME——两端一律保留 octet-stream，
+     * 不虚构类型误导播放器（交字节本身决定怎么解）。
+     */
+    @Test
+    void slnPcmStaysOctetStream() throws Exception {
+        when(callVoiceFileService.detail(13L)).thenReturn(voice(13L, 2138564111164223491L));
+        FileDTO dto = audio("rec.sln16", "sln16", new byte[]{3, 4});
+        dto.setPath("/data/recording/rec.sln16");
+        when(fileClient.getFileDetail(2138564111164223491L)).thenReturn(R.data(dto));
+
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        controller.content(13L, response);
+
+        assertEquals("application/octet-stream", response.getContentType());
+    }
 }
