@@ -13,6 +13,7 @@
     "dev": "vite",
     "dev:demo": "vite --mode demo",
     "test:e2e": "playwright test",
+    "ui:audit": "playwright test e2e/layout-audit.spec.ts",
     "build": "vue-tsc --noEmit && vite build && node scripts/check-shell-width.mjs",
     "preview": "vite preview",
     "type-check": "vue-tsc --noEmit",
