@@ -153,7 +153,7 @@ knife4j:
     enableVersion: true
     enableFooter: false
     enableFooterCustom: true
-    footerCustomContent: Copyright © 2026 心飞呼叫 All Rights Reserved
+    footerCustomContent: Copyright © 2026 心飞为你飞 All Rights Reserved
 
 itxinfei-callcenter:
   # JWT 签名密钥：必须经环境变量注入，无默认值——缺失时启动失败，防止带内置密钥上线
