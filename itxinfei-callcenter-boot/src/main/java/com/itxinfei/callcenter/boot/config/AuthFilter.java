@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.AntPathMatcher;
 import com.itxinfei.callcenter.common.constants.AppConstant;
 import com.itxinfei.callcenter.common.constants.CacheNames;
+import com.itxinfei.callcenter.common.guard.InternalApiGuard;
 import com.itxinfei.callcenter.platform.auth.dto.UserInfo;
 import com.itxinfei.callcenter.platform.auth.properties.AuthDefExculdesUrl;
 import com.itxinfei.callcenter.platform.auth.properties.AuthProperties;
@@ -193,6 +194,11 @@ public class AuthFilter implements Filter {
         }
         // BOOT模式下，去除请求路径中的服务前缀，以便与数据库中存储的权限URL匹配
         String normalizedPath = AppConstant.stripServicePrefix(currentPath);
+        // 内部服务间接口（@FeignClient 暴露 + /log/save*Log）只放行平台超级管理员；
+        // 租户角色常持 /** 通配授权，不拦即可跨租户调用内部接口（批 79 实测：租户令牌可下载任意录音）
+        if (InternalApiGuard.isInternal(normalizedPath)) {
+            return Boolean.FALSE;
+        }
         return listUrl.stream().anyMatch(pattern -> antPathMatcher.match(pattern, normalizedPath));
     }
 

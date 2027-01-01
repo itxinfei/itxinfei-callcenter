@@ -27,6 +27,7 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import com.itxinfei.callcenter.common.constants.CacheNames;
+import com.itxinfei.callcenter.common.guard.InternalApiGuard;
 import com.itxinfei.callcenter.platform.auth.properties.AuthProperties;
 import com.itxinfei.callcenter.platform.auth.utils.JwtUtil;
 import com.itxinfei.callcenter.platform.redis.cache.RedisService;
@@ -147,6 +148,11 @@ public class AuthFilter implements GlobalFilter, Ordered {
             return true;
         }
 
+        // 内部服务间接口（@FeignClient 暴露 + /log/save*Log）只放行平台超级管理员；
+        // 租户角色常持 /** 通配授权，不拦即可跨租户调用内部接口（批 79 实测：租户令牌可下载任意录音）
+        if (InternalApiGuard.isInternal(currentPath)) {
+            return false;
+        }
         Object o = redisService.valueOps().get(CacheNames.TOKEN_URL_KEY + token);
         List<String> listUrl = Fc.isNull(o)? ListUtil.empty() :(List<String>) o;
         return listUrl.stream().anyMatch(pattern -> antPathMatcher.match(pattern, currentPath));
