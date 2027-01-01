@@ -328,8 +328,9 @@ class CallCdrServiceImplTest {
         assertNull(recording.getUrl());
     }
 
+    /** 批 80：录音不再回明文文件地址，改由 /cdr/{id}/recording/content 受控取字节 */
     @Test
-    void recordingBuildsUrlForNumericFileId() {
+    void recordingKeepsFileIdWithoutPlaintextUrl() {
         CallInfoDO row = call(1L);
         row.setFileId(" 10086 ");
         when(cdrDao.getCall(1L)).thenReturn(row);
@@ -337,7 +338,7 @@ class CallCdrServiceImplTest {
         CdrRecordingVO recording = service.recording(1L);
 
         assertEquals(" 10086 ", recording.getFileId());
-        assertEquals("/itxinfei-callcenter-resource/file/url/10086", recording.getUrl());
+        assertNull(recording.getUrl());
     }
 
     @Test

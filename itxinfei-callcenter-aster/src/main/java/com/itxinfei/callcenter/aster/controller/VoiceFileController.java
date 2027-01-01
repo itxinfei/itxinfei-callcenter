@@ -15,8 +15,18 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.itxinfei.callcenter.platform.controller.BaseController;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import com.itxinfei.callcenter.platform.util.Fc;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.rsp.R;
+import com.itxinfei.callcenter.resource.api.dto.FileDTO;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.MediaType;
+
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 import java.util.List;
 
@@ -83,6 +93,37 @@ public class VoiceFileController extends BaseController {
     @GetMapping("/{id}")
     public R<VoiceFileVO> detail(@Parameter(description = "语音文件ID") @PathVariable("id") @NotNull Long id) {
         return R.data(callVoiceFileService.detail(id));
+    }
+
+    @Operation(summary = "语音文件内容", description = "按语音文件记录取音频字节；归属校验在服务端，前端不再直连文件服务")
+    @GetMapping(value = "/{id}/content", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    public void content(@Parameter(description = "语音文件ID") @PathVariable("id") @NotNull Long id,
+                        HttpServletResponse response) throws IOException {
+        VoiceFileVO file = callVoiceFileService.detail(id);
+        CallcenterAssert.notNull(file, CallcenterError.NotFind, "语音文件不存在");
+        Long fileId = file.getFileId();
+        CallcenterAssert.notNull(fileId, CallcenterError.NotFind, "该语音未入库音频");
+        R<FileDTO> r = fileClient.getFileDetail(fileId);
+        CallcenterAssert.isTrue(r != null && r.isStatus() && r.getData() != null
+                        && r.getData().getContent() != null && r.getData().getContent().length > 0,
+                CallcenterError.NotFind, "音频内容为空");
+        FileDTO audio = r.getData();
+        String name = Fc.isBlank(audio.getName()) ? ("voice-" + fileId) : audio.getName();
+        // 批 80：MIME 推断与 CDR 录音端点同口径（wav / mp3 / ogg / m4a）
+        String ext = audio.getFileType() == null ? "" : audio.getFileType().trim().toLowerCase();
+        String contentType = switch (ext) {
+            case "wav" -> "audio/wav";
+            case "mp3" -> "audio/mpeg";
+            case "ogg", "oga" -> "audio/ogg";
+            case "m4a" -> "audio/mp4";
+            default -> MediaType.APPLICATION_OCTET_STREAM_VALUE;
+        };
+        response.setContentType(contentType);
+        response.setHeader("Content-Disposition", "inline; filename*=UTF-8''"
+                + URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20"));
+        response.setContentLength(audio.getContent().length);
+        response.getOutputStream().write(audio.getContent());
+        response.flushBuffer();
     }
 
     @Operation(summary = "新增语音文件")

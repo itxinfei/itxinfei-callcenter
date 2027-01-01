@@ -133,7 +133,7 @@ export async function uploadVoiceAudio(file: File) {
   return res.data
 }
 
-/** 取文件外链，用于试听；返回的是可直接访问的地址 */
-export function getVoiceFileUrl(fileId: number | string) {
-  return resourceRequest.get<string>(`/itxinfei-callcenter-resource/file/url/${fileId}`)
+/** 试听：返回原始响应（Blob），归属校验在服务端；播放用 objectURL，别再直连文件服务 */
+export function downloadVoiceContent(id: Id) {
+  return request.download(`/voice/${id}/content`)
 }

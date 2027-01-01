@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { ElMessage as message } from 'element-plus'
-import { getVoiceFileUrl, type VoiceFile } from '@/apis/voice'
+import { downloadVoiceContent, type VoiceFile } from '@/apis/voice'
 import { getErrorMessage } from '@/utils/error'
 
 const props = defineProps<{
@@ -22,21 +22,34 @@ const previewLoading = ref(false)
 const previewUrl = ref('')
 const previewTitle = computed(() => props.record?.name ?? '')
 
+/** 释放上一次试听的本地地址，避免 blob URL 堆积 */
+function releasePreview() {
+  if (previewUrl.value.startsWith('blob:')) {
+    URL.revokeObjectURL(previewUrl.value)
+  }
+  previewUrl.value = ''
+}
+
 watch(
   () => props.open,
   async (open) => {
-    if (!open || !props.record) return
+    if (!open) {
+      releasePreview()
+      return
+    }
     const record = props.record
-    previewUrl.value = ''
+    if (!record || record.id === undefined || record.id === null) return
+    releasePreview()
     previewLoading.value = true
     try {
-      const res = await getVoiceFileUrl(record.fileId as number | string)
-      if (res.data) {
-        previewUrl.value = res.data
-      } else {
-        message.warning('文件服务未返回可访问地址')
+      const res = await downloadVoiceContent(record.id)
+      const blob = res.data as Blob
+      if (!blob || blob.size === 0) {
+        message.warning('没有可播放的录音')
         visible.value = false
+        return
       }
+      previewUrl.value = URL.createObjectURL(blob)
     } catch (e) {
       message.error(getErrorMessage(e))
       visible.value = false
@@ -56,7 +69,7 @@ watch(
     >
       <div class="xf-spin-box"  v-loading="previewLoading">
         <audio class="xf-w-full" v-if="previewUrl" :src="previewUrl" controls autoplay />
-        <p v-else class="hint">正在获取音频地址…</p>
+        <p v-else class="hint">正在加载音频…</p>
       </div>
     <template #footer>
       <el-button @click="visible = false">取消</el-button>
