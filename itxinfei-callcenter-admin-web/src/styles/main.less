@@ -450,6 +450,13 @@
   cursor: not-allowed;
 }
 
+/* 行内操作链接（无 href 的 a）被补成可聚焦后，键盘 Tab 过来要有可见焦点环 */
+a[data-kbd]:focus-visible {
+  outline: 2px solid var(--xf-primary);
+  outline-offset: 2px;
+  border-radius: var(--xf-radius-xs);
+}
+
 /* 窄屏分页：上一页/下一页 + 页码指示，替代 a-pagination */
 .xf-mpager {
   display: flex;
