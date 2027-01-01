@@ -82,11 +82,20 @@ class AuthFilterTest {
 
     /** 构造带路由属性的 exchange，path 形如 /{routeId}/calling/seat */
     private MockServerWebExchange exchange(String path, String... headerPairs) {
-        return exchange(path, null, headerPairs);
+        return exchangeOnRoute(ROUTE_ID, path, headerPairs);
     }
 
     /** 同上，并指定对端地址（白名单判定只认这个地址） */
     private MockServerWebExchange exchange(String path, InetSocketAddress remoteAddress, String... headerPairs) {
+        return exchangeOnRoute(ROUTE_ID, path, remoteAddress, headerPairs);
+    }
+
+    /** 指定路由 id 的 exchange：内部接口用例需要让 path 前缀与真实路由一致（如 /itxinfei-callcenter-log/log/saveLoginLog） */
+    private MockServerWebExchange exchangeOnRoute(String routeId, String path, String... headerPairs) {
+        return exchangeOnRoute(routeId, path, null, headerPairs);
+    }
+
+    private MockServerWebExchange exchangeOnRoute(String routeId, String path, InetSocketAddress remoteAddress, String... headerPairs) {
         MockServerHttpRequest.BaseBuilder<?> builder = MockServerHttpRequest.get("http://localhost" + path);
         if (remoteAddress != null) {
             builder.remoteAddress(remoteAddress);
@@ -97,8 +106,8 @@ class AuthFilterTest {
         MockServerWebExchange exchange = MockServerWebExchange.from(builder.build());
         // 新版 SC gateway 的同步 Builder 已无 predicate 方法，只能用 AsyncBuilder
         Route route = Route.async()
-                .id(ROUTE_ID)
-                .uri("lb://" + ROUTE_ID)
+                .id(routeId)
+                .uri("lb://" + routeId)
                 .order(0)
                 .asyncPredicate(exchangePredicate -> Mono.just(true))
                 .build();
@@ -315,5 +324,89 @@ class AuthFilterTest {
         }
 
         assertEquals(403, exchange.getResponse().getStatusCode().value());
+    }
+
+    /**
+     * 内部服务间接口守卫（批 80/83）：非超管即使持有 /** 通配授权，命中 /feign/**、/log/save*Log 也必须 403；
+     * 超管同路径放行。这里用单测钉住 AuthFilter#isAuth 的插入点，与 boot 侧 AuthFilterTest 对称。
+     */
+    @Test
+    void nonRootTokenToInternalApiReturns403() {
+        MockServerWebExchange exchange = exchangeOnRoute("itxinfei-callcenter-log",
+                "/itxinfei-callcenter-log/log/saveLoginLog");
+        when(redisService.exist(TOKEN_URL_KEY + TOKEN)).thenReturn(true);
+        ValueOperations<String, Object> valueOps = mock(ValueOperations.class);
+        when(redisService.valueOps()).thenReturn(valueOps);
+        // 租户角色的典型授权：通配 /**（TENANT_ALL_API），守卫必须在这之前拦下
+        when(valueOps.get(TOKEN_URL_KEY + TOKEN)).thenReturn(List.of("/**"));
+
+        Claims claims = mock(Claims.class);
+        when(claims.get(eq("roleIds"), eq(List.class))).thenReturn(List.of(999L));
+
+        try (MockedStatic<TokenUtil> token = mockStatic(TokenUtil.class);
+             MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
+             MockedStatic<ExculdesUrl> exculdes = mockStatic(ExculdesUrl.class)) {
+            token.when(() -> TokenUtil.getToken(exchange.getRequest())).thenReturn(TOKEN);
+            jwt.when(() -> JwtUtil.parseJwt(TOKEN)).thenReturn(claims);
+            exculdes.when(ExculdesUrl::getExculudesUrl).thenReturn(List.of("/auth/**"));
+            when(authProperties.getSkipUrl()).thenReturn(List.of());
+
+            filter.filter(exchange, chain).block();
+        }
+
+        assertEquals(403, exchange.getResponse().getStatusCode().value());
+        verify(chain, org.mockito.Mockito.never()).filter(any(ServerWebExchange.class));
+    }
+
+    @Test
+    void nonRootTokenToFeignApiReturns403() {
+        MockServerWebExchange exchange = exchangeOnRoute("itxinfei-callcenter-resource",
+                "/itxinfei-callcenter-resource/feign/resource/file/getFileDetail");
+        when(redisService.exist(TOKEN_URL_KEY + TOKEN)).thenReturn(true);
+        ValueOperations<String, Object> valueOps = mock(ValueOperations.class);
+        when(redisService.valueOps()).thenReturn(valueOps);
+        when(valueOps.get(TOKEN_URL_KEY + TOKEN)).thenReturn(List.of("/**"));
+
+        Claims claims = mock(Claims.class);
+        when(claims.get(eq("roleIds"), eq(List.class))).thenReturn(List.of(999L));
+
+        try (MockedStatic<TokenUtil> token = mockStatic(TokenUtil.class);
+             MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
+             MockedStatic<ExculdesUrl> exculdes = mockStatic(ExculdesUrl.class)) {
+            token.when(() -> TokenUtil.getToken(exchange.getRequest())).thenReturn(TOKEN);
+            jwt.when(() -> JwtUtil.parseJwt(TOKEN)).thenReturn(claims);
+            exculdes.when(ExculdesUrl::getExculudesUrl).thenReturn(List.of("/auth/**"));
+            when(authProperties.getSkipUrl()).thenReturn(List.of());
+
+            filter.filter(exchange, chain).block();
+        }
+
+        assertEquals(403, exchange.getResponse().getStatusCode().value());
+    }
+
+    @Test
+    void rootTokenToInternalApiPasses() {
+        MockServerWebExchange exchange = exchangeOnRoute("itxinfei-callcenter-log",
+                "/itxinfei-callcenter-log/log/saveLoginLog");
+        when(redisService.exist(TOKEN_URL_KEY + TOKEN)).thenReturn(true);
+        ValueOperations<String, Object> valueOps = mock(ValueOperations.class);
+        when(redisService.valueOps()).thenReturn(valueOps);
+
+        Claims claims = mock(Claims.class);
+        when(claims.get(eq("roleIds"), eq(List.class))).thenReturn(List.of(RoleConstant.ROOT_ID));
+
+        try (MockedStatic<TokenUtil> token = mockStatic(TokenUtil.class);
+             MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
+             MockedStatic<ExculdesUrl> exculdes = mockStatic(ExculdesUrl.class)) {
+            token.when(() -> TokenUtil.getToken(exchange.getRequest())).thenReturn(TOKEN);
+            jwt.when(() -> JwtUtil.parseJwt(TOKEN)).thenReturn(claims);
+            exculdes.when(ExculdesUrl::getExculudesUrl).thenReturn(List.of("/auth/**"));
+            when(authProperties.getSkipUrl()).thenReturn(List.of());
+
+            filter.filter(exchange, chain).block();
+        }
+
+        // ROOT_ID 在内部接口判定之前放行（平台超级管理员仍可经网关调内部接口）
+        verify(chain).filter(any(ServerWebExchange.class));
     }
 }

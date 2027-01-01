@@ -210,4 +210,75 @@ class AuthFilterTest {
         verify(response).setStatus(HttpStatus.UNAUTHORIZED.value());
         verify(chain, never()).doFilter(any(), any());
     }
+
+    /**
+     * 内部服务间接口守卫（批 80/83）：非超管即使持 /** 通配授权，命中 /feign/**、/log/save*Log 也必须 403。
+     * BOOT 侧会先剥掉 /itxinfei-callcenter-<service>/ 前缀再判守卫，这里与网关侧 AuthFilterTest 对称。
+     */
+    @Test
+    void nonRootTokenToInternalApiReturns403() throws Exception {
+        when(request.getServletPath()).thenReturn("/itxinfei-callcenter-log/log/saveLoginLog");
+        when(redisUtil.exist(TOKEN_URL_KEY + "t1")).thenReturn(true);
+        when(redisUtil.valueOps()).thenReturn(valueOps);
+        // 租户角色的典型授权：通配 /**，守卫必须在这之前拦下
+        when(valueOps.get(TOKEN_URL_KEY + "t1")).thenReturn(List.of("/**"));
+        UserInfo user = mock(UserInfo.class);
+
+        try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
+             MockedStatic<ShieldUtil> shield = mockStatic(ShieldUtil.class);
+             MockedStatic<WebUtil> web = mockStatic(WebUtil.class)) {
+            jwt.when(() -> JwtUtil.getToken(any())).thenReturn("t1");
+            shield.when(() -> ShieldUtil.getUser(any(HttpServletRequest.class))).thenReturn(user);
+            shield.when(ShieldUtil::getUserRole).thenReturn(List.of(999L));
+
+            filter.doFilter(request, response, chain);
+        }
+
+        verify(response).setStatus(HttpStatus.FORBIDDEN.value());
+        verify(chain, never()).doFilter(any(), any());
+    }
+
+    @Test
+    void nonRootTokenToFeignApiReturns403() throws Exception {
+        when(request.getServletPath())
+                .thenReturn("/itxinfei-callcenter-resource/feign/resource/file/getFileDetail");
+        when(redisUtil.exist(TOKEN_URL_KEY + "t1")).thenReturn(true);
+        when(redisUtil.valueOps()).thenReturn(valueOps);
+        when(valueOps.get(TOKEN_URL_KEY + "t1")).thenReturn(List.of("/**"));
+        UserInfo user = mock(UserInfo.class);
+
+        try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
+             MockedStatic<ShieldUtil> shield = mockStatic(ShieldUtil.class);
+             MockedStatic<WebUtil> web = mockStatic(WebUtil.class)) {
+            jwt.when(() -> JwtUtil.getToken(any())).thenReturn("t1");
+            shield.when(() -> ShieldUtil.getUser(any(HttpServletRequest.class))).thenReturn(user);
+            shield.when(ShieldUtil::getUserRole).thenReturn(List.of(999L));
+
+            filter.doFilter(request, response, chain);
+        }
+
+        verify(response).setStatus(HttpStatus.FORBIDDEN.value());
+        verify(chain, never()).doFilter(any(), any());
+    }
+
+    @Test
+    void rootTokenToInternalApiPasses() throws Exception {
+        when(request.getServletPath()).thenReturn("/itxinfei-callcenter-log/log/saveLoginLog");
+        when(redisUtil.exist(TOKEN_URL_KEY + "t1")).thenReturn(true);
+        when(redisUtil.valueOps()).thenReturn(valueOps);
+        when(valueOps.get(TOKEN_DATA_SCOPE_KEY + "t1")).thenReturn(null);
+        UserInfo user = mock(UserInfo.class);
+
+        try (MockedStatic<JwtUtil> jwt = mockStatic(JwtUtil.class);
+             MockedStatic<ShieldUtil> shield = mockStatic(ShieldUtil.class)) {
+            jwt.when(() -> JwtUtil.getToken(any())).thenReturn("t1");
+            shield.when(() -> ShieldUtil.getUser(any(HttpServletRequest.class))).thenReturn(user);
+            shield.when(ShieldUtil::getUserRole).thenReturn(List.of(RoleConstant.ROOT_ID));
+
+            filter.doFilter(request, response, chain);
+        }
+
+        // ROOT_ID 在内部接口判定之前放行（平台超级管理员仍可经 BOOT 调内部接口）
+        verify(chain).doFilter(argThat(r -> r instanceof MutableHttpServletRequest), eq(response));
+    }
 }
