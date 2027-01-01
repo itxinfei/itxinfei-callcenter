@@ -34,6 +34,22 @@ function statusColor(status?: string) {
   return NUMBER_STATUS[status?.toUpperCase() ?? '']?.color ?? ''
 }
 
+/**
+ * 动作按状态给，不按「有就全都给」：
+ *   可用 AVAILABLE → 只给「预留」
+ *   已预留 RESERVED → 只给「释放」
+ *   使用中 IN_USE → 给「释放」，但点下去先提示解除本地 DID/路由引用（父页确认框里说明）
+ *   已释放/已停用 → 不给动作，避免点了才报错
+ */
+function canReserve(status?: string) {
+  return status?.toUpperCase() === 'AVAILABLE'
+}
+
+function canRelease(status?: string) {
+  const normalized = status?.toUpperCase()
+  return normalized === 'RESERVED' || normalized === 'IN_USE'
+}
+
 /** 月租后端按分存储，列表按元展示 */
 function feeYuan(fen?: number) {
   return `¥${((fen ?? 0) / 100).toFixed(2)}`
@@ -64,8 +80,9 @@ const { isMobile: isNarrow } = useViewport(1200)
       </el-table-column>
       <el-table-column v-if="isNarrow" label="操作" width="120">
       <template #default="{ row }">
-      <el-button size="small" link @click="emit('confirm', row as LineNumberInfo, 'reserve')">预留</el-button>
-      <el-button size="small" link @click="emit('confirm', row as LineNumberInfo, 'release')">释放</el-button>
+      <el-button v-if="canReserve(row.status)" size="small" link @click="emit('confirm', row as LineNumberInfo, 'reserve')">预留</el-button>
+      <el-button v-if="canRelease(row.status)" size="small" link @click="emit('confirm', row as LineNumberInfo, 'release')">释放</el-button>
+      <span v-if="!canReserve(row.status) && !canRelease(row.status)" class="muted">—</span>
       </template>
       </el-table-column>
       <el-table-column v-if="!(isNarrow)" prop="number" label="号码" width="170">
@@ -88,8 +105,9 @@ const { isMobile: isNarrow } = useViewport(1200)
       </el-table-column>
       <el-table-column v-if="!(isNarrow)" label="操作" width="150">
       <template #default="{ row }">
-      <el-button size="small" link @click="emit('confirm', row as LineNumberInfo, 'reserve')">预留</el-button>
-      <el-button size="small" link @click="emit('confirm', row as LineNumberInfo, 'release')">释放</el-button>
+      <el-button v-if="canReserve(row.status)" size="small" link @click="emit('confirm', row as LineNumberInfo, 'reserve')">预留</el-button>
+      <el-button v-if="canRelease(row.status)" size="small" link @click="emit('confirm', row as LineNumberInfo, 'release')">释放</el-button>
+      <span v-if="!canReserve(row.status) && !canRelease(row.status)" class="muted">—</span>
       </template>
       </el-table-column>
       <template #empty>
@@ -125,8 +143,9 @@ const { isMobile: isNarrow } = useViewport(1200)
           </div>
         </div>
         <div class="xf-mcard__actions">
-          <a @click="emit('confirm', item, 'reserve')">预留</a>
-          <a class="danger" @click="emit('confirm', item, 'release')">释放</a>
+          <a v-if="canReserve(item.status)" @click="emit('confirm', item, 'reserve')">预留</a>
+          <a v-if="canRelease(item.status)" class="danger" @click="emit('confirm', item, 'release')">释放</a>
+          <span v-if="!canReserve(item.status) && !canRelease(item.status)" class="disabled">无可用操作</span>
         </div>
       </template>
     </MobileCardList>

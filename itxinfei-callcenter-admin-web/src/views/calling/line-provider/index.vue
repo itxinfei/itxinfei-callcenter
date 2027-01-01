@@ -119,7 +119,9 @@ function confirmNumberAction(record: LineNumberInfo, mode: 'reserve' | 'release'
     content:
       mode === 'reserve'
         ? `确认预留「${record.number}」？真实预留会产生运营商侧费用。`
-        : `确认释放「${record.number}」？释放前需先解除本地 DID、路由与外呼任务引用。`,
+        : record.status?.toUpperCase() === 'IN_USE'
+          ? `号码「${record.number}」当前使用中，释放前需先解除本地 DID、路由与外呼任务引用。确认继续？`
+          : `确认释放「${record.number}」？释放前需先解除本地 DID、路由与外呼任务引用。`,
     onOk: async () => {
       try {
         const res =

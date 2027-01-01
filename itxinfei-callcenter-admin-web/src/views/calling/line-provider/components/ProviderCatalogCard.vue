@@ -36,27 +36,28 @@ const capabilityText = (row: LineProviderDescriptor) => {
 <template>
   <div class="xf-card xf-card--solid">
     <h3 class="block-title">供应商目录</h3>
-    <el-table v-if="!isMobile" :data="providers" v-loading="loading" row-key="code" size="small"
-        :class="{ 'xf-table-scroll': isNarrow, 'xf-table-scroll--x340': isNarrow }">
-      <el-table-column v-if="isNarrow" prop="name" label="供应商" width="160" show-overflow-tooltip>
+    <el-table v-if="!isMobile" :data="providers" v-loading="loading" row-key="code" size="small">
+      <!-- 供应商/编码/接入模式是识别一条供应商的最小信息，宽窄屏都要有；
+           「说明」「能力」这些补充列只在宽屏加出来，屏幕越宽信息越多，不反过来砍 -->
+      <el-table-column prop="name" label="供应商" width="180" show-overflow-tooltip>
       </el-table-column>
-      <el-table-column v-if="isNarrow" prop="code" label="编码" width="150" show-overflow-tooltip>
+      <el-table-column prop="code" label="编码" width="170" show-overflow-tooltip>
       <template #default="{ row }">
-      <el-tag v-if="row.code === catalog?.activeProvider" type="success">激活</el-tag>
+      <el-tag v-if="row.code === catalog?.activeProvider" type="success" size="small">激活</el-tag>
       {{ row.code }}
       </template>
       </el-table-column>
-      <el-table-column v-if="!(isNarrow)" prop="description" label="说明" show-overflow-tooltip>
+      <el-table-column label="接入模式" width="110">
+      <template #default="{ row }">
+      {{ (row as LineProviderDescriptor).implemented === false ? '预留' : (row as LineProviderDescriptor).testMode ? '测试' : '正式' }}
+      </template>
       </el-table-column>
-      <el-table-column v-if="!(isNarrow)" label="能力" width="220">
+      <el-table-column v-if="!isNarrow" label="能力" width="220">
       <template #default="{ row }">
       {{ capabilityText(row as LineProviderDescriptor) }}
       </template>
       </el-table-column>
-      <el-table-column v-if="isNarrow" label="接入模式" width="110">
-      <template #default="{ row }">
-      {{ (row as LineProviderDescriptor).implemented === false ? '预留' : (row as LineProviderDescriptor).testMode ? '测试' : '正式' }}
-      </template>
+      <el-table-column v-if="!isNarrow" prop="description" label="说明" min-width="260" show-overflow-tooltip>
       </el-table-column>
       <template #empty>
       <EmptyState description="没有已装配的线路供应商" />
