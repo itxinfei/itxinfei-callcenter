@@ -34,14 +34,7 @@ const emit = defineEmits<{
       </div>
       <div class="xf-mcard__actions">
         <a @click="emit('edit', item)">编辑</a>
-        <el-dropdown trigger="click" placement="top-end">
-          <a @click.prevent>更多</a>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item key="appeal" @click="emit('appeal', item)">申诉</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+        <a @click="emit('appeal', item)">申诉</a>
         <a class="danger-link" @click="emit('remove', item)">删除</a>
       </div>
     </template>

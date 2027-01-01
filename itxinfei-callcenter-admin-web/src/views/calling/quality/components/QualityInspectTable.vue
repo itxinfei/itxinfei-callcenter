@@ -50,14 +50,7 @@ const emit = defineEmits<{
       <template #default="{ row }">
         <div class="action-cell">
           <a @click="emit('edit', row)">编辑</a>
-          <el-dropdown trigger="click">
-            <a @click.prevent>更多</a>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item key="appeal" @click="emit('appeal', row)">申诉</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
+          <a @click="emit('appeal', row)">申诉</a>
           <a class="danger-link" @click="emit('remove', row)">删除</a>
         </div>
       </template>
@@ -102,14 +95,7 @@ const emit = defineEmits<{
       <template #default="{ row }">
         <div class="action-cell">
           <a @click="emit('edit', row)">编辑</a>
-          <el-dropdown trigger="click">
-            <a @click.prevent>更多</a>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item key="appeal" @click="emit('appeal', row)">申诉</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
+          <a @click="emit('appeal', row)">申诉</a>
           <a class="danger-link" @click="emit('remove', row)">删除</a>
         </div>
       </template>

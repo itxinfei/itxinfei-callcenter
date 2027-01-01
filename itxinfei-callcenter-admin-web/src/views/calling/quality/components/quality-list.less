@@ -41,9 +41,10 @@
 }
 
 .summary-item--wide .summary-dims {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--xf-gap-2xs) var(--xf-gap-md);
+  display: grid;
+  /* 五个维度等宽铺满：桌面一行五个，窄屏自动折行，别出现「四个一行、最后一个掉下去」 */
+  grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
+  gap: var(--xf-gap-2xs);
   font-size: var(--xf-font-sm);
   font-weight: 500;
   color: var(--xf-text-1);
@@ -54,6 +55,11 @@
   align-items: baseline;
   gap: var(--xf-gap-2xs);
   white-space: nowrap;
+  /* 五个维度带上浅底小卡，别让「服务 11.5 业务 8 …」连成一串黑字 */
+  padding: 2px var(--xf-gap-xs);
+  border: 1px solid var(--xf-border);
+  border-radius: var(--xf-radius-xs);
+  background: var(--xf-surface);
 }
 
 .summary-dims__label {

@@ -339,6 +339,10 @@ onMounted(() => {
 .url-text {
   word-break: break-all;
   text-align: right;
+  /* 手机上长地址要能读完：卡片行 b 默认 nowrap+省略号，这里放开折行 */
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .action-cell {
