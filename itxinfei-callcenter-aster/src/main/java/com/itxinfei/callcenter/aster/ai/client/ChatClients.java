@@ -41,7 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *     .build();
  * </pre>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class ChatClients {

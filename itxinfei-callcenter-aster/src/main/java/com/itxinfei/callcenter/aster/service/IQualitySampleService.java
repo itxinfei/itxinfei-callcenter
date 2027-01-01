@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 /**
  * 质检抽检与复核服务
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface IQualitySampleService {
 

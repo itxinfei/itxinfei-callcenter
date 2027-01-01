@@ -17,7 +17,7 @@ import java.util.List;
  * </ul>
  * 新增厂商/协议只需新增适配器 Bean，无需改动本工厂与编排层。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

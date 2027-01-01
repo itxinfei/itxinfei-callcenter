@@ -16,7 +16,7 @@ import static com.itxinfei.callcenter.aster.constants.ConstantUtil.ASTERISK_DATA
 /**
  *  PJSIP的AOR配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "ps_aors", dataSource = ASTERISK_DATASOURCE)

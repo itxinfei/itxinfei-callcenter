@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.platform.deploy.CallcenterApplication;
 /**
  * 用户管理入口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @SpringBootApplication
 @EnableFeignClients(basePackages = {"com.itxinfei.callcenter.*.api"})

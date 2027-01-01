@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 采样本身有 ShedLock 串行化，实际只有抢到锁的实例会走到判定，重复概率极低。
  * 若后续上 Redis 共享状态，把 {@link #evaluate} 换成 Lua 即可。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class AlertStateStore {

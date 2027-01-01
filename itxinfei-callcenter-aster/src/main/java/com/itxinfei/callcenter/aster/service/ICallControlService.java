@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * 呼叫控制服务：点击外呼、挂断、活动通话与 AMI 事件增量。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ICallControlService {
 

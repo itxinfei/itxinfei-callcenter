@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 /**
  * 录音转写文本 DAO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class CallRecordTranscriptDao extends CallcenterCrudService<CallRecordTranscriptMapper, CallRecordTranscriptDO> {

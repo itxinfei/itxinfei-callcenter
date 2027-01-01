@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  *
  * <p>重算口径：调度器按 (租户, 日期, 维度, 对象) 唯一键覆盖更新，保证可重复执行不产生脏行。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "call_bill_daily")

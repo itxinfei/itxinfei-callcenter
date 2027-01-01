@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 用户画像模版查询条件
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "用户画像模版查询条件")

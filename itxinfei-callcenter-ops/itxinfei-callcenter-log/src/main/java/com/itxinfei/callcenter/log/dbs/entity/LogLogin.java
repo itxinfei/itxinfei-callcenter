@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.BaseEntity;
  * <p>不继承 {@link LogBase}：那张表是给操作日志用的，url/method/param 等列对登录没有意义，
  * 继承过来会带一堆恒为 null 的字段。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "tb_log_login")

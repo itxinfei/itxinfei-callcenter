@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 用户角色业务对象
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class UserByRoleBO implements java.io.Serializable {

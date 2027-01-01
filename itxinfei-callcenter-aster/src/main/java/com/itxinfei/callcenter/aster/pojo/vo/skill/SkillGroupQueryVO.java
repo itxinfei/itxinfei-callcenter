@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 技能组查询条件
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class SkillGroupQueryVO {

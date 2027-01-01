@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.aster.ai.enums.PromptLocationType;
  *     primary: deepseek  # 默认使用的模型类型
  * </pre>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @ConfigurationProperties(prefix = "itxinfei-callcenter.ai")

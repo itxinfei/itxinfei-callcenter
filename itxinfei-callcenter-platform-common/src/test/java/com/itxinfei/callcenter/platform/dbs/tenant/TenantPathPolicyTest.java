@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * ② 无边界前缀的有意收紧——{@code /core/tenantx}、{@code /core/tenant/selectorsx}
  * 这类「看似命中前缀」的路径必须落回 STRICT，不得误放行。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class TenantPathPolicyTest {
 

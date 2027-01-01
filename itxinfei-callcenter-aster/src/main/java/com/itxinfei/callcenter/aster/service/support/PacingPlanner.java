@@ -10,7 +10,7 @@ package com.itxinfei.callcenter.aster.service.support;
  * <p>公式：{@code 并发 = 目标每小时触达量 × 单通占用通道秒数 / 3600 / 接通率}。
  * 单通占用 = 平均通话时长 + 两次呼叫间隔，与调度器的 {@code restSeconds} 口径一致。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class PacingPlanner {
 

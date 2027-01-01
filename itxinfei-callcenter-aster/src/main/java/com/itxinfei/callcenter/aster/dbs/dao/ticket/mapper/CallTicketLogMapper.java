@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 工单流转日志 Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface CallTicketLogMapper extends CallcenterBaseMapper<CallTicketLogDO> {

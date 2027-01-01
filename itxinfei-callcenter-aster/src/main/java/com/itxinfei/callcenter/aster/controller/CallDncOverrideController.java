@@ -34,7 +34,7 @@ import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.B
  * <p>覆盖的判定优先级高于全局/租户名单：allow 放行、block 拉黑；效力分单次、当日、永久，
  * 由服务按效力推导失效时刻（见 {@link com.itxinfei.callcenter.aster.service.impl.CallDncServiceImpl#applyMeta}）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Tag(name = "DNC 人工覆盖")
 @Validated

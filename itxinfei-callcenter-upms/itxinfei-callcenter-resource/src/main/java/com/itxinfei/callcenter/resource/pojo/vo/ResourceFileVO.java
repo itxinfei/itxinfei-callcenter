@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * <p>不含文件内容 {@code content}（大字段，列表/详情均不需要）与基类内部字段
  * （createOrg / createUser / updateUser / deleteTime / params）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ResourceFileVO implements Serializable {

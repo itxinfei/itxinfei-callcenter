@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * 通话概览统计，按时间区间在数据库侧聚合，避免把明细拉到内存再算
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface CdrStatsMapper {

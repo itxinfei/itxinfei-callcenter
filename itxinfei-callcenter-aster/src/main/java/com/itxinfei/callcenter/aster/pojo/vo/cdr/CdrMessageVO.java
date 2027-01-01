@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
  * <p>DEC-17：{@code /cdr/{id}/messages} 原来直接返回 {@code CallInfoDetailDO}，基类内部字段
  * 一并外泄；本 VO 只保留对话展示所需字段。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "对话明细")

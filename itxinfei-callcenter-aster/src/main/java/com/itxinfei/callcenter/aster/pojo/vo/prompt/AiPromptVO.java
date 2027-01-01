@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
  * <p>{@code updateUser}/{@code updateTime} 保留：编辑页要显示「最后谁改的、什么时候」，且与既有
  * {@link AiPromptListVO} 同口径——同一列表页两处时间不能一套格式。提示词表无租户字段，不涉及租户口径。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "AI 提示词详情")

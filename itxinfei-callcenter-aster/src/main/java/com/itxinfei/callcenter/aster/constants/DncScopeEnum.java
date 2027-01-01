@@ -8,7 +8,7 @@ import com.mybatisflex.annotation.EnumValue;
  * <p>全局行的 {@code tenant_code} 固定为 {@link #GLOBAL_TENANT_CODE}，
  * SQL 层的自动租户过滤对全局行不生效，判定需在跳过租户过滤的上下文里显式查询（见 CallDncServiceImpl）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public enum DncScopeEnum {
 

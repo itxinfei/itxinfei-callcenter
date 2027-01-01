@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * JSON工具类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class JsonUtil {
@@ -67,7 +67,7 @@ public class JsonUtil {
     /**
      * JSON字符串转MAP
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param content json字符串
      * @return java.util.Map<java.lang.String,java.lang.Object>
      **/
@@ -78,7 +78,7 @@ public class JsonUtil {
     /**
      * 判断是否是JSON字符串
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param json json字符串
      * @return 是否是json字符串
      */
@@ -94,7 +94,7 @@ public class JsonUtil {
     /**
      * 判断是否是JsonObject
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param json json字符串
      * @return 是否是json字符串
      */
@@ -110,7 +110,7 @@ public class JsonUtil {
     /**
      * 判断是否是JsonArray
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param json json字符串
      * @return 是否是json字符串
      */
@@ -126,7 +126,7 @@ public class JsonUtil {
     /**
      * JSON转XML
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param json JSON字符串
      * @return xml字符串
      */

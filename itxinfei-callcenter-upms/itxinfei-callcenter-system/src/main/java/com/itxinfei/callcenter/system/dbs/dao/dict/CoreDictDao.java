@@ -32,7 +32,7 @@ import static com.itxinfei.callcenter.system.dbs.entity.dict.table.CoreDictTable
 /**
  * 字典数据访问对象
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 @RequiredArgsConstructor

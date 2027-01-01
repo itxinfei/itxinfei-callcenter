@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
  * <p>号码不做掩码：禁呼名单是运营数据不是凭据，管理端需要看到完整号码才能核对与导入比对；
  * 日志侧的脱敏口径（{@code PhoneMasker}）不受影响。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "禁呼名单")

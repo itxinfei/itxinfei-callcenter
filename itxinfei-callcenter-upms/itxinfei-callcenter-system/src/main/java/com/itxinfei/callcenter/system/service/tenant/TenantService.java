@@ -15,14 +15,14 @@ import java.util.Map;
 /**
  * 租户服务接口
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface TenantService extends BaseService<CoreTenant> {
 
     /**
      * 根据ID修改信息
      * 
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param tenant 租户信息
      * @return boolean 是否修改成功
      */
@@ -32,7 +32,7 @@ public interface TenantService extends BaseService<CoreTenant> {
 	/**
      * 根据ID删除信息
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param ids 租户ID
      * @return boolean 是否删除成功
      */
@@ -41,7 +41,7 @@ public interface TenantService extends BaseService<CoreTenant> {
     /**
      * 新增信息
      * 
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param tenant 租户信息
      * @return boolean 是否新增成功
      */
@@ -50,7 +50,7 @@ public interface TenantService extends BaseService<CoreTenant> {
     /**
      * 租户授权配置
      * 
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param ids 租户ID
      * @param accountNumber 额度
      * @param expireTime 过期时间
@@ -61,7 +61,7 @@ public interface TenantService extends BaseService<CoreTenant> {
     /**
      * 查询租户得设置
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param id
      * @return java.util.Map<java.lang.String,java.lang.String>
      **/
@@ -70,7 +70,7 @@ public interface TenantService extends BaseService<CoreTenant> {
     /**
      * 按租户编码查询设置（供外呼链路读录音告知音开关等配置，调用方需自行缓存）
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param tenantCode 租户编码
      * @return 设置内容；租户不存在返回空 Map
      **/
@@ -79,7 +79,7 @@ public interface TenantService extends BaseService<CoreTenant> {
     /**
      * 租户设置
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param id 租户ID
      * @param config 设置内容
      * @return boolean 是否成功
@@ -89,7 +89,7 @@ public interface TenantService extends BaseService<CoreTenant> {
 	/**
      * 根据条件查询
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param map 查询条件
      * @return 租户分页数据
      **/
@@ -98,7 +98,7 @@ public interface TenantService extends BaseService<CoreTenant> {
     /**
      * 根据条件查询（DEC-17 出参）
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param map 查询条件
      * @return Pg&lt;CoreTenantVO&gt; 租户分页数据
      **/
@@ -107,7 +107,7 @@ public interface TenantService extends BaseService<CoreTenant> {
 	/**
 	 * 下拉列表
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param tenantName 租户名称
 	 * @return 下拉选项
 	 **/
@@ -116,7 +116,7 @@ public interface TenantService extends BaseService<CoreTenant> {
 	/**
 	 * 根据域名查询租户信息
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param domain 域名
 	 * @return 租户信息
 	 **/

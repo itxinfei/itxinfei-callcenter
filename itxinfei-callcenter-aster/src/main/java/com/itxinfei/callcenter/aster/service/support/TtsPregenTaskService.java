@@ -34,7 +34,7 @@ import java.util.List;
  * <p>并发靠数据库乐观抢占（{@code UPDATE ... WHERE status = ...}）而不是 JVM 锁，
  * 这样多实例部署或重启恢复都不会重复合成同一条。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Service

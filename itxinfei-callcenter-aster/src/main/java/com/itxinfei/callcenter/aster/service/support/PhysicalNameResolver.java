@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
  * <p>
  * 这里是唯一的拼接入口，其他服务不要自己拼 {@code t + tenant + "_" + name}，否则后续改规则会漏改。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
  * <p>{@code createTime} 保留：详情页显示「生成时间」（{@code views/calling/summary/index.vue}），
  * 与列表页 {@link SummaryListVO} 同名字段。字段口径与前端 `SummaryDetail` 契约一致。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "AI 通话摘要详情")

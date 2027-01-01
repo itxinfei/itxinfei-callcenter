@@ -19,7 +19,7 @@ import java.util.concurrent.TimeoutException;
  * 说明：超时后底层容器任务可能仍在阻塞（规范未提供取消语义），属于可接受的折中——
  * 上层链路不再被拖死，异常由既有兜底逻辑处理。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 final class DianxinWebSocketConnector {
 

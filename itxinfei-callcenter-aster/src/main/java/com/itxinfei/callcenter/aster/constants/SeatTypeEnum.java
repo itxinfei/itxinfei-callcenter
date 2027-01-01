@@ -9,7 +9,7 @@ import lombok.Getter;
 /**
  * 坐席类型
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AllArgsConstructor
 @Getter

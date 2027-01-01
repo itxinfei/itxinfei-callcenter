@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.user.api.dto.CoreUserDTO;
 /**
  * 授权认证统一接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public interface TokenGranter {
 

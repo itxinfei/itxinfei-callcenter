@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 日程 Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface CallScheduleMapper extends CallcenterBaseMapper<CallScheduleDO> {

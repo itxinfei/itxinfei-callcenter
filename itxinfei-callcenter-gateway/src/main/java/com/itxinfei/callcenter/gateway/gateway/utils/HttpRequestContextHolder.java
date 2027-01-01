@@ -8,7 +8,7 @@ import reactor.core.publisher.Mono;
 /**
  * 获取上下文的Request Response
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2022-08-26 00:00
  */
 public class HttpRequestContextHolder {
@@ -18,7 +18,7 @@ public class HttpRequestContextHolder {
     /**
      * 获取当前请求对象
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return reactor.core.publisher.Mono<org.springframework.http.server.reactive.ServerHttpRequest>
      **/
     public static Mono<ServerHttpRequest> getRequest() {
@@ -28,7 +28,7 @@ public class HttpRequestContextHolder {
     /**
      * 获取当前response
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return reactor.core.publisher.Mono<org.springframework.http.server.reactive.ServerHttpResponse>
      **/
     public static Mono<ServerHttpResponse> getResponse(){

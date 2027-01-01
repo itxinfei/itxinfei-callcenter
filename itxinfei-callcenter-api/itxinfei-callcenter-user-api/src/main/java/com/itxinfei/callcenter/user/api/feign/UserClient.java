@@ -45,7 +45,7 @@ public interface UserClient {
 
     /**
      * 验证账号密码是否正确
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param validatePasswordDto
      * @return 是否正确
      **/

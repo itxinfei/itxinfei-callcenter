@@ -5,7 +5,7 @@ import com.itxinfei.callcenter.platform.constants.CallcenterConstants;
 /**
  * 授权校验常量
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public interface SecureConstant {
 

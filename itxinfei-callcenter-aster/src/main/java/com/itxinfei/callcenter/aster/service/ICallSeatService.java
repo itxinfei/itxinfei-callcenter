@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 /**
  * 人工坐席服务
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ICallSeatService extends BaseService<CallSeatDO> {
 

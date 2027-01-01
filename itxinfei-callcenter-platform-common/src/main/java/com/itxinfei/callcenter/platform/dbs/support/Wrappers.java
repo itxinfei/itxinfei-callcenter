@@ -14,7 +14,7 @@ import java.util.Map;
 /**
  * 扩展QueryWrapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class Wrappers {
 

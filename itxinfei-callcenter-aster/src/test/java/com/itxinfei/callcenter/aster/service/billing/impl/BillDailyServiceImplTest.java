@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>与被测的 {@code summarize} 同包（包级可见），避免为测试把内部方法放开成 public。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class BillDailyServiceImplTest {
 

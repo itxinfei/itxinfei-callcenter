@@ -5,7 +5,7 @@ import com.itxinfei.callcenter.common.enums.YN01Enum;
 /**
  * 系统默认值常量
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface DefaultValConstants {
 

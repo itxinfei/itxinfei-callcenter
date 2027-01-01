@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
  * 画像的 template / name 允许为空，{@code updateById} 会忽略 null，导致清空失败；
  * 这里显式 set，保证空值能写进库。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ProfileAdminMapper extends CallcenterBaseMapper<AgentProfileDO> {

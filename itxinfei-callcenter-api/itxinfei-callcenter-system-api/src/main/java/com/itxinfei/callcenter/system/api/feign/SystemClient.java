@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * 系统服务客户端
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @FeignClient(value = AppConstant.ITXINFEI_CALLCENTER_SYSTEM, fallback = SystemClientFallback.class, path = "/feign/core/")
 public interface SystemClient {
@@ -21,7 +21,7 @@ public interface SystemClient {
     /**
      * 查询部门所有下级部门id
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      */
     @GetMapping("/org/queryChildById")
     R<List<Long>> queryChildOrgById(@RequestParam("id") Long id);
@@ -44,7 +44,7 @@ public interface SystemClient {
     /**
      * 查询角色持有的功能码（按钮级权限点，如 cdr:phone:plain）
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      */
     @GetMapping("/function/getCodesByRoleIds")
     R<List<String>> getCodesByRoleIds(@RequestParam("roleIds") List<Long> roleIds, @RequestParam("clientCode") String clientCode);
@@ -52,7 +52,7 @@ public interface SystemClient {
     /**
      * 按租户编码读取租户设置（tb_core_tenant.config JSON）
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      */
     @GetMapping("/tenant/getConfig")
     R<Map<String, String>> getTenantConfig(@RequestParam("tenantCode") String tenantCode);

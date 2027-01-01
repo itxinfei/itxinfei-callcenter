@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 外呼拦截记录 DAO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class CallInterceptLogDao extends CallcenterCrudService<CallInterceptLogMapper, CallInterceptLogDO> {

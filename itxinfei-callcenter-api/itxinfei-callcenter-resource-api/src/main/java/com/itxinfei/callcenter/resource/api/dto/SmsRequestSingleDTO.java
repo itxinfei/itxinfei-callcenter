@@ -8,7 +8,7 @@ import java.util.Map;
 /**
  * 短信请求参数
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class SmsRequestSingleDTO implements Serializable {

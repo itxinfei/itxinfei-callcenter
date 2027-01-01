@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.resource.api.feign.FileClient;
 /**
  * 文件缓存
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class FileCache {
 

@@ -8,7 +8,7 @@ import lombok.Data;
 /**
  * 盲转请求。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "盲转请求")

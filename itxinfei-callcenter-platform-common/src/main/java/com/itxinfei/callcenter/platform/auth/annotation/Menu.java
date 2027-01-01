@@ -6,7 +6,7 @@ import java.lang.annotation.*;
  * 菜单/功能节点声明注解，供 FunctionGenerate 扫描生成权限节点。
  * <p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2022-09-30 16:40
  */
 @Documented

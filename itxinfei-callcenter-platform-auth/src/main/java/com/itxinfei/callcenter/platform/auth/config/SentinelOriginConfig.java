@@ -14,7 +14,7 @@ import com.itxinfei.callcenter.platform.auth.sentinel.OriginParserHandler;
  * auth 模块的 ShieldUtil，而 platform-common 不能反向依赖 platform-auth（会形成 reactor 循环），
  * 故随 ShieldUtil 下沉到本模块单独注册。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AutoConfiguration
 @ConditionalOnClass(RequestOriginParser.class)

@@ -37,7 +37,7 @@ import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP
 /**
  * 字典服务实现
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 @RequiredArgsConstructor
@@ -109,7 +109,7 @@ public class CoreDictServiceImpl extends BaseServiceImpl<CoreDictMapper, CoreDic
 	 *
 	 * @param dictTypeCode 字典类型编码
 	 * @return 字典选择框
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 */
 	@Override
 	public List<Tree<Long>> dictSelect(String dictTypeCode) {

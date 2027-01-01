@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 取号结果
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class NumberPoolNextVO {

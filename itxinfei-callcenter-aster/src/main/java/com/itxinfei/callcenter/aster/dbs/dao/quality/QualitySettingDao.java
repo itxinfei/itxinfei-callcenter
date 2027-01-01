@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 /**
  * 录音质检设置 Dao
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class QualitySettingDao extends CallcenterCrudService<QualitySettingMapper, QualitySettingDO>

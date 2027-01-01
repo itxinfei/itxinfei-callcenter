@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.platform.util;
 /**
  * 随机数工具类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public class RandomUtil extends cn.hutool.core.util.RandomUtil {
 
@@ -19,7 +19,7 @@ public class RandomUtil extends cn.hutool.core.util.RandomUtil {
     /**
      * 6位数字随机数
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return 随机数
      **/
     public static String random6Num(){
@@ -29,7 +29,7 @@ public class RandomUtil extends cn.hutool.core.util.RandomUtil {
     /**
      * 随机数(大小写字母、数字)
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param length 随机数长度
      * @return 随机数
      **/
@@ -40,7 +40,7 @@ public class RandomUtil extends cn.hutool.core.util.RandomUtil {
     /**
      * 随机字符串（大小写字母）
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param length 随机字符串长度
      * @return 随机字符串
      **/

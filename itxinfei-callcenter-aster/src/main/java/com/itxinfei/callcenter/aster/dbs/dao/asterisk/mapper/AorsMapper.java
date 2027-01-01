@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.asterisk.AorsDO;
 /**
  *  Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface AorsMapper extends CallcenterBaseMapper<AorsDO> {

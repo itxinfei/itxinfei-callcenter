@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 阈值方向口径：容量类「达到即异常」，连通类「低于即异常」。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class AlertRuleTest {
 

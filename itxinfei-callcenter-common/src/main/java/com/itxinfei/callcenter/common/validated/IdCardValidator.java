@@ -8,7 +8,7 @@ import jakarta.validation.ConstraintValidatorContext;
 /**
  * 验证是否身份证
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class IdCardValidator implements ConstraintValidator<IdCard, String> {
 

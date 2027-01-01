@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * <p>DEC-17：原来 {@code TicketDetailVO} 直接内嵌 {@code CallTicketDO}/{@code List<CallTicketLogDO>}，
  * 与 {@code CdrDetailVO} 一样把实体当出参用；本 VO 只保留页面要用的字段。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "工单流转记录")

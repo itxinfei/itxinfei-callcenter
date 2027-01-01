@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 /**
  * 实体工具类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class BeanUtil extends cn.hutool.core.bean.BeanUtil {
 
@@ -32,7 +32,7 @@ public class BeanUtil extends cn.hutool.core.bean.BeanUtil {
     /**
      * 获取属性列表
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
      * @param clazz  类
      * @return java.util.List<java.lang.reflect.Field>
      **/
@@ -54,7 +54,7 @@ public class BeanUtil extends cn.hutool.core.bean.BeanUtil {
     /**
      * 获取所有拥有指定注解得属性
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
      * @param cls BEAN类
      * @param annotationType 指定得注解
      * @return java.util.List<java.lang.reflect.Field>
@@ -75,7 +75,7 @@ public class BeanUtil extends cn.hutool.core.bean.BeanUtil {
     /**
      * 合并俩个Bean值
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param source 源对象
      * @param target 目标对象
      * @return java.lang.Object
@@ -88,7 +88,7 @@ public class BeanUtil extends cn.hutool.core.bean.BeanUtil {
     /**
      * bean转换成map 父类字段自动去除
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param bean bean对象
      * @param names 父类需要保留的字段
      * @return java.util.Map<java.lang.String,java.lang.Object>
@@ -103,7 +103,7 @@ public class BeanUtil extends cn.hutool.core.bean.BeanUtil {
     /**
      * list<bean>转换成list<map> 父类字段自动去除
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param collection bean对象
      * @param names 父类需要保留的字段
      * @return java.util.Map<java.lang.String,java.lang.Object>

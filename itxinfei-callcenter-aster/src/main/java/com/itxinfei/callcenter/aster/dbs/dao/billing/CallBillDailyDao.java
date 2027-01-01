@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 /**
  * 日终账单 DAO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class CallBillDailyDao extends CallcenterCrudService<CallBillDailyMapper, CallBillDailyDO> {

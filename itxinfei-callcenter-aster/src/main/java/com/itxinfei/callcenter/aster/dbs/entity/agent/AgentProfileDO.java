@@ -16,7 +16,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 用户画像模版
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "call_agent_profile")

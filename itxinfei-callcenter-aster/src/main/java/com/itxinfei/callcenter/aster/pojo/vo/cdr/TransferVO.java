@@ -19,7 +19,7 @@ import java.util.Date;
  * <p>DEC-17：原 {@code TransferVO} 是「继承 DO」的坏范式（{@code extends CallTransferInfoDO}），
  * 且从未被引用；现重写为纯 POJO，只带页面字段，基类内部字段不再外泄。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "转接链路")

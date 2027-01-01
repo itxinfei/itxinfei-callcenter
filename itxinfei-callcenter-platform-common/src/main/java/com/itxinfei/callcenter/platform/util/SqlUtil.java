@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * Sql工具
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SqlUtil extends cn.hutool.db.sql.SqlUtil
 {
@@ -34,7 +34,7 @@ public class SqlUtil extends cn.hutool.db.sql.SqlUtil
     /**
      * 检查Order By字符，防止注入绕过
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param value ORDER BY SQL
      * @return 转换后的SQL
      **/
@@ -48,7 +48,7 @@ public class SqlUtil extends cn.hutool.db.sql.SqlUtil
     /**
      * 验证 order by 语法是否符合规范
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param orderBy ORDER BY SQL
      * @return boolean
      **/
@@ -60,7 +60,7 @@ public class SqlUtil extends cn.hutool.db.sql.SqlUtil
     /**
      * 获取查询sql中select部分
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param sql SQL语句
      * @return 查询字段
      **/
@@ -86,7 +86,7 @@ public class SqlUtil extends cn.hutool.db.sql.SqlUtil
      * @param tableDesc 表描述
      * @param primary 主键
      * @return create table sql
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      **/
     public static String buildCreateMysqlTable(Class<?> clz, Field primary, String tableDesc) {
 
@@ -152,7 +152,7 @@ public class SqlUtil extends cn.hutool.db.sql.SqlUtil
     /**
      * 生成Mysql的insert语句
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param clz 需要生成的Bean
      * @return INSERT SQL语句
      **/

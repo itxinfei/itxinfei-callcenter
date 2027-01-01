@@ -25,7 +25,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
  * 与 maxkb 模块的 /knowledge/select 同前缀但不同资源：这里管 call_agent_knowledge 的 CRUD，
  * 那里是 MaxKB 远端知识库下拉。类名用 Agent 前缀避免与 maxkb 的 KnowledgeController 撞 bean 名。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Tag(name = "智能体知识库")
 @Validated

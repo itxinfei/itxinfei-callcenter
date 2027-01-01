@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 通话报表的单个维度行（坐席或线路）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class CdrDimensionStatVO {

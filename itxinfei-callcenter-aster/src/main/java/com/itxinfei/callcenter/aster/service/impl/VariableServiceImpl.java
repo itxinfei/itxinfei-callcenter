@@ -54,7 +54,7 @@ import java.util.stream.Stream;
 /**
  * 智能体变量 Service 实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Service

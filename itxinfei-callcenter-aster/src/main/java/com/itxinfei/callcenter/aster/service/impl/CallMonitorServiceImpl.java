@@ -31,7 +31,7 @@ import java.util.List;
  * 主管实时监控：坐席与队列直接复用工作台看板口径，实时会话读进程内注册表。
  * <p>不查 AMI、不推送事件，属于“能看清当前状态”的只读快照。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Service

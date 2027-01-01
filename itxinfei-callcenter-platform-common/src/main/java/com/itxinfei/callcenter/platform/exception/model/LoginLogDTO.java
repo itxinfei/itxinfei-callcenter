@@ -11,7 +11,7 @@ import java.io.Serializable;
  * 这里用 {@code loginIp} 而不是复用父类的 {@code operIp}——登录 IP 是安全审计字段，
  * 语义上不该和操作日志的操作 IP 混用同一个名字。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Data
 public class LoginLogDTO extends LogDTO implements Serializable {

@@ -24,7 +24,7 @@ import org.springframework.context.annotation.Configuration;
 import retrofit2.converter.jackson.JacksonConverterFactory;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 @AutoConfigureBefore(RetrofitAutoConfiguration.class)

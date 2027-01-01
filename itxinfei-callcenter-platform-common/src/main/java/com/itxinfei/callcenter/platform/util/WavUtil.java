@@ -19,7 +19,7 @@ import java.io.IOException;
  * “内存 byte[] 一次性封装后上传留档”的场景，故基于 JDK 标准 {@link AudioSystem}
  * 生成带真实数据长度的 WAV 头。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class WavUtil {
 

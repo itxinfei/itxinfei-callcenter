@@ -69,7 +69,7 @@ import static org.mockito.Mockito.*;
  * 节点类型 key 来源已核实：{@code NodeGranterFactory.getGranter(TypeEnum)} 用 {@code TypeEnum.toValue()}，
  * 而 {@code TypeEnum} 各常量直接引用对应 Granter 的 {@code GRANT_TYPE}，与 JsonSubTypes 的 name 一致。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class IvrNodeExecutionTest {
 

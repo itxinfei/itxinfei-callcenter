@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * USER 熔断
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 @Slf4j
@@ -72,7 +72,7 @@ public class UserClientFallback implements FallbackFactory<UserClient> {
              *
              * @param validatePasswordDto
              * @return
-             * @author itxinfei
+             * @author itxinfei（心飞为你飞）
              **/
             @Override
             public R<Boolean> validatePassword(ValidatePasswordDTO validatePasswordDto) {

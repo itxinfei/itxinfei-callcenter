@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * 日终账单（B2）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface IBillDailyService {
 

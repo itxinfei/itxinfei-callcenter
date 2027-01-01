@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 多租户配置类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @ConfigurationProperties(prefix = "itxinfei-callcenter.tenant")

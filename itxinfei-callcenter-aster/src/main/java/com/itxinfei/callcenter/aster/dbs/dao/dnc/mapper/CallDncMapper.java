@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * 禁呼名单 Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface CallDncMapper extends CallcenterBaseMapper<CallDncDO> {

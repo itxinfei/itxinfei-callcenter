@@ -32,7 +32,7 @@ import static com.itxinfei.callcenter.platform.constants.StringPool.NEWLINE;
 import static com.itxinfei.callcenter.platform.constants.StringPool.TAB;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2021-05-20 17:00
  */
 @Slf4j
@@ -118,7 +118,7 @@ public class MybatisSqlPrintInterceptor implements MybatisInterceptor {
 
     /**
      * 是否打印日志
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param mpId
      * @return boolean
      **/

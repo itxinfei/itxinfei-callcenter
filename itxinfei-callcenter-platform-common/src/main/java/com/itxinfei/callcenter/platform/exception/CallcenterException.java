@@ -4,7 +4,7 @@ package com.itxinfei.callcenter.platform.exception;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class CallcenterException extends RuntimeException {
     private int code;

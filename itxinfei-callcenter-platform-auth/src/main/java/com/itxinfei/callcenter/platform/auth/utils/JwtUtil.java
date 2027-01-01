@@ -22,7 +22,7 @@ import java.util.Map;
 /**
  * JWT TOKEN 工具
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class JwtUtil {
 
@@ -34,7 +34,7 @@ public class JwtUtil {
     /**
      * 解析令牌
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param token 令牌
      * @return 令牌解析结果
      */
@@ -63,7 +63,7 @@ public class JwtUtil {
     /**
      * 解析获取最后的令牌
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param authToken 令牌
      * @return 去掉前缀后的令牌
      **/
@@ -78,7 +78,7 @@ public class JwtUtil {
     /**
      * 从Web中获取令牌
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param request ServletRequest
      * @return 令牌
      */
@@ -111,7 +111,7 @@ public class JwtUtil {
     /**
      * 创建令牌
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param param 令牌参数
      * @param expire 过期时间
      * @return 令牌

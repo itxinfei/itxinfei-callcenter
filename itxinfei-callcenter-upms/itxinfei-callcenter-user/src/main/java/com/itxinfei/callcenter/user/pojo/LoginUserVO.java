@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * 登录人信息
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class LoginUserVO implements Serializable {

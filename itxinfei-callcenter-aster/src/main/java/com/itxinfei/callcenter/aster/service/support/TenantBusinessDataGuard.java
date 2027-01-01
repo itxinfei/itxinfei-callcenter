@@ -14,7 +14,7 @@ import java.util.Objects;
 /**
  * 呼叫中心租户删除守卫：平台删除租户前确认业务资源已清空。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class TenantBusinessDataGuard implements TenantDeleteGuard {

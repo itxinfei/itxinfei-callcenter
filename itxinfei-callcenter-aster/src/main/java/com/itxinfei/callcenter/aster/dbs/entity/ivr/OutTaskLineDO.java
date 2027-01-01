@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 外呼任务-线路池。同一任务可配置多条外呼线路，调度器按顺序轮换发起，降低单线高频封停风险。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "ivr_out_task_line")

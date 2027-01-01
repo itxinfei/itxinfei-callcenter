@@ -17,7 +17,7 @@ import com.itxinfei.callcenter.aster.ai.client.advisor.TimeoutChatAdvisor;
  * 继承 DefaultChatClient，覆写 prompt() 方法以使用 {@link CallcenterChatClientRequestSpec}
  * 替代默认的 DefaultChatClientRequestSpec，实现自定义的请求处理逻辑。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class CallcenterChatClient extends DefaultChatClient {
 

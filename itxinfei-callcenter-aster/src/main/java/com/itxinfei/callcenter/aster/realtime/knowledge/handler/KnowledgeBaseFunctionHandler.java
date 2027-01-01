@@ -33,7 +33,7 @@ import java.util.function.Consumer;
  * {@code success(...).setTriggerResponse(true)}</b>——未命中或失败也回传提示让模型用自身能力自然作答，
  * 绝不让模型干等（fail-open，红线 R6）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class KnowledgeBaseFunctionHandler implements FunctionCallHandler {

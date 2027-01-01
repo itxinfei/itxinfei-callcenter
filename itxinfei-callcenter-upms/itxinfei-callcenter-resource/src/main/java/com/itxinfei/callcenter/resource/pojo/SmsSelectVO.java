@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 短信发送入参
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class SmsSelectVO implements Serializable {

@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 /**
  * 预算状态：未配预算不拦、80% 预警、100% 停呼可控、账单读失败 fail-open。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class BudgetServiceImplTest {
 

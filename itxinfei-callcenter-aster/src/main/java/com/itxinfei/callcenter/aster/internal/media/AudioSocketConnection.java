@@ -25,7 +25,7 @@ import java.util.function.Consumer;
  *   <li>发送方向：将 8kHz 16位线性 PCM 封装为协议帧写入通道（调用方负责实时节奏控制）</li>
  * </ul>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class AudioSocketConnection implements AutoCloseable {

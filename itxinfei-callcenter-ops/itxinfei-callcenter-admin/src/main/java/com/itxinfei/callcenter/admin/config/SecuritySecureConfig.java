@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 /**
  * 安全验证
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 @EnableWebSecurity

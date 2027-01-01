@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 /**
  * 跨域
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 public class CorsConfig {
@@ -34,7 +34,7 @@ public class CorsConfig {
     private String[] allowedOrigins;
 
     /**
-     * @Author itxinfei
+     * itxinfei（心飞为你飞）
      * @Description attention:简单跨域就是GET，HEAD和POST请求，但是POST请求的"Content-Type"只能是application/x-www-form-urlencoded, multipart/form-data 或 text/plain
      *              反之，就是非简单跨域，此跨域有一个预检机制，说直白点，就是会发两次请求，一次OPTIONS请求，一次真正的请求
      * @Date 14:55 2020-08-27
@@ -71,7 +71,7 @@ public class CorsConfig {
     }
 
     /**
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @Description // 手动注入feign得转换器
      * @date 18:54 2020/8/30 0030
      */

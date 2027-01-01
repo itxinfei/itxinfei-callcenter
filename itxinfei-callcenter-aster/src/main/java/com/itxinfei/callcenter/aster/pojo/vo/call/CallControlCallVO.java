@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 /**
  * 呼叫控制会话快照。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "呼叫控制会话")

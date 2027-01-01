@@ -10,7 +10,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 
 /**
  * 外呼专用线程池配置。
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 public class OutCallExecutorConfig {

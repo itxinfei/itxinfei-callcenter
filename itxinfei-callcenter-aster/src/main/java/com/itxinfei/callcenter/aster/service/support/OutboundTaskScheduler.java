@@ -69,7 +69,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * 与底座 {@code OutAgiHandler} 的中继端点命名一致。CDR 中
  * {@code src=号码 / dst=robot / channel=PJSIP/<线路端点>} 的记录证明该链路可用。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

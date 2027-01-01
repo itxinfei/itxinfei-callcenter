@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>这里钉住的是「防线本身」：谁往 VO 上加回 {@code tenantCode}/{@code createOrg}/
  * {@code params} 之类的基类字段，或者把 {@code secret} 从写侧-only 改成可读，本测试立刻变红。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class Dec17VoContractTest {
 

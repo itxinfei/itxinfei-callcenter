@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Update;
 /**
  * TTS 预生成批次 Mapper。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface TtsPregenTaskMapper extends CallcenterBaseMapper<TtsPregenTaskDO> {

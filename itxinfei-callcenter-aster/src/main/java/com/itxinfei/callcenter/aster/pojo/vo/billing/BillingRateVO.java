@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 费率视图（B1）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "费率")

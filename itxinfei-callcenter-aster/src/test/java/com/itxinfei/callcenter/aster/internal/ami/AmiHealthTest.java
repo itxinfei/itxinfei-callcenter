@@ -18,7 +18,7 @@ import static org.mockito.Mockito.when;
 /**
  * AMI 健康检查口径：已连接不折腾、断连必重连、重连失败不抛给调度线程。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @ExtendWith(MockitoExtension.class)
 class AmiHealthTest {

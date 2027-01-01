@@ -17,7 +17,7 @@ import com.itxinfei.callcenter.aster.internal.audio.TtsClient;
 /**
  * 语音模型 enum
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Getter
 @AllArgsConstructor

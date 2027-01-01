@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
  * 原来直接返回 {@code CallTrunkDO}，基类内部字段一并外泄；本 VO 只保留页面要用的字段、
  * 派生端点标识与 {@code createTime}。认证密码与实体一致——只写不回显，编辑留空表示沿用原密码。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "线路中继")

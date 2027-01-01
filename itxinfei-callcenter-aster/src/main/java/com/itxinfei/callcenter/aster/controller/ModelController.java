@@ -31,7 +31,7 @@ import java.util.List;
 /**
  * 模型配置：语音大模型的接入参数（厂商、模型名、地址、Key）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Tag(name = "模型配置")
 @Validated

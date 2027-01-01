@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2021-05-08 17:28
  */
 @Configuration(proxyBeanMethods = false)

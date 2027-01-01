@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 智能体变量下拉列表 VO（仅已启用）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "智能体变量下拉列表 VO")

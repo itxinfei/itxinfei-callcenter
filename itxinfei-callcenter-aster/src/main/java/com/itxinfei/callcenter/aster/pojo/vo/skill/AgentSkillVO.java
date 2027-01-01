@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
  * <p>DEC-17：{@code GET /agent-skill/{id}} 原来直接返回 {@code AgentSkillDO}，基类内部字段一并外泄；
  * 本 VO 保留编辑回填要用的全量业务字段（含 conditionJson / actionJson）与 {@code createTime}。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "智能体技能详情")

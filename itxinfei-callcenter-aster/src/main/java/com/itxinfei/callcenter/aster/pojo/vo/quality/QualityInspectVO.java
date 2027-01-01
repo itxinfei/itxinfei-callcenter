@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * <p>DEC-17：{@code /quality/page}、{@code /quality/{id}}、{@code /quality/auto/{callId}} 原来直接返回
  * {@code QualityInspectDO}，基类内部字段一并外泄；本 VO 只保留页面要用的业务字段与 {@code createTime}。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "录音质检记录")

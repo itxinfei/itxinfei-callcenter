@@ -11,7 +11,7 @@ package com.itxinfei.callcenter.aster.service.support;
  * </ul>
  * 默认 6 秒起收、60 秒向上取整（Q9）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class BillingDurationCalculator {
 

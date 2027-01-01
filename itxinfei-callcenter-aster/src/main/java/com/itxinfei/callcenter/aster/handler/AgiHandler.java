@@ -51,7 +51,7 @@ import static org.asteriskjava.live.QueueMemberState.DEVICE_NOT_INUSE;
  * call_route，再交给 {@link InboundRouteDispatcher} 分派到坐席、技能组或 SIP。
  * 两套路由 ID 不互相冒充，未命中时保留稳定原因码并挂断。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Agi(value = "call.agi", support = AgiSupportImpl.class)

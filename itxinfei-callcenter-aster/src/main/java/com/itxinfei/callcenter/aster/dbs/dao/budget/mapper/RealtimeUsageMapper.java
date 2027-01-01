@@ -11,7 +11,7 @@ import org.apache.ibatis.annotations.Select;
  * 这张表只有一个用途：把"某智能体某天已经用掉多少秒"落到库里，
  * 好让后端重启后仍能接着算，不至于把免费额度聊穿。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface RealtimeUsageMapper {

@@ -21,7 +21,7 @@ import java.util.List;
  * <p>调度侧只做两件事：SQL 用「结果集合 + 全局最大次数 + 最早间隔」粗筛候选，
  * 再用 {@link #canRecall} 逐条按自己的阈值精确判定，避免为每个规则拼一段 OR 条件。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public final class RecallRules {

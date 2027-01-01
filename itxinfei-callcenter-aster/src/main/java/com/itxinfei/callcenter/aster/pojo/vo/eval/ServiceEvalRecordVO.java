@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
  * <p>{@code rawKey} 是客户按下的原始键位，换口径后是唯一证据，必须留；客户号码属运营数据不做掩码。
  * {@code createTime} 是基类里页面要用的展示字段，用与实体同款的双注解保留。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "服务评价记录")

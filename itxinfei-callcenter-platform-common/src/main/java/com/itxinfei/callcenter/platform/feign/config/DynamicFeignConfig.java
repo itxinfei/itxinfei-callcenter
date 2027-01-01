@@ -20,7 +20,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * <br/>
  * 不能被扫描这个类,否则所有feign接口都会被设置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Slf4j
 public class DynamicFeignConfig {

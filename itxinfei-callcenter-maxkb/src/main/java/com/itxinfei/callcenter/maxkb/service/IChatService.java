@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.maxkb.service;
 /**
  * 聊天Service
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface IChatService {
 

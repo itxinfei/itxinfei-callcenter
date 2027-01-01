@@ -19,7 +19,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 /**
  * 通知通道口径：未配置即静默跳过，发送失败不抛给采样任务。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)

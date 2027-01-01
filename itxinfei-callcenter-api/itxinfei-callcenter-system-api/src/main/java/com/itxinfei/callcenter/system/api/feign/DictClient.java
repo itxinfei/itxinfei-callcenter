@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * system服务字典Feign客户端
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @FeignClient(value = AppConstant.ITXINFEI_CALLCENTER_SYSTEM, fallbackFactory = DictClientFallback.class, path = "feign/core/dict")
 public interface DictClient {
@@ -20,7 +20,7 @@ public interface DictClient {
     /**
      * 根据dictTypeCode查询字典
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      */
     @GetMapping("/queryDictByType")
     R<List<SelectDTO>> queryDictByType(@RequestParam("dictTypeCode") String dictTypeCode);

@@ -90,7 +90,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Service
@@ -290,7 +290,7 @@ public class ProcessServiceImpl implements IProcessService {
      * @param agentId   智能体ID
      * @param support
      * @param outParams
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      **/
     @Override
     public void realtime(String agentId, AgiSupport support, Map<String, Object> outParams) {
@@ -409,7 +409,7 @@ public class ProcessServiceImpl implements IProcessService {
      * @param agentId   智能体ID
      * @param support
      * @param outParams
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      **/
     private void doRealtime(String agentId, AgiSupport support, CallInfoDO callRecord,
                             Map<String, Object> outParams,

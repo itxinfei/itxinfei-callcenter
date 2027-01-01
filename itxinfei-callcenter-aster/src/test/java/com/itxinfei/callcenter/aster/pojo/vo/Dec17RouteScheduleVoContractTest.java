@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code /schedule/page}、{@code /schedule/list}），租户、创建人、更新人、删除时间等内部口径一并外泄；
  * 本测试钉住新 VO 的字段白名单与映射行为。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class Dec17RouteScheduleVoContractTest {
 

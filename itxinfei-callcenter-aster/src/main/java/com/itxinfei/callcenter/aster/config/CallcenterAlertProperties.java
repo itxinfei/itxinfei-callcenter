@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
  * 属于运维经验值，先给默认、全部可环境变量覆盖。关闭开关只停告警，不停采集——
  * 指标本身在排查时还有用。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Component

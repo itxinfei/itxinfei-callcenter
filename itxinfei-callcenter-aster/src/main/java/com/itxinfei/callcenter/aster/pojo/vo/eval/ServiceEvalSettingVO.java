@@ -14,7 +14,7 @@ import java.io.Serializable;
  *
  * <p>设置没有时间展示需求，前端契约里也没有 {@code createTime}，故不带。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "服务评价设置")

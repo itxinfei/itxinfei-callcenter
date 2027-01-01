@@ -12,7 +12,7 @@ import java.util.List;
  * （join/answer/leave/abandon）合并成一行，只要没有 abandon 且有 leave 就算接通。
  * 一通电话被多次转接进不同队列时按队列分别计一行，所以总量是「进队次数」而不是通话数。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class SlaReportVO {

@@ -21,7 +21,7 @@ import java.io.IOException;
  * 写入 platform 版 {@link PaginationContext}，避免与其他分页过滤器各写一份
  * ThreadLocal 导致分页参数读不到（pageNumber 恒为 0）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Order(10)
 @RequiredArgsConstructor

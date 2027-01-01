@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
 /**
  * 坐席实时助手实现：鉴权 + 事件转发。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Service

@@ -11,7 +11,7 @@ import java.io.Serializable;
  * 包含阿里云短信服务的配置信息
  * </p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class AliSmsProperties implements Serializable {

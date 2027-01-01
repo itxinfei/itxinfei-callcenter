@@ -47,7 +47,7 @@ import java.util.Map;
  *     <li>满意率 = 分值 4-5 的记录数 / 已评价记录数。</li>
  * </ul>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Tag(name = "服务评价")
 @RestController

@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * 功能简单信息
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class FunctionSimpleVO implements Serializable {

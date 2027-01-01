@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Mapper;
 /**
  * Webhook 订阅 Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface WebhookMapper extends CallcenterBaseMapper<WebhookDO> {

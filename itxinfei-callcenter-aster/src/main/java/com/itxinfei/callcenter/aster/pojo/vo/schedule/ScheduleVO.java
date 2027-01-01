@@ -16,7 +16,7 @@ import java.io.Serializable;
  * <p>{@code type} 在实体里就是枚举且带 {@code @JsonValue}，这里照抄类型，对外仍是数字口径。
  * 日程只有名称与时间段等运营配置，没有凭据字段。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "日程")

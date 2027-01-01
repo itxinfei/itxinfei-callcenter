@@ -21,7 +21,7 @@ import java.util.List;
  * 每段的 {@code ok} 允许为 {@code null}，表示<b>该协议下无法校验</b>（例如级联模式的语音段），
  * 页面要显示成"跳过"而不是"失败"，避免误判。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "模型接入检测结果")

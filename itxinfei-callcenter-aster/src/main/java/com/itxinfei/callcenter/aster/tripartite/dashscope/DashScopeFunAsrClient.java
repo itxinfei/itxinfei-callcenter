@@ -48,7 +48,7 @@ import java.util.function.Function;
  * <br/>
  * <a href="https://help.aliyun.com/zh/model-studio/real-time-speech-recognition-user-guide">接口文档</a>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class DashScopeFunAsrClient implements AsrClient {

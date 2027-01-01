@@ -33,7 +33,7 @@ import java.util.function.Consumer;
  * 注意：同一通道上 {@link MediaStreamSession#play} 与本播放器的音频会相互交叠，
  * 业务方应串行使用（先播完提示音再启用播放器）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class MediaStreamPlayer implements AutoCloseable {

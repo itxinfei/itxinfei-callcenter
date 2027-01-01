@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * TTS 预生成批次进度视图：批次头 + 明细列表。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class TtsPregenTaskVO {

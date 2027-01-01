@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * 选择列表
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class SelectDTO implements Serializable {

@@ -7,7 +7,7 @@ import lombok.Data;
 /**
  * 智能体技能分页条件
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "智能体技能查询条件")

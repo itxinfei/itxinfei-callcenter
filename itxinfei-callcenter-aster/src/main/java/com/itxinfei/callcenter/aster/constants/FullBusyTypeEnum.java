@@ -6,7 +6,7 @@ import com.mybatisflex.annotation.EnumValue;
 /**
  * 技能组全忙处理方式
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public enum FullBusyTypeEnum {
 

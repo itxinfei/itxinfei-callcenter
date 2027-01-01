@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * <p>与列表用的 {@link PostVO} 区分开：详情不再带 userNum，也不含租户与基类内部字段
  * （tenantCode / createOrg / createUser / updateUser / deleteTime / params）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class PostDetailVO implements Serializable {

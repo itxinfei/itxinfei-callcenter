@@ -27,7 +27,7 @@ import java.util.Map;
  * {@code @Dict} 译文，前端 {@code useDictItemForm.ts} 依赖 {@code params.locale} 回显语言名。
  * 这不是基类内部字段，属有意保留。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class DictVO implements Serializable {

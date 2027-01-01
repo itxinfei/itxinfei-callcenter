@@ -29,7 +29,7 @@ import java.util.Date;
  * <p>注意：内部 Feign 接口 {@code /feign/core/user/get} 需要 {@code tenantCode}，
  * 已改为直接从实体取数（见 {@code UserClientController#get}），不要再用本 VO 兜。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class UserVO implements Serializable {

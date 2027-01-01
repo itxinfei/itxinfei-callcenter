@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 /**
  * 外呼拦截记录服务（C1/C2/B3/N2 共用证据表）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface IInterceptLogService {
 

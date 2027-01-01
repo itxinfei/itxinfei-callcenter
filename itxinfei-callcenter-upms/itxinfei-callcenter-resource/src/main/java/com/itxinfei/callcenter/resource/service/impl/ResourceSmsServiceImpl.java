@@ -18,7 +18,7 @@ import com.mybatisflex.core.query.QueryWrapper;
  * 短信配置表服务实现类
  * </p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 @RequiredArgsConstructor
@@ -29,7 +29,7 @@ public class ResourceSmsServiceImpl extends BaseServiceImpl<ResourceSmsMapper, R
     /**
      * 通过code查询短信配置
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param code 短信编码
      * @return TbResourceSms 短信配置实体
      */

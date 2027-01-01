@@ -7,7 +7,7 @@ import java.io.Serializable;
 /**
  * 阿里TTS配置类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class AliTtsOption implements Serializable {

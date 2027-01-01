@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
  * logger，不能各写各的。此前 {@code OperateLog} 自己 new 了一个同名的 logger，新增登录审计时
  * 收口到这里，避免出现两个「都像审计」的入口。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class AuditLog {
 

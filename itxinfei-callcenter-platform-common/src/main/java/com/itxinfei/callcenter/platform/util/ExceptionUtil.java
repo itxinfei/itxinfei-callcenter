@@ -4,7 +4,7 @@ package com.itxinfei.callcenter.platform.util;
 /**
  * 异常工具
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public class ExceptionUtil extends cn.hutool.core.exceptions.ExceptionUtil {
 

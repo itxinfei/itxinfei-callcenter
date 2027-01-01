@@ -13,7 +13,7 @@ import tools.jackson.core.JsonGenerator;
 /**
  * ELK 日志字段提供者：把 traceId 写入 JSON 日志。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class TraceIdJsonProvider extends AbstractFieldJsonProvider<ILoggingEvent>
         implements FieldNamesAware<LogstashFieldNames> {

@@ -13,7 +13,7 @@ import java.io.Serializable;
  * <p>DEC-17：只声明组织树页面在用的字段，不继承实体——继承会把基类内部口径
  * （tenantCode / createOrg / updateUser / updateTime / deleteTime / params）整包带进响应。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class OrgVO implements Serializable {

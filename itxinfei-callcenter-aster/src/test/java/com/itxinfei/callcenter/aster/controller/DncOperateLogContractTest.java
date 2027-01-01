@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>背景：这三个域的写操作此前无操作留痕，运维改完只能翻库；现统一接入平台既有的
  * 注解 + 切面 + JdbcLogClient 落库链路（见 docs/64 §八十二）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class DncOperateLogContractTest {
 

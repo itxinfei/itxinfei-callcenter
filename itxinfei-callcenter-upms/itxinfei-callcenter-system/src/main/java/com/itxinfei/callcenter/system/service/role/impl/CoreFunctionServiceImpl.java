@@ -48,7 +48,7 @@ import static com.itxinfei.callcenter.platform.constants.CallcenterConstants.TOP
 /**
  * 功能服务实现
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 @RequiredArgsConstructor
@@ -155,7 +155,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
     /**
      * 查询菜单列表
      * 
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param map 查询条件
      * @return 数据功能列表
      */
@@ -168,7 +168,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
     /**
      * 客户端下的接口资源
      * 
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param roleIds 角色ID列表
      * @param clientId 客户端ID
      * @return 接口资源列表
@@ -193,7 +193,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 	 *
 	 * @param codeExistsBO 功能编码
 	 * @return 功能ID
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 */
 	@Override
 	public boolean existsByCode(CodeExistsBO codeExistsBO) {

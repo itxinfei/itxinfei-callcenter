@@ -13,7 +13,7 @@ import java.io.Serializable;
  * （tenantCode / createOrg / updateUser / updateTime / deleteTime / params）整包带进响应。
  * 这里只声明列表页与选择框在用的字段。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class PostVO implements Serializable {

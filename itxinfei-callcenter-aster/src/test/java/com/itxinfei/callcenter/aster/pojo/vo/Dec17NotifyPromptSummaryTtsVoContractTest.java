@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 提示词最后修改人/时间、摘要生成时间），且与同域既有列表 VO（{@code AiPromptListVO}）保持一致，故按白名单保留；
  * 租户、创建部门/人、删除时间、扩展参数属内部口径，一律禁止出现。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class Dec17NotifyPromptSummaryTtsVoContractTest {
 

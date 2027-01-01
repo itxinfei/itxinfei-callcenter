@@ -34,7 +34,7 @@ import java.util.Objects;
  * 写入顺序为先 Asterisk 表、后业务表：Asterisk 表写失败时业务表还没动，事务回滚是干净的；
  * 反过来则可能留下「业务有分机、PBX 没有」的脏状态。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

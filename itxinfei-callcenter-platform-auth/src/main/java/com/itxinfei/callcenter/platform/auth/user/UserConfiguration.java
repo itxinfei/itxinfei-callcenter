@@ -8,7 +8,7 @@ import org.springframework.core.Ordered;
 import com.itxinfei.callcenter.platform.util.user.UserConfig;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2025/1/15 21:46
  */
 @AutoConfiguration

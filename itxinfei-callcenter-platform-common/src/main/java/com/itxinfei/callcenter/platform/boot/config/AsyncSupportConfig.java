@@ -23,7 +23,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * platform-common 后 BOOT 与 CLOUD 各自自洽；裸 {@code @Async} 的默认执行器按 Spring 常量兜底
  * 解析到本类的 {@code taskExecutor}，线程名口径（itxinfei-callcenter-async-*）不变。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AutoConfiguration(before = TaskExecutionAutoConfiguration.class)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)

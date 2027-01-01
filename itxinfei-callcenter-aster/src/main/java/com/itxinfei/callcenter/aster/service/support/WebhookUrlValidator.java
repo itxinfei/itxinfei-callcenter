@@ -22,7 +22,7 @@ import java.net.UnknownHostException;
  * 并在连接层强制使用同一份地址封堵：{@code WebhookDispatcher} 的 Apache HttpClient 5
  * 通过 {@code DnsResolver} 只读这份快照，绝不二次解析。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class WebhookUrlValidator {

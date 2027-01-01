@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 /**
  * 通道看门狗回收口径：最长存活、振铃未接超时、单次上限与容错。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @ExtendWith(MockitoExtension.class)
 class ChannelWatchdogSchedulerTest {

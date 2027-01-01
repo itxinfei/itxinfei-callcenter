@@ -6,7 +6,7 @@ import cn.hutool.core.util.IdUtil;
 /**
  * 雪花ID生成工具
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SnowFlakeIdUtil {
 
@@ -15,7 +15,7 @@ public class SnowFlakeIdUtil {
      *
      * @param workerId 终端ID
      * @param dataCenterId 数据中心ID
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return 雪花ID
      **/
     public static long nextId(long workerId, long dataCenterId){
@@ -25,7 +25,7 @@ public class SnowFlakeIdUtil {
     /**
      * 生成ID
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return 雪花ID
      **/
     public static long nextId(){
@@ -35,7 +35,7 @@ public class SnowFlakeIdUtil {
     /**
      * 生成ID(字符串形式)
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return ID 字符串形式
      **/
     public static String nextIdStr(){

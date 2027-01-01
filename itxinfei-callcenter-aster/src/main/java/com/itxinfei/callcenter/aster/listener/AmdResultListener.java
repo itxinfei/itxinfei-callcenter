@@ -24,7 +24,7 @@ import com.itxinfei.callcenter.aster.internal.ami.listener.EventAbstractListener
  * <p>{@link AmdEvent} 必须注册到 asterisk-java（{@code registerUserEventClass}）才会被实例化，
  * 否则未知用户事件只会得到一个丢光自定义头的 {@code ManagerEvent}。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Order(60)

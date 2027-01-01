@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * @Author 心飞为你飞
+ * @Au itxinfei（心飞为你飞）
  * @Date 2021/4/4 0004 22:03
  */
 @AllArgsConstructor
@@ -69,7 +69,7 @@ public class HttpInfoHandler {
 
     /**
      * 获取请求类型
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @return java.util.List<java.lang.String>
      **/
     public List<String> getMethodTypes() {
@@ -83,7 +83,7 @@ public class HttpInfoHandler {
 
     /**
      * 获取数据请求类型
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param method 
      * @return void
      */
@@ -98,7 +98,7 @@ public class HttpInfoHandler {
 
     /**
      * 获取所有参数
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param method 请求方式
      * @return com.alibaba.fastjson2.JSONArray
      **/
@@ -127,7 +127,7 @@ public class HttpInfoHandler {
 
     /**
      * 获取path参数
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @Date 17:01 2021-04-06
      * @param method 请求类型
      * @return java.util.List<java.util.Map<java.lang.String,java.lang.String>>
@@ -146,7 +146,7 @@ public class HttpInfoHandler {
 
     /**
      * 获取header参数
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param method 请求方式
      * @param required 是否只获取必填参数
      * @return java.util.List<java.util.Map<java.lang.String,java.lang.String>>
@@ -170,7 +170,7 @@ public class HttpInfoHandler {
 
     /**
      * 获取Body参数
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param method 
      * @return java.util.List<java.util.Map<java.lang.String,java.lang.String>>
      */
@@ -190,7 +190,7 @@ public class HttpInfoHandler {
     /**
      * 获取formData参数
      *  只要不是path和header、body统一按from处理
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param method
      * @param required 是否只获取必填参数
      * @return java.util.List<java.util.Map<java.lang.String,java.lang.String>>
@@ -260,7 +260,7 @@ public class HttpInfoHandler {
 
     /**
      * 获取body参数得值
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param schema
      * @param level 循环层级，防止无限获取下去
      * @return java.lang.String
@@ -294,7 +294,7 @@ public class HttpInfoHandler {
 
     /**
      * 获取xml顶级类型
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param method 请求方式
      * @param name   参数名称
      * @return java.lang.String

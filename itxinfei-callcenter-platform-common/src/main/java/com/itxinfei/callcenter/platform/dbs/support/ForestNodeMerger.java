@@ -22,7 +22,7 @@ import static com.itxinfei.callcenter.platform.constants.StringPool.*;
 /**
  * 森林节点归并类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class ForestNodeMerger {
 
@@ -94,13 +94,13 @@ public class ForestNodeMerger {
 
     /**
      * 获取顶级ID
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param list
      * @return java.lang.String
      **/
     /**
      * 获取顶级ID
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param list
      * @return java.lang.String
      **/
@@ -121,7 +121,7 @@ public class ForestNodeMerger {
 
     /**
      * bean转MAP
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param t
      * @return java.util.Map<java.lang.String,java.lang.Object>
      **/

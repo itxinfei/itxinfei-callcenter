@@ -8,7 +8,7 @@ import lombok.experimental.Accessors;
  * <p>{@code blocked=true} 表示本次外呼应被拦截；{@code ruleLevel} 说明命中的层级，
  * 供拦截记录与运营排查使用。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Accessors(chain = true)

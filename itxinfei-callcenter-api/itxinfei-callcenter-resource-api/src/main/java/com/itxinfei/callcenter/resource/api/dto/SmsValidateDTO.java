@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * 短信验证参数
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Accessors(chain = true)

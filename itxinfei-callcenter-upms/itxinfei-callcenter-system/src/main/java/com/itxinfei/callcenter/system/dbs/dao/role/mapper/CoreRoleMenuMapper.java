@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.system.dbs.entity.role.CoreRoleMenu;
 /**
  * 角色菜单数据访问映射器
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface CoreRoleMenuMapper extends CallcenterBaseMapper<CoreRoleMenu> {

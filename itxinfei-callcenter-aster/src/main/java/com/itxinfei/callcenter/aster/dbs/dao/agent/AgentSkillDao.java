@@ -22,7 +22,7 @@ import static com.itxinfei.callcenter.aster.dbs.entity.agent.table.AgentSkillDOT
 /**
  * 智能体对话机器人 Dao
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class AgentSkillDao extends CallcenterCrudService<AgentSkillMapper, AgentSkillDO> implements BaseDaoWrapper<AgentSkillDO> {

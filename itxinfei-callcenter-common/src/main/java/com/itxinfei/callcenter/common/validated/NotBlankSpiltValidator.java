@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 字符串分割校验
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class NotBlankSpiltValidator implements ConstraintValidator<NotBlankSpilt, String> {
 

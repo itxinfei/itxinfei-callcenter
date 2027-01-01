@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 不打断词组 搜索业务对象
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class NoInterruptBO {

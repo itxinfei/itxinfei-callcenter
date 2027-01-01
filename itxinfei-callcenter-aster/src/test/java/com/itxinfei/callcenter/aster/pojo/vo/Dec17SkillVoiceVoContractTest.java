@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>本批覆盖 {@code /skill/page}、{@code /skill/list}、{@code /skill/{id}}、
  * {@code /voice/page}、{@code /voice/list}、{@code /voice/{id}} 六个原来裸返实体的接口。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class Dec17SkillVoiceVoContractTest {
 

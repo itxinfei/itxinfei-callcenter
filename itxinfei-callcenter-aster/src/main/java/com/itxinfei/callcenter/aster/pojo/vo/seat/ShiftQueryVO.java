@@ -5,7 +5,7 @@ import lombok.Data;
 /**
  * 班次分页查询条件。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ShiftQueryVO {

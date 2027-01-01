@@ -8,14 +8,14 @@ import java.util.List;
 /**
  * 用户角色关系
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public interface CoreUserRoleService extends BaseService<CoreUserRole> {
 
     /**
      * 根据用户ID查询角色ID列表
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param userId 用户ID
      * @return 角色ID列表
      **/

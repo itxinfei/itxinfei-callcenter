@@ -7,7 +7,7 @@ import lombok.Data;
 /**
  * 线路测试请求。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "线路测试请求")

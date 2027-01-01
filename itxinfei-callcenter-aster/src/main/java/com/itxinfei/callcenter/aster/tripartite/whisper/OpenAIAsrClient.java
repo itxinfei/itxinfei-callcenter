@@ -47,7 +47,7 @@ import java.util.function.Function;
  * <br/>
  * <a href="https://github.com/collabora/WhisperLive">WhisperLive 项目</a>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class OpenAIAsrClient implements AsrClient {

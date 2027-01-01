@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * 带过期时间的map
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class CacheMap<K, V> extends ConcurrentHashMap<K, V> {
 

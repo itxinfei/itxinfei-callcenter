@@ -23,7 +23,7 @@ import static com.itxinfei.callcenter.user.dbs.entity.table.CorePostTableDef.COR
 /**
  * 岗位SQL
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class CorePostDao extends CallcenterCrudService<CorePostMapper, CorePost> implements BaseDaoWrapper<CorePost> {
@@ -31,7 +31,7 @@ public class CorePostDao extends CallcenterCrudService<CorePostMapper, CorePost>
     /**
      * 查询分页
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param map 查询条件
      * @return 数据
      **/

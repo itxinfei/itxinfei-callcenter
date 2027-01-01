@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * 覆盖经服务端发起/接管的通道；单次最多处理 {@code batch-limit} 路，
  * 挂断失败只记日志，不影响后续扫描。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

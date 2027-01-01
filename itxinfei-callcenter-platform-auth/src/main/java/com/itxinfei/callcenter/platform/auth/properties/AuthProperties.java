@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * 鉴权配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Data
 @ConfigurationProperties("itxinfei-callcenter.auth")

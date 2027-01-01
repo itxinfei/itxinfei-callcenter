@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * D-T13-06 导出落盘配置回归：默认值与目录归一化
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class ExportPropertiesTest {
 

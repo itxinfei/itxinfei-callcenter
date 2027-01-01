@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * 坐席状态流水 Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface CallSeatStateLogMapper extends CallcenterBaseMapper<CallSeatStateLogDO> {

@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 顶级菜单VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class MenuVO implements Serializable {

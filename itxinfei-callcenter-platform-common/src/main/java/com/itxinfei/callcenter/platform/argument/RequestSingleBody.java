@@ -9,7 +9,7 @@ import java.lang.annotation.*;
 /**
  * 用来接收单个Body参数
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Target(ElementType.PARAMETER)
 @Retention(RetentionPolicy.RUNTIME)

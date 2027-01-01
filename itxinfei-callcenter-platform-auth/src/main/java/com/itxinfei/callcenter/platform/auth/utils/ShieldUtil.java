@@ -25,7 +25,7 @@ import java.util.Optional;
 /**
  * 系统鉴权信息获取工具
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Slf4j
 public class ShieldUtil {

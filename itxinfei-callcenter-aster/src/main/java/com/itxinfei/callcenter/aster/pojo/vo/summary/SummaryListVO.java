@@ -9,7 +9,7 @@ import java.util.Date;
 /**
  * AI 通话摘要列表行：摘要本体 + 通话关键信息（号码/时间）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "AI 通话摘要列表行")

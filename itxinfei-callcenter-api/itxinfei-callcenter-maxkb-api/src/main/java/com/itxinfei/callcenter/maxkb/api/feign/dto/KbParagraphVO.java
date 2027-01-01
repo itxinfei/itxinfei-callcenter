@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * 知识库命中段落（仅保留 RAG 所需字段，MaxKB 其余字段忽略）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class KbParagraphVO implements Serializable {

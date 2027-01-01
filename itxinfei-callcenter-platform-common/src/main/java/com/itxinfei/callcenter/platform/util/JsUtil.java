@@ -8,14 +8,14 @@ import javax.script.ScriptException;
 /**
  * JS工具
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class JsUtil {
 
     /**
      * 执行JS脚本中的方法
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param js 脚本
      * @param func 方法名
      * @param args 参数

@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  * <p>判定优先级高于全局名单与租户名单：allow 单次放行 / block 单次拉黑。
  * effect=single 命中后由服务删除该行，回到「按全局/租户名单重新判定」的口径。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "call_dnc_override")

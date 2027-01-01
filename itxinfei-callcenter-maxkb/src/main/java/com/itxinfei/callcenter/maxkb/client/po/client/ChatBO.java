@@ -6,7 +6,7 @@ import lombok.Getter;
 /**
  * 聊天请求体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Getter
 @Builder

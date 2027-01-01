@@ -18,7 +18,7 @@ import java.util.Date;
  * <p>监听/耳语/强插是敏感动作：先申请票据（记录谁、对哪通通话、什么模式），
  * 再拿票使用——一次一密、5 分钟失效，防止接口被拿去无限监听，也留下审计线索。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "call_monitor_ticket")

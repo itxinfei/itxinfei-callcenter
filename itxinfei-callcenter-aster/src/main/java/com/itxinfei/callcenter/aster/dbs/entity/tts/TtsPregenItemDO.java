@@ -12,7 +12,7 @@ import lombok.EqualsAndHashCode;
 /**
  * TTS 预生成明细：一条文本一行，独立记录状态与结果，支撑单条重试与进度展示。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "tts_pregen_item")

@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit;
  *   <li>移交给 {@link MediaStreamSession} 进行双向音频流处理</li>
  * </ol>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @RequiredArgsConstructor

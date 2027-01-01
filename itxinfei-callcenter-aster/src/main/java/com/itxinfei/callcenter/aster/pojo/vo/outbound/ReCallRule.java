@@ -11,7 +11,7 @@ import java.io.Serializable;
  * <p>老任务只有「一个结果集合 + 统一次数 + 统一间隔」，忙线和空号被同等对待。
  * 这里把它拆成按结果分级的规则，存进 {@code ivr_out_task.re_call_policy}（JSON）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ReCallRule implements Serializable {

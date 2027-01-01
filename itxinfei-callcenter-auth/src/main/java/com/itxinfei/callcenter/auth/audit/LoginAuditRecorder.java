@@ -25,7 +25,7 @@ import java.time.format.DateTimeFormatter;
  * <p>日志客户端用 {@link ObjectProvider} 取：BOOT 模式下是 {@code JdbcLogClient}，CLOUD 模式下是
  * Feign 转发到 log 服务；两者都没有时（比如本地起服务没连库）只留审计文件，不拖垮登录主流程。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

@@ -6,7 +6,7 @@ import com.mybatisflex.annotation.EnumValue;
 /**
  * 路由目标类型
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public enum CallRouteTargetEnum {
 

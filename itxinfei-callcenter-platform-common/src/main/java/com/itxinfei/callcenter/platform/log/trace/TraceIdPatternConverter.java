@@ -7,7 +7,7 @@ import org.slf4j.MDC;
 /**
  * traceId 日志转换器：优先取 Skywalking TID，缺失时回落 MDC，并回写 MDC 供后续输出使用。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class TraceIdPatternConverter extends LogbackPatternConverter {
 

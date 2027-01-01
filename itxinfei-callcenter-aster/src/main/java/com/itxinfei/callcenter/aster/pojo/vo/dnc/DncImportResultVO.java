@@ -7,7 +7,7 @@ import lombok.Data;
  * 禁呼名单导入结果：把实际入库数与跳过数（批内重复 + 库内已存在）回给前端，
  * 避免「贴了 100 个只进去 92 个」说不清。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class DncImportResultVO {

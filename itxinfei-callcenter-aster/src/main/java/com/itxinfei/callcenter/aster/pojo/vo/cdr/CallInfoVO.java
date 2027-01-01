@@ -24,7 +24,7 @@ import java.util.Date;
  * （tenantCode/createOrg/createUser/updateUser/updateTime/params）一并进了浏览器。本 VO 只保留
  * 页面要用的业务字段与 {@code createTime}（审计展示用），字段类型与注解照抄 DO，保证序列化形态不变。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "通话记录")

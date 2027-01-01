@@ -30,7 +30,7 @@ import java.time.Duration;
  *   <li>超时值 &lt;= 0 视为不限，直接放行（用于排查问题时临时关闭）。</li>
  * </ul>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class TimeoutChatAdvisor implements CallAdvisor, StreamAdvisor {
 

@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 /**
  * 质检申诉 Service：坐席对质检结果不认可时发起，质检主管复核；通过后可以顺带修正总分。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface IQualityAppealService {
 

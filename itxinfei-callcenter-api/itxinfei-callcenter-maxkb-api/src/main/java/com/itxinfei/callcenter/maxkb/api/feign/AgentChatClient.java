@@ -11,7 +11,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 /**
  * MAXKB 聊天客户端
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @FeignClient(value = AppConstant.ITXINFEI_CALLCENTER_SMART_MAXKB, path = "/feign/chat")
 public interface AgentChatClient {
@@ -23,7 +23,7 @@ public interface AgentChatClient {
      * @param issue  问题
      * @param reChat 是否重新开始对话
      * @return 回复内容
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      **/
     @GetMapping(value = "/message", produces=APPLICATION_JSON_VALUE)
     R<String> message(@RequestParam("phone") String phone,

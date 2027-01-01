@@ -5,7 +5,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 import com.itxinfei.callcenter.user.dbs.entity.CorePost;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2022-09-16 17:57
  */
 @Mapper

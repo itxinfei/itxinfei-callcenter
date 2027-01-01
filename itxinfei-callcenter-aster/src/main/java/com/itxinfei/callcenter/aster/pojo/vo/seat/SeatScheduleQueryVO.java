@@ -7,7 +7,7 @@ import java.time.LocalDate;
 /**
  * 坐席排班分页查询条件。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class SeatScheduleQueryVO {

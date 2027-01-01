@@ -19,7 +19,7 @@ import java.util.function.Predicate;
 /**
  * 对事件进行链路管理
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class LinkedEventListener extends EventAbstractListener {

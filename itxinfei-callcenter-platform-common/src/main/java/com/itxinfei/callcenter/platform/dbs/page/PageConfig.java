@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.dbs.config.properties.MybatisProperties;
  * 分页过滤器注册并装配 platform 版
  * {@link PageFilter}。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AutoConfiguration
 public class PageConfig {

@@ -11,7 +11,7 @@ import java.io.Serializable;
  * <br/>
  * 所有字段均为可选，为 null 时不覆盖配置文件的对应值。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class DashScopeAsrOption implements Serializable {

@@ -24,7 +24,7 @@ import java.lang.reflect.Proxy;
  * 避免通过HTTP请求转发到自身，提升性能并简化调用链路。
  * </p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AutoConfiguration
 @ConditionalOnProperty(name = "itxinfei-callcenter.server", havingValue = "BOOT")

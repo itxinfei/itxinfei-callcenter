@@ -15,7 +15,7 @@ import java.io.Serializable;
  * <br/>
  * 页面流程中配置的 asrOption 会动态覆盖此处配置，参见 {@link OpenAIAsrOption}
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Component

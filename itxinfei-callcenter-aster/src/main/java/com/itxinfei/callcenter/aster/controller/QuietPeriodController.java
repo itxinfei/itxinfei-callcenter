@@ -42,7 +42,7 @@ import static com.itxinfei.callcenter.platform.exception.annotation.OperateLog.B
  *
  * <p>时段是外呼守卫的合规开关：命中即拦，命中记录写 call_intercept_log。默认不配置 = 不拦截。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Tag(name = "禁呼时段")
 @Validated

@@ -25,7 +25,7 @@ import java.util.Map;
  * <p>掩码回显口径与第一批模型 apiKey 一致：提交内容仍是掩码值即视为未修改，库内原值不动；
  * 要看明文只能整段重填。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "智能体变量详情")

@@ -12,7 +12,7 @@ import org.springframework.jmx.support.RegistrationPolicy;
  * 导入FastDFS客户端配置并解决JMX重复注册bean的问题
  * </p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration(proxyBeanMethods = false)
 @Import(FdfsClientConfig.class)

@@ -19,7 +19,7 @@ import java.io.Serializable;
  * ps_contacts），不属于基类内部口径，看板上必须与 {@code status} 分开呈现，故保留。
  * 分机号、端点 ID 是运营配置数据，不是凭据；分机注册密码另有专门接口按「本人明文 / 他人掩码」下发，不在本 VO。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "坐席")

@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  *
  * <p>每次真实推送都留一条，成功与否、耗时、对端返回码都在这里，便于业务方对账与排障。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "call_webhook_log")

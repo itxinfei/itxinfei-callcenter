@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * <br/>
  * 模型文档：<a href="https://help.aliyun.com/zh/model-studio/cosyvoice-java-sdk">CosyVoice Java SDK</a>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class DashScopeCosyVoiceTtsClient implements TtsClient {

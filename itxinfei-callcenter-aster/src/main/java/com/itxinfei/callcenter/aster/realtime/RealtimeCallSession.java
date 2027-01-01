@@ -96,7 +96,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * {@link #phase}（CAS）、{@link #modelSession}/{@link #lastUserText}/{@link #ticker}（volatile）、
  * {@link #signals} 与 {@link #transferRequest}（与 AGI 线程交接），详见各字段注释。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class RealtimeCallSession implements RealtimeSessionListener, RealtimeSpeaker, RealtimeCallControl {

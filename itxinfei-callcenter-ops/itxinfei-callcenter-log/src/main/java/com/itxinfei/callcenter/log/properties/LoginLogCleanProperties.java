@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 /**
  * 登录日志清理配置（docs/74 §4.2：审计口径 180 天）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Component

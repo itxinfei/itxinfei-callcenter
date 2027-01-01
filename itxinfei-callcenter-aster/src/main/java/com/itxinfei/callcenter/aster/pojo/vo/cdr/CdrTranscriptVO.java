@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * <p>DEC-17：{@code /cdr/{id}/transcript} 原来直接返回 {@code CallRecordTranscriptDO}，基类内部字段
  * 一并外泄；本 VO 只保留转写展示所需字段（页面用到 {@code createTime}/{@code updateTime}，故保留）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "录音转写文本")

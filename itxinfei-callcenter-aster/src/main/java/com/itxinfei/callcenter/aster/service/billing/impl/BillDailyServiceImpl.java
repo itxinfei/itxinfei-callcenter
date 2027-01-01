@@ -38,7 +38,7 @@ import java.util.Optional;
  * 故「线路」维度可用 {@link TrunkEndpoint#parse} 还原 targetId；「号码」维度当前 CDR 未落
  * 号码池条目 ID，暂不产出（见 docs/74 §三）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Service

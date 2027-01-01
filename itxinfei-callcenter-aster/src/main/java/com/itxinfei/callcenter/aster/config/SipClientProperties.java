@@ -12,7 +12,7 @@ import java.util.List;
  * <p>
  * 默认值面向当前测试环境；生产通过 Nacos 覆盖成域名和正式 wss 端口。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Component

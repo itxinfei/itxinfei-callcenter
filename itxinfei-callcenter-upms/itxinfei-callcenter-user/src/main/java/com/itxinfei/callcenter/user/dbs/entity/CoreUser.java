@@ -30,7 +30,7 @@ import static com.itxinfei.callcenter.common.constants.ServiceCodeConstants.EMAI
 /**
  * 用户信息
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Data
 @EqualsAndHashCode(callSuper = true)

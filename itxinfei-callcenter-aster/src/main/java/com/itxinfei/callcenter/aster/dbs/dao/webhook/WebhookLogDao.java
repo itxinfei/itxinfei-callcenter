@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.platform.dbs.service.CallcenterCrudService;
 /**
  * Webhook 投递记录 DAO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class WebhookLogDao extends CallcenterCrudService<WebhookLogMapper, WebhookLogDO> {

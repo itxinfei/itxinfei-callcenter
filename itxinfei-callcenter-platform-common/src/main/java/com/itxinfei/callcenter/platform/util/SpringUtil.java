@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 /**
  * Spring工具类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class SpringUtil extends cn.hutool.extra.spring.SpringUtil implements ApplicationListener<ApplicationStartingEvent> {
@@ -23,7 +23,7 @@ public class SpringUtil extends cn.hutool.extra.spring.SpringUtil implements App
     /**
      * 是否存在bean
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param beanId bean名称
      * @return 是否存在
      **/
@@ -34,7 +34,7 @@ public class SpringUtil extends cn.hutool.extra.spring.SpringUtil implements App
     /**
      * 是否存在bean
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param clazz Bean类
      * @return 是否存在
      **/
@@ -65,7 +65,7 @@ public class SpringUtil extends cn.hutool.extra.spring.SpringUtil implements App
     /**
      * 获取主类
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return 主类
      **/
     public static Class<?> getMainClass(){

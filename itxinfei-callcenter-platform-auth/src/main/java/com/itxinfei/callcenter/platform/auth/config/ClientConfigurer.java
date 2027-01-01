@@ -17,7 +17,7 @@ import java.util.Set;
 /**
  * 拦截器配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Configuration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)

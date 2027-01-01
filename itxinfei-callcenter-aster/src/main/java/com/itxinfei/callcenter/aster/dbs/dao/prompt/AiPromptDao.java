@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 /**
  * AI 提示词 Dao
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class AiPromptDao extends CallcenterCrudService<AiPromptMapper, AiPromptDO> implements BaseDaoWrapper<AiPromptDO> {

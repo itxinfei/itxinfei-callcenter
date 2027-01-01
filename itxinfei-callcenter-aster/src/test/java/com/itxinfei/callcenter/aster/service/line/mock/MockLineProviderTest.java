@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Mock 线路供应商的契约测试：验证无真实线路时唯一允许的行为。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class MockLineProviderTest {
 

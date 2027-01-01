@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * DEC-17 智能体域出参契约：知识库 / 画像 / 技能 / 变量四个详情（外加画像分页）由裸返 DO 改 VO，
  * 基类内部字段不得再出现；变量 headers/forms 按掩码回显且「提交仍是掩码即视为未改」。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class Dec17AgentVoContractTest {
 

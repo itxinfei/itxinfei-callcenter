@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 服务评价明细查询条件
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "服务评价明细查询条件")

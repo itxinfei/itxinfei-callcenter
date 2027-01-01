@@ -5,7 +5,7 @@ import java.lang.annotation.*;
 
 /**
  * 自定义操作日志记录注解
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Target({ ElementType.METHOD })
 @Retention(RetentionPolicy.RUNTIME)

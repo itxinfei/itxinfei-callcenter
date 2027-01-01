@@ -21,7 +21,7 @@ import java.util.Optional;
  *
  * <p>只负责从登录上下文写入 tenantCode / tenantSkip / 已认证标记；路径级策略查 {@link TenantPathPolicy}（DEC-04）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

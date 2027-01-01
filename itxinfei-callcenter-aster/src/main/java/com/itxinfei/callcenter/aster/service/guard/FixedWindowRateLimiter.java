@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * <p>单实例口径：多个 boot 实例各自计数，总发起量会放大。若哪天多实例部署，
  * 把这里换成 Redisson 的 RRatelimiter（项目已引入 Redisson），判定接口不用动。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class FixedWindowRateLimiter {

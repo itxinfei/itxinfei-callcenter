@@ -31,7 +31,7 @@ import java.util.UUID;
 /**
  * 导出excel
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class BeanExcelUtil<T> {
 
@@ -207,7 +207,7 @@ public class BeanExcelUtil<T> {
     /**
      * 导出模板
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
      * @param sheetName sheet页
      * @return java.lang.String
      */
@@ -247,7 +247,7 @@ public class BeanExcelUtil<T> {
     /**
      * 生成表头
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
      * @param cell 列
      * @param row  行
      */

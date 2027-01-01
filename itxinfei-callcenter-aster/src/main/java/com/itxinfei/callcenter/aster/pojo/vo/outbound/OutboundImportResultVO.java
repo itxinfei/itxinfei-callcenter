@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 号码导入结果：成功入库之外，把禁呼剔除与重复跳过也回给前端，避免「导了 100 个只进去 92 个」说不清。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class OutboundImportResultVO {

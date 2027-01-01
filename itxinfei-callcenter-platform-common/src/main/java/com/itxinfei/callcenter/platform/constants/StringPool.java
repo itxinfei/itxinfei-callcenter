@@ -4,7 +4,7 @@ import cn.hutool.core.text.StrPool;
 
 /**
  * 静态 String 池
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface StringPool extends StrPool {
 

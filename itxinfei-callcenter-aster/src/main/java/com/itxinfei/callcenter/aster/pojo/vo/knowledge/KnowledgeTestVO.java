@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 知识库检索试搜结果
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "知识库检索试搜结果")

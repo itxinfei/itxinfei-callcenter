@@ -21,7 +21,7 @@ import java.time.format.DateTimeFormatter;
  * 「HH:mm:ss」，与原 Jackson 2 侧 JavaTimeModule 的自定义行为保持一致；
  * Jackson 3 内置 java.time 支持默认输出 ISO 格式，这里覆盖回项目口径。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class DateTimePatternModule {
 

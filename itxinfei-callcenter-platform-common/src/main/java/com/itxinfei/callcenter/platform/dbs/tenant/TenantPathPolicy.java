@@ -25,7 +25,7 @@ import java.util.List;
  * 必须排在 {@code /core/tenant/**} 之前——这两个端点没有 isRoot 兜底，若随前缀一起放行，
  * 停用租户的令牌会因跳过校验而枚举全量租户。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class TenantPathPolicy {
 

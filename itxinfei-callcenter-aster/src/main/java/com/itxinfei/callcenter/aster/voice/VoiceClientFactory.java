@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 音色注册客户端工厂
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

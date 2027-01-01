@@ -12,7 +12,7 @@ import java.util.HashMap;
 /**
  * 文件类型
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Slf4j
 public class FileType {
@@ -59,7 +59,7 @@ public class FileType {
 
     /**
      * @return 文件头信息
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * <p>
      * 方法描述：根据输入流获取文件头信息
      */
@@ -80,7 +80,7 @@ public class FileType {
 
     /**
      * @return 文件头信息
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * <p>
      * 方法描述：根据输入流获取文件头信息
      */
@@ -116,7 +116,7 @@ public class FileType {
     /**
      * @param src 要读取文件头信息的文件的byte数组
      * @return 文件头信息
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * <p>
      * 方法描述：将要读取文件头信息的文件的byte数组转换成string类型表示
      */

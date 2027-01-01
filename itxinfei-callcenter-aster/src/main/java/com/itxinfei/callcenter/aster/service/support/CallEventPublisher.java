@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
  *
  * <p>发布永远不抛异常——事件推送是旁路，不能拖垮 AMI 处理、落库或呼叫控制。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

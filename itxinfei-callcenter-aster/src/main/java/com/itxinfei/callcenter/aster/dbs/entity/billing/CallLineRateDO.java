@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  *
  * <p>起收秒数与取整秒数存库不硬编码；未匹配到费率时服务层回落 {@link com.itxinfei.callcenter.aster.service.support.BillingDurationCalculator} 默认值且不计费（避免乱扣）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "call_line_rate")

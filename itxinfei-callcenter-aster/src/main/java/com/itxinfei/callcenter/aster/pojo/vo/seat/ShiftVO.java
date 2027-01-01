@@ -14,7 +14,7 @@ import java.io.Serializable;
  *
  * <p>班次只有名称与时间段等运营配置，没有凭据字段。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "坐席班次")

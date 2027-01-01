@@ -7,7 +7,7 @@ import java.util.List;
  *
  * <p>抽接口是为了让判权逻辑可测、可替换实现；生产实现走 system 服务 Feign + Redis 缓存。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface FunctionCodeProvider {
 

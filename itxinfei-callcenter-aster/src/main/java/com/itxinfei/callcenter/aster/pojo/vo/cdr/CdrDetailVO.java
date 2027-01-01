@@ -13,7 +13,7 @@ import java.util.List;
  * <p>DEC-17：原实现 {@code extends CallInfoDO}，基类内部字段全部外泄；现改为继承
  * 纯 POJO 的 {@link CallInfoVO}，明细列表也换成 VO（{@link CdrMessageVO}/{@link TransferVO}）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

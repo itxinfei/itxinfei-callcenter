@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 免费额度守卫行为锁死：只认平台公布的额度/欠费错误码，命中即停并切备用型号。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class ModelQuotaGuardTest {
 

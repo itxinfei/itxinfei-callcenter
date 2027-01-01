@@ -8,7 +8,7 @@ import lombok.Data;
 /**
  * 供应商号码预留请求。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "供应商号码预留请求")

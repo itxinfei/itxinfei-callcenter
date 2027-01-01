@@ -8,7 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * 计费取整与金额口径（对齐 docs/72 B1 验收：59/61/125 秒三例）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class BillingDurationCalculatorTest {
 

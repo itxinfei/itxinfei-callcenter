@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * <p>字段与前端 {@code apis/log.ts} 的 OperateLog 契约一一对应；基类内部字段
  * （createOrg / createUser / updateUser / deleteTime / params）不再外泄。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class OperateLogVO implements Serializable {

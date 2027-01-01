@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
  * <p>外呼名单、预测任务号码池、坐席手动外呼的号码来源不一（带空格/横线/括号/+86 前缀），
  * 比对前统一走 {@link #normalize(String)}，避免「同一个号码两种写法」漏判。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class PhoneUtils {
 

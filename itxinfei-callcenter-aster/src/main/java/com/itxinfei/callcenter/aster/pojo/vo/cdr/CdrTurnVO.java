@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * <p>DEC-17：{@code /cdr/{id}/turns} 原来直接返回 {@code CallRealtimeTurnDO}，基类内部字段
  * 一并外泄；本 VO 只保留轮次展示与排障所需字段（含页面用到的 {@code createTime}）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "AI 对话轮次")

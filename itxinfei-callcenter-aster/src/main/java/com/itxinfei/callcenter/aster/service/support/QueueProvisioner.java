@@ -26,7 +26,7 @@ import java.util.Set;
  * Asterisk 通过 realtime 读取队列配置，写完表再发 AMI `queue reload all` 让内存里的队列刷新。
  * AMI 不可用（例如 PBX 还没起来）时只记日志，不回滚数据库：管理员可以在 PBX 就绪后手动重推。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

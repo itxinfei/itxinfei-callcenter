@@ -22,7 +22,7 @@ import java.util.concurrent.ThreadPoolExecutor;
  *   <li>{@code transcribeExecutor}：录音转写，耗时约等于音频时长，独立池避免拖住上面两个池。</li>
  * </ul>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Configuration

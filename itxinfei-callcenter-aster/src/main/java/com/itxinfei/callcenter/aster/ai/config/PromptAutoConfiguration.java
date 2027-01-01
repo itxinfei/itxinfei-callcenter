@@ -27,7 +27,7 @@ import com.itxinfei.callcenter.aster.ai.properties.AiProperties;
  *   <li>多依赖冲突处理：通过 itxinfei-callcenter.ai.prompt.location 配置项决定</li>
  * </ul>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @AutoConfiguration

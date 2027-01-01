@@ -12,7 +12,7 @@ import java.io.Serializable;
  * <p>字段与前端 {@code apis/monitorSetting.ts} 的 MonitorSetup 契约一致，
  * 不带时间戳等库内字段。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class MonitorSettingVO implements Serializable {

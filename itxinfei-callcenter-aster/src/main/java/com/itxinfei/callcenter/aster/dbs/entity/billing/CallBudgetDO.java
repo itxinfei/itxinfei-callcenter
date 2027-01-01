@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 /**
  * 月度预算（B3）：按租户按月设上限，达预警阈值提示、达 100% 且允许停呼则拦外呼。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "call_budget")

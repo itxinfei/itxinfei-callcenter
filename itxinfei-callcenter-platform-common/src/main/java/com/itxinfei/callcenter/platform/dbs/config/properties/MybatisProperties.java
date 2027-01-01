@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * mybatis配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @ConfigurationProperties(prefix = "itxinfei-callcenter.mybatis")
@@ -67,7 +67,7 @@ public class MybatisProperties {
      * <p>
      * 如果字段是基本数据类型则最终效果等同于 {@link #ALWAYS}
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @since 2016-09-09
      */
     public enum FieldStrategy {

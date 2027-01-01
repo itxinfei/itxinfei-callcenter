@@ -24,7 +24,7 @@ import java.util.Map;
  * （tenantCode/createOrg/createUser/updateTime/params）一并进了浏览器；本 VO 只保留编辑回填要用的
  * 业务字段与 {@code createTime}，字段类型与注解照抄 DO，序列化形态不变。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "智能体知识库详情")

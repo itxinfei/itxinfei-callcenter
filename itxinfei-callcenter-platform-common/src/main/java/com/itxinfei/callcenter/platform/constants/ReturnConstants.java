@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.platform.constants;
 /**
  * 返回值常量
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public class ReturnConstants {
     

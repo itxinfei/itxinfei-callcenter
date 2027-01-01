@@ -34,7 +34,7 @@ import static org.mockito.Mockito.when;
  * stats 的预测并发展示口径：与调度器 resolveRobotNum 保持一致——
  * 任务级开关显式关掉时直接展示固定并发，不再套 PacingPlanner 公式。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @ExtendWith(MockitoExtension.class)
 class OutboundTaskStatsPacingTest {

@@ -7,7 +7,7 @@ import java.io.Serializable;
 /**
  * 账号密码
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ValidatePasswordDTO implements Serializable {

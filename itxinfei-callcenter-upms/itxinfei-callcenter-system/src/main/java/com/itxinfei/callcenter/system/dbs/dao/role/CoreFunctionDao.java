@@ -42,7 +42,7 @@ import static com.itxinfei.callcenter.system.dbs.entity.function.table.CoreFunct
 /**
  * 功能数据访问对象
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 @RequiredArgsConstructor
@@ -53,7 +53,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
      * 获取功能树
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param roleIds 角色ID
      * @param clientId 客户端ID
      * @return 功能树
@@ -71,7 +71,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
      * 获取功能树
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param roleIds 角色ID
      * @param clientId 客户端ID
      * @return 功能树
@@ -87,7 +87,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 获取功能URL
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param roleIds 角色ID
 	 * @param clientId 客户端ID
 	 * @return 功能URL
@@ -110,7 +110,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	 * <p>与 {@link #listUrlByRole} 同源同口径：按 client + 角色关联查 tb_core_function，
 	 * 只取 code 非空的行。URL 鉴权用 URL，服务层判权用这个。</p>
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param roleIds 角色ID
 	 * @param clientId 客户端ID
 	 * @return 功能码列表
@@ -130,7 +130,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 获取功能树
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param roleIds 角色ID
 	 * @param clientId 客户端ID
 	 * @return 功能树
@@ -149,7 +149,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
     /**
      * 获取功能的CODE和ID
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param codes CODE
      * @return code,id
      **/
@@ -163,7 +163,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
      * 接口列表
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param roleIds 角色ID
      * @param clientId 客户端ID
      * @return 功能树
@@ -181,7 +181,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 获取按钮CODE
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param roleIds 角色ID
 	 * @param clientId 客户端ID
 	 * @return 功能CODE
@@ -201,7 +201,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 获取顶级功能ID
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @return 顶级功能ID
 	 **/
     public List<Long> queryNoMenuIdByTop() {
@@ -221,7 +221,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 根据功能CODE获取功能ID以及子孙功能ID
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param functionCodes 功能CODE
 	 * @return 功能ID
 	 **/
@@ -245,7 +245,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 根据父ID获取接口的功能ID
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param functionIds 功能ID
 	 * @return 接口功能ID
 	 **/
@@ -259,7 +259,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 根据客户端ID获取功能ID和名称
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param clientId 客户端ID
 	 * @return 功能ID和名称
 	 **/
@@ -274,7 +274,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 获取数据权限功能
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param menuId 菜单ID
 	 * @param map    查询条件
 	 * @param roleIds 角色ID
@@ -305,7 +305,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 根据角色ID、父ID、客户端ID获取功能ID
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param roleIds 角色ID
 	 * @param parentId 父ID
 	 * @param clientId 客户端ID
@@ -325,7 +325,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 获取功能树
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param roleIds 角色ID
 	 * @param parentId 父ID
 	 * @param clientId 客户端ID
@@ -364,7 +364,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 获取功能列表
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param map 查询条件
 	 * @return 功能列表
 	 **/
@@ -389,7 +389,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 根据功能ID获取功能祖级ID
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param id 功能ID
 	 * @return 祖级ID
 	 **/
@@ -400,7 +400,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 根据功能ID获取功能所有子功能
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param ids 功能ID
 	 * @return 功能列表
 	 **/
@@ -415,7 +415,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 懒加载功能树
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param parentId 父ID
 	 * @param roleIds 角色ID
 	 * @return 功能树
@@ -432,7 +432,7 @@ public class CoreFunctionDao extends CallcenterCrudService<CoreFunctionMapper, C
 	/**
 	 * 获取功能菜单
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param functionTypeEnum 功能类型
 	 * @return 功能菜单
 	 **/

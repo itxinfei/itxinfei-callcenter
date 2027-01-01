@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 角色权限保存VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class RoleFunctionSaveVO implements Serializable {

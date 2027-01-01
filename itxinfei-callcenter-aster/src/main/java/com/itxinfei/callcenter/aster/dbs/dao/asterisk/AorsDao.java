@@ -6,7 +6,7 @@ import com.itxinfei.callcenter.aster.dbs.dao.asterisk.mapper.AorsMapper;
 import com.itxinfei.callcenter.aster.dbs.entity.asterisk.AorsDO;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class AorsDao extends CallcenterCrudService<AorsMapper, AorsDO> {

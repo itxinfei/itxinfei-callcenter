@@ -23,7 +23,7 @@ import java.util.Map;
  * <p>嵌套的技能 / 知识库同样不再内嵌 DO：分别复用 {@link AgentSkillVO} 与 {@link AgentKnowledgeVO}
  * （均为纯 POJO 出参），避免子对象把 {@code TenantEntity} 内部字段二次带进响应。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class AgentDetailVO implements Serializable {

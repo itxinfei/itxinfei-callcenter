@@ -6,7 +6,7 @@ package com.itxinfei.callcenter.aster.monitor.alert;
  * <p>单独成类是为了能脱离 Spring 与真实指标做单测：阈值方向（高于/低于）由
  * {@code lowerIsWorse} 决定，写错方向是最常见的告警失效原因。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class AlertRule {
 

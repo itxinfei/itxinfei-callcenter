@@ -6,7 +6,7 @@ import com.mybatisflex.annotation.EnumValue;
 /**
  * 溢出策略（全忙且配置为溢出时生效）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public enum OverflowTypeEnum {
 

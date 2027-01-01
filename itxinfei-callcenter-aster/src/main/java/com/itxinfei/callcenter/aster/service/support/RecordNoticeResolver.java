@@ -22,7 +22,7 @@ import java.util.Map;
  * </ul>
  * 开关开着但没配文件 → 不下发通道变量，dialplan 自然跳过，不报错。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

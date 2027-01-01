@@ -20,7 +20,7 @@ import java.util.Date;
  * <p>{@code deadline}/{@code closeTime} 在实体里就是 {@link Date} 且无格式注解，这里照抄类型，
  * 避免换类型后对外序列化形态跟着变。{@code customerId} 是服务端挂档案用的内部关联，前端不用，故不外泄。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "工单")

@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 设置流控 来源
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class OriginParserHandler implements RequestOriginParser {
     @Override

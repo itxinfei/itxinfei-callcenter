@@ -16,7 +16,7 @@ import java.util.Map;
 /**
  * 用户画像模版列表 VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "用户画像模版列表 VO")

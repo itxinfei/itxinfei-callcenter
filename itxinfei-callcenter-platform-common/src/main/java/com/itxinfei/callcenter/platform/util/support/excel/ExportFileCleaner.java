@@ -13,7 +13,7 @@ import java.io.File;
  * </ul>
  * 清理动作由导出流程在文件交付后触发，失败不影响主流程（返回删除条数，由调用方记日志）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class ExportFileCleaner {
 

@@ -8,7 +8,7 @@ import com.itxinfei.callcenter.log.dbs.entity.LogError;
 /**
  * 错误日志
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface LogErrorMapper extends CallcenterBaseMapper<LogError> {

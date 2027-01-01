@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 且 log 模块可能被非 Spring 场景（测试、脚本）直接引用；线程全部 daemon，JVM 退出不受阻；
  * {@link #shutdown()} 供容器关闭与测试收尾使用。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class LogAsyncExecutors {
 

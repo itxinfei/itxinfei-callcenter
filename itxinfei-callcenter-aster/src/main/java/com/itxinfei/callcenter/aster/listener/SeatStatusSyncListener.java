@@ -65,7 +65,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * </ul>
  * 会议（ConfBridge）里的坐席通道同样是 Up，会被记为通话中。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Order(45)

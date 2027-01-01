@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * <p>字段与导出用的 {@code LogMonitorResult} 对齐（去掉基类内部字段），
  * 列表页与导出各自取用，不再让实体直接出参。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class MonitorResultVO implements Serializable {

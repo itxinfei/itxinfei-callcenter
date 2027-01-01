@@ -11,7 +11,7 @@ import java.util.Set;
  * 日志服务名常量契约，语义同 {@link ClientNameConstant}。
  * <p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2024/4/30 4:38 PM
  */
 public interface LogConstant {

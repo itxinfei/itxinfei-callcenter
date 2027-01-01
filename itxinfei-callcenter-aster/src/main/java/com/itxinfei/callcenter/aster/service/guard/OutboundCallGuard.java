@@ -24,7 +24,7 @@ import java.util.Optional;
  * <p>顺序：人工覆盖 → 全局 DNC → 租户 DNC（三者由 {@link ICallDncService#check} 一次完成）
  * → 预算停呼（{@link IBudgetService#shouldStop}，达 100% 且允许停呼才拦）→ 禁呼时段 → 建连限流。任一环节命中即拦截并写 call_intercept_log。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

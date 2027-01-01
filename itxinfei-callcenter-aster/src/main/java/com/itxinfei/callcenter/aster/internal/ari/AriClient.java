@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
  * 100–300ms 的往返断音，客户侧无感。通道名直接拼接（如 {@code PJSIP/1000-00000001}），
  * 与 Asterisk ARI 官方客户端的用法一致。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @RequiredArgsConstructor

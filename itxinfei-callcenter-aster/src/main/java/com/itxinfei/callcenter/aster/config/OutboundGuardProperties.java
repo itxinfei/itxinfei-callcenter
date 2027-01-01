@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
  * 外呼发起前守卫配置（M3 docs/74 §一）。
  * <p>开关默认全开；限流用进程内固定窗口，单实例口径（多实例部署需换 Redisson RRatelimiter，见 FixedWindowRateLimiter 注释）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Component

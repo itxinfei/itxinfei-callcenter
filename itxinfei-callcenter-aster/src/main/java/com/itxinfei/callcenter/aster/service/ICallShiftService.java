@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 /**
  * 坐席班次服务。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ICallShiftService {
 

@@ -23,7 +23,7 @@ import java.util.Objects;
 /**
  * AI 提示词 Service 实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 @RequiredArgsConstructor

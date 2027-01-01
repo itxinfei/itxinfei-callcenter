@@ -14,14 +14,14 @@ import java.util.Map;
 /**
  * 顶部菜单服务接口
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface CoreMenuService extends BaseService<CoreTopMenu> {
 
     /**
      * 查询顶部菜单关联的左侧一级菜单ID
      * 
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param menuId 顶部菜单ID
      * @return 一级菜单ID列表
      */
@@ -30,7 +30,7 @@ public interface CoreMenuService extends BaseService<CoreTopMenu> {
     /**
      * 保存关联的一级菜单
      * 
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param menuId 顶部菜单ID
      * @param functions 功能ID列表
      * @return 是否保存成功
@@ -40,7 +40,7 @@ public interface CoreMenuService extends BaseService<CoreTopMenu> {
     /**
      * 查询当前登录用户的顶部菜单
      * 
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return 顶部菜单列表
      */
     List<MenuVO> roleMenu();
@@ -48,7 +48,7 @@ public interface CoreMenuService extends BaseService<CoreTopMenu> {
     /**
      * 通过客户端ID查询登录用户的顶级菜单
      * 
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param clientId 客户端ID
      * @return 顶级菜单列表
      */
@@ -85,7 +85,7 @@ public interface CoreMenuService extends BaseService<CoreTopMenu> {
 	/**
 	 * 菜单分页列表（DEC-17 出参）
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param map 查询条件
 	 * @return Pg&lt;CoreTopMenuVO&gt; 分页结果
 	 */

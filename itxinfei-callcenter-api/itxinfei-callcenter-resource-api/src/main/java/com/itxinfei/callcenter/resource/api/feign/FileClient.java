@@ -17,14 +17,14 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 /**
  * 文件客户端
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @FeignClient(value = AppConstant.ITXINFEI_CALLCENTER_RESOURCE, fallbackFactory = FileClientFallback.class, path = "/feign/resource/file")
 public interface FileClient {
 
     /**
      * 保存文件
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param file
      * @return R
      **/
@@ -33,7 +33,7 @@ public interface FileClient {
 
     /**
      * 保存文件
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param file
      * @return R
      **/
@@ -42,7 +42,7 @@ public interface FileClient {
 
     /**
      * 保存文件
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param file 文件流
      * @param fileName 文件名
      * @return R
@@ -52,7 +52,7 @@ public interface FileClient {
 
     /**
      * 获取文件外链
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param id
      * @return
      **/
@@ -61,7 +61,7 @@ public interface FileClient {
 
     /**
      * 获取文件内容
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param id
      * @return R
      **/

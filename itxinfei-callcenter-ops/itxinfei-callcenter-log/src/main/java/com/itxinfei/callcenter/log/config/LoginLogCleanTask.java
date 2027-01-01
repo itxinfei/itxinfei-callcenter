@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
  * <p>并发说明：itxinfei-callcenter-log 未启用 ShedLock（与 aster 不同），依赖单实例部署；
  * 若将来水平扩容，此任务需先补分布式锁，否则多实例会重复执行同一条 DELETE。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

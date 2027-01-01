@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 改 VO 后，基类内部字段不得再出现在响应里；页面明确要用的 {@code createTime}/{@code updateTime}
  * 属有意保留，单独列明白名单。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class Dec17CdrVoContractTest {
 

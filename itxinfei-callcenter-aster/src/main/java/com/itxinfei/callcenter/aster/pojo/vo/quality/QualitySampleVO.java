@@ -14,7 +14,7 @@ import java.util.Date;
  * {@code beginTime}/{@code endTime} 在实体里就是 {@link Date} 且无格式注解，这里照抄类型，
  * 避免换成 LocalDateTime 后对外序列化形态跟着变。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "质检抽检任务")

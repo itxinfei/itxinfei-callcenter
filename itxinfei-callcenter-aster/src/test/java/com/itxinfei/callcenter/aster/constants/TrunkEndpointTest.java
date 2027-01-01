@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 中继端点标识规则的契约测试：所有调用方必须共用同一套宽严标准。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class TrunkEndpointTest {
 

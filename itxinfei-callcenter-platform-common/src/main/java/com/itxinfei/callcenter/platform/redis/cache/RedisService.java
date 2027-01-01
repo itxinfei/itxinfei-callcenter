@@ -21,7 +21,7 @@ import java.util.function.Consumer;
 /**
  * redis服务
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Slf4j
 @AllArgsConstructor
@@ -55,7 +55,7 @@ public class RedisService {
     /**
      * 分布式锁
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return 分布式锁
      **/
     public LockOperations lockOps(){
@@ -65,7 +65,7 @@ public class RedisService {
     /**
      * 消息队列
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return com.itxinfei.callcenter.platform.redis.wrapper.QueueOperations<java.lang.Object>
      **/
     public TopicOpsOperations<Object> topicOps() {
@@ -75,7 +75,7 @@ public class RedisService {
     /**
      * 消息队列
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param clz 消息类型
      * @return com.itxinfei.callcenter.platform.redis.wrapper.QueueOperations<T>
      **/
@@ -86,7 +86,7 @@ public class RedisService {
     /**
      * Value操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return org.springframework.data.redis.core.ValueOperations<java.lang.String,java.lang.Object>
      **/
     public ValueOperations<String, Object> valueOps(){
@@ -96,7 +96,7 @@ public class RedisService {
     /**
      * Value操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param clz 值类型
      * @return com.itxinfei.callcenter.platform.redis.wrapper.ValueOperationsWrapper<T>
      **/
@@ -107,7 +107,7 @@ public class RedisService {
     /**
      * List操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return org.springframework.data.redis.core.ListOperations<java.lang.String,java.lang.Object>
      **/
     public ListOperations<String, Object> listOps(){
@@ -117,7 +117,7 @@ public class RedisService {
     /**
      * List操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return org.springframework.data.redis.core.ListOperations<java.lang.String,java.lang.Object>
      **/
     public <T> ListOperationsWrapper<T> listOps(Class<T> clz){
@@ -127,7 +127,7 @@ public class RedisService {
     /**
      * Set操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return Set操作
      **/
     public SetOperations<String, Object> setOps(){
@@ -137,7 +137,7 @@ public class RedisService {
     /**
      * Set操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return Set操作
      **/
     public <T> SetOperationsWrapper<T> setOps(Class<T> clz){
@@ -147,7 +147,7 @@ public class RedisService {
     /**
      * ZSet操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return ZSet操作
      **/
     public ZSetOperations<String, Object> zSetOps(){
@@ -157,7 +157,7 @@ public class RedisService {
     /**
      * ZSet操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return ZSet操作
      **/
     public <T> ZSetOperationsWrapper<T> zSetOps(Class<T> clz){
@@ -167,7 +167,7 @@ public class RedisService {
     /**
      * geo 命令的 Redis 操作。
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param
      * @return org.springframework.data.redis.core.GeoOperations<java.lang.String,java.lang.Object>
      **/
@@ -178,7 +178,7 @@ public class RedisService {
     /**
      * geo 命令的 Redis 操作。
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param
      * @return org.springframework.data.redis.core.GeoOperations<java.lang.String,java.lang.Object>
      **/
@@ -189,7 +189,7 @@ public class RedisService {
     /**
      * hll操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return HyperLogLogOperations
      **/
     public HyperLogLogOperations<String, Object> hllOps(){
@@ -199,7 +199,7 @@ public class RedisService {
     /**
      * hll操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return HyperLogLogOperationsWrapper
      **/
     public <T> HyperLogLogOperationsWrapper<T> hllOps(Class<T> clz){
@@ -209,7 +209,7 @@ public class RedisService {
     /**
      * cluster操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return ClusterOperations
      **/
     public ClusterOperations<String, Object> clusterOps(){
@@ -219,7 +219,7 @@ public class RedisService {
     /**
      * stream操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return ClusterOperations
      **/
     public <HV> StreamOperations<String, String, HV> streamOps(){
@@ -229,7 +229,7 @@ public class RedisService {
     /**
      * hash操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return HashOperations
      **/
     public HashOperations<String, String, Object> hashOps(){
@@ -239,7 +239,7 @@ public class RedisService {
     /**
      * hash操作
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return HashOperations
      **/
     public <T> HashOperationsWrapper<T> hashOps(Class<T> clz){
@@ -249,7 +249,7 @@ public class RedisService {
     /**
      * 拷贝 Key
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param source 源KEY
      * @param target 目标KEY
      * @param replace 是否覆盖
@@ -262,7 +262,7 @@ public class RedisService {
     /**
      * 删除
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param key key
      * @return 是否成功
      **/
@@ -273,7 +273,7 @@ public class RedisService {
     /**
      * 删除
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param keys KEY
      * @return 是否成功
      **/
@@ -306,7 +306,7 @@ public class RedisService {
     /**
      * 取消 与 keys keyspace 的链接。 del(byte[]...) 与实际内存回收不同，此处的回收是异步进行的
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param key KEY
      * @return 在 pipeline / transaction 中使用时为 null。
      **/
@@ -317,7 +317,7 @@ public class RedisService {
     /**
      * 取消 与 keys keyspace 的链接。 del(byte[]...) 与实际内存回收不同，此处的回收是异步进行的
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param keys KEYS
      * @return 在 pipeline / transaction 中使用时为 null。
      **/
@@ -328,7 +328,7 @@ public class RedisService {
     /**
      * 是否存在KEY
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param key KEY
      * @return 是否存在
      **/
@@ -339,7 +339,7 @@ public class RedisService {
     /**
      * 是否存在KEY
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param keys KEYS
      * @return 存在的数量
      **/
@@ -350,7 +350,7 @@ public class RedisService {
     /**
      * 设置KEY过期时间
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param key KEY
      * @param timeout 时长
      * @param unit 单位
@@ -363,7 +363,7 @@ public class RedisService {
     /**
      * 设置KEY过期时间
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param key KEY
      * @param date 到期时间
      * @return 是否成功
@@ -375,7 +375,7 @@ public class RedisService {
     /**
      * 获取过期时间
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param key KEY
      * @return 秒数
      **/
@@ -386,7 +386,7 @@ public class RedisService {
     /**
      * 获取过期时间
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param key KEY
      * @param timeUnit 单位
      * @return 时长
@@ -398,7 +398,7 @@ public class RedisService {
     /**
      * 匹配KEY
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param pattern 匹配规则
      * @return KEYS
      **/
@@ -409,7 +409,7 @@ public class RedisService {
     /**
      * 用 SCAN 按模式取键，替代 KEYS（DEC-13 收口：KEYS 全库扫描会阻塞 Redis）
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param pattern 匹配规则
      * @return 本次快照命中的 key
      **/
@@ -426,7 +426,7 @@ public class RedisService {
     /**
      * 分页扫描KEY
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param options 匹配模式
      * @return KEYS
      **/
@@ -464,7 +464,7 @@ public class RedisService {
 
     /**
      * 删除KEY的过期时间
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param key KEY
      * @return 是否成功
      **/
@@ -475,7 +475,7 @@ public class RedisService {
     /**
      * 移动KEY到其他数据库
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param key KEY
      * @param dbIndex 数据库
      * @return 是否成功
@@ -486,7 +486,7 @@ public class RedisService {
 
     /**
      * 随机获取一个KEY
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return KEY
      **/
     public String randomKey() {
@@ -496,7 +496,7 @@ public class RedisService {
     /**
      * 重命名KEY
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param oldKey 旧KEY
      * @param newKey 新KEY
      **/
@@ -507,7 +507,7 @@ public class RedisService {
     /**
      * 重命名KEY
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param oldKey 旧KEY
      * @param newKey 新KEY
      * @return 是否成功

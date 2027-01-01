@@ -6,7 +6,7 @@ package com.itxinfei.callcenter.aster.monitor.alert;
  * <p>指标名单一出处：新增指标只在这里加常量，采样器按常量产出 {@link Sample}，
  * 避免字符串散在多处拼错后状态机认不出。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class AlertMetric {
 

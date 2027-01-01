@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2021-04-02 11:27
  */
 @Slf4j
@@ -158,7 +158,7 @@ public class TaskServiceImpl implements TaskService {
 
     /**
      * 保存接口请求结果
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param name 服务名称
      * @param path 监控地址
      * @param okHttp 请求体
@@ -216,7 +216,7 @@ public class TaskServiceImpl implements TaskService {
 
     /**
      * 请求接口
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param method 请求类型
      * @param url
      * @return void
@@ -307,7 +307,7 @@ public class TaskServiceImpl implements TaskService {
 
     /**
      * 获取一个paths下的子级
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param paths
      * @param tag
      * @return com.alibaba.fastjson2.JSONArray

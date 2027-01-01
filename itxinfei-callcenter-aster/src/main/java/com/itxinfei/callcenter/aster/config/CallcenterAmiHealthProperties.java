@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * 都是直接跳过，没有任何自愈与告警。这里把「探活 + 重连」做成可开关的定时任务，
  * 默认开启，间隔 30 秒；多实例部署由 ShedLock 保证同一时刻只有一个实例执行。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Component

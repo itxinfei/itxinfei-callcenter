@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * <p>DEC-17：{@code /quality/appeal/page} 原来直接返回 {@code QualityAppealDO}；本 VO 只保留页面要用的字段。
  * 号码是申诉快照里的运营数据，不是凭据，按既有口径不掩码。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "质检申诉")

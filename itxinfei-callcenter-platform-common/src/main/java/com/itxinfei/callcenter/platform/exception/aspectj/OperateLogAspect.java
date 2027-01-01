@@ -25,7 +25,7 @@ import java.lang.reflect.Method;
 /**
  * 操作日志记录处理
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Aspect
 @RequiredArgsConstructor
@@ -45,7 +45,7 @@ public class OperateLogAspect {
 
     /**
      * 配置织入点
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param
      * @return void
      **/

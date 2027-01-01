@@ -6,7 +6,7 @@ import com.mybatisflex.annotation.EnumValue;
 /**
  * 号码池取号策略
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public enum NumberPoolTypeEnum {
 

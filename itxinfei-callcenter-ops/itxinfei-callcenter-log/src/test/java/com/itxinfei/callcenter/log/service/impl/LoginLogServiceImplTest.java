@@ -19,7 +19,7 @@ import static org.mockito.Mockito.when;
 /**
  * 登录日志清理边界：保留天数换算、删除动作确实落库。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class LoginLogServiceImplTest {
 

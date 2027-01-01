@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 功能菜单数据访问对象
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class CoreFunctionMenuDao extends CallcenterCrudService<CoreFunctionMenuMapper, CoreFunctionMenu> {

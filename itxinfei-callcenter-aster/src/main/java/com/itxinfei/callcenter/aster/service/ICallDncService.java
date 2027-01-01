@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 /**
  * 禁呼名单服务
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ICallDncService extends BaseService<CallDncDO> {
 

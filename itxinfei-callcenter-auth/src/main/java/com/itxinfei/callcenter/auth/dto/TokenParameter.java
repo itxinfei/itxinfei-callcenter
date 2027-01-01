@@ -10,7 +10,7 @@ import java.io.Serializable;
 /**
  * 登录参数
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "登录信息")

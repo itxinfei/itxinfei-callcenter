@@ -42,7 +42,7 @@ import java.util.Map;
  * <br/>
  * 全局无状态单例；per-KB 配置全部经 {@link KbQuery#getConfig()} 传入（红线 R3）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

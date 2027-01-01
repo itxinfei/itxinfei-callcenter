@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * 验证码VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class CaptchaVO implements Serializable {

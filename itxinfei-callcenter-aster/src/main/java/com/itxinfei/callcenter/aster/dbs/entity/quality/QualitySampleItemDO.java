@@ -15,7 +15,7 @@ import java.util.Date;
 /**
  * 质检抽检明细：一条被抽中的通话，关联自动质检结果与复核结论。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "call_quality_sample_item")

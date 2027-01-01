@@ -34,7 +34,7 @@ import java.util.function.Consumer;
  * 本类仅负责 FunctionCall 协议适配（工具元数据下发、异步化、回调生命周期），
  * 动作执行统一委托 {@link SkillActionExecutor}（与拦截器型技能共用同一套动作实现）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class DynamicFunctionHandler implements FunctionCallHandler {

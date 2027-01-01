@@ -22,7 +22,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
  * 主管实时监控。
  * <p>类名带 Call 前缀，避免与其他监控控制器同名导致的默认 Bean 名冲突。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Tag(name = "实时监控")
 @Validated

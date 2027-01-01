@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
  *
  * <p>整点粒度会把早高峰压平，排班与突发定位需要半小时；桶顺序从 00:00 到 23:30。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @NoArgsConstructor

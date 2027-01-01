@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 运行时 {@code new} 出来的，不是 Spring 托管对象，注入 Bean 需要改构造器链路，代价远大于收益。
  * 线程全部 daemon，JVM 退出不受阻；{@link #shutdown()} 供容器关闭与测试收尾使用。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class AudioChainExecutors {
 

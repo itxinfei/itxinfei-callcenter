@@ -41,7 +41,7 @@ import java.time.Duration;
  * 使用AWS S3作为存储服务的文件操作实现类
  * </p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class OssAwsFileOperate implements FileOperate {

@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
  * 坐席接听模式。
  * <p>纯手机坐席恒为 {@link #MOBILE}；分机坐席默认 {@link #EXTENSION}，绑定手机号后可切 {@link #MOBILE}。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public enum AnswerModeEnum {
 

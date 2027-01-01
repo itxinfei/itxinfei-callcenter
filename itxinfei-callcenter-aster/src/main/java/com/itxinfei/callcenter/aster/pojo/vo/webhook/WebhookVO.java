@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
  *
  * <p>{@code secret} 沿用写侧-only 口径：编辑表单不回显明文，留空表示不改原密钥。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "Webhook 订阅")

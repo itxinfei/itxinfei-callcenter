@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 连接池配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AutoConfiguration
 @EnableConfigurationProperties(DruidProperties.class)
@@ -57,7 +57,7 @@ public class DruidConfig {
     /**
      * 监控
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      */
     @Bean
     public FilterRegistrationBean<WebStatFilter> filterRegistrationBean() {

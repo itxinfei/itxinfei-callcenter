@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 /**
  * AI 提示词列表项：只带内容摘要，全文走详情，避免列表被长文本撑爆。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "AI 提示词列表项")

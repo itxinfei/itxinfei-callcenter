@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.log.config.SkywalkingConfig;
 /**
  * spring boot admin启动入口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @SpringBootApplication(
         exclude = {

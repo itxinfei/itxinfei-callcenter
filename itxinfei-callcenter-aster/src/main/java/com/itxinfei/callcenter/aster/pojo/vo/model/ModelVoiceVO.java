@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  * <p>DEC-17：音色原先直接返回 {@code ModelVoiceDO}，基类内部字段随之外泄；本 VO 只保留
  * 页面要用的字段。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "音色")

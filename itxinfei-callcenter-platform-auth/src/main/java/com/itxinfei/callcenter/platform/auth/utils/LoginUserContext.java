@@ -15,7 +15,7 @@ import java.util.Objects;
  * 当前登陆用户信息<br/>
  * 当前用户未登陆可获取到匿名用户或白名单
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Slf4j
 public class LoginUserContext {
@@ -23,7 +23,7 @@ public class LoginUserContext {
     /**
      * 返回用户登录名
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
      **/
     public static String getLoginId() {
         UserInfo user = get();
@@ -36,7 +36,7 @@ public class LoginUserContext {
     /**
      * 返回用户ID
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
      * @return java.lang.String
      **/
     public static Long getUserId() {
@@ -50,7 +50,7 @@ public class LoginUserContext {
     /**
      * 返回部门ID
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
      * @return java.lang.String
      **/
     public static Long getOrgId() {
@@ -64,7 +64,7 @@ public class LoginUserContext {
     /**
      * 返回用户名称
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
      * @return java.lang.String
      **/
     public static String getUserName() {
@@ -78,7 +78,7 @@ public class LoginUserContext {
     /**
      * 返回用户信息
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return 当前登录用户信息
      **/
     public static UserInfo get() {

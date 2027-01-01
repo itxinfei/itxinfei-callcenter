@@ -22,7 +22,7 @@ import java.util.Map;
  * <p>{@code startWay}/{@code status} 在实体里就是带 {@code @JsonValue} 的枚举，这里照抄类型，
  * 对外仍是数字口径；线路端点标识、重呼策略、并发上限都是运营配置数据，不做掩码。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "外呼任务详情")

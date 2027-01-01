@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * 知识库命中测试(hit_test)检索请求（itxinfei-callcenter-aster 侧由 KbQuery + SearchConfig 组装）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class KbHitTestDTO implements Serializable {

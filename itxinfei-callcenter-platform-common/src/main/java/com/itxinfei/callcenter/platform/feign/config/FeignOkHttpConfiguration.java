@@ -30,7 +30,7 @@ import static cn.hutool.core.net.SSLProtocols.SSL;
 /**
  * 配置OkHttpClient
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2021-05-21 14:33
  */
 @AutoConfiguration

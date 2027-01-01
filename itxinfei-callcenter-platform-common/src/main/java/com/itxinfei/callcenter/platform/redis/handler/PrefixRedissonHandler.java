@@ -12,7 +12,7 @@ import com.itxinfei.callcenter.platform.util.StringUtil;
 /**
  * 前缀生成器
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2024-10-24 23:35
  */
 @AllArgsConstructor
@@ -25,7 +25,7 @@ public class PrefixRedissonHandler implements NameMapper {
     /**
      * 是否忽略前缀
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param key Redis键
      * @return
      **/

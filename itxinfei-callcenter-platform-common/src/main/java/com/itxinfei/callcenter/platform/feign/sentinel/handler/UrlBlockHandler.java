@@ -14,7 +14,7 @@ import com.itxinfei.callcenter.platform.constants.StringPool;
 /**
  * 限流降级后出返回结果
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class UrlBlockHandler implements BlockExceptionHandler {

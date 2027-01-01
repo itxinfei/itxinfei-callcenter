@@ -29,7 +29,7 @@ import java.util.Properties;
 /**
  * sentinel规则持久化配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 //@Component
 @AutoConfiguration

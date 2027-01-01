@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.asterisk.AuthsDO;
 /**
  *  Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface AuthsMapper extends CallcenterBaseMapper<AuthsDO> {

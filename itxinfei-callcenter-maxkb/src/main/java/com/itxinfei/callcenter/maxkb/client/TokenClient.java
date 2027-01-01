@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 /**
  * MaxKB登录
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RetrofitClient(baseUrl = "${maxkb.baseUrl}", path = "admin/api")
 public interface TokenClient {

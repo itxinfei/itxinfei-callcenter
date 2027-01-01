@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.log.dbs.entity.LogOperate;
 import com.itxinfei.callcenter.log.pojo.vo.OperateLogVO;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @Date 2021/4/19 0019 19:15
  */
 public interface OperateLogService extends BaseService<LogOperate> {

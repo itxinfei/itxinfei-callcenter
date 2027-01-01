@@ -25,7 +25,7 @@ import java.util.Map;
 /**
  * 租户
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table("tb_core_tenant")

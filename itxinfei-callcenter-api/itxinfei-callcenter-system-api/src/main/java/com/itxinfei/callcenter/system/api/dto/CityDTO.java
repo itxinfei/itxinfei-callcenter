@@ -8,7 +8,7 @@ import java.io.Serializable;
 /**
  * 城市信息
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class CityDTO implements Serializable {

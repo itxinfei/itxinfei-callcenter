@@ -1,7 +1,7 @@
 package com.itxinfei.callcenter.platform.redis.handler;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2024-9-22 19:10
  * @description
  */
@@ -10,7 +10,7 @@ public interface RedisPrefixHandler {
     /**
      * 生成前缀
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param key 缓存KEY
      * @return 前缀
      **/
@@ -21,7 +21,7 @@ public interface RedisPrefixHandler {
      * <br/>
      * 删除缓存的时候是否要忽略前缀把所有的KEY都删调
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param key 缓存KEY
      * @return 是否忽略
      **/

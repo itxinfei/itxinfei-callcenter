@@ -8,7 +8,7 @@ import java.time.LocalDate;
 /**
  * 日终账单视图（B2）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "日终账单")

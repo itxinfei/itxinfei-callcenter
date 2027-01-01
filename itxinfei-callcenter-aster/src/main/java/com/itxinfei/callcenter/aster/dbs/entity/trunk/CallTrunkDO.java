@@ -21,7 +21,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  * 业务配置保存在本表，实际生效配置由 {@code TrunkProvisioner} 写入 Asterisk realtime：
  * 端点 ID 固定为 {@code trunk_<id>}，与 {@code PJSIP/<号码>@trunk_<id>} 的外呼拨号串对应。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "call_trunk")

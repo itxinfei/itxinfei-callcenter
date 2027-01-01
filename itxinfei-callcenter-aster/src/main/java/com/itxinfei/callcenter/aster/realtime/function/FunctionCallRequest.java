@@ -8,7 +8,7 @@ import lombok.experimental.Accessors;
  * <br/>
  * 厂商中立的统一结构，各厂商适配器负责把私有协议事件转换为本对象。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Accessors(chain = true)

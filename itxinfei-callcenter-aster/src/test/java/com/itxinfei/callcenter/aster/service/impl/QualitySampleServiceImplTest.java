@@ -35,7 +35,7 @@ import static org.mockito.Mockito.when;
 /**
  * 质检抽检实测：比例与时间校验、按比例抽取、单条失败留痕、复核改分与越界拒绝。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class QualitySampleServiceImplTest {
 

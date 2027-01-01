@@ -2,7 +2,7 @@ package com.itxinfei.callcenter.platform.util.support;
 
 /**
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @FunctionalInterface
 public interface ThrowableSupplier<T> {

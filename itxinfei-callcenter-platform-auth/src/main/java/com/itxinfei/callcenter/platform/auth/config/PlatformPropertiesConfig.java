@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * 平台侧配置属性注册：把 platform CallcenterProperties 绑定到 itxinfei-callcenter.* 配置。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 @EnableConfigurationProperties({CallcenterProperties.class, JwtSecretProperties.class})

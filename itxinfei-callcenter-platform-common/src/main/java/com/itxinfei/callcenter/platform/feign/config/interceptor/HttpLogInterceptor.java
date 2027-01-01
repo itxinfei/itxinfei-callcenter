@@ -22,7 +22,7 @@ import static com.itxinfei.callcenter.platform.constants.StringPool.*;
 
 /**
  * feign日志打印
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Slf4j
 @RequiredArgsConstructor
@@ -62,7 +62,7 @@ public class HttpLogInterceptor implements Interceptor, Ordered {
 
     /**
      * 打印日志
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param request
      * @param response
      * @param connection

@@ -15,7 +15,7 @@ import java.util.Map;
  * <p>
  *     如果存在默认数据源就取默认数据源，否则取master命名的数据源，都没有取取第一个数据源
  * </p>
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RequiredArgsConstructor
 public class DefaultDataSourceProcessor implements DataSourceProcessor, Ordered {

@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 外呼拦截记录查询条件
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class InterceptLogQueryVO {

@@ -13,7 +13,7 @@ import java.util.Map;
  * 没有真实线路时保持 {@code provider=mock}；接运营商 SIP 中继用 {@code sip-trunk}；
  * 接运营商 HTTP API 用 {@code api}，真实密钥通过环境变量或 Nacos 注入，不写进仓库。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Component

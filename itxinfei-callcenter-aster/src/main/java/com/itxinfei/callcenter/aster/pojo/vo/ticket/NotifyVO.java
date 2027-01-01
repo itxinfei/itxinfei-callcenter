@@ -20,7 +20,7 @@ import java.util.Date;
  * 与基类同类型同注解。{@code readTime} 是业务字段（不是基类口径），照抄实体的 {@code java.util.Date}
  * 类型，不换序列化形态；收件人、标题、内容、业务主键属运营数据，不做掩码。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "站内通知")

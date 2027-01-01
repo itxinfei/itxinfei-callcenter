@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Bean;
 /**
  * XSS 过滤装配
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AutoConfiguration
 @EnableConfigurationProperties(XssProperties.class)

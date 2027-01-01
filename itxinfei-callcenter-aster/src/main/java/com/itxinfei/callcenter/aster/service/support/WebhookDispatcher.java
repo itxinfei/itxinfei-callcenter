@@ -51,7 +51,7 @@ import java.util.concurrent.TimeUnit;
  *         从连接层封堵 DNS 重绑定（校验时公网、建连时内网）。</li>
  * </ul>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

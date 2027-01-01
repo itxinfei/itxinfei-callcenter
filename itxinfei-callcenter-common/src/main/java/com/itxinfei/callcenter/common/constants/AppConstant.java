@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * 服务名常量
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Data
 public class AppConstant implements LogConstant, ClientNameConstant {

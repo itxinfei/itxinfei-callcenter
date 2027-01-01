@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * DNC 人工覆盖查询条件
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class DncOverrideQueryVO {

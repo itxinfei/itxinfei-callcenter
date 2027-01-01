@@ -10,7 +10,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 服务评价设置 DAO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class ServiceEvalSettingDao extends CallcenterCrudService<ServiceEvalSettingMapper, ServiceEvalSettingDO> {

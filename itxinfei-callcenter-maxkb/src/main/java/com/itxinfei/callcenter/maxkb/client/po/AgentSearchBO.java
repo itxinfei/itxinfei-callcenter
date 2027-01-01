@@ -10,7 +10,7 @@ import java.io.Serial;
 /**
  * 智能体搜索条件
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Getter
 @Builder

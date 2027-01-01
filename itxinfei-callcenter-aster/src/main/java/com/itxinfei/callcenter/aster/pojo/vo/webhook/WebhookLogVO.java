@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * <p>DEC-17：原来直接返回 {@code WebhookLogDO}，基类内部字段随之外泄；本 VO 只保留排障页面
  * 需要的字段（报文与对端响应属排障必需，予以保留）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "Webhook 投递记录")

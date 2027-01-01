@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * 关掉 {@code callcenter.asterisk.robot-local-dial} 即回落到改造前完全一致的
  * {@code PJSIP/<号码>@<端点>}，用于还没升级拨号计划的 Asterisk。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class PjsipOutboundDialPlan implements OutboundDialPlan {

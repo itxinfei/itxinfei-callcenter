@@ -14,7 +14,7 @@ import java.util.Set;
  * Boot 4 官方配套的 v4 自动配置（com.mybatisflex.spring.boot.v4.*）已由
  * spring-boot4-starter 自己注册，这里只需过滤三个旧类名。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class MybatisFlexLegacyImportFilter implements AutoConfigurationImportFilter {
 

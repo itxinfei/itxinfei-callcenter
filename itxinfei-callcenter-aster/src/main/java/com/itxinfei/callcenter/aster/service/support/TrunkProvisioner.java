@@ -30,7 +30,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
  * <p>
  * 每次同步采用「先清后建」：切换对接方式时不会残留旧的 auth / idip 记录。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

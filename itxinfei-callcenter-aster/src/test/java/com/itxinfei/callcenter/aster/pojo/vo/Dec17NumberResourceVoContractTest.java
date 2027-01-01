@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  *
  * <p>三个域的号码都是运营数据而非凭据，按既有口径不掩码（日志侧 {@code PhoneMasker} 不受影响）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class Dec17NumberResourceVoContractTest {
 

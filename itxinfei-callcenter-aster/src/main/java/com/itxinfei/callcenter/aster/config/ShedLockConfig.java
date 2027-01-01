@@ -23,7 +23,7 @@ import javax.sql.DataSource;
  * <p>默认 {@code lockAtMostFor = PT10M}：正常情况任务结束即释放锁，该值只在节点崩溃时兜底，
  * 需大于任何任务的最长执行时间；周期短的任务（如外呼调度 5s）不要单独调小，避免提前释放导致重复执行。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 @EnableSchedulerLock(defaultLockAtMostFor = "PT10M")

@@ -30,7 +30,7 @@ import static org.mockito.Mockito.when;
 /**
  * 采样器口径：六类指标都有样本、AGI 探活真连真判、悬挂通道按周期增量、开关只停判定不停采集。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)

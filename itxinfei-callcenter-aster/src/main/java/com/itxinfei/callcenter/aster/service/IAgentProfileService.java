@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 /**
  * 用户画像模版 Service
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface IAgentProfileService extends BaseService<AgentProfileDO> {
 

@@ -6,7 +6,7 @@ import lombok.Getter;
 /**
  * 用户类型
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 16:14 2020-05-19
  **/
 @AllArgsConstructor

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011-2020, baomidou (jobob@qq.com).
+ * Copyright (c) 2026 itxinfei（心飞为你飞）
  * <p>
  * Licensed under the Apache License, Version 2.0 (the "License"); you may not
  * use this file except in compliance with the License. You may obtain a copy of
@@ -33,7 +33,7 @@ import java.util.Map;
  * Mapper 继承该接口后，无需编写 mapper.xml 文件，即可获得CRUD功能
  * <p>这个 Mapper 支持 id 泛型</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @since 2016-01-23
  */
 public interface CallcenterBaseMapper<T> extends BaseMapper<T> {
@@ -81,7 +81,7 @@ public interface CallcenterBaseMapper<T> extends BaseMapper<T> {
     /**
      * 根据条件，删除记录
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param condition 删除条件
      * @return 删除成功条数
      **/
@@ -117,7 +117,7 @@ public interface CallcenterBaseMapper<T> extends BaseMapper<T> {
 	/**
 	 * 通过一个字段查询数量
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param column 字段
 	 * @param value 值
 	 * @return java.util.List<T>
@@ -129,7 +129,7 @@ public interface CallcenterBaseMapper<T> extends BaseMapper<T> {
 	/**
      * 通过一个字段查询数据
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param column 字段
      * @param value 值
      * @return java.util.List<T>
@@ -141,7 +141,7 @@ public interface CallcenterBaseMapper<T> extends BaseMapper<T> {
     /**
      * 通过一个字段查询数据
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param column 字段
      * @param value 值
      * @return java.util.List<T>

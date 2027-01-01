@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * 中继 DAO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class CallTrunkDao extends CallcenterCrudService<CallTrunkMapper, CallTrunkDO> {

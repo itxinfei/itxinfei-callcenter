@@ -8,7 +8,7 @@ import java.util.Map;
  * <p>抽成接口是为了让使用方（录音告知音、后续计费/合规配置）不直接依赖静态缓存工具，
  * 便于单测注入固定配置；生产实现走 system 服务 Feign + Redis 缓存。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface TenantConfigReader {
 

@@ -11,19 +11,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface CoreUserService extends BaseService<CoreUser> {
 
     /**
      * 查询用户列表
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      **/
     Pg<UserVO> listPage(Map<String, Object> map);
 
     /**
-     * @Author itxinfei
+     * itxinfei（心飞为你飞）
      * @Description 新增登录用户
      * @Date 2020-05-19
      * @Param [coreUser]
@@ -33,7 +33,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     boolean save(CoreUser coreUser);
 
     /**
-     * @Author itxinfei
+     * itxinfei（心飞为你飞）
      * @Description 批量删除用户
      * @Date 11:28 2020-05-19
      * @Param [ids]
@@ -42,7 +42,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     Boolean deleteByIds(List<Long> ids);
 
     /**
-     * @Author itxinfei
+     * itxinfei（心飞为你飞）
      * @Description 修改用户
      * @Date 11:36 2020-05-19
      * @Param [coreUser]
@@ -51,7 +51,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     Boolean updateUser(CoreUser coreUser);
 
     /**
-     * @Author itxinfei
+     * itxinfei（心飞为你飞）
      * @Description 该用户名已存在
      * @Date 17:20 2020-05-19
      * @Param [loginId]
@@ -60,7 +60,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     CoreUser selectUserLoginId(String loginId,String tenantCode);
 
     /**
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @Description 通过id查询用户信息
      * @date 1:27 2020/5/24 0024
      * @param id 用户id
@@ -69,7 +69,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     UserVO selectUserById(Long id);
 
     /**
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @Description 修改用户密码
      * @date 1:28 2020/5/24 0024
      * @param ids 用户id
@@ -78,7 +78,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     boolean resetPassword(List<Long> ids);
 
     /**
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @Description 批量新增
      * @date 2:55 2020/5/24 0024
      * @param list
@@ -89,7 +89,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 更新用户角色
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param userIds 用户ID 多个逗号分隔
      * @param roleIds  角色ID 多个逗号分隔
      * @return 是否成功
@@ -97,7 +97,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     Boolean updateUsersRole(List<Long> userIds, List<Long> roleIds);
 
     /**
-     * @Author itxinfei
+     * itxinfei（心飞为你飞）
      * @Description 通过手机号查找用户
      * @Date 10:38 2020-07-03
      * @Param [phone]
@@ -108,13 +108,13 @@ public interface CoreUserService extends BaseService<CoreUser> {
 	/**
 	 * 通过邮箱查找用户
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @return 用户信息
 	 **/
 	CoreUser selectByEmail(String email, String tenantCode);
 
     /**
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @Description 更新用户登陆信息
      * @date 0:02 2020/10/21 0021
      * @param id
@@ -122,7 +122,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     Boolean updateLoginCount(Long id);
 
     /**
-     * @Author itxinfei
+     * itxinfei（心飞为你飞）
      * @Description 查询用户列表
      * @Date 14:49 2020-08-20
      * @Param [coreUser, orgCode]
@@ -139,7 +139,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     List<UserVO> list(Map<String, Object> map, int limit);
 
     /**
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @Description 通过第三方验证码查询用户
      * @date 0:08 2020/10/21 0021
      * @param otherCode
@@ -148,7 +148,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     CoreUser selectUserByOtherCode(String otherCode, String tenantCode);
 
     /**
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @Description // 创建管理员用户
      * @date 0:09 2020/10/25 0025
      * @param user 用户信息
@@ -158,7 +158,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 为角色添加用户
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param roleId 角色ID
      * @param userIds 用户ID
      * @return 是否成功
@@ -168,7 +168,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 为角色删除用户
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param roleId 角色ID
      * @param userIds 用户ID
      * @return 是否成功
@@ -178,7 +178,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 验证登录名的密码
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param account 登录名
      * @param password 密码
      * @param tenantCode 租户
@@ -189,7 +189,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 修改用户手机号
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param userId 用户ID
      * @param phone 要修改的手机号
      * @return 是否成功
@@ -199,7 +199,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 修改用户邮箱
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param email 邮箱
      * @param userId 用户ID
      * @return 是否成功
@@ -215,7 +215,7 @@ public interface CoreUserService extends BaseService<CoreUser> {
     /**
      * 通过角色ID查询用户信息
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param map 查询条件
      * @return 分页用户列表
      **/

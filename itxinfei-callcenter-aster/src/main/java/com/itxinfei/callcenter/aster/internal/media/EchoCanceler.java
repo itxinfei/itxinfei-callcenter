@@ -21,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
  * <br/>
  * <b>线程安全</b>：下行参考由播放器发送线程写入，上行对消由媒体读取线程调用，全部方法 synchronized。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class EchoCanceler {

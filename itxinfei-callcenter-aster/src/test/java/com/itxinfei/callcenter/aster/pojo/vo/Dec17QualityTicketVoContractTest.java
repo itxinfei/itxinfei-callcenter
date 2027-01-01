@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>工单详情原来直接内嵌三个实体，本批一并换成 VO；客户档案沿用既有的脱敏 {@code CustomerVO}。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class Dec17QualityTicketVoContractTest {
 

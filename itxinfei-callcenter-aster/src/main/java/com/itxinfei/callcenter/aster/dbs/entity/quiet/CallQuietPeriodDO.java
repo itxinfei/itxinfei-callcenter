@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  * 租户禁呼时段（C1）
  * <p>起点晚于终点视为跨零点区间，判定复用 {@code TimeRangeUtil.isInTimeRange}。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "call_quiet_period")

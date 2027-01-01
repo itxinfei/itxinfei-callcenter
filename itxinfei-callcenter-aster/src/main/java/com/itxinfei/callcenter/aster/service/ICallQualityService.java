@@ -13,7 +13,7 @@ import com.itxinfei.callcenter.platform.rsp.Pg;
 /**
  * 录音质检 Service
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ICallQualityService extends BaseService<QualityInspectDO> {
 

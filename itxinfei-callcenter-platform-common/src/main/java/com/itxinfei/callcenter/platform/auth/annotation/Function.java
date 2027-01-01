@@ -5,7 +5,7 @@ import java.lang.annotation.*;
 /**
  * 功能接口权限注解
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2022-09-28 17:52
  */
 @Documented

@@ -9,7 +9,7 @@ import lombok.Data;
  * <p>
  * dryRun=true 时只允许适配器做配置校验或干跑，不得发起真实外呼、不得写运营商数据。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Builder

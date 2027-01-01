@@ -6,7 +6,7 @@ import com.mybatisflex.annotation.EnumValue;
 /**
  * 外呼发起前拦截规则类型（M3 施工单 docs/74 §〇）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public enum InterceptRuleEnum {
 

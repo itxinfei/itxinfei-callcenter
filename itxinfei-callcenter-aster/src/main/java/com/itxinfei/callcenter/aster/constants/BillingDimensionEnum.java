@@ -8,7 +8,7 @@ import lombok.Getter;
  *
  * <p>{@code code} 与库中 {@code dimension} 列一致（TRUNK / NUMBER），服务层一律用本枚举，不裸写字符串。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AllArgsConstructor
 @Getter

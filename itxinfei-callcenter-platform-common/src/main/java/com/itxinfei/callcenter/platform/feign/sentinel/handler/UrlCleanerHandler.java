@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 不做流控的URL去除
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class UrlCleanerHandler implements UrlCleaner {
 

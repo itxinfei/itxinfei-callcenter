@@ -14,7 +14,7 @@ import static org.mockito.Mockito.when;
 /**
  * 录音告知音口径（C3）：默认开、可关；没配音频文件就不播且不报错。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class RecordNoticeResolverTest {
 

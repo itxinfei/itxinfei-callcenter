@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code /seat-shift/list}、{@code /service-eval/setting}、{@code /service-eval/record/page}
  * 六个原来裸返实体的接口。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class Dec17SeatShiftEvalVoContractTest {
 

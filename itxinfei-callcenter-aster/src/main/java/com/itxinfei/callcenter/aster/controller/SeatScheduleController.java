@@ -19,7 +19,7 @@ import com.itxinfei.callcenter.platform.rsp.R;
 /**
  * 坐席排班（某坐席某天上某个班次）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Tag(name = "坐席排班")
 @Validated

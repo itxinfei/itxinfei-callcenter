@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.system.dbs.entity.role.CoreRoleData;
 /**
  * 角色数据权限数据访问映射器
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface CoreRoleDataMapper extends CallcenterBaseMapper<CoreRoleData> {

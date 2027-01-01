@@ -15,7 +15,7 @@ import java.io.IOException;
 /**
  * 接口请求完成后回滚事务，不要把测试数据保存到数据库中
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public final class RollbackInterceptor implements Interceptor {

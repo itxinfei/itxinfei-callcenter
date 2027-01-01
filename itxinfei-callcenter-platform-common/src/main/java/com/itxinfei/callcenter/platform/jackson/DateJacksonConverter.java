@@ -12,7 +12,7 @@ import java.util.Date;
 /**
  * Date 反序列化：优先按时间戳解析，失败再按日期字符串解析。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class DateJacksonConverter extends ValueDeserializer<Date> {
 

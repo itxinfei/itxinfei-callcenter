@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit;
  * <p>
  * 主路径仍是 AMI 挂机事件（毫秒级），本巡检器只在事件丢失时兜底。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public final class AgiHangupFallbackWatcher {

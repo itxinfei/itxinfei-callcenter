@@ -18,7 +18,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
  * 按 {@link AgentSkillDO#getHookPoint()} 将技能挂载到对应钩子点，条件命中后交由
  * {@link SkillActionExecutor} 执行配置动作；确定性拦截点 {@code interceptUserText} 的认领规则见其方法说明。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @RequiredArgsConstructor

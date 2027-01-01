@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 且并非都以 DO 结尾，如 CoreUser / LogOperate）。已知边界：只认得出现在泛型签名里的实体，
  * 塞进 {@code Map}/{@code Object} 返回的写法扫不出来，靠契约用例与评审兜。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class Dec17ControllerReturnTypeGuardTest {
 

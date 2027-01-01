@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 变量信息（variable_info JSON 数组元素，结构固定）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "变量信息")

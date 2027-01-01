@@ -12,7 +12,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 日志默认处理器，保存到数据库
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -53,7 +53,7 @@ public class JdbcLogClient implements LogClient {
      * 保存错误日志
      *
      * @param errorLog 错误日志
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      */
     @Override
     @SneakyThrows(Exception.class)

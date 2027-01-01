@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * <p>字段取前端排障需要的部分，基类内部字段（createOrg / createUser / updateUser /
  * deleteTime / params）不再外泄。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ErrorLogVO implements Serializable {

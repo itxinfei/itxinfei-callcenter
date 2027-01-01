@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * </ul>
  * <b>注意</b>：轮次字段在每轮响应开始时被重置，拦截器若需跨轮次保留数据请写入 {@link #attributes}。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Accessors(chain = true)

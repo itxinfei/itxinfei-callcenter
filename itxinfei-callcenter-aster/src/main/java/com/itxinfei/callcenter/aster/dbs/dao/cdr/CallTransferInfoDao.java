@@ -7,7 +7,7 @@ import com.itxinfei.callcenter.aster.dbs.entity.cdr.CallTransferInfoDO;
 import com.itxinfei.callcenter.platform.dbs.support.Wrappers;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class CallTransferInfoDao extends CallcenterCrudService<CallTransferInfoMapper, CallTransferInfoDO> {

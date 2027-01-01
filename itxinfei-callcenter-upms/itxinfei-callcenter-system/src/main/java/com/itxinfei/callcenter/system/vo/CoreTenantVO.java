@@ -18,7 +18,7 @@ import java.util.Date;
  * 也不含基类内部字段（createOrg / createUser / updateUser / deleteTime / params）；
  * 授权码与配置另有超管专用的 config 端点。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class CoreTenantVO implements Serializable {

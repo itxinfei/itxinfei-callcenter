@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  *
  * <p>只增不改：保留证据链，不做逻辑删除之外的更新语义；创建列由 InsertFieldsListener 填充。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "cdr_export_audit")

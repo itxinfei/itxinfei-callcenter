@@ -7,7 +7,7 @@ import java.io.Serializable;
 /**
  * 日志记录DTO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Data
 public class ErrorLogDTO extends LogDTO implements Serializable {

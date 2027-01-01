@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 外呼任务新增/编辑入参。枚举用整数接收，避免前端受枚举名约束。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class OutboundTaskSaveVO {

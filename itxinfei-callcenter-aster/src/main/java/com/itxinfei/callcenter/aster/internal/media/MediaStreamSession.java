@@ -32,7 +32,7 @@ import java.util.function.Consumer;
  * <br />
  * <b>打断控制</b>：全双工流天然支持，调用 {@link #stopPlay()} 即停止向通道推送音频，无需 AMI 干预。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public class MediaStreamSession implements AutoCloseable {

@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 语音下发清单项：PBX 侧拉取脚本照着这个列表下载文件。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "语音下发清单")

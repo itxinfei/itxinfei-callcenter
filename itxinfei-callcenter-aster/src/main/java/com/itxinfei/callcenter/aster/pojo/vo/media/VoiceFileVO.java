@@ -16,7 +16,7 @@ import java.io.Serializable;
  * <p>{@code purpose} 在实体里就是枚举且带 {@code @JsonValue}，这里照抄类型，对外仍是数字口径。
  * 对象存储文件 ID 与格式是运营配置数据，不是凭据，不做掩码。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "语音文件")

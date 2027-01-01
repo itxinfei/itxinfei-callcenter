@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * List<Long> 的类型转换器实现类，对应数据库的 varchar 类型
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @MappedJdbcTypes(JdbcType.VARCHAR)
 @MappedTypes(List.class)

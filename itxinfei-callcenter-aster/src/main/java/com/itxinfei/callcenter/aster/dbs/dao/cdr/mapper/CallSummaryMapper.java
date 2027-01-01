@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
 /**
  * AI 通话摘要 Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface CallSummaryMapper extends CallcenterBaseMapper<CallSummaryDO> {

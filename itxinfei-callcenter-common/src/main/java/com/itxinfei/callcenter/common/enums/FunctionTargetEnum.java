@@ -6,7 +6,7 @@ import lombok.Getter;
 /**
  * 功能打开方式
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @AllArgsConstructor
 @Getter

@@ -26,7 +26,7 @@ import java.util.List;
 /**
  * 字典拦截器
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2021-05-20 17:00
  */
 @Slf4j

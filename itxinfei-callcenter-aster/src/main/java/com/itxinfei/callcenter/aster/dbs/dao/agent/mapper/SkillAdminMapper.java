@@ -14,7 +14,7 @@ import com.itxinfei.callcenter.platform.dbs.mapper.CallcenterBaseMapper;
  * 技能编辑要能把 condition_json / action_json 清空或整体替换，{@code updateById} 会忽略 null；
  * 统一序列化后 CAST 写入 JSON 列，避免类型处理器在 UpdateWrapper 里失效。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface SkillAdminMapper extends CallcenterBaseMapper<AgentSkillDO> {

@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * 用户登陆信息
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Data
 public class UserInfo implements Serializable {

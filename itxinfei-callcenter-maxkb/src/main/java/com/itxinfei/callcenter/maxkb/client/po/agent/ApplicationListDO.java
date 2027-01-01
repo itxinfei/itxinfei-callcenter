@@ -10,7 +10,7 @@ import java.util.Date;
 /**
  * 智能体列表DO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ApplicationListDO {

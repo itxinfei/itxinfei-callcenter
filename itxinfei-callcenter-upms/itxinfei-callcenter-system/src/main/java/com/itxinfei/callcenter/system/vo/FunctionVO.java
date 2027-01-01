@@ -15,7 +15,7 @@ import java.io.Serializable;
  * createUser / updateUser / deleteTime / params）会随响应整包外泄。本类改为纯 POJO，
  * 只保留菜单树与权限判定用到的业务字段。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class FunctionVO implements Serializable {

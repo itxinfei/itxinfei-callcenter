@@ -12,7 +12,7 @@ import java.io.Serializable;
  * <p>DEC-17：{@code GET /quality/setting} 原来直接返回 {@code QualitySettingDO}；本 VO 只保留页面要改的几个开关与配置项，
  * 基类内部字段不外泄。设置本身没有「创建时间」这类展示需求，故不带时间字段。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "质检设置")

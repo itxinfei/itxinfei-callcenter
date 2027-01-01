@@ -16,7 +16,7 @@ import static org.mockito.Mockito.when;
 /**
  * TimeoutChatAdvisor 单测（O-AI-01 / O-T17-02）：超时文案、放行口径、关闭开关。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class TimeoutChatAdvisorTest {
 

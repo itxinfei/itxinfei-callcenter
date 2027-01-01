@@ -70,7 +70,7 @@ import static com.itxinfei.callcenter.platform.dbs.tenant.TenantConstant.getAcco
 /**
  * 用户服务
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Service
@@ -494,7 +494,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
     /**
      * 修改用户手机号
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param userId 用户ID
      * @param phone 要修改的手机号
      * @return 是否成功

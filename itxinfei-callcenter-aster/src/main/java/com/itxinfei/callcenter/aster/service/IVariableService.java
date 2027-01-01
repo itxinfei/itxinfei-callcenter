@@ -17,7 +17,7 @@ import java.util.Map;
 /**
  * 智能体变量 Service
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface IVariableService extends BaseService<VariableDO> {
 

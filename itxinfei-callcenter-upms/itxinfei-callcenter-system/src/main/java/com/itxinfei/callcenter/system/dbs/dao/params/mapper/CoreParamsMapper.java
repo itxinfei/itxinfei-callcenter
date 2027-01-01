@@ -9,7 +9,7 @@ import com.itxinfei.callcenter.system.dbs.entity.params.CoreParam;
 /**
  * 参数数据访问映射器
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface CoreParamsMapper extends CallcenterBaseMapper<CoreParam> {}

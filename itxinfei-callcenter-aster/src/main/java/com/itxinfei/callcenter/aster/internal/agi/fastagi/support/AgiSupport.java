@@ -56,7 +56,7 @@ import java.util.regex.Pattern;
  * 均需独占 AGI 命令通道，执行前会先行关闭实时媒体流会话（向 Asterisk 发送终止帧使 AudioSocket 应用退出）；
  * 之后如需继续使用媒体流，调用 {@link #streamSession()} 会按新 UUID 自动重建
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Accessors(fluent = true)

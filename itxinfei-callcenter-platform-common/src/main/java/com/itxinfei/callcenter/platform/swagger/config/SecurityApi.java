@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 /**
  * 鉴权构建
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Getter
 @AllArgsConstructor

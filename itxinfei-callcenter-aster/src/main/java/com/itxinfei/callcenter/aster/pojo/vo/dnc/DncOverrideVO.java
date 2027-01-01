@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  * <p>expireTime 的语义由 effect 决定：single 命中即消费、day 为当日 23:59:59、permanent 为 NULL。
  * 后端统一推导，管理端不传失效时间。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "DNC 人工覆盖")

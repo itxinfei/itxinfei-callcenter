@@ -19,7 +19,7 @@ import java.util.concurrent.ThreadPoolExecutor;
  *
  * <p>队列有上限，满时退回调用线程执行（CallerRunsPolicy）：宁可让 AMI 线程慢一下，也不静默丢记录。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Configuration

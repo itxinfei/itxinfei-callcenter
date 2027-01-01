@@ -26,7 +26,7 @@ import static org.mockito.Mockito.when;
  * <p>原实现用 {@code notNull(Boolean)} 判存在性，而 {@code existsByField} 不存在时返回 {@code FALSE}（非 null），
  * 断言永不触发，导致可对不存在的 roleId 写入孤儿权限行。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)

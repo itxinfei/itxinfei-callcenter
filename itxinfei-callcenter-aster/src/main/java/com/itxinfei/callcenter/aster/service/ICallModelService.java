@@ -18,7 +18,7 @@ import java.util.List;
 /**
  * 模型配置 Service
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ICallModelService extends BaseService<ModelDO> {
 

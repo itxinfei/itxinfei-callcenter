@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 /**
  * platform 侧 mybatis 拦截器聚合：收集 platform 的 {@link MybatisInterceptor}（如字典翻译），统一注册。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 // 用 name 形式声明顺序，避免 platform-common 依赖 mybatis-flex starter
 @AutoConfiguration(beforeName = "com.mybatisflex.spring.boot.v4.MybatisFlexAutoConfiguration")

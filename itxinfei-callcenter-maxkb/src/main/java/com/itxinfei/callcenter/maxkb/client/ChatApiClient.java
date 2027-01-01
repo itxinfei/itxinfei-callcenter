@@ -9,7 +9,7 @@ import retrofit2.http.*;
 /**
  * 聊天
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RetrofitClient(baseUrl = "${maxkb.baseUrl}", readTimeoutMs = 0, path = "chat/api")
 public interface ChatApiClient {

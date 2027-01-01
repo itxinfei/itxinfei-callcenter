@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  *
  * <p>不含基类内部字段（createOrg / createUser / updateUser / deleteTime / params）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class CoreDictTypeVO implements Serializable {

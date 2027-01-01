@@ -15,7 +15,7 @@ import java.util.List;
  * </ul>
  * 词表内置在代码里；上线后可下沉到配置或知识库，也可以后续换成 LLM 逐句打分（本检测器无状态、可替换）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class EmotionDetector {
 

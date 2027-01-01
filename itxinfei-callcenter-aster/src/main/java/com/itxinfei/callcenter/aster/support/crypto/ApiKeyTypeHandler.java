@@ -14,7 +14,7 @@ import java.sql.SQLException;
  *
  * <p>存量明文读取时按原值返回，下次保存自动转密文，因此不需要停机洗数据。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @MappedTypes(String.class)
 public class ApiKeyTypeHandler extends BaseTypeHandler<String> {

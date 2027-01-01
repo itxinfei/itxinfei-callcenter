@@ -16,7 +16,7 @@ import java.io.Serializable;
  *
  * <p>由 {@code CoreCityDao#get} 从实体按同名属性拷贝生成，字段名与实体保持一致。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class CityVO implements Serializable {

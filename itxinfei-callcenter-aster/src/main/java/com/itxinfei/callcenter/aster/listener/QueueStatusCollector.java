@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
  *
  * <p>异常一律吞掉：监听器跑在 AMI 线程上，抛异常会连累同一连接的其他事件。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

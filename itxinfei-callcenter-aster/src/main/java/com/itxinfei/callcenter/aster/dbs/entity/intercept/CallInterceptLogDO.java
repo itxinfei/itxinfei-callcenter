@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
  * 外呼拦截记录（C1/C2/B3/N2 共用证据表）
  * <p>只增不改：不放 updateUser/updateTime 的语义依赖，写入由 InsertFieldsListener 填充创建列。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "call_intercept_log")

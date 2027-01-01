@@ -6,7 +6,7 @@ import cn.hutool.core.util.StrUtil;
 /**
  * logback <if> 条件：判断上下文中某属性是否包含给定值。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class PropertyContainsCondition extends PropertyConditionBase {
 

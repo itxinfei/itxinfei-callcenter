@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * <p>不含租户字段与基类内部字段（tenantCode / createOrg / createUser / updateUser /
  * deleteTime / params）。列表场景另有 DictVO。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class CoreDictVO implements Serializable {

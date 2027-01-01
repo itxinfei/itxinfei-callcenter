@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * 日志部署扩展：指定 logback 配置并提高 trace 过滤器顺序。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class LogDeployServiceImpl implements DeployService {
 

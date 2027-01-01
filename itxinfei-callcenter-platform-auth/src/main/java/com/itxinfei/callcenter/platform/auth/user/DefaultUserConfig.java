@@ -14,7 +14,7 @@ import java.util.Optional;
 /**
  * 默认的返回用户信息
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class DefaultUserConfig implements UserConfig {
 

@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
  * <p>{@code apiKey} 只给掩码值（与列表口径一致），编辑时留空即表示不修改；
  * {@code type} 与列表 VO 对齐输出字符串，避免同一实体在列表/详情两处类型不一致。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "模型详情")

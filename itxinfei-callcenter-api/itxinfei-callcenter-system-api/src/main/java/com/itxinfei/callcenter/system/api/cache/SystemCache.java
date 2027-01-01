@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * 系统缓存
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public class SystemCache {
 
@@ -27,7 +27,7 @@ public class SystemCache {
     /**
      * 获取部门名称
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param orgId 组织机构ID
      * @return 组织机构名称
      **/
@@ -68,7 +68,7 @@ public class SystemCache {
     /**
      * 获取地区名称
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param code 地区CODE
      * @return java.lang.String
      **/
@@ -83,7 +83,7 @@ public class SystemCache {
     /**
      * 通过CODE获取地区
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param code 城市CODE
      * @return 城市详情
      **/
@@ -97,7 +97,7 @@ public class SystemCache {
     /**
      * 通过CODE获取客户端信息
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param clientCode 客户端CODE
      * @return 客户端详情
      **/
@@ -111,7 +111,7 @@ public class SystemCache {
     /**
      * 通过角色ID查询指定客户端的接口URL
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param roleIds 角色ID
      * @return URL列表
      **/
@@ -128,7 +128,7 @@ public class SystemCache {
      * <p>与 URL 鉴权同源：tb_core_function.code + 角色关联。拿不到时按空列表处理
      * （调用方一律按"无权限"降级，宁可拒不可放）。</p>
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param roleIds 角色ID
      * @param clientCode 客户端CODE
      * @return 功能码列表
@@ -149,7 +149,7 @@ public class SystemCache {
      * <p>外呼链路读录音告知音开关/音频文件用；角色权限变更与租户配置修改都会清空
      * {@link CacheNames#TENANT_KEY}，这里同命名空间，改配置后自动失效。</p>
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param tenantCode 租户编码
      * @return 设置内容；查不到返回空 Map
      **/
@@ -166,7 +166,7 @@ public class SystemCache {
     /**
      * 通过角色ID获取指定客户端的所有菜单
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @date 23:28 2020/11/5 0005
      * @param roleIds 角色ID
      */
@@ -180,7 +180,7 @@ public class SystemCache {
     /**
      * 根据角色ID获取指定客户端的数据权限
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @date 23:38 2020/11/5 0005
      * @param roleIds  角色ID
      * @return 数据权限列表
@@ -195,7 +195,7 @@ public class SystemCache {
     /**
      * 通过角色ID获取角色名称
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @date 23:38 2020/11/5 0005
      * @param roleIds  角色ID
      * @return 角色名称列表
@@ -210,7 +210,7 @@ public class SystemCache {
     /**
      * 通过CODE获取租户信息
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param tenantCode 租户CODE
      * @return 租户信息
      **/

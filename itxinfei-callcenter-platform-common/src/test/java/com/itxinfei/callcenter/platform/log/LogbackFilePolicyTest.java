@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@link SizeAndTimeBasedRollingPolicy} 认，写成 {@code TimeBasedRollingPolicy} 时 logback
  * 只会打一条 error 状态然后静默忽略——日志会「看着配了上限、实际没生效」。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class LogbackFilePolicyTest {
 

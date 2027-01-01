@@ -15,7 +15,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 人工坐席 DAO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class CallSeatDao extends CallcenterCrudService<CallSeatMapper, CallSeatDO> {

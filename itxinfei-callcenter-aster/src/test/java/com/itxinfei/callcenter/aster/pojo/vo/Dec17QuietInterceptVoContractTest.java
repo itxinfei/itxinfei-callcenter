@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 直接返回 DO，基类内部字段（tenantCode/createOrg/deleteTime 等）会随响应外泄。
  * 本用例钉住：出参只含页面要用的白名单字段，且 ruleType 仍是枚举（序列化值不变）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class Dec17QuietInterceptVoContractTest {
 

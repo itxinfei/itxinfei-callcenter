@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 /**
  * 字典查询
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class DictWrapper implements IDictBindHandler {
@@ -34,7 +34,7 @@ public class DictWrapper implements IDictBindHandler {
 
     /**
      * 绑定字典
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      */
     @Override
     public void setMetaObject(Dict dict, String fieldName, Object fieldValue, MetaObject metaObject){

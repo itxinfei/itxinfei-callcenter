@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * hit_test 请求体；字段用 camelCase，由全局 Jackson SNAKE_CASE 策略自动序列化为 query_text/top_number/search_mode
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Builder

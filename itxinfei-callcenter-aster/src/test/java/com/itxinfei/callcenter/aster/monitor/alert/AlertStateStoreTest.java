@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 告警状态机：首次越界即通知、持续异常按最小间隔重复、恢复即通知、正常不吭声。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class AlertStateStoreTest {
 

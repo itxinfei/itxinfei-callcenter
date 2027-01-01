@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * 坐席排班 DAO。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class CallSeatScheduleDao extends CallcenterCrudService<CallSeatScheduleMapper, CallSeatScheduleDO> {

@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 站内通知查询条件。分页参数由框架从请求上下文取，不在这里声明。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class NotifyQueryVO {

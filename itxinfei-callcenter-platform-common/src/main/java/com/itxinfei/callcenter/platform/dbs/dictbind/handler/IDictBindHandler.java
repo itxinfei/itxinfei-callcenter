@@ -4,14 +4,14 @@ import org.apache.ibatis.reflection.MetaObject;
 import com.itxinfei.callcenter.platform.dbs.dictbind.annotation.Dict;
 
 /**
- * @Author 心飞为你飞
+ * @Au itxinfei（心飞为你飞）
  * @Date 2021/11/16 0016 0:56
  */
 public interface IDictBindHandler {
 
     /**
      * 绑定字典
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param dict 字典注解
      * @param fieldValue 字段值
      * @param metaObject MetaObject对象

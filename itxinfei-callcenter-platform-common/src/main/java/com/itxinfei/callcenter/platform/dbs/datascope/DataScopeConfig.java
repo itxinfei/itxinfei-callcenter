@@ -18,7 +18,7 @@ import java.util.Arrays;
 /**
  * 数据权限配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AutoConfiguration
 // UserConfiguration 用 HIGHEST_PRECEDENCE 注册 UserConfig，这里紧随其后，保证 @ConditionalOnBean 评估时已存在

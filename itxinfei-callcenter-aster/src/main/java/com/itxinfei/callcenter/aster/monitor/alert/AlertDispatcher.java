@@ -25,7 +25,7 @@ import java.util.Map;
  * <p>通道失败只记日志、不抛异常——告警本身不能因为「通知发不出去」把采样任务带崩。
  * 邮件配置不全会抛 {@code IllegalStateException}（见 {@link MailHelper}），这里统一吞掉并提示口径。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

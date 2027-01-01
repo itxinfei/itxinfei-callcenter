@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 月度预算视图（B3）：预算、已花费、占用百分比与状态。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "月度预算")

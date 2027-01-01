@@ -24,7 +24,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class LoginAuditRecorderTest {
 

@@ -11,7 +11,7 @@ import com.itxinfei.callcenter.platform.util.Fc;
 /**
  * 公用字段配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2020-07-09 17:35
  */
 @RequiredArgsConstructor
@@ -22,7 +22,7 @@ public class UpdateFieldsListener implements UpdateListener {
     /**
      * 更新时候配置的字段
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @date 17:49 2020-07-09
      **/
     @Override

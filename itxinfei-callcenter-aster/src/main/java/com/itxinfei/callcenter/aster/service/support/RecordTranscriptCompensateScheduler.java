@@ -17,7 +17,7 @@ import java.util.List;
  * 这里定期把失败/待转写且未超重试上限的记录重新送一次。间隔与上限见
  * {@code itxinfei-callcenter.transcript.compensate.*} 配置，默认 5 分钟扫一次、最多自动重试 3 次。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

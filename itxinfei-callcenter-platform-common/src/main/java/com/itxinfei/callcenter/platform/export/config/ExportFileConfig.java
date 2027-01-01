@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * 导入导出文件落盘配置注册（D-T13-06）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(ExportProperties.class)

@@ -14,7 +14,7 @@ package com.itxinfei.callcenter.aster.realtime.model;
  * <br/>
  * 实例由 {@link RealtimeModelAdapter#createSession} 创建，生命周期与单通电话绑定，不可复用。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface RealtimeModelSession extends AutoCloseable {
 

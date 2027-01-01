@@ -12,7 +12,7 @@ import java.util.Set;
  * 其他模块通过 {@link #getInstance()} 扫描拿到服务名。
  * <p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2024/4/30 5:03 PM
  */
 public interface ClientNameConstant {

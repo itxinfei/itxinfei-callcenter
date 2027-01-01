@@ -19,7 +19,7 @@ import com.itxinfei.callcenter.platform.dbs.entity.TenantEntity;
 import java.util.Date;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table(value = "call_info_detail")

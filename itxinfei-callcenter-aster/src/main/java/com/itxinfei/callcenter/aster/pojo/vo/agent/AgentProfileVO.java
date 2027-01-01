@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
  * {@code GET /agent-profile/{id}} 直接返回 {@code AgentProfileDO}，基类内部字段一并外泄；
  * 本 VO 只保留列表/编辑要用的字段与 {@code createTime}。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Schema(description = "用户画像模版")

@@ -22,7 +22,7 @@ import java.util.List;
  * <br/>
  * 鉴权/baseUrl/Token/重试全部由既有 @Token + MaxKBTokenInterceptor + MaxKBProperty 内聚，本类不感知。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Service

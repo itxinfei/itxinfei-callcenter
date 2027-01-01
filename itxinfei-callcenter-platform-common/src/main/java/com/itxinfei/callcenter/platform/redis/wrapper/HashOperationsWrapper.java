@@ -17,7 +17,7 @@ import java.util.Set;
 /**
  * hash 操作
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2024/10/15 15:05
  */
 @AllArgsConstructor

@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * 不拦截的URL
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public class AuthDefExculdesUrl {
 

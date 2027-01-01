@@ -94,7 +94,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * {@code from-internal} 拨叫被叫，最终由 Asterisk 桥接两路。服务端只保留最近会话与事件，
  * 不写业务库，避免把实时通话状态污染成第二套 CDR。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Service

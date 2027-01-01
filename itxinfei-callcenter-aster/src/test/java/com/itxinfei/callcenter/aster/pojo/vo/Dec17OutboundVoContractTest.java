@@ -45,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code tenantCode}/{@code createOrg}/{@code createUser}/{@code updateUser}/{@code updateTime}/
  * {@code deleteTime}/{@code params} 一律不出。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @ExtendWith(MockitoExtension.class)
 class Dec17OutboundVoContractTest {

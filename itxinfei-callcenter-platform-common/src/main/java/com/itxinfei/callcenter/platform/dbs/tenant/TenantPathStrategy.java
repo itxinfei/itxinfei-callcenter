@@ -3,7 +3,7 @@ package com.itxinfei.callcenter.platform.dbs.tenant;
 /**
  * 路径级租户策略（DEC-04 统一表的策略取值）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public enum TenantPathStrategy {
 

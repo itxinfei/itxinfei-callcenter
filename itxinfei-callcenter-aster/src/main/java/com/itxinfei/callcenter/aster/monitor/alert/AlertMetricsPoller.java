@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * 再进 {@link AlertStateStore} 判「要不要发」，最后由 {@link AlertDispatcher} 双通道发出。
  * 采集与通知解耦：采集永远执行（关掉 enabled 只停判定），这样排查时仍有数据可看。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @Component

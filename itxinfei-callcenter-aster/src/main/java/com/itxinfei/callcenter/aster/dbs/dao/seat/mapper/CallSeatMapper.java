@@ -13,7 +13,7 @@ import static com.mybatisflex.core.query.QueryMethods.count;
 /**
  * 人工坐席 Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface CallSeatMapper extends CallcenterBaseMapper<CallSeatDO> {

@@ -73,6 +73,10 @@ function onMoreCommand(command: string) {
         重置
       </el-button>
       <template v-if="isMobile">
+        <!-- AI 质检是这页的核心动作，留在工具条上；申诉记录与设置属低频，收进更多 -->
+        <el-button aria-label="AI 质检" @click="emit('auto')">
+          <Lightning />
+        </el-button>
         <el-dropdown trigger="click" @command="onMoreCommand">
           <el-button aria-label="更多操作">
             <MoreFilled />
@@ -80,7 +84,6 @@ function onMoreCommand(command: string) {
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="appeals">申诉记录</el-dropdown-item>
-              <el-dropdown-item command="auto">AI 质检</el-dropdown-item>
               <el-dropdown-item command="setting">质检设置</el-dropdown-item>
             </el-dropdown-menu>
           </template>

@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * <p>
  * 配置前缀为 {@code itxinfei-callcenter}（application.yml 中 itxinfei-callcenter.server / itxinfei-callcenter.env），承载类已由平台自有实现承接。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @ConfigurationProperties(prefix = "itxinfei-callcenter")

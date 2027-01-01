@@ -18,7 +18,7 @@ import java.util.List;
  * 与任务保存时的校验保持一致：时间段格式为 {@code HH:mm-HH:mm} 或 {@code HH:mm~HH:mm}，
  * 结束时间晚于开始时间、不支持跨天；周末可单独配置时间窗。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class OutboundScheduleMatcher {
 

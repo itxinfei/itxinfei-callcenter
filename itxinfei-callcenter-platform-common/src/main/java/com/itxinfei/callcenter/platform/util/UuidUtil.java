@@ -6,14 +6,14 @@ import java.util.UUID;
 /**
  * UUID 工具
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public class UuidUtil extends cn.hutool.core.util.IdUtil {
 
     /**
      * 获取UUID
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return java.lang.String
      **/
     public static String getUUID() {
@@ -23,7 +23,7 @@ public class UuidUtil extends cn.hutool.core.util.IdUtil {
     /**
      * 生成10位数字型UUId
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return java.lang.String
      **/
     public static String create10UUidNum() {

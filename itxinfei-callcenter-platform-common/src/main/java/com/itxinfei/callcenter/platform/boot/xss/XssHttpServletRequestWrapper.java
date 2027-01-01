@@ -11,7 +11,7 @@ import java.util.Set;
 /**
  * XSS 请求包装器：重写参数与请求头读取，逐个做注入字符过滤。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class XssHttpServletRequestWrapper extends HttpServletRequestWrapper {
 

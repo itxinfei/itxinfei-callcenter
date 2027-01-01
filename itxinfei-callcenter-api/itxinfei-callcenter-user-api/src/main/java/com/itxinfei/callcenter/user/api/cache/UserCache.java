@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 用户缓存
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public class UserCache {
 
@@ -25,7 +25,7 @@ public class UserCache {
     /**
      * 通过手机号查询用户
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param telephone 手机号
      * @param tenantCode 租户CODE
      * @return 用户信息
@@ -40,7 +40,7 @@ public class UserCache {
     /**
      * 通过账号查询用户
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param loginId 账号
      * @param tenantCode 租户CODE
      * @return 用户信息
@@ -55,7 +55,7 @@ public class UserCache {
     /**
      * 获取用户的所有角色ID
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param userId 用户ID
      * @return 角色ID列表
      **/
@@ -69,7 +69,7 @@ public class UserCache {
     /**
      * 通过第三方CODE获取用户
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param otherCode 三方CODE
      * @param tenantCode 租户
      * @return 用户信息
@@ -84,7 +84,7 @@ public class UserCache {
     /**
      * 通过ID获取用户信息
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param userId 用户ID
      * @return 用户信息
      **/
