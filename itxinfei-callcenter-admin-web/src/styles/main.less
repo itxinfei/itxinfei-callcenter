@@ -418,6 +418,12 @@
 
 .xf-mcard__actions a {
   color: var(--xf-primary);
+  /* 手机卡片里的文字链接只有 14-19px 高，指尖点按容易点偏到相邻链接；
+     撑到 32px 的可点区域，横向留白用负 margin 抵掉，视觉间距不变 */
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 2px;
 }
 
 /* 危险操作链接：与主色链接同一行时不能同色，统一走语义红；删除在移动端单独靠右 */

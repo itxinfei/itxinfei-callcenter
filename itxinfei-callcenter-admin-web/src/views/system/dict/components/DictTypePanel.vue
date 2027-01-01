@@ -33,7 +33,7 @@ const emit = defineEmits<{
         <p class="dict-types__hint">{{ flatTypes.length }} 个类型 · {{ visibleTypes.length }} 个可见</p>
       </div>
       <el-tooltip content="新增字典类型">
-        <el-button v-permission="'SYSTEM_DICT_TYPE_ADD'" link @click="emit('add')">
+        <el-button v-permission="'SYSTEM_DICT_TYPE_ADD'" link aria-label="新增字典类型" @click="emit('add')">
           <Plus />
         </el-button>
       </el-tooltip>
