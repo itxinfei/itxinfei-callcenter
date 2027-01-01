@@ -7,6 +7,7 @@ import {
   exportCdrCsv,
   getCdrDetail,
   getCdrRecording,
+  downloadCdrRecording,
   getCdrStats,
   getCdrTranscripts,
   getCdrTurns,
@@ -21,7 +22,6 @@ import {
   type CdrTurn
 } from '@/apis/cdr'
 import { getErrorMessage } from '@/utils/error'
-import { resourceRequest } from '@/utils/request'
 import ListPager from '@/components/ListPager.vue'
 import { useViewport } from '@/composables/useViewport'
 import CdrStatsPanel from './components/CdrStatsPanel.vue'
@@ -280,14 +280,19 @@ function toggleTranscript(id: string) {
 }
 
 async function playRecording() {
-  if (!recording.value?.url) return
+  const id = detailId.value
+  if (!id || !recording.value?.fileId) return
   try {
-    const res = await resourceRequest.get<string>(recording.value.url)
-    if (res.data) {
-      window.open(res.data, '_blank', 'noopener')
-    } else {
-      message.warning('文件服务未返回可访问地址')
+    // 批 80：录音字节按 callId 走 aster 端点取（服务端做租户校验），不再直连文件服务
+    const res = await downloadCdrRecording(id)
+    const blob = res.data as Blob
+    if (!blob || blob.size === 0) {
+      message.warning('没有可播放的录音')
+      return
     }
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank', 'noopener')
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
   } catch (e) {
     message.error(getErrorMessage(e))
   }

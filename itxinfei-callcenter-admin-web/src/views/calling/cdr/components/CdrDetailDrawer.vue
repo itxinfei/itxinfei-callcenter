@@ -119,8 +119,7 @@ function onToggleTranscript(id: string) {
           <el-descriptions-item label="是否转人工">{{ detail.isTransfer ? '是' : '否' }}</el-descriptions-item>
           <el-descriptions-item label="录音标识" :span="2">
             <template v-if="recording?.fileId">
-              <a v-if="recording.url" @click="onPlay">{{ recording.fileId }}（打开录音）</a>
-              <span v-else>{{ recording.fileId }}</span>
+              <a @click="onPlay">{{ recording.fileId }}（播放录音）</a>
             </template>
             <span v-else>无录音</span>
           </el-descriptions-item>

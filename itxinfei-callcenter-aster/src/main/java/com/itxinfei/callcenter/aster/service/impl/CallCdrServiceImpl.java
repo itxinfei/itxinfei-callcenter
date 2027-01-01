@@ -24,6 +24,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrHalfHourStatVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrHourlyStatVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrMessageVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrRecordingContentVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrStatsVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.SeatWorktimeVO;
@@ -39,6 +40,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import com.itxinfei.callcenter.platform.exception.CallcenterError;
 import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.rsp.R;
+import com.itxinfei.callcenter.resource.api.dto.FileDTO;
+import com.itxinfei.callcenter.resource.api.feign.FileClient;
 import com.itxinfei.callcenter.platform.constants.ImportExportConstants;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
@@ -99,6 +103,9 @@ public class CallCdrServiceImpl implements ICallCdrService {
     private final ICdrExportAuditService cdrExportAuditService;
     /** 按钮级功能码判定（cdr:phone:plain / cdr:export），见 FunctionCodes */
     private final FunctionCodes functionCodes;
+
+    /** 文件服务客户端：录音字节经资源模块取，调用方必须先做归属校验（批 80） */
+    private final FileClient fileClient;
 
     @Override
     public Pg<CallInfoVO> page(CdrQueryVO query) {
@@ -235,12 +242,59 @@ public class CallCdrServiceImpl implements ICallCdrService {
             return recording;
         }
         recording.setFileId(fileId);
-        String trimmed = fileId.trim();
-        if (NUMERIC_ID.matcher(trimmed).matches()) {
-            // 录音文件在资源模块，不能拼到 itxinfei-callcenter-aster 的上下文下；前端用 /api 代理转发
-            recording.setUrl("/itxinfei-callcenter-resource/file/url/" + trimmed);
-        }
+        // 批 80：不再把明文 fileId 拼进文件服务的密文端点——既跨租户越权，也根本取不到（/file/url/{base} 只收 DES 密文）
+        // 播放/下载统一走 GET /cdr/{id}/recording/content，由服务端按 callId 取字节
         return recording;
+    }
+
+    @Override
+    public CdrRecordingContentVO recordingContent(Long id) {
+        CallInfoDO call = requireCall(id);
+        String fileId = call.getFileId();
+        // 本地 Asterisk 路径、未上传的一律不代管：本方法只代理对象存储里的录音
+        if (Fc.isBlank(fileId) || !NUMERIC_ID.matcher(fileId.trim()).matches()) {
+            return null;
+        }
+        Long fid;
+        try {
+            fid = Long.valueOf(fileId.trim());
+        } catch (NumberFormatException e) {
+            log.warn("[Cdr] 录音文件标识非法，跳过取字节==>>callId={}, fileId={}", id, fileId);
+            return null;
+        }
+        R<FileDTO> r = fileClient.getFileDetail(fid);
+        if (r == null || !r.isStatus() || r.getData() == null
+                || r.getData().getContent() == null || r.getData().getContent().length == 0) {
+            log.warn("[Cdr] 录音字节为空==>>callId={}, fileId={}", id, fid);
+            return null;
+        }
+        FileDTO file = r.getData();
+        CdrRecordingContentVO vo = new CdrRecordingContentVO();
+        vo.setName(file.getName());
+        vo.setContentType(contentTypeOf(file.getFileType(), file.getPath()));
+        vo.setData(file.getContent());
+        return vo;
+    }
+
+    /** 按文件类型/路径后缀推断 MIME；推断不出用 octet-stream，不返回 null 让浏览器猜 */
+    private String contentTypeOf(String fileType, String path) {
+        String source = Fc.isBlank(fileType) ? (path == null ? "" : path) : fileType;
+        String lower = source.toLowerCase();
+        int dot = lower.indexOf('.');
+        String ext = dot >= 0 ? lower.substring(dot + 1) : lower;
+        switch (ext) {
+            case "wav":
+                return "audio/wav";
+            case "mp3":
+                return "audio/mpeg";
+            case "ogg":
+            case "oga":
+                return "audio/ogg";
+            case "m4a":
+                return "audio/mp4";
+            default:
+                return "application/octet-stream";
+        }
     }
 
     @Override

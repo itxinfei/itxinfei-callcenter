@@ -10,6 +10,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrTurnVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.TransferVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrDimensionStatVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrRecordingContentVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrStatsVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.SeatWorktimeVO;
@@ -25,6 +26,9 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.itxinfei.callcenter.platform.auth.utils.ShieldUtil;
 import com.itxinfei.callcenter.platform.controller.BaseController;
+import com.itxinfei.callcenter.platform.exception.CallcenterAssert;
+import com.itxinfei.callcenter.platform.exception.CallcenterError;
+import org.springframework.http.MediaType;
 import com.itxinfei.callcenter.platform.exception.annotation.OperateLog;
 import com.itxinfei.callcenter.platform.rsp.Pg;
 import com.itxinfei.callcenter.platform.util.Fc;
@@ -163,6 +167,24 @@ public class CdrController extends BaseController {
     public R<CdrRecordingVO> recording(@Parameter(description = "通话记录ID")
                                        @PathVariable("id") @NotNull Long id) {
         return R.data(callCdrService.recording(id));
+    }
+
+    @Operation(summary = "录音内容", description = "按通话记录取对象存储录音字节；归属校验在服务端，跨租户 / 不存在报录音不存在")
+    @GetMapping(value = "/{id}/recording/content", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    public void recordingContent(@Parameter(description = "通话记录ID")
+                                 @PathVariable("id") @NotNull Long id,
+                                 HttpServletResponse response) throws IOException {
+        CdrRecordingContentVO content = callCdrService.recordingContent(id);
+        CallcenterAssert.notNull(content, CallcenterError.NotFind, "录音不存在");
+        byte[] data = content.getData();
+        String name = Fc.isBlank(content.getName()) ? ("recording-" + id) : content.getName();
+        response.setContentType(Fc.isBlank(content.getContentType())
+                ? MediaType.APPLICATION_OCTET_STREAM_VALUE : content.getContentType());
+        response.setHeader("Content-Disposition", "inline; filename*=UTF-8''"
+                + URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20"));
+        response.setContentLength(data.length);
+        response.getOutputStream().write(data);
+        response.flushBuffer();
     }
 
     @Operation(summary = "录音转写文本", description = "人工/纯 IVR 通话的录音 ASR 全文；一段录音一条（主录音+各转接段），未触发或无录音返回空列表")

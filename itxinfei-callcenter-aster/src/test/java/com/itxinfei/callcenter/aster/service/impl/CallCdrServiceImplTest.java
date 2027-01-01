@@ -26,6 +26,7 @@ import com.itxinfei.callcenter.aster.service.ICdrExportAuditService;
 import com.itxinfei.callcenter.aster.service.support.FunctionCodes;
 import com.itxinfei.callcenter.platform.exception.CallcenterException;
 import com.itxinfei.callcenter.platform.rsp.Pg;
+import com.itxinfei.callcenter.resource.api.feign.FileClient;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -73,6 +74,8 @@ class CallCdrServiceImplTest {
     private ICdrExportAuditService cdrExportAuditService;
     @Mock
     private FunctionCodes functionCodes;
+    @Mock
+    private FileClient fileClient;
 
     private CallCdrServiceImpl service;
 
@@ -81,7 +84,7 @@ class CallCdrServiceImplTest {
         // 默认给导出权限，避免与本用例要断言的其它口径抢戏；具体用例可覆盖
         lenient().when(functionCodes.canExport()).thenReturn(true);
         service = new CallCdrServiceImpl(cdrDao, callAgentDao, callModelDao, realtimeUsageMapper,
-                callSeatScheduleDao, cdrExportAuditService, functionCodes);
+                callSeatScheduleDao, cdrExportAuditService, functionCodes, fileClient);
     }
 
     // ---------------- 归属校验 ----------------

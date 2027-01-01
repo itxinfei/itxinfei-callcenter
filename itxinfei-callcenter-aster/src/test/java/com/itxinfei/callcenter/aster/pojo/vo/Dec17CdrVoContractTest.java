@@ -145,7 +145,7 @@ class Dec17CdrVoContractTest {
     @Test
     void cdrMappingKeepsBusinessFieldsOnly() {
         // 第 7 参为 FunctionCodes（本用例只验 DO→VO 映射，传 null）；明文口径用 TRUE 保持原断言语义
-        CallCdrServiceImpl service = new CallCdrServiceImpl(null, null, null, null, null, null, null);
+        CallCdrServiceImpl service = new CallCdrServiceImpl(null, null, null, null, null, null, null, null);
         CallInfoDO row = new CallInfoDO()
                 .setId(9L)
                 .setType(CallTypeEnum.OUT)

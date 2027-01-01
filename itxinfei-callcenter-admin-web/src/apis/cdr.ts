@@ -292,6 +292,11 @@ export function getCdrRecording(id: string) {
   return request.get<CdrRecording>(`/cdr/${id}/recording`)
 }
 
+/** 录音内容：返回原始响应（Blob），归属校验在服务端；播放用 objectURL，别再直连文件服务 */
+export function downloadCdrRecording(id: string) {
+  return request.download(`/cdr/${id}/recording/content`)
+}
+
 /** AI 通话的轮次级留档：第几句、模型整段应答、是否被打断；按轮次序号升序 */
 export function getCdrTurns(id: string) {
   return request.get<CdrTurn[]>(`/cdr/${id}/turns`)

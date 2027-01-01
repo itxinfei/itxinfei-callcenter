@@ -6,6 +6,7 @@ import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrDetailVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrDimensionStatVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrMessageVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrQueryVO;
+import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrRecordingContentVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrRecordingVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CdrStatsVO;
 import com.itxinfei.callcenter.aster.pojo.vo.cdr.CallInfoVO;
@@ -31,6 +32,14 @@ public interface ICallCdrService {
     List<TransferVO> transfers(Long id);
 
     CdrRecordingVO recording(Long id);
+
+    /**
+     * 取录音字节（批 80：越权收口）。
+     *
+     * <p>先按 callId 做归属校验（跨租户 / 不存在直接失败），再经 Feign 取文件字节；
+     * 无对象存储录音（本地 Asterisk 路径、未上传）时返回 {@code null}。
+     */
+    CdrRecordingContentVO recordingContent(Long id);
 
     CdrStatsVO stats(String date);
 
