@@ -332,9 +332,9 @@ This project is open sourced under the [GNU AGPL v3.0](LICENSE); upstream SmartC
 
 - Email: [itxinfei@gmail.com](mailto:itxinfei@gmail.com)
 - QQ: 747011882 · QQ group: [661543188](https://qm.qq.com/cgi-bin/qm/qr?k=gNgch-wCkfUu-QbI7DZSudrax2BN7vY0)
-- WeChat official account: 心飞为你飞 (scan to follow)
+- Personal homepage: [https://itxinfei.github.io](https://itxinfei.github.io) (scan to visit)
 
-<p align="center"><img src="wechat-qr.jpg" alt="Xinfei WeChat official account QR code" width="150"/></p>
+<p align="center"><img src="wechat-qr.jpg" alt="Xinfei personal homepage QR code" width="150"/></p>
 
 - Gitee: [gitee.com/itxinfei/itxinfei-callcenter](https://gitee.com/itxinfei/itxinfei-callcenter)
 - GitHub: [github.com/itxinfei/itxinfei-callcenter](https://github.com/itxinfei/itxinfei-callcenter)

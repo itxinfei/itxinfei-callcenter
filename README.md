@@ -297,7 +297,7 @@ npm run dev        # http://localhost:3008
 | 话务 / AI 子服务 | `itxinfei-callcenter-aster/src/main/python/`（ASR/TTS，含独立 Dockerfile） |
 | 桌面软电话资料 | `docs/MicroSIP-3.23.6/`（MicroSIP 安装与真机验收，见 `docs/58-MicroSIP真机验收方案.md`） |
 | 开源协议 | [`LICENSE`](LICENSE)（AGPL-3.0；上游衍生声明见 [`NOTICE`](NOTICE)） |
-| 公众号二维码 | [`wechat-qr.jpg`](wechat-qr.jpg) |
+| 个人主页二维码 | [`wechat-qr.jpg`](wechat-qr.jpg) |
 | 英文 README | [`README.en.md`](README.en.md) |
 
 > `docs/` 下另有 00–64 编号文档覆盖需求审查、RuoYi 迁移、呼叫控制 API、录音链路、质检打分、Webhook 验收、仿真链路与代码审计，建议从 `00-文档索引与完成度总表.md` 进入。
@@ -342,9 +342,9 @@ npm run dev        # http://localhost:3008
 
 - 邮箱：[itxinfei@gmail.com](mailto:itxinfei@gmail.com)
 - QQ：747011882 · QQ 群：[661543188](https://qm.qq.com/cgi-bin/qm/qr?k=gNgch-wCkfUu-QbI7DZSudrax2BN7vY0)
-- 微信公众号：心飞为你飞（扫码关注）
+- 个人主页：[https://itxinfei.github.io](https://itxinfei.github.io)（扫码访问）
 
-<p align="center"><img src="wechat-qr.jpg" alt="心飞为你飞 公众号二维码" width="150"/></p>
+<p align="center"><img src="wechat-qr.jpg" alt="心飞为你飞 个人主页二维码" width="150"/></p>
 
 - Gitee：[gitee.com/itxinfei/itxinfei-callcenter](https://gitee.com/itxinfei/itxinfei-callcenter)
 - GitHub：[github.com/itxinfei/itxinfei-callcenter](https://github.com/itxinfei/itxinfei-callcenter)
