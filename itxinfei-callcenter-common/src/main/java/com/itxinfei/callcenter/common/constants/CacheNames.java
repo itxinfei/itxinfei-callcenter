@@ -98,8 +98,6 @@ public interface CacheNames {
      * 文件缓存
      **/
     String FILE_KEY = "itxinfei-callcenter:file";
-    /** 文件详情 **/
-    String FILE_BASE_KEY = "detail:";
 
     /**
      * 租户缓存
