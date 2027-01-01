@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Filter, Lightning, Plus, QuestionFilled, Refresh, Search, Setting } from '@element-plus/icons-vue'
+import { Filter, Lightning, MoreFilled, Plus, QuestionFilled, Refresh, Search, Setting } from '@element-plus/icons-vue'
 import { QUALITY_LEVEL_OPTIONS } from '@/apis/quality'
 import type { QualityListQuery } from './quality-shared'
 
@@ -21,6 +21,13 @@ const emit = defineEmits<{
 
 /* 手机端筛选默认收起，首屏优先露出质检列表 */
 const filtersOpen = ref(false)
+
+/* 手机端工具条只有一行宽度：申诉记录 / AI 质检 / 质检设置 收进「更多」，新建保持主操作 */
+function onMoreCommand(command: string) {
+  if (command === 'appeals') emit('appeals')
+  else if (command === 'auto') emit('auto')
+  else if (command === 'setting') emit('setting')
+}
 </script>
 
 <template>
@@ -65,20 +72,35 @@ const filtersOpen = ref(false)
         <Refresh />
         重置
       </el-button>
-      <el-button :aria-label="isMobile ? '申诉记录' : undefined" @click="emit('appeals')">
-        <span v-if="!isMobile">申诉记录</span>
-        <span v-else>申诉</span>
-      </el-button>
-      <el-button :aria-label="isMobile ? 'AI 质检' : undefined" @click="emit('auto')">
-        <Lightning />
-        <span v-if="!isMobile">AI 质检</span>
-      </el-button>
-      <!-- 设置入口手机端也要有：评分规则、模型、门槛都靠这个弹窗改 -->
-      <el-tooltip :content="isMobile ? '' : '质检设置'">
-        <el-button aria-label="质检设置" @click="emit('setting')">
-          <Setting />
+      <template v-if="isMobile">
+        <el-dropdown trigger="click" @command="onMoreCommand">
+          <el-button aria-label="更多操作">
+            <MoreFilled />
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="appeals">申诉记录</el-dropdown-item>
+              <el-dropdown-item command="auto">AI 质检</el-dropdown-item>
+              <el-dropdown-item command="setting">质检设置</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </template>
+      <template v-else>
+        <el-button @click="emit('appeals')">
+          <span>申诉记录</span>
         </el-button>
-      </el-tooltip>
+        <el-button @click="emit('auto')">
+          <Lightning />
+          <span>AI 质检</span>
+        </el-button>
+        <!-- 设置入口手机端也要有：评分规则、模型、门槛都靠这个弹窗改 -->
+        <el-tooltip content="质检设置">
+          <el-button aria-label="质检设置" @click="emit('setting')">
+            <Setting />
+          </el-button>
+        </el-tooltip>
+      </template>
       <el-button type="primary" @click="emit('create')">
         <Plus />
         {{ isMobile ? '新建' : '新建质检' }}
