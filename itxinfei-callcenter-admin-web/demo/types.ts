@@ -69,6 +69,28 @@ export interface DemoSeed {
   monitorParams: DemoMonitorParam[]
   /** 智能体（详情可编辑，写接口真改 state） */
   agents: DemoAgentRow[]
+  /** 技能组（/calling/skill：列表页可增删改、启停、分配坐席） */
+  skillGroups: DemoSkillGroup[]
+  /** 技能组内坐席等级，key = `${groupId}:${seatId}`（1 最高，仅演示持久化用） */
+  skillSeatLevels: Record<string, number>
+}
+
+/** 技能组，字段与 apis/skill 的 SkillGroup 对齐 */
+export interface DemoSkillGroup {
+  id: string
+  name: string
+  queueName?: string
+  strategyType?: number
+  fullBusyType?: number
+  overflowType?: number
+  overflowValue?: string
+  timeOut?: number
+  queueLength?: number
+  musiconhold?: string
+  queueVoice?: number
+  agentVoice?: number
+  description?: string
+  enabled?: boolean
 }
 
 /** 在途通话：字段口径与 apis/callControl 的 CallControlCall 对齐 */

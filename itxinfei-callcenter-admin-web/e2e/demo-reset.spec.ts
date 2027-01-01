@@ -31,11 +31,11 @@ test('重置演示数据：清空 v2 与 v1 键并回到出厂样例', async ({ 
   const rows = page.locator('.xf-table-scroll--x940 .el-table__row')
   await rows.first().waitFor({ timeout: 15000 })
   const row = rows.first()
-  await expect(row.locator('td').nth(2)).toHaveText('assigned')
+  await expect(row.locator('td').nth(2)).toHaveText('可用')
   await row.getByText('预留', { exact: true }).click()
   const box = page.locator('.el-message-box')
   await box.locator('.el-message-box__btns').getByRole('button', { name: '预留', exact: true }).click()
-  await expect(row.locator('td').nth(2)).toHaveText('reserved')
+  await expect(row.locator('td').nth(2)).toHaveText('已预留')
 
   // 造出 v1 老数据：只有从 v1 升上来的浏览器才有这个键
   await page.evaluate(
@@ -52,7 +52,7 @@ test('重置演示数据：清空 v2 与 v1 键并回到出厂样例', async ({ 
 
   const after = page.locator('.xf-table-scroll--x940 .el-table__row').first()
   await after.waitFor({ timeout: 15000 })
-  await expect(after.locator('td').nth(2)).toHaveText('assigned')
+  await expect(after.locator('td').nth(2)).toHaveText('可用')
 
   // v2 会在刷新后被 bootstrap 用出厂种子重建，存在即正常；必须消失的是 v1
   expect(await page.evaluate((key) => window.localStorage.getItem(key), KEY_V2)).not.toBeNull()

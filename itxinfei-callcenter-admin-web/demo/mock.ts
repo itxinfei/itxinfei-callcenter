@@ -37,6 +37,7 @@ import type {
   DemoTenant,
   DemoTicket,
   DemoTicketLog,
+  DemoSkillGroup,
   DemoTrunk,
   DemoVariable,
   DemoVariableField,
@@ -113,12 +114,12 @@ const LINE_PROVIDERS = [
 ]
 
 const SEED_LineNumbers: DemoLineNumber[] = [
-  { provider: 'cmcc', number: '022-58560001', providerRef: 'CMCC-REF-0001', status: 'assigned', numberType: '固话', region: '天津', monthlyFeeFen: 2600 },
-  { provider: 'cmcc', number: '022-58560002', providerRef: 'CMCC-REF-0002', status: 'reserved', numberType: '固话', region: '天津', monthlyFeeFen: 2600 },
-  { provider: 'cucc', number: '022-58560003', providerRef: 'CUCC-REF-0003', status: 'assigned', numberType: '固话', region: '天津', monthlyFeeFen: 2400 },
-  { provider: 'cucc', number: '022-58560004', providerRef: 'CUCC-REF-0004', status: 'released', numberType: '固话', region: '天津', monthlyFeeFen: 2400 },
-  { provider: 'ctcc', number: '022-58560005', providerRef: 'CTCC-REF-0005', status: 'assigned', numberType: '固话', region: '天津', monthlyFeeFen: 2200 },
-  { provider: 'cmcc', number: '022-58560006', providerRef: 'CMCC-REF-0006', status: 'reserved', numberType: '固话', region: '天津', monthlyFeeFen: 2600 }
+  { provider: 'cmcc', number: '022-58560001', providerRef: 'CMCC-REF-0001', status: 'AVAILABLE', numberType: '固话', region: '天津', monthlyFeeFen: 2600 },
+  { provider: 'cmcc', number: '022-58560002', providerRef: 'CMCC-REF-0002', status: 'RESERVED', numberType: '固话', region: '天津', monthlyFeeFen: 2600 },
+  { provider: 'cucc', number: '022-58560003', providerRef: 'CUCC-REF-0003', status: 'IN_USE', numberType: '固话', region: '天津', monthlyFeeFen: 2400 },
+  { provider: 'cucc', number: '022-58560004', providerRef: 'CUCC-REF-0004', status: 'RELEASED', numberType: '固话', region: '天津', monthlyFeeFen: 2400 },
+  { provider: 'ctcc', number: '022-58560005', providerRef: 'CTCC-REF-0005', status: 'DISABLED', numberType: '固话', region: '天津', monthlyFeeFen: 2200 },
+  { provider: 'cmcc', number: '022-58560006', providerRef: 'CMCC-REF-0006', status: 'RESERVED', numberType: '固话', region: '天津', monthlyFeeFen: 2600 }
 ]
 
 /* ----- 大模型与音色 ----- */
@@ -693,6 +694,30 @@ const SEED_OutboundPhones: DemoOutboundPhone[] = [
   { id: 'p4', taskId: '7001', phone: '186-3333-4444', status: 0, callResult: null, callTime: '', count: 0 },
   { id: 'p5', taskId: '7001', phone: '135-2222-3333', status: 0, callResult: null, callTime: '', count: 0 }
 ]
+
+/* ---------- 技能组（/calling/skill，数据统一走 store） ----------
+   列表页可增删改、启停、分配坐席；成员关系落在坐席的 queues 上（SeedSeat.queues），
+   与真实后端「坐席属于哪些队列」的口径一致，刷新不丢。 */
+const SEED_SkillGroups: DemoSkillGroup[] = [
+  { id: '2001', name: '售前咨询组', queueName: 'q_sales', strategyType: 2, fullBusyType: 0, overflowType: 0, overflowValue: '', timeOut: 30, queueLength: 50, musiconhold: 'httpMusic', queueVoice: 3001, agentVoice: 3003, description: '新装、资费与套餐咨询', enabled: true },
+  { id: '2002', name: '售后支持组', queueName: 'q_aftersale', strategyType: 1, fullBusyType: 0, overflowType: 2, overflowValue: '2003', timeOut: 25, queueLength: 30, musiconhold: 'default', queueVoice: 3002, agentVoice: 3003, description: '故障申报与工单跟进', enabled: true },
+  { id: '2003', name: '回访组', queueName: 'q_callback', strategyType: 0, fullBusyType: 2, overflowType: 0, overflowValue: '', timeOut: 40, queueLength: 10, musiconhold: '', queueVoice: undefined, agentVoice: undefined, description: '满意度回访（当前停用）', enabled: false }
+]
+
+/** 技能组筛选：名称/队列名模糊匹配，启用状态精确匹配（口径同 SkillGroupQuery） */
+function skillGroupMatches(row: DemoSkillGroup, query: Record<string, unknown>): boolean {
+  if (query.name && !String(row.name).includes(String(query.name))) return false
+  if (query.queueName && !String(row.queueName ?? '').includes(String(query.queueName))) return false
+  if (
+    query.enabled !== undefined &&
+    query.enabled !== null &&
+    String(query.enabled) !== '' &&
+    Boolean(row.enabled) !== (String(query.enabled) === 'true')
+  ) {
+    return false
+  }
+  return true
+}
 
 /* ---------- 线路中继（数据统一走 store） ---------- */
 const SEED_Trunks: DemoTrunk[] = [
@@ -1695,7 +1720,7 @@ export function resolveDemo(
   method: string,
   body: unknown,
   params: Record<string, unknown> = {}
-): { data: unknown; persisted?: boolean } | null {
+): { data: unknown; persisted?: boolean; binary?: string } | null {
   const path = url.split('?')[0]
   const queryFromUrl = Object.fromEntries(new URLSearchParams(url.split('?')[1] ?? ''))
   // axios 的 transformRequest 会先把对象 body 序列化成 JSON 字符串才进 adapter，
@@ -2381,7 +2406,12 @@ export function resolveDemo(
     ])
   }
   if (path.startsWith('/cdr/') && path.endsWith('/recording') && m === 'get') {
-    return ok({ url: `demo-recording-${path.split('/')[2]}.wav` })
+    // 录音标识按后端契约回 fileId：只有人工坐席、真正接通过的通话才有录音，
+    // 详情抽屉靠这个字段决定显示「播放录音」还是「无录音」
+    const callId = decodeURIComponent(path.split('/')[2])
+    const detail = S().cdr.find((c) => String(c.id) === callId)
+    const fileId = detail && !detail.isAi && detail.talkSeconds > 0 ? `rec-${detail.id}` : undefined
+    return ok({ fileId, url: fileId ? `demo-recording-${callId}.wav` : '' })
   }
   // 录音转写：一段录音一条；手动补转写只重试未成功的段（无记录 false、全部成功 true）
   if (path.startsWith('/cdr/') && path.endsWith('/transcript') && m === 'get') {
@@ -3902,6 +3932,24 @@ export function resolveDemo(
     if (m === 'get') return ok(row)
   }
 
+  // ---------- 音频字节：语音试听 / 话单录音回放 ----------
+  // 演示环境没有真实音频文件，统一回一段静音 WAV（install-demo 识别 binary 标记后生成），
+  // 让 <audio> 能加载、进度条能走，证明链路通而不假装是真实录音。
+  const voiceContentMatch = /^\/voice\/([^/]+)\/content$/.exec(path)
+  if (voiceContentMatch && m === 'get') {
+    const row = demoVoiceFiles.find((v) => String(v.id) === decodeURIComponent(voiceContentMatch[1]))
+    if (!row) return miss()
+    return { data: null, persisted: true, binary: 'audio/wav' }
+  }
+  const cdrRecordingContentMatch = /^\/cdr\/([^/]+)\/recording\/content$/.exec(path)
+  if (cdrRecordingContentMatch && m === 'get') {
+    const rec = S().cdr.find(
+      (c) => String(c.id) === decodeURIComponent(cdrRecordingContentMatch[1]) && !c.isAi && c.talkSeconds > 0
+    )
+    if (!rec) return miss()
+    return { data: null, persisted: true, binary: 'audio/wav' }
+  }
+
   // ---------- TTS 预生成：单条入库 / 批量任务 / 轮询推进 / 失败重试 ----------
   if (path === '/tts/pregen' && m === 'post') {
     const b = (body ?? {}) as Record<string, unknown>
@@ -3999,7 +4047,7 @@ export function resolveDemo(
   }
 
   // ---------- 资源服务：语音上传与播放地址（演示登记元数据，不落地字节） ----------
-  if (path === '/itixinfei-callcenter-resource/file/upload' && m === 'post') {
+  if (path === '/itxinfei-callcenter-resource/file/upload' && m === 'post') {
     const form = body instanceof FormData ? body : undefined
     const file = form?.get('file')
     const fileName = file && typeof file === 'object' && 'name' in file ? String((file as File).name) : 'upload.wav'
@@ -4009,28 +4057,137 @@ export function resolveDemo(
     commitNow()
     return ok(fileId)
   }
-  const fileUrlMatch = /^\/itixinfei-callcenter-resource\/file\/url\/([^/]+)$/.exec(path)
+  const fileUrlMatch = /^\/itxinfei-callcenter-resource\/file\/url\/([^/]+)$/.exec(path)
   if (fileUrlMatch && m === 'get') {
     const fileId = decodeURIComponent(fileUrlMatch[1])
     const known = DEMO_UPLOADED_FILES[fileId] || demoVoiceFiles.find((v) => String(v.fileId) === fileId)
     if (!known) return ok('')
     return ok(`/demo/voice/${fileId}.wav`)
   }
-  // ---------- 技能组 / 线路 / 号码 / DID / 路由 / IVR（只读统计） ----------
+  // ---------- 技能组（/calling/skill：增删改、启停、坐席分配都真改 state） ----------
   if (path === '/skill/page' && m === 'get') {
-    return ok(pageOf([
-      { id: '2001', name: '售前咨询组', members: 2, maxWait: 3, strategy: ' longest-wait' },
-      { id: '2002', name: '售后支持组', members: 1, maxWait: 5, strategy: 'round-robin' },
-    ], query))
+    const rows = S().skillGroups.filter((row) => skillGroupMatches(row, query))
+    return ok(pageOf(rows, query))
   }
   if (path === '/skill/list' && m === 'get') {
-    return ok([{ id: '2001', name: '售前咨询组' }, { id: '2002', name: '售后支持组' }, { id: '2003', name: '回访组' }])
+    // 真实接口只回启用中的技能组（路由/表单下拉取候选项）
+    return ok(S().skillGroups.filter((row) => row.enabled !== false).map((row) => ({ id: row.id, name: row.name })))
   }
-  if (path === '/skill/2001/seats' && m === 'get') {
-    return ok(S().seats.filter((s) => s.queues.includes('售前咨询组')).map((s) => ({ id: s.id, name: s.name })))
+  const skillEnabledMatch = /^\/skill\/([^/]+)\/enabled$/.exec(path)
+  if (skillEnabledMatch && m === 'post') {
+    const row = S().skillGroups.find((g) => String(g.id) === decodeURIComponent(skillEnabledMatch[1]))
+    if (!row) return miss()
+    row.enabled = String(query.enabled) === 'true'
+    commitNow()
+    return ok(true)
   }
-  if (path.startsWith('/skill/') && m === 'post' && path.endsWith('/seats')) return ok(true)
-  if (path.startsWith('/skill/') && m === 'delete') return ok(true)
+  const skillSeatMatch = /^\/skill\/([^/]+)\/seats\/([^/]+)$/.exec(path)
+  if (skillSeatMatch && m === 'delete') {
+    const group = S().skillGroups.find((g) => String(g.id) === decodeURIComponent(skillSeatMatch[1]))
+    if (!group) return miss()
+    const seat = S().seats.find((s) => String(s.id) === decodeURIComponent(skillSeatMatch[2]))
+    if (seat) {
+      seat.queues = seat.queues.filter((q) => q !== group.name)
+      delete S().skillSeatLevels[`${group.id}:${seat.id}`]
+    }
+    commitNow()
+    return ok(true)
+  }
+  const skillSeatsMatch = /^\/skill\/([^/]+)\/seats$/.exec(path)
+  if (skillSeatsMatch) {
+    const group = S().skillGroups.find((g) => String(g.id) === decodeURIComponent(skillSeatsMatch[1]))
+    if (!group) return miss()
+    if (m === 'get') {
+      return ok(
+        S().seats
+          .filter((s) => s.queues.includes(group.name))
+          .map((s) => ({
+            seatId: s.id,
+            seatNo: s.seatNo,
+            name: s.name,
+            extension: s.extension,
+            level: S().skillSeatLevels[`${group.id}:${s.id}`] ?? 1,
+            status: s.status,
+            enabled: s.enabled
+          }))
+      )
+    }
+    if (m === 'post') {
+      // 覆盖式分配：先清掉本组旧关系，再按提交的 seatId 重建；等级随关系一起持久化
+      const items = Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []
+      const picked = new Map<string, number>()
+      items.forEach((it) => {
+        const sid = String(it.seatId ?? '')
+        if (sid) picked.set(sid, Number(it.level ?? 1) || 1)
+      })
+      S().seats.forEach((s) => {
+        s.queues = s.queues.filter((q) => q !== group.name)
+        delete S().skillSeatLevels[`${group.id}:${s.id}`]
+        if (picked.has(String(s.id))) {
+          s.queues.push(group.name)
+          S().skillSeatLevels[`${group.id}:${s.id}`] = picked.get(String(s.id)) ?? 1
+        }
+      })
+      commitNow()
+      return ok(true)
+    }
+  }
+  const skillSyncMatch = /^\/skill\/([^/]+)\/sync$/.exec(path)
+  if (skillSyncMatch && m === 'post') {
+    const group = S().skillGroups.find((g) => String(g.id) === decodeURIComponent(skillSyncMatch[1]))
+    if (!group) return miss()
+    return ok(true)
+  }
+  if (path === '/skill' && m === 'post') {
+    const b = (body ?? {}) as Record<string, unknown>
+    S().skillGroups.unshift({
+      id: nextId('sk'),
+      name: String(b.name ?? '').trim() || '未命名技能组',
+      queueName: b.queueName ? String(b.queueName) : undefined,
+      strategyType: b.strategyType === undefined ? 0 : Number(b.strategyType),
+      fullBusyType: b.fullBusyType === undefined ? 0 : Number(b.fullBusyType),
+      overflowType: b.overflowType === undefined ? 0 : Number(b.overflowType),
+      overflowValue: b.overflowValue ? String(b.overflowValue) : '',
+      timeOut: b.timeOut === undefined ? 60 : Number(b.timeOut),
+      queueLength: b.queueLength === undefined ? 50 : Number(b.queueLength),
+      musiconhold: b.musiconhold ? String(b.musiconhold) : '',
+      queueVoice: b.queueVoice === undefined ? undefined : Number(b.queueVoice),
+      agentVoice: b.agentVoice === undefined ? undefined : Number(b.agentVoice),
+      description: b.description ? String(b.description) : '',
+      enabled: b.enabled === undefined ? true : Boolean(b.enabled)
+    })
+    commitNow()
+    return ok(true)
+  }
+  if (path === '/skill' && m === 'put') {
+    const b = (body ?? {}) as Record<string, unknown>
+    const idx = S().skillGroups.findIndex((g) => String(g.id) === String(b.id ?? ''))
+    if (idx < 0) return miss()
+    const old = S().skillGroups[idx]
+    const merged: DemoSkillGroup = { ...old, ...(b as Partial<DemoSkillGroup>), id: old.id }
+    S().skillGroups[idx] = merged
+    // 组名改了要把坐席队列里的旧名字一起换掉，否则成员关系凭空丢
+    if (merged.name !== old.name) {
+      S().seats.forEach((s) => {
+        s.queues = s.queues.map((q) => (q === old.name ? merged.name : q))
+      })
+    }
+    commitNow()
+    return ok(true)
+  }
+  const skillGroupDeleteMatch = /^\/skill\/([^/]+)$/.exec(path)
+  if (skillGroupDeleteMatch && m === 'delete') {
+    const idx = S().skillGroups.findIndex((g) => String(g.id) === decodeURIComponent(skillGroupDeleteMatch[1]))
+    if (idx < 0) return miss()
+    const [removed] = S().skillGroups.splice(idx, 1)
+    // 真实后端会级联清理 queue_members；演示同步把坐席上的队列引用与等级摘掉
+    S().seats.forEach((s) => {
+      s.queues = s.queues.filter((q) => q !== removed.name)
+      delete S().skillSeatLevels[`${removed.id}:${s.id}`]
+    })
+    commitNow()
+    return ok(true)
+  }
   if (path === '/trunk/page' && m === 'get') {
     // 返回整行字段（仅去掉认证密码）：编辑抽屉要回填对端/端口/传输/认证等全部表单项
     const rows = S().trunks.filter((row) => trunkMatches(row, query)).map(trunkRowOf)
@@ -4732,7 +4889,7 @@ export function resolveDemo(
   if (path === '/line-provider/numbers/reserve' && m === 'post') {
     const number = String(query.number ?? '')
     const row = S().lineNumbers.find((item) => item.number === number)
-    if (row) row.status = 'reserved'
+    if (row) row.status = 'RESERVED'
     commitNow()
     return ok({
       provider: String(query.provider ?? ''),
@@ -4746,7 +4903,7 @@ export function resolveDemo(
   if (path === '/line-provider/numbers/release' && m === 'post') {
     const number = String(query.number ?? '')
     const row = S().lineNumbers.find((item) => item.number === number)
-    if (row) row.status = 'released'
+    if (row) row.status = 'RELEASED'
     commitNow()
     return ok({
       provider: String(query.provider ?? ''),
@@ -6096,7 +6253,9 @@ function seedAll(): Omit<DemoState, 'version' | 'savedAt'> {
     audits: SEED_Audits.map((r) => ({ ...r })),
     monitorSetups: SEED_MonitorSetups.map((r) => ({ ...r })),
     monitorParams: SEED_MonitorParams.map((r) => ({ ...r })),
-    agents: DEMO_AGENTS.map((r) => ({ ...r }))
+    agents: DEMO_AGENTS.map((r) => ({ ...r })),
+    skillGroups: SEED_SkillGroups.map((r) => ({ ...r })),
+    skillSeatLevels: {}
   }
 }
 

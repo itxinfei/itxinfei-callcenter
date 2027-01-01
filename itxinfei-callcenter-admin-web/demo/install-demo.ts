@@ -22,6 +22,36 @@ export const DEMO_ACCOUNT = { user: 'admin', pwd: '123456', tenantCode: 'DEMO' }
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /**
+ * 演示用静音 WAV：8kHz 单声道 16bit，0.4 秒。
+ * 试听与录音回放在演示环境没有真实音频，返回合法音频帧让 <audio> 能加载、进度条能走，
+ * 证明「取字节 → objectURL → 播放」链路通，而不是塞一段文本骗过 size 判断。
+ */
+function buildSilentWavBlob(): Blob {
+  const rate = 8000
+  const frames = Math.floor(rate * 0.4)
+  const buffer = new ArrayBuffer(44 + frames * 2)
+  const view = new DataView(buffer)
+  const tag = (offset: number, text: string) => {
+    for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i))
+  }
+  tag(0, 'RIFF')
+  view.setUint32(4, 36 + frames * 2, true)
+  tag(8, 'WAVE')
+  tag(12, 'fmt ')
+  view.setUint32(16, 16, true)
+  view.setUint16(20, 1, true) // PCM
+  view.setUint16(22, 1, true) // 单声道
+  view.setUint32(24, rate, true)
+  view.setUint32(28, rate * 2, true)
+  view.setUint16(32, 2, true)
+  view.setUint16(34, 16, true)
+  tag(36, 'data')
+  view.setUint32(40, frames * 2, true)
+  // 采样区留 0 即静音
+  return new Blob([buffer], { type: 'audio/wav' })
+}
+
+/**
  * 演示适配器：所有请求不出网，按接口路径返回本地假数据
  * 返回体保持后端契约 {code,data,msg}，让业务拦截器照常解包
  */
@@ -60,7 +90,11 @@ const demoAdapter = async (config: {
   await sleep(160 + Math.random() * 240)
 
   let payload: unknown
-  if (isBinary) {
+  const binaryKind = typeof hit?.binary === 'string' ? hit.binary : ''
+  if (binaryKind === 'audio/wav') {
+    payload = buildSilentWavBlob()
+  } else if (isBinary || binaryKind) {
+    // 未标音频的下载（导出等）：给一份文本样例，说明这是演示环境而非真实文件
     payload = new Blob(['心飞呼叫演示环境导出样例\n生成时间：' + new Date().toLocaleString('zh-CN')], {
       type: 'application/octet-stream',
     })

@@ -1,1 +1,0 @@
-import{I as e}from"./main-BJ0WqLSb.js";function t(t){let{title:n,content:r,okText:i,cancelText:a,okType:o=`danger`,onOk:s}=t;return e.confirm(r??``,n??``,{confirmButtonText:i??`确定`,cancelButtonText:a??`取消`,type:`warning`,distinguishCancelAndClose:!0,customClass:`xf-confirm${o===`danger`?` xf-confirm--danger`:``}`}).then(()=>s?s():void 0)}export{t};

@@ -1,0 +1,1 @@
+import{Ft as e,It as t,Yt as n}from"./main-dlRA3pUT.js";function r(r=900){let i=n(window.innerWidth<=r);function a(){i.value=window.innerWidth<=r}return t(()=>{a(),window.addEventListener(`resize`,a)}),e(()=>window.removeEventListener(`resize`,a)),{isMobile:i}}export{r as t};

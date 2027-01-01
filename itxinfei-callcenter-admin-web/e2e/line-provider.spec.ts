@@ -28,7 +28,7 @@ test('号码资源：行内预留走二次确认并生效', async ({ page }) => 
   await expect(rows).toHaveCount(6)
 
   const row = rows.first()
-  await expect(row.locator('td').nth(2)).toHaveText('assigned')
+  await expect(row.locator('td').nth(2)).toHaveText('可用')
   await row.getByText('预留', { exact: true }).click()
 
   const box = page.locator('.el-message-box')
@@ -40,7 +40,7 @@ test('号码资源：行内预留走二次确认并生效', async ({ page }) => 
     .click()
 
   await expect(page.locator('.el-message').first()).toContainText('号码已预留（干跑）')
-  await expect(row.locator('td').nth(2)).toHaveText('reserved')
+  await expect(row.locator('td').nth(2)).toHaveText('已预留')
 })
 
 test('号码资源：行内释放走二次确认并生效', async ({ page }) => {
@@ -52,7 +52,7 @@ test('号码资源：行内释放走二次确认并生效', async ({ page }) => 
 
   // 取一个已预留的号码（演示数据里 CMCC-REF-0002 为 reserved）
   const row = rows.filter({ hasText: 'CMCC-REF-0002' }).first()
-  await expect(row.locator('td').nth(2)).toHaveText('reserved')
+  await expect(row.locator('td').nth(2)).toHaveText('已预留')
   await row.getByText('释放', { exact: true }).click()
 
   const box = page.locator('.el-message-box')
@@ -64,7 +64,7 @@ test('号码资源：行内释放走二次确认并生效', async ({ page }) => 
     .click()
 
   await expect(page.locator('.el-message').first()).toContainText('号码已释放（干跑）')
-  await expect(row.locator('td').nth(2)).toHaveText('released')
+  await expect(row.locator('td').nth(2)).toHaveText('已释放')
 })
 
 test('线路供应商：状态卡渲染与线路测试弹层', async ({ page }) => {

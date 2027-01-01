@@ -26,18 +26,18 @@ test('演示数据：号码预留刷新后仍是预留状态', async ({ page }) 
   const rows = page.locator('.xf-table-scroll--x940 .el-table__row')
   await rows.first().waitFor({ timeout: 15000 })
   const row = rows.first()
-  await expect(row.locator('td').nth(2)).toHaveText('assigned')
+  await expect(row.locator('td').nth(2)).toHaveText('可用')
   await row.getByText('预留', { exact: true }).click()
 
   const box = page.locator('.el-message-box')
   await box.locator('.el-message-box__btns').getByRole('button', { name: '预留', exact: true }).click()
-  await expect(row.locator('td').nth(2)).toHaveText('reserved')
+  await expect(row.locator('td').nth(2)).toHaveText('已预留')
 
   await page.reload()
   await page.waitForURL(/#\/calling\/line-provider/)
   const after = page.locator('.xf-table-scroll--x940 .el-table__row').first()
   await after.waitFor({ timeout: 15000 })
-  await expect(after.locator('td').nth(2)).toHaveText('reserved')
+  await expect(after.locator('td').nth(2)).toHaveText('已预留')
 })
 
 test('演示数据：模型改名刷新后仍生效', async ({ page }) => {
