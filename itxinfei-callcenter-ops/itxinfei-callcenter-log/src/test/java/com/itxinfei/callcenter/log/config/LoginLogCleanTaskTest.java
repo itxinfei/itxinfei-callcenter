@@ -1,9 +1,12 @@
 package com.itxinfei.callcenter.log.config;
 
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.junit.jupiter.api.Test;
 import com.itxinfei.callcenter.log.properties.LoginLogCleanProperties;
 import com.itxinfei.callcenter.log.service.LoginLogService;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -47,5 +50,15 @@ class LoginLogCleanTaskTest {
 
         // 清理失败只记日志，不把异常抛给调度器
         task(true).clean();
+    }
+
+    /** 锁注解被删不会有编译错误，这里钉住它必须存在——多实例重复 DELETE 的唯一防线 */
+    @Test
+    void cleanIsGuardedBySchedulerLock() throws NoSuchMethodException {
+        SchedulerLock lock = LoginLogCleanTask.class.getDeclaredMethod("clean").getAnnotation(SchedulerLock.class);
+
+        assertNotNull(lock);
+        assertEquals("login-log-clean", lock.name());
+        assertEquals("PT10M", lock.lockAtMostFor());
     }
 }

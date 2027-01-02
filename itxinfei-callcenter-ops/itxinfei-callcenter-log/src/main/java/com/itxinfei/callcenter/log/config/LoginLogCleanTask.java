@@ -2,6 +2,7 @@ package com.itxinfei.callcenter.log.config;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import com.itxinfei.callcenter.log.properties.LoginLogCleanProperties;
@@ -14,8 +15,8 @@ import java.time.LocalDateTime;
  *
  * <p>只删库内行：审计文件由 logback-audit.xml 按 {@code historyDay=180} 滚动，两条留存口径一致。</p>
  *
- * <p>并发说明：itxinfei-callcenter-log 未启用 ShedLock（与 aster 不同），依赖单实例部署；
- * 若将来水平扩容，此任务需先补分布式锁，否则多实例会重复执行同一条 DELETE。</p>
+ * <p>并发说明：已接入 ShedLock（见 {@code ShedLockConfig}），多实例部署时只由一个节点抢到锁执行，
+ * 其余节点跳过本轮；锁记录在业务库 {@code shedlock} 表。</p>
  *
  * @author itxinfei（心飞为你飞）
  */
@@ -28,6 +29,7 @@ public class LoginLogCleanTask {
     private final LoginLogCleanProperties properties;
 
     @Scheduled(cron = "${itxinfei-callcenter.log.login-clean.cron:0 30 3 * * ?}", zone = "GMT+8")
+    @SchedulerLock(name = "login-log-clean", lockAtMostFor = "PT10M")
     public void clean() {
         if (!properties.isEnabled()) {
             return;
