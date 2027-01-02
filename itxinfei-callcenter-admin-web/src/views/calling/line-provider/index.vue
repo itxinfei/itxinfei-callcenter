@@ -175,6 +175,9 @@ onMounted(async () => {
 
 <template>
   <div class="xf-page">
+    <p class="page-desc">
+      选供应商后可以测连通性、开通或回收号码、看用量；当前是测试模式，开通/回收只干跑，不会写入运营商数据。
+    </p>
     <ProviderToolbarCard
       v-model="activeProvider"
       :provider-options="providerOptions"
@@ -232,3 +235,13 @@ onMounted(async () => {
     />
   </div>
 </template>
+
+<style scoped lang="less">
+/* 一句话交代这页干什么、当前处于什么模式，省得用户靠三张卡片自己拼语境 */
+.page-desc {
+  margin: 0;
+  font-size: var(--xf-font-sm);
+  line-height: 1.7;
+  color: var(--xf-text-2);
+}
+</style>
