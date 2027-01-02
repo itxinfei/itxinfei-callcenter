@@ -50,7 +50,9 @@ DB_NAME="${DB_NAME:-itxinfei_callcenter}"
 DB_CONTAINER="${DB_CONTAINER:-mysql}"
 UPLOAD_URL="${BACKEND}${PATH_PREFIX}/record/upload"
 # 失败计数上报：置空即关闭。地址与令牌口径见文件头说明
-REPORT_URL="${RECORD_FAIL_REPORT_URL:-${BACKEND}${PATH_PREFIX}/record/internal/mark-fail}"
+# 注意用 ${VAR-默认}（不带冒号）：带冒号的 :- 会把「显式置空」当成未设而回退默认地址，
+# 那样 RECORD_FAIL_REPORT_URL= 就关不掉上报，与本文件头「置空则不上报」的承诺不符。
+REPORT_URL="${RECORD_FAIL_REPORT_URL-${BACKEND}${PATH_PREFIX}/record/internal/mark-fail}"
 REPORT_TOKEN="${RECORD_TOKEN:-}"
 
 report_fail() {
@@ -78,6 +80,15 @@ done
 mkdir -p "$STATE" 2>/dev/null || true
 LOG="$STATE/reupload.log"
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG"; }
+
+# 口径自报：失败率指标 record_upload_fail_rate 的分母是「进过上传口的量」，
+# 补传失败只有在配了 RECORD_FAIL_REPORT_URL 上报时才计入；没配就只反映实时回传失败。
+# 这里打印出来，避免现场把「补传失败」误读成已被指标覆盖。
+if [ -z "$REPORT_URL" ]; then
+  say "失败计数上报：未开启（RECORD_FAIL_REPORT_URL 置空）——本次补传失败不计入 record_upload_fail_rate"
+else
+  say "失败计数上报：$REPORT_URL（补传失败计入 record_upload_fail_rate）"
+fi
 
 # 先确认后端可达，不通就直接退出，别把上千个文件白跑一遍（--dry-run 跳过检查）
 if [ "$DRY_RUN" != "1" ]; then
@@ -159,5 +170,6 @@ while IFS='|' read -r path rid; do
 done < "$LIST"
 
 say "完成：共 $total 个，补传 $sent，跳过 $skipped，失败 $failed"
+# exit 3 = 有补传失败；是否计入 record_upload_fail_rate 取决于上面的上报开关（见文件头 RECORD_FAIL_REPORT_URL）
 [ "$failed" -gt 0 ] && exit 3
 exit 0
