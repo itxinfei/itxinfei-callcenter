@@ -1478,12 +1478,12 @@ const DICT_ITEMS: Record<string, Array<Record<string, unknown>>> = {
  * 种子口径与既有 SEED_* 一致：姓名用「演示/体验」，手机号打码，列表凑够首屏。
  * ===================================================================== */
 
-const DEMO_RESOURCE_CONTROLLER = { serverName: 'itixinfei-callcenter-resource', methodClass: 'com.itxinfei.callcenter.resource.controller.ResourceController' }
-const DEMO_ASTER_CONTROLLER = { serverName: 'itixinfei-callcenter-aster', methodClass: 'com.itxinfei.callcenter.aster.controller.AsterController' }
-const DEMO_SYSTEM_CONTROLLER = { serverName: 'itixinfei-callcenter-system', methodClass: 'com.itxinfei.callcenter.system.controller.SystemController' }
-const DEMO_VOICE_CONTROLLER = { serverName: 'itixinfei-callcenter-resource', methodClass: 'com.itxinfei.callcenter.resource.controller.VoiceController' }
-const DEMO_SEAT_CONTROLLER = { serverName: 'itixinfei-callcenter-auth', methodClass: 'com.itixinfei.callcenter.auth.controller.SeatController' }
-const DEMO_LOG_CONTROLLER = { serverName: 'itixinfei-callcenter-log', methodClass: 'com.itixinfei.callcenter.log.controller.CdrController' }
+const DEMO_RESOURCE_CONTROLLER = { serverName: 'itxinfei-callcenter-resource', methodClass: 'com.itxinfei.callcenter.resource.controller.ResourceController' }
+const DEMO_ASTER_CONTROLLER = { serverName: 'itxinfei-callcenter-aster', methodClass: 'com.itxinfei.callcenter.aster.controller.AsterController' }
+const DEMO_SYSTEM_CONTROLLER = { serverName: 'itxinfei-callcenter-system', methodClass: 'com.itxinfei.callcenter.system.controller.SystemController' }
+const DEMO_VOICE_CONTROLLER = { serverName: 'itxinfei-callcenter-resource', methodClass: 'com.itxinfei.callcenter.resource.controller.VoiceController' }
+const DEMO_SEAT_CONTROLLER = { serverName: 'itxinfei-callcenter-auth', methodClass: 'com.itxinfei.callcenter.auth.controller.SeatController' }
+const DEMO_LOG_CONTROLLER = { serverName: 'itxinfei-callcenter-log', methodClass: 'com.itxinfei.callcenter.log.controller.CdrController' }
 
 /** 号码脱敏：前三后二，中间打星（与后端 mask 同口径） */
 function maskPhoneOf(phone: unknown): string {
