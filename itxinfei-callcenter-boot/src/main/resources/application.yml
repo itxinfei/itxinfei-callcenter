@@ -490,9 +490,10 @@ asterisk:
     username: ${ASTERISK_AMI_USERNAME:admin}
     password: ${ASTERISK_AMI_PASSWORD:}
     event: true
-  # ARI（REST）：通道级保持/静音，不拆桥、无断音；关闭或调用失败自动回退 AMI Redirect
+  # ARI（REST）：通道级保持/静音，不拆桥、无断音；关闭或调用失败自动回退 AMI Redirect。
+  # 默认关闭：moh/mute 只对 Stasis 应用内的通道生效，本项目 dialplan 话务调用会 409（docs/64 批 93）
   ari:
-    enabled: ${ASTERISK_ARI_ENABLED:true}
+    enabled: ${ASTERISK_ARI_ENABLED:false}
     # 留空则与 AMI 同机；端口与 Asterisk http.conf 的 bindport 一致
     host: ${ASTERISK_ARI_HOST:}
     port: ${ASTERISK_ARI_PORT:8092}
