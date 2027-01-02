@@ -7,6 +7,9 @@ Copyright 2026 itxinfei（心飞为你飞）
   - openCallHub
   - Knife4j（Copyright © 2017-2023 Knife4j；源码内置于 itxinfei-callcenter-ops 的
     com.github.xiaoymin.knife4j 包，共 6 个文件，原始版权声明保留完整）
+  - MyBatis-Plus 派生基类（itxinfei-callcenter-platform-common 的 CallcenterBaseMapper.java
+    保留原始声明 Copyright (c) 2011-2020, baomidou (jobob@qq.com)，由 MyBatis-Plus 提供的
+    BaseMapper 扩展基类复制改写而来）
 
 上述项目的原始版权声明与许可条款，依 Apache License 2.0 第 4 条保留，
 可在其各自仓库中查阅。分发本产品时须一并保留本 NOTICE 与上述声明。
