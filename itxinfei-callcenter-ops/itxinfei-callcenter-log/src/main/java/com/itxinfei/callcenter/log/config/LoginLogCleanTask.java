@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  *
  * <p>只删库内行：审计文件由 logback-audit.xml 按 {@code historyDay=180} 滚动，两条留存口径一致。</p>
  *
- * <p>并发说明：已接入 ShedLock（见 {@code ShedLockConfig}），多实例部署时只由一个节点抢到锁执行，
+ * <p>并发说明：已接入 ShedLock（见本包的 {@code ShedLockConfig}，bean 名 {@code logShedLockConfig}），多实例部署时只由一个节点抢到锁执行，
  * 其余节点跳过本轮；锁记录在业务库 {@code shedlock} 表。</p>
  *
  * @author itxinfei（心飞为你飞）

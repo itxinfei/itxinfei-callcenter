@@ -21,14 +21,20 @@ import javax.sql.DataSource;
  *
  * <p>默认 {@code lockAtMostFor = PT10M}：任务正常结束即释放，该值只在节点崩溃时兜底。</p>
  *
+ * <p><b>bean 命名</b>：本类与 aster 侧的 {@code ShedLockConfig} 同名。log 可独立启动
+ * （{@code LogStartApplication}），故本模块保留自己的这份；但 boot 是全量扫描，两个同名
+ * {@code @Configuration} 与两个 {@code LockProvider} 会撞名／撞类型导致启动失败。因此这里显式
+ * 命名为 {@code logShedLockConfig}/{@code logLockProvider}；<b>不要</b>给本侧加 {@code @Primary}
+ * ——聚合运行时由 aster 侧那份作为主候选。</p>
+ *
  * @author itxinfei（心飞为你飞）
  */
-@Configuration
+@Configuration("logShedLockConfig")
 @EnableSchedulerLock(defaultLockAtMostFor = "PT10M")
 public class ShedLockConfig {
 
     @Bean
-    public LockProvider lockProvider(DataSource dataSource) {
+    public LockProvider logLockProvider(DataSource dataSource) {
         return new JdbcTemplateLockProvider(
                 JdbcTemplateLockProvider.Configuration.builder()
                         .withJdbcTemplate(new JdbcTemplate(dataSource))
