@@ -39,7 +39,9 @@ import java.util.concurrent.Executor;
  * 任何异常都只告警，绝不影响通话本身。</p>
  *
  * <p>字段口径：type=OUT、outType=OUT_WEB(22 网页拨号)；state 按 RING→ANSWER→HANG 推进；
- * linkedId/channelName 在应答/收尾时回填（Originate 响应可能迟到）；录音标识 file_id 先写 Asterisk
+ * linkedId/channelName 在应答/收尾时回填（Originate 响应可能迟到）；首插时机受 uniqueid 约束——
+ * 拿不到 uniqueid 时不先落库，等首个带它的事件再落，避免本链路与 AGI 链路各写一条（O-T56-01）；
+ * 录音标识 file_id 先写 Asterisk
  * 回传用的 recordId（网页外呼=24 位 hex，会议=conf_<room>），回传成功后由 saveFile 换成真实文件 ID。
  * 挂断状态拿不到 Asterisk cause 明细（emit 不带），按「是否接通过」判定：接通过=正常挂断，未接通=未接听，
  * 与 {@code CallRecordRecorder.unansweredState} 的兜底口径一致。</p>
@@ -215,20 +217,25 @@ public class CallControlRecordRecorder {
         if (call.getSeatId() == null || Fc.isBlank(call.getTarget())) {
             return;
         }
-        began.computeIfAbsent(call.getCallId(), id -> inTenant(call.getTenantCode(), () -> insertOrReuse(call)));
-        purgeIfNeeded();
-    }
-
-    /**
-     * 低话务量下 calls Map 长期不到 MAX_RETAINED_CALLS，cleanupSessions 不会触发，
-     * 落库状态就会一直驻留。这里按 begin 次数自主裁剪：已收尾的记录从两个集合里移除。
-     */
-    private void purgeIfNeeded() {
-        if (++beginCount % PURGE_THRESHOLD != 0) {
+        // 裁剪计数不能只挂在「真的落了库」的分支上：否则大量无 uniqueid 的首插被延后时
+        // began/finished 只增不减，长期运行内存膨胀。
+        if (++beginCount % PURGE_THRESHOLD == 0) {
+            began.keySet().removeIf(finished::contains);
+            finished.removeIf(id -> !began.containsKey(id));
+        }
+        // O-T56-01 残余并发窗口的闭合手段（docs/64 §99.4 三选一之③）：
+        // 本链路首插多发生在 ORIGINATING/RINGING，此刻 AMI 事件往往还没带上 uniqueid。
+        // 若照直先落一条 linked_id 为空的记录，后到的外呼 AGI 链路按 linked_id 查不到它，
+        // 仍会另写一条，两条永久并存（dev 实测 13 条 out_type=22 记录 linked_id 为空）。
+        // 因此 uniqueid 未就绪时先不落库，等首个带 uniqueid 的事件（应答/收尾）再落，
+        // 那时两条链路按 linked_id 自然对上，复用与补字段逻辑生效；
+        // 整通都拿不到 uniqueid 的极端情况由 answer/finish 的 computeIfAbsent 兜底，不会丢单。
+        if (Fc.isBlank(call.getLinkedId())) {
+            log.info("[Cdr][CallControl] uniqueid 未就绪，首插延后至带 uniqueid 的事件==>>call={}, seat={}, target={}",
+                    call.getCallId(), call.getSeatNo(), PhoneMasker.mask(call.getTarget()));
             return;
         }
-        began.keySet().removeIf(finished::contains);
-        finished.removeIf(id -> !began.containsKey(id));
+        began.computeIfAbsent(call.getCallId(), id -> inTenant(call.getTenantCode(), () -> insertOrReuse(call)));
     }
 
     /**

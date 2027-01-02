@@ -126,9 +126,70 @@ class CallControlRecordRecorderTest {
         assertEquals("user", updated.getValue().getHangupUser());
     }
 
+    /**
+     * 首插延后（O-T56-01 残余并发窗口的闭合手段）：ORIGINATING 没带 uniqueid 时既不落库也不查重，
+     * 等带 uniqueid 的事件再落，让本链路与外呼 AGI 链路按 linked_id 合并成一条。
+     */
+    @Test
+    void defersInsertUntilLinkedIdArrives() {
+        recorder.onEvent(originating("call-9", null));
+        // 延后期间连查重都不做：此刻若 AGI 链路先到，它那条就是唯一记录
+        verifyNoInteractions(callInfoDao);
+
+        CallInfoDO agi = new CallInfoDO()
+                .setId(9L)
+                .setLinkedId("u-9")
+                .setPhone("13900000001")
+                .setOutType(CallOutTypeEnum.OUT);
+        when(callInfoDao.getByLinkedId("u-9")).thenReturn(agi);
+        recorder.onEvent(answered("call-9", "u-9"));
+
+        // 复用而非新增；updateById 会有两次（mergeInto 补字段 + answer 续写状态），故至少一次即可
+        verify(callInfoDao, never()).save(any());
+        ArgumentCaptor<CallInfoDO> updated = ArgumentCaptor.forClass(CallInfoDO.class);
+        verify(callInfoDao, org.mockito.Mockito.atLeastOnce()).updateById(updated.capture());
+        assertEquals(9L, updated.getAllValues().get(0).getId());
+        assertEquals(CallStateEnum.ANSWER, agi.getState());
+    }
+
+    /** uniqueid 到应答才就绪：那时正常落库，口径仍是网页外呼 OUT_WEB */
+    @Test
+    void insertsAtAnswerWhenOriginatingHadNoLinkedId() {
+        when(callInfoDao.getByLinkedId("u-10")).thenReturn(null);
+
+        recorder.onEvent(originating("call-10", null));
+        recorder.onEvent(answered("call-10", "u-10"));
+
+        ArgumentCaptor<CallInfoDO> saved = ArgumentCaptor.forClass(CallInfoDO.class);
+        verify(callInfoDao).save(saved.capture());
+        assertEquals("u-10", saved.getValue().getLinkedId());
+        assertEquals("13900000001", saved.getValue().getPhone());
+        // captor 持有的是同一个对象，answer 随后把它续写成接听态
+        assertEquals(CallStateEnum.ANSWER, saved.getValue().getState());
+    }
+
+    /** 整通都拿不到 uniqueid 的极端情况：收尾仍会兜底落库，不丢单（linked_id 记空） */
+    @Test
+    void fallsBackToInsertAtFinishWhenNoLinkedIdEver() {
+        recorder.onEvent(originating("call-11", null));
+        recorder.onEvent(hungup("call-11", null));
+
+        ArgumentCaptor<CallInfoDO> saved = ArgumentCaptor.forClass(CallInfoDO.class);
+        verify(callInfoDao).save(saved.capture());
+        assertNull(saved.getValue().getLinkedId());
+        assertEquals(CallStateEnum.HANG, saved.getValue().getState());
+    }
+
     private static CallControlCallVO originating(String callId, String linkedId) {
         CallControlCallVO call = base(callId, linkedId);
         call.setStatus(CallControlServiceImpl.STATUS_ORIGINATING);
+        return call;
+    }
+
+    private static CallControlCallVO answered(String callId, String linkedId) {
+        CallControlCallVO call = base(callId, linkedId);
+        call.setStatus(CallControlServiceImpl.STATUS_ANSWERED);
+        call.setAnsweredAt(LocalDateTime.now());
         return call;
     }
 
