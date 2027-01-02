@@ -27,6 +27,11 @@ run_sql() {
 # 底座：核心权限表 + AI 智能体业务表
 run_sql itxinfei_callcenter /sql/base/mysql_create_core.sql
 run_sql itxinfei_callcenter /sql/base/mysql_callcenter_agent.sql
+# 行政区划基础数据（665,552 行）：实体 CoreCity 与 /core/city/** 直接读 tb_core_city，
+# 缺表时接口报 "tb_core_city doesn't exist"（docs/60 记录过一次）。
+# 文件由 sql/base/mysql_core_city_data.rar 解出；已去掉原脚本的 DROP TABLE 并改建表为
+# IF NOT EXISTS、统一 LF，使初始化可重复执行。部署机需同时备好该 .sql（与 sql/ 同步口径一致）。
+run_sql itxinfei_callcenter /sql/base/mysql_core_city_data.sql
 # Asterisk 实时库必须单独指定 database，脚本自身不含 USE
 run_sql itxinfei_callcenter_asterisk /sql/base/mysql_asterisk.sql
 run_sql itxinfei_callcenter_asterisk /sql/itxinfei-callcenter-db-cdr-time-columns.sql
@@ -55,10 +60,19 @@ run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-webhook.sql
 run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-monitor-ticket.sql
 run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-outbound-line-pool.sql
 run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-ticket-notify.sql
-# 列增量（amd 原脚本无幂等守卫，已补 information_schema 判定，避免重跑报 1060）
+# 二轮补漏（2027-01-02）：以下三张同样「只在 dev 手工跑过、实体已在用」，新环境会缺表。
+# 依据：与 dev 库逐表比对 + 逐个试跑验证（其余未编排脚本经试跑确认为 NOOP，已被底座吸收）。
+run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-quality-appeal-usage-daily-20261206.sql
+run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-seat-state-log.sql
+run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-tts-pregen.sql
+# 列/索引增量（amd 原脚本无幂等守卫，已补 information_schema 判定，避免重跑报 1060）
 run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-call-center-amd.sql
 run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-outbound-recall-callback.sql
 run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-outbound-line-concurrency.sql
+run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-skill-group-moh.sql
+run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-outbound-pacing-switch.sql
+# call_record_transcript.file_id 唯一键：原脚本索引名未加反引号，从未执行成功（详见脚本内注释）
+run_sql itxinfei_callcenter /sql/itxinfei-callcenter-transcript-file-unique-20261206.sql
 
 # 权限闭环：菜单/接口码 + 页面叶子 + 租户管理员 RBAC。
 # 顺序说明：perms 先于 menu-pages（两者重叠 id 同内容，先删后插可重建）；
@@ -80,6 +94,10 @@ for f in /sql/migrate/V*.sql; do
   }
   run_sql itxinfei_callcenter "${f}"
 done
+
+# call_intercept_log 由 V20261229_1000__outbound_guard 建表，审计列补丁必须排在 migrate 之后。
+# 原脚本靠 catch 吞掉 Unknown column 报错，缺列时拦截审计表会静默全空，新环境必须一次建对。
+run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-m3-c6-intercept-log-audit-cols-20261230.sql
 
 # ShedLock 分布式锁表：log 服务用业务库；aster 服务主数据源由 Nacos 决定（可能为 asterisk 库）。
 # 两库各建一份（CREATE TABLE IF NOT EXISTS，可重复执行），锁名各自独立、互不冲突。
