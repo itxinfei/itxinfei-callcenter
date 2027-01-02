@@ -73,6 +73,9 @@ run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-skill-group-moh.sql
 run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-outbound-pacing-switch.sql
 # call_record_transcript.file_id 唯一键：原脚本索引名未加反引号，从未执行成功（详见脚本内注释）
 run_sql itxinfei_callcenter /sql/itxinfei-callcenter-transcript-file-unique-20261206.sql
+# AI 运行期列二轮补漏：token 成本/重复话术/模型额度/接入协议/质检自动抽检，共 13 列 + 2 组种子。
+# 这些列的 DDL 原在 docs/sql/（已随 docs 出库丢失），实体与 Mapper 却在用，新环境缺列会运行期报错。
+run_sql itxinfei_callcenter /sql/itxinfei-callcenter-db-ai-runtime-cols-20270102.sql
 
 # 权限闭环：菜单/接口码 + 页面叶子 + 租户管理员 RBAC。
 # 顺序说明：perms 先于 menu-pages（两者重叠 id 同内容，先删后插可重建）；
