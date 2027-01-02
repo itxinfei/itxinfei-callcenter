@@ -328,7 +328,7 @@ npm run dev        # http://localhost:3008
 
 ## 授权与联系
 
-本项目基于 [GNU AGPL v3.0](LICENSE) 开源；上游 SmartCall / openCallHub 的 Apache-2.0 版权与许可声明按该协议第 4 条保留于 [NOTICE](NOTICE)。闭源商用与私有化交付需取得商业授权。
+本项目基于 [GNU AGPL v3.0](LICENSE) 开源；上游 SmartCall / openCallHub 的 Apache-2.0 版权与许可声明按该协议第 4 条保留于 [NOTICE](NOTICE)。闭源商用与私有化交付需取得商业授权，**双许可**口径与不覆盖范围（Asterisk 线路、上游组件）见 [`LICENSE-COMMERCIAL.md`](LICENSE-COMMERCIAL.md)。
 
 - 邮箱：[itxinfei@gmail.com](mailto:itxinfei@gmail.com)
 - QQ：747011882 · QQ 群：[661543188](https://qm.qq.com/cgi-bin/qm/qr?k=gNgch-wCkfUu-QbI7DZSudrax2BN7vY0)
