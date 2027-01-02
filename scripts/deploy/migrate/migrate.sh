@@ -66,7 +66,7 @@ if [ -n "$LOG_FILE" ]; then
 fi
 
 mysql_cli() { MYSQL_PWD="$MYSQL_PASSWORD" mysql -h"$MYSQL_HOST" -P"$MYSQL_PORT" -u"$MYSQL_USER" --default-character-set=utf8mb4 "$@"; }
-sql_q() { mysql_cli -D "$DATABASE" -N -B -e "$1" 2>/dev/null; }
+sql_q() { mysql_cli -D "$DATABASE" -N -B -e "$1" 2>/dev/null | tr -d '\r'; }
 
 # 1) 版本表（幂等；DDL 内嵌，避免 SQL 文件进公网仓库）
 if [ "$DRY_RUN" != "1" ]; then

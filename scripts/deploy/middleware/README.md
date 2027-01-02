@@ -8,7 +8,7 @@
 
 | 组件 | 镜像 | 默认端口 | 说明 |
 | --- | --- | --- | --- |
-| MySQL | `mysql:8.4.13` | 3306 | 首次启动自动建库并导入 `sql/` 下的基础表与业务增量 |
+| MySQL | `mysql:8.4.13` | 3306 | 首次启动自动建库并导入 `sql/` 下的基础表、业务表、`sql/migrate/` 增量与 shedlock 锁表 |
 | Redis | `redis:8.10.3` | 6379 | 开启密码、AOF、512MB `volatile-lru` |
 
 ## 真实部署状态（192.168.20.88）
@@ -42,7 +42,7 @@ middleware/
 ├── .env                  # 本机生成，不入库
 ├── conf/redis.conf
 ├── mysql/init/00-init-itxinfei-callcenter.sh
-├── sql/                  # 从仓库 sql/ 同步
+├── sql/                  # 从仓库 sql/ 同步，必须含 migrate/ 与 itxinfei-callcenter-db-shedlock-20261217.sql
 └── data/                 # MySQL/Redis 持久化，不入库
 ```
 
@@ -59,27 +59,23 @@ docker compose ps
 docker compose logs -f mysql
 ```
 
-MySQL 首次初始化会依次执行：
+MySQL 首次初始化由 `mysql/init/00-init-itxinfei-callcenter.sh` 统一编排，依次覆盖四组：
 
-1. `base/mysql_create_core.sql` → `itxinfei_callcenter`
-2. `base/mysql_callcenter_agent.sql` → `itxinfei_callcenter`
-3. `base/mysql_asterisk.sql` → `itxinfei_callcenter_asterisk`
-4. `itxinfei-callcenter-db-call-center.sql`
-5. `itxinfei-callcenter-db-outbound-scheduler.sql`
-6. `itxinfei-callcenter-db-tenant-namespace.sql`
-7. `itxinfei-callcenter-db-did-tenant.sql`
-8. `itxinfei-callcenter-db-tenant-platform.sql`
-9. `itxinfei-callcenter-db-queue-namespace.sql`
-10. `itxinfei-callcenter-db-quality.sql`
-11. `itxinfei-callcenter-tenant-data-audit.sql`（只读审计）
+1. 底座与业务表：`base/mysql_create_core.sql`、`base/mysql_callcenter_agent.sql`，以及 call-center / outbound-scheduler / tenant-* / did-tenant / queue-namespace / quality / missing-tables / tenant-data-audit 等；Asterisk 实时库单独导入 `base/mysql_asterisk.sql` 与 CDR 时间列脚本。
+2. 历史批次业务表：dnc、call-summary、quality-sample、record-transcript、realtime-turn、webhook、monitor-ticket、outbound-line-pool、ticket-notify，以及 amd / outbound-recall-callback / outbound-line-concurrency 三个列增量（原先靠人工逐个执行，新环境必然缺，已并入）。
+3. 权限闭环：call-center-perms → menu-pages → seat-schedule → menu-apis → tenant-admin-rbac。
+4. 结构增量与锁表：`sql/migrate/V*.sql` 全部按文件名升序执行，再给两个库各建一份 `shedlock`。
 
-基础 SQL 自身不含 `CREATE DATABASE` / `USE`，因此初始化脚本显式指定 database，避免
-`mysql_asterisk.sql` 被错误导入 `itxinfei_callcenter`。
+任何一步失败都会当场退出（缺文件、语法错误、依赖表不存在都不会静默跳过），不允许半初始化状态。
+
+基础 SQL 自身不含 `CREATE DATABASE` / `USE`（`cdr-time-columns.sql` 旧版写死的 `USE smartaster_asterisk;` 已移除），
+因此初始化脚本显式指定 database，避免导错库；`mysql_asterisk.sql` 也不会被误导入业务库。
 
 ## 结构迁移（M3 批 5）
 
-首次 `docker compose up -d` 只建好底座与既有业务表；M3 及之后的增量结构变更由轻量迁移器统一管，
-新部署也要在初始化之后跑一次补齐：
+`sql/migrate/` 已并入上面的首次初始化，新部署不需要再手工跑一遍。`migrate.sh` 面向**存量库**：
+按 sha256 记账（`schema_version`：version / applied_at / checksum / success），只补未应用的脚本，
+已应用脚本被改动会报错退出而不是静默重跑：
 
 ```bash
 MIGRATE_MYSQL_HOST=192.168.20.88 MIGRATE_MYSQL_PASSWORD=<root 口令> \
@@ -88,8 +84,10 @@ MIGRATE_MYSQL_HOST=192.168.20.88 MIGRATE_MYSQL_PASSWORD=<root 口令> \
 bash scripts/deploy/migrate/migrate.sh --list    # 查看 PENDING/APPLIED/FAILED/CHANGED
 ```
 
-约定：脚本放 `sql/migrate/V<日期>_<时间>__描述.sql`，按文件名升序执行，记账在 `schema_version`
-（version / applied_at / checksum / success）；重跑自动跳过已应用脚本，已应用脚本被改动会报错退出而不是静默重跑。
+新库跑完初始化后再执行一次 `migrate.sh` 属预期动作：9 个脚本均幂等，重跑只登记不重复变更
+（2027-01-02 本机实测：首次「执行 9」，复跑「执行 0，跳过 9」）。
+
+约定：脚本放 `sql/migrate/V<日期>_<时间>__描述.sql`，按文件名升序执行。
 双跑比对用 `scripts/deploy/migrate/compare-shadow.sh`。命名对照与详细规则见
 `scripts/deploy/migrate/README.md`。
 
