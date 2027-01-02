@@ -150,7 +150,7 @@ function confirmNumberAction(record: LineNumberInfo, mode: 'reserve' | 'release'
 const usage = ref<LineUsageResult | null>(null)
 const usageLoading = ref(false)
 
-async function submitUsage() {
+async function submitUsage(silent = false) {
   usageLoading.value = true
   try {
     const res = await queryLineUsage({
@@ -159,13 +159,18 @@ async function submitUsage() {
     })
     usage.value = res.data ?? null
   } catch (e) {
-    message.error(getErrorMessage(e))
+    // 进页面自动取一次时静默：拿不到就让卡片停在空态给「查询用量」，不弹错
+    if (!silent) message.error(getErrorMessage(e))
   } finally {
     usageLoading.value = false
   }
 }
 
-onMounted(fetchAll)
+onMounted(async () => {
+  await fetchAll()
+  // 页面自带一次干跑查询，省掉用户点一下才知道这卡是干什么的；失败不打扰
+  if (!loadError.value) await submitUsage(true)
+})
 </script>
 
 <template>

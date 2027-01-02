@@ -56,7 +56,15 @@ function durationText(seconds?: number) {
         </div>
       </div>
     </template>
-    <EmptyState v-else description="点击「查询」获取用量汇总" />
+    <EmptyState
+      v-else
+      compact
+      description="还没有取过用量：按当前供应商汇总一次话单（干跑，不产生真实计费）"
+    >
+      <template #action>
+        <el-button type="primary" size="small" :loading="loading" @click="emit('query')">查询用量</el-button>
+      </template>
+    </EmptyState>
   </div>
 </template>
 
