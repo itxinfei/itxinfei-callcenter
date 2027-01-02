@@ -1,8 +1,8 @@
 package com.itxinfei.callcenter.aster.monitor.alert;
 
 import com.itxinfei.callcenter.aster.config.CallcenterAlertProperties;
+import com.itxinfei.callcenter.aster.internal.agi.config.AgiConfig;
 import com.itxinfei.callcenter.aster.internal.ami.AmiHealth;
-import com.itxinfei.callcenter.aster.internal.properties.AsteriskAgiProperties;
 import com.itxinfei.callcenter.aster.realtime.QueueStatusRegistry;
 import com.itxinfei.callcenter.aster.service.support.ChannelWatchdogScheduler;
 import com.itxinfei.callcenter.aster.support.RecordUploadFailCounter;
@@ -14,8 +14,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -34,14 +32,11 @@ import java.util.concurrent.atomic.AtomicLong;
 @RequiredArgsConstructor
 public class AlertMetricsPoller {
 
-    /** AGI TCP 探活超时（毫秒） */
-    private static final int AGI_PROBE_TIMEOUT_MS = 2000;
-
     private final AmiHealth amiHealth;
     private final QueueStatusRegistry queueStatusRegistry;
     private final ChannelWatchdogScheduler watchdog;
     private final RecordUploadFailCounter failCounter;
-    private final AsteriskAgiProperties agiProperties;
+    private final AgiConfig agiConfig;
     private final CallcenterAlertProperties properties;
     private final AlertStateStore stateStore;
     private final AlertDispatcher dispatcher;
@@ -93,10 +88,9 @@ public class AlertMetricsPoller {
         samples.add(new AlertMetric.Sample(AlertMetric.AMI_CONNECTED,
                 connected ? 1D : 0D, 1D, true, "state=" + state));
 
-        int listenPort = agiProperties.getListenPort();
-        boolean agiUp = listenPort > 0 && probeAgi(listenPort);
+        boolean agiUp = agiConfig.isAgiListening();
         samples.add(new AlertMetric.Sample(AlertMetric.AGI_REACHABLE,
-                agiUp ? 1D : 0D, 1D, true, "port=" + listenPort));
+                agiUp ? 1D : 0D, 1D, true, agiUp ? "AGI 服务监听中" : "AGI 服务未在监听"));
 
         QueueStatusRegistry.Snapshot snapshot = queueStatusRegistry.snapshot();
         samples.add(new AlertMetric.Sample(AlertMetric.QUEUE_BACKLOG,
@@ -119,19 +113,6 @@ public class AlertMetricsPoller {
                 "当日失败／（失败＋成功）"));
 
         return samples;
-    }
-
-    /**
-     * AGI 端口探活：AGI 服务由本进程监听，探 127.0.0.1 即可。
-     */
-    private boolean probeAgi(int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress("127.0.0.1", port), AGI_PROBE_TIMEOUT_MS);
-            return socket.isConnected();
-        } catch (Exception e) {
-            log.debug("[告警] AGI 端口探活失败==>>port={}, err={}", port, e.getMessage());
-            return false;
-        }
     }
 
     /**

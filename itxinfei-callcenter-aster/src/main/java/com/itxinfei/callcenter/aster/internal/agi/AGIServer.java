@@ -45,6 +45,18 @@ public class AGIServer  extends DefaultAgiServer implements Runnable {
         this.setMappingStrategy(mappingStrategy);
     }
 
+    /**
+     * 是否已成功绑定端口并进入 accept 循环。
+     * <p>供告警采样等场景判断「AGI 服务是否在监听」，替代新建空连接探活——
+     * asterisk-java 会把只建连、不发完整请求头的连接记成
+     * {@code No script configured for URL 'null'}（ERROR 级），自连探活会持续刷这条噪音。</p>
+     */
+    private volatile boolean listening = false;
+
+    public boolean isListening() {
+        return listening;
+    }
+
     public void start(){
         new Thread(this, "AGIServer:" + this.getPort()).start();
     }
@@ -87,7 +99,11 @@ public class AGIServer  extends DefaultAgiServer implements Runnable {
      */
     @Override
     protected ServerSocketFacade createServerSocket() throws IOException {
-        return new CrLfSafeServerSocketFacade(super.createServerSocket());
+        // super.createServerSocket() 正常返回即已绑定成功（绑定失败会抛 IOException），
+        // 因此这里置位等价于「监听中」，可对外提供 isListening()。
+        ServerSocketFacade facade = new CrLfSafeServerSocketFacade(super.createServerSocket());
+        listening = true;
+        return facade;
     }
 
     private Map<String, AgiScript> loadAgiScript(List<? extends AgiScript> scripts) {

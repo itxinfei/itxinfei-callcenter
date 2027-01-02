@@ -63,7 +63,8 @@ class AriClientTest {
         client.startMoh("PJSIP/1000-00000001");
 
         assertEquals("POST", lastMethod.get());
-        assertEquals("/ari/channels/PJSIP/1000-00000001/moh", lastPath.get());
+        // 通道名的 / 必须编码成 %2F，否则 ARI 路由会把通道名切成多段路径直接 404
+        assertEquals("/ari/channels/PJSIP%2F1000-00000001/moh", lastPath.get());
         assertEquals(authorizationHeader(), lastAuth.get());
     }
 
@@ -72,7 +73,7 @@ class AriClientTest {
         client.stopMoh("PJSIP/1000-00000001");
 
         assertEquals("DELETE", lastMethod.get());
-        assertEquals("/ari/channels/PJSIP/1000-00000001/moh", lastPath.get());
+        assertEquals("/ari/channels/PJSIP%2F1000-00000001/moh", lastPath.get());
     }
 
     @Test
@@ -80,7 +81,7 @@ class AriClientTest {
         client.mute("PJSIP/1000-00000001");
 
         assertEquals("POST", lastMethod.get());
-        assertEquals("/ari/channels/PJSIP/1000-00000001/mute?direction=both", lastPath.get());
+        assertEquals("/ari/channels/PJSIP%2F1000-00000001/mute?direction=both", lastPath.get());
     }
 
     @Test
@@ -88,7 +89,18 @@ class AriClientTest {
         client.unmute("PJSIP/1000-00000001");
 
         assertEquals("DELETE", lastMethod.get());
-        assertEquals("/ari/channels/PJSIP/1000-00000001/mute?direction=both", lastPath.get());
+        assertEquals("/ari/channels/PJSIP%2F1000-00000001/mute?direction=both", lastPath.get());
+    }
+
+    @Test
+    void channelIdWithSlashIsUrlEncoded() {
+        // 回归：2027-01-02 实测 /ari/channels/PJSIP/3001-00000002/mute 返回 404 Resource not found，
+        // 根因是通道名裸拼进了 URL。这条断言专门防「有人改回直接拼接」。
+        client.startMoh("PJSIP/3001-00000002");
+
+        assertEquals("/ari/channels/PJSIP%2F3001-00000002/moh", lastPath.get());
+        assertTrue(lastPath.get().indexOf("/channels/PJSIP/") < 0,
+                "通道名必须编码成单段路径，不能出现裸 /: " + lastPath.get());
     }
 
     @Test

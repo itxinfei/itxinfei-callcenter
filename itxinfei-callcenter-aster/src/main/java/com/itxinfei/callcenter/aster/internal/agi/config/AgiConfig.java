@@ -49,6 +49,15 @@ public class AgiConfig implements SmartLifecycle{
         running = false;
     }
 
+    /**
+     * AGI 服务是否在监听（已绑定端口并进入 accept 循环）。
+     * <p>给告警采样等场景做「AGI 可用性」判据；不要改用新建 TCP 连接探活，
+     * 那会被 asterisk-java 记成 {@code No script configured} ERROR 噪音。</p>
+     */
+    public boolean isAgiListening() {
+        return agiServer != null && agiServer.isListening();
+    }
+
     @Override
     public boolean isRunning() {
         return running;

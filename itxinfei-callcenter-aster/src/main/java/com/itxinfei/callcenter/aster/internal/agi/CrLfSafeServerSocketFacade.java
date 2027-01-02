@@ -1,5 +1,6 @@
 package com.itxinfei.callcenter.aster.internal.agi;
 
+import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.util.ServerSocketFacade;
 import org.asteriskjava.util.SocketConnectionFacade;
 
@@ -19,8 +20,14 @@ import java.net.InetAddress;
  * 这里把 accept 出来的连接包一层，{@code readLine()} 去掉行尾多余的 {@code \r}；
  * 对只发 LF 的客户端同样安全（无 {@code \r} 时原样返回）。
  *
+ * <p><b>连接来源审计</b>：只建连、不发完整 AGI 请求头的裸连接会让 asterisk-java 打
+ * {@code No script configured for URL 'null'}（ERROR 级，属噪音而非故障）。这类连接的来源
+ * 地址是唯一线索，故 {@link #accept()} 记录每条入站连接的远端地址；正常话务量大时该日志同步放大，
+ * 需要时可下调为 debug。</p>
+ *
  * @author itxinfei（心飞为你飞）
  */
+@Slf4j
 final class CrLfSafeServerSocketFacade implements ServerSocketFacade {
 
     private final ServerSocketFacade delegate;
@@ -31,7 +38,14 @@ final class CrLfSafeServerSocketFacade implements ServerSocketFacade {
 
     @Override
     public SocketConnectionFacade accept() throws IOException {
-        return new CrLfSafeSocketConnectionFacade(delegate.accept());
+        SocketConnectionFacade connection = delegate.accept();
+        InetAddress remote = connection.getRemoteAddress();
+        if (remote == null) {
+            log.info("[AGI] 收到连接 remote=<unknown>:{}", connection.getRemotePort());
+        } else {
+            log.info("[AGI] 收到连接 remote={}:{}", remote.getHostAddress(), connection.getRemotePort());
+        }
+        return new CrLfSafeSocketConnectionFacade(connection);
     }
 
     @Override
