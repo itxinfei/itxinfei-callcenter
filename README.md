@@ -1,3 +1,5 @@
+> 说明：本文含内网环境地址，仅作演示 / 联调参考。
+
 <div align="center">
   <a href="https://gitee.com/itxinfei/itxinfei-callcenter">
     <img src="docs/brand/banner.png" alt="心飞呼叫 · ITXINFEI CALL CENTER" width="100%"/>
